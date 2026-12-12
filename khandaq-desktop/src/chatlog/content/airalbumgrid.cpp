@@ -21,7 +21,10 @@
 
 #include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/content/text.h"
+#include "src/chatlog/textformatter.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airmessagelinks.h"
+#include "src/model/air/airtextformat.h"
 #include "src/model/air/airpreferences.h"
 #include "src/persistence/settings.h"
 #include "src/widget/air/airoverlay.h"
@@ -37,6 +40,7 @@
 #include <QFileInfo>
 #include <QFontMetricsF>
 #include <QGuiApplication>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPointer>
 #include <QStandardPaths>
@@ -70,7 +74,9 @@ namespace AlbumParts {
 
 /**
  * KHANDAQ (01.12.2026, #102): the caption of an album in the ink of its bubble, each paragraph from
- * the side its own direction starts from, as in a text of the log.
+ * the side its own direction starts from, as in a text of the log. KHANDAQ (X-6,
+ * docs/TEXT-FORMATTING.md section 2): formatted as a text is, with its links, which a click opens;
+ * any other click goes to the grid under it.
  */
 class Caption : public QWidget
 {
@@ -79,7 +85,8 @@ public:
         : QWidget(parent)
         , document(new QTextDocument(this))
     {
-        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setObjectName(QStringLiteral("albumCaption"));
+        setMouseTracking(true);
         document->setUndoRedoEnabled(false);
         document->setDocumentMargin(0);
     }
@@ -99,11 +106,25 @@ public:
         return text;
     }
 
-    void setInk(Color ink_)
+    /** The inks of its bubble and the choice of Settings > Chats > Text formatting. */
+    void setLook(const AirBubble::Inks& inks_, Air::TextFormat::Mode mode_)
     {
-        ink = ink_;
+        inks = inks_;
+        const bool modeChanged = mode != mode_;
+        mode = mode_;
         document->setDefaultFont(air().font(TextRole::Body));
+        // The colours of the rules are those of the theme now: a new theme draws them anew.
+        if (modeChanged || Text::bubbleRulesOf(inks) != drawnRules) {
+            fill();
+        }
         update();
+    }
+
+    /** The link under `at`, in its coordinates; empty for none. */
+    QString linkAt(const QPoint& at) const
+    {
+        fit(width());
+        return document->documentLayout()->anchorAt(at);
     }
 
     /** How tall the words are in a room that wide. */
@@ -147,8 +168,44 @@ protected:
         fit(width());
         QPainter painter(this);
         QAbstractTextDocumentLayout::PaintContext context;
-        context.palette.setColor(QPalette::Text, air().color(ink));
+        context.palette.setColor(QPalette::Text, air().color(inks.ink));
         document->documentLayout()->draw(&painter, context);
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override
+    {
+        if (linkAt(event->pos()).isEmpty()) {
+            unsetCursor();
+            event->ignore();
+            return;
+        }
+        setCursor(Qt::PointingHandCursor);
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        pressed = event->button() == Qt::LeftButton ? linkAt(event->pos()) : QString();
+        if (pressed.isEmpty()) {
+            event->ignore();
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override
+    {
+        const QString link = linkAt(event->pos());
+        const bool open = !pressed.isEmpty() && link == pressed;
+        pressed.clear();
+        if (!open) {
+            event->ignore();
+            return;
+        }
+        Text::openLink(link, window());
+    }
+
+    void leaveEvent(QEvent* event) override
+    {
+        unsetCursor();
+        QWidget::leaveEvent(event);
     }
 
     void changeEvent(QEvent* event) override
@@ -162,7 +219,21 @@ protected:
 private:
     void fill()
     {
-        document->setPlainText(text);
+        // KHANDAQ (X-6): the words as a text of the log draws them (ChatMessage::createBody): the
+        // links the bubble draws, never marks, whole under Hide the marks; no pictures of emoji,
+        // which a caption never had.
+        QVector<Air::TextFormat::Range> ranges;
+        QVector<TextFormatter::Anchor> anchors;
+        for (const Air::MessageLink& link : Air::bubbleLinks(text)) {
+            ranges.append({link.start, static_cast<int>(link.address.size())});
+            anchors.append({link.start, static_cast<int>(link.address.size()), link.target, false});
+        }
+        const Air::TextFormat::Shown shown = Air::TextFormat::shown(text, ranges, {}, mode);
+        drawnRules = Text::bubbleRulesOf(inks);
+        document->setDefaultStyleSheet(QStringLiteral("p { white-space: pre-wrap; } ") + drawnRules);
+        document->setHtml(QStringLiteral("<p>") + TextFormatter::wordsHtml(shown, anchors, {})
+                          + QStringLiteral("</p>"));
+        Text::setCodeFaces(*document, air().color(inks.plate));
         if (QGuiApplication::layoutDirection() == Qt::RightToLeft) {
             for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
                 if (Text::runsAsInterface(block.text())) {
@@ -184,7 +255,12 @@ private:
 
     QTextDocument* const document;
     QString text;
-    Color ink = Color::BubbleOtherInk;
+    AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    Air::TextFormat::Mode mode = Air::TextFormat::Mode::Keep;
+    /** The rules the words were drawn with: the colours of the theme then. */
+    QString drawnRules;
+    /** The link a press began on, opened when the release ends on it. */
+    QString pressed;
 };
 
 Caption::~Caption() = default;
@@ -849,7 +925,7 @@ void AirAlbumGrid::placeMarks()
 
 void AirAlbumGrid::restyle()
 {
-    words->setInk(inks.ink);
+    words->setLook(inks, static_cast<Air::TextFormat::Mode>(settings.getStylePreference()));
     update();
 }
 

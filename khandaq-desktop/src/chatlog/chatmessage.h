@@ -228,6 +228,11 @@ public:
      */
     int textStart() const;
     /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 4): where a position of the words its text shows
+     * (after textStart) stands in the text drawn, once Hide the marks took the marks out before it.
+     */
+    int drawnPosition(int typed) const;
+    /**
      * Shows the whole of the words of an entry that shows their start, as Read more asks; an edit
      * keeps them whole then. Returns whether it did: the entry is taller then.
      */
@@ -276,7 +281,6 @@ public:
     void hideDate();
 
 protected:
-    static QString detectQuotes(const QString& str, MessageType type);
     static QString wrapDiv(const QString& str, const QString& div);
     /** KHANDAQ (#102): the bubble of the entry (setBubble) from what it is now. */
     bool updateBubble(bool ours);
@@ -299,6 +303,7 @@ private:
      */
     static ChatLineContent* createBody(const QString& rawMessage, const QString& sender,
                                        MessageType type, bool whole, int bodyStart, int& startEnd,
+                                       QVector<int>& hiddenUnits,
                                        const QVector<Air::Mention>& mentions,
                                        DocumentCache& documentCache, SmileyPack& smileyPack,
                                        Settings& settings, Style& style);
@@ -331,6 +336,8 @@ private:
     bool wholeText = false;
     /** KHANDAQ (#102): textStart(), and the line over the words of a forward (AirLook::forward). */
     int bodyStart = 0;
+    /** KHANDAQ (X-6): the units of the words shown that Hide the marks took out, in order. */
+    QVector<int> hiddenUnits;
     Air::ForwardLine forwardLine;
     /** KHANDAQ (names, 30.11.2026): AirLook::mentions, as the words were drawn with them. */
     QVector<Air::Mention> mentions;

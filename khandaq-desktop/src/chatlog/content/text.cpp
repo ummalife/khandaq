@@ -43,6 +43,7 @@
 #include <QTextLayout>
 #include <QUrl>
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -528,6 +529,11 @@ void Text::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
     // and Android shows a URL confirmation dialog for every link tapped in a message. This is the
     // one path that did not ask. It asks now, and it shows the full target, because the whole risk
     // is that the target is not what the sentence around it implies.
+    openLink(anchor, event->widget());
+}
+
+void Text::openLink(const QString& anchor, QWidget* over)
+{
     const QUrl url(anchor);
     const QString scheme = url.scheme().toLower();
     // KHANDAQ (26.11.2026): a mention opens the member, which the transcript does (ChatWidget).
@@ -536,7 +542,7 @@ void Text::mouseReleaseEvent(QGraphicsSceneMouseEvent* event)
     }
     if (scheme == QStringLiteral("file") || scheme == QStringLiteral("smb")) {
         // Asked over the window the transcript is in (E21), Cancel first, as a dangerous verb is.
-        QWidget* const view = event->widget();
+        QWidget* const view = over;
         if (!view) {
             return;
         }
@@ -664,6 +670,9 @@ void Text::fillDocument(qreal at)
         } else {
             doc->setDefaultStyleSheet(inBubble ? defStyleSheet + bubbleRules() : defStyleSheet);
             doc->setHtml(text);
+            if (inBubble) {
+                setCodeFaces(*doc, AirStyle::instance().color(inks.plate));
+            }
         }
 
         if (emojiSide > 0) {
@@ -702,18 +711,39 @@ void Text::fillDocument(qreal at)
 
         // KHANDAQ (task 16, stage 4): the runs of Arabic script in the faces of their own choice.
         if (!arabicFamilies.isEmpty()) {
+            const QString mono = QString::fromLatin1(AirTokens::monoFamily);
+            const QStringList inCode{QString::fromLatin1(AirTokens::arabicFamily)};
             for (QTextBlock block = doc->begin(); block.isValid(); block = block.next()) {
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): code is Plex Mono, then Plex
+                // Sans Arabic for the script Plex Mono lacks, whatever face the words take.
+                QVector<QPair<int, int>> code;
+                for (QTextBlock::iterator part = block.begin(); !part.atEnd(); ++part) {
+                    const QTextFragment fragment = part.fragment();
+                    if (fragment.charFormat().fontFamily() == mono) {
+                        const int from = fragment.position() - block.position();
+                        code.append({from, from + fragment.length()});
+                    }
+                }
                 for (const QPair<int, int>& run : AirStyle::arabicRuns(block.text())) {
-                    QTextCursor cursor(block);
-                    cursor.setPosition(block.position() + run.first);
-                    cursor.setPosition(block.position() + run.first + run.second,
-                                       QTextCursor::KeepAnchor);
-                    QTextCharFormat faces;
+                    auto setFaces = [&block](int from, int to, const QStringList& families) {
+                        QTextCursor cursor(block);
+                        cursor.setPosition(block.position() + from);
+                        cursor.setPosition(block.position() + to, QTextCursor::KeepAnchor);
+                        QTextCharFormat faces;
 #if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
-                    faces.setFontFamilies(arabicFamilies);
+                        faces.setFontFamilies(families);
 #endif
-                    faces.setFontFamily(arabicFamilies.first());
-                    cursor.mergeCharFormat(faces);
+                        faces.setFontFamily(families.first());
+                        cursor.mergeCharFormat(faces);
+                    };
+                    setFaces(run.first, run.first + run.second, arabicFamilies);
+                    for (const QPair<int, int>& part : code) {
+                        const int from = std::max(run.first, part.first);
+                        const int to = std::min(run.first + run.second, part.second);
+                        if (from < to) {
+                            setFaces(from, to, inCode);
+                        }
+                    }
                 }
             }
         }
@@ -860,12 +890,46 @@ void Text::selectText(QTextCursor& cursor, const std::pair<int, int>& point)
 
 QString Text::bubbleRules() const
 {
+    return bubbleRulesOf(inks);
+}
+
+QString Text::bubbleRulesOf(const AirBubble::Inks& inks)
+{
     const AirStyle& air = AirStyle::instance();
     const QString ink = air.color(inks.ink).name();
     // A link is underlined by itself; a mention, which is not, has its weight in the style.
+    // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): code on the bubble's plate, in its ink, also
+    // inside a quote line; a link inside code keeps the link's ink. Its faces: setCodeFaces.
     return QStringLiteral("a { color: %1; } a.mention { color: %2; } .action { color: %2; } "
-                          ".quote { color: %3; }")
-        .arg(air.color(inks.link).name(), ink, air.color(inks.meta).name());
+                          ".quote { color: %3; } .code { background-color: %4; color: %2; }")
+        .arg(air.color(inks.link).name(), ink, air.color(inks.meta).name(),
+             air.color(inks.plate).name());
+}
+
+void Text::setCodeFaces(QTextDocument& document, const QColor& plate)
+{
+    // The runs of code are those on the plate (.code of bubbleRulesOf): the words of a message are
+    // escaped, so only the formatting puts a ground under them; Qt keeps no class of an element.
+    const QString mono = QString::fromLatin1(AirTokens::monoFamily);
+    const QString arabic = QString::fromLatin1(AirTokens::arabicFamily);
+    for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+        for (QTextBlock::iterator part = block.begin(); !part.atEnd(); ++part) {
+            const QTextFragment fragment = part.fragment();
+            const QTextCharFormat format = fragment.charFormat();
+            if (!format.hasProperty(QTextFormat::BackgroundBrush) || format.background().color() != plate) {
+                continue;
+            }
+            QTextCursor cursor(&document);
+            cursor.setPosition(fragment.position());
+            cursor.setPosition(fragment.position() + fragment.length(), QTextCursor::KeepAnchor);
+            QTextCharFormat faces;
+#if QT_VERSION >= QT_VERSION_CHECK(5, 13, 0)
+            faces.setFontFamilies({mono, arabic});
+#endif
+            faces.setFontFamily(mono);
+            cursor.mergeCharFormat(faces);
+        }
+    }
 }
 
 QColor Text::textColor() const

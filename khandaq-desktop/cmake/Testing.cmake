@@ -319,6 +319,10 @@ auto_test(model airattachments "" "")
 auto_test(model airmessagelinks "" "")
 target_compile_definitions(test_airmessagelinks PRIVATE
   KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
+# KHANDAQ (X-6, MSG-32): the marks of text formatting against the cases every client reads (docs/TEXT-FORMATTING.md 8).
+auto_test(model airtextformat "" "")
+target_compile_definitions(test_airtextformat PRIVATE
+  KHANDAQ_FORMAT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/text-formatting/format_vectors.json")
 auto_test(model airmessagemenu "" "")
 # KHANDAQ (parity MSG-29, MSG-30): the menu and the line under it against the cases every client
 # reads (docs/MESSAGE-MENU.md section 6).

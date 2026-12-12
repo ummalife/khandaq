@@ -32,6 +32,7 @@
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airmessagelinks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airtypescale.h"
@@ -133,26 +134,6 @@ QString editedLead(const Air::EntryMarks& marks)
     return marks.edited ? AirStrings::text(AirStrings::Text::MessageEdited) : QString();
 }
 
-/**
- * KHANDAQ (26.11.2026): where a mention starts and ends in the words while they go through the
- * formatting (escaping, smileys, links, markdown), which leaves characters of the private use area
- * as they are; createBody turns them into the link at the end.
- */
-const QChar mentionOpen(0xE000);
-const QChar mentionClose(0xE001);
-
-/** The words with each mention of spans between mentionOpen and mentionClose. */
-QString markMentions(const QString& words, const QVector<Air::MentionSpan>& spans)
-{
-    QString marked = words;
-    // From the end, so that the places of the earlier spans hold.
-    for (auto it = spans.crbegin(); it != spans.crend(); ++it) {
-        marked.insert(it->start + it->length, mentionClose);
-        marked.insert(it->start, mentionOpen);
-    }
-    return marked;
-}
-
 /** Where the reactions under an entry take their pictures: where the messages take theirs. */
 const SmileyPack* reactionPictures(const SmileyPack& smileyPack, const Settings& settings)
 {
@@ -172,11 +153,13 @@ QFont ChatMessage::bodyFont(Settings& settings)
 
 ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QString& sender,
                                          MessageType type, bool whole, int bodyStart, int& startEnd,
+                                         QVector<int>& hiddenUnits,
                                          const QVector<Air::Mention>& mentions,
                                          DocumentCache& documentCache, SmileyPack& smileyPack,
                                          Settings& settings, Style& style)
 {
     startEnd = -1;
+    hiddenUnits.clear();
     // KHANDAQ (28.11.2026): a place shows its map and coordinates, as on the phones, never the
     // words it travels as ("khandaq-location:LAT,LON"). An action keeps the words of its line.
     Air::Location place;
@@ -202,66 +185,66 @@ ChatLineContent* ChatMessage::createBody(const QString& rawMessage, const QStrin
         head = Air::longTextHead(shown);
         startEnd = bodyStart + head.end;
     }
-    // A text that holds the marks itself shows its mentions plain. KHANDAQ (names, 30.11.2026,
-    // NAMES.md §4): only the mentions of members by their handles here stand out (AirLook::mentions).
-    QVector<Air::MentionSpan> spans =
-        shown.contains(mentionOpen) || shown.contains(mentionClose)
-            ? QVector<Air::MentionSpan>()
-            : Air::mentionSpans(shown, mentions);
-    // The start shows the mentions it holds whole.
+    // KHANDAQ (names, 30.11.2026, NAMES.md §4): only the mentions of members by their handles here
+    // stand out (AirLook::mentions). The start shows the mentions it holds whole.
+    QString headWords = shown.left(head.end);
+    QVector<Air::MentionSpan> spans = Air::mentionSpans(shown, mentions);
     spans.erase(std::remove_if(spans.begin(), spans.end(),
                                [&head](const Air::MentionSpan& span) {
                                    return span.start + span.length > head.end;
                                }),
                 spans.end());
-    QString text = markMentions(shown.left(head.end), spans).toHtmlEscaped();
     if (type == NORMAL && !hiddenNote && AirBubble::largeEmojiCount(EmojiRules::drawn(words, hideLiving)) > 0) {
         // KHANDAQ (#102): emoji and nothing else: no line before them or after.
-        text = text.trimmed();
+        headWords = headWords.trimmed();
+        spans.clear();
     }
 
-    // Avoid UI freeze on pathological markdown from untrusted contacts (#11). KHANDAQ (parity
-    // 28.11.2026): longer words show without the markdown, no longer cut where it would stop: the
-    // cut lost the rest of a long note, and could fall inside an escaped character.
-    const int kMaxMarkdownChars = 16000;
-    const bool markdown = text.length() <= kMaxMarkdownChars;
-
-    auto textType = Text::NORMAL;
-    // smileys
-    if (settings.getUseEmoticons())
-        text = smileyPack.smileyfied(text);
-
-    // quotes (green text)
-    text = detectQuotes(text, type);
-    text = TextFormatter::highlightURI(text);
-
-    // text styling
-    Settings::StyleType styleType = settings.getStylePreference();
-    if (markdown && styleType != Settings::StyleType::NONE) {
-        text = TextFormatter::applyMarkdown(text, styleType == Settings::StyleType::WITH_CHARS);
-    }
-
-    // Each mention a link to the member, in the order of the words; ink and bold (the
-    // stylesheet's "mention"), so it holds on both themes and on the ground of a mention of you.
-    for (const Air::MentionSpan& span : spans) {
-        const int open = text.indexOf(mentionOpen);
-        if (open < 0) {
-            break;
+    QString text;
+    if (hiddenNote) {
+        text = QStringLiteral("<span class=\"quote\">%1</span>").arg(headWords.toHtmlEscaped());
+    } else {
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md): the words formatted as the choice of Settings >
+        // Chats says, found on the words themselves, never on their HTML (section 9 of the
+        // contract): the links the bubble draws and the mentions are never marks and stay whole
+        // under Hide the marks; words longer than Air::TextFormat::wordsMax are drawn as under Off.
+        // The start before Read more is formatted on its own.
+        QVector<Air::TextFormat::Range> linkRanges;
+        QVector<Air::TextFormat::Range> mentionRanges;
+        QVector<TextFormatter::Anchor> anchors;
+        for (const Air::MessageLink& link : Air::bubbleLinks(headWords)) {
+            linkRanges.append({link.start, static_cast<int>(link.address.size())});
+            anchors.append({link.start, static_cast<int>(link.address.size()), link.target, false});
         }
-        text.replace(open, 1,
-                     QStringLiteral("<a class=\"mention\" href=\"%1\">")
-                         .arg(Air::mentionLink(span.key).toHtmlEscaped()));
+        for (const Air::MentionSpan& span : spans) {
+            mentionRanges.append({span.start, span.length});
+            // Each mention a link to the member; ink and bold (the stylesheet's "mention"), so it
+            // holds on both themes and on the ground of a mention of you.
+            anchors.append({span.start, span.length, Air::mentionLink(span.key), true});
+        }
+        const auto mode = static_cast<Air::TextFormat::Mode>(settings.getStylePreference());
+        Air::TextFormat::Shown formatted = Air::TextFormat::shown(headWords, linkRanges, mentionRanges, mode);
+        if (type == ACTION) {
+            // The first line of an action follows its sender's name: it is no quote line, so that
+            // a quote and an action may stand together.
+            for (int unit = 0; unit < formatted.quote.size() && headWords.at(unit) != QLatin1Char('\n'); ++unit) {
+                formatted.quote[unit] = false;
+            }
+        }
+        for (int unit = 0; unit < formatted.hidden.size(); ++unit) {
+            if (formatted.hidden.at(unit)) {
+                hiddenUnits.append(unit);
+            }
+        }
+        const bool pictures = settings.getUseEmoticons();
+        text = TextFormatter::wordsHtml(formatted, anchors, [&smileyPack, pictures](const QString& escaped) {
+            return pictures ? smileyPack.smileyfied(escaped) : escaped;
+        });
     }
-    text.replace(mentionClose, QStringLiteral("</a>"));
-    // An open mark the formatting cut off has no link to open.
-    text.remove(mentionOpen);
+    auto textType = Text::NORMAL;
     // The start ends in an ellipsis when more words follow it, as on the phones.
     if (head.next < shown.size()) {
         text += QChar(0x2026);
-    }
-
-    if (hiddenNote) {
-        text = QStringLiteral("<span class=\"quote\">%1</span>").arg(text);
     }
 
     switch (type) {
@@ -324,7 +307,8 @@ ChatMessage::Ptr ChatMessage::createChatMessage(const AirLook& look, const QStri
     msg->setLayout(Layout::AirEntry);
     msg->addColumn(authorLabel(look, settings), ColumnFormat());
     msg->addColumn(createBody(rawMessage, sender, type, false, msg->bodyStart, msg->startEnd,
-                              msg->mentions, documentCache, smileyPack, settings, style),
+                              msg->hiddenUnits, msg->mentions, documentCache, smileyPack, settings,
+                              style),
                    ColumnFormat());
     AirLabel* const time = metaLabel(date, settings);
     time->setLead(editedLead(marks));
@@ -592,7 +576,8 @@ bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
     updateLargeEmoji();
     readForward();
     replaceContent(1, createBody(rawMessage, senderName, messageType, wholeText, bodyStart,
-                                 startEnd, mentions, documentCache, smileyPack, settings, style));
+                                 startEnd, hiddenUnits, mentions, documentCache, smileyPack,
+                                 settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(startEnd >= 0);
     }
@@ -616,6 +601,12 @@ int ChatMessage::textStart() const
     return bodyStart;
 }
 
+int ChatMessage::drawnPosition(int typed) const
+{
+    const auto before = std::lower_bound(hiddenUnits.cbegin(), hiddenUnits.cend(), typed);
+    return typed - static_cast<int>(std::distance(hiddenUnits.cbegin(), before));
+}
+
 bool ChatMessage::showWholeText(SmileyPack& smileyPack)
 {
     if (startEnd < 0) {
@@ -623,7 +614,7 @@ bool ChatMessage::showWholeText(SmileyPack& smileyPack)
     }
     wholeText = true;
     replaceContent(1, createBody(rawText, senderName, messageType, wholeText, bodyStart, startEnd,
-                                 mentions, documentCache, smileyPack, settings, style));
+                                 hiddenUnits, mentions, documentCache, smileyPack, settings, style));
     if (auto* const more = qobject_cast<AirReadMore*>(morePart())) {
         more->setShown(false);
     }
@@ -835,32 +826,6 @@ void ChatMessage::hideDate()
     ChatLineContent* c = getContent(2);
     if (c)
         c->hide();
-}
-
-QString ChatMessage::detectQuotes(const QString& str, MessageType type)
-{
-    // detect text quotes
-    QStringList messageLines = str.split("\n");
-    QString quotedText;
-    for (int i = 0; i < messageLines.size(); ++i) {
-        // don't quote first line in action message. This makes co-existence of
-        // quotes and action messages possible, since only first line can cause
-        // problems in case where there is quote in it used.
-        if (QRegExp("^(&gt;|＞).*").exactMatch(messageLines[i])) {
-            if (i > 0 || type != ACTION)
-                quotedText += "<span class=quote>" + messageLines[i] + " </span>";
-            else
-                quotedText += messageLines[i];
-        } else {
-            quotedText += messageLines[i];
-        }
-
-        if (i < messageLines.size() - 1) {
-            quotedText += '\n';
-        }
-    }
-
-    return quotedText;
 }
 
 QString ChatMessage::wrapDiv(const QString& str, const QString& div)

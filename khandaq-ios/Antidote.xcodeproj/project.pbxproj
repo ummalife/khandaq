@@ -17,6 +17,7 @@
 		KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */; };
 		KQBUBL0000000000000000F7 /* ChatLogLayoutTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F8 /* ChatLogLayoutTimeTests.swift */; };
 		KQBUBL0000000000000000F5 /* AirBubbleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F6 /* AirBubbleTests.swift */; };
+		KQTXFM0000000000000000F5 /* TextFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQTXFM0000000000000000F6 /* TextFormatTests.swift */; };
 		KQBUBL0000000000000000G1 /* AirBubbleTableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000G2 /* AirBubbleTableTests.swift */; };
 		KQBUBL0000000000000000G3 /* AirRowSideTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000G4 /* AirRowSideTests.swift */; };
 		KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */; };
@@ -599,6 +600,7 @@
 		KQCOMMUN0000000000000001 /* KhandaqCommunity.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCOMMUN0000000000000002 /* KhandaqCommunity.swift */; };
 		B2BAIR041111000000000003 /* AirConversationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR031111000000000003 /* AirConversationViews.swift */; };
 		KQBUBL0000000000000000F1 /* AirBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F2 /* AirBubble.swift */; };
+		KQTXFM0000000000000000F1 /* TextFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQTXFM0000000000000000F2 /* TextFormat.swift */; };
 		KQBUBL0000000000000000F9 /* AirBubbleEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000FA /* AirBubbleEntry.swift */; };
 		KQBUBL0000000000000000FB /* AirBubbleLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000FC /* AirBubbleLight.swift */; };
 		KQBUBL0000000000000000FD /* AirBubbleMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000FE /* AirBubbleMotion.swift */; };
@@ -828,6 +830,7 @@
 		KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSystemLineCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000F8 /* ChatLogLayoutTimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatLogLayoutTimeTests.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000F6 /* AirBubbleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleTests.swift; sourceTree = "<group>"; };
+		KQTXFM0000000000000000F6 /* TextFormatTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TextFormatTests.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000G2 /* AirBubbleTableTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleTableTests.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000G4 /* AirRowSideTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirRowSideTests.swift; sourceTree = "<group>"; };
 		KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSystemLineScreenTests.swift; sourceTree = "<group>"; };
@@ -1407,6 +1410,7 @@
 		KQCOMMUN0000000000000002 /* KhandaqCommunity.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqCommunity.swift; sourceTree = "<group>"; };
 		B2BAIR031111000000000003 /* AirConversationViews.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirConversationViews.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000F2 /* AirBubble.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubble.swift; sourceTree = "<group>"; };
+		KQTXFM0000000000000000F2 /* TextFormat.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TextFormat.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000FA /* AirBubbleEntry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleEntry.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000FC /* AirBubbleLight.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleLight.swift; sourceTree = "<group>"; };
 		KQBUBL0000000000000000FE /* AirBubbleMotion.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleMotion.swift; sourceTree = "<group>"; };
@@ -1732,6 +1736,7 @@
 				KQSYSL0000000000000000F1 /* AirSystemLineCellSnapshotTest.swift */,
 				KQBUBL0000000000000000F8 /* ChatLogLayoutTimeTests.swift */,
 				KQBUBL0000000000000000F6 /* AirBubbleTests.swift */,
+				KQTXFM0000000000000000F6 /* TextFormatTests.swift */,
 				KQBUBL0000000000000000G2 /* AirBubbleTableTests.swift */,
 				KQBUBL0000000000000000G4 /* AirRowSideTests.swift */,
 				KQLOCROW0000000000000002 /* ChatLocationRowLayoutTest.swift */,
@@ -2328,6 +2333,7 @@
 				KQCOMMUN0000000000000002 /* KhandaqCommunity.swift */,
 				B2BAIR031111000000000003 /* AirConversationViews.swift */,
 				KQBUBL0000000000000000F2 /* AirBubble.swift */,
+				KQTXFM0000000000000000F2 /* TextFormat.swift */,
 				KQBUBL0000000000000000FA /* AirBubbleEntry.swift */,
 				KQBUBL0000000000000000FC /* AirBubbleLight.swift */,
 				KQBUBL0000000000000000FE /* AirBubbleMotion.swift */,
@@ -3152,6 +3158,7 @@
 				KQCOMMUN0000000000000001 /* KhandaqCommunity.swift in Sources */,
 				B2BAIR041111000000000003 /* AirConversationViews.swift in Sources */,
 				KQBUBL0000000000000000F1 /* AirBubble.swift in Sources */,
+				KQTXFM0000000000000000F1 /* TextFormat.swift in Sources */,
 				KQBUBL0000000000000000F9 /* AirBubbleEntry.swift in Sources */,
 				KQBUBL0000000000000000FB /* AirBubbleLight.swift in Sources */,
 				KQBUBL0000000000000000FD /* AirBubbleMotion.swift in Sources */,
@@ -3600,6 +3607,7 @@
 				KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */,
 				KQBUBL0000000000000000F7 /* ChatLogLayoutTimeTests.swift in Sources */,
 				KQBUBL0000000000000000F5 /* AirBubbleTests.swift in Sources */,
+				KQTXFM0000000000000000F5 /* TextFormatTests.swift in Sources */,
 				KQBUBL0000000000000000G1 /* AirBubbleTableTests.swift in Sources */,
 				KQBUBL0000000000000000G3 /* AirRowSideTests.swift in Sources */,
 			);

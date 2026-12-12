@@ -38,6 +38,9 @@ class ChatMovableDateCellModel: BaseCellModel {
     /// and with one person, where the side says whose a bubble is.
     var authorText: String?
     var authorColor: UIColor = KQColor.ink2
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): an entry of a group, whose names Colored names in groups
+    /// colours (ChatGroupController.configureGroupEntry).
+    var inGroup = false
     /// Who wrote it, for VoiceOver, on every entry of the run.
     var spokenAuthor = ""
     /// KHANDAQ (0.2.58): a tap on the author opens that member, with the author's label to point at. A group

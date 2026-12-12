@@ -35,7 +35,7 @@ class ChatBaseTextCell: ChatMovableDateCell {
         bubbleView.onReplyQuoteTap = nil
         bubbleView.setLocationMapImage(nil)
         shownLocationKey = nil
-        bubbleView.bindReplyQuote(textModel.replyMeta, theme: theme)
+        bubbleView.bindReplyQuote(textModel.replyMeta, theme: theme, inGroup: textModel.inGroup)
         bubbleView.onReplyQuoteTap = textModel.onReplyQuoteTap
         // KHANDAQ (#192): reaction chips + tap-to-toggle (opens the quick bar via the delegate)
         bubbleView.bindReactions(textModel.reactionChips)

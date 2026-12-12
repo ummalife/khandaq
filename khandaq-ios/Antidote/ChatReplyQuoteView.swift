@@ -26,6 +26,8 @@ final class ChatReplyQuoteView: UIControl {
     private var shownCirclePath: String?
     /// The tone of the quoted person; nil when nobody is known.
     private var tone: UIColor?
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): a quote in a group, whose name Colored names in groups colours.
+    private var inGroup = false
     private var fill = AirBubbleFill.other
 
     override init(frame: CGRect) {
@@ -65,7 +67,8 @@ final class ChatReplyQuoteView: UIControl {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func bind(meta: MessageReplyHelper.ReplyMeta?, theme: Theme) {
+    func bind(meta: MessageReplyHelper.ReplyMeta?, theme: Theme, inGroup: Bool = false) {
+        self.inGroup = inGroup
         guard let meta = meta, !meta.previewText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             isHidden = true
             onTap = nil
@@ -173,7 +176,7 @@ final class ChatReplyQuoteView: UIControl {
 
     private func applyColors() {
         backgroundColor = fill.plate
-        nameLabel.textColor = tone ?? fill.meta
+        nameLabel.textColor = fill.nameColor(tone: tone, inGroup: inGroup)
         previewLabel.textColor = fill.ink
     }
 

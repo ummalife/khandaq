@@ -230,7 +230,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         configureVoiceMessagePresentation(fileModel: fileModel, theme: theme)
 
         entry.show(fileModel, fill: AirBubbleFill.of(side: fileModel.side, isPrivate: false, mentionsYou: false))
-        bubbleView.bindReplyQuote(fileModel.replyMeta, theme: theme)
+        bubbleView.bindReplyQuote(fileModel.replyMeta, theme: theme, inGroup: fileModel.inGroup)
         bubbleView.onReplyQuoteTap = fileModel.onReplyQuoteTap
 
         // KHANDAQ: the caption sent with a photo, under it in the same bubble; none for a voice note.
@@ -239,7 +239,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
             let drawn = EmojiShown.drawn(caption)
             return EmojiRules.isBlank(drawn) ? nil : drawn
         }
-        bubbleView.showText(shownCaption ?? "")
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
+        bubbleView.showText(shownCaption ?? "", formatted: true)
 
         canBeCopied = false
         // KHANDAQ (#192): files, photos and voice notes take reactions too.

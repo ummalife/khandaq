@@ -1215,8 +1215,8 @@ def aux_type(urn):
     return full(b"auxC", 0, urn + b"\x00")
 
 
-def user_description(lang, name, description, tags):
-    return full(b"udes", 0, b"\x00".join((lang, name, description, tags)) + b"\x00")
+def user_description(lang, name, description, tags, flags=0):
+    return full(b"udes", 0, b"\x00".join((lang, name, description, tags)) + b"\x00", flags=flags)
 
 
 HVCC = box(b"hvcC", b"\x01" + bytes(22))          # stand-ins for a decoder's configuration
@@ -1232,16 +1232,17 @@ GRID_1X2 = b"\x00\x00\x00\x01" + struct.pack(">HH", 32, 16)  # one row of two ti
 
 
 def heif_photo(items, properties, associations, references=(), groups=(), primary=1, brand=b"heic", in_idat=(),
-               hidden=(), wide=False, methods=None, same_place=None, movie=None):
+               hidden=(), wide=False, methods=None, same_place=None, movie=None, infe_flags=None):
     """A HEIF or AVIF photo as a phone or an encoder writes one. items: [(item, type, body)]; properties: the boxes of
     ipco (index 1 first); associations: {item: [index, negative for an essential one]}; references: [(type, from,
     [to])]; groups: [(type, group, [entity])]; the bodies of the items in in_idat lie in idat, the others in mdat in
     their order; hidden: items whose infe says so; wide: 32-bit item IDs (pitm, infe and iref of version 1 or 3, ipma
     of version 1 with two-byte associations, iloc of version 2); methods: {item: construction method} written in
     iloc; same_place: {item: another item whose place it is given}; primary None: no pitm; movie: a function of where
-    the samples start that gives a moov, put after the meta, and the samples, put in mdat after the items. The coded
-    pictures are stand-ins (cleaning decodes nothing)."""
-    methods, same_place = methods or {}, same_place or {}
+    the samples start that gives a moov, put after the meta, and the samples, put in mdat after the items;
+    infe_flags: {item: the flags of its infe}, for flags other than the hidden one. The coded pictures are stand-ins
+    (cleaning decodes nothing)."""
+    methods, same_place, infe_flags = methods or {}, same_place or {}, infe_flags or {}
     idw = 4 if wide else 2
 
     def ident(value):
@@ -1250,7 +1251,7 @@ def heif_photo(items, properties, associations, references=(), groups=(), primar
     def infe(item, kind):
         name = b"\x00" + (b"application/rdf+xml\x00" if kind == b"mime" else b"")
         return full(b"infe", 3 if wide else 2, ident(item) + b"\x00\x00" + kind + name,
-                    flags=HEIF_HIDDEN if item in hidden else 0)
+                    flags=infe_flags.get(item, HEIF_HIDDEN if item in hidden else 0))
 
     def build(mdat_at):
         places, at, inner = {}, mdat_at + 8, 0
@@ -1332,23 +1333,25 @@ def alpha_avif():
     return heif_photo(items, properties, associations, references, brand=b"avif")
 
 
-def described_heic():
-    """A HEIF photo with a title, a description and tags a person wrote (udes)."""
+def described_heic(flags=0):
+    """A HEIF photo with a title, a description and tags a person wrote (udes), its flags `flags`."""
     items = [(1, b"hvc1", b"\x00\x00\x00\x10hevc primary picture")]
     properties = [HVCC, ispe(16, 8), user_description(b"en", b"Our street",
-                                                      b"Behind the old harbour, at my aunt's house", b"family,home")]
+                                                      b"Behind the old harbour, at my aunt's house", b"family,home",
+                                                      flags=flags)]
     return heif_photo(items, properties, {1: [-1, 2, 3]})
 
 
-def gain_map_avif():
+def gain_map_avif(tone_map_in_idat=False):
     """An AVIF photo with an HDR gain map as ISO 21496-1 puts it: a tone map item (tmap) made of the picture and the
-    gain map (dimg), in an alternative group (altr) with the picture, which is the primary item."""
+    gain map (dimg), in an alternative group (altr) with the picture, which is the primary item; the tone map's
+    metadata in idat, after the groups, with `tone_map_in_idat`."""
     items = [(1, b"av01", b"av1 standard range picture"), (2, b"av01", b"av1 gain map"),
              (3, b"tmap", b"\x00tone map metadata of ISO 21496-1")]
     properties = [AV1C, ispe(16, 8), ispe(8, 4), COLR]
     associations = {1: [-1, 2, 4], 2: [-1, 3], 3: [2, 4]}
     return heif_photo(items, properties, associations, [(b"dimg", 3, [1, 2])], groups=[(b"altr", 100, [3, 1])],
-                      brand=b"avif", hidden={2})
+                      brand=b"avif", hidden={2}, in_idat={3} if tone_map_in_idat else ())
 
 
 def wide_heic():
@@ -1380,6 +1383,50 @@ def animated_avif():
 
     return heif_photo([(1, b"av01", b"av1 still picture")], [AV1C, ispe(16, 8)], {1: [-1, 2]}, brand=b"avis",
                       movie=movie)
+
+
+def wide_alpha_avif():
+    """alpha_avif with item IDs of 32 bits: its ipma (version 1, flags 1) has associations of two bytes each, so its
+    transparency is found only when they are read so."""
+    items = [(70001, b"av01", b"av1 colour picture"), (70002, b"av01", b"av1 alpha plane"),
+             (70003, b"av01", b"av1 depth map")]
+    properties = [AV1C, ispe(16, 8), COLR, aux_type(AVIF_ALPHA), aux_type(AVIF_DEPTH)]
+    associations = {70001: [-1, 2, 3], 70002: [-1, 2, 4], 70003: [-1, 2, 5]}
+    references = [(b"auxl", 70002, [70001]), (b"auxl", 70003, [70001]), (b"prem", 70001, [70002])]
+    return heif_photo(items, properties, associations, references, brand=b"avif", wide=True, primary=70001)
+
+
+def thumbnail_with_alpha_avif():
+    """An AVIF photo with transparency whose thumbnail has a transparency of its own, as libheif writes one: the
+    transparency of the thumbnail is the transparency, but of an item that goes."""
+    items = [(1, b"av01", b"av1 colour picture"), (2, b"av01", b"av1 alpha plane"),
+             (3, b"av01", b"av1 thumbnail"), (4, b"av01", b"av1 alpha plane of the thumbnail")]
+    properties = [AV1C, ispe(16, 8), aux_type(AVIF_ALPHA), ispe(8, 4)]
+    associations = {1: [-1, 2], 2: [-1, 2, 3], 3: [-1, 4], 4: [-1, 4, 3]}
+    references = [(b"auxl", 2, [1]), (b"thmb", 3, [1]), (b"auxl", 4, [3])]
+    return heif_photo(items, properties, associations, references, brand=b"avif")
+
+
+def metadata_on_an_infe():
+    """A HEIF photo whose XMP item lies on one byte of the meta: the last byte of the flags of the thumbnail's infe,
+    which says 2 (a flag other than hidden). Cleaning empties that byte (step 1), then hides the thumbnail (step 2):
+    its flags become 1."""
+    items = [(1, b"hvc1", b"\x00\x00\x00\x10hevc primary picture"),
+             (2, b"hvc1", b"\x00\x00\x00\x10hevc thumbnail with the cropped-out face"), (3, b"mime", b"")]
+    properties = [HVCC, ispe(16, 8), ispe(8, 4)]
+    data = heif_photo(items, properties, {1: [-1, 2], 2: [-1, 3]}, [(b"thmb", 2, [1]), (b"cdsc", 3, [1])],
+                      infe_flags={2: 2})
+    flags = data.index(full(b"infe", 2, b"\x00\x02\x00\x00hvc1\x00", flags=2)) + 11
+    entry = b"\x00\x03" + struct.pack(">HHIH", 0, 0, 0, 1)
+    at = data.index(entry) + len(entry)
+    assert u32(data, at + 4) == 0, "the XMP item has a length already"
+    return data[:at] + struct.pack(">II", flags, 1) + data[at + 8:]
+
+
+def group_cut_short(data):
+    """`data` with the count of the entities of its first altr group made one more than its box holds."""
+    at = data.index(b"altr") + 4 + 4 + 4
+    return data[:at] + struct.pack(">I", u32(data, at) + 1) + data[at + 4:]
 
 
 def reference_cut_short(data):
@@ -1736,6 +1783,24 @@ def heif_cases():
                    expect_unreadable=True),
         strip_case("a reference that names more items than its box holds: cannot be cleaned",
                    reference_cut_short(iphone_heic()), expect_unreadable=True),
+        heif_case("a description whose flags are not 0: its version and its flags stay, every other byte becomes 0",
+                  described_heic(flags=1), kept=[1], dropped=[], hidden=[], references=[]),
+        heif_case("item IDs of 32 bits and associations of two bytes: the transparency is found, the depth map goes",
+                  wide_alpha_avif(), kept=[70001, 70002], dropped=[70003], hidden=[70003],
+                  references=["auxl 70002>70001", "free 70003>70001", "prem 70001>70002"]),
+        heif_case("a thumbnail with a transparency of its own: the thumbnail and its transparency go",
+                  thumbnail_with_alpha_avif(), kept=[1, 2], dropped=[3, 4], hidden=[3, 4],
+                  references=["auxl 2>1", "free 3>1", "free 4>3"]),
+        heif_case("an XMP item on the flags of the thumbnail's infe: the byte is emptied first, then the thumbnail hidden",
+                  metadata_on_an_infe(), kept=[1], dropped=[2], hidden=[2], references=["free 2>1", "cdsc 3>1"]),
+        strip_case("an entity group that names more entities than its box holds: cannot be cleaned",
+                   group_cut_short(gain_map_avif(tone_map_in_idat=True)), expect_unreadable=True),
+        strip_case("no primary item, and an item whose ID is 0: cannot be cleaned",
+                   heif_photo([(0, b"hvc1", b"hevc picture")], [HVCC, ispe(16, 8)], {0: [-1, 2]}, primary=None),
+                   expect_unreadable=True),
+        strip_case("a primary item that is the Exif: cannot be cleaned",
+                   heif_photo([(1, b"Exif", HEIF_EXIF), (2, b"hvc1", b"hevc picture")], [HVCC, ispe(16, 8)],
+                              {2: [-1, 2]}, [(b"cdsc", 1, [2])]), expect_unreadable=True),
     ]
 
 

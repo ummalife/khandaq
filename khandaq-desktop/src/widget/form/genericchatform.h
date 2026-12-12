@@ -665,6 +665,12 @@ private:
      * living being while Hide emoji of living beings is on.
      */
     QStringList everyReaction() const;
+    /**
+     * KHANDAQ (parity MSG-07): the pictures of the pack for the reactions over the menu and the
+     * list of every one, as the chips under messages have them (while Settings takes the pack's
+     * pictures, getUseEmoticons); none else, and the emoji stand in the font.
+     */
+    std::function<QIcon(const QString&)> reactionPictures() const;
 
     /** KHANDAQ (wave 1, 30.11.2026): genericchatformmenu.cpp. */
     void setUpMessageMenu();

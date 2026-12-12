@@ -231,6 +231,15 @@ QString GenericChatForm::ownReactionOn(const ChatLogItem& item)
     return QString();
 }
 
+std::function<QIcon(const QString&)> GenericChatForm::reactionPictures() const
+{
+    if (!settings.getUseEmoticons()) {
+        return {};
+    }
+    const SmileyPack* const pack = &smileyPack;
+    return [pack](const QString& emoji) { return pack->pictureOf(emoji); };
+}
+
 QStringList GenericChatForm::everyReaction() const
 {
     const bool hideLiving = settings.getHideLivingEmoji();

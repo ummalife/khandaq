@@ -50,6 +50,12 @@ public:
     QList<QStringList> getEmoticons() const;
     static bool isOfferedInPicker(const QStringList& emoticonSet, bool hideLiving);
     std::shared_ptr<QIcon> getAsIcon(const QString& emoticon) const;
+    /**
+     * KHANDAQ (parity MSG-07): the picture of an emoji, also of one with the selector that asks for
+     * its colour picture, which the pack knows without it ("❤️" is "❤" there); null when the pack
+     * has none.
+     */
+    QIcon pictureOf(const QString& emoji) const;
     static QString getAsRichText(const QString& key);
     static QString getInEmojiFont(const QString& sequence, int pixelSize);
     static QString emojiFontFamily();

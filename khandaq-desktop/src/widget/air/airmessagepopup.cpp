@@ -204,15 +204,19 @@ private:
     Color iconInk = Color::Ink3;
 };
 
-/** An emoji over the menu: ours stands on the selected ground. */
+/**
+ * An emoji over the menu: ours stands on the selected ground. KHANDAQ (parity MSG-07): its
+ * picture, when it has one, as the chips under messages draw it; the emoji in the font else.
+ */
 class ReactionButton : public QAbstractButton
 {
 public:
-    ReactionButton(const QString& emoji, bool own_, QWidget* parent)
+    ReactionButton(const QString& emoji, bool own_, const QIcon& picture, QWidget* parent)
         : QAbstractButton(parent)
         , own{own_}
     {
         setText(emoji);
+        setIcon(picture);
         setCheckable(false);
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
@@ -232,11 +236,16 @@ protected:
             painter.setBrush(ground);
             painter.drawEllipse(QRectF(rect()).adjusted(1, 1, -1, -1));
         }
-        QFont font = painter.font();
-        font.setPixelSize(emojiPixels);
-        painter.setFont(font);
-        painter.setPen(air().color(Color::Ink));
-        painter.drawText(rect(), Qt::AlignCenter, text());
+        if (!icon().isNull()) {
+            icon().paint(&painter, QRect((width() - emojiPixels) / 2, (height() - emojiPixels) / 2,
+                                         emojiPixels, emojiPixels));
+        } else {
+            QFont font = painter.font();
+            font.setPixelSize(emojiPixels);
+            painter.setFont(font);
+            painter.setPen(air().color(Color::Ink));
+            painter.drawText(rect(), Qt::AlignCenter, text());
+        }
         if (AirPaint::keyboardFocus(this)) {
             AirPaint::focusRing(painter, QRectF(rect()), Size::control / 2.0);
         }
@@ -401,6 +410,16 @@ void AirMessagePopup::setEveryReaction(const QStringList& emoji)
     everyReaction = emoji;
 }
 
+void AirMessagePopup::setEmojiPictures(std::function<QIcon(const QString&)> pictureOf)
+{
+    emojiPicture = std::move(pictureOf);
+}
+
+QIcon AirMessagePopup::pictureOf(const QString& emoji) const
+{
+    return emojiPicture ? emojiPicture(emoji) : QIcon();
+}
+
 void AirMessagePopup::setActions(const QVector<Action>& chosen)
 {
     actions = chosen;
@@ -433,7 +452,8 @@ void AirMessagePopup::build()
         line->setContentsMargins(Space::s4, Space::s4, Space::s4, Space::s4);
         line->setSpacing(Space::s2);
         for (const QString& emoji : reactions) {
-            auto* const button = new ReactionButton(emoji, emoji == ownReaction, reactionPlate);
+            auto* const button =
+                new ReactionButton(emoji, emoji == ownReaction, pictureOf(emoji), reactionPlate);
             line->addWidget(button);
             connect(button, &QAbstractButton::clicked, this, [this, emoji] {
                 const auto react = onReact;
@@ -584,7 +604,8 @@ void AirMessagePopup::showEveryReaction()
     cells->setSpacing(Space::s2);
     for (int i = 0; i < everyReaction.size(); ++i) {
         const QString emoji = everyReaction.at(i);
-        auto* const button = new ReactionButton(emoji, emoji == ownReaction, grid);
+        auto* const button =
+            new ReactionButton(emoji, emoji == ownReaction, pictureOf(emoji), grid);
         cells->addWidget(button, i / listColumns, i % listColumns);
         listButtons.append(button);
         connect(button, &QAbstractButton::clicked, this, [this, emoji] {

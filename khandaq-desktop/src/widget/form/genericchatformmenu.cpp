@@ -589,6 +589,7 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
         popup->setReactions(Air::quickReactions(settings.getHideLivingEmoji()), ownReactionOn(item),
                             [this, idx](const QString& emoji) { reactTo(idx, emoji); });
         popup->setEveryReaction(everyReaction());
+        popup->setEmojiPictures(reactionPictures());
     }
     using MenuAction = AirMessagePopup::Action;
     const QString arrow = QStringLiteral("arrow-up");
@@ -1103,6 +1104,7 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos, con
                             ownReactionOn(chatLog.at(first)),
                             [this, first](const QString& emoji) { reactTo(first, emoji); });
         popup->setEveryReaction(everyReaction());
+        popup->setEmojiPictures(reactionPictures());
     }
     using MenuAction = AirMessagePopup::Action;
     const QString arrow = QStringLiteral("arrow-up");

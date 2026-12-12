@@ -1389,19 +1389,7 @@ void AirEntryNotes::setOwn(bool ours)
 
 QIcon AirEntryNotes::pictureOf(const QString& emoji) const
 {
-    if (!smileys) {
-        return QIcon();
-    }
-    std::shared_ptr<QIcon> picture = smileys->getAsIcon(emoji);
-    // The pack knows an emoji without the selector that asks for its colour picture ("❤️" is "❤"
-    // there), as messages find it.
-    const QChar selector(0xFE0F);
-    if ((!picture || picture->isNull()) && emoji.contains(selector)) {
-        QString bare = emoji;
-        bare.remove(selector);
-        picture = smileys->getAsIcon(bare);
-    }
-    return picture ? *picture : QIcon();
+    return smileys ? smileys->pictureOf(emoji) : QIcon();
 }
 
 void AirEntryNotes::measureChips()

@@ -811,6 +811,18 @@ std::shared_ptr<QIcon> SmileyPack::getAsIcon(const QString& emoticon) const
     return icon;
 }
 
+QIcon SmileyPack::pictureOf(const QString& emoji) const
+{
+    std::shared_ptr<QIcon> picture = getAsIcon(emoji);
+    const QChar selector(0xFE0F);
+    if ((!picture || picture->isNull()) && emoji.contains(selector)) {
+        QString bare = emoji;
+        bare.remove(selector);
+        picture = getAsIcon(bare);
+    }
+    return picture ? *picture : QIcon();
+}
+
 void SmileyPack::onSmileyPackChanged()
 {
     loadingMutex.lock();

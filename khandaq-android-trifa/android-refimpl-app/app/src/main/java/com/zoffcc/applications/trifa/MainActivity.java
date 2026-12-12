@@ -1006,6 +1006,8 @@ public class MainActivity extends KqActivity
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
         KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting and Colored names in groups.
+        ChatWordsLook.read(settings);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
         PREF__fps_half = settings.getBoolean("fps_half", false);
@@ -3969,6 +3971,8 @@ public class MainActivity extends KqActivity
         PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
         // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
         KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting and Colored names in groups.
+        ChatWordsLook.read(settings);
         PREF__notification = settings.getBoolean("notifications_new_message", true);
         if ((nmn3 != null) && (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O))
         {

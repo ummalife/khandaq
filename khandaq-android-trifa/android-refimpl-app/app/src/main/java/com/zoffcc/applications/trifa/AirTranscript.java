@@ -581,6 +581,8 @@ final class AirTranscript
         text.setEmailModeColor(link);
         text.setCustomModeColor(link);
         text.setSelectedStateColor(AirUi.color(context, fill.meta));
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): a quote line in the meta colour, code on the plate.
+        text.setFormatInks(AirUi.color(context, fill.meta), AirUi.color(context, fill.plate));
     }
 
     // ---- the look of a bubble ----
@@ -677,7 +679,7 @@ final class AirTranscript
         {
             ChatBubbleUiHelper.bind_reply_quote(views.group, parsed == null ? null : parsed.reply,
                                                 meta -> HelperReply.scrollToReplyTargetInDirectChat(meta));
-            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill, false);
         }
         views.spokenQuote = spokenQuote(context, parsed == null ? null : parsed.reply);
 
@@ -1172,7 +1174,7 @@ final class AirTranscript
                     () -> HelperFriend.member_fallback_label(m.tox_group_peer_pubkey), fill, group_search_messages_text);
         if (views.group != null)
         {
-            styleQuote(views.group, parsed == null ? null : parsed.reply, fill);
+            styleQuote(views.group, parsed == null ? null : parsed.reply, fill, true);
         }
         if (views.edited != null)
         {
@@ -1703,7 +1705,7 @@ final class AirTranscript
      * bubble, the name in the tone of the quoted person, the words in the bubble's ink, no stripe at the side.
      */
     static void styleQuote(final View group, @Nullable final MessageReplyHelper.ReplyMeta reply,
-                           final AirBubbleFill fill)
+                           final AirBubbleFill fill, final boolean inGroup)
     {
         final View block = group.findViewById(R.id.chat_reply_quote_block);
         if (block == null || block.getVisibility() != View.VISIBLE)
@@ -1732,7 +1734,7 @@ final class AirTranscript
             name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
             // KHANDAQ (task 16, stage 4): quote-name and quote-text are uses of the message size.
             useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);
-            name.setTextColor(quotedColor(context, reply, fill));
+            name.setTextColor(quotedColor(context, reply, fill, inGroup));
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
@@ -1744,17 +1746,39 @@ final class AirTranscript
         }
     }
 
-    /** The colour of the name over a quote: the tone of the person it is of, ours, or the meta colour for nobody known. */
+    /**
+     * The colour of the name over a quote: the tone of the person it is of, ours, or the meta colour for nobody known;
+     * in a group with Colored names in groups off, the bubble's ink (docs/TEXT-FORMATTING.md section 7).
+     */
     @ColorInt
     static int quotedColor(final Context context, @Nullable final MessageReplyHelper.ReplyMeta reply,
-                           final AirBubbleFill fill)
+                           final AirBubbleFill fill, final boolean inGroup)
     {
-        if (reply != null && reply.authorIsSelf)
+        final boolean self = reply != null && reply.authorIsSelf;
+        final boolean nobody = !self && (reply == null || TextUtils.isEmpty(reply.authorKey));
+        final int tone = self ? AirUi.youColor(context)
+                              : nobody ? 0 : AirUi.toneColor(context, AirModel.Tone.index(reply.authorKey));
+        return nameColor(context, inGroup, nobody, tone, fill);
+    }
+
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7, the "names" vectors): the ink of a member's name over a run or
+     * over a quote: {@code tone} (the tone of their key, or tone-5 for you), the bubble's ink in a group while Colored
+     * names in groups is off, the bubble's meta colour for somebody nobody here knows.
+     */
+    @ColorInt
+    static int nameColor(final Context context, final boolean inGroup, final boolean nobody, @ColorInt final int tone,
+                         final AirBubbleFill fill)
+    {
+        switch (TextFormat.nameInk(inGroup, ChatWordsLook.coloredNamesInGroups(), nobody))
         {
-            return AirUi.youColor(context);
+            case TextFormat.INK_META:
+                return AirUi.color(context, fill.meta);
+            case TextFormat.INK_INK:
+                return AirUi.color(context, fill.ink);
+            default:
+                return tone;
         }
-        return reply != null && !TextUtils.isEmpty(reply.authorKey)
-               ? AirUi.toneColor(context, AirModel.Tone.index(reply.authorKey)) : AirUi.color(context, fill.meta);
     }
 
     /** A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. */

@@ -500,6 +500,10 @@ final class GroupMentionHelper
         textView.setMentionModeColor(textView.getCurrentTextColor());
         textView.addAutoLinkMode(ChatLinkModes.groupWords());
 
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md sections 2 and 3.6): the words of a group's message are formatted; a
+        // mention it holds is never a mark.
+        final List<MentionEntry> effectiveMentions = effectiveMentions(body, parsed.mentions, groupIdentifier);
+        textView.formatNextWords(mentionRanges(body, effectiveMentions));
         if (searchHighlight != null && !searchHighlight.isEmpty())
         {
             textView.setAutoLinkTextHighlight(body, searchHighlight);
@@ -509,7 +513,7 @@ final class GroupMentionHelper
             textView.setAutoLinkText(body);
         }
 
-        applyMentionSpans(textView, body, parsed.mentions, groupIdentifier);
+        applyMentionSpans(textView, effectiveMentions);
         textView.setAutoLinkOnClickListener(linkListener);
         textView.setOnClickListener(null);
         textView.setClickable(true);
@@ -547,14 +551,14 @@ final class GroupMentionHelper
         }
     }
 
-    private static void applyMentionSpans(final EmojiTextViewLinks textView,
-                                          final String body,
-                                          final List<MentionEntry> mentions,
-                                          final String groupIdentifier)
+    /** The mentions of {@code body} drawn as mentions: those of the block whose handle is the one we derive. */
+    @Nullable
+    private static List<MentionEntry> effectiveMentions(final String body, final List<MentionEntry> mentions,
+                                                        final String groupIdentifier)
     {
         if (body == null || body.isEmpty())
         {
-            return;
+            return null;
         }
 
         List<MentionEntry> effectiveMentions;
@@ -570,6 +574,40 @@ final class GroupMentionHelper
             effectiveMentions = groupIdentifier == null ? null : collectMentionsForOutgoing(body, groupIdentifier);
         }
 
+        return effectiveMentions;
+    }
+
+    /** Where the mentions stand in {@code body}: [start, end) of every @handle of each, in UTF-16 units. */
+    @Nullable
+    static List<int[]> mentionRanges(@Nullable final String body, @Nullable final List<MentionEntry> mentions)
+    {
+        if (body == null || mentions == null || mentions.isEmpty())
+        {
+            return null;
+        }
+        final List<int[]> ranges = new ArrayList<>();
+        for (final MentionEntry entry : mentions)
+        {
+            if (entry == null || entry.handle == null || entry.handle.isEmpty())
+            {
+                continue;
+            }
+            final String token = "@" + entry.handle;
+            for (int at = body.indexOf(token); at >= 0; at = body.indexOf(token, at + token.length()))
+            {
+                ranges.add(new int[]{at, at + token.length()});
+            }
+        }
+        return ranges;
+    }
+
+    /**
+     * Draws the mentions as DESIGN.md does, in the words as they are shown: Hide the marks may have taken marks out of
+     * them (TextFormatOnWords), never out of a mention.
+     */
+    private static void applyMentionSpans(final EmojiTextViewLinks textView,
+                                          @Nullable final List<MentionEntry> effectiveMentions)
+    {
         if (effectiveMentions == null || effectiveMentions.isEmpty())
         {
             return;
@@ -582,6 +620,7 @@ final class GroupMentionHelper
         }
 
         final Spannable spannable = (Spannable) current;
+        final String body = current.toString();
         final int mentionColor = textView.getCurrentTextColor();
 
         for (int i = 0; i < effectiveMentions.size(); i++)

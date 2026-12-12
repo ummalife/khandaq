@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats. -->
+<resources>
+    <string name="air_text_formatting">Text formatting</string>
+    <string name="air_text_formatting_off">Off</string>
+    <string name="air_text_formatting_keep">Keep the marks</string>
+    <string name="air_text_formatting_hide">Hide the marks</string>
+    <string name="air_colored_names_in_groups">Colored names in groups</string>
+</resources>

@@ -343,6 +343,16 @@ public final class KqType
         }
     }
 
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): a font of the app by its res/font id, read as the faces of the
+     * cascade are (IBM Plex Mono for code before Android 10).
+     */
+    @Nullable
+    static Typeface fontResource(final Context context, final int id)
+    {
+        return font(context, id);
+    }
+
     @Nullable
     private static Typeface font(final Context context, final int id)
     {

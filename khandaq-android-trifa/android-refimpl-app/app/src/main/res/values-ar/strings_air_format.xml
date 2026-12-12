@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats. -->
+<resources>
+    <string name="air_text_formatting">تنسيق النص</string>
+    <string name="air_text_formatting_off">متوقفة</string>
+    <string name="air_text_formatting_keep">مع الرموز</string>
+    <string name="air_text_formatting_hide">بدون الرموز</string>
+    <string name="air_colored_names_in_groups">أسماء ملونة في المجموعات</string>
+</resources>

@@ -162,6 +162,11 @@ public class MessageListHolder_text_outgoing_read extends RecyclerView.ViewHolde
         final boolean locationBound = HelperLocationMessage.bind(itemView, textView, parsedMessage.bodyText);
         if (!locationBound)
         {
+            // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): the words of a message are formatted, a call is not.
+            if (!HelperMessageEdit.isLocalCallLogRow(m))
+            {
+                textView.formatNextWords(null);
+            }
             // KHANDAQ (inbox #26, 27.11): the entry lays out at most the start of a long text (AirLongText).
             if ((search_messages_text == null) || (search_messages_text.length() == 0))
             {

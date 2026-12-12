@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats. -->
+<resources>
+    <string name="air_text_formatting">Разметка текста</string>
+    <string name="air_text_formatting_off">Выкл.</string>
+    <string name="air_text_formatting_keep">Со знаками</string>
+    <string name="air_text_formatting_hide">Без знаков</string>
+    <string name="air_colored_names_in_groups">Цветные имена в группах</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats. -->
+<resources>
+    <string name="air_text_formatting">文本格式</string>
+    <string name="air_text_formatting_off">关闭</string>
+    <string name="air_text_formatting_keep">保留符号</string>
+    <string name="air_text_formatting_hide">隐藏符号</string>
+    <string name="air_colored_names_in_groups">群组中用颜色区分名字</string>
+</resources>

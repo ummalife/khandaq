@@ -61,6 +61,8 @@ public class MessageListFragment extends Fragment
     long current_friendnum = -1;
     com.l4digital.fastscroll.FastScrollRecyclerView listingsView = null;
     MessagelistAdapter adapter = null;
+    /** KHANDAQ (X-6): the choices of how words look these entries were drawn with (ChatWordsLook.generation). */
+    private int words_look_drawn = ChatWordsLook.generation();
     static boolean is_at_bottom = true;
     static int current_page_offset = -1;
     static int messages_count_old = 0;
@@ -720,6 +722,16 @@ public class MessageListFragment extends Fragment
         if (getView() != null)
         {
             KqWallpaper.under(getView(), wallpaper_key());
+        }
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, rule 4): a new choice of Text formatting or of Colored names
+        // in groups made while the conversation was away redraws every entry when it comes back.
+        if (words_look_drawn != ChatWordsLook.generation())
+        {
+            words_look_drawn = ChatWordsLook.generation();
+            if (adapter != null)
+            {
+                adapter.notifyDataSetChanged();
+            }
         }
 
         if (mla != null)

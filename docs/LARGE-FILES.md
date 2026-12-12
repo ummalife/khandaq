@@ -159,7 +159,7 @@ Vectors: `autoDownload` (the phone limit and the voice note size are in `constan
 
 | Client | Today | Changes |
 |---|---|---|
-| Android | the rule, for a person's file and a group file (MED-17) | none |
+| Android | the rule, for a person's file and a group file (MED-17); since 12.12.2026 a file the history sync relays and the rule does not take waits for its tap (it was refused with no entry), and the tap on a file of one packet asks its author (REQUEST 0x14) | none |
 | iOS | the rule for a person's file and a group file (inbox #106), the same function for both since 10.12 (MED-17: a voice note of a person comes on any network); Khandaq Community's waits for a tap whatever its size, a voice note too, and is fetched on it, the person's from then on (decision X-5, 10.12); one that came whole without a tap (one packet, or relayed by the history sync) keeps nothing and waits for the tap too, and a file of ours of one packet is kept for a member who asks, from the history too, by its path, and goes as a BEGIN and its one chunk; one that came by itself before waits for Show | none |
 | Desktop | the rule for a person's file and a group file (inbox #106); Khandaq Community's is fetched on the tap, as on Android, of any size (X-5, 10.12.2026; it came and was held until Show up to 200 MiB) | none |
 

@@ -256,7 +256,10 @@ final class CirclePlayback
         return playing != null && player != null && sound && !paused;
     }
 
-    /** The audio focus went (PlaybackFocus): the circle that plays with sound pauses, as a second tap pauses it. */
+    /**
+     * The audio focus went (PlaybackFocus), or a recording starts (ChatVoiceSessionHelper): the circle that plays with
+     * sound pauses, as a second tap pauses it.
+     */
     static void pauseSound()
     {
         if (soundPlays())

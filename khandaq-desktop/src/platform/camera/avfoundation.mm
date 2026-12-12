@@ -27,8 +27,8 @@ QVector<QPair<QString, QString> > avfoundation::getDeviceList()
 {
     QVector<QPair<QString, QString> > result;
 
-    AVCaptureDevice* device = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
-    id objects[] = {device};
+    AVCaptureDevice* defaultDevice = [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo];
+    id objects[] = {defaultDevice};
     NSUInteger count = sizeof(objects) / sizeof(id);
     NSArray* devices = [NSArray arrayWithObjects:objects count:count];
 

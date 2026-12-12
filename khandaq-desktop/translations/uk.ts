@@ -7269,6 +7269,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Ви знову приєднаєтеся до групи як новий учасник: історія залишиться на цьому пристрої, ваша роль у групі не збережеться.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>надіслано</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

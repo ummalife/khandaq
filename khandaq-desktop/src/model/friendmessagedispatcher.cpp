@@ -170,6 +170,22 @@ bool FriendMessageDispatcher::cancelMessage(DispatchedMessageId id)
     return true;
 }
 
+bool FriendMessageDispatcher::isWaiting(DispatchedMessageId id)
+{
+    return offlineMsgEngine.isUnsent(tagOf(id));
+}
+
+bool FriendMessageDispatcher::changeWaiting(DispatchedMessageId id, const QString& content)
+{
+    if (!offlineMsgEngine.isUnsent(tagOf(id))) {
+        return false;
+    }
+    // The text of one message, as processOutgoingMessage would make it now.
+    const auto parts = processor.processOutgoingMessage(
+        false, content, coreOnlyExtensions(f.getSupportedExtensions()));
+    return parts.size() == 1 && offlineMsgEngine.changeUnsent(tagOf(id), parts.front().content);
+}
+
 /**
  * @brief The tag of a message in the offline message engine: never 0, which the engine keeps for
  * untagged messages.

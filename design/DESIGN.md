@@ -1997,7 +1997,9 @@ desktop alike).
 - **The line under the menu**, only on our own messages between two people: two ticks and
   "today at 15:32", "yesterday at 15:32" or "12 Nov at 15:32" once read, the time being when the read
   receipt came to us; else a tick and "delivered at 15:32", else a clock and "sending". A message read before this version says "read" without a time.
-  A group and Saved Messages have no line.
+  A group and Saved Messages have no line. Since 11.12.2026 the line follows docs/MESSAGE-MENU.md section 3: it
+  starts with the mark of the log in its colour and says what it says (one check "sent", two checks delivered, two
+  in `mark-seen` read), the time as the bubble writes it.
 
 ### Block, on every client
 

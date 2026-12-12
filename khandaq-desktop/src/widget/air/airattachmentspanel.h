@@ -57,8 +57,6 @@ public:
      * as its entries change while the panel is open.
      */
     void follow(const IChatLog& log, bool byTime);
-    /** The hours as the transcript writes them (Settings::getTimestampFormat). */
-    void setTimeFormat(const QString& format);
 
     /** Opens on Files, read afresh, with the focus on the tab. */
     void openOnFiles();
@@ -121,7 +119,6 @@ private:
     /** The order of a group, by time (Air::standsBefore). */
     bool byTime = false;
     Air::AttachmentKind shownKind = Air::AttachmentKind::File;
-    QString timeFormat;
 
     QLabel* title = nullptr;
     AirIconButton* closeButton = nullptr;

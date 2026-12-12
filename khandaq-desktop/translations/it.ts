@@ -7237,6 +7237,11 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Rientri nel gruppo come nuovo membro: la cronologia resta su questo dispositivo, il tuo ruolo nel gruppo no.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>inviato</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

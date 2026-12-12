@@ -65,12 +65,6 @@ const AirStyle& air()
     return AirStyle::instance();
 }
 
-/** The hours of a file when the transcript's are not known. */
-QString defaultTimeFormat()
-{
-    return QStringLiteral("hh:mm");
-}
-
 /** The tabs in their order, as on iOS: Files, Audio, Voice. */
 constexpr Air::AttachmentKind tabKinds[] = {Air::AttachmentKind::File, Air::AttachmentKind::Audio,
                                             Air::AttachmentKind::Voice};
@@ -498,7 +492,6 @@ AirAttachmentsPanel::AirAttachmentsPanel(QWidget* parent)
     , list{[this](const Air::AttachmentPlace& place, int count) {
         return source ? source(place, count) : QVector<Air::Attachment>();
     }}
-    , timeFormat{defaultTimeFormat()}
 {
     setObjectName(QStringLiteral("attachmentsPanel"));
     QWidget* const pageWidget = page();
@@ -591,11 +584,6 @@ void AirAttachmentsPanel::follow(const IChatLog& log, bool byTime_)
     };
     connect(&log, &IChatLog::cleared, this, readAgain);
     connect(&log, &IChatLog::shownChanged, this, readAgain);
-}
-
-void AirAttachmentsPanel::setTimeFormat(const QString& format)
-{
-    timeFormat = format.isEmpty() ? defaultTimeFormat() : format;
 }
 
 void AirAttachmentsPanel::openOnFiles()
@@ -701,9 +689,10 @@ void AirAttachmentsPanel::clearRows()
 
 void AirAttachmentsPanel::insertRow(int at, const Air::Attachment& file)
 {
+    // KHANDAQ (parity MSG-31): the time as a bubble writes it, on the system's clock.
     const QString meta = AirStrings::attachmentMetaText(file.size, file.timeMs,
                                                         QDateTime::currentDateTime(),
-                                                        Translator::locale(), timeFormat);
+                                                        Translator::locale());
     QWidget* row = nullptr;
     if (playsInRow(file)) {
         row = new NoteRow(file, meta, rowsHolder);

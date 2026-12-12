@@ -322,7 +322,6 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(&settings, &Settings::emojiFontPointSizeChanged, chatWidget, &ChatWidget::forceRelayout);
     connect(&settings, &Settings::messageTextChanged, this, &GenericChatForm::onMessageTextChanged);
 
-    takesReplies = chatWidgetKind(chat) != ChatWidget::Kind::Notes;
     quotePreview = new ChatQuotePreview(this);
     msgEdit = new ChatTextEdit();
 #ifdef SPELL_CHECKING
@@ -1339,7 +1338,8 @@ QString GenericChatForm::forwardGroupTitle() const
 
 bool GenericChatForm::canReplyTo(ChatLogIdx idx) const
 {
-    if (!takesReplies || composer->isReadOnly() || idx < chatLog.getFirstIdx()
+    // KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.4): a note of Saved Messages is answered too.
+    if (composer->isReadOnly() || idx < chatLog.getFirstIdx()
         || idx >= chatLog.getNextIdx() || repliesElsewhere(idx)) {
         return false;
     }
@@ -1483,6 +1483,33 @@ bool GenericChatForm::canEdit(ChatLogIdx idx) const
     return false;
 }
 
+Air::EditWay GenericChatForm::editWayOf(ChatLogIdx idx) const
+{
+    return canEdit(idx) ? Air::EditWay::Packet : Air::EditWay::None;
+}
+
+bool GenericChatForm::changeInPlace(ChatLogIdx idx, const QString& raw)
+{
+    std::ignore = idx;
+    std::ignore = raw;
+    return false;
+}
+
+Air::EditFacts GenericChatForm::editFactsOf(ChatLogIdx idx) const
+{
+    Air::EditFacts facts;
+    const ChatLogItem& item = chatLog.at(idx);
+    facts.ours = item.getSender() == core.getSelfPublicKey();
+    const QString& raw = item.getContentAsMessage().message.content;
+    Air::Location place;
+    facts.kind = Air::messageLocation(raw, place) ? Air::EditFacts::Kind::Location
+                                                  : Air::EditFacts::Kind::Text;
+    facts.wordsApart = !raw.mid(Air::editableWordsStart(raw)).trimmed().isEmpty();
+    facts.groupPrivate = !chatLog.privateEntry(idx).isNull();
+    facts.ageMs = QDateTime::currentMSecsSinceEpoch() - item.getTimestamp().toMSecsSinceEpoch();
+    return facts;
+}
+
 QString GenericChatForm::editableWords(ChatLogIdx idx) const
 {
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx() || !chatLog.isShown(idx)
@@ -1507,14 +1534,30 @@ bool GenericChatForm::saveEdit(ChatLogIdx idx, const QString& words)
     case Air::EditOutcome::Save:
         break;
     }
-    // KHANDAQ (28.11.2026, review): the entry may have stopped being ours to edit while the field
-    // held it: its 48 hours passed, or it was deleted. Nothing goes, and the edit ends.
-    if (!canEdit(idx)) {
-        AirToast::post(this, AirStrings::text(AirStrings::Text::EditFailed));
+    // KHANDAQ (parity MSG-03, X-9 3.2): the rule is asked again and its way now is taken: the
+    // packet for a text that reached them meanwhile, the change in place for one that waits.
+    switch (editWayOf(idx)) {
+    case Air::EditWay::Packet:
+    case Air::EditWay::Local:
+        sendEdit(idx, raw);
         return true;
+    case Air::EditWay::InPlace:
+        if (changeInPlace(idx, raw)) {
+            return true;
+        }
+        break;
+    case Air::EditWay::None:
+        break;
     }
-    sendEdit(idx, raw);
-    return true;
+    // KHANDAQ (28.11.2026, review): the entry may have stopped being ours to edit while the field
+    // held it: its 48 hours passed, it left and waits for its receipt, or it was deleted. Nothing
+    // goes and the edit ends; the field keeps the words, to send as a new message.
+    AirToast::post(this, AirStrings::text(AirStrings::Text::EditFailed));
+    endEdit();
+    const QString draft = msgEdit->toPlainText();
+    msgEdit->setPlainText(draft.isEmpty() ? words : draft + QLatin1Char('\n') + words);
+    msgEdit->moveCursor(QTextCursor::End);
+    return false;
 }
 
 void GenericChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
@@ -1523,28 +1566,28 @@ void GenericChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
     std::ignore = raw;
 }
 
-bool GenericChatForm::isEditableText(ChatLogIdx idx, int idBytes) const
+Air::EditWay GenericChatForm::editWayOfText(ChatLogIdx idx, Air::EditFacts::Chat chat,
+                                            Air::EditFacts::State state, int idBytes) const
 {
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx() || !chatLog.isShown(idx)) {
-        return false;
+        return Air::EditWay::None;
     }
     const ChatLogItem& item = chatLog.at(idx);
     if (item.getContentType() != ChatLogItem::ContentType::message
         || item.getSender() != core.getSelfPublicKey()) {
-        return false;
+        return Air::EditWay::None;
     }
-    const ChatLogMessage& entry = item.getContentAsMessage();
-    const QByteArray& id = entry.message.wireId;
-    // A text that waits, or that the delivery gave up on, has not reached anyone to change it at;
-    // a group's text on its way has the id 0.
-    if (entry.state != MessageState::complete || id.size() != idBytes
-        || id.count('\0') == id.size()) {
-        return false;
+    Air::EditFacts facts = editFactsOf(idx);
+    facts.chat = chat;
+    facts.state = state;
+    const Air::EditWay way = Air::editWay(facts);
+    // The packet names the text by the id the others know it by: a group's text on its way has
+    // the id 0.
+    const QByteArray& id = item.getContentAsMessage().message.wireId;
+    if (way == Air::EditWay::Packet && (id.size() != idBytes || id.count('\0') == id.size())) {
+        return Air::EditWay::None;
     }
-    Air::Location place;
-    const qint64 age = QDateTime::currentMSecsSinceEpoch() - item.getTimestamp().toMSecsSinceEpoch();
-    return !Air::messageLocation(entry.message.content, place) && chatLog.privateEntry(idx).isNull()
-           && age < Air::editWindowMs;
+    return way;
 }
 
 Air::EditOutcome GenericChatForm::checkEdit(ChatLogIdx idx, const QString& words,
@@ -1687,7 +1730,9 @@ void GenericChatForm::personSent()
 
 void GenericChatForm::onSendTriggered()
 {
-    if (!canSendNow()) {
+    // KHANDAQ (parity MSG-03, X-9 3.1): a text that never left changes where it waits, whether or
+    // not anything may go now.
+    if (!canSendNow() && !(editing && editWayOf(editedIdx) == Air::EditWay::InPlace)) {
         return;
     }
     // KHANDAQ (28.11.2026): the words of the field change the entry being edited.

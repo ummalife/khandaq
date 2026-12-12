@@ -64,6 +64,7 @@ class AirDayPlate;
 // messages (genericchatformmenu.cpp).
 class AirCoveredFocus;
 class AirLocal;
+class AirMessagePopup;
 class AirPinnedBar;
 class AirWallpaperPage;
 class AirSelectionBar;
@@ -292,11 +293,32 @@ protected:
     virtual bool canReportEntry(ChatLogIdx idx);
     virtual void reportEntry(ChatLogIdx idx);
     virtual Air::DeleteFacts deleteFacts(ChatLogIdx idx) const;
-    /** Deletes the entries here (IChatLog::deleteEntry); everyone: the others delete them too. */
+    /**
+     * Deletes the entries here (IChatLog::deleteEntry); everyone: the others delete them too.
+     * KHANDAQ (parity MSG-29): what of them is still on its way stops first (stopInTransit).
+     */
     virtual void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone);
+    /**
+     * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): Delete stops the entry at idx where it is
+     * still on its way: a text of ours that waits is taken back and never goes, a file of ours is
+     * cancelled, one of theirs not here is declined or stopped. True when the entry went with it,
+     * so that nothing is left to delete; false when it is deleted as any other. Nothing by default.
+     */
+    virtual bool stopInTransit(ChatLogIdx idx);
     virtual QString deleteNotice() const;
-    /** The line under the menu and its icon (Air::messageFooter); empty for none. */
-    virtual QString menuFooter(ChatLogIdx idx, QString* iconName) const;
+    /**
+     * The line under the menu (Air::messageFooter): none by default. KHANDAQ (parity MSG-30): the
+     * mark of the log and the times it was delivered and read.
+     */
+    virtual Air::MessageFooter menuFooter(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-29): setPinStore gave the form the store of this device; a form that
+     * keeps something there reads it now. Nothing by default.
+     */
+    virtual void localStoreSet();
+    /** KHANDAQ (parity MSG-29): the store setPinStore gave, and the id of this chat's row there. */
+    AirLocal* localStore() const;
+    QString localChatId() const;
     /**
      * What Send would hand over now: the quote or the reply's header and the field, without the
      * action prefix.
@@ -382,9 +404,26 @@ protected:
     virtual bool canSendNow() const;
     /**
      * KHANDAQ (28.11.2026): whether Edit shows in the menu on the entry at idx; a form that sends
-     * edits says so (isEditableText). Nowhere by default.
+     * edits says so (editWayOf). Nowhere by default.
      */
     virtual bool canEdit(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-03, X-9): how an edit of the entry at idx goes, by the rule of
+     * docs/MESSAGE-TIME-AND-EDITS.md section 3.1. By default the packet wherever canEdit says so.
+     */
+    virtual Air::EditWay editWayOf(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-03): our text at idx, which never left, changes in place to raw (no
+     * packet, no mark "edited"); false when it could not, as one that left meanwhile. Nothing by
+     * default.
+     */
+    virtual bool changeInPlace(ChatLogIdx idx, const QString& raw);
+    /**
+     * KHANDAQ (parity MSG-03): what the rule of an edit knows of the text at idx whatever the
+     * chat (Air::EditFacts): ours, a place or words, its words apart from its markup, a private
+     * message of a group, its age. The chat and the state are the form's.
+     */
+    Air::EditFacts editFactsOf(ChatLogIdx idx) const;
     /**
      * KHANDAQ (28.11.2026): what the field takes to edit the entry at idx: the words of a text,
      * without the markup before them that an edit keeps (Air::editableWordsStart); empty for an
@@ -396,7 +435,10 @@ protected:
      * By default the text at idx with these words (checkEdit) goes to sendEdit; the same words
      * end the edit with nothing saved, and words of none but spaces or too many keep the editor,
      * the latter saying why. KHANDAQ (28.11.2026, review): an entry no longer ours to edit
-     * (canEdit, asked again) ends the edit with nothing sent, saying so.
+     * (canEdit, asked again) ends the edit with nothing sent, saying so. KHANDAQ (parity MSG-03,
+     * X-9 3.2): the rule is asked again (editWayOf) and the way it gives now is taken: sendEdit
+     * for the packet, changeInPlace for a text that never left; with none, the field keeps the
+     * words to send as a new message.
      * @return Whether the edit ends
      */
     virtual bool saveEdit(ChatLogIdx idx, const QString& words);
@@ -412,11 +454,12 @@ protected:
     bool isEditing() const;
     ChatLogIdx editedEntry() const;
     /**
-     * KHANDAQ (28.11.2026): whether the entry at idx is a text of ours that an edit may change
-     * (SPEC 28.11, item 1): shown, sent, no place nor a private message of a group, written less
-     * than Air::editWindowMs ago, and known to the others by its id, idBytes long and not zeros.
+     * KHANDAQ (parity MSG-03): the way of an edit of our text at idx in a chat of chat, in state,
+     * by the rule (Air::editWay); the packet only for a text the others know by its id, idBytes
+     * long and not zeros. None for an entry not shown or no text of ours.
      */
-    bool isEditableText(ChatLogIdx idx, int idBytes) const;
+    Air::EditWay editWayOfText(ChatLogIdx idx, Air::EditFacts::Chat chat,
+                               Air::EditFacts::State state, int idBytes) const;
     /**
      * KHANDAQ (28.11.2026): the text at idx with words in place of its own (Air::editedText), into
      * raw, against the Air::editTextLimitBytes one edit carries; Same for an entry that is no text.
@@ -621,8 +664,19 @@ private:
     void setUpMessageMenu();
     /** A message or a file shown: its own menu opens on it, and it may be chosen. */
     bool opensMessageMenu(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-29): what the menu of the entry at idx knows of it (docs/MESSAGE-MENU.md
+     * 1): the words of a picture are those of its caption, an album is one message with its items.
+     */
     Air::MessageFacts messageFacts(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-29): the entry whose words Copy Text takes: the text itself, or the
+     * caption the transcript shows under the picture at idx; false for none.
+     */
+    bool wordsEntryOf(ChatLogIdx idx, ChatLogIdx* words) const;
     void showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link);
+    /** KHANDAQ (parity MSG-29): the line under the menu, its mark in the colour of the log's. */
+    void showMenuFooter(AirMessagePopup& popup, ChatLogIdx idx) const;
     void copyEntryText(ChatLogIdx idx);
     void copyEntryPhoto(ChatLogIdx idx);
     void togglePin(ChatLogIdx idx);
@@ -652,9 +706,11 @@ private:
     /**
      * KHANDAQ (30.11.2026): the menu of an album (DESIGN-media-albums.md 1.4): Reply on item 0
      * quoting its caption or what it holds, Download all, Save all, Copy caption, and Forward and
-     * Delete of all of it; the reactions go on item 0.
+     * Delete of all of it; the reactions go on item 0. KHANDAQ (parity MSG-29): in the order of
+     * docs/MESSAGE-MENU.md 2.1 and 2.3, its own items after Forward whether or not it may be
+     * answered, and Copy Link of its caption (link: the one pressed).
      */
-    void showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos);
+    void showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link);
     /** KHANDAQ (30.11.2026): copies the files of an album that are here into a folder asked for. */
     void saveAlbum(const QStringList& paths);
     void refreshSelection();
@@ -687,8 +743,6 @@ private:
      * constructor. */
     QVector<Air::PinnedFound> pinsFound;
 
-    /** Notes take no replies: they have no author to answer. */
-    bool takesReplies = true;
     /** The entry the menu of the transcript was opened on, as Reply answers it. */
     ChatLogIdx menuEntry{0};
     /** KHANDAQ (28.11.2026): Edit, on an entry canEdit allows. */

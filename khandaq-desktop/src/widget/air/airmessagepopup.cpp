@@ -152,10 +152,11 @@ protected:
 class FooterLine : public QWidget
 {
 public:
-    FooterLine(const QString& iconName_, const QString& words_, QWidget* parent)
+    FooterLine(const QString& iconName_, const QString& words_, Color iconInk_, QWidget* parent)
         : QWidget(parent)
         , iconName{iconName_}
         , words{words_}
+        , iconInk{iconInk_}
     {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAccessibleName(words);
@@ -177,8 +178,8 @@ protected:
         const QColor ink = air().color(Color::Ink3);
         const QRect icon = fromStart(this, QRect(Space::s12, (height() - Size::iconSmall) / 2,
                                                  Size::iconSmall, Size::iconSmall));
-        painter.drawPixmap(icon.topLeft(),
-                           air().icon(iconName, ink, Size::iconSmall, devicePixelRatioF()));
+        painter.drawPixmap(icon.topLeft(), air().icon(iconName, air().color(iconInk),
+                                                      Size::iconSmall, devicePixelRatioF()));
         const int textStart = Space::s12 + Size::iconSmall + Space::s8;
         const QRect text =
             fromStart(this, QRect(textStart, 0, width() - textStart - Space::s12, height()));
@@ -190,6 +191,7 @@ protected:
 private:
     QString iconName;
     QString words;
+    Color iconInk = Color::Ink3;
 };
 
 /** An emoji over the menu: ours stands on the selected ground. */
@@ -359,10 +361,12 @@ void AirMessagePopup::setActions(const QVector<Action>& chosen)
     actions = chosen;
 }
 
-void AirMessagePopup::setFooter(const QString& iconName, const QString& words)
+void AirMessagePopup::setFooter(const QString& iconName, const QString& words,
+                                AirTokens::Color ink)
 {
     footerIcon = iconName;
     footerWords = words;
+    footerInk = ink;
 }
 
 QVector<AirMessageMenuRow*> AirMessagePopup::actionRows() const
@@ -414,7 +418,7 @@ void AirMessagePopup::build()
     }
     if (!footerWords.isEmpty()) {
         column->addWidget(new Hairline(menuPlate));
-        auto* const footer = new FooterLine(footerIcon, footerWords, menuPlate);
+        auto* const footer = new FooterLine(footerIcon, footerWords, footerInk, menuPlate);
         widest = std::max(widest, footer->sizeHint().width());
         column->addWidget(footer);
     }

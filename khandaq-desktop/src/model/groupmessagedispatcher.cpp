@@ -234,6 +234,65 @@ void GroupMessageDispatcher::dropWaiting(bool broken)
     }
 }
 
+bool GroupMessageDispatcher::cancelMessage(DispatchedMessageId id)
+{
+    const auto same = [id](const WaitingText& text) { return text.id == id; };
+    const auto waits = std::find_if(waiting.begin(), waiting.end(), same);
+    if (waits != waiting.end()) {
+        waiting.erase(waits);
+        return true;
+    }
+    for (auto caption = captions.begin(); caption != captions.end(); ++caption) {
+        const auto part = std::find_if(caption->parts.begin(), caption->parts.end(), same);
+        if (part == caption->parts.end()) {
+            continue;
+        }
+        caption->parts.erase(part);
+        if (caption->parts.empty()) {
+            captions.erase(caption);
+        }
+        return true;
+    }
+    return false;
+}
+
+GroupMessageDispatcher::WaitingText* GroupMessageDispatcher::waitingText(DispatchedMessageId id)
+{
+    const auto same = [id](const WaitingText& text) { return text.id == id; };
+    const auto waits = std::find_if(waiting.begin(), waiting.end(), same);
+    if (waits != waiting.end()) {
+        return &*waits;
+    }
+    for (HeldCaption& caption : captions) {
+        const auto part = std::find_if(caption.parts.begin(), caption.parts.end(), same);
+        if (part != caption.parts.end()) {
+            return &*part;
+        }
+    }
+    return nullptr;
+}
+
+bool GroupMessageDispatcher::isWaiting(DispatchedMessageId id)
+{
+    return waitingText(id) != nullptr;
+}
+
+bool GroupMessageDispatcher::changeWaiting(DispatchedMessageId id, const QString& content)
+{
+    WaitingText* const text = waitingText(id);
+    if (!text) {
+        return false;
+    }
+    // The text of one message of the group, as processOutgoingMessage would make it now.
+    const auto parts = processor.processOutgoingMessage(text->message.isAction, content,
+                                                       ExtensionSet());
+    if (parts.size() != 1) {
+        return false;
+    }
+    text->message.content = parts.front().content;
+    return true;
+}
+
 std::pair<DispatchedMessageId, DispatchedMessageId>
 GroupMessageDispatcher::sendCaption(bool isAction, const QString& content, const QByteArray& fileId)
 {

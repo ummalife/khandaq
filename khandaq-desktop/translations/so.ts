@@ -7237,6 +7237,11 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Waxaad mar kale ugu biiraysaa kooxda xubin cusub ahaan: taariikhdu waxay ku jirtaa qalabkan, doorkaaga kooxdana ma jiro.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>la diray</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

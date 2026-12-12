@@ -25,10 +25,12 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/names/namerules.h"
 #include "src/model/notes.h"
 #include "src/widget/air/aircomposer.h"
+#include "src/widget/air/airlocal.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/chatformheader.h"
@@ -244,6 +246,7 @@ void NotesForm::askToDelete(ChatLogIdx idx)
                                endEdit();
                            }
                            chatWidget->clearSelection();
+                           keepReaction(idx, QString());
                            dispatcher.removeNote(idx);
                        });
 }
@@ -255,7 +258,13 @@ void NotesForm::deleteAllNotes()
 
 bool NotesForm::editsFromMenu(ChatLogIdx idx) const
 {
-    return dispatcher.hasNote(idx) && !dispatcher.isFileNote(idx);
+    if (!dispatcher.hasNote(idx) || dispatcher.isFileNote(idx)) {
+        return false;
+    }
+    // KHANDAQ (parity MSG-03, X-9 3.1): any note of words, at any age; never a place.
+    Air::EditFacts facts = editFactsOf(idx);
+    facts.chat = Air::EditFacts::Chat::Saved;
+    return Air::editWay(facts) == Air::EditWay::Local;
 }
 
 void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone)
@@ -267,8 +276,68 @@ void NotesForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool every
         if (isEditing() && editedEntry() == idx) {
             endEdit();
         }
+        // KHANDAQ (parity MSG-29): and our reaction to it.
+        if (dispatcher.hasNote(idx)) {
+            keepReaction(idx, QString());
+        }
         dispatcher.removeNote(idx);
     }
+}
+
+bool NotesForm::canReactTo(ChatLogIdx idx) const
+{
+    return localStore() && dispatcher.hasNote(idx);
+}
+
+void NotesForm::reactTo(ChatLogIdx idx, const QString& emoji)
+{
+    QString own;
+    if (!canReactTo(idx) || !chatLog.toggleOwnReaction(idx, emoji, &own)) {
+        return;
+    }
+    keepReaction(idx, own);
+}
+
+void NotesForm::localStoreSet()
+{
+    AirLocal* const store = localStore();
+    if (!store) {
+        return;
+    }
+    const QString actor = Air::ownReactionActor();
+    for (const ChatLogIdx idx : dispatcher.noteIndexes()) {
+        const QString own = store->entryMarks(reactionKey(idx)).emojiOf(actor);
+        const ChatLogItem& item = chatLog.at(idx);
+        const bool file = item.getContentType() == ChatLogItem::ContentType::fileTransfer;
+        const Air::EntryMarks& shown =
+            file ? item.getContentAsFile().marks : item.getContentAsMessage().marks;
+        if (!own.isEmpty() && shown.emojiOf(actor) != own) {
+            chatLog.toggleOwnReaction(idx, own, nullptr);
+        }
+    }
+}
+
+QString NotesForm::reactionKey(ChatLogIdx idx) const
+{
+    const ChatLogItem& item = chatLog.at(idx);
+    if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        return Air::fileEntryKey(localChatId(), item.getContentAsFile().file.resumeFileId);
+    }
+    return Air::textEntryKey(localChatId(), item.getSender().toString(),
+                             item.getTimestamp().toMSecsSinceEpoch());
+}
+
+void NotesForm::keepReaction(ChatLogIdx idx, const QString& own)
+{
+    AirLocal* const store = localStore();
+    if (!store) {
+        return;
+    }
+    Air::EntryMarks marks;
+    if (!own.isEmpty()) {
+        marks.react(Air::ownReactionActor(), own, true);
+    }
+    store->setEntryMarks(reactionKey(idx), marks);
 }
 
 Air::ForwardWhere NotesForm::forwardsFrom() const

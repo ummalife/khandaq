@@ -7237,6 +7237,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Guruhga yana yangi a’zo sifatida qoʻshilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>yuborildi</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

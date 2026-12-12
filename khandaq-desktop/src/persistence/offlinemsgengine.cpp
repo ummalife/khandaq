@@ -132,6 +132,31 @@ bool OfflineMsgEngine::removeMessage(uint64_t tag)
     return removed;
 }
 
+bool OfflineMsgEngine::isUnsent(uint64_t tag)
+{
+    if (tag == 0) {
+        return false;
+    }
+    QMutexLocker ml(&mutex);
+    return std::any_of(unsentMessages.begin(), unsentMessages.end(),
+                       [tag](const OfflineMessage& message) { return message.tag == tag; });
+}
+
+bool OfflineMsgEngine::changeUnsent(uint64_t tag, const QString& content)
+{
+    if (tag == 0) {
+        return false;
+    }
+    QMutexLocker ml(&mutex);
+    for (OfflineMessage& message : unsentMessages) {
+        if (message.tag == tag) {
+            message.message.content = content;
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
 * @brief Removes all messages which are being tracked.
 */

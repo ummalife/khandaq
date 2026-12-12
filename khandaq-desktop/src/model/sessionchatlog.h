@@ -67,6 +67,16 @@ public:
     void addSystemMessage(const SystemMessage& message) override;
     bool isShown(ChatLogIdx idx) const override;
     bool isCancelled(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (parity MSG-29): the id the dispatcher sent our message at idx with, while it has
+     * not gone whole (onMessageComplete forgets it); false for none.
+     */
+    bool dispatchIdOf(ChatLogIdx idx, DispatchedMessageId* id) const;
+    /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): our text at idx that never left shows content: nobody saw
+     * the words it had, so it is not marked edited. False for none, or the same words.
+     */
+    bool changeOwnWaiting(ChatLogIdx idx, const QString& content);
     bool toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter) override;
     /** KHANDAQ (28.11.2026, inbox #10): the messages applyEffect deleted since the log was made. */
     QVector<Air::DeletedTarget> deletedTargets() const override;

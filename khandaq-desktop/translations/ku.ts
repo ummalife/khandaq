@@ -7237,6 +7237,11 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Hûn dîsa wek endamekî nû tevlî komê dibin: dîrok li ser vê amûrê dimîne, rola we di komê de namîne.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>hate şandin</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

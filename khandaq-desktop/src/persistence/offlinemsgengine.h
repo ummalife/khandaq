@@ -49,6 +49,16 @@ public:
     bool abandonCoreMessage(ReceiptNum receipt);
     bool abandonExtendedMessage(ExtendedReceiptNum receipt);
     bool removeMessage(uint64_t tag);
+    /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): whether the message added with tag waits unsent: it was
+     * never handed to toxcore since it was added (addUnsentMessage); 0 matches nothing.
+     */
+    bool isUnsent(uint64_t tag);
+    /**
+     * KHANDAQ (parity MSG-03): the unsent message added with tag goes with content instead of its
+     * own; false, and nothing changes, for one that was handed over or is not here.
+     */
+    bool changeUnsent(uint64_t tag, const QString& content);
 
     struct RemovedMessage
     {

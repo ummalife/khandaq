@@ -159,6 +159,17 @@ public:
      * pending in the history, which the next start sends, or go with that history.
      */
     void dropWaiting(bool broken);
+    /**
+     * KHANDAQ (parity MSG-29): Delete of a text of ours that waits for the group, or a part of a
+     * caption that waits for its file: it goes no more. False for one that went already.
+     */
+    bool cancelMessage(DispatchedMessageId id) override;
+    /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): a text of ours that waits for the group, or a part of a
+     * caption that waits for its file, never went: it changes in place.
+     */
+    bool isWaiting(DispatchedMessageId id) override;
+    bool changeWaiting(DispatchedMessageId id, const QString& content) override;
 
 private:
     struct WaitingText
@@ -175,6 +186,8 @@ private:
         QElapsedTimer since;
     };
 
+    /** KHANDAQ (parity MSG-03): the text of ours with id that waits here; null for none. */
+    WaitingText* waitingText(DispatchedMessageId id);
     /** Hands the text to toxcore; one that went gets the id toxcore gave it. */
     ICoreGroupMessageSender::SendResult send(Message& message);
     /** Sends the texts that wait, in order, until the group takes no more. */

@@ -7205,6 +7205,11 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Gruba yeni üye olarak yeniden katılırsınız: geçmiş bu cihazda kalır, gruptaki rolünüz kalmaz.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>gönderildi</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

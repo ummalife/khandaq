@@ -75,6 +75,14 @@ protected:
      */
     bool editsFromMenu(ChatLogIdx idx) const override;
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
+    /**
+     * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.4): the reactions stand over the menu of a
+     * note too; ours stays on this device, kept in the store of setPinStore under the note
+     * (reactionKey), after a restart too, and goes with the note.
+     */
+    bool canReactTo(ChatLogIdx idx) const override;
+    void reactTo(ChatLogIdx idx, const QString& emoji) override;
+    void localStoreSet() override;
     QString deleteNotice() const override;
     /** KHANDAQ (inbox #113): every note is ours, and a forward of one goes as Saved Messages' does. */
     Air::ForwardWhere forwardsFrom() const override;
@@ -108,6 +116,13 @@ private:
     void saveFiles(const QStringList& paths, const QString& caption, bool asAlbum);
     /** KHANDAQ (G6): a copy ended: the note, or one more failed; the end of all said. */
     void copyEnded(bool kept);
+    /**
+     * KHANDAQ (parity MSG-29): where our reaction to the note at idx is kept: a text by its time, a
+     * file by its id, as the history of a chat keeps the marks of its entries.
+     */
+    QString reactionKey(ChatLogIdx idx) const;
+    /** KHANDAQ (parity MSG-29): keeps own as our reaction to the note at idx; empty forgets it. */
+    void keepReaction(ChatLogIdx idx, const QString& own);
 
     /** KHANDAQ (G6): the copies, one after another, and the caption after them. */
     Air::FileSteps* savedCopies = nullptr;

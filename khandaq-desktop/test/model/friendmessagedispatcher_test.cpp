@@ -170,6 +170,7 @@ private slots:
     void testATextWaitsWhileOurNodeIsNotOnline();
     void testAReceiptDueWhileOurNodeIsNotOnlineWaitsForIt();
     void testCancelledMessagesAreNotSentAgain();
+    void testATextThatNeverLeftGoesWithItsNewWords();
     void testTextsGoWithMsgV3IdsOfTheirOwn();
     void testPartsOfALongTextGoASecondApart();
     void testEverySendOfATextKeepsItsIdAndTime();
@@ -660,6 +661,30 @@ void TestFriendMessageDispatcher::testCancelledMessagesAreNotSentAgain()
     QVERIFY(outgoingMessages.find(sentBefore) != outgoingMessages.end());
     QVERIFY(outgoingMessages.find(waiting) != outgoingMessages.end());
     QCOMPARE(numBrokenSignals, size_t(0));
+}
+
+/**
+ * @brief KHANDAQ (parity MSG-03, X-9 3.1): a text that waits unsent while the friend is offline
+ * changes in place and goes with its new words and its own id; one that went is not changed.
+ */
+void TestFriendMessageDispatcher::testATextThatNeverLeftGoesWithItsNewWords()
+{
+    const auto went = friendMessageDispatcher->sendMessage(false, "went").first;
+    QVERIFY(!friendMessageDispatcher->isWaiting(went));
+    QVERIFY(!friendMessageDispatcher->changeWaiting(went, QStringLiteral("changed")));
+
+    f->setStatus(Status::Status::Offline);
+    const auto waits = friendMessageDispatcher->sendMessage(false, "meet at five").first;
+    QVERIFY(friendMessageDispatcher->isWaiting(waits));
+    QVERIFY(friendMessageDispatcher->changeWaiting(waits, QStringLiteral("meet at six")));
+    const QByteArray id = outgoingMessages.at(waits).wireId;
+
+    f->setStatus(Status::Status::Online);
+    f->onNegotiationComplete();
+    QCOMPARE(messageSender->attempts.last().text, QStringLiteral("meet at six"));
+    QCOMPARE(messageSender->attempts.last().msgV3Id, id);
+    QVERIFY(!friendMessageDispatcher->isWaiting(waits));
+    QVERIFY(!friendMessageDispatcher->changeWaiting(waits, QStringLiteral("meet at seven")));
 }
 
 /**

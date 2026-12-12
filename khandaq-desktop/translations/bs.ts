@@ -7269,6 +7269,11 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Ponovo se pridružujete grupi kao novi član: historija ostaje na ovom uređaju, vaša uloga u grupi ne.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>poslano</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -39,6 +39,7 @@
 #include "src/persistence/emojirules.h"
 #include "src/platform/interfacescale.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/translator.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/style.h"
 
@@ -67,13 +68,14 @@ ChatMessage::~ChatMessage() = default;
 namespace {
 /**
  * The time of an entry: hours and minutes, no seconds, in the digits of the app's language
- * (DESIGN.md, Bubbles: Meta).
+ * (DESIGN.md, Bubbles: Meta). KHANDAQ (parity MSG-31): on the system's clock, 12 or 24 hours, in
+ * the words of the app's language (docs/MESSAGE-TIME-AND-EDITS.md 2).
  */
 QString entryTime(const QDateTime& date)
 {
-    return date.isValid() ? AirStrings::appDigits(QLocale::c().toString(date.toLocalTime().time(),
-                                                                         QStringLiteral("H:mm")))
-                          : QString();
+    return date.isValid()
+               ? AirStrings::messageTimeText(date.toLocalTime().time(), Translator::locale())
+               : QString();
 }
 
 /** The ink of an author's name: their tone, or ink-2 for none. */

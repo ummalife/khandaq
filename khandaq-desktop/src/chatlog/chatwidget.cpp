@@ -1987,7 +1987,9 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
         // KHANDAQ (28.11.2026): a place is a card, not a text: the search brings it into view.
         // KHANDAQ (01.12.2026, #102): and so it does a match in the line of a forward.
         auto text = qobject_cast<Text*>(msg->getContent(1));
-        const int start = static_cast<int>(result.start) - entry->textStart();
+        // KHANDAQ (X-6): in the words drawn, without the marks Hide the marks took out before it.
+        const int typed = static_cast<int>(result.start) - entry->textStart();
+        const int start = typed >= 0 ? entry->drawnPosition(typed) : typed;
         if (text && start >= 0) {
             text->selectText(result.exp, std::make_pair(start, static_cast<int>(result.len)));
             // KHANDAQ (parity 28.11.2026): a match deep in a long text comes into view, a third

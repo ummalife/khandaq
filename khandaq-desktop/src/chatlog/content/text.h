@@ -25,7 +25,9 @@
 #include <QFont>
 #include <QStringList>
 
+class QColor;
 class QTextDocument;
+class QWidget;
 class DocumentCache;
 class Settings;
 
@@ -91,6 +93,19 @@ public:
      * signs, without a letter of either direction and without a figure.
      */
     static bool runsAsInterface(const QString& paragraph);
+    /**
+     * KHANDAQ (X-6): opens a link pressed in the words of a message: a mention is the transcript's
+     * to open (ChatWidget); a file:// or smb:// link asks first over `over` (audit 2026-08-20).
+     */
+    static void openLink(const QString& anchor, QWidget* over);
+    /** KHANDAQ (X-6): the rules a document of words in a bubble with `inks` takes (links, quote lines, code). */
+    static QString bubbleRulesOf(const AirBubble::Inks& inks);
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): the faces of the code of a document made from
+     * TextFormatter::wordsHtml with bubbleRulesOf, its runs on `plate`: IBM Plex Mono, then IBM Plex
+     * Sans Arabic for the script it lacks.
+     */
+    static void setCodeFaces(QTextDocument& document, const QColor& plate);
     /**
      * KHANDAQ (01.12.2026, #102): the words are emoji and nothing else, set side px big (a message
      * that stands without a bubble), or as big as the settings have emoji when that is more; 0 for

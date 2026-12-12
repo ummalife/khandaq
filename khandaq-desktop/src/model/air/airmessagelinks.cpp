@@ -84,6 +84,11 @@ QVector<MessageLink> messageLinks(const QString& words)
     return shownLinks(searched(words));
 }
 
+QVector<MessageLink> bubbleLinks(const QString& words)
+{
+    return shownLinks(words);
+}
+
 const MessageLink* pressedLink(const QVector<MessageLink>& links, const QString& target)
 {
     if (target.isEmpty()) {

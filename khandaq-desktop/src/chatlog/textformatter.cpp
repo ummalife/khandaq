@@ -19,65 +19,14 @@
 
 #include "textformatter.h"
 
+#include <algorithm>
+
 #include <QRegularExpression>
 #include <QVector>
 
 // clang-format off
 
 namespace {
-// Note: escaping of '\' is only needed because QStringLiteral is broken by linebreak
-const QString SINGLE_SIGN_PATTERN = QStringLiteral("(?<=^|\\s)"
-                                                          "[%1]"
-                                                          "(?!\\s)"
-                                                          "([^%1\\n]+?)"
-                                                          "(?<!\\s)"
-                                                          "[%1]"
-                                                          "(?=$|\\s)");
-
-const QString SINGLE_SLASH_PATTERN = QStringLiteral("(?<=^|\\s)"
-                                                           "/"
-                                                           "(?!\\s)"
-                                                           "([^/\\n]+?)"
-                                                           "(?<!\\s)"
-                                                           "/"
-                                                           "(?=$|\\s)");
-
-const QString DOUBLE_SIGN_PATTERN = QStringLiteral("(?<=^|\\s)"
-                                                          "[%1]{2}"
-                                                          "(?!\\s)"
-                                                          "([^\\n]+?)"
-                                                          "(?<!\\s)"
-                                                          "[%1]{2}"
-                                                          "(?=$|\\s)");
-
-// The block is bounded to 8000 characters. A character class keeps the pattern small; a repeated
-// group such as (?:.|\n){1,8000} is too large for PCRE2 to compile, and then never matches.
-const QString MULTILINE_CODE = QStringLiteral("(?<=^|\\s)"
-                                                     "```"
-                                                     "(?!`)"
-                                                     "([\\s\\S]{1,8000}?)"
-                                                     "(?<!`)"
-                                                     "```"
-                                                     "(?=$|\\s)");
-
-#define REGEXP_WRAPPER_PAIR(pattern, wrapper)\
-{QRegularExpression(pattern,QRegularExpression::UseUnicodePropertiesOption),QStringLiteral(wrapper)}
-
-const QPair<QRegularExpression, QString> REGEX_TO_WRAPPER[] {
-    REGEXP_WRAPPER_PAIR(SINGLE_SLASH_PATTERN, "<i>%1</i>"),
-    REGEXP_WRAPPER_PAIR(SINGLE_SIGN_PATTERN.arg('*'), "<b>%1</b>"),
-    REGEXP_WRAPPER_PAIR(SINGLE_SIGN_PATTERN.arg('_'), "<u>%1</u>"),
-    REGEXP_WRAPPER_PAIR(SINGLE_SIGN_PATTERN.arg('~'), "<s>%1</s>"),
-    REGEXP_WRAPPER_PAIR(SINGLE_SIGN_PATTERN.arg('`'), "<font color=#595959><code>%1</code></font>"),
-    REGEXP_WRAPPER_PAIR(DOUBLE_SIGN_PATTERN.arg('*'), "<b>%1</b>"),
-    REGEXP_WRAPPER_PAIR(DOUBLE_SIGN_PATTERN.arg('/'), "<i>%1</i>"),
-    REGEXP_WRAPPER_PAIR(DOUBLE_SIGN_PATTERN.arg('_'), "<u>%1</u>"),
-    REGEXP_WRAPPER_PAIR(DOUBLE_SIGN_PATTERN.arg('~'), "<s>%1</s>"),
-    REGEXP_WRAPPER_PAIR(MULTILINE_CODE, "<font color=#595959><code>%1</code></font>"),
-};
-
-#undef REGEXP_WRAPPER_PAIR
-
 const QString HREF_WRAPPER = QStringLiteral(R"(<a href="%1">%1</a>)");
 
 // KHANDAQ (MSG-17): a web address (http://, https://, www., pic.) is found by highlightWebAddresses, where
@@ -192,25 +141,6 @@ QString highlight(const QString& message, const QVector<QRegularExpression>& pat
         }
     }
     return result;
-}
-
-/**
- * @brief Checks HTML tags intersection while applying styles to the message text
- * @param str Checking string
- * @return True, if tag intersection detected
- */
-bool isTagIntersection(const QString& str)
-{
-    const QRegularExpression TAG_PATTERN("(?<=<)/?[a-zA-Z0-9]+(?=>)");
-
-    int openingTagCount = 0;
-    int closingTagCount = 0;
-
-    QRegularExpressionMatchIterator iter = TAG_PATTERN.globalMatch(str);
-    while (iter.hasNext()) {
-        iter.next().captured()[0] == '/' ? ++closingTagCount : ++openingTagCount;
-    }
-    return openingTagCount != closingTagCount;
 }
 
 /**
@@ -418,31 +348,81 @@ QString TextFormatter::highlightURI(const QString& message)
 }
 
 /**
- * @brief Applies markdown to passed message string
- * @param message Formatting string
- * @param showFormattingSymbols True, if it is supposed to include formatting symbols into resulting
- * string
- * @return Copy of message with markdown applied
+ * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): each run of the words, whose styles, link,
+ * mention and quote line are the same, drawn on its own and whole, so no tag ever crosses another:
+ * the quote line outermost (the meta ink), then code (on the plate, in the ink), then the
+ * link or the mention (its own ink wins inside code and quote lines), then bold at 600, italic,
+ * underline and strike. A mark a span holds never stands inside a link or a mention, so neither is
+ * ever cut in two. The hidden units are left out, and nothing the runs hold is HTML until escaped.
  */
-QString TextFormatter::applyMarkdown(const QString& message, bool showFormattingSymbols)
+QString TextFormatter::wordsHtml(const Air::TextFormat::Shown& shown, const QVector<Anchor>& anchors,
+                                 const std::function<QString(const QString&)>& pictures)
 {
-    QString result = message;
-    for (const QPair<QRegularExpression, QString>& pair : REGEX_TO_WRAPPER) {
-        QRegularExpressionMatchIterator iter = pair.first.globalMatch(result);
-        int offset = 0;
-        while (iter.hasNext()) {
-            const QRegularExpressionMatch match = iter.next();
-            QString captured = match.captured(!showFormattingSymbols);
-            if (isTagIntersection(captured)) {
-                continue;
-            }
-
-            const int length = match.capturedLength();
-            const QString wrappedText = pair.second.arg(captured);
-            const int startPos = match.capturedStart() + offset;
-            result.replace(startPos, length, wrappedText);
-            offset += wrappedText.length() - length;
+    namespace TextFormat = Air::TextFormat;
+    const int units = shown.text.size();
+    QVector<int> anchorOf(units, -1);
+    for (int number = 0; number < anchors.size(); ++number) {
+        const Anchor& anchor = anchors.at(number);
+        for (int unit = std::max(0, anchor.start); unit < std::min(units, anchor.start + anchor.length); ++unit) {
+            anchorOf[unit] = number;
         }
     }
-    return result;
+    QString html;
+    html.reserve(units * 2);
+    int at = 0;
+    while (at < units) {
+        if (shown.hidden.at(at)) {
+            ++at;
+            continue;
+        }
+        const std::uint8_t styles = shown.styles.at(at);
+        const int anchor = anchorOf.at(at);
+        const bool quote = shown.quote.at(at);
+        QString words;
+        int end = at;
+        while (end < units
+               && (shown.hidden.at(end)
+                   || (shown.styles.at(end) == styles && anchorOf.at(end) == anchor && shown.quote.at(end) == quote))) {
+            if (!shown.hidden.at(end)) {
+                words.append(shown.text.at(end));
+            }
+            ++end;
+        }
+        QString open;
+        QString close;
+        auto wrap = [&open, &close](const QString& tag, const QString& closing) {
+            open += tag;
+            close.prepend(closing);
+        };
+        if (quote) {
+            wrap(QStringLiteral("<span class=\"quote\">"), QStringLiteral("</span>"));
+        }
+        if (styles & TextFormat::Code) {
+            // On the plate, which Text::setCodeFaces finds to give it the faces of code.
+            wrap(QStringLiteral("<span class=\"code\">"), QStringLiteral("</span>"));
+        }
+        if (anchor >= 0) {
+            const Anchor& link = anchors.at(anchor);
+            wrap(QStringLiteral("<a%1 href=\"%2\">")
+                     .arg(link.mention ? QStringLiteral(" class=\"mention\"") : QString(), link.href.toHtmlEscaped()),
+                 QStringLiteral("</a>"));
+        }
+        if (styles & TextFormat::Bold) {
+            wrap(QStringLiteral("<span style=\"font-weight:600\">"), QStringLiteral("</span>"));
+        }
+        if (styles & TextFormat::Italic) {
+            wrap(QStringLiteral("<i>"), QStringLiteral("</i>"));
+        }
+        if (styles & TextFormat::Underline) {
+            wrap(QStringLiteral("<u>"), QStringLiteral("</u>"));
+        }
+        if (styles & TextFormat::Strike) {
+            wrap(QStringLiteral("<s>"), QStringLiteral("</s>"));
+        }
+        // Code is written as typed: no picture takes the place of what it holds.
+        const QString escaped = words.toHtmlEscaped();
+        html += open + ((styles & TextFormat::Code) || !pictures ? escaped : pictures(escaped)) + close;
+        at = end;
+    }
+    return html;
 }

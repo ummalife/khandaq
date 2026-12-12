@@ -51,6 +51,13 @@ struct MessageLink
 constexpr int maxLinkWords = 16000;
 QVector<MessageLink> messageLinks(const QString& words);
 
+/**
+ * KHANDAQ (X-6): every link the bubble draws in these words, however long they are, where it stands
+ * in them: the formatting draws a link whole (docs/TEXT-FORMATTING.md section 3.6) and leads where
+ * Copy Link copies from.
+ */
+QVector<MessageLink> bubbleLinks(const QString& words);
+
 /** The link whose target was pressed, when it is one of links; null for another, or for none. */
 const MessageLink* pressedLink(const QVector<MessageLink>& links, const QString& target);
 

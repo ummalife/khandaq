@@ -48,6 +48,7 @@
 #include "src/model/air/airlongtext.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmention.h"
+#include "src/model/air/airmessagelinks.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
@@ -75,6 +76,7 @@
 #include "mock/mockcoresettings.h"
 
 #include <QApplication>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QFontMetricsF>
@@ -229,6 +231,31 @@ Part* partOf(const ChatLine& line)
     return nullptr;
 }
 
+/** KHANDAQ (X-6): takes the links a click opens (QDesktopServices::setUrlHandler): no browser in a test. */
+class UrlCatcher : public QObject
+{
+    Q_OBJECT
+public:
+    QList<QUrl> opened;
+public slots:
+    void open(const QUrl& url)
+    {
+        opened.append(url);
+    }
+};
+
+/** How many pixels of image are exactly color. */
+int pixelsOf(const QImage& image, const QColor& color)
+{
+    int count = 0;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            count += image.pixelColor(x, y).rgb() == color.rgb() ? 1 : 0;
+        }
+    }
+    return count;
+}
+
 /** A part of an entry as it paints itself. */
 QImage drawn(ChatLineContent& part, const QColor& ground)
 {
@@ -343,6 +370,12 @@ private slots:
     void theWordsTakeTheLineSpacingOfTheProfile();
     void aNewChoiceOfTheLinesAndTheArabicFacesReachesTheEntriesInTheLog();
     void aTextIsMeasuredOnceForAWidth();
+    void theWordsAreFormattedAsTextFormattingSays();
+    void codeIsInAFaceOfFixedPitch();
+    void hideTheMarksKeepsALinkWholeWhereItLeads();
+    void aQuoteLineIsInTheMetaInk();
+    void aSearchMatchStandsWhereTheWordsAreDrawn();
+    void theCaptionOfAnAlbumIsFormattedAndItsLinksOpen();
     void theMetaStandsOnTheLastLineWhenItFits();
     void theMetaTakesALineOfItsOwnWhenTheLastLineIsFull();
     void aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInterface();
@@ -724,6 +757,207 @@ void TestAirEntryLayout::aTextIsMeasuredOnceForAWidth()
     const qreal one = words->measureWithin(300).width;
     QVERIFY(one < 140);
     QCOMPARE(words->measureWithin(700).width, one);
+}
+
+/**
+ * KHANDAQ (X-6, docs/TEXT-FORMATTING.md sections 4 and 5): the words of a message under each choice of Settings >
+ * Chats > Text formatting: code on the bubble's plate under Keep the marks and Hide the marks, none under Off; the
+ * marks taken out under Hide the marks, so the words are narrower. Before X-6 code was a fixed grey on no plate.
+ */
+void TestAirEntryLayout::theWordsAreFormattedAsTextFormattingSays()
+{
+    const AirStyle& air = AirStyle::instance();
+    const AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    const QString words = QStringLiteral("Salam *bold* and `make` now");
+    const auto drawnUnder = [&](Settings::StyleType type, int* plate) {
+        settings->setStylePreference(type);
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+        layOut(*entry, 600);
+        Text* const text = wordsOf(*entry);
+        if (text == nullptr) {
+            return qreal(-1);
+        }
+        *plate = pixelsOf(drawn(*text, air.color(inks.fill)), air.color(inks.plate));
+        return text->boundingRect().width();
+    };
+    int keepPlate = 0;
+    int hidePlate = 0;
+    int offPlate = 0;
+    const qreal keep = drawnUnder(Settings::StyleType::WITH_CHARS, &keepPlate);
+    const qreal hide = drawnUnder(Settings::StyleType::WITHOUT_CHARS, &hidePlate);
+    const qreal off = drawnUnder(Settings::StyleType::NONE, &offPlate);
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+    QVERIFY(keep > 0 && hide > 0 && off > 0);
+    QVERIFY2(keepPlate > 50, qPrintable(QString::number(keepPlate)));
+    QVERIFY2(hidePlate > 50, qPrintable(QString::number(hidePlate)));
+    QCOMPARE(offPlate, 0);
+    QVERIFY2(hide < keep, qPrintable(QStringLiteral("%1 %2").arg(hide).arg(keep)));
+}
+
+/**
+ * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 5): code is in IBM Plex Mono (Text::setCodeFaces): eight narrow
+ * letters take the room of eight wide ones, as they never do in the face of the words.
+ */
+void TestAirEntryLayout::codeIsInAFaceOfFixedPitch()
+{
+    settings->setStylePreference(Settings::StyleType::WITHOUT_CHARS);
+    const auto widthOf = [&](const QString& words) {
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+        layOut(*entry, 600);
+        return wordsOf(*entry)->boundingRect().width();
+    };
+    const qreal narrow = widthOf(QStringLiteral("`iiiiiiii`"));
+    const qreal wide = widthOf(QStringLiteral("`MMMMMMMM`"));
+    const qreal narrowWords = widthOf(QStringLiteral("iiiiiiii"));
+    const qreal wideWords = widthOf(QStringLiteral("MMMMMMMM"));
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+    QVERIFY2(std::abs(narrow - wide) <= 1, qPrintable(QStringLiteral("%1 %2").arg(narrow).arg(wide)));
+    QVERIFY(wideWords - narrowWords > 20);
+}
+
+/**
+ * KHANDAQ (X-6, section 3.6): the links are found on the words as typed, so Hide the marks draws the link of
+ * "*https://example.com/page*" whole from the start of the line and it leads where Copy Link copies from; under Keep
+ * the mark stands before it and is no part of it.
+ */
+void TestAirEntryLayout::hideTheMarksKeepsALinkWholeWhereItLeads()
+{
+    const QString page = QStringLiteral("https://example.com/page");
+    const QString words = QStringLiteral("*") + page + QStringLiteral("* ends here");
+    QCOMPARE(Air::linkToCopy(Air::messageLinks(words), QString()), page);
+    for (const Settings::StyleType type : {Settings::StyleType::WITHOUT_CHARS, Settings::StyleType::WITH_CHARS}) {
+        settings->setStylePreference(type);
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), words);
+        layOut(*entry, 600);
+        Text* const text = wordsOf(*entry);
+        if (text == nullptr) {
+            QFAIL("The entry shows no words");
+        }
+        const QRectF box = text->sceneBoundingRect();
+        const qreal line = box.top() + text->lineTopAt(0) + 8;
+        QSet<QString> anchors;
+        for (qreal x = box.left() + 1; x < box.right() - 1; x += 2) {
+            anchors.insert(text->anchorAt(QPointF(x, line)));
+        }
+        anchors.remove(QString());
+        QCOMPARE(anchors, (QSet<QString>{page}));
+        const QString atStart = text->anchorAt(QPointF(box.left() + 1, line));
+        QCOMPARE(atStart, type == Settings::StyleType::WITHOUT_CHARS ? page : QString());
+        QCOMPARE(Air::linkToCopy(Air::messageLinks(words), page), page);
+    }
+    // A mark inside a link is no mark (the formatter gets the links the bubble draws): the "_" of the link of
+    // "_x https://example.com/a_.b c" closes nothing, so Hide the marks draws it as typed, as wide as Keep the marks
+    // does (the reference agrees; "_https://..._" would be underlined and no link, section 3.6).
+    const QString inside = QStringLiteral("_x https://example.com/a_.b c");
+    qreal widths[2] = {0, 0};
+    int at = 0;
+    for (const Settings::StyleType type : {Settings::StyleType::WITH_CHARS, Settings::StyleType::WITHOUT_CHARS}) {
+        settings->setStylePreference(type);
+        const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2), inside);
+        layOut(*entry, 600);
+        widths[at++] = wordsOf(*entry)->boundingRect().width();
+    }
+    QCOMPARE(widths[1], widths[0]);
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+}
+
+/** KHANDAQ (X-6, section 3.8): a line that starts with ">" is in the bubble's meta ink, under every choice. */
+void TestAirEntryLayout::aQuoteLineIsInTheMetaInk()
+{
+    const AirStyle& air = AirStyle::instance();
+    const AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    const QColor ink = air.color(inks.ink);
+    const QColor meta = air.color(inks.meta);
+    for (const Settings::StyleType type : {Settings::StyleType::NONE, Settings::StyleType::WITH_CHARS}) {
+        settings->setStylePreference(type);
+        const ChatMessage::Ptr quote = message(member(QStringLiteral("Amina"), 2), QStringLiteral("> said so"));
+        const ChatMessage::Ptr plain = message(member(QStringLiteral("Amina"), 2), QStringLiteral("said so"));
+        layOut(*quote, 600);
+        layOut(*plain, 600);
+        Text* const quoted = wordsOf(*quote);
+        Text* const words = wordsOf(*plain);
+        if (quoted == nullptr || words == nullptr) {
+            QFAIL("The entries show no words");
+        }
+        const QImage quoteShot = drawn(*quoted, air.color(inks.fill));
+        const QImage plainShot = drawn(*words, air.color(inks.fill));
+        QVERIFY(distanceTo(plainShot, plainShot.rect(), ink) < 60);
+        QVERIFY(distanceTo(quoteShot, quoteShot.rect(), meta) < 60);
+        QVERIFY2(distanceTo(quoteShot, quoteShot.rect(), ink) > 90,
+                 qPrintable(QString::number(distanceTo(quoteShot, quoteShot.rect(), ink))));
+    }
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+}
+
+/**
+ * KHANDAQ (X-6): the search finds a match in the words as typed; the words drawn lack the marks Hide the marks took
+ * out before it (ChatWidget::handleSearchResult selects it there).
+ */
+void TestAirEntryLayout::aSearchMatchStandsWhereTheWordsAreDrawn()
+{
+    settings->setStylePreference(Settings::StyleType::WITHOUT_CHARS);
+    const ChatMessage::Ptr hidden = message(member(QStringLiteral("Amina"), 2), QStringLiteral("*hi* there"));
+    QCOMPARE(hidden->drawnPosition(0), 0);
+    QCOMPARE(hidden->drawnPosition(2), 1);
+    QCOMPARE(hidden->drawnPosition(5), 3);
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+    const ChatMessage::Ptr kept = message(member(QStringLiteral("Amina"), 2), QStringLiteral("*hi* there"));
+    QCOMPARE(kept->drawnPosition(5), 5);
+}
+
+/**
+ * KHANDAQ (X-6, section 2, MSG-27): the caption of an album is formatted as a text is, its code on the plate, and
+ * a click on its link opens it (it was plain text without links, section 9 before X-6).
+ */
+void TestAirEntryLayout::theCaptionOfAnAlbumIsFormattedAndItsLinksOpen()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const AirStyle& air = AirStyle::instance();
+    const AirBubble::Inks inks = AirBubble::inksOf(AirBubble::Fill::Other);
+    const QString page = QStringLiteral("https://example.com/page");
+    const QString caption = QStringLiteral("`sea` ") + page;
+    UrlCatcher catcher;
+    QDesktopServices::setUrlHandler(QStringLiteral("https"), &catcher, "open");
+    for (const Settings::StyleType type : {Settings::StyleType::WITHOUT_CHARS, Settings::StyleType::NONE}) {
+        settings->setStylePreference(type);
+        const ChatMessage::Ptr entry = album(*core->getCoreFile(), member(QStringLiteral("Amina"), 2), caption);
+        layOut(*entry, 600);
+        const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
+        QWidget* const words = proxy ? proxy->getWidget()->findChild<QWidget*>(QStringLiteral("albumCaption")) : nullptr;
+        if (words == nullptr) {
+            QFAIL("The album shows no caption");
+        }
+        QCOMPARE(qobject_cast<AirAlbumGrid*>(proxy->getWidget())->caption(), caption);
+        const int plate = pixelsOf(words->grab().toImage(), air.color(inks.plate));
+        if (type == Settings::StyleType::NONE) {
+            QCOMPARE(plate, 0);
+        } else {
+            QVERIFY2(plate > 30, qPrintable(QString::number(plate)));
+        }
+        catcher.opened.clear();
+        for (int y = 4; y < words->height() && catcher.opened.isEmpty(); y += 8) {
+            for (int x = 2; x < words->width() && catcher.opened.isEmpty(); x += 3) {
+                QTest::mouseClick(words, Qt::LeftButton, Qt::NoModifier, QPoint(x, y));
+            }
+        }
+        QCOMPARE(catcher.opened, (QList<QUrl>{QUrl(page)}));
+        if (type == Settings::StyleType::WITHOUT_CHARS) {
+            // A new theme draws its plate and its links in the colours of that theme.
+            settings->setThemeMode(Settings::ThemeMode::Dark);
+            AirStyle::instance().follow(*settings, style, nullptr);
+            const int dark = pixelsOf(words->grab().toImage(), air.color(inks.plate));
+            settings->setThemeMode(Settings::ThemeMode::Light);
+            AirStyle::instance().follow(*settings, style, nullptr);
+            QVERIFY2(dark > 30, qPrintable(QString::number(dark)));
+        }
+    }
+    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+    settings->setStylePreference(Settings::StyleType::WITH_CHARS);
 }
 
 /**

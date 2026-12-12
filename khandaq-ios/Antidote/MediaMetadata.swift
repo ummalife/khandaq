@@ -667,15 +667,30 @@ enum MediaMetadata {
                                                          "moof", "traf"].map(ascii)
     /// Blanked in the movie, a track, a fragment.
     fileprivate static let blanked: [[UInt8]] = ["udta", "meta", "uuid"].map(ascii)
-    /// Blanked at the top; a top-level meta is blanked unless it is a picture's.
-    fileprivate static let blankedTop: [[UInt8]] = ["udta", "uuid", "prft"].map(ascii)
+    /// Blanked at the top; a top-level meta is blanked unless it is a picture's. mpvd: the video of a motion photo in a
+    /// HEIF or an AVIF (Google's Motion Photo format), which goes as the video after a JPEG's EOI goes.
+    static let blankedTop: [[UInt8]] = ["udta", "uuid", "prft", "mpvd"].map(ascii)
     /// Their creation and modification times become 0.
     fileprivate static let timed: [[UInt8]] = ["mvhd", "tkhd", "mdhd"].map(ascii)
-    /// The tracks that stay; every other track goes with its samples.
-    fileprivate static let keptHandlers: [[UInt8]] = ["vide", "soun"].map(ascii)
-    fileprivate static let heifHandler = ascii("pict")
-    fileprivate static let heifBlankedItems: [[UInt8]] = ["Exif", "mime", "uri "].map(ascii)
+    /// The tracks that stay: a picture (vide; pict, the pictures of an image sequence such as an animated AVIF) and a
+    /// sound; every other track goes with its samples.
+    static let keptHandlers: [[UInt8]] = ["vide", "soun", "pict"].map(ascii)
+    static let heifHandler = ascii("pict")
+    static let heifBlankedItems: [[UInt8]] = ["Exif", "mime", "uri "].map(ascii)
     static let emptyExifItem: [UInt8] = [0, 0, 0, 0] + ascii("MM") + [0x00, 0x2A] + be32(8) + [0, 0] + [0, 0, 0, 0]
+    /// What a derived picture (a grid of tiles, an overlay, a tone map) is made of.
+    static let heifInputs = ascii("dimg")
+    /// An auxiliary picture of an item: its transparency, a depth map, a gain map, a matte.
+    static let heifAuxiliary = ascii("auxl")
+    /// The auxiliary pictures that stay, by the type of their auxC: the transparency of the picture.
+    static let heifAlpha: [[UInt8]] = ["urn:mpeg:mpegB:cicp:systems:auxiliary:alpha",
+                                       "urn:mpeg:hevc:2015:auxid:1"].map(ascii)
+    /// Properties of words a person wrote (a title, a description, tags): their text goes.
+    static let heifDescriptions: [[UInt8]] = ["udes"].map(ascii)
+    /// The flag of an infe that says its item is not to be shown.
+    static let heifHidden: UInt8 = 1
+    /// The type a reference from a dropped item takes: no reader follows it.
+    static let droppedReference = ascii("free")
     /// Real files nest boxes a few levels deep; a file that nests deeper is not walked (no recursion without end).
     private static let maxDepth = 32
 
@@ -940,25 +955,122 @@ enum MediaMetadata {
         let extents: [(offset: Int, length: Int)]
     }
 
-    /// The types of a picture's items (iinf) and where its iloc places them.
-    private static func heifItems(_ d: Bytes, _ meta: Box) throws -> (types: [Int: [UInt8]], places: [Int: ItemPlace]) {
+    /// A reference between items (iref): its box, the item it is from and the items it is to.
+    private struct ItemReference {
+        let box: Box
+        let from: Int
+        let to: [Int]
+    }
+
+    /// What `cleanHEIF` reads in a picture's meta (section 3.5.1, heif_layout): the type and the infe of each item
+    /// (iinf), its place (iloc), the primary item (pitm), the references between items (iref), the properties (ipco)
+    /// and which an item has (ipma), the entity groups (grpl) and the item data box (idat).
+    private struct HeifLayout {
         var types: [Int: [UInt8]] = [:]
+        /// Where the body (version, flags) of each item's infe starts.
+        var infes: [Int: Int] = [:]
         var places: [Int: ItemPlace] = [:]
+        var primary: Int?
+        var references: [ItemReference] = []
+        var ipco: Box?
+        /// The boxes of ipco, in order: property index k is properties[k - 1]; 0 is none.
+        var properties: [Box] = []
+        var associations: [Int: [Int]] = [:]
+        /// The entity groups (grpl) and the entities each names.
+        var groups: [(box: Box, entities: [Int])] = []
+        var idat: Box?
+    }
+
+    /// `Unreadable` when a field that ends at `upTo` lies past the end of its box.
+    private static func need(_ box: Box, _ upTo: Int) throws {
+        guard upTo <= box.end else {
+            throw Unreadable(reason: "a box too short for its fields")
+        }
+    }
+
+    /// The layout of a picture's meta (a full box); `Unreadable` when one of its boxes cannot be walked.
+    private static func heifLayout(_ d: Bytes, _ meta: Box) throws -> HeifLayout {
+        var layout = HeifLayout()
         for box in try bmffBoxes(d, meta.payload + 4, meta.end) {
             let at = box.payload
-            if box.is("iinf") {
+            if box.is("pitm") || box.is("iref") || box.is("iinf") {
+                // A full box: its version and flags.
+                try need(box, at + 4)
+            }
+            if box.is("pitm") && layout.primary == nil {
+                let size = try d.byte(at) == 0 ? 2 : 4
+                try need(box, at + 4 + size)
+                layout.primary = d.uint(at + 4, size)
+            }
+            else if box.is("idat") && layout.idat == nil {
+                layout.idat = box
+            }
+            else if box.is("iref") {
+                let size = try d.byte(at) == 0 ? 2 : 4
+                for reference in try bmffBoxes(d, at + 4, box.end) {
+                    let p = reference.payload
+                    try need(reference, p + size + 2)
+                    let count = d.u16(p + size)
+                    try need(reference, p + size + 2 + count * size)
+                    let to = (0..<count).map { d.uint(p + size + 2 + $0 * size, size) }
+                    layout.references.append(ItemReference(box: reference, from: d.uint(p, size), to: to))
+                }
+            }
+            else if box.is("iprp") {
+                for inner in try bmffBoxes(d, at, box.end) {
+                    let body = inner.payload
+                    if inner.is("ipco") && layout.ipco == nil {
+                        layout.ipco = inner
+                        layout.properties = try bmffBoxes(d, body, inner.end)
+                    }
+                    else if inner.is("ipma") {
+                        try need(inner, body + 8)
+                        let size = try d.byte(body) < 1 ? 2 : 4
+                        let wide = try d.byte(body + 3) & 1 != 0
+                        var p = body + 8
+                        for _ in 0..<d.u32(body + 4) {
+                            try need(inner, p + size + 1)
+                            let item = d.uint(p, size)
+                            let count = Int(try d.byte(p + size))
+                            p += size + 1
+                            try need(inner, p + count * (wide ? 2 : 1))
+                            for _ in 0..<count {
+                                let index = wide ? d.u16(p) & 0x7FFF : Int(try d.byte(p) & 0x7F)
+                                layout.associations[item, default: []].append(index)
+                                p += wide ? 2 : 1
+                            }
+                        }
+                    }
+                }
+            }
+            else if box.is("grpl") {
+                for group in try bmffBoxes(d, at, box.end) where !group.is("free") && !group.is("skip") {
+                    let p = group.payload
+                    try need(group, p + 12)
+                    let count = d.u32(p + 8)
+                    try need(group, p + 12 + 4 * count)
+                    layout.groups.append((box: group, entities: (0..<count).map { d.u32(p + 12 + 4 * $0) }))
+                }
+            }
+            else if box.is("iinf") {
                 let version = try d.byte(at)
                 let first = at + 4 + (version == 0 ? 2 : 4)
                 for infe in try bmffBoxes(d, first, box.end) {
                     let p = infe.payload
+                    try need(infe, p + 6)
                     let v = try d.byte(p)
+                    let item: Int
                     if v >= 2 {
-                        let item = v == 2 ? d.u16(p + 4) : d.u32(p + 4)
-                        types[item] = v == 2 ? d.array(p + 8, p + 12) : d.array(p + 10, p + 14)
+                        item = v == 2 ? d.u16(p + 4) : d.u32(p + 4)
+                        let typeAt = v == 2 ? p + 8 : p + 10
+                        try need(infe, typeAt + 4)
+                        layout.types[item] = d.array(typeAt, typeAt + 4)
                     }
                     else {
-                        types[d.u16(p + 4)] = ascii("mime")
+                        item = d.u16(p + 4)
+                        layout.types[item] = ascii("mime")
                     }
+                    layout.infes[item] = p
                 }
             }
             else if box.is("iloc") {
@@ -998,48 +1110,197 @@ enum MediaMetadata {
                         let length = try take(lengthSize)
                         extents.append((offset: offset, length: length))
                     }
-                    places[item] = ItemPlace(method: method, reference: reference, base: base, extents: extents)
+                    layout.places[item] = ItemPlace(method: method, reference: reference, base: base, extents: extents)
                 }
                 guard p <= box.end else {
                     throw Unreadable(reason: "iloc goes past its box")
                 }
             }
         }
-        return (types, places)
+        guard layout.associations.values.allSatisfy({ $0.allSatisfy { $0 <= layout.properties.count } }) else {
+            throw Unreadable(reason: "an association names a property past ipco")
+        }
+        return layout
     }
 
-    /// A picture's metadata items (Exif, XMP and any other mime or uri item) emptied in place: an Exif item takes
-    /// `emptyExifItem` and zeros, any other zeros. The picture, its turn (irot, imir) and its colour (colr) stay.
-    private static func cleanHEIF(_ d: Bytes, _ meta: Box, _ edits: inout [Edit]) throws {
-        let (types, places) = try heifItems(d, meta)
-        let idat = try child(d, meta, "idat", skip: 4)
-        for item in types.keys.sorted() {
-            guard let kind = types[item], heifBlankedItems.contains(kind) else {
-                continue
+    /// The type of the auxC property of an item (its URN up to its NUL), or nil when it has none.
+    private static func auxiliaryType(_ d: Bytes, _ layout: HeifLayout, _ item: Int) -> [UInt8]? {
+        for index in layout.associations[item] ?? [] where index != 0 {
+            let property = layout.properties[index - 1]
+            if property.is("auxC") {
+                let body = property.payload + 4
+                guard body <= property.end else {
+                    return []
+                }
+                return Array(d.array(body, property.end).prefix { $0 != 0 })
             }
-            guard let place = places[item] else {
+        }
+        return nil
+    }
+
+    /// The items of the picture shown (section 3.5.1, heif_kept): the primary item, every item an item of the set takes
+    /// as an input (dimg: the tiles of a grid, the inputs of an overlay or a tone map), and every auxiliary picture of an
+    /// item of the set (auxl) that is its transparency (`heifAlpha`), until the set grows no more.
+    private static func heifKept(_ d: Bytes, _ layout: HeifLayout) throws -> Set<Int> {
+        guard let primary = layout.primary, let type = layout.types[primary], !heifBlankedItems.contains(type) else {
+            throw Unreadable(reason: "a picture without a primary item that is a picture")
+        }
+        var kept: Set<Int> = [primary]
+        var grown = true
+        while grown {
+            grown = false
+            for reference in layout.references {
+                var more: Set<Int> = []
+                if reference.box.kind == heifInputs && kept.contains(reference.from) {
+                    more = Set(reference.to).subtracting(kept)
+                }
+                else if reference.box.kind == heifAuxiliary, !kept.contains(reference.from),
+                        !kept.isDisjoint(with: reference.to),
+                        let type = auxiliaryType(d, layout, reference.from), heifAlpha.contains(type) {
+                    more = [reference.from]
+                }
+                if !more.isEmpty {
+                    kept.formUnion(more)
+                    grown = true
+                }
+            }
+        }
+        return kept
+    }
+
+    /// The bytes of a placed item in the file; `Unreadable` when they are not all in it: in another file, built from
+    /// another item (construction method 2), or of an extent of no length (to the end) or past its place.
+    private static func heifRanges(_ d: Bytes, _ layout: HeifLayout, _ place: ItemPlace) throws -> [Range<Int>] {
+        guard place.reference == 0, place.method == 0 || place.method == 1, place.method == 0 || layout.idat != nil else {
+            throw Unreadable(reason: "an item is not in this file")
+        }
+        let low = place.method == 0 ? 0 : (layout.idat?.payload ?? 0)
+        let high = place.method == 0 ? d.count : (layout.idat?.end ?? 0)
+        var ranges: [Range<Int>] = []
+        for extent in place.extents {
+            // Every value is below 2^60 (Bytes): the sum does not overflow.
+            let begin = low + place.base + extent.offset
+            guard extent.length != 0, begin + extent.length <= high else {
+                throw Unreadable(reason: "an item has an extent of no length or past its place")
+            }
+            ranges.append(begin..<(begin + extent.length))
+        }
+        return ranges
+    }
+
+    /// The three sets of section 3.5.1 (heif_parts): the items of the picture shown, the metadata items (Exif, XMP, any
+    /// mime or uri item) and every other item, dropped: a thumbnail, an auxiliary picture other than the transparency
+    /// (a depth map, a gain map, a matte), a tone map, another picture.
+    private static func heifSets(_ d: Bytes, _ layout: HeifLayout) throws
+        -> (kept: Set<Int>, metadata: Set<Int>, dropped: Set<Int>) {
+        let kept = try heifKept(d, layout)
+        let metadata = Set(layout.types.filter { heifBlankedItems.contains($0.value) }.keys)
+        let dropped = Set(layout.types.keys).subtracting(kept).subtracting(metadata)
+        return (kept.subtracting(metadata), metadata, dropped)
+    }
+
+    /// The items of the picture of a HEIF or an AVIF as the cleaner reads them, each in ascending order (section 3.5.1):
+    /// kept, metadata and dropped; and, read from the same bytes, the items whose infe says hidden and the references
+    /// as "type from>to,to".
+    struct HeifParts: Equatable {
+        let kept: [Int]
+        let metadata: [Int]
+        let dropped: [Int]
+        let hidden: [Int]
+        let references: [String]
+    }
+
+    /// The parts of the picture of `data` by its first top-level meta; `Unreadable` when it has none or it cannot be
+    /// read.
+    static func heifParts(_ data: Data) throws -> HeifParts {
+        return try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) throws -> HeifParts in
+            let d = Bytes(raw.bindMemory(to: UInt8.self))
+            guard let meta = try bmffBoxes(d, 0, d.count).first(where: { $0.is("meta") }) else {
+                throw Unreadable(reason: "no meta")
+            }
+            let layout = try heifLayout(d, meta)
+            let sets = try heifSets(d, layout)
+            let hidden = try layout.infes.keys.sorted().filter { try d.byte(layout.infes[$0, default: 0] + 3) & 1 != 0 }
+            let references = layout.references.map { reference -> String in
+                let type = String(decoding: reference.box.kind, as: UTF8.self)
+                return "\(type) \(reference.from)>" + reference.to.map(String.init).joined(separator: ",")
+            }
+            return HeifParts(kept: sets.kept.sorted(), metadata: sets.metadata.sorted(), dropped: sets.dropped.sorted(),
+                             hidden: hidden, references: references)
+        }
+    }
+
+    /// The byte at `at` as the edits made so far leave it, the last one that covers it counting.
+    private static func byteAfter(_ d: Bytes, _ edits: [Edit], _ at: Int) throws -> UInt8 {
+        var value = try d.byte(at)
+        for edit in edits {
+            switch edit {
+                case .write(let from, let bytes) where from <= at && at < from + bytes.count:
+                    value = bytes[at - from]
+                case .zero(let from, let to) where from <= at && at < to:
+                    value = 0
+                default:
+                    break
+            }
+        }
+        return value
+    }
+
+    /// A HEIF or AVIF picture cleaned in place (section 3.5.1, clean_heif), in this order: (1) the bytes of every
+    /// metadata item and every dropped item emptied where iloc places them: an Exif item takes `emptyExifItem` and zeros,
+    /// any other zeros; every item with a place must be in this file, and no byte emptied may be a byte of a kept item;
+    /// (2) every dropped item hidden (`heifHidden` in the flags of its infe); (3) every reference from a dropped item
+    /// (iref) takes the type `droppedReference`; (4) every entity group (grpl) that names a dropped item becomes free
+    /// space; (5) the text of every description property (udes) becomes zeros: every byte after its version and flags.
+    /// The picture, its tiles, its transparency, its turn (irot, imir), its colour (colr) and every other property stay.
+    private static func cleanHEIF(_ d: Bytes, _ meta: Box, _ edits: inout [Edit]) throws {
+        let layout = try heifLayout(d, meta)
+        let (kept, metadata, dropped) = try heifSets(d, layout)
+        var places: [Int: [Range<Int>]] = [:]
+        for item in layout.places.keys.sorted() {
+            if let place = layout.places[item] {
+                places[item] = try heifRanges(d, layout, place)
+            }
+        }
+        let keptRanges = kept.sorted().flatMap { places[$0] ?? [] }
+        for item in metadata.union(dropped).sorted() {
+            guard let ranges = places[item] else {
                 throw Unreadable(reason: "an item has no place")
             }
-            guard place.reference == 0, place.method == 0 || place.method == 1, place.method == 0 || idat != nil else {
-                throw Unreadable(reason: "an item is not in this file")
-            }
-            let low = place.method == 0 ? 0 : (idat?.payload ?? 0)
-            let high = place.method == 0 ? d.count : (idat?.end ?? 0)
-            var ranges: [Range<Int>] = []
-            for extent in place.extents {
-                let begin = low + place.base + extent.offset
-                guard extent.length != 0, extent.length <= high - begin else {
-                    throw Unreadable(reason: "an item has an extent of no length or past its place")
-                }
-                ranges.append(begin..<(begin + extent.length))
+            guard !ranges.contains(where: { range in keptRanges.contains { $0.overlaps(range) } }) else {
+                throw Unreadable(reason: "an item shares bytes with the picture")
             }
             let total = ranges.reduce(0) { $0 + $1.count }
-            var fill = kind == ascii("Exif") && total >= emptyExifItem.count ? emptyExifItem : []
-            fill += [UInt8](repeating: 0, count: total - fill.count)
+            let head = layout.types[item] == ascii("Exif") && total >= emptyExifItem.count ? emptyExifItem : []
             var k = 0
             for range in ranges {
-                edits.append(.write(at: range.lowerBound, bytes: Array(fill[k..<(k + range.count)])))
+                let written = max(0, min(range.count, head.count - k))
+                if written > 0 {
+                    edits.append(.write(at: range.lowerBound, bytes: Array(head[k..<(k + written)])))
+                }
+                if written < range.count {
+                    edits.append(.zero(from: range.lowerBound + written, to: range.upperBound))
+                }
                 k += range.count
+            }
+        }
+        for item in dropped.sorted() {
+            guard let infe = layout.infes[item] else {
+                continue
+            }
+            let flags = try byteAfter(d, edits, infe + 3)
+            edits.append(.write(at: infe + 3, bytes: [flags | heifHidden]))
+        }
+        for reference in layout.references where dropped.contains(reference.from) {
+            edits.append(.write(at: reference.box.start + 4, bytes: droppedReference))
+        }
+        for group in layout.groups where !dropped.isDisjoint(with: group.entities) {
+            blank(group.box, &edits)
+        }
+        for property in layout.properties where heifDescriptions.contains(property.kind) {
+            let body = property.payload + 4
+            if property.end > body {
+                edits.append(.zero(from: body, to: property.end))
             }
         }
     }
@@ -1047,7 +1308,8 @@ enum MediaMetadata {
     /// An ISO base media file as it may go (section 3.5), as the edits that make it: the same length, every offset where
     /// it was. In the movie, each track and each fragment, udta, meta and uuid become free space; the times of mvhd,
     /// tkhd and mdhd become 0; a track that is not a picture or a sound becomes free space and its samples zeros. At the
-    /// top, udta, uuid and prft become free space, and a meta too unless it is a picture's, whose items are emptied.
+    /// top, udta, uuid, prft and mpvd become free space, and a meta too unless it is a picture's, which keeps only the
+    /// picture it shows (`cleanHEIF`).
     fileprivate static func bmffEdits(_ d: Bytes) throws -> [Edit] {
         let top = try bmffBoxes(d, 0, d.count)
         var edits: [Edit] = []

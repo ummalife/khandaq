@@ -129,11 +129,10 @@ final class VideoSendPreprocessor {
 
     /// Prepares the video and returns the number of this preparation for `cancelPreparation`. One video
     /// is prepared at a time: another one asked for meanwhile ends as `busy`. KHANDAQ (wave 10.12,
-    /// docs/MEDIA-METADATA.md): `asMedia`, the video it hands over is cleaned and named as media (cleanPrepared); a
-    /// video chosen with File in a group is a file, made smaller when it must be and never cleaned.
+    /// docs/MEDIA-METADATA.md): the video it hands over is cleaned and named as media (cleanPrepared); a video chosen
+    /// with File is a file and never comes here (MED-26, section 1: it goes byte for byte).
     @discardableResult
     func prepareVideo(at sourceURL: URL,
-                      asMedia: Bool = true,
                       progress: @escaping (Float) -> Void,
                       completion: @escaping (Result<URL, Error>) -> Void) -> Int {
         preparationNumbers.lock()
@@ -161,7 +160,7 @@ final class VideoSendPreprocessor {
             self.activePreparation = number
             autoreleasepool {
                 self.prepareVideoOnBackground(at: sourceURL, progress: progress) { prepared in
-                    self.cleanPrepared(prepared, asMedia: asMedia) { result in
+                    self.cleanPrepared(prepared) { result in
                         // An export ends on a queue of AVFoundation's; the state is kept on ours.
                         self.processingQueue.async {
                             let cancelled = self.isCancelled
@@ -191,12 +190,11 @@ final class VideoSendPreprocessor {
     /// in place (its place, its device and its dates go, its picture and its sound stay byte for byte) and named `video_`
     /// and eight hex digits, whether it was staged as it is or exported; one whose boxes cannot be walked is written
     /// again by a passthrough export first, which Cancel stops; one that cannot be either does not go as a video: it
-    /// ends as `notMedia`, its prepared copy kept for the question of sending it as a file. A failure, a cancelled
-    /// preparation and a file (`asMedia` false) pass as they are.
-    private func cleanPrepared(_ prepared: Result<URL, Error>, asMedia: Bool,
-                               completion: @escaping (Result<URL, Error>) -> Void) {
+    /// ends as `notMedia`, its prepared copy kept for the question of sending it as a file. A failure and a cancelled
+    /// preparation pass as they are.
+    private func cleanPrepared(_ prepared: Result<URL, Error>, completion: @escaping (Result<URL, Error>) -> Void) {
         processingQueue.async {
-            guard asMedia, !self.isCancelled, case .success(let url) = prepared else {
+            guard !self.isCancelled, case .success(let url) = prepared else {
                 completion(prepared)
                 return
             }

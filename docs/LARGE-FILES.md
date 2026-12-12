@@ -479,6 +479,11 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   a desktop whose Qt reads AVIF) shows it as a file with its name,
   before and after its bytes, never as a box that stays empty or a broken picture. The vectors say `photo`, as for a
   client that decodes it.
+- **HEIC, HEIF and WebP** (12.12.2026): the same rule as AVIF, a photo only on a client that draws it, from its offer
+  on and once its bytes are here, a file with its name elsewhere. The phones draw WebP; iOS draws HEIC and HEIF,
+  Android from Android 9 (API 28). The desktop draws them where its Qt reads them through an image format plugin: the
+  macOS build has HEIF and WebP (qmacheif, qwebp), the Windows build neither, Linux as its Qt has them. The vectors say
+  `photo`, as for a client that draws them.
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
   the chat, 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`, `box`), on the plate of
   a picture, with one mark in its middle: a play mark for a video and a picture mark for a photo while it waits for a

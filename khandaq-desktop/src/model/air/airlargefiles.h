@@ -506,16 +506,25 @@ enum class TheirKind
 };
 
 /**
- * By the letters after the last dot of the name, in any case (vectors: fileKind). KHANDAQ (12.12.2026, section 11.1):
- * an AVIF is a photo only where this computer decodes it (decodesAvif), a file with its name otherwise.
+ * By the letters after the last dot of the name, in any case (vectors: fileKind). KHANDAQ
+ * (12.12.2026, section 11.1): a photo is one only where this computer draws it (drawsPhoto), a file
+ * with its name otherwise: an AVIF, a HEIC, a HEIF or a WebP where Qt has no reader for it here.
  */
 TheirKind kindBeforeBytes(const QString& name);
 
-/** As kindBeforeBytes(name) on a computer that decodes AVIF (avifDecodes) or not. */
-TheirKind kindBeforeBytes(const QString& name, bool avifDecodes);
+/** As kindBeforeBytes(name) on a computer that draws the photos of the extensions draws takes. */
+TheirKind kindBeforeBytes(const QString& name, const std::function<bool(const QString&)>& draws);
 
-/** Whether Qt reads AVIF here: an image format plugin for it (Qt 5 has none of its own). */
-bool decodesAvif();
+/**
+ * KHANDAQ (12.12.2026, docs/LARGE-FILES.md section 11.1): whether this computer draws a photo of
+ * this extension (in any case, without its dot): jpg, jpeg, png and gif in every build; webp, heic,
+ * heif and avif only where Qt reads them here, through an image format plugin (the macOS build has
+ * HEIF and WebP, the Windows build neither, none has AVIF).
+ */
+bool drawsPhoto(const QString& extension);
+
+/** Whether a file of this name is a photo by its extension (fileKindOf) this computer draws. */
+bool drawsPhotoNamed(const QString& fileName);
 
 /** The box of a photo or a video whose shape is not known yet, width by height; empty: a file. */
 QSize boxBeforeShape(TheirKind kind);

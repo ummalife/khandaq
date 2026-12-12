@@ -130,9 +130,10 @@ qint64 steadyMs()
 
 bool previewFormat(const QString& path)
 {
-    static const QStringList formats = {QStringLiteral("png"), QStringLiteral("jpg"),
-                                        QStringLiteral("jpeg"), QStringLiteral("gif")};
-    return formats.contains(QFileInfo(path).suffix().toLower());
+    // KHANDAQ (12.12.2026, docs/LARGE-FILES.md section 11.1): a photo this computer draws, a HEIC,
+    // a HEIF, a WebP or an AVIF too where Qt reads it here; it took png, jpg and gif alone, so a
+    // HEIC that came stood as the line of a file on a Mac, which reads it.
+    return Air::LargeFiles::drawsPhotoNamed(QFileInfo(path).fileName());
 }
 
 /**

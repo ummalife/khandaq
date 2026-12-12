@@ -19,6 +19,7 @@
 
 #include "airlargefiles.h"
 #include "src/model/air/airgroupfilequeue.h"
+#include "src/model/air/airmedia.h"
 
 #include <QCryptographicHash>
 #include <QFile>
@@ -621,23 +622,38 @@ LongSendPlan longSendPlan(const QVector<qint64>& sizes, qint64 groupCap, qint64 
 namespace Air {
 namespace LargeFiles {
 
-bool decodesAvif()
+bool drawsPhoto(const QString& extension)
 {
-    return QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif"));
+    const QString ext = extension.toLower();
+    static const QStringList everyBuild{QStringLiteral("jpg"), QStringLiteral("jpeg"),
+                                        QStringLiteral("png"), QStringLiteral("gif")};
+    if (everyBuild.contains(ext)) {
+        return true;
+    }
+    // Not cached: the plugins Qt finds are known once the application is made.
+    static const QStringList byPlugin{QStringLiteral("webp"), QStringLiteral("heic"),
+                                      QStringLiteral("heif"), QStringLiteral("avif")};
+    return byPlugin.contains(ext) && QImageReader::supportedImageFormats().contains(ext.toLatin1());
+}
+
+bool drawsPhotoNamed(const QString& fileName)
+{
+    const QString name = fileName.trimmed();
+    const int dot = name.lastIndexOf(QLatin1Char('.'));
+    return dot > 0 && fileKindOf(name) == FileKind::Photo && drawsPhoto(name.mid(dot + 1));
 }
 
 TheirKind kindBeforeBytes(const QString& name)
 {
-    return kindBeforeBytes(name, decodesAvif());
+    return kindBeforeBytes(name, drawsPhoto);
 }
 
-TheirKind kindBeforeBytes(const QString& name, bool avifDecodes)
+TheirKind kindBeforeBytes(const QString& name, const std::function<bool(const QString&)>& draws)
 {
-    static const QString avif = QStringLiteral("avif");
     static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"),
                                     QStringLiteral("png"),  QStringLiteral("gif"),
                                     QStringLiteral("webp"), QStringLiteral("heic"),
-                                    QStringLiteral("heif"), avif};
+                                    QStringLiteral("heif"), QStringLiteral("avif")};
     static const QStringList videos{QStringLiteral("mp4"),  QStringLiteral("mov"),
                                     QStringLiteral("m4v"),  QStringLiteral("3gp"),
                                     QStringLiteral("3gpp"), QStringLiteral("webm"),
@@ -649,7 +665,7 @@ TheirKind kindBeforeBytes(const QString& name, bool avifDecodes)
     }
     const QString ext = trimmed.mid(dot + 1).toLower();
     if (photos.contains(ext)) {
-        return (ext == avif && !avifDecodes) ? TheirKind::File : TheirKind::Photo;
+        return draws(ext) ? TheirKind::Photo : TheirKind::File;
     }
     return videos.contains(ext) ? TheirKind::Video : TheirKind::File;
 }

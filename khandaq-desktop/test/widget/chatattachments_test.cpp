@@ -55,6 +55,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QImage>
+#include <QImageReader>
+#include <QImageWriter>
 #include <QLayout>
 #include <QScrollBar>
 #include <QSignalSpy>
@@ -238,6 +241,7 @@ private slots:
     void aVoiceMessagePlaysFromOnePlayerInThePanelAndTheTranscript();
     void aFileThatComesWhileItIsOpenStandsOnTop();
     void aFileWithoutANameSaysFileAndItsSize();
+    void aHeicThatCameIsAPictureWhereQtReadsIt();
 
 private:
     /** A chat with a person: words, their two voice messages, words; and its transcript. */
@@ -560,6 +564,54 @@ void TestChatAttachments::aFileWithoutANameSaysFileAndItsSize()
                                                                          : QStringLiteral("File");
         QVERIFY2(spoken.startsWith(shown + QStringLiteral(", ")),
                  qPrintable(names.at(i) + QStringLiteral(" -> ") + spoken));
+    }
+}
+
+/**
+ * KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): a HEIC photo that came stood as the line of a
+ * file on a Mac, whose Qt reads it, while the phones showed it. Where Qt reads HEIC its entry is
+ * its picture; a photo Qt does not read here (an AVIF on a Qt with no plugin for it) stays the
+ * line of a file with its name.
+ */
+void TestChatAttachments::aHeicThatCameIsAPictureWhereQtReadsIt()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, for a transcript");
+    }
+    if (!QImageWriter::supportedImageFormats().contains(QByteArrayLiteral("heic"))) {
+        QSKIP("No HEIC writer here to make the photo of the test");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const qsizetype before = fileEntries().size();
+    const QString heic = notes.filePath(QStringLiteral("photo_9b0a4ceb.heic"));
+    QImage picture(64, 48, QImage::Format_RGB32);
+    picture.fill(QColor(46, 125, 50));
+    QImageWriter writer(heic, QByteArrayLiteral("heic"));
+    QVERIFY2(writer.write(picture), qPrintable(writer.errorString()));
+    receive(30, heic, ToxFile::FINISHED);
+    const QString avif = notes.filePath(QStringLiteral("photo_7f3a91c0.avif"));
+    QFile bytes(avif);
+    QVERIFY(bytes.open(QIODevice::WriteOnly));
+    QCOMPARE(bytes.write(QByteArray("\0\0\0\x1c" "ftypavif", 12)), qint64(12));
+    bytes.close();
+    receive(31, avif, ToxFile::FINISHED);
+    settle();
+    QTRY_COMPARE(fileEntries().size(), before + 2);
+    const QList<FileTransferWidget*> entries = fileEntries();
+    QWidget* const heicPicture =
+        entries.at(before)->findChild<QWidget*>(QStringLiteral("filePreview"));
+    QVERIFY(heicPicture);
+    QTRY_VERIFY2(!heicPicture->isHidden(), qPrintable(entries.at(before)->accessibleName()));
+    QWidget* const avifPicture =
+        entries.at(before + 1)->findChild<QWidget*>(QStringLiteral("filePreview"));
+    QVERIFY(avifPicture);
+    if (!QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif"))) {
+        QVERIFY(avifPicture->isHidden());
+        const QString spoken = entries.at(before + 1)->accessibleName();
+        QVERIFY2(spoken.startsWith(QStringLiteral("photo_7f3a91c0.avif, ")), qPrintable(spoken));
     }
 }
 

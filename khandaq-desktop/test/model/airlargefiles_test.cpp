@@ -105,6 +105,7 @@ class TestAirLargeFiles : public QObject
 private slots:
     void aFileOfTheirsBeforeItsBytesAndWhyItStopped();
     void anAvifIsAPhotoOnlyWhereThisComputerDecodesIt();
+    void aHeicHeifOrWebpIsAPhotoOnlyWhereThisComputerDrawsIt();
     void constantsAreThoseOfTheVectors();
     void capsAreSaidInDecimalUnits();
     void verdicts();
@@ -138,21 +139,79 @@ private slots:
  * plugin for AVIF; Qt 5 has none of its own), a file with its name otherwise, never a box that
  * stays empty.
  */
+namespace {
+/** A computer that draws every photo format (as the vectors read). */
+bool drawsEvery(const QString&)
+{
+    return true;
+}
+
+/** A computer with no image format plugin: the formats of every build alone. */
+bool drawsTheBuiltIns(const QString& extension)
+{
+    static const QStringList builtIns{QStringLiteral("jpg"), QStringLiteral("jpeg"),
+                                      QStringLiteral("png"), QStringLiteral("gif")};
+    return builtIns.contains(extension);
+}
+} // namespace
+
 void TestAirLargeFiles::anAvifIsAPhotoOnlyWhereThisComputerDecodesIt()
 {
     using Air::LargeFiles::TheirKind;
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif"), true), TheirKind::Photo);
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral(" Holiday.AVIF "), true), TheirKind::Photo);
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif"), false), TheirKind::File);
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("x.webp"), false), TheirKind::Photo);
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("notes.avif.txt"), true), TheirKind::File);
+    using Air::LargeFiles::kindBeforeBytes;
+    const QString avif = QStringLiteral("photo_7f3a91c0.avif");
+    QCOMPARE(kindBeforeBytes(avif, drawsEvery), TheirKind::Photo);
+    QCOMPARE(kindBeforeBytes(QStringLiteral(" Holiday.AVIF "), drawsEvery), TheirKind::Photo);
+    QCOMPARE(kindBeforeBytes(avif, drawsTheBuiltIns), TheirKind::File);
+    QCOMPARE(kindBeforeBytes(QStringLiteral("notes.avif.txt"), drawsEvery), TheirKind::File);
     // This computer, as Qt says it here.
-    QCOMPARE(Air::LargeFiles::decodesAvif(),
-             QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif")));
-    QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo_7f3a91c0.avif")),
-             Air::LargeFiles::decodesAvif() ? TheirKind::Photo : TheirKind::File);
+    const bool drawn = Air::LargeFiles::drawsPhoto(QStringLiteral("avif"));
+    QCOMPARE(drawn, QImageReader::supportedImageFormats().contains(QByteArrayLiteral("avif")));
+    QCOMPARE(kindBeforeBytes(avif), drawn ? TheirKind::Photo : TheirKind::File);
     // A name by its kind, as the push previews say it (docs/PUSH_PREVIEWS.md).
     QCOMPARE(Air::fileKindOf(QStringLiteral("photo_7f3a91c0.avif")), Air::FileKind::Photo);
+}
+
+/**
+ * KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): a HEIC photo came as the line of a file on a Mac,
+ * whose Qt reads it (qmacheif), while the phones showed it: the entry took png, jpg and gif alone.
+ * A HEIC, a HEIF or a WebP is a photo where this computer draws it, before and after its bytes, a
+ * file with its name where it does not (the Windows build has no image format plugin).
+ */
+void TestAirLargeFiles::aHeicHeifOrWebpIsAPhotoOnlyWhereThisComputerDrawsIt()
+{
+    using Air::LargeFiles::TheirKind;
+    for (const QString& name :
+         {QStringLiteral("IMG_0001.HEIC"), QStringLiteral("photo_9b0a4ceb.heic"),
+          QStringLiteral("scan.heif"), QStringLiteral("sticker.webp")}) {
+        QCOMPARE(Air::LargeFiles::kindBeforeBytes(name, drawsEvery), TheirKind::Photo);
+        QCOMPARE(Air::LargeFiles::kindBeforeBytes(name, drawsTheBuiltIns), TheirKind::File);
+    }
+    for (const QString& name : {QStringLiteral("a.jpg"), QStringLiteral("b.JPEG"),
+                                QStringLiteral("c.png"), QStringLiteral("d.gif")}) {
+        QCOMPARE(Air::LargeFiles::kindBeforeBytes(name, drawsTheBuiltIns), TheirKind::Photo);
+        QVERIFY(Air::LargeFiles::drawsPhotoNamed(name));
+    }
+    // This computer, as Qt says it here, before its bytes and once they are here.
+    const QList<QByteArray> formats = QImageReader::supportedImageFormats();
+    for (const QString& extension : {QStringLiteral("heic"), QStringLiteral("heif"),
+                                     QStringLiteral("webp"), QStringLiteral("avif")}) {
+        const bool read = formats.contains(extension.toLatin1());
+        QCOMPARE(Air::LargeFiles::drawsPhoto(extension), read);
+        QCOMPARE(Air::LargeFiles::drawsPhoto(extension.toUpper()), read);
+        QCOMPARE(Air::LargeFiles::drawsPhotoNamed(QStringLiteral("photo.") + extension), read);
+        QCOMPARE(Air::LargeFiles::kindBeforeBytes(QStringLiteral("photo.") + extension),
+                 read ? TheirKind::Photo : TheirKind::File);
+    }
+#ifdef Q_OS_MACOS
+    // The Mac's Qt reads HEIF and WebP (qmacheif, qwebp), as the build ships them.
+    QVERIFY(Air::LargeFiles::drawsPhoto(QStringLiteral("heic")));
+    QVERIFY(Air::LargeFiles::drawsPhoto(QStringLiteral("webp")));
+#endif
+    // Not a photo by its name: no picture, whatever Qt reads.
+    QVERIFY(!Air::LargeFiles::drawsPhotoNamed(QStringLiteral("scan.tiff")));
+    QVERIFY(!Air::LargeFiles::drawsPhotoNamed(QStringLiteral("notes.heic.txt")));
+    QVERIFY(!Air::LargeFiles::drawsPhotoNamed(QStringLiteral(".heic")));
 }
 
 /**
@@ -167,8 +226,9 @@ void TestAirLargeFiles::aFileOfTheirsBeforeItsBytesAndWhyItStopped()
         const QJsonObject one = value.toObject();
         const QString name = one.value(QStringLiteral("name")).toString();
         const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
-        // The vectors are those of a client that decodes AVIF (anAvifIsAPhotoOnlyWhereThisComputerDecodesIt).
-        const Air::LargeFiles::TheirKind kind = Air::LargeFiles::kindBeforeBytes(name, true);
+        // The vectors are those of a client that draws every photo format
+        // (aHeicHeifOrWebpIsAPhotoOnlyWhereThisComputerDrawsIt).
+        const Air::LargeFiles::TheirKind kind = Air::LargeFiles::kindBeforeBytes(name, drawsEvery);
         const QString words = kind == Air::LargeFiles::TheirKind::Photo   ? QStringLiteral("photo")
                               : kind == Air::LargeFiles::TheirKind::Video ? QStringLiteral("video")
                                                                           : QStringLiteral("file");

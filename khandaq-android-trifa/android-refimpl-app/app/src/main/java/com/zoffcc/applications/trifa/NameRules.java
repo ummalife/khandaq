@@ -1306,6 +1306,37 @@ final class NameRules
         return out.substring(start, end);
     }
 
+    /**
+     * KHANDAQ (12.12.2026, docs/NAMES.md section 8): a file's name as its entry shows it and TalkBack says it, the
+     * display-safe name, or "" when the file has none and the word File stands in its place: an empty name, or one with
+     * nothing before its last dot but dots and spaces (".pdf", ".", "..."). ".tar.gz" and "a." are names. Vectors:
+     * file_name_cases; the reference is shown_file_name.
+     */
+    static String shownFileName(@Nullable final String raw)
+    {
+        return named(sanitizeDisplayText(raw));
+    }
+
+    static String shownFileName(@Nullable final byte[] raw)
+    {
+        return named(sanitizeDisplayText(raw));
+    }
+
+    private static String named(final String name)
+    {
+        final int dot = name.lastIndexOf('.');
+        final int stemEnd = (dot < 0) ? name.length() : dot;
+        for (int i = 0; i < stemEnd; i++)
+        {
+            final char c = name.charAt(i);
+            if (c != '.' && c != ' ')
+            {
+                return name;
+            }
+        }
+        return "";
+    }
+
     private NameRules()
     {
     }

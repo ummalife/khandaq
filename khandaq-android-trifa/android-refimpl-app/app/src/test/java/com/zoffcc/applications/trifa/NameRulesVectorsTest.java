@@ -142,6 +142,16 @@ public class NameRulesVectorsTest
             expect(failures, c.get("id").getAsString() + ": display text", c.get("display").getAsString(), got);
         }
 
+        // KHANDAQ (12.12.2026, docs/NAMES.md section 8): the name a file's entry shows; "" where the word File stands.
+        for (final JsonElement e : doc.getAsJsonArray("file_name_cases"))
+        {
+            total++;
+            final JsonObject c = e.getAsJsonObject();
+            final String got = c.has("input_hex") ? NameRules.shownFileName(unhex(c.get("input_hex").getAsString()))
+                                                  : NameRules.shownFileName(input(c));
+            expect(failures, c.get("id").getAsString() + ": shown file name", c.get("shows").getAsString(), got);
+        }
+
         for (final JsonElement e : doc.getAsJsonArray("handle_cases"))
         {
             total++;
@@ -162,7 +172,7 @@ public class NameRulesVectorsTest
                    NameRules.sharedNameKey(one).equals(NameRules.sharedNameKey(other)));
         }
 
-        assertEquals(316, total);
+        assertEquals(331, total);
         assertTrue(failures.size() + " of " + total + " vectors fail:\n" + String.join("\n", failures),
                    failures.isEmpty());
         System.out.println("NameRulesVectorsTest: " + total + " vectors, 0 failures");

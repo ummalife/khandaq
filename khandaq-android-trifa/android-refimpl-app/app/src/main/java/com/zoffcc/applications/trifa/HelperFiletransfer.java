@@ -3777,14 +3777,16 @@ public class HelperFiletransfer
             return context.getString(R.string.voice_message_label);
         }
 
+        // KHANDAQ (12.12.2026, docs/NAMES.md section 8): a name that is only an extension (".pdf") is no name either:
+        // the word File stands in its place, as for an empty one.
         String name = display_name_from_message_text(message.text);
-        if ((name != null) && (!name.isEmpty()) && (!looksLikeInternalFtName(name)))
+        if ((name != null) && (!NameRules.shownFileName(name).isEmpty()) && (!looksLikeInternalFtName(name)))
         {
             return name;
         }
 
         name = NameRules.sanitizeDisplayText(basenameFromPath(message.filename_fullpath));
-        if ((!name.isEmpty()) && (!looksLikeInternalFtName(name)))
+        if ((!NameRules.shownFileName(name).isEmpty()) && (!looksLikeInternalFtName(name)))
         {
             return name;
         }
@@ -3968,16 +3970,17 @@ public class HelperFiletransfer
         }
 
         // KHANDAQ (docs/NAMES.md §8): display-safe whichever it is.
+        // KHANDAQ (12.12.2026, docs/NAMES.md section 8): a name that is only an extension is no name either.
         String name = NameRules.sanitizeDisplayText(message.file_name);
-        if (name.isEmpty() || looksLikeInternalFtName(name))
+        if (NameRules.shownFileName(name).isEmpty() || looksLikeInternalFtName(name))
         {
             name = display_name_from_message_text(message.text);
         }
-        if ((name == null) || name.isEmpty() || looksLikeInternalFtName(name))
+        if ((name == null) || NameRules.shownFileName(name).isEmpty() || looksLikeInternalFtName(name))
         {
             name = NameRules.sanitizeDisplayText(basenameFromPath(message.filename_fullpath));
         }
-        if ((name != null) && (!name.isEmpty()) && (!looksLikeInternalFtName(name)))
+        if ((name != null) && (!NameRules.shownFileName(name).isEmpty()) && (!looksLikeInternalFtName(name)))
         {
             return name;
         }

@@ -1446,7 +1446,10 @@ final class AirFileEntry
         {
             return voiceWords;
         }
-        return (fileName != null && !fileName.trim().isEmpty()) ? fileName : name;
+        // KHANDAQ (12.12.2026, docs/NAMES.md section 8): the name as it is shown; with none (".mp3" too), as its row
+        // names it.
+        final String shown = NameRules.shownFileName(fileName);
+        return shown.isEmpty() ? name : shown;
     }
 
     /** One sentence for TalkBack: who, when, what it answers, what, how big, the state, and the mark of our own. */

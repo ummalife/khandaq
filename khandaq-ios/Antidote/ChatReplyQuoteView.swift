@@ -80,10 +80,11 @@ final class ChatReplyQuoteView: UIControl {
             : meta.senderName)
         nameLabel.text = name
         tone = ChatReplyQuoteView.tone(of: meta)
-        // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said.
+        // KHANDAQ (inbox #10, 27.11): the quote of a message deleted here says so, not what the message said. KHANDAQ
+        // (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): else what it says now, once it was edited.
         previewLabel.text = meta.targetDeleted
             ? String(localized: "chat_reply_deleted")
-            : MessageReplyHelper.quoteForDisplay(meta.previewText, maxLen: 160)
+            : MessageReplyHelper.quoteForDisplay(meta.shownWords, maxLen: 160)
         showCircle(meta.targetDeleted ? nil : meta.circlePath)
         applyColors()
         isHidden = false

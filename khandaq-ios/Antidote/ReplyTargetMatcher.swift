@@ -35,26 +35,32 @@ enum ReplyTargetMatcher {
         let receivedMs: Int64
         /// The key tail of who wrote it (MessageReplyHelper.pubkeyTail), in upper case; "" when unknown.
         let authorTail: String
+        /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): the words it says were edited since it came: a text's
+        /// own, a picture's those of its caption (pictureRow).
+        let wordsEdited: Bool
         private let storedText: String?
         private let groupText: Bool
         private var readWords: String?
         private var wordsRead = false
 
         /// A message whose words are known: nil for a message a quote names by a label (a file).
-        convenience init(rowId: Int64, sentMs: Int64, receivedMs: Int64, authorTail: String?, words: String?) {
+        convenience init(rowId: Int64, sentMs: Int64, receivedMs: Int64, authorTail: String?, words: String?,
+                         wordsEdited: Bool = false) {
             self.init(rowId: rowId, sentMs: sentMs, receivedMs: receivedMs, authorTail: authorTail,
-                      storedText: nil, groupText: false)
+                      storedText: nil, groupText: false, wordsEdited: wordsEdited)
             readWords = words
             wordsRead = true
         }
 
         /// A message whose words are read from its text as stored, only once it is near the quoted time; nil for one
         /// without words.
-        init(rowId: Int64, sentMs: Int64, receivedMs: Int64, authorTail: String?, storedText: String?, groupText: Bool) {
+        init(rowId: Int64, sentMs: Int64, receivedMs: Int64, authorTail: String?, storedText: String?, groupText: Bool,
+             wordsEdited: Bool = false) {
             self.rowId = rowId
             self.sentMs = sentMs
             self.receivedMs = receivedMs
             self.authorTail = (authorTail ?? "").uppercased()
+            self.wordsEdited = wordsEdited
             self.storedText = storedText
             self.groupText = groupText
         }
@@ -126,7 +132,7 @@ enum ReplyTargetMatcher {
             return own
         }
         return Row(rowId: own.rowId, sentMs: own.sentMs, receivedMs: own.receivedMs, authorTail: own.authorTail,
-                   words: row(caption, authors: authors).words)
+                   words: row(caption, authors: authors).words, wordsEdited: caption.edited)
     }
 
     /// The index in `rows` of the message the quote names, nil when the chat holds none.
@@ -328,7 +334,8 @@ enum ReplyTargetMatcher {
                    receivedMs: received,
                    authorTail: authorTail,
                    storedText: text,
-                   groupText: groupText)
+                   groupText: groupText,
+                   wordsEdited: text != nil && message.edited)
     }
 
     /// The messages any time of which lies within `withinMs` (`sameWordsMs` unless said) of `timeMs`, a second more on

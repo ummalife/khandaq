@@ -562,7 +562,10 @@ class ChatPrivateController: PortraitChatController {
                                names: replyAuthorNames,
                                ownTail: ownReplyTail,
                                isGroup: false,
-                               withholds: { _ in false })
+                               withholds: { _ in false },
+                               // KHANDAQ (B1): a picture says its caption, and a caption saved empty is told.
+                               captionOf: replyController.captionOf,
+                               deletedWithin: { [deletedReplyTargets] in deletedReplyTargets.deleted(fromMs: $0, toMs: $1) })
     }
 
     fileprivate func stopLocationSharing() {

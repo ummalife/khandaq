@@ -320,15 +320,36 @@ enum ChatListContent {
             memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         }
         // KHANDAQ (names, docs/NAMES.md §9): a quote names its author as this device does, as in the conversation.
+        // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): and says what the conversation says of it, the words
+        // now of the message it quotes, by the rule of the conversation (MessageReplyHelper.namedHere): the names as
+        // ChatPrivateController and ChatGroupController give them, our key as theirs.
+        let person = chat.isGroup || chat.isSavedMessages ? nil : chat.friends.lastObject() as? OCTFriend
         let replyAuthorNames = chat.isGroup
-            ? ReplyAuthorNames(AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
-                .map { (key: $0.publicKey, name: $0.name) })
-            : ReplyAuthorNames([(key: (chat.friends.lastObject() as? OCTFriend)?.publicKey,
-                                 name: (chat.friends.lastObject() as? OCTFriend)?.displayName ?? "")])
+            ? ReplyAuthorNames(people: AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups)
+                .map { (key: $0.publicKey, name: $0.cleanName == "" ? "" : $0.name, alias: "") }, role: .member)
+            : ReplyAuthorNames(people: [(key: person?.publicKey, name: person?.cleanName ?? "",
+                                         alias: NameDisplay.clean(person?.nickname))], role: .contact)
+        let ownTail = MessageReplyHelper.pubkeyTail(chat.isGroup ? submanagerGroups.groupSelfPublicKey(for: chat)
+                                                                 : MessageForwarder.toxManager?.user.publicKey)
+        let authors: ReplyTargetMatcher.Authors = chat.isGroup
+            ? .group(ownTail: ownTail)
+            : .direct(ownTail: ownTail, personTail: MessageReplyHelper.pubkeyTail(person?.publicKey))
         let entries = ChatPreviewController.entries(of: recent, in: chat, groups: submanagerGroups,
                                                     memberPhotos: memberPhotos.byMember) { reply, message in
-            MessageReplyHelper.namedLocally(deletedReplyTargets.marked(reply, of: message, in: allMessages),
-                                            by: replyAuthorNames)
+            let headsChat = ReplyHeads.chat(near: { ReplyTargetMatcher.messagesNear($0, in: allMessages) },
+                                            reply: message,
+                                            authors: authors,
+                                            names: replyAuthorNames,
+                                            ownTail: ownTail,
+                                            isGroup: chat.isGroup,
+                                            withholds: { message in
+                                                chat.isGroup && AirGroupTranscript.withholdsAuthor(of: message, in: chat,
+                                                                                                    groups: submanagerGroups)
+                                            },
+                                            deletedWithin: { deletedReplyTargets.deleted(fromMs: $0, toMs: $1) })
+            return MessageReplyHelper.namedHere(deletedReplyTargets.marked(reply, of: message, in: allMessages),
+                                                in: headsChat,
+                                                ourReply: message.isOutgoing())
         }
 
         return ChatPreviewController(theme: theme,

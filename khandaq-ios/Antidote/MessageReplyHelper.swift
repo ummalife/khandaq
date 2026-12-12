@@ -36,6 +36,15 @@ enum MessageReplyHelper {
         /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the file of the circle the reply quotes, here on this
         /// device, for its first picture in the quote; nil for any other quote. Not on the wire (VideoMessageQuote).
         var circlePath: String?
+        /// KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): what the quote says in place of `previewText`: the
+        /// words now of the message it quotes, edited since, or the label of a picture whose caption was saved empty;
+        /// nil for the words it carries. Not on the wire either; set where the reply is shown (namedHere).
+        var wordsNow: String?
+
+        /// The words the quote shows: those of the message now, or those it carries.
+        var shownWords: String {
+            return wordsNow ?? previewText
+        }
 
         private enum CodingKeys: String, CodingKey {
             case localMessageId, senderPubkeyTail, sortTimestampMs, senderName, previewText, legacyQuote, localSenderName
@@ -285,7 +294,8 @@ enum MessageReplyHelper {
         guard let meta = meta else {
             return nil
         }
-        let preview = quoteForDisplay(meta.previewText, maxLen: 160)
+        // KHANDAQ (B1): the words of the message now, as the quote shows them.
+        let preview = quoteForDisplay(meta.shownWords, maxLen: 160)
         guard !preview.isEmpty else {
             return nil
         }
@@ -325,7 +335,8 @@ enum MessageReplyHelper {
     /// person whose key the head carries as this device names them, by the label of the key when they have no name or
     /// one that looks like the word for us; "Author not confirmed" for a head that names nobody and quotes no confirmed
     /// author here; else the name that came, and "Unknown" without one or with a word an older version wrote for nobody.
-    /// `ourReply`: the reply is ours. The head that goes on the wire is not changed.
+    /// `ourReply`: the reply is ours. The head that goes on the wire is not changed. KHANDAQ (B1): the words it shows
+    /// now as well (wordsNow).
     static func namedHere(_ meta: ReplyMeta?, in chat: ReplyHeads.Chat, ourReply: Bool) -> ReplyMeta? {
         guard var meta = meta else {
             return nil
@@ -347,6 +358,18 @@ enum MessageReplyHelper {
             case .unknown:
                 // The quote and VoiceOver say "Unknown" (ChatReplyQuoteView, spokenQuote).
                 meta.senderName = ""
+        }
+        // KHANDAQ (B1, docs/MESSAGE-TIME-AND-EDITS.md section 6): and what it says now: the words of the message it
+        // quotes, edited since, or the label of a picture whose caption was saved empty. One of a message deleted here
+        // says so (marked before this).
+        meta.wordsNow = nil
+        if !meta.targetDeleted {
+            switch ReplyHeads.words(of: meta, in: chat) {
+                case .carried:
+                    break
+                case let .now(words), let .pictureName(words):
+                    meta.wordsNow = words
+            }
         }
         return meta
     }

@@ -51,10 +51,10 @@ public class AirBubbleQuoteTest
         final int tone = BubbleTokens.color("kq_tone_" + (AirModel.Tone.index(KEY) + 1), false);
         for (final AirBubbleFill fill : AirBubbleFill.values())
         {
-            assertEquals(tone, AirTranscript.quotedColor(context, of(false, KEY), fill));
+            assertEquals(tone, AirTranscript.quotedColor(context, of(false, KEY), fill, true));
             // The same person has the same tone, however their key is written.
             final MessageReplyHelper.ReplyMeta lower = of(false, KEY.toLowerCase(Locale.ROOT));
-            assertEquals(tone, AirTranscript.quotedColor(context, lower, fill));
+            assertEquals(tone, AirTranscript.quotedColor(context, lower, fill, true));
         }
     }
 
@@ -64,11 +64,11 @@ public class AirBubbleQuoteTest
         for (final AirBubbleFill fill : AirBubbleFill.values())
         {
             assertEquals(BubbleTokens.color("kq_tone_5", false),
-                         AirTranscript.quotedColor(context, of(true, KEY), fill));
+                         AirTranscript.quotedColor(context, of(true, KEY), fill, true));
             final int meta = BubbleTokens.color(BubbleTokens.colorName(fill.meta), false);
-            assertEquals(meta, AirTranscript.quotedColor(context, of(false, null), fill));
-            assertEquals(meta, AirTranscript.quotedColor(context, of(false, ""), fill));
-            assertEquals(meta, AirTranscript.quotedColor(context, null, fill));
+            assertEquals(meta, AirTranscript.quotedColor(context, of(false, null), fill, true));
+            assertEquals(meta, AirTranscript.quotedColor(context, of(false, ""), fill, true));
+            assertEquals(meta, AirTranscript.quotedColor(context, null, fill, true));
         }
     }
 
@@ -84,7 +84,7 @@ public class AirBubbleQuoteTest
                                        + " block.setPaddingRelative(h, v, h, v);")));
         assertTrue(style.contains(bare(
                 "TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);")));
-        assertTrue(style.contains(bare("name.setTextColor(quotedColor(context, reply, fill));")));
+        assertTrue(style.contains(bare("name.setTextColor(quotedColor(context, reply, fill, inGroup));")));
         assertTrue(style.contains(bare("TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);")));
         assertTrue(style.contains(bare("quoted.setTextColor(AirUi.color(context, fill.ink));")));
         final String plate = BubbleTokens.read("src/main/res/drawable/air_bg_quote.xml");
@@ -97,9 +97,10 @@ public class AirBubbleQuoteTest
     public void the_quote_of_a_text_and_of_a_file_takes_the_colours_of_its_bubble()
     {
         final String transcript = bare(code("AirTranscript.java"));
-        final String styled = bare("styleQuote(views.group, parsed == null ? null : parsed.reply, fill);");
-        assertEquals(2, (transcript.length() - transcript.replace(styled, "").length()) / styled.length());
-        assertTrue(bare(code("AirFileEntry.java")).contains(bare("AirTranscript.styleQuote(itemRoot, reply, fill);")));
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): a chat with a person, then a group.
+        assertTrue(transcript.contains(bare("styleQuote(views.group, parsed == null ? null : parsed.reply, fill, false);")));
+        assertTrue(transcript.contains(bare("styleQuote(views.group, parsed == null ? null : parsed.reply, fill, true);")));
+        assertTrue(bare(code("AirFileEntry.java")).contains(bare("AirTranscript.styleQuote(itemRoot, reply, fill, inGroup);")));
         // Whose it is never goes out with a reply.
         final String encode = ChatPinsTest.body(code("MessageReplyHelper.java"), "static String encode(");
         for (final String shown : new String[]{"authorKey", "authorIsSelf", "authorUnconfirmed", "shownName"})

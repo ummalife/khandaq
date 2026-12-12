@@ -311,8 +311,10 @@ public class GroupAuthorTileTest
         // A service line has none.
         assertTrue(entry.contains(bare("AirTranscript.AuthorTile tile = null; if (!is_system_message)")));
         // The tile takes the tone of the name over the entry.
-        assertTrue(entry.contains(bare("tileTone = AirModel.Tone.index(keyless ? name : peerPubkey);"
-                                       + " entry.authorColor = AirUi.toneColor(context, tileTone);")));
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): the name in that tone, or the ink with Colored names off.
+        assertTrue(entry.contains(bare("tileTone = AirModel.Tone.index(keyless ? name : peerPubkey);")));
+        assertTrue(entry.contains(bare("entry.authorColor = AirTranscript.nameColor(context, true, false,"
+                                       + " AirUi.toneColor(context, tileTone), AirBubbleFill.OTHER);")));
 
         // The file entry does the same with the name's listener of its own.
         final String file = bare(body(code("GroupMessageListHolder_file_incoming_state_cancel.java"),

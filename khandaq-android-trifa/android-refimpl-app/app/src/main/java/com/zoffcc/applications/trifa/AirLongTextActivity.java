@@ -245,6 +245,8 @@ public final class AirLongTextActivity extends AirScreenActivity
         @Override
         public void onBindViewHolder(@NonNull final PieceHolder holder, final int position)
         {
+            // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): the whole words, formatted as in the bubble.
+            holder.text.formatNextWords(null);
             holder.text.setAutoLinkText(parts.get(position));
         }
 
@@ -270,6 +272,8 @@ public final class AirLongTextActivity extends AirScreenActivity
             text.setCustomRegex(TOXURL_PATTERN);
             text.addAutoLinkMode(ChatLinkModes.words());
             text.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
+            // KHANDAQ (X-6, section 5): a quote line in the second ink of the page, code on the plate of a bubble.
+            text.setFormatInks(AirUi.color(context, R.color.kq_ink_2), AirUi.color(context, R.color.kq_bubble_other_plate));
         }
     }
 }

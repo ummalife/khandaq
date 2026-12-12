@@ -440,6 +440,11 @@ public class SettingsTabFragment extends Fragment
             case CHATS:
                 AirScreenKit.addSection(sectionBottom, null, null,
                                         AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): after Hide emoji of living beings, with no line
+                // under either, as on the desktop.
+                AirScreenKit.addSection(sectionBottom, null, null,
+                                        AirScreenKit.plateOf(context, textFormattingRow(context, prefs),
+                                                             coloredNamesRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
                 AirScreenKit.addSection(sectionTop, null, null,
@@ -1538,6 +1543,29 @@ public class SettingsTabFragment extends Fragment
                     .create();
             AirUi.showDialog(requireContext(), dialog, false);
         });
+        return row;
+    }
+
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, MSG-32): Text formatting, a segment of Off, Keep the marks and
+     * Hide the marks, Keep the marks by default. A new choice is drawn on every message when a conversation comes back
+     * (ChatWordsLook.generation).
+     */
+    private View textFormattingRow(final Context context, final SharedPreferences prefs)
+    {
+        final CharSequence[] labels = {getString(R.string.air_text_formatting_off),
+                                       getString(R.string.air_text_formatting_keep),
+                                       getString(R.string.air_text_formatting_hide)};
+        return segmentRow(context, getString(R.string.air_text_formatting), labels, ChatWordsLook.textFormatting(),
+                          index -> ChatWordsLook.setTextFormatting(prefs, index));
+    }
+
+    /** KHANDAQ (X-6, section 7): Colored names in groups, a switch, on by default. */
+    private AirSettingRow coloredNamesRow(final Context context, final SharedPreferences prefs)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colored_names_in_groups), false);
+        row.withSwitch(ChatWordsLook.coloredNamesInGroups(),
+                       (buttonView, isChecked) -> ChatWordsLook.setColoredNamesInGroups(prefs, isChecked));
         return row;
     }
 

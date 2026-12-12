@@ -21,6 +21,7 @@ package com.luseen.autolinklibrary;
 
 
 import com.zoffcc.applications.trifa.KqType;
+import com.zoffcc.applications.trifa.TextFormatOnWords;
 import com.zoffcc.applications.trifa.WebAddress;
 
 
@@ -30,6 +31,7 @@ import android.graphics.Color;
 import android.text.Selection;
 import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -39,6 +41,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.TextView;
 
+import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -52,7 +55,7 @@ import androidx.core.graphics.ColorUtils;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_LETTER_SPACING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_LINE_SPACING_MULTIPLIER;
 
-public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
+public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView implements TextFormatOnWords.Inks
 {
     private static final String TAG = "trifa.EmojiTextV";
 
@@ -82,6 +85,18 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
     private int emailModeColor = DEFAULT_COLOR;
     private int customModeColor = DEFAULT_COLOR;
     private int defaultSelectedColor = Color.LTGRAY;
+
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md, MSG-32): the next words set are those of a message, formatted as the
+     * choice of Settings > Chats says (formatNextWords), with these mentions; then neither. Words set otherwise (a name,
+     * a file's, a system line) are never formatted.
+     */
+    private boolean formatNext = false;
+    @Nullable
+    private List<int[]> formatMentions = null;
+    /** The bubble's meta colour and its plate, for a quote line and for code (setFormatInks); 0 for none. */
+    private int formatMeta = 0;
+    private int formatPlate = 0;
 
     public EmojiTextViewLinks(Context context, AttributeSet attrs)
     {
@@ -128,9 +143,46 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
         setEmojiSize(pixels, false);
     }
 
+    /**
+     * KHANDAQ (X-6, docs/TEXT-FORMATTING.md): the next words given to setAutoLinkText or setAutoLinkTextHighlight are
+     * the words of a message, a caption or a long text: formatted as Settings > Chats says, quote lines drawn under
+     * every choice; {@code mentions} are the ones it holds ([start, end) in UTF-16 units), never marks.
+     */
+    public void formatNextWords(@Nullable final List<int[]> mentions)
+    {
+        formatNext = true;
+        formatMentions = mentions;
+    }
+
+    /** KHANDAQ (X-6): the bubble's meta colour (a quote line) and plate (the ground of code); 0 for none. */
+    public void setFormatInks(final int meta, final int plate)
+    {
+        formatMeta = meta;
+        formatPlate = plate;
+        invalidate();
+    }
+
+    @Override
+    public int formatInk()
+    {
+        return getCurrentTextColor();
+    }
+
+    @Override
+    public int formatMeta()
+    {
+        return formatMeta;
+    }
+
+    @Override
+    public int formatPlate()
+    {
+        return formatPlate;
+    }
+
     public void setAutoLinkText(String text)
     {
-        SpannableString spannableString = makeSpannableString(text);
+        Spannable spannableString = makeSpannableString(text);
         // KHANDAQ (inbox #20, 27.11): a text with links is set as a Spannable. TextView.setMovementMethod sets a
         // text that is not one again, and each setting searched the whole text for emoji and laid it out anew: a
         // long bubble with links took two of them here. A text without links is set as before.
@@ -256,21 +308,40 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
     public void setAutoLinkTextHighlight(String text, String highlight_text)
     {
-        SpannableString spannableString = makeSpannableString(text);
+        Spannable spannableString = makeSpannableString(text);
         setText(spannableString, BufferType.SPANNABLE);
         buildHighlightString(this, highlight_text, true, Color.YELLOW, 1.0F);
         // KHANDAQ: see setAutoLinkText — only install the movement method when links exist.
         setMovementMethod(lastTextHadLinks ? new LinkTouchMovementMethod() : null);
     }
 
-    private SpannableString makeSpannableString(String text)
+    private Spannable makeSpannableString(String text)
     {
+        final boolean format = formatNext;
+        final List<int[]> mentions = formatMentions;
+        formatNext = false;
+        formatMentions = null;
         // KHANDAQ (task 16): the runs another of the faces chosen for message text draws carry a span of it, on
         // Android 8 and 9, and with the system's Latin on every version (KqType.messageScripted).
-        final SpannableString spannableString =
-                new SpannableString(KqType.messageScripted(getContext(), text, KqType.REGULAR));
+        final CharSequence scripted = KqType.messageScripted(getContext(), text, KqType.REGULAR);
         List<AutoLinkItem> autoLinkItems = matchedRanges(text);
         lastTextHadLinks = !autoLinkItems.isEmpty();
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md): the spans of the formatting before the links, so that a link keeps
+        // its colour over a quote line; the marks Hide the marks leaves out go after them, and every span moves along.
+        SpannableStringBuilder styled = null;
+        if (format && text != null)
+        {
+            final List<int[]> addresses = new ArrayList<>();
+            for (final AutoLinkItem item : autoLinkItems)
+            {
+                if (item.getAutoLinkMode() == AutoLinkMode.MODE_URL)
+                {
+                    addresses.add(new int[]{item.getStartPoint(), item.getEndPoint()});
+                }
+            }
+            styled = TextFormatOnWords.styled(getContext(), scripted, text, addresses, mentions, this);
+        }
+        final Spannable spannableString = styled != null ? styled : new SpannableString(scripted);
 
         for (final AutoLinkItem autoLinkItem : autoLinkItems)
         {
@@ -317,6 +388,10 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView
 
             spannableString.setSpan(clickableSpan, autoLinkItem.getStartPoint(), autoLinkItem.getEndPoint(),
                                     Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (styled != null)
+        {
+            TextFormatOnWords.dropHidden(styled);
         }
 
         return spannableString;

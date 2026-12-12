@@ -176,9 +176,10 @@ own); a link, a mention and code inside it keep their own colours.
 
 ## 6. Where it goes in the clients
 
-- Android: the spans of a message's words are set where its links and mentions are (`EmojiTextViewLinks`,
-  `AirMessageLinks`, the text holders of the chat and the group); one formatter for both, read from the vectors in a
-  JVM test.
+- Android (since 12.12.2026): `TextFormat`, the formatter, read from the vectors in a JVM test
+  (`TextFormatVectorsTest`); `TextFormatOnWords` puts its spans on the words of `EmojiTextViewLinks` before their links
+  and takes the hidden marks out after them, for the words its binders ask (`formatNextWords`: the text holders of the
+  chat, the group's binding with its mentions, the caption, the long text); `ChatWordsLook` holds the two settings.
 - iOS: where `BubbleView` makes the attributed words with `ChatMessageLinks.shown`; one formatter, read from the vectors
   in a unit test.
 - The desktop: `TextFormatter` and `ChatMessage::createBody`, to the contract (section 9), with a ctest over the

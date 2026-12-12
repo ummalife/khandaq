@@ -580,7 +580,9 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                                                    AirGroupPanel.roleName(context, role)) : name;
                 final boolean keyless = (peerPubkey == null) || peerPubkey.isEmpty();
                 tileTone = AirModel.Tone.index(keyless ? name : peerPubkey);
-                entry.authorColor = AirUi.toneColor(context, tileTone);
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): in its tone, or the ink with Colored names off.
+                entry.authorColor = AirTranscript.nameColor(context, true, false, AirUi.toneColor(context, tileTone),
+                                                            AirBubbleFill.OTHER);
             }
             if (m.private_message == 1)
             {

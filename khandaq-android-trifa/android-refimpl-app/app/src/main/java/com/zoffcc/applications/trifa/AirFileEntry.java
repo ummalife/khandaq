@@ -186,7 +186,7 @@ final class AirFileEntry
         frame(views, AirTranscript.timeText(context, m, outgoing), full, null, 0, AirTranscript.fillOf(m));
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
-        bindQuote(itemRoot, reply, AirTranscript.fillOf(m), HelperReply::scrollToReplyTargetInDirectChat);
+        bindQuote(itemRoot, reply, AirTranscript.fillOf(m), false, HelperReply::scrollToReplyTargetInDirectChat);
         applyDirectState(context, itemRoot, m, outgoing);
     }
 
@@ -467,7 +467,11 @@ final class AirFileEntry
                                              AirGroupPanel.roleName(context, role));
                 }
                 final String key = m.tox_group_peer_pubkey;
-                color = AirUi.toneColor(context, AirModel.Tone.index(TextUtils.isEmpty(key) ? name : key));
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): in its tone, or the ink with Colored names off.
+                color = AirTranscript.nameColor(context, true, false,
+                                                AirUi.toneColor(context, AirModel.Tone.index(TextUtils.isEmpty(key)
+                                                                                             ? name : key)),
+                                                AirBubbleFill.OTHER);
             }
         }
         // "You" is drawn nowhere: the side and the tint say it. AirBubbles shows the name over the first of a run.
@@ -476,7 +480,7 @@ final class AirFileEntry
               outgoing ? null : full, color, fill);
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
-        bindQuote(itemRoot, reply, fill, HelperReply::scrollToReplyTargetInGroupChat);
+        bindQuote(itemRoot, reply, fill, true, HelperReply::scrollToReplyTargetInGroupChat);
         // The state came with the transfer helper during this bind; drawn again over what the frame reset.
         final Object stamp = itemRoot.getTag(R.id.air_file_group_snapshot);
         if (stamp instanceof GroupStamp && ((GroupStamp) stamp).messageId == m.id)
@@ -853,10 +857,11 @@ final class AirFileEntry
      * the same quote, a tap goes to the message it answers, and TalkBack says it after the time. None: no quote.
      */
     private static void bindQuote(final View itemRoot, @Nullable final MessageReplyHelper.ReplyMeta reply,
-                                  final AirBubbleFill fill, final ChatBubbleUiHelper.ReplyQuoteClickListener jump)
+                                  final AirBubbleFill fill, final boolean inGroup,
+                                  final ChatBubbleUiHelper.ReplyQuoteClickListener jump)
     {
         ChatBubbleUiHelper.bind_reply_quote(itemRoot, reply, jump);
-        AirTranscript.styleQuote(itemRoot, reply, fill);
+        AirTranscript.styleQuote(itemRoot, reply, fill, inGroup);
         itemRoot.setTag(R.id.air_file_spoken_quote, AirTranscript.spokenQuote(itemRoot.getContext(), reply));
     }
 

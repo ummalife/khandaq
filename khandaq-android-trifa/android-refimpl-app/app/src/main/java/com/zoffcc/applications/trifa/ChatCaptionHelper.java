@@ -437,6 +437,8 @@ public class ChatCaptionHelper
         tv.addAutoLinkMode(ChatLinkModes.words());
         final Context context = tv.getContext();
         tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
+        tv.formatNextWords(null);
         tv.setAutoLinkText(caption);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE[PREF__global_font_size]);
         // KHANDAQ (#emoji-caption): render the caption with the app's Google-sprite emoji (ft_caption_text

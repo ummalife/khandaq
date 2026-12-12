@@ -42,6 +42,7 @@
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "لاک کرو",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ایپ لاک",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال کرو",
+  "ios:Localizable:air_restore_verb": "بحال کرو",
   "ios:Localizable:media_album_group_switch": "اکٹھا کرو"
  },
  "language": "pnb",

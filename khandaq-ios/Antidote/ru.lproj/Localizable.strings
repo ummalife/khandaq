@@ -1874,3 +1874,37 @@
 "air_group_delete_title_format" = "Удалить %@?";
 
 "air_group_delete_message" = "Группа, её сообщения и файлы удалятся с этого устройства. Если вы ещё в группе, вы из неё выйдете.";
+
+/* KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8): Export profile's encrypted backup and its restore. */
+"air_backup_export_line" = "Зашифрованная резервная копия переносит весь профиль с чатами и файлами и защищена паролем, который вы задаёте. Файл .tox переносит только ваш ID и контакты: он нужен, чтобы перейти в другое приложение Tox.";
+"air_backup_make" = "Сделать зашифрованный бэкап";
+"air_backup_export_tox" = "Экспортировать файл .tox";
+"air_backup_title" = "Зашифрованный бэкап";
+"air_backup_warning" = "Этот пароль защищает весь профиль: сообщения, медиа и личность. Если потеряете его, копию открыть нельзя; восстановления нет.";
+"air_backup_password" = "Пароль бэкапа";
+"air_backup_repeat" = "Повторите пароль";
+"air_backup_include_files_format" = "Включить файлы (%@)";
+"air_backup_include_files_note" = "Фото, видео, голосовые сообщения и файлы всех чатов, которые есть на этом устройстве.";
+"air_backup_include_photos_format" = "Включить мои фото (%@)";
+"air_backup_choose_place" = "Выбрать, куда сохранить";
+"air_backup_creating" = "Создаётся зашифрованная копия";
+"air_backup_created" = "Бэкап создан.";
+"air_backup_no_space" = "Копия не создана: там, куда её сохраняли, не хватает свободного места.";
+"air_backup_not_written" = "Копия не создана: файл не удалось туда записать.";
+"air_restore_title" = "Восстановление бэкапа";
+"air_restore_open" = "Открыть";
+"air_restore_question" = "Восстановить эту копию?";
+"air_restore_summary_format" = "Создана %1$@ на %2$@: %3$@, %4$@ (%5$@).";
+"air_restore_beside" = "Она появится отдельным профилем; профили, которые уже здесь, останутся.";
+"air_restore_on_computer" = "компьютере";
+"air_restore_verb" = "Восстановить";
+"air_restore_same_id" = "Этот профиль уже есть на этом устройстве. Заменить его копией?";
+"air_restore_replace" = "Заменить";
+"air_restore_running" = "Копия восстанавливается";
+"air_restore_done" = "Профиль восстановлен.";
+"air_restore_look_newer" = "Оформление не восстановлено: оно создано более новой версией Khandaq.";
+"air_restore_no_files" = "Некоторых файлов не было в копии; они показаны как отсутствующие на этом устройстве.";
+"air_restore_android_v1" = "Эта копия создана более старой версией Khandaq для Android. Восстановите её на Android, затем создайте там новую копию.";
+"air_restore_newer" = "Эта копия создана более новой версией Khandaq. Сначала обновите приложение.";
+"air_restore_damaged" = "Копия повреждена, восстановить её нельзя.";
+"air_restore_no_room_format" = "Не хватает места: копии нужно %1$@, свободно %2$@.";

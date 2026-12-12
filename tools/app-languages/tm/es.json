@@ -72,6 +72,7 @@
   "ios:Localizable:air_dossier_remove": "Eliminar",
   "ios:Localizable:air_group_settings_password_none": "Ninguna",
   "ios:Localizable:air_network_internet_no": "No disponible",
+  "ios:Localizable:air_restore_verb": "Restaurar",
   "ios:Localizable:air_security_lock": "Bloqueo de la app",
   "ios:Localizable:chat_notify_value_muted": "Silenciadas",
   "ios:Localizable:chat_notify_value_on": "Activadas",

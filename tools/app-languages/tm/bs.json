@@ -59,6 +59,7 @@
   "ios:Localizable:air_group_member_unmuted_format": "{1}: obavijesti su ponovo uključene",
   "ios:Localizable:air_group_muted_note": "Nema obavijesti za nove poruke ove grupe; broj nepročitanih ostaje na spisku.",
   "ios:Localizable:air_group_unmuted_note": "Nove poruke ove grupe stižu s obaviješću.",
+  "ios:Localizable:air_restore_verb": "Vrati",
   "ios:Localizable:air_security_lock": "Zaključavanje aplikacije",
   "ios:Localizable:air_settings_notifications": "Obavijesti",
   "ios:Localizable:air_settings_sound_set_note": "Dodirnite komplet da čujete njegovu obavijest",

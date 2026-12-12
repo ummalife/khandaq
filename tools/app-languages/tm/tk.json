@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Programma gulpy",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Dikelt",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Dikelt",
+  "ios:Localizable:air_restore_verb": "Dikelt",
   "ios:Localizable:air_security_lock": "Programma gulpy",
   "ios:Localizable:attachments_audio": "Ses faýllary",
   "ios:Localizable:media_album_group_switch": "Albom",

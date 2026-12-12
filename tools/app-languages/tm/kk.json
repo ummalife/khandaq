@@ -54,6 +54,7 @@
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Қалпына келтіру",
   "ios:Localizable:air_call_open_settings": "Реттеулерді ашу",
   "ios:Localizable:air_new_group_name": "Атауы",
+  "ios:Localizable:air_restore_verb": "Қалпына келтіру",
   "ios:Localizable:air_security_lock": "Қолданба құлпы",
   "ios:Localizable:media_album_group_switch": "Топтау",
   "ios:Localizable:media_send_remove": "Алып тастау",

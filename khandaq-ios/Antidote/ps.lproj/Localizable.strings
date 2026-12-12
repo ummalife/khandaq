@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ ړنګ شي؟";
 
 "air_group_delete_message" = "ګروپ، د هغه پیغامونه او فایلونه له دې وسیلې ړنګېږي. که لا هم په ګروپ کې یاست، له هغه څخه وځئ.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "کوډ شوی بېک اپ ټول پروفایل د هغه له چټونو او فایلونو سره، د هغه پاسورډ لاندې چې تاسو یې ټاکئ، ساتي. ‎.tox فایل یوازې ستاسو ID او اړیکې ساتي، بل Tox اپلیکېشن ته د تګ لپاره.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "کوډ شوی بېک اپ جوړ کړئ";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "‎.tox فایل صادر کړئ";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "کوډ شوی بېک اپ";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "دا پاسورډ ټول پروفایل خوندي ساتي: پیغامونه، میډیا او هویت. که یې ورک کړئ، بېک اپ نشي پرانیستل کېدای؛ د بېرته ترلاسه کولو لاره نشته.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "د بېک اپ پاسورډ";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "پاسورډ بیا ولیکئ";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "فایلونه شامل کړئ (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "د هرې چټ انځورونه، ویډیوګانې، غږیز پیغامونه او فایلونه چې په دې وسیله کې دي.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "زما انځورونه شامل کړئ (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "وټاکئ چې چېرته یې خوندي کړئ";
+
+/* while a backup is written */
+"air_backup_creating" = "کوډ شوی بېک اپ جوړېږي";
+
+/* a toast once a backup is written */
+"air_backup_created" = "بېک اپ جوړ شو.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "بېک اپ جوړ نه شو: چېرې چې باید خوندي شوی وای، هلته کافي تش ځای نشته.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "بېک اپ جوړ نه شو: فایل هلته ونه لیکل شو.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "بېک اپ بېرته راوړئ";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "پرانیستل";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "دا بېک اپ بېرته راوړل شي؟";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "په %1$@ نېټه په %2$@ کې جوړ شوی: %3$@، %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "دا د یو جلا پروفایل په توګه ورزیاتېږي؛ دلته موجود پروفایلونه پاتې کېږي.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "کمپیوټر";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "بېرته راوړل";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "دا پروفایل له مخکې په دې وسیله کې شته. په بېک اپ بدل شي؟";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "بدلول";
+
+/* while a backup is restored */
+"air_restore_running" = "بېک اپ بېرته راوړل کېږي";
+
+/* once a backup is restored */
+"air_restore_done" = "پروفایل بېرته راوړل شو.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "ستاسو ښکارېدنه بېرته رانه وړل شوه: د Khandaq په نوې نسخې جوړه شوې.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "ځینې فایلونه په بېک اپ کې نه وو؛ هغوی داسې ښکاري لکه په دې وسیله کې چې نه وي.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "دا بېک اپ د Android لپاره د Khandaq په زړې نسخې جوړ شوی. لومړی یې په Android کې بېرته راوړئ، بیا هلته نوی بېک اپ جوړ کړئ.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "دا بېک اپ د Khandaq په نوې نسخې جوړ شوی. لومړی اپلیکېشن تازه کړئ.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "بېک اپ خراب دی او نه شي بېرته راوړل کېدای.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "کافي ځای نشته: بېک اپ ته %1$@ پکار دي، %2$@ خالي دي.";
+
+"air_restore_chats" = "%d چټونه";
+
+"air_restore_files" = "%d فایلونه";
+
+"air_restore_newer_messages" = "د نوي ډول %d پیغامونه پرېښودل شول.";

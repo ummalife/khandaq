@@ -172,6 +172,7 @@
   "ios:Localizable:air_network_link_relay": "经中继服务器",
   "ios:Localizable:air_new_group_name": "名称",
   "ios:Localizable:air_password_change_action": "修改密码",
+  "ios:Localizable:air_restore_verb": "恢复",
   "ios:Localizable:air_settings_system_on": "开启",
   "ios:Localizable:air_voice_position_format": "{1}（共{2}）",
   "ios:Localizable:air_you_details": "详细信息",

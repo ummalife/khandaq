@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Ma tirtirtaa %@?";
 
 "air_group_delete_message" = "Kooxda, fariimaheeda iyo faylasheeda waa laga tirtirayaa qalabkan. Haddii aad weli kooxda ku jirto, waad ka baxaysaa.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Nuqul kayd oo sir ah wuxuu xambaarsan yahay profile-ka oo dhan iyo sheekooyinkiisa iyo faylashiisa, oo ku hoos jira erey sir ah oo aad dooratay. Faylka .tox wuxuu xambaarsan yahay oo keliya ID-gaaga iyo xiriiradaada, si aad ugu guurto app kale oo Tox ah.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Samee nuqul kayd ah oo sireysan";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Dhoofi faylka .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Nuqul kayd ah oo sireysan";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Erayga sirta ahi wuxuu ilaaliyaa profile-ka oo dhan: fariimaha, warbaahinta iyo aqoonsiga. Haddii uu kaa lumo, nuqulka kaydka lama furi karo; dib u soo celin ma jirto.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Erayga sirta ah ee nuqulka kaydka";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Ku celi erayga sirta ah";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Ku dar faylasha (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Sawirrada, fiidiyowyada, fariimaha codka iyo faylasha sheeko kasta ee ku jira qalabkan.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Ku dar sawirradayda (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Dooro meesha lagu keydinayo";
+
+/* while a backup is written */
+"air_backup_creating" = "Nuqul kayd ah oo sireysan ayaa la samaynayaa";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Nuqulka kaydka waa la sameeyay.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Nuqulka kaydka lama samayn: meesha lagu kaydin lahaa meel bannaan oo ku filan ma leh.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Nuqulka kaydka lama samayn: faylka halkaas laguma qori karin.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Soo celi nuqulka kaydka";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Fur";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Ma la soo celiyaa nuqulkan kaydka?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Waxaa la sameeyay %1$@ oo ku jira %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Wuxuu u imanayaa sidii profile u gaar ah; profile-yada halkan ku jira way sii jirayaan.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kombiyuutar";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Soo celi";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Profile-kan horay ayuu ugu jiray qalabkan. Ma ku beddeshaa nuqulka kaydka?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Ku beddel";
+
+/* while a backup is restored */
+"air_restore_running" = "Nuqulka kaydka ayaa la soo celinayaa";
+
+/* once a backup is restored */
+"air_restore_done" = "Profile-ka waa la soo celiyay.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Muuqaalkaaga lama soo celin: waxaa lagu sameeyay nooc ka cusub oo Khandaq ah.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Faylal qaar ah kuma jirin nuqulka kaydka; waxay u muuqdaan sidii aan ku jirin qalabkan.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Nuqulkan kaydka waxaa lagu sameeyay nooc hore oo Khandaq ee Android ah. Ku soo celi Android, kadibna halkaas ku samee nuqul kayd ah oo cusub.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Nuqulkan kaydka waxaa lagu sameeyay nooc ka cusub oo Khandaq ah. Marka hore cusboonaysii app-ka.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Nuqulka kaydka waa jaban yahay, lamana soo celin karo.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay %1$@, %2$@ ayaa bannaan.";
+
+"air_restore_chats" = "%d sheeko";
+
+"air_restore_files" = "%d fayl";
+
+"air_restore_newer_messages" = "%d fariimood oo nooc cusub ah ayaa laga reebay.";

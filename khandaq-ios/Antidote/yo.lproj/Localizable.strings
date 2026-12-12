@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Pa %@ rẹ́?";
 
 "air_group_delete_message" = "A ó pa ẹgbẹ́ náà, àwọn ìfiránṣẹ́ rẹ̀ àti fáìlì rẹ̀ rẹ́ lórí ẹ̀rọ yìí. Tí ẹ bá ṣì wà nínú ẹgbẹ́ náà, ẹ ó fi í sílẹ̀.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Ẹ̀dà ìpamọ́ tí a pàrokò máa ń gbé gbogbo profáìlì pẹ̀lú àwọn ìjíròrò àti fáìlì rẹ̀, lábẹ́ ọ̀rọ̀ aṣínà tí ẹ yàn. Fáìlì .tox máa ń gbé ID yín àti àwọn olùbásọ̀rọ̀ yín nìkan, fún lílọ sí áàpù Tox mìíràn.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Ṣe ẹ̀dà ìpamọ́ tí a pàrokò";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Kó fáìlì .tox jáde";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Ẹ̀dà ìpamọ́ tí a pàrokò";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Ọ̀rọ̀ aṣínà yìí ń dáàbò bo gbogbo profáìlì: ìfiránṣẹ́, mídíà àti ìdánimọ̀. Tí ó bá sọnù, a kò lè ṣí ẹ̀dà ìpamọ́ náà; kò sí ọ̀nà ìgbàpadà.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Ọ̀rọ̀ aṣínà ẹ̀dà ìpamọ́";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Tún ọ̀rọ̀ aṣínà tẹ̀";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Fi àwọn fáìlì kún un (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Àwọn fọ́tò, fídíò, ìfiránṣẹ́ ohùn àti fáìlì ti gbogbo ìjíròrò tó wà lórí ẹ̀rọ yìí.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Fi àwọn fọ́tò mi kún un (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Ẹ yan ibi tí ẹ ó fi í pamọ́ sí";
+
+/* while a backup is written */
+"air_backup_creating" = "À ń ṣẹ̀dá ẹ̀dà ìpamọ́ tí a pàrokò";
+
+/* a toast once a backup is written */
+"air_backup_created" = "A ti ṣẹ̀dá ẹ̀dà ìpamọ́.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "A kò ṣe ẹ̀dà ìpamọ́ náà: kò sí àyè tó tó níbi tí a ó ti fi pamọ́.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "A kò ṣe ẹ̀dà ìpamọ́ náà: a kò lè kọ fáìlì náà síbẹ̀.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Dá ẹ̀dà ìpamọ́ padà";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Ṣí i";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Ṣé kí a dá ẹ̀dà ìpamọ́ yìí padà?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "A ṣe é ní %1$@ lórí %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ó máa wọlé bí profáìlì tirẹ̀; àwọn profáìlì tó wà níbí máa wà níbẹ̀.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kọ̀ǹpútà";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Dá padà";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Profáìlì yìí ti wà lórí ẹ̀rọ yìí tẹ́lẹ̀. Ṣé kí a fi ẹ̀dà ìpamọ́ náà rọ́pò rẹ̀?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Rọ́pò";
+
+/* while a backup is restored */
+"air_restore_running" = "À ń dá ẹ̀dà ìpamọ́ padà";
+
+/* once a backup is restored */
+"air_restore_done" = "A ti dá profáìlì padà.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "A kò dá ìrísí yín padà: ẹ̀yà Khandaq tuntun ni a fi ṣe é.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Àwọn fáìlì kan kò sí nínú ẹ̀dà ìpamọ́ náà; wọ́n máa hàn bí èyí tí kò sí lórí ẹ̀rọ yìí.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Ẹ̀yà Khandaq fún Android tí ó ti pẹ́ ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ dá a padà lórí Android, lẹ́yìn náà ẹ ṣe ẹ̀dà ìpamọ́ tuntun níbẹ̀.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Ẹ̀yà Khandaq tuntun ni a fi ṣe ẹ̀dà ìpamọ́ yìí. Ẹ kọ́kọ́ ṣe àtúnṣe áàpù náà.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Ẹ̀dà ìpamọ́ náà ti bàjẹ́, a kò sì lè dá a padà.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$@, %2$@ ló ṣófo.";
+
+"air_restore_chats" = "ìjíròrò %d";
+
+"air_restore_files" = "fáìlì %d";
+
+"air_restore_newer_messages" = "A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.";

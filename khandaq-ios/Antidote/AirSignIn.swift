@@ -370,13 +370,23 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
 final class AirImportPasswordController: AirStepController {
     var onRead: ((String) -> Void)?
 
-    private let passwordField = AirLineField(placeholder: String(localized: "air_first_password_placeholder"), secret: true)
+    private let passwordField: AirLineField
     private let note = AirFieldNote(hint: nil)
+    /// KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8, W18 to W20): the password of an encrypted backup.
+    private let backup: Bool
 
-    init(fileName: String) {
-        super.init(title: String(localized: "air_import_title"),
-                   body: String(localized: "air_import_password_body_format", NameDisplay.isolate(fileName)),
-                   mainTitle: String(localized: "air_first_next"))
+    init(fileName: String, backup: Bool = false) {
+        self.backup = backup
+        passwordField = AirLineField(placeholder: String(localized: backup ? "air_backup_password" : "air_first_password_placeholder"),
+                                     secret: true)
+        if backup {
+            super.init(title: String(localized: "air_restore_title"), body: NameDisplay.isolate(fileName),
+                       mainTitle: String(localized: "air_restore_open"))
+        } else {
+            super.init(title: String(localized: "air_import_title"),
+                       body: String(localized: "air_import_password_body_format", NameDisplay.isolate(fileName)),
+                       mainTitle: String(localized: "air_first_next"))
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -421,13 +431,21 @@ final class AirImportPasswordController: AirStepController {
         navigationItem.hidesBackButton = busy
     }
 
+    /// KHANDAQ (PRF-02): a backup the password opened but that cannot be restored (section 9): said under the field,
+    /// with Details (the code).
+    func showRefusal(_ text: String, code: String) {
+        setBusy(false)
+        note.onDetails = { UIAlertController.showDetails(code) }
+        note.showError(text, details: true)
+    }
+
     func showFailure(_ failure: ProfileOpenFailure) {
         setBusy(false)
         note.onDetails = failure.details.map { code in
             { UIAlertController.showDetails(code) }
         }
-        note.showError(failure == .wrongPassword ? String(localized: "air_import_wrong_password") : failure.text,
-                       details: failure.details != nil)
+        let wrong = String(localized: backup ? "air_signin_wrong_password" : "air_import_wrong_password")
+        note.showError(failure == .wrongPassword ? wrong : failure.text, details: failure.details != nil)
         passwordField.hasError = true
         if failure == .wrongPassword {
             passwordField.shake()
@@ -460,11 +478,12 @@ final class AirImportPreviewController: AirStepController {
     private let note = AirFieldNote(hint: nil)
     private let otherButton = AirQuietButton(title: String(localized: "air_import_other_file"))
 
-    /// `mainTitle`: "Move the profile here", or "Next" when the password comes after.
-    init(preview: ProfileFilePreview, mainTitle: String) {
+    /// `mainTitle`: "Move the profile here", or "Next" when the password comes after. KHANDAQ (PRF-02): a backup gives
+    /// its own title and line (W21, W22, W24).
+    init(preview: ProfileFilePreview, mainTitle: String, title: String? = nil, body: String? = nil) {
         self.preview = preview
-        super.init(title: String(localized: "air_import_preview_title"),
-                   body: String(localized: "air_import_preview_body"),
+        super.init(title: title ?? String(localized: "air_import_preview_title"),
+                   body: body ?? String(localized: "air_import_preview_body"),
                    mainTitle: mainTitle)
     }
 

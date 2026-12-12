@@ -47,6 +47,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "ایپ لاک",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال کریں",
   "ios:Localizable:air_call_open_settings": "سیٹنگ کھولیں",
+  "ios:Localizable:air_restore_verb": "بحال کریں",
   "ios:Localizable:air_security_lock": "ایپ لاک",
   "ios:Localizable:media_album_group_switch": "یکجا کریں",
   "ios:Localizable:open_settings": "سیٹنگ کھولیں"

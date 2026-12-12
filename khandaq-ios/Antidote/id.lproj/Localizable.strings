@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Hapus %@?";
 
 "air_group_delete_message" = "Grup beserta pesan dan file-nya akan dihapus dari perangkat ini. Jika Anda masih ada di grup, Anda akan keluar.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Cadangan terenkripsi membawa seluruh profil beserta chat dan filenya, dengan kata sandi yang Anda pilih. File .tox hanya membawa ID dan kontak Anda, untuk pindah ke aplikasi Tox lain.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Buat cadangan terenkripsi";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Ekspor file .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Cadangan terenkripsi";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Kata sandi ini melindungi seluruh profil: pesan, media, dan identitas. Jika hilang, cadangan tidak dapat dibuka; tidak ada pemulihan.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Kata sandi cadangan";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Ulangi kata sandi";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Sertakan file (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Foto, video, pesan suara, dan file dari setiap chat yang ada di perangkat ini.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Sertakan foto saya (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Pilih lokasi penyimpanan";
+
+/* while a backup is written */
+"air_backup_creating" = "Membuat cadangan terenkripsi";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Cadangan dibuat.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Cadangan tidak dibuat: ruang kosong di tempat penyimpanannya tidak cukup.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Cadangan tidak dibuat: file tidak dapat ditulis di sana.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Pulihkan cadangan";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Buka";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Pulihkan cadangan ini?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Dibuat %1$@ di %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Cadangan ini masuk sebagai profil tersendiri; profil yang ada di sini tetap.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "komputer";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Pulihkan";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Profil ini sudah ada di perangkat ini. Ganti dengan cadangan?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Ganti";
+
+/* while a backup is restored */
+"air_restore_running" = "Memulihkan cadangan";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil dipulihkan.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Tampilan Anda tidak dipulihkan: tampilan itu dibuat oleh versi Khandaq yang lebih baru.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Beberapa file tidak ada di cadangan; file itu ditampilkan sebagai tidak ada di perangkat ini.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Cadangan ini dibuat oleh Khandaq untuk Android versi lama. Pulihkan di Android, lalu buat cadangan baru di sana.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Cadangan ini dibuat oleh versi Khandaq yang lebih baru. Perbarui aplikasinya dulu.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Cadangan rusak dan tidak dapat dipulihkan.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Ruang tidak cukup: cadangan memerlukan %1$@, tersedia %2$@.";
+
+"air_restore_chats" = "%d chat";
+
+"air_restore_files" = "%d file";
+
+"air_restore_newer_messages" = "%d pesan jenis yang lebih baru dilewati.";

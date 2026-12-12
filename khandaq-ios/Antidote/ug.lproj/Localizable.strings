@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ نى ئۆچۈرەمسىز؟";
 
 "air_group_delete_message" = "گۇرۇپپا، ئۇنىڭ ئۇچۇرلىرى ۋە ھۆججەتلىرى بۇ ئۈسكۈنىدىن ئۆچۈرۈلىدۇ. ئەگەر تېخى گۇرۇپپىدا بولسىڭىز، ئۇنىڭدىن چېكىنىسىز.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "شىفىرلانغان زاپاس نۇسخا پۈتۈن ئارخىپنى سۆھبەت ۋە ھۆججەتلىرى بىلەن بىرگە ئۆزىڭىز تاللىغان پارول ئاستىدا ساقلايدۇ. ‎.tox ھۆججىتىدە پەقەت ID ۋە ئالاقىداشلىرىڭىزلا بولىدۇ، باشقا Tox ئەپىگە كۆچۈش ئۈچۈن.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "شىفىرلانغان زاپاس نۇسخا قۇرۇش";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "‎.tox ھۆججىتىنى چىقىرىش";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "شىفىرلانغان زاپاس نۇسخا";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "بۇ پارول پۈتۈن ئارخىپنى قوغدايدۇ: ئۇچۇرلار، مېدىيا ۋە كىملىك. ئۇنى يوقىتىپ قويسىڭىز، زاپاس نۇسخىنى ئاچقىلى بولمايدۇ؛ ئەسلىگە كەلتۈرۈش يوق.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "زاپاس نۇسخا پارولى";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "پارولنى قايتا كىرگۈزۈڭ";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "ھۆججەتلەرنى قوشۇش (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "بۇ ئۈسكۈنىدىكى ھەر بىر سۆھبەتنىڭ سۈرەتلىرى، سىنلىرى، ئاۋازلىق ئۇچۇرلىرى ۋە ھۆججەتلىرى.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "سۈرەتلىرىمنى قوشۇش (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "قەيەرگە ساقلاشنى تاللاش";
+
+/* while a backup is written */
+"air_backup_creating" = "شىفىرلانغان زاپاس نۇسخا قۇرۇلۇۋاتىدۇ";
+
+/* a toast once a backup is written */
+"air_backup_created" = "زاپاس نۇسخا قۇرۇلدى.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "زاپاس نۇسخا قۇرۇلمىدى: ساقلىنىدىغان جايدا يېتەرلىك بوش ئورۇن يوق.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "زاپاس نۇسخا قۇرۇلمىدى: ھۆججەتنى ئۇ يەرگە يازغىلى بولمىدى.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "زاپاس نۇسخىنى ئەسلىگە كەلتۈرۈش";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "ئېچىش";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "بۇ زاپاس نۇسخا ئەسلىگە كەلتۈرۈلسۇنمۇ؟";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ دا %2$@ دا قۇرۇلغان: %3$@، %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "ئۇ ئايرىم ئارخىپ بولۇپ قوشۇلىدۇ؛ بۇ يەردىكى ئارخىپلار قالىدۇ.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "كومپيۇتېر";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "ئەسلىگە كەلتۈرۈش";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "بۇ ئارخىپ بۇ ئۈسكۈنىدە ئاللىقاچان بار. ئۇنى زاپاس نۇسخا بىلەن ئالماشتۇرامسىز؟";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "ئالماشتۇرۇش";
+
+/* while a backup is restored */
+"air_restore_running" = "زاپاس نۇسخا ئەسلىگە كەلتۈرۈلۈۋاتىدۇ";
+
+/* once a backup is restored */
+"air_restore_done" = "ئارخىپ ئەسلىگە كەلتۈرۈلدى.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "كۆرۈنۈشىڭىز ئەسلىگە كەلتۈرۈلمىدى: ئۇ Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "بەزى ھۆججەتلەر زاپاس نۇسخىدا يوق ئىدى؛ ئۇلار بۇ ئۈسكۈنىدە يوقتەك كۆرسىتىلىدۇ.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "بۇ زاپاس نۇسخا Android ئۈچۈن Khandaq نىڭ كونا نەشرىدە قۇرۇلغان. ئۇنى Android دا ئەسلىگە كەلتۈرۈپ، ئاندىن شۇ يەردە يېڭى زاپاس نۇسخا قۇرۇڭ.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "بۇ زاپاس نۇسخا Khandaq نىڭ يېڭىراق نەشرى بىلەن قۇرۇلغان. ئالدى بىلەن ئەپنى يېڭىلاڭ.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "زاپاس نۇسخا بۇزۇلغان، ئۇنى ئەسلىگە كەلتۈرگىلى بولمايدۇ.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$@ كېرەك، %2$@ بوش.";
+
+"air_restore_chats" = "%d سۆھبەت";
+
+"air_restore_files" = "%d ھۆججەت";
+
+"air_restore_newer_messages" = "يېڭىراق تۈردىكى %d ئۇچۇر چىقىرىۋېتىلدى.";

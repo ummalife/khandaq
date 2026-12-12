@@ -49,6 +49,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "ऐप लॉक",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "रिस्टोर करें",
   "ios:Localizable:air_call_open_settings": "सेटिंग्ज़ खोलें",
+  "ios:Localizable:air_restore_verb": "रिस्टोर करें",
   "ios:Localizable:air_security_lock": "ऐप लॉक",
   "ios:Localizable:media_album_group_switch": "एल्बम बनाएँ",
   "ios:Localizable:open_settings": "सेटिंग्ज़",

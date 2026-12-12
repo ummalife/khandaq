@@ -44,6 +44,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kullen manhaja",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Buɗe saitunan tsarin",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Maido",
+  "ios:Localizable:air_restore_verb": "Maido",
   "ios:Localizable:air_security_lock": "Kullen manhaja",
   "ios:Localizable:media_album_group_switch": "Haɗa wuri ɗaya",
   "ios:Localizable:open_settings": "Buɗe “Settings”"

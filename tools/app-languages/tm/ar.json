@@ -195,6 +195,7 @@
   "ios:Localizable:air_network_copy_diagnostics": "نسخ بيانات التشخيص",
   "ios:Localizable:air_network_internet_no": "غير متوفر",
   "ios:Localizable:air_network_link_relay": "عبر خادم وسيط",
+  "ios:Localizable:air_restore_verb": "استعادة",
   "ios:Localizable:air_section_away": "غير متصلين",
   "ios:Localizable:air_settings_system_off": "متوقف",
   "ios:Localizable:air_settings_system_on": "مُفعّل",

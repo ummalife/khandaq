@@ -58,6 +58,7 @@
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "Прибрати",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Відновити",
   "ios:Localizable:air_call_open_settings": "Відкрити Параметри",
+  "ios:Localizable:air_restore_verb": "Відновити",
   "ios:Localizable:air_signin_key_missing_move": "Перенести профіль",
   "ios:Localizable:chat_notify_picker_mute": "Вимкнути",
   "ios:Localizable:error_failed_rename_group": "Не вдалося змінити назву",

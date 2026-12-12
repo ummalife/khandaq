@@ -49,6 +49,7 @@
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "د سیسټم ترتیبات پرانیزئ",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بېرته راوړل",
   "ios:Localizable:air_call_open_settings": "«Settings» پرانیزئ",
+  "ios:Localizable:air_restore_verb": "بېرته راوړل",
   "ios:Localizable:air_security_lock": "د اپلیکېشن قلف",
   "ios:Localizable:media_album_group_switch": "یو ځای کول",
   "ios:Localizable:open_settings": "«Settings» پرانیزئ"

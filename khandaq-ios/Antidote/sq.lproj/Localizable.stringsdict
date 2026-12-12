@@ -258,6 +258,54 @@
 			<string>%d min më parë</string>
 		</dict>
 	</dict>
+	<key>air_restore_chats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chats@</string>
+		<key>chats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bisedë</string>
+			<key>other</key>
+			<string>%d biseda</string>
+		</dict>
+	</dict>
+	<key>air_restore_files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d skedar</string>
+			<key>other</key>
+			<string>%d skedarë</string>
+		</dict>
+	</dict>
+	<key>air_restore_newer_messages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d mesazh i një lloji më të ri u la jashtë.</string>
+			<key>other</key>
+			<string>%d mesazhe të një lloji më të ri u lanë jashtë.</string>
+		</dict>
+	</dict>
 	<key>air_tray_head_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

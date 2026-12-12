@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@を削除しますか？";
 
 "air_group_delete_message" = "グループ、そのメッセージとファイルがこの端末から削除されます。まだグループに参加している場合は、退出します。";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "暗号化バックアップは、自分で決めたパスワードのもとで、チャットとファイルを含むプロファイル全体を保存します。.toxファイルに入るのはIDと連絡先だけで、別のToxアプリへ移るためのものです。";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "暗号化されたバックアップを作成";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".toxファイルをエクスポート";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "暗号化されたバックアップ";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "このパスワードは、メッセージ、メディア、秘密鍵を含むプロファイル全体を保護します。パスワードを失うとバックアップを開けなくなり、復元する方法はありません。";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "バックアップのパスワード";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "パスワードを再入力";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "ファイルを含める（%@）";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "このデバイスにある、すべてのチャットの写真、動画、ボイスメッセージ、ファイル。";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "自分の写真を含める（%@）";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "保存先を選択";
+
+/* while a backup is written */
+"air_backup_creating" = "暗号化されたバックアップを作成中";
+
+/* a toast once a backup is written */
+"air_backup_created" = "バックアップを作成しました。";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "バックアップは作成されませんでした：保存先に十分な空き容量がありません。";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "バックアップは作成されませんでした：保存先にファイルを書き込めませんでした。";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "バックアップを復元";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "開く";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "このバックアップを復元しますか？";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@に%2$@で作成：%3$@、%4$@（%5$@）。";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "別のプロファイルとして追加されます。ここにあるプロファイルはそのまま残ります。";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "パソコン";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "復元";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "このプロファイルはすでにこのデバイスにあります。バックアップで置き換えますか？";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "置き換える";
+
+/* while a backup is restored */
+"air_restore_running" = "バックアップを復元中";
+
+/* once a backup is restored */
+"air_restore_done" = "プロファイルを復元しました。";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "外観は復元されませんでした：新しいバージョンのKhandaqで作成されています。";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "一部のファイルはバックアップに含まれていませんでした。それらはこのデバイスにないものとして表示されます。";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "このバックアップは古いAndroid版Khandaqで作成されました。Androidで復元してから、そこで新しいバックアップを作成してください。";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "このバックアップは新しいバージョンのKhandaqで作成されました。先にアプリをアップデートしてください。";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "バックアップが破損しているため、復元できません。";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "空き容量が足りません：バックアップには%1$@が必要ですが、空きは%2$@です。";
+
+"air_restore_chats" = "%d件のチャット";
+
+"air_restore_files" = "%d件のファイル";
+
+"air_restore_newer_messages" = "新しい種類のメッセージ%d件を省きました。";

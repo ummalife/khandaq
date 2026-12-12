@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ মুছবেন?";
 
 "air_group_delete_message" = "গ্রুপ, এর মেসেজ ও ফাইল এই ডিভাইস থেকে মুছে যাবে। আপনি এখনো গ্রুপে থাকলে গ্রুপ ছেড়ে যাবেন।";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "এনক্রিপ্ট করা ব্যাকআপ আপনার বেছে নেওয়া পাসওয়ার্ডের অধীনে চ্যাট ও ফাইলসহ পুরো প্রোফাইল বহন করে। .tox ফাইল শুধু আপনার ID ও কন্টাক্ট বহন করে, অন্য Tox অ্যাপে যাওয়ার জন্য।";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "এনক্রিপ্ট করা ব্যাকআপ তৈরি করুন";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox ফাইল এক্সপোর্ট করুন";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "এনক্রিপ্ট করা ব্যাকআপ";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "এই পাসওয়ার্ড পুরো প্রোফাইল সুরক্ষিত রাখে: মেসেজ, মিডিয়া ও পরিচয়। এটি হারালে ব্যাকআপ খোলা যাবে না; পুনরুদ্ধারের কোনো উপায় নেই।";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "ব্যাকআপের পাসওয়ার্ড";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "আবার পাসওয়ার্ড দিন";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "ফাইল যুক্ত করুন (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "এই ডিভাইসে থাকা প্রতিটি চ্যাটের ছবি, ভিডিও, ভয়েস মেসেজ ও ফাইল।";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "আমার ছবিগুলো যুক্ত করুন (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "কোথায় সেভ করবেন বেছে নিন";
+
+/* while a backup is written */
+"air_backup_creating" = "এনক্রিপ্ট করা ব্যাকআপ তৈরি হচ্ছে";
+
+/* a toast once a backup is written */
+"air_backup_created" = "ব্যাকআপ তৈরি হয়েছে।";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "ব্যাকআপ তৈরি হয়নি: যেখানে সেভ হওয়ার কথা, সেখানে যথেষ্ট খালি জায়গা নেই।";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "ব্যাকআপ তৈরি হয়নি: ফাইলটি সেখানে লেখা যায়নি।";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "ব্যাকআপ ফিরিয়ে আনুন";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "খুলুন";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "এই ব্যাকআপ ফিরিয়ে আনবেন?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ তারিখে %2$@-এ তৈরি: %3$@, %4$@ (%5$@)।";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "এটি আলাদা একটি প্রোফাইল হিসেবে যুক্ত হবে; এখানকার প্রোফাইলগুলো থেকে যাবে।";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "একটি কম্পিউটার";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "ফিরিয়ে আনুন";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "এই প্রোফাইলটি এই ডিভাইসে আগে থেকেই আছে। ব্যাকআপ দিয়ে এটি বদলে দেবেন?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "বদলে দিন";
+
+/* while a backup is restored */
+"air_restore_running" = "ব্যাকআপ ফিরিয়ে আনা হচ্ছে";
+
+/* once a backup is restored */
+"air_restore_done" = "প্রোফাইল ফিরিয়ে আনা হয়েছে।";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "আপনার চেহারা ফিরিয়ে আনা হয়নি: এটি Khandaq-এর নতুন সংস্করণে তৈরি।";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "কিছু ফাইল ব্যাকআপে ছিল না; সেগুলো এই ডিভাইসে নেই বলে দেখাবে।";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "এই ব্যাকআপ Android-এর Khandaq-এর পুরোনো সংস্করণে তৈরি। এটি Android-এ ফিরিয়ে আনুন, তারপর সেখানে নতুন ব্যাকআপ তৈরি করুন।";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "এই ব্যাকআপ Khandaq-এর নতুন সংস্করণে তৈরি। আগে অ্যাপটি আপডেট করুন।";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "ব্যাকআপটি ক্ষতিগ্রস্ত, তাই ফিরিয়ে আনা যাবে না।";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$@ দরকার, খালি আছে %2$@।";
+
+"air_restore_chats" = "%dটি চ্যাট";
+
+"air_restore_files" = "%dটি ফাইল";
+
+"air_restore_newer_messages" = "নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।";

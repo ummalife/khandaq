@@ -26,7 +26,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 49; // 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 50; // 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -2236,7 +2236,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         // apart by. The first member to join a group got each text its founder wrote alone twice, the
         // synced copy at the time it was written and the live one when it came, so out of order too.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND "
+                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND restoredFromBackup == NO AND "
                                   @"groupPrivateMessage == NO AND groupSystemMessage == NO AND groupPendingSend == NO AND "
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
                                   chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
@@ -2279,7 +2279,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         // builder in OCTNgcGroupHistSync refuses one too, so neither layer alone can leak it.
         // KHANDAQ (0.2.56): and no row still waiting in the outbox, see above.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND "
+                                  @"chatUniqueIdentifier == %@ AND dateInterval > %f AND restoredFromBackup == NO AND "
                                   @"groupPrivateMessage == NO AND groupSystemMessage == NO AND groupPendingSend == NO AND "
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
                                   chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
@@ -2320,7 +2320,7 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
                                   @"chatUniqueIdentifier == %@ AND dateInterval >= %@ AND groupSystemMessage == NO AND "
-                                  @"(messageText != nil OR messageFile != nil)",
+                                  @"restoredFromBackup == NO AND (messageText != nil OR messageFile != nil)",
                                   chat.uniqueIdentifier, @(since)];
         RLMResults *sorted = [[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
                               sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
@@ -2350,7 +2350,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
                                   @"chatUniqueIdentifier == %@ AND groupHistorySync == NO AND groupSystemMessage == NO AND "
-                                  @"groupPrivateMessage == NO AND (messageText != nil OR messageFile != nil)",
+                                  @"restoredFromBackup == NO AND groupPrivateMessage == NO AND "
+                                  @"(messageText != nil OR messageFile != nil)",
                                   chat.uniqueIdentifier];
         OCTMessageAbstract *first = [[[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
                                       sortedResultsUsingKeyPath:@"dateInterval" ascending:YES] firstObject];
@@ -2374,7 +2375,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     dispatch_sync(self.queue, ^{
         OCTMessageAbstract *message = [OCTMessageAbstract objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
 
-        if (message && ! message.isInvalidated) {
+        // KHANDAQ (PRF-02): a row a backup restored is never served, asked for by its id or not.
+        if (message && ! message.isInvalidated && ! message.restoredFromBackup) {
             packets = packetsBlock(message) ?: @[];
         }
     });

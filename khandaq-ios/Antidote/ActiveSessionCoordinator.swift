@@ -710,7 +710,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     private func handleNonKhandaqInboxURL(_ url: URL) {
         let fileName = url.lastPathComponent
         let filePath = url.path
-        let isToxFile = url.isToxURL()
+        let isToxFile = url.isProfileURL()
 
         let style: UIAlertControllerStyle
 

@@ -1084,6 +1084,17 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 - (nonnull NSDictionary<NSString *, NSString *> *)ngcValuesWithKeyPrefix:(nonnull NSString *)prefix;
 @end
 
+// KHANDAQ (PRF-02): the other ways the history of a group serves rows, which never serve a row a backup restored.
+@interface OCTRealmManager (RestoredRows)
+- (nonnull NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber
+                                                       since:(NSTimeInterval)since
+                                              rowFromMessage:(id _Nullable (^ _Nonnull)(OCTMessageAbstract * _Nonnull message))rowBlock;
+- (NSTimeInterval)oldestFirstHandGroupMessageDateForGroupNumber:(uint32_t)groupNumber;
+- (nonnull NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(nonnull NSString *)uniqueIdentifier
+                                                               packetsFromMessage:(NSArray<NSData *> * _Nonnull (^ _Nonnull)(OCTMessageAbstract * _Nonnull message))packetsBlock
+    NS_SWIFT_NAME(historyPackets(ofMessage:packets:));
+@end
+
 #undef LOG_INFO
 #undef LOG_DEBUG
 #import "DDLog.h"

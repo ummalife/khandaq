@@ -55,6 +55,7 @@
   "desktop:Air|Undo|the Edit menu of macOS: takes back the last change of the field that has the focus": "Herstel",
   "desktop:Widget|Edit|": "Wijzig",
   "desktop:Widget|File|": "Archief",
+  "ios:Localizable:air_restore_verb": "Herstellen",
   "ios:Localizable:air_security_lock": "App-vergrendeling",
   "ios:Localizable:media_album_group_switch": "Groeperen"
  },

@@ -29,6 +29,8 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     fileprivate weak var toxManager: OCTManager!
 
     fileprivate var documentInteractionController: UIDocumentInteractionController?
+    /// KHANDAQ (PRF-02): the picker of the place of a backup, while it is up.
+    fileprivate var backupPlace: AirBackupPlaceDelegate?
     /// KHANDAQ (task 18, I4): the sheets behind Settings > Privacy > Lock, while it is open.
     fileprivate var lockFlow: AirLockSettingsFlow?
 
@@ -218,11 +220,129 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
 }
 
 private extension SettingsTabCoordinator {
+    /// KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8, W1 to W4): the encrypted backup first, the .tox file under it.
     func exportProfile(from controller: UIViewController) {
         // KHANDAQ (task 18, S2): the second space's file is not exported (OpenSpace.offersProfileActions).
         guard OpenSpace.offersProfileActions else {
             return
         }
+        let sheet = UIAlertController(title: String(localized: "export_profile"),
+                                      message: String(localized: "air_backup_export_line"), preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: String(localized: "air_backup_make"), style: .default) { [weak self] _ in
+            self?.showBackupSheet()
+        })
+        sheet.addAction(UIAlertAction(title: String(localized: "air_backup_export_tox"), style: .default) { [weak self] _ in
+            self?.exportToxFile(from: controller)
+        })
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        AirConfirm.place(sheet, at: controller.view)
+        navigationController.present(sheet, animated: true, completion: nil)
+    }
+
+    /// The sheet of a backup (W5 to W13). A profile without a password can make one: the backup's password protects
+    /// the save it carries (10.3).
+    func showBackupSheet() {
+        guard let manager = toxManager else {
+            return
+        }
+        let sizes = ProfileBackupExport.gather(manager: manager, choice: ProfileBackupExport.Choice(includeFiles: true,
+                                                                                                     includePhotos: true))
+        let photos = (sizes?.chatPhotos.values.reduce(Int64(0)) { $0 + ProfileBackupRestore.fileSize($1) } ?? 0)
+            + (AirAppearanceExport.photo()?.bytes ?? 0)
+        let page = AirBackupController(filesBytes: sizes?.filesBytes ?? 0, photosBytes: photos)
+        page.onMake = { [weak self, weak page] password, choice in
+            guard let page = page else {
+                return
+            }
+            self?.makeBackup(password: password, choice: choice, page: page)
+        }
+        navigationController.pushViewController(page, animated: true)
+    }
+
+    /// Writes the backup into the app's temporary folder off the main thread, then asks where to keep it; the temporary
+    /// file goes either way. Nothing of a backup that did not finish stays anywhere.
+    func makeBackup(password: String, choice: ProfileBackupExport.Choice, page: AirBackupController) {
+        guard let manager = toxManager, let snapshot = ProfileBackupExport.gather(manager: manager, choice: choice) else {
+            page.showFailure(String(localized: "air_backup_not_written"))
+            return
+        }
+        let url = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent(ProfileBackupExport.fileName(Date()))
+        page.setBusy(true)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak page] in
+            var failure: String?
+            do {
+                try? FileManager.default.removeItem(at: url)
+                guard FileManager.default.createFile(atPath: url.path, contents: nil),
+                      let handle = FileHandle(forWritingAtPath: url.path) else {
+                    throw ProfileBackup.Refusal(.notWritten, "create")
+                }
+                defer {
+                    try? handle.close()
+                }
+                _ = try ProfileBackupExport.write(snapshot, choice: choice, to: ProfileBackup.FileSink(handle),
+                                                  password: password)
+            }
+            catch {
+                try? FileManager.default.removeItem(at: url)
+                let code = (error as NSError).code
+                let full = code == NSFileWriteOutOfSpaceError || code == Int(ENOSPC)
+                    || ProfileBackupRestore.spaceRefusal(need: snapshot.filesBytes, at: url.deletingLastPathComponent()) != nil
+                failure = String(localized: full ? "air_backup_no_space" : "air_backup_not_written")
+            }
+            DispatchQueue.main.async {
+                guard let page = page else {
+                    try? FileManager.default.removeItem(at: url)
+                    return
+                }
+                if let failure = failure {
+                    page.showFailure(failure)
+                    return
+                }
+                page.setBusy(false)
+                self?.chooseBackupPlace(url, page: page)
+            }
+        }
+    }
+
+    func chooseBackupPlace(_ url: URL, page: AirBackupController) {
+        #if DEBUG
+        // KHANDAQ (PRF-02): the walk of a backup in the simulator names the place (-kq-backup-export <path>), as the
+        // picker would.
+        if let path = UserDefaults.standard.string(forKey: "kq-backup-export") {
+            let place = URL(fileURLWithPath: path)
+            try? FileManager.default.removeItem(at: place)
+            let saved = (try? FileManager.default.copyItem(at: url, to: place)) != nil
+            try? FileManager.default.removeItem(at: url)
+            if saved {
+                backupKept(page: page)
+            }
+            return
+        }
+        #endif
+        let picker = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        let delegate = AirBackupPlaceDelegate(url: url) { [weak self, weak page] saved in
+            try? FileManager.default.removeItem(at: url)
+            self?.backupPlace = nil
+            if saved, let page = page {
+                self?.backupKept(page: page)
+            }
+        }
+        backupPlace = delegate
+        picker.delegate = delegate
+        navigationController.present(picker, animated: true, completion: nil)
+    }
+
+    /// Back to Export profile's page, where W15 says the backup is made.
+    func backupKept(page: AirBackupController) {
+        let stack = navigationController.viewControllers
+        if let index = stack.firstIndex(of: page), index > 0 {
+            navigationController.popToViewController(stack[index - 1], animated: true)
+        }
+        AirToast.show(String(localized: "air_backup_created"), in: navigationController.view)
+    }
+
+    func exportToxFile(from controller: UIViewController) {
         // The file of a profile without a password opens only with the key of this iPhone: elsewhere
         // it is of no use. Said first, with the way out (stage 4).
         guard !ProfileDeviceKey.activeProfileHasKey else {
@@ -289,7 +409,7 @@ extension SettingsTabCoordinator: UIDocumentPickerDelegate {
             return
         }
 
-        guard url.isToxURL() else {
+        guard url.isProfileURL() else {
             let alert = UIAlertController(
                 title: nil,
                 message: String(localized: "settings_import_profile_invalid_file"),
@@ -300,7 +420,30 @@ extension SettingsTabCoordinator: UIDocumentPickerDelegate {
             return
         }
 
+        // KHANDAQ (PRF-02): the profile it came from says its ID, so a backup of it is told apart (W24).
+        if let name = UserDefaultsManager().lastActiveProfile, let manager = toxManager {
+            ProfileBackupRestore.origin = (name, String(manager.user.userAddress.prefix(64)).uppercased())
+        }
         sessionCoordinator?.logout(importToxProfileFromURL: url)
+    }
+}
+
+/// KHANDAQ (PRF-02): says whether the backup was kept where the person chose, or not.
+final class AirBackupPlaceDelegate: NSObject, UIDocumentPickerDelegate {
+    private let url: URL
+    private let done: (Bool) -> Void
+
+    init(url: URL, done: @escaping (Bool) -> Void) {
+        self.url = url
+        self.done = done
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        done(!urls.isEmpty)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        done(false)
     }
 }
 

@@ -23,4 +23,17 @@ extension URL {
 
         return FileManager.default.isReadableFile(atPath: path)
     }
+
+    /// KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 2.1): an encrypted backup, told by its first bytes whatever its name.
+    func isBackupURL() -> Bool {
+        guard isFileURL else {
+            return false
+        }
+        return ProfileBackup.kindOfFile(ProfileBackupRestore.firstBytes(of: self)) == .backup
+    }
+
+    /// A file Import profile takes: a Tox save or a backup.
+    func isProfileURL() -> Bool {
+        return isToxURL() || isBackupURL()
+    }
 }

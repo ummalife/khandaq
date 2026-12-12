@@ -47,6 +47,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Қулфи барнома",
   "desktop:Air|Reset|You: the verb of the question before resetting the link": "Иваз кардан",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Барқарор кардан",
+  "ios:Localizable:air_restore_verb": "Барқарор кардан",
   "ios:Localizable:air_security_lock": "Қулфи барнома",
   "ios:Localizable:air_you_reset_link_action": "Иваз кардан",
   "ios:Localizable:media_album_group_switch": "Гурӯҳбандӣ"

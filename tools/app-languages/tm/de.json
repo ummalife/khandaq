@@ -61,6 +61,7 @@
   "ios:Localizable:air_group_settings_password_none": "Ohne",
   "ios:Localizable:air_group_unmuted_note": "Neue Nachrichten dieser Gruppe kommen mit einer Mitteilung.",
   "ios:Localizable:air_network_internet_no": "Nicht verfügbar",
+  "ios:Localizable:air_restore_verb": "Wiederherstellen",
   "ios:Localizable:air_security_lock": "App-Sperre",
   "ios:Localizable:air_settings_notifications": "Mitteilungen",
   "ios:Localizable:air_settings_notify": "Mitteilungen bei neuen Nachrichten",

@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Të fshihet %@?";
 
 "air_group_delete_message" = "Grupi, mesazhet dhe skedarët e tij fshihen nga kjo pajisje. Nëse jeni ende në grup, dilni prej tij.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Një kopje rezervë e enkriptuar mban gjithë profilin me bisedat dhe skedarët e tij, nën një fjalëkalim që zgjidhni ju. Skedari .tox mban vetëm ID-në dhe kontaktet tuaja, për të kaluar në një aplikacion tjetër Tox.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Krijo një kopje rezervë të enkriptuar";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Eksporto skedarin .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Kopje rezervë e enkriptuar";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Ky fjalëkalim mbron të gjithë profilin: mesazhet, mediat dhe identitetin. Nëse e humbni, kopja rezervë nuk mund të hapet; nuk ka rikuperim.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Fjalëkalimi i kopjes rezervë";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Përsërit fjalëkalimin";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Përfshi skedarët (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Fotot, videot, mesazhet zanore dhe skedarët e çdo bisede që janë në këtë pajisje.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Përfshi fotot e mia (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Zgjidhni ku ta ruani";
+
+/* while a backup is written */
+"air_backup_creating" = "Po krijohet një kopje rezervë e enkriptuar";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Kopja rezervë u krijua.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Kopja rezervë nuk u krijua: aty ku do të ruhej nuk ka hapësirë të lirë të mjaftueshme.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Kopja rezervë nuk u krijua: skedari nuk mund të shkruhej aty.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Rikthe kopjen rezervë";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Hap";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Të rikthehet kjo kopje rezervë?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Krijuar më %1$@ në %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Vjen si profil më vete; profilet që janë këtu mbeten.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "një kompjuter";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Rikthe";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Ky profil është tashmë në këtë pajisje. Të zëvendësohet me kopjen rezervë?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Zëvendëso";
+
+/* while a backup is restored */
+"air_restore_running" = "Po rikthehet kopja rezervë";
+
+/* once a backup is restored */
+"air_restore_done" = "Profili u rikthye.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Pamja juaj nuk u rikthye: u krijua nga një version më i ri i Khandaq.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Disa skedarë nuk ishin në kopjen rezervë; ata shfaqen si jo në këtë pajisje.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Kjo kopje rezervë u krijua nga një version më i vjetër i Khandaq për Android. Rikthejeni në Android, pastaj krijoni atje një kopje rezervë të re.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Kjo kopje rezervë u krijua nga një version më i ri i Khandaq. Përditësoni fillimisht aplikacionin.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Kopja rezervë është e dëmtuar dhe nuk mund të rikthehet.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Nuk ka hapësirë të mjaftueshme: kopja rezervë kërkon %1$@, të lira janë %2$@.";
+
+"air_restore_chats" = "%d biseda";
+
+"air_restore_files" = "%d skedarë";
+
+"air_restore_newer_messages" = "%d mesazhe të një lloji më të ri u lanë jashtë.";

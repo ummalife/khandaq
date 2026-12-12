@@ -1858,3 +1858,40 @@
 "air_group_delete_title_format" = "删除 %@？";
 
 "air_group_delete_message" = "群组及其消息和文件会从本设备删除。如果你仍在群组中，就会退出该群组。";
+
+/* KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8): Export profile's encrypted backup and its restore. */
+"air_backup_export_line" = "加密备份会转移整个档案，包括聊天和文件，并由你设定的密码保护。.tox 文件只转移你的 ID 和联系人，用于迁到别的 Tox 应用。";
+"air_backup_make" = "创建加密备份";
+"air_backup_export_tox" = "导出 .tox 文件";
+"air_backup_title" = "加密备份";
+"air_backup_warning" = "此密码保护整个档案：消息、媒体和身份。一旦丢失，备份将无法打开，也无法找回。";
+"air_backup_password" = "备份密码";
+"air_backup_repeat" = "再次输入密码";
+"air_backup_include_files_format" = "包含文件（%@）";
+"air_backup_include_files_note" = "这台设备上每个聊天的照片、视频、语音消息和文件。";
+"air_backup_include_photos_format" = "包含我的照片（%@）";
+"air_backup_choose_place" = "选择保存位置";
+"air_backup_creating" = "正在创建加密备份";
+"air_backup_created" = "备份已创建。";
+"air_backup_no_space" = "备份未创建：要保存的位置没有足够的可用空间。";
+"air_backup_not_written" = "备份未创建：无法在那里写入文件。";
+"air_restore_title" = "恢复备份";
+"air_restore_open" = "打开";
+"air_restore_question" = "恢复这个备份？";
+"air_restore_summary_format" = "%1$@ 在%2$@上创建：%3$@，%4$@（%5$@）。";
+"air_restore_beside" = "它会作为一个单独的档案加入；这里现有的档案保持不变。";
+"air_restore_on_computer" = "电脑";
+"air_restore_verb" = "恢复";
+"air_restore_same_id" = "这个档案已在这台设备上。要用备份替换它吗？";
+"air_restore_replace" = "替换";
+"air_restore_running" = "正在恢复备份";
+"air_restore_done" = "档案已恢复。";
+"air_restore_look_newer" = "你的外观没有恢复：它由更新版本的 Khandaq 创建。";
+"air_restore_no_files" = "部分文件不在备份中；它们会显示为不在这台设备上。";
+"air_restore_android_v1" = "这个备份由旧版的 Android 版 Khandaq 创建。请先在 Android 上恢复它，再在那里创建新的备份。";
+"air_restore_newer" = "这个备份由更新版本的 Khandaq 创建。请先更新应用。";
+"air_restore_damaged" = "备份已损坏，无法恢复。";
+"air_restore_no_room_format" = "空间不足：备份需要 %1$@，可用 %2$@。";
+"air_restore_chats" = "%d 个聊天";
+"air_restore_files" = "%d 个文件";
+"air_restore_newer_messages" = "略过了 %d 条新类型的消息。";

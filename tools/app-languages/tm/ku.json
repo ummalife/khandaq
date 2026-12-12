@@ -50,6 +50,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kilîta sepanê",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Vegerînin",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Vegerînin",
+  "ios:Localizable:air_restore_verb": "Vegerînin",
   "ios:Localizable:air_security_lock": "Kilîta sepanê",
   "ios:Localizable:media_album_group_switch": "Kom bikin",
   "ios:Localizable:open_settings": "«Settings» vekin"

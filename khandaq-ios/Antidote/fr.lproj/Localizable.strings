@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Supprimer %@ ?";
 
 "air_group_delete_message" = "Le groupe, ses messages et ses fichiers sont supprimés de cet appareil. Si vous êtes encore dans le groupe, vous le quittez.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Une sauvegarde chiffrée contient tout le profil avec ses discussions et ses fichiers, sous un mot de passe que vous choisissez. Le fichier .tox ne contient que votre ID et vos contacts, pour passer à une autre application Tox.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Faire une sauvegarde chiffrée";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Exporter le fichier .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Sauvegarde chiffrée";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Ce mot de passe protège tout le profil : messages, médias et identité. Si vous le perdez, la sauvegarde ne pourra pas être ouverte ; aucune récupération n’est possible.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Mot de passe de la sauvegarde";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Répétez le mot de passe";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Inclure les fichiers (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Les photos, vidéos, messages vocaux et fichiers de toutes les discussions qui sont sur cet appareil.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Inclure mes photos (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Choisir où enregistrer";
+
+/* while a backup is written */
+"air_backup_creating" = "Création d’une sauvegarde chiffrée";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Sauvegarde créée.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "La sauvegarde n’a pas été créée : il n’y a pas assez d’espace libre à l’endroit prévu.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "La sauvegarde n’a pas été créée : le fichier n’a pas pu y être écrit.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Restaurer une sauvegarde";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Ouvrir";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Restaurer cette sauvegarde ?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Créée le %1$@ sur %2$@ : %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Elle s’ajoute comme un profil à part ; les profils déjà présents restent.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "un ordinateur";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Restaurer";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Ce profil est déjà sur cet appareil. Le remplacer par la sauvegarde ?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Remplacer";
+
+/* while a backup is restored */
+"air_restore_running" = "Restauration de la sauvegarde";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil restauré.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Votre apparence n’a pas été restaurée : elle a été créée par une version plus récente de Khandaq.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Certains fichiers ne figuraient pas dans la sauvegarde ; ils apparaissent comme absents de cet appareil.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Cette sauvegarde a été créée par une ancienne version de Khandaq pour Android. Restaurez-la sur Android, puis faites-y une nouvelle sauvegarde.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Cette sauvegarde a été créée par une version plus récente de Khandaq. Mettez d’abord l’application à jour.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "La sauvegarde est endommagée et ne peut pas être restaurée.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Espace insuffisant : la sauvegarde nécessite %1$@, %2$@ libres.";
+
+"air_restore_chats" = "%d discussions";
+
+"air_restore_files" = "%d fichiers";
+
+"air_restore_newer_messages" = "%d messages d’un type plus récent ont été ignorés.";

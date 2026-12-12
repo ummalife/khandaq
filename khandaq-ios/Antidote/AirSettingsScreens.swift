@@ -861,7 +861,8 @@ final class AirTransferController: AirScrollController {
                 self.onImport?(self)
             }
         }
-        addSection(nil, rows: [export, importRow], note: String(localized: "air_settings_transfer_note"))
+        // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8, W2): the backup carries the history, the .tox file does not.
+        addSection(nil, rows: [export, importRow], note: String(localized: "air_backup_export_line"))
     }
 }
 

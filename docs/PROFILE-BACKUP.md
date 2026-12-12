@@ -622,6 +622,32 @@ What changes:
 
 What stays readable: nothing to keep (no backup before); `.tox` files as now.
 
+As built (12.12.2026): the file in `ProfileBackupFormat.swift` (2.1 to 2.4 on `SodiumLockPrimitives` and
+`LockVault.hkdfSha256`, read and written as a stream) and `ProfileBackupContent.swift` (2.5 and 4, every rule, the JSON on
+`KQStrictJSON`, which now says which strings held a lone surrogate so that a text refuses them); a message as a line and
+back in `ProfileBackupRows.swift` (seconds made milliseconds, `-OWN-` made `"me"`, keys in upper case); the export in
+`ProfileBackupGather.swift` (Realm, air-local.json with its sealed block list and hidden members, the pins and stars of
+UserDefaults by the chat's key, the look and its photos) and `ProfileBackupExport.swift` (every file hashed to be
+counted, then sealed and hashed again; a file that changed fails the backup); the restore in `ProfileBackupRestore.swift`:
+the file read to its end into `restore-staging/<id>` beside `saves`, laid out as objcTox keeps a profile (the save under
+the new password or this iPhone's key, the database made by objcTox's `restoreDatabaseWithConfiguration` with the rows,
+air-local.json, `files`, `wallpapers`, the look and the picture in the settings of the database), then moved into
+`saves` as a profile of its own, or in place of the profile of the same ID, whose folder is set aside and put back when
+the move fails; the pins and stars go into UserDefaults once the folder is in. Where iOS differs, and why:
+- `"sent"` is restored as delivered and `"read"` as delivered (no loop sends a delivered text again); `"unsent"` waits
+  in air-local.json as a text the network refused, with Send again, never as a row of Realm, and the export writes such
+  a text back as an `"unsent"` line in its place by time.
+- Every restored row is marked (`OCTMessageAbstract.restoredFromBackup`, schema 50) and the history of a group never
+  serves one: not in the 130 minutes, not in a new member's history, not when it is asked for by its id.
+- A group's row of theirs that came through the history (`synced`) is restored as one (`groupHistorySync`): until its
+  author proves it, it shows "Author not confirmed", as such rows do on iOS. One that came live keeps its author's key in
+  the place of a contact's sender, so it is never taken for ours.
+- The same ID is found for the profile the import came from and for the profiles this iPhone's key opens; a profile with
+  a password says nothing of its ID without it.
+- `selfName`, `left`, `newMemberHistory` and `signKey` are neither written nor restored (the save holds the group's own
+  name and keys; iOS keeps no choice of new members' history); `note` has no place on iOS.
+- A restored profile never joins Khandaq Community by itself: it is not a new profile, and its groups come with its save.
+
 ### 10.4 The order of work
 
 1. This contract (docs and vectors), merged first.

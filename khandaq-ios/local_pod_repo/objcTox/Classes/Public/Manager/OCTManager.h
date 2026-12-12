@@ -78,6 +78,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSString *)exportToxSaveFileAndReturnError:(NSError *__nullable *__nullable)error;
 
 /**
+ * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.2): the Tox save as toxcore gives it now, not encrypted: the identity
+ * section of a backup, which the backup's own password protects. Never written to disk by objcTox. Optional, so the
+ * managers of the tests need not have it.
+ */
+@optional
+- (nonnull NSData *)plainToxSaveData;
+@required
+
+/**
  * Set password to encrypt tox save file and database.
  *
  * @param newPassword New password used to encrypt tox save file and database.

@@ -61,6 +61,7 @@
   "ios:Localizable:air_group_settings_password_none": "Nenhuma",
   "ios:Localizable:air_nc_done": "OK",
   "ios:Localizable:air_network_internet_no": "Indisponível",
+  "ios:Localizable:air_restore_verb": "Restaurar",
   "ios:Localizable:air_security_lock": "Bloqueio do app",
   "ios:Localizable:change_password_done": "OK",
   "ios:Localizable:media_album_group_switch": "Agrupar",

@@ -71,6 +71,7 @@
   "ios:Localizable:air_call_camera_on": "attiva",
   "ios:Localizable:air_group_settings_password_none": "Nessuna",
   "ios:Localizable:air_network_internet_no": "Assente",
+  "ios:Localizable:air_restore_verb": "Ripristina",
   "ios:Localizable:air_security_lock": "Blocco app",
   "ios:Localizable:air_settings_system_off": "No",
   "ios:Localizable:chat_notify_value_muted": "Silenziate",

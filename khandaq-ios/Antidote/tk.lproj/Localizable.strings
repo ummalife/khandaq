@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ pozulsynmy?";
 
 "air_group_delete_message" = "Topar, onuň habarlary we faýllary bu enjamdan pozulýar. Entek toparda bolsaňyz, ondan çykýarsyňyz.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Şifrlenen ätiýaçlyk nusga tutuş profili söhbetdeşlikleri we faýllary bilen siziň saýlan parolyňyzyň astynda saklaýar. .tox faýlynda diňe ID-ňiz we kontaktlaryňyz bolýar, başga bir Tox programmasyna geçmek üçin.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Şifrlenen ätiýaçlyk nusga döret";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox faýlyny eksport et";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Şifrlenen ätiýaçlyk nusga";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Bu parol tutuş profili goraýar: habarlary, media faýllary we şahsyýeti. Ony ýitirseňiz, ätiýaçlyk nusgany açyp bolmaz; dikeltmegiň ýoly ýok.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Ätiýaçlyk nusganyň paroly";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Paroly gaýtalaň";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Faýllary goş (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Bu enjamdaky her söhbetdeşligiň suratlary, wideolary, sesli hatlary we faýllary.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Suratlarymy goş (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Nirede ýatda saklamalydygyny saýla";
+
+/* while a backup is written */
+"air_backup_creating" = "Şifrlenen ätiýaçlyk nusga döredilýär";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Ätiýaçlyk nusga döredildi.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Ätiýaçlyk nusga döredilmedi: saklanmaly ýerinde ýeterlik boş ýer ýok.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Ätiýaçlyk nusga döredilmedi: faýly ol ýere ýazyp bolmady.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Ätiýaçlyk nusgany dikelt";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Aç";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Bu ätiýaçlyk nusga dikeldilsinmi?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ senesinde %2$@ enjamynda döredildi: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ol aýratyn profil hökmünde goşulýar; şu ýerdäki profiller galýar.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kompýuter";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Dikelt";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Bu profil bu enjamda eýýäm bar. Ätiýaçlyk nusga bilen çalşylsynmy?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Çalyş";
+
+/* while a backup is restored */
+"air_restore_running" = "Ätiýaçlyk nusga dikeldilýär";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil dikeldildi.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Daşky görnüşiňiz dikeldilmedi: ol Khandaq-yň has täze wersiýasy bilen döredildi.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Käbir faýllar ätiýaçlyk nusgada ýokdy; olar bu enjamda ýok ýaly görkeziler.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Bu ätiýaçlyk nusga Android üçin Khandaq-yň köne wersiýasy bilen döredildi. Ony Android-de dikeldiň, soňra şol ýerde täze ätiýaçlyk nusga dörediň.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Bu ätiýaçlyk nusga Khandaq-yň has täze wersiýasy bilen döredildi. Ilki programmany täzeläň.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Ätiýaçlyk nusga zaýalanan, ony dikeldip bolmaýar.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$@ gerek, %2$@ boş.";
+
+"air_restore_chats" = "%d söhbetdeşlik";
+
+"air_restore_files" = "%d faýl";
+
+"air_restore_newer_messages" = "Has täze görnüşdäki %d hat goýberildi.";

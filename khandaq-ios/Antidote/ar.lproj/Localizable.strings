@@ -1858,3 +1858,37 @@
 "air_group_delete_title_format" = "حذف %@؟";
 
 "air_group_delete_message" = "تُحذف المجموعة ورسائلها وملفاتها من هذا الجهاز. وإن كنت ما زلت فيها فستغادرها.";
+
+/* KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8): Export profile's encrypted backup and its restore. */
+"air_backup_export_line" = "تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع محادثاته وملفاته، وتحميها كلمة مرور تختارها. أما ملف ‎.tox فينقل معرّفك وجهات اتصالك فقط، للانتقال إلى تطبيق Tox آخر.";
+"air_backup_make" = "إنشاء نسخة احتياطية مشفرة";
+"air_backup_export_tox" = "تصدير ملف ‎.tox";
+"air_backup_title" = "نسخة احتياطية مشفرة";
+"air_backup_warning" = "تحمي كلمة المرور هذه ملفك الشخصي بالكامل: الرسائل والوسائط والهوية. إذا فقدتها فلن يمكن فتح النسخة الاحتياطية، ولا توجد طريقة لاستعادتها.";
+"air_backup_password" = "كلمة مرور النسخة الاحتياطية";
+"air_backup_repeat" = "تأكيد كلمة المرور";
+"air_backup_include_files_format" = "تضمين الملفات (%@)";
+"air_backup_include_files_note" = "صور ومقاطع فيديو ورسائل صوتية وملفات كل محادثة موجودة على هذا الجهاز.";
+"air_backup_include_photos_format" = "تضمين صوري (%@)";
+"air_backup_choose_place" = "اختيار مكان الحفظ";
+"air_backup_creating" = "جاري إنشاء نسخة احتياطية مشفرة";
+"air_backup_created" = "تم إنشاء النسخة الاحتياطية.";
+"air_backup_no_space" = "لم تُنشأ النسخة الاحتياطية: لا توجد مساحة كافية في المكان الذي كانت ستُحفظ فيه.";
+"air_backup_not_written" = "لم تُنشأ النسخة الاحتياطية: تعذّرت كتابة الملف هناك.";
+"air_restore_title" = "استعادة النسخة الاحتياطية";
+"air_restore_open" = "فتح";
+"air_restore_question" = "استعادة هذه النسخة الاحتياطية؟";
+"air_restore_summary_format" = "أُنشئت في %1$@ على %2$@: %3$@، %4$@ (%5$@).";
+"air_restore_beside" = "تُضاف كملف شخصي مستقل؛ وتبقى الملفات الشخصية الموجودة هنا.";
+"air_restore_on_computer" = "حاسوب";
+"air_restore_verb" = "استعادة";
+"air_restore_same_id" = "هذا الملف الشخصي موجود بالفعل على هذا الجهاز. هل تستبدله بالنسخة الاحتياطية؟";
+"air_restore_replace" = "استبدال";
+"air_restore_running" = "جاري استعادة النسخة الاحتياطية";
+"air_restore_done" = "تمت استعادة الملف الشخصي.";
+"air_restore_look_newer" = "لم يُستعد مظهرك: أُنشئ بإصدار أحدث من Khandaq.";
+"air_restore_no_files" = "بعض الملفات لم تكن في النسخة الاحتياطية؛ تظهر على أنها غير موجودة على هذا الجهاز.";
+"air_restore_android_v1" = "أُنشئت هذه النسخة الاحتياطية بإصدار أقدم من Khandaq على Android. استعِدها على Android، ثم أنشئ هناك نسخة احتياطية جديدة.";
+"air_restore_newer" = "أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من Khandaq. حدّث التطبيق أولًا.";
+"air_restore_damaged" = "النسخة الاحتياطية تالفة ولا يمكن استعادتها.";
+"air_restore_no_room_format" = "لا توجد مساحة كافية: تحتاج النسخة الاحتياطية إلى %1$@، والمتاح %2$@.";

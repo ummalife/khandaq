@@ -258,6 +258,54 @@
 			<string>%d dəq əvvəl</string>
 		</dict>
 	</dict>
+	<key>air_restore_chats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chats@</string>
+		<key>chats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d çat</string>
+			<key>other</key>
+			<string>%d çat</string>
+		</dict>
+	</dict>
+	<key>air_restore_files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d fayl</string>
+			<key>other</key>
+			<string>%d fayl</string>
+		</dict>
+	</dict>
+	<key>air_restore_newer_messages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Daha yeni növdən %d mesaj buraxıldı.</string>
+			<key>other</key>
+			<string>Daha yeni növdən %d mesaj buraxıldı.</string>
+		</dict>
+	</dict>
 	<key>air_tray_head_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

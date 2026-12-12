@@ -6,6 +6,7 @@
 #import "OCTManagerImpl.h"
 #import "OCTManagerConfiguration.h"
 #import "OCTRealmManager.h"
+#import "OCTSettingsStorageObject.h"
 #import "OCTTox.h"
 #import "OCTToxEncryptSave.h"
 #import "OCTToxEncryptSaveConstants.h"
@@ -16,8 +17,56 @@ typedef NS_ENUM(NSInteger, OCTDecryptionErrorFileType) {
 };
 
 static const NSUInteger kEncryptedKeyLength = 64;
+/// KHANDAQ (PRF-02): the primary key OCTRealmManager gives the one settings object of a profile.
+static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
+
+@interface OCTRealmManager (KQRestore)
++ (RLMRealm *)createRealmWithFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error;
+@end
 
 @implementation OCTManagerFactory
+
++ (nullable RLMRealm *)restoreDatabaseWithConfiguration:(OCTManagerConfiguration *)configuration
+                                               password:(NSString *)password
+                                                  error:(NSError **)error
+{
+    NSString *databasePath = configuration.fileStorage.pathForDatabase;
+    NSString *encryptedKeyPath = configuration.fileStorage.pathForDatabaseEncryptionKey;
+    NSFileManager *files = [NSFileManager defaultManager];
+
+    if ([files fileExistsAtPath:databasePath] || [files fileExistsAtPath:encryptedKeyPath]) {
+        [self fillError:error withInitErrorCode:OCTManagerInitErrorDatabaseKeyCannotCreateKey];
+        return nil;
+    }
+
+    NSData *key = [self realmEncryptionKeyWithConfiguration:configuration password:password error:error];
+
+    if (! key) {
+        return nil;
+    }
+
+    return [OCTRealmManager createRealmWithFileURL:[NSURL fileURLWithPath:databasePath] encryptionKey:key error:error];
+}
+
++ (BOOL)restoreSettingsInRealm:(RLMRealm *)realm
+                userAvatarData:(nullable NSData *)avatar
+           genericSettingsData:(nullable NSData *)settings
+                         error:(NSError **)error
+{
+    OCTSettingsStorageObject *storage = [OCTSettingsStorageObject objectInRealm:realm
+                                                                  forPrimaryKey:kKQRestoreSettingsPrimaryKey];
+    [realm beginWriteTransaction];
+
+    if (! storage) {
+        storage = [OCTSettingsStorageObject new];
+        storage.uniqueIdentifier = kKQRestoreSettingsPrimaryKey;
+        [realm addObject:storage];
+    }
+
+    storage.userAvatarData = avatar;
+    storage.genericSettingsData = settings;
+    return [realm commitWriteTransaction:error];
+}
 
 + (void)managerWithConfiguration:(OCTManagerConfiguration *)configuration
                  encryptPassword:(nonnull NSString *)encryptPassword

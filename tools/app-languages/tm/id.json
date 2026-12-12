@@ -45,6 +45,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kunci aplikasi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Kunci aplikasi",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Pulihkan",
+  "ios:Localizable:air_restore_verb": "Pulihkan",
   "ios:Localizable:air_security_lock": "Kunci aplikasi",
   "ios:Localizable:media_album_group_switch": "Kelompokkan"
  },

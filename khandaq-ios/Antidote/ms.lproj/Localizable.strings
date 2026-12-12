@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "Padam %@?";
 
 "air_group_delete_message" = "Kumpulan, mesej dan failnya dipadam daripada peranti ini. Jika anda masih dalam kumpulan, anda akan keluar daripadanya.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Sandaran tersulit membawa seluruh profil bersama sembang dan failnya, di bawah kata laluan yang anda pilih. Fail .tox hanya membawa ID dan kenalan anda, untuk berpindah ke aplikasi Tox lain.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Buat sandaran yang disulitkan";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Eksport fail .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Sandaran disulitkan";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Kata laluan ini melindungi seluruh profil: mesej, media dan identiti. Jika anda kehilangannya, sandaran tidak dapat dibuka; tiada cara untuk memulihkannya.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Kata laluan sandaran";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Ulang kata laluan";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Sertakan fail (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Foto, video, mesej suara dan fail setiap sembang yang ada pada peranti ini.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Sertakan foto saya (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Pilih tempat untuk menyimpan";
+
+/* while a backup is written */
+"air_backup_creating" = "Mencipta sandaran yang disulitkan";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Sandaran dicipta.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Sandaran tidak dibuat: ruang kosong di tempat ia akan disimpan tidak mencukupi.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Sandaran tidak dibuat: fail tidak dapat ditulis di sana.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Pulihkan sandaran";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Buka";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Pulihkan sandaran ini?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Dibuat pada %1$@ di %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ia masuk sebagai profil tersendiri; profil yang ada di sini kekal.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "komputer";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Pulihkan";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Profil ini sudah ada pada peranti ini. Gantikan dengan sandaran?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Gantikan";
+
+/* while a backup is restored */
+"air_restore_running" = "Memulihkan sandaran";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil dipulihkan.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Penampilan anda tidak dipulihkan: ia dibuat oleh versi Khandaq yang lebih baharu.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Sesetengah fail tiada dalam sandaran; ia ditunjukkan sebagai tiada pada peranti ini.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Sandaran ini dibuat oleh Khandaq untuk Android versi lama. Pulihkan di Android, kemudian buat sandaran baharu di sana.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Sandaran ini dibuat oleh versi Khandaq yang lebih baharu. Kemas kini aplikasi dahulu.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Sandaran ini rosak dan tidak boleh dipulihkan.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Ruang tidak mencukupi: sandaran memerlukan %1$@, %2$@ kosong.";
+
+"air_restore_chats" = "%d sembang";
+
+"air_restore_files" = "%d fail";
+
+"air_restore_newer_messages" = "%d mesej jenis yang lebih baharu ditinggalkan.";

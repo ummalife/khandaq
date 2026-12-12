@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ нест карда шавад?";
 
 "air_group_delete_message" = "Гурӯҳ, паёмҳо ва файлҳои он аз ин дастгоҳ нест карда мешаванд. Агар шумо ҳанӯз дар гурӯҳ бошед, аз он мебароед.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Нусхаи эҳтиётии рамзгузоришуда тамоми профилро бо чатҳо ва файлҳояш зери пароле, ки худатон интихоб мекунед, нигоҳ медорад. Файли .tox танҳо ID ва тамосҳои шуморо дорад, барои гузаштан ба барномаи дигари Tox.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Сохтани нусхаи эҳтиётии рамзгузоришуда";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Содир кардани файли .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Нусхаи эҳтиётии рамзгузоришуда";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Ин парол тамоми профилро ҳифз мекунад: паёмҳо, медиа ва шахсият. Агар онро гум кунед, нусхаи эҳтиётиро кушодан ғайриимкон аст; барқароркунӣ нест.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Пароли нусхаи эҳтиётӣ";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Такрори парол";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Илова кардани файлҳо (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Аксҳо, видеоҳо, паёмҳои овозӣ ва файлҳои ҳар чате, ки дар ин дастгоҳ ҳастанд.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Илова кардани аксҳои ман (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Интихоби ҷои захира";
+
+/* while a backup is written */
+"air_backup_creating" = "Нусхаи эҳтиётии рамзгузоришуда сохта мешавад";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Нусхаи эҳтиётӣ сохта шуд.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Нусхаи эҳтиётӣ сохта нашуд: дар ҷое, ки бояд нигоҳ дошта мешуд, ҷои холии кофӣ нест.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Нусхаи эҳтиётӣ сохта нашуд: файл дар он ҷо навишта нашуд.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Барқарор кардани нусхаи эҳтиётӣ";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Кушодан";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Ин нусхаи эҳтиётӣ барқарор карда шавад?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ дар %2$@ сохта шудааст: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Он ҳамчун профили алоҳида илова мешавад; профилҳои ин ҷо мемонанд.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "компютер";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Барқарор кардан";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Ин профил аллакай дар ин дастгоҳ ҳаст. Бо нусхаи эҳтиётӣ иваз карда шавад?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Иваз кардан";
+
+/* while a backup is restored */
+"air_restore_running" = "Нусхаи эҳтиётӣ барқарор мешавад";
+
+/* once a backup is restored */
+"air_restore_done" = "Профил барқарор шуд.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Намуди зоҳирии шумо барқарор нашуд: он бо версияи навтари Khandaq сохта шудааст.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Баъзе файлҳо дар нусхаи эҳтиётӣ набуданд; онҳо ҳамчун дар ин дастгоҳ набуда нишон дода мешаванд.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Ин нусхаи эҳтиётӣ бо версияи кӯҳнаи Khandaq барои Android сохта шудааст. Онро дар Android барқарор кунед, баъд дар он ҷо нусхаи эҳтиётии нав созед.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Ин нусхаи эҳтиётӣ бо версияи навтари Khandaq сохта шудааст. Аввал барномаро навсозӣ кунед.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Нусхаи эҳтиётӣ вайрон шудааст ва барқарор карда намешавад.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Ҷой кифоя нест: нусхаи эҳтиётӣ %1$@ талаб мекунад, %2$@ холӣ аст.";
+
+"air_restore_chats" = "%d чат";
+
+"air_restore_files" = "%d файл";
+
+"air_restore_newer_messages" = "%d паёми навъи навтар партофта шуд.";

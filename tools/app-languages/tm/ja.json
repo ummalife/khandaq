@@ -51,6 +51,7 @@
   "desktop:Air|Sound|the video call stage: the switch of the other person's voice, under its circle": "音声",
   "desktop:Air|Unmute the sound|the viewer of a video: the button that turns its sound back on": "ミュートを解除",
   "ios:Localizable:air_file_accept": "受信",
+  "ios:Localizable:air_restore_verb": "復元",
   "ios:Localizable:air_security_lock": "アプリのロック",
   "ios:Localizable:media_album_group_switch": "まとめる"
  },

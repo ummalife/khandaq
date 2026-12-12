@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ жойылсын ба?";
 
 "air_group_delete_message" = "Топ, оның хабарлары мен файлдары осы құрылғыдан жойылады. Әлі топта болсаңыз, одан шығасыз.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Шифрланған сақтық көшірме бүкіл профильді чаттарымен және файлдарымен бірге өзіңіз таңдаған құпиясөзбен сақтайды. .tox файлында тек ID-іңіз бен контактілеріңіз болады, басқа Tox қолданбасына көшу үшін.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Шифрланған сақтық көшірме жасау";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox файлын экспорттау";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Шифрланған сақтық көшірме";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Бұл құпиясөз бүкіл профильді қорғайды: хабарларды, медианы және жеке басыңызды. Оны жоғалтсаңыз, сақтық көшірмені ашу мүмкін болмайды; қалпына келтіру жоқ.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Сақтық көшірме құпиясөзі";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Құпиясөзді қайталаңыз";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Файлдарды қосу (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Осы құрылғыдағы әр чаттың фотолары, бейнелері, дауыстық хабарлары мен файлдары.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Өз фотоларымды қосу (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Сақтайтын орынды таңдау";
+
+/* while a backup is written */
+"air_backup_creating" = "Шифрланған сақтық көшірме жасалуда";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Сақтық көшірме жасалды.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Сақтық көшірме жасалмады: сақталатын жерде бос орын жеткіліксіз.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Сақтық көшірме жасалмады: файлды ол жерге жазу мүмкін болмады.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Сақтық көшірмені қалпына келтіру";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Ашу";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Осы сақтық көшірме қалпына келтірілсін бе?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ күні %2$@ құрылғысында жасалған: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ол жеке профиль ретінде қосылады; осындағы профильдер қалады.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "компьютер";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Қалпына келтіру";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Бұл профиль осы құрылғыда бұрыннан бар. Сақтық көшірмемен ауыстырылсын ба?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Ауыстыру";
+
+/* while a backup is restored */
+"air_restore_running" = "Сақтық көшірме қалпына келтірілуде";
+
+/* once a backup is restored */
+"air_restore_done" = "Профиль қалпына келтірілді.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Сыртқы түріңіз қалпына келтірілмеді: ол Khandaq-тың жаңа нұсқасымен жасалған.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Кейбір файлдар сақтық көшірмеде болмады; олар осы құрылғыда жоқ болып көрсетіледі.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Бұл сақтық көшірмені Android-қа арналған Khandaq-тың ескі нұсқасы жасаған. Оны Android-те қалпына келтіріңіз, содан кейін сонда жаңа сақтық көшірме жасаңыз.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Бұл сақтық көшірме Khandaq-тың жаңа нұсқасымен жасалған. Алдымен қолданбаны жаңартыңыз.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Сақтық көшірме бүлінген, оны қалпына келтіру мүмкін емес.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Орын жеткіліксіз: сақтық көшірмеге %1$@ керек, бос орын %2$@.";
+
+"air_restore_chats" = "%d чат";
+
+"air_restore_files" = "%d файл";
+
+"air_restore_newer_messages" = "Жаңа түрдегі %d хабар өткізіп жіберілді.";

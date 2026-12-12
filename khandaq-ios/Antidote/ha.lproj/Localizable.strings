@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "A goge %@?";
 
 "air_group_delete_message" = "Za a goge rukunin, saƙonninsa da fayilolinsa daga wannan naʼura. Idan har yanzu kuna cikin rukunin, za ku fita daga ciki.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Kwafin ajiya mai ɓoyewa yana ɗauke da bayanan martaba gaba ɗaya tare da hirarsa da fayilolinsa, ƙarƙashin kalmar sirri da kuka zaɓa. Fayil ɗin .tox yana ɗauke da ID ɗinku da abokan hulɗarku kawai, don komawa wata manhajar Tox.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Yi kwafin ajiya a ɓoye";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Fitar da fayil ɗin .tox";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Kwafin ajiya a ɓoye";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Wannan kalmar sirri tana kare dukkan bayanan martaba: saƙonni, hotuna da bidiyo da shaida. Idan ta ɓace, ba za a iya buɗe kwafin ajiya ba; babu hanyar dawo da ita.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Kalmar sirrin kwafin ajiya";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Maimaita kalmar sirri";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Haɗa fayiloli (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Hotuna, bidiyo, saƙonnin murya da fayilolin kowace hira da ke kan wannan na'ura.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Haɗa hotunana (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Zaɓi inda za a ajiye";
+
+/* while a backup is written */
+"air_backup_creating" = "Ana ƙirƙirar kwafin ajiya a ɓoye";
+
+/* a toast once a backup is written */
+"air_backup_created" = "An ƙirƙiri kwafin ajiya.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Ba a yi kwafin ajiya ba: babu isasshen wuri a inda za a ajiye shi.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Ba a yi kwafin ajiya ba: ba a iya rubuta fayil ɗin a can ba.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Maido da kwafin ajiya";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Buɗe";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "A maido da wannan kwafin ajiya?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "An yi shi a %1$@ a kan %2$@: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Yana shigowa a matsayin bayanan martaba na kansa; bayanan martaba da ke nan za su zauna.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kwamfuta";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Maido";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Waɗannan bayanan martaba suna kan wannan na'ura tuni. A maye gurbinsu da kwafin ajiyar?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Maye gurbi";
+
+/* while a backup is restored */
+"air_restore_running" = "Ana maido da kwafin ajiya";
+
+/* once a backup is restored */
+"air_restore_done" = "An maido da bayanan martaba.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Ba a maido da kamanninku ba: an yi shi da sabuwar sigar Khandaq.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Wasu fayiloli ba sa cikin kwafin ajiyar; za su nuna kamar ba sa kan wannan na'ura.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Tsohuwar sigar Khandaq na Android ce ta yi wannan kwafin ajiya. Ku maido da shi a Android, sannan ku yi sabon kwafin ajiya a can.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "An yi wannan kwafin ajiya da sabuwar sigar Khandaq. Da farko ku sabunta manhajar.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Kwafin ajiyar ya lalace, ba za a iya maido da shi ba.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Babu isasshen wuri: kwafin ajiyar yana buƙatar %1$@, akwai %2$@.";
+
+"air_restore_chats" = "hirarraki %d";
+
+"air_restore_files" = "fayiloli %d";
+
+"air_restore_newer_messages" = "An bar saƙonni %d na sabon nau'i.";

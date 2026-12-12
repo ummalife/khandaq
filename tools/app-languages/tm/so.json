@@ -48,6 +48,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Qufulka app-ka",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Qufulka app-ka",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Soo celi",
+  "ios:Localizable:air_restore_verb": "Soo celi",
   "ios:Localizable:air_security_lock": "Qufulka app-ka",
   "ios:Localizable:air_voice_position_format": "{1} ee {2}",
   "ios:Localizable:media_album_group_switch": "Isku ururi",

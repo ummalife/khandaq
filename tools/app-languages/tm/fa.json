@@ -48,6 +48,7 @@
   "desktop:Air|None|Settings, Network: value of the Internet row": "قطع",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بازیابی",
   "ios:Localizable:air_network_internet_no": "قطع",
+  "ios:Localizable:air_restore_verb": "بازیابی",
   "ios:Localizable:air_security_lock": "قفل برنامه",
   "ios:Localizable:media_album_group_switch": "گروه‌بندی"
  },

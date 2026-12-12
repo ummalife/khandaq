@@ -188,6 +188,13 @@ enum KQStrictJSON {
 
     /// One JSON value and nothing after it but white space. The bytes are strict UTF-8 already.
     static func parse(_ bytes: [UInt8]) throws -> KQJSON {
+        var lone = Set<String>()
+        return try parse(bytes, loneSurrogates: &lone)
+    }
+
+    /// As `parse`, and every string that held a lone surrogate (kept as U+FFFD) put in `loneSurrogates`: the backup
+    /// refuses such a string where it checks a text (KHANDAQ PRF-02, profile_backup._text, which cannot encode it).
+    static func parse(_ bytes: [UInt8], loneSurrogates: inout Set<String>) throws -> KQJSON {
         var reader = Reader(bytes: bytes)
         reader.skipSpace()
         let value = try reader.value()
@@ -195,6 +202,7 @@ enum KQStrictJSON {
         guard reader.atEnd else {
             throw Failure(detail: "json")
         }
+        loneSurrogates.formUnion(reader.loneSurrogates)
         return value
     }
 
@@ -206,6 +214,8 @@ enum KQStrictJSON {
         let bytes: [UInt8]
         var at = 0
         var depth = 0
+        /// The strings that held a lone surrogate.
+        var loneSurrogates = Set<String>()
 
         init(bytes: [UInt8]) {
             self.bytes = bytes
@@ -344,6 +354,7 @@ enum KQStrictJSON {
         mutating func string() throws -> String {
             at += 1
             var out: [UInt8] = []
+            var lone = false
             while true {
                 let start = at
                 while at < bytes.count, bytes[at] != 0x22, bytes[at] != 0x5C, bytes[at] >= 0x20 {
@@ -356,7 +367,11 @@ enum KQStrictJSON {
                 let byte = bytes[at]
                 if byte == 0x22 {
                     at += 1
-                    return String(decoding: out, as: UTF8.self)
+                    let text = String(decoding: out, as: UTF8.self)
+                    if lone {
+                        loneSurrogates.insert(text)
+                    }
+                    return text
                 }
                 guard byte == 0x5C, at + 1 < bytes.count else {
                     throw fail()
@@ -391,6 +406,9 @@ enum KQStrictJSON {
                             }
                         }
                         // A lone surrogate is a character no name has: U+FFFD stands for it.
+                        if Unicode.Scalar(scalar) == nil {
+                            lone = true
+                        }
                         let character = Unicode.Scalar(scalar) ?? Unicode.Scalar(0xFFFD as UInt32)!
                         out.append(contentsOf: Array(String(Character(character)).utf8))
                     default:

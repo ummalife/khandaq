@@ -46,6 +46,7 @@
   "desktop:Air|Remove|dialog before photos go: the control on a photo or video that takes it out of what goes": "Çıxar",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Bərpa et",
   "desktop:Air|via a relay|contact reach mark: online, connected through a TCP relay; short, it shares the line with the name": "retranslyatorla",
+  "ios:Localizable:air_restore_verb": "Bərpa et",
   "ios:Localizable:air_security_lock": "Tətbiq kilidi",
   "ios:Localizable:media_album_group_switch": "Qruplaşdırma",
   "ios:Localizable:media_send_remove": "Çıxar"

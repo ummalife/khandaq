@@ -322,6 +322,66 @@
 			<string>%d хв тому</string>
 		</dict>
 	</dict>
+	<key>air_restore_chats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chats@</string>
+		<key>chats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d чати</string>
+			<key>many</key>
+			<string>%d чатів</string>
+			<key>one</key>
+			<string>%d чат</string>
+			<key>other</key>
+			<string>%d чату</string>
+		</dict>
+	</dict>
+	<key>air_restore_files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>%d файли</string>
+			<key>many</key>
+			<string>%d файлів</string>
+			<key>one</key>
+			<string>%d файл</string>
+			<key>other</key>
+			<string>%d файлу</string>
+		</dict>
+	</dict>
+	<key>air_restore_newer_messages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>few</key>
+			<string>Пропущено %d повідомлення новішого типу.</string>
+			<key>many</key>
+			<string>Пропущено %d повідомлень новішого типу.</string>
+			<key>one</key>
+			<string>Пропущено %d повідомлення новішого типу.</string>
+			<key>other</key>
+			<string>Пропущено %d повідомлення новішого типу.</string>
+		</dict>
+	</dict>
 	<key>air_tray_head_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

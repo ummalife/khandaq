@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "ئەپ قۇلۇپى",
   "desktop:Air|Reset|You: the verb of the question before resetting the link": "ئالماشتۇرۇش",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "ئەسلىگە كەلتۈرۈش",
+  "ios:Localizable:air_restore_verb": "ئەسلىگە كەلتۈرۈش",
   "ios:Localizable:air_security_lock": "ئەپ قۇلۇپى",
   "ios:Localizable:air_you_reset_link_action": "ئالماشتۇرۇش",
   "ios:Localizable:media_album_group_switch": "ئالبوم قىلىش",

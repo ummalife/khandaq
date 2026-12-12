@@ -42,6 +42,7 @@
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "Tìpa",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Títìpa áàpù",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Dá padà",
+  "ios:Localizable:air_restore_verb": "Dá padà",
   "ios:Localizable:media_album_group_switch": "Ṣe àkójọpọ̀",
   "ios:Localizable:open_settings": "Ètò ẹ̀rọ"
  },

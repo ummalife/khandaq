@@ -45,6 +45,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ايپ جو تالو",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "ايپ جو تالو",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال ڪريو",
+  "ios:Localizable:air_restore_verb": "بحال ڪريو",
   "ios:Localizable:air_security_lock": "ايپ جو تالو",
   "ios:Localizable:group_peer_notifications_muted": "نوٽيفڪيشن خاموش",
   "ios:Localizable:media_album_group_switch": "گڏ ڪريو",

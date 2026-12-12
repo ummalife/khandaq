@@ -43,6 +43,7 @@
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "«System Settings» ክፈት",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "መልስ",
   "ios:Localizable:air_call_open_settings": "«Settings» ክፈት",
+  "ios:Localizable:air_restore_verb": "መልስ",
   "ios:Localizable:air_security_lock": "የመተግበሪያ መቆለፊያ",
   "ios:Localizable:media_album_group_switch": "በአንድ ላይ",
   "ios:Localizable:open_settings": "«Settings» ክፈት"

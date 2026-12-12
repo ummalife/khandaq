@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ oʻchirilsinmi?";
 
 "air_group_delete_message" = "Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz boʻladi, boshqa Tox ilovasiga oʻtish uchun.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Shifrlangan zaxira nusxa yaratish";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox faylini eksport qilish";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Shifrlangan zaxira nusxa";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Bu parol butun profilni himoya qiladi: xabarlar, media va shaxsiy kalit. Uni yoʻqotsangiz, zaxira nusxani ochib boʻlmaydi; tiklash imkoni yoʻq.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Zaxira nusxa paroli";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Parolni takrorlang";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Fayllarni qoʻshish (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Bu qurilmadagi har bir chatning suratlari, videolari, ovozli xabarlari va fayllari.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Suratlarimni qoʻshish (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Qayerga saqlashni tanlash";
+
+/* while a backup is written */
+"air_backup_creating" = "Shifrlangan zaxira nusxa yaratilmoqda";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Zaxira nusxa yaratildi.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli boʻsh joy yoʻq.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Zaxira nusxa yaratilmadi: faylni u yerga yozib boʻlmadi.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Zaxira nusxani tiklash";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Ochish";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Bu zaxira nusxa tiklansinmi?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ kuni %2$@ qurilmasida yaratilgan: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "U alohida profil sifatida qoʻshiladi; bu yerdagi profillar qoladi.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kompyuter";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Tiklash";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Bu profil allaqachon shu qurilmada bor. Zaxira nusxa bilan almashtirilsinmi?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Almashtirish";
+
+/* while a backup is restored */
+"air_restore_running" = "Zaxira nusxa tiklanmoqda";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil tiklandi.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Ayrim fayllar zaxira nusxada boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Bu zaxira nusxa Android uchun Khandaq’ning eski versiyasida yaratilgan. Uni Android’da tiklang, soʻng u yerda yangi zaxira nusxa yarating.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Bu zaxira nusxa Khandaq’ning yangiroq versiyasida yaratilgan. Avval ilovani yangilang.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Joy yetarli emas: zaxira nusxaga %1$@ kerak, %2$@ boʻsh.";
+
+"air_restore_chats" = "%d ta chat";
+
+"air_restore_files" = "%d ta fayl";
+
+"air_restore_newer_messages" = "Yangiroq turdagi %d ta xabar tushirib qoldirildi.";

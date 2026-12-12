@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ silinsin mi?";
 
 "air_group_delete_message" = "Grup, mesajları ve dosyaları bu cihazdan silinir. Hâlâ gruptaysanız gruptan ayrılırsınız.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Şifreli yedek, tüm profili sohbetleri ve dosyalarıyla birlikte seçtiğiniz bir parolayla taşır. .tox dosyası yalnızca ID’nizi ve kişilerinizi taşır, başka bir Tox uygulamasına geçmek için.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Şifreli yedek oluştur";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox dosyasını dışa aktar";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Şifreli yedek";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Bu parola profilin tamamını korur: mesajlar, medya ve kimlik. Parolayı kaybederseniz yedek açılamaz; kurtarma yolu yoktur.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Yedek parolası";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Parolayı tekrarlayın";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Dosyaları ekle (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Bu cihazdaki her sohbetin fotoğrafları, videoları, sesli mesajları ve dosyaları.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Fotoğraflarımı ekle (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Kaydedilecek yeri seçin";
+
+/* while a backup is written */
+"air_backup_creating" = "Şifreli yedek oluşturuluyor";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Yedek oluşturuldu.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Yedek oluşturulmadı: kaydedileceği yerde yeterli boş alan yok.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Yedek oluşturulmadı: dosya oraya yazılamadı.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Yedeği geri yükle";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Aç";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Bu yedek geri yüklensin mi?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ tarihinde %2$@ cihazında oluşturuldu: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ayrı bir profil olarak eklenir; buradaki profiller kalır.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "bilgisayar";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Geri yükle";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Bu profil bu cihazda zaten var. Yedekle değiştirilsin mi?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Değiştir";
+
+/* while a backup is restored */
+"air_restore_running" = "Yedek geri yükleniyor";
+
+/* once a backup is restored */
+"air_restore_done" = "Profil geri yüklendi.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Görünümünüz geri yüklenmedi: Khandaq’ın daha yeni bir sürümüyle oluşturulmuş.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Bazı dosyalar yedekte yoktu; bu cihazda yokmuş gibi gösterilirler.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Bu yedek, Android için Khandaq’ın eski bir sürümüyle oluşturuldu. Onu Android’de geri yükleyin, sonra orada yeni bir yedek oluşturun.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Bu yedek Khandaq’ın daha yeni bir sürümüyle oluşturuldu. Önce uygulamayı güncelleyin.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Yedek bozuk ve geri yüklenemiyor.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Yeterli alan yok: yedek için %1$@ gerekiyor, boş alan %2$@.";
+
+"air_restore_chats" = "%d sohbet";
+
+"air_restore_files" = "%d dosya";
+
+"air_restore_newer_messages" = "Daha yeni türden %d mesaj atlandı.";

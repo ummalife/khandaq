@@ -46,6 +46,7 @@
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Uygulama kilidi",
   "desktop:Air|Lock|Settings, Privacy: the switch of the app lock": "Uygulama kilidi",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Geri yükle",
+  "ios:Localizable:air_restore_verb": "Geri yükle",
   "ios:Localizable:air_security_lock": "Uygulama kilidi",
   "ios:Localizable:media_album_group_switch": "Grupla"
  },

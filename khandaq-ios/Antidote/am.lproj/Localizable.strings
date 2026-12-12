@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ ይሰረዝ?";
 
 "air_group_delete_message" = "ቡድኑ፣ መልእክቶቹ እና ፋይሎቹ ከዚህ መሣሪያ ይሰረዛሉ። አሁንም በቡድኑ ውስጥ ካሉ ከቡድኑ ይወጣሉ።";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "የተመሰጠረ ምትኬ እርስዎ በሚመርጡት የይለፍ ቃል ስር መገለጫውን በሙሉ ከውይይቶቹ እና ከፋይሎቹ ጋር ይይዛል። የ.tox ፋይሉ ID-ዎን እና እውቂያዎችዎን ብቻ ይይዛል፣ ወደ ሌላ የTox መተግበሪያ ለመዛወር።";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "የተመሰጠረ ምትኬ ፍጠር";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = ".tox ፋይሉን ወደ ውጭ ላክ";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "የተመሰጠረ ምትኬ";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "ይህ የይለፍ ቃል ሙሉውን መገለጫ ይጠብቃል፦ መልእክቶችን፣ ሚዲያን እና ማንነትን። ካጡት ምትኬው ሊከፈት አይችልም፤ መልሶ ማግኘት የለም።";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "የምትኬ የይለፍ ቃል";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "የይለፍ ቃሉን ይድገሙ";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "ፋይሎችን አካትት (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "በዚህ መሣሪያ ላይ ያሉ የእያንዳንዱ ውይይት ፎቶዎች፣ ቪዲዮዎች፣ የድምፅ መልእክቶች እና ፋይሎች።";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "የእኔን ፎቶዎች አካትት (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "የት እንደሚቀመጥ ምረጥ";
+
+/* while a backup is written */
+"air_backup_creating" = "የተመሰጠረ ምትኬ በመፍጠር ላይ";
+
+/* a toast once a backup is written */
+"air_backup_created" = "ምትኬው ተፈጥሯል።";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "ምትኬው አልተሠራም፦ ሊቀመጥ በነበረበት ቦታ በቂ ነፃ ቦታ የለም።";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "ምትኬው አልተሠራም፦ ፋይሉ እዚያ ሊጻፍ አልቻለም።";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "ምትኬ መልስ";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "ክፈት";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "ይህ ምትኬ ይመለስ?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ በ%2$@ ላይ የተሠራ፦ %3$@፣ %4$@ (%5$@)።";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "እንደ የራሱ መገለጫ ይገባል፤ እዚህ ያሉት መገለጫዎች ይቆያሉ።";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "ኮምፒውተር";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "መልስ";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "ይህ መገለጫ በዚህ መሣሪያ ላይ አስቀድሞ አለ። በምትኬው ይተካ?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "ተካ";
+
+/* while a backup is restored */
+"air_restore_running" = "ምትኬውን በመመለስ ላይ";
+
+/* once a backup is restored */
+"air_restore_done" = "መገለጫው ተመልሷል።";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "መልክዎ አልተመለሰም፦ የተሠራው በአዲስ የKhandaq ስሪት ነው።";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "አንዳንድ ፋይሎች በምትኬው ውስጥ አልነበሩም፤ በዚህ መሣሪያ ላይ እንደሌሉ ይታያሉ።";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "ይህ ምትኬ የተሠራው በቆየ የAndroid Khandaq ስሪት ነው። በAndroid ላይ ይመልሱት፣ ከዚያም እዚያ አዲስ ምትኬ ይሥሩ።";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "ይህ ምትኬ የተሠራው በአዲስ የKhandaq ስሪት ነው። መጀመሪያ መተግበሪያውን ያዘምኑ።";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "ምትኬው ተበላሽቷል፤ ሊመለስ አይችልም።";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "በቂ ቦታ የለም፦ ምትኬው %1$@ ያስፈልገዋል፣ %2$@ ነፃ ነው።";
+
+"air_restore_chats" = "%d ውይይቶች";
+
+"air_restore_files" = "%d ፋይሎች";
+
+"air_restore_newer_messages" = "የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።";

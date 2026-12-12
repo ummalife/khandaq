@@ -290,6 +290,60 @@
 			<string>hace %d min</string>
 		</dict>
 	</dict>
+	<key>air_restore_chats</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@chats@</string>
+		<key>chats</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>%d chats</string>
+			<key>one</key>
+			<string>%d chat</string>
+			<key>other</key>
+			<string>%d chats</string>
+		</dict>
+	</dict>
+	<key>air_restore_files</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@files@</string>
+		<key>files</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>%d archivos</string>
+			<key>one</key>
+			<string>%d archivo</string>
+			<key>other</key>
+			<string>%d archivos</string>
+		</dict>
+	</dict>
+	<key>air_restore_newer_messages</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>Se omitieron %d mensajes de un tipo más reciente.</string>
+			<key>one</key>
+			<string>Se omitió %d mensaje de un tipo más reciente.</string>
+			<key>other</key>
+			<string>Se omitieron %d mensajes de un tipo más reciente.</string>
+		</dict>
+	</dict>
 	<key>air_tray_head_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

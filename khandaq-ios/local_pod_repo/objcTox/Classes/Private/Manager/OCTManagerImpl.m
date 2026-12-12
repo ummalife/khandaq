@@ -90,6 +90,13 @@
     return [self.currentConfiguration copy];
 }
 
+- (NSData *)plainToxSaveData
+{
+    @synchronized(self.toxSaveFileLock) {
+        return [self.tox save];
+    }
+}
+
 - (NSString *)exportToxSaveFileAndReturnError:(NSError **)error
 {
     @synchronized(self.toxSaveFileLock) {

@@ -128,6 +128,13 @@
  * marker); `editedTimestamp` is the last-write-wins clock (u32 seconds, byte-parity with Android's
  * 186/0x41 edit packet); `editPending` marks an own edit not yet delivered (reconnect flush).
  */
+/**
+ * KHANDAQ (PRF-02, 12.12.2026, docs/PROFILE-BACKUP.md 4.7): a row a backup restored. It is not first-hand: the history of
+ * a group never serves it (the 130 minutes, a new member's history, a message asked for by its id). Schema 50; NO on
+ * every row stored before.
+ */
+@property BOOL restoredFromBackup;
+
 @property BOOL edited;
 @property NSTimeInterval editedTimestamp;
 @property BOOL editPending;

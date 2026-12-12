@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ jê bibin?";
 
 "air_group_delete_message" = "Kom, peyam û pelên wê ji vê amûrê tên jêbirin. Heke hûn hîn di komê de bin, hûn jê derdikevin.";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "Paşkopiyeke şîfrekirî tevahiya profîlê bi sohbet û pelên wê re, di bin şîfreyeke ku hûn hilbijêrin de, digire. Pelê .tox tenê ID û têkiliyên we digire, ji bo derbasbûna sepaneke din a Tox.";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "Paşkopiyeke şîfrekirî çêkin";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "Pelê .tox derxin";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "Paşkopiya şîfrekirî";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "Ev şîfre tevahiya profîlê diparêze: peyam, medya û nasname. Heke hûn wê winda bikin, paşkopî nayê vekirin; vegerandin tune.";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "Şîfreya paşkopiyê";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "Şîfreyê dubare bikin";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "Pelan tevlî bikin (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "Wêne, vîdyo, peyamên dengî û pelên her sohbetê ku li ser vê cîhazê ne.";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "Wêneyên min tevlî bikin (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "Hilbijêrin ku derê tomar bikin";
+
+/* while a backup is written */
+"air_backup_creating" = "Paşkopiyeke şîfrekirî tê çêkirin";
+
+/* a toast once a backup is written */
+"air_backup_created" = "Paşkopî hate çêkirin.";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "Paşkopî nehat çêkirin: li cihê ku dê lê bihata tomarkirin cihê vala têr nake.";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "Paşkopî nehat çêkirin: pel li wir nehat nivîsandin.";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "Paşkopiyê vegerînin";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "Vekin";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "Ev paşkopî vegere?";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "Di %1$@ de li ser %2$@ hatiye çêkirin: %3$@, %4$@ (%5$@).";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "Ew wekî profîleke serbixwe tê; profîlên li vir dimînin.";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "kompîturekê";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "Vegerînin";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "Ev profîl jixwe li ser vê cîhazê ye. Wê bi paşkopiyê biguherînin?";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "Biguherînin";
+
+/* while a backup is restored */
+"air_restore_running" = "Paşkopî tê vegerandin";
+
+/* once a backup is restored */
+"air_restore_done" = "Profîl hate vegerandin.";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "Xuyanga we nehat vegerandin: bi guhertoyeke nûtir a Khandaq hatiye çêkirin.";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "Hin pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "Ev paşkopî bi guhertoyeke kevntir a Khandaq ji bo Android hatiye çêkirin. Wê li ser Android vegerînin, paşê li wir paşkopiyeke nû çêkin.";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "Ev paşkopî bi guhertoyeke nûtir a Khandaq hatiye çêkirin. Pêşî sepanê rojane bikin.";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "Paşkopî xera bûye û nayê vegerandin.";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "Cih têr nake: paşkopî %1$@ dixwaze, %2$@ vala ye.";
+
+"air_restore_chats" = "%d sohbet";
+
+"air_restore_files" = "%d pel";
+
+"air_restore_newer_messages" = "%d peyamên cureyekî nûtir hatin hiştin.";

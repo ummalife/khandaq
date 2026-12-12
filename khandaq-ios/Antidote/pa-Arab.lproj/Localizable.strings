@@ -3381,3 +3381,105 @@
 "air_group_delete_title_format" = "%@ مٹاؤ؟";
 
 "air_group_delete_message" = "گروپ، ایہدے سنیہے تے فائلاں ایس ڈیوائس توں مٹ جاندیاں نیں۔ جے تسیں اجے گروپ وچ او، تاں تسیں ایہنوں چھڈ دیو گے۔";
+
+/* Export profile: the line of its sheet */
+"air_backup_export_line" = "انکرپٹڈ بیک اپ تہاڈے چنے ہوئے پاس ورڈ ہیٹھ پوری پروفائل نوں اوہدیاں چیٹاں تے فائلاں سمیت رکھدا اے۔ ‎.tox فائل صرف تہاڈی ID تے رابطے رکھدی اے، کسے ہور Tox ایپ ول جان لئی۔";
+
+/* Export profile: the main button, opens the sheet of a backup */
+"air_backup_make" = "انکرپٹ بیک اپ بݨاؤ";
+
+/* Export profile: the button under the backup's, the profile file as before */
+"air_backup_export_tox" = "‎.tox فائل ایکسپورٹ کرو";
+
+/* the sheet of a backup: its title */
+"air_backup_title" = "انکرپٹ بیک اپ";
+
+/* the sheet of a backup: the line under the title */
+"air_backup_warning" = "ایہہ پاس ورڈ پورے پروفائل دی حفاظت کردا اے: سنیہے، میڈیا تے پچھاݨ۔ جے ایہہ گواچ گیا، تاں بیک اپ نہیں کھل سکدا؛ بحالی دا کوئی طریقہ نہیں۔";
+
+/* the sheet of a backup, and restoring one: the password's field */
+"air_backup_password" = "بیک اپ دا پاس ورڈ";
+
+/* the sheet of a backup: the field that repeats the password */
+"air_backup_repeat" = "پاس ورڈ فیر لکھو";
+
+/* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
+"air_backup_include_files_format" = "فائلاں شامل کرو (%@)";
+
+/* the sheet of a backup: under Include files */
+"air_backup_include_files_note" = "ایس ڈیوائس اُتے ہر چیٹ دیاں تصویراں، ویڈیوز، وائس میسج تے فائلاں۔";
+
+/* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
+"air_backup_include_photos_format" = "میریاں تصویراں شامل کرو (%@)";
+
+/* the sheet of a backup: its verb, writes the backup and asks where to keep it */
+"air_backup_choose_place" = "چݨو کتھے سانبھݨا اے";
+
+/* while a backup is written */
+"air_backup_creating" = "انکرپٹ بیک اپ بݨ رہیا اے";
+
+/* a toast once a backup is written */
+"air_backup_created" = "بیک اپ بݨ گیا۔";
+
+/* a backup that failed for the space */
+"air_backup_no_space" = "بیک اپ نہیں بݨیا: جتھے سیو ہونا سی، اوتھے خالی تھاں کافی نہیں۔";
+
+/* a backup that failed otherwise */
+"air_backup_not_written" = "بیک اپ نہیں بݨیا: فائل اوتھے لکھی نہیں جا سکی۔";
+
+/* restoring a backup: the title of its password page */
+"air_restore_title" = "بیک اپ بحال کرو";
+
+/* restoring a backup: the verb under its password */
+"air_restore_open" = "کھولو";
+
+/* restoring a backup: the title of the page that says what it holds */
+"air_restore_question" = "ایہہ بیک اپ بحال کرو؟";
+
+/* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
+"air_restore_summary_format" = "%1$@ نوں %2$@ اُتے بݨیا: %3$@، %4$@ (%5$@)۔";
+
+/* restoring a backup: after what it holds, for a profile not here */
+"air_restore_beside" = "ایہہ وکھرے پروفائل وانگوں رلدا اے؛ ایتھے دے پروفائل رہندے نیں۔";
+
+/* restoring a backup: where it was made, in the line of what it holds */
+"air_restore_on_computer" = "کمپیوٹر";
+
+/* restoring a backup: the main button that restores it */
+"air_restore_verb" = "بحال کرو";
+
+/* restoring a backup of a profile that is here */
+"air_restore_same_id" = "ایہہ پروفائل ایس ڈیوائس اُتے پہلاں ای موجود اے۔ ایہنوں بیک اپ نال بدلو؟";
+
+/* restoring a backup of a profile that is here: its verb */
+"air_restore_replace" = "بدلو";
+
+/* while a backup is restored */
+"air_restore_running" = "بیک اپ بحال ہو رہیا اے";
+
+/* once a backup is restored */
+"air_restore_done" = "پروفائل بحال ہو گیا۔";
+
+/* once a backup is restored: what did not come */
+"air_restore_look_newer" = "تہاڈا روپ بحال نہیں ہویا: ایہہ Khandaq دے نویں ورژن نال بݨیا سی۔";
+
+/* once a backup is restored: what did not come */
+"air_restore_no_files" = "کجھ فائلاں بیک اپ وچ نہیں سن؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔";
+
+/* restoring a backup: why one made by an older Android app is refused */
+"air_restore_android_v1" = "ایہہ بیک اپ Android لئی Khandaq دے پرانے ورژن نال بݨیا اے۔ ایہنوں Android اُتے بحال کرو، فیر اوتھے نواں بیک اپ بݨاؤ۔";
+
+/* restoring a backup: why one of a newer version is refused */
+"air_restore_newer" = "ایہہ بیک اپ Khandaq دے نویں ورژن نال بݨیا اے۔ پہلاں ایپ اپ ڈیٹ کرو۔";
+
+/* restoring a backup: why a damaged one is refused */
+"air_restore_damaged" = "بیک اپ خراب اے تے بحال نہیں ہو سکدا۔";
+
+/* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
+"air_restore_no_room_format" = "تھاں کافی نہیں: بیک اپ نوں %1$@ لوڑیندی اے، %2$@ خالی اے۔";
+
+"air_restore_chats" = "%d چیٹاں";
+
+"air_restore_files" = "%d فائلاں";
+
+"air_restore_newer_messages" = "نویں قسم دے %d میسج چھڈ دتے گئے۔";

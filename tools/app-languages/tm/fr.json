@@ -63,6 +63,7 @@
   "ios:Localizable:air_call_camera_off": "désactivée",
   "ios:Localizable:air_call_camera_on": "activée",
   "ios:Localizable:air_call_open_settings": "Ouvrir Réglages",
+  "ios:Localizable:air_restore_verb": "Restaurer",
   "ios:Localizable:air_security_lock": "Verrouillage de l’application",
   "ios:Localizable:air_settings_network_restored": "Réglages réseau restaurés",
   "ios:Localizable:air_settings_restore_network": "Restaurer les réglages réseau par défaut",

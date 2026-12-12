@@ -48,6 +48,7 @@
   "desktop:Air|check|new contact: ruler part, the 4 characters of the checksum": "semakan",
   "ios:Localizable:air_call_open_settings": "Buka Seting",
   "ios:Localizable:air_nc_ruler_check": "semakan",
+  "ios:Localizable:air_restore_verb": "Pulihkan",
   "ios:Localizable:air_security_lock": "Kunci aplikasi",
   "ios:Localizable:media_album_group_switch": "Kumpulkan",
   "ios:Localizable:open_settings": "Seting"

@@ -54,6 +54,7 @@
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Tiklash",
   "desktop:Air|Sound|the video call stage: the switch of the other person's voice, under its circle": "Ovoz",
   "ios:Localizable:air_new_group_name": "Nomi",
+  "ios:Localizable:air_restore_verb": "Tiklash",
   "ios:Localizable:air_security_lock": "Ilova qulfi",
   "ios:Localizable:error_failed_rename_group": "Nomni oʻzgartirib boʻlmadi",
   "ios:Localizable:media_album_group_switch": "Guruhlash",

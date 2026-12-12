@@ -86,7 +86,7 @@ extension LoginCoordinator: TopCoordinatorProtocol {
 
     /// A profile file opened in Khandaq from the share sheet, or chosen in Settings before logging out.
     func handleInboxURL(_ url: URL) {
-        guard url.isToxURL() else {
+        guard url.isProfileURL() else {
             return
         }
         importOrigin = navigationController.viewControllers.first
@@ -382,6 +382,16 @@ private extension LoginCoordinator {
             beginImport(url)
             return
         }
+        // KHANDAQ (PRF-02): the walk of a restore in the simulator hands over its backup (-kq-backup-import <path>), as
+        // the picker hands over a copy.
+        if let path = UserDefaults.standard.string(forKey: "kq-backup-import") {
+            let copy = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent((path as NSString).lastPathComponent)
+            try? FileManager.default.removeItem(at: copy)
+            if (try? FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: copy)) != nil {
+                beginImport(copy)
+                return
+            }
+        }
         #endif
         // A copy: the file in Files stays as it is, the copy is the app's to remove.
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.data], asCopy: true)
@@ -390,6 +400,11 @@ private extension LoginCoordinator {
     }
 
     func beginImport(_ url: URL) {
+        // KHANDAQ (PRF-02): a backup is told by its first bytes, whatever its size or name.
+        if url.isBackupURL() {
+            beginRestore(url)
+            return
+        }
         let fileName = url.lastPathComponent
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         guard size <= LoginCoordinator.maxImportBytes else {
@@ -566,6 +581,161 @@ private extension LoginCoordinator {
                 case .failed(let failure):
                     failed(failure)
             }
+        }
+    }
+}
+
+// MARK: - Restoring a backup (KHANDAQ PRF-02, docs/PROFILE-BACKUP.md sections 6 and 8)
+private extension LoginCoordinator {
+    /// A backup: refused by its first bytes when it is of version 1 or newer, else its password (W18 to W20).
+    func beginRestore(_ url: URL) {
+        importing = nil
+        if let refusal = ProfileBackupRestore.refusalOfHead(ProfileBackupRestore.firstBytes(of: url)) {
+            showImportProblem(LoginCoordinator.restoreText(of: refusal), details: refusal.code.rawValue)
+            return
+        }
+        let page = AirImportPasswordController(fileName: url.lastPathComponent, backup: true)
+        page.onRead = { [weak self, weak page] password in
+            guard let page = page else {
+                return
+            }
+            self?.readBackup(url, password: password, page: page)
+        }
+        showFirstImportPage(page)
+    }
+
+    /// The password and what the backup holds, off the main thread (Argon2id), and whether its profile is here.
+    func readBackup(_ url: URL, password: String, page: AirImportPasswordController) {
+        page.setBusy(true)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak page] in
+            let outcome: Result<(ProfileBackupRestore.Summary, String?), ProfileBackup.Refusal>
+            do {
+                let summary = try ProfileBackupRestore.openBackup(url, password: password)
+                outcome = .success((summary, ProfileBackupRestore.folderOfProfile(withKey: summary.publicKey)))
+            }
+            catch let refusal as ProfileBackup.Refusal {
+                outcome = .failure(refusal)
+            }
+            catch {
+                outcome = .failure(ProfileBackup.Refusal(.notWritten, "\(error)"))
+            }
+            DispatchQueue.main.async {
+                switch outcome {
+                    case .success(let (summary, here)):
+                        page?.setBusy(false)
+                        self?.showRestoreSummary(url, password: password, summary: summary, here: here)
+                    case .failure(let refusal):
+                        if refusal.code == .wrongPassword {
+                            page?.showFailure(.wrongPassword)
+                        } else {
+                            page?.showRefusal(LoginCoordinator.restoreText(of: refusal), code: refusal.code.rawValue)
+                        }
+                }
+            }
+        }
+    }
+
+    /// What the backup holds (W21, W22), or that its profile is here already (W24, Replace).
+    func showRestoreSummary(_ url: URL, password: String, summary: ProfileBackupRestore.Summary, here: String?) {
+        var body = ProfileBackupRestore.summaryLine(summary)
+        body += " " + String(localized: here == nil ? "air_restore_beside" : "air_restore_same_id")
+        let page = AirImportPreviewController(preview: ProfileFilePreview(name: summary.selfName, address: summary.address),
+                                              mainTitle: String(localized: here == nil ? "air_restore_verb" : "air_restore_replace"),
+                                              title: String(localized: "air_restore_question"), body: body)
+        page.onConfirm = { [weak self] in
+            self?.showRestoreChoice(url, password: password, summary: summary, here: here)
+        }
+        page.onOtherFile = { [weak self] in
+            self?.pickProfileFile(from: self?.importOrigin)
+        }
+        navigationController.pushViewController(page, animated: true)
+    }
+
+    /// The restored profile's own password, or this iPhone's key; never the backup's (6.6).
+    func showRestoreChoice(_ url: URL, password: String, summary: ProfileBackupRestore.Summary, here: String?) {
+        let choice = AirPasswordChoiceController(step: nil, mainTitle: String(localized: "air_restore_verb"))
+        choice.onChoose = { [weak self, weak choice] answer in
+            guard let choice = choice else {
+                return
+            }
+            self?.runRestore(url, password: password, summary: summary, here: here, answer: answer, page: choice)
+        }
+        navigationController.pushViewController(choice, animated: true)
+    }
+
+    func runRestore(_ url: URL, password: String, summary: ProfileBackupRestore.Summary, here: String?,
+                    answer: AirPasswordChoiceController.Choice, page: AirPasswordChoiceController) {
+        let profiles = ProfileManager()
+        let folder = here ?? ProfileFolderName.make(from: summary.selfName, existing: profiles.allProfileNames,
+                                                    fallback: (url.lastPathComponent as NSString).deletingPathExtension)
+        let secret: ProfileBackupRestore.Secret
+        switch answer {
+            case .password(let typed):
+                secret = .password(typed)
+            case .deviceKey:
+                secret = .deviceKey
+        }
+        let request = ProfileBackupRestore.Request(url: url, backupPassword: password, folder: folder, secret: secret,
+                                                   replace: here != nil)
+        let screenLongest = Int(max(UIScreen.main.nativeBounds.width, UIScreen.main.nativeBounds.height))
+        page.setBusy(String(localized: "air_restore_running"))
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak page] in
+            let result: Result<ProfileBackupRestore.Outcome, ProfileBackup.Refusal>
+            do {
+                result = .success(try ProfileBackupRestore.restore(request, screenLongest: screenLongest))
+            }
+            catch let refusal as ProfileBackup.Refusal {
+                result = .failure(refusal)
+            }
+            catch {
+                result = .failure(ProfileBackup.Refusal(.notWritten, "\(error)"))
+            }
+            DispatchQueue.main.async {
+                switch result {
+                    case .failure(let refusal):
+                        page?.showFailure(LoginCoordinator.restoreText(of: refusal), details: refusal.code.rawValue)
+                    case .success(let outcome):
+                        self?.openRestored(folder, url: url, outcome: outcome, page: page)
+                }
+            }
+        }
+    }
+
+    func openRestored(_ folder: String, url: URL, outcome: ProfileBackupRestore.Outcome,
+                      page: AirPasswordChoiceController?) {
+        open(folder, secret: outcome.secret) { [weak self, weak page] result in
+            switch result {
+                case .opened(let manager):
+                    self?.removeHandedCopy(url)
+                    self?.enter(manager, profile: folder, password: outcome.secret)
+                    ProfileBackupRestore.announce(outcome)
+                case .failed(let failure):
+                    page?.showFailure(failure.text, details: failure.details)
+            }
+        }
+    }
+
+    /// The words of a refusal (section 9).
+    static func restoreText(of refusal: ProfileBackup.Refusal) -> String {
+        switch refusal.code {
+            case .notBackup:
+                return String(localized: "air_import_not_profile")
+            case .androidV1:
+                return String(localized: "air_restore_android_v1")
+            case .newer:
+                return String(localized: "air_restore_newer")
+            case .wrongPassword:
+                return String(localized: "air_signin_wrong_password")
+            case .damaged:
+                return String(localized: "air_restore_damaged")
+            case .space:
+                let parts = refusal.detail.split(separator: ":").compactMap { Int64($0) }
+                let need = parts.first ?? 0
+                let free = parts.count > 1 ? parts[1] : 0
+                return String(localized: "air_restore_no_room_format", AirByteSize.text(need),
+                              AirByteSize.text(free))
+            case .cancelled, .notWritten:
+                return String(localized: "air_import_failed_title")
         }
     }
 }

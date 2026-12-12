@@ -5,7 +5,6 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -435,7 +434,7 @@ public class ChatCaptionHelper
         // a sign of the sentence was taken in, a bracket the address opened was left out, a domain without a scheme was
         // a link, and a tap opened it without asking.
         tv.setCustomRegex(TOXURL_PATTERN);
-        tv.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_CUSTOM);
+        tv.addAutoLinkMode(ChatLinkModes.words());
         final Context context = tv.getContext();
         tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
         tv.setAutoLinkText(caption);

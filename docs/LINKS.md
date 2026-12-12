@@ -625,7 +625,9 @@ Android (`WebAddress`), iOS (`WebAddress`, `ChatMessageLinks`) and the desktop (
 words as the bubble escapes them) do this. iOS keeps its data detector for what this section does not look for, an
 e-mail address and an address of another scheme the words write (`ftp://`), and cuts the end of the latter by rules 3
 and 4; the desktop keeps its patterns for the other schemes (`ftp://`, `mailto:`, `tox:`). No client links a domain
-without a scheme (`example.com`), a telephone, a date, a time or a place (decision X-4, 10.12.2026). iOS linked them
+without a scheme (`example.com`), a telephone, a date, a time or a place (decision X-4, 10.12.2026), nor a `#hashtag`
+or an `@word`, which Android linked to twitter.com until 12.12.2026 (a group's `@handle` of a member is a mention, which
+opens the member: DESIGN-group-contacts-private-mentions.md, "Showing"). iOS linked them
 through the system's data detectors; its bubble now turns them off and draws the links of this section itself. A caption
 on Android is linked as a text is (`ChatCaptionHelper.show_caption`), since 9 December 2026; the system linked it before
 (`Linkify`), by rules of its own, a domain without a scheme too.

@@ -10,7 +10,6 @@ import android.text.style.StyleSpan;
 
 import androidx.annotation.Nullable;
 
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.AutoLinkOnClickListener;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 
@@ -499,8 +498,7 @@ final class GroupMentionHelper
         // dark green vanished on the dark theme, on the selected ground of a message that mentions you. The ink is the
         // one of its bubble (#102), which the words have by now (AirTranscript.beforeGroupText).
         textView.setMentionModeColor(textView.getCurrentTextColor());
-        textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                AutoLinkMode.MODE_MENTION, AutoLinkMode.MODE_CUSTOM);
+        textView.addAutoLinkMode(ChatLinkModes.groupWords());
 
         if (searchHighlight != null && !searchHighlight.isEmpty())
         {

@@ -39,7 +39,6 @@ import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
 import com.bumptech.glide.request.RequestOptions;
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
@@ -220,8 +219,7 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
         if (message.filedb_id == -1) // transfer was canceled somewhere
         {
 
-            textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                                     AutoLinkMode.MODE_MENTION);
+            textView.addAutoLinkMode(ChatLinkModes.fileName());
             textView.setAutoLinkText(HelperFiletransfer.outgoingFileDisplayLabel(context, message) + "\n *canceled*");
 
             ft_preview_image.setImageDrawable(null);
@@ -246,8 +244,7 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
             }
             else
             {
-                textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                                         AutoLinkMode.MODE_MENTION);
+                textView.addAutoLinkMode(ChatLinkModes.fileName());
                 textView.setAutoLinkText(HelperFiletransfer.outgoingFileDisplayLabel(context, message) + "\n OK");
             }
 

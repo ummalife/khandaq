@@ -152,8 +152,7 @@ public class MessageListHolder_text_outgoing_read extends RecyclerView.ViewHolde
 
 
         textView.setCustomRegex(TOXURL_PATTERN);
-        textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                                 AutoLinkMode.MODE_MENTION, AutoLinkMode.MODE_CUSTOM);
+        textView.addAutoLinkMode(ChatLinkModes.words());
 
         // KHANDAQ (redesign, E9): a call entry is said in the app's language now, not the one it was written in.
         final MessageReplyHelper.ParsedMessage parsedMessage = MessageReplyHelper.parse(HelperCall.shownText(context, m));
@@ -187,16 +186,6 @@ public class MessageListHolder_text_outgoing_read extends RecyclerView.ViewHolde
                 else if (autoLinkMode == AutoLinkMode.MODE_EMAIL)
                 {
                     AirLinkQuestion.writeEmail(context, matchedText.replaceFirst("^\\s", ""));
-                }
-                else if (autoLinkMode == AutoLinkMode.MODE_MENTION)
-                {
-                    AirLinkQuestion.openLink(context, "https://twitter.com/" +
-                                                         matchedText.replaceFirst("^\\s", "").replaceFirst("^@", ""));
-                }
-                else if (autoLinkMode == AutoLinkMode.MODE_HASHTAG)
-                {
-                    AirLinkQuestion.openLink(context, "https://twitter.com/hashtag/" +
-                                                         matchedText.replaceFirst("^\\s", "").replaceFirst("^#", ""));
                 }
                 else if (autoLinkMode == AutoLinkMode.MODE_CUSTOM) // tox: urls
                 {

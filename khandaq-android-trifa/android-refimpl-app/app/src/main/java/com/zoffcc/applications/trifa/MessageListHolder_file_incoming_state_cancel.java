@@ -44,7 +44,6 @@ import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.load.resource.bitmap.FitCenter;
 import com.bumptech.glide.request.RequestOptions;
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
@@ -226,8 +225,7 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
 
         final Message message = m;
 
-        textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG,
-                                 AutoLinkMode.MODE_MENTION);
+        textView.addAutoLinkMode(ChatLinkModes.fileName());
 
         button_ok.setVisibility(View.GONE);
         button_cancel.setVisibility(View.GONE);

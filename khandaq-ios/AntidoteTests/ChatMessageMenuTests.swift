@@ -221,7 +221,7 @@ final class ChatMessageMenuTests: XCTestCase {
         let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
         let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         let cases = try XCTUnwrap(vectors["cases"] as? [[String: Any]])
-        XCTAssertEqual(cases.count, 122)
+        XCTAssertEqual(cases.count, 126)
         XCTAssertEqual(Set((vectors["ending"] as? String ?? "").unicodeScalars), WebAddress.ending)
         var failures: [String] = []
         for one in cases {

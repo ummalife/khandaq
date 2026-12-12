@@ -44,7 +44,6 @@ import android.widget.TextView;
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
-import com.luseen.autolinklibrary.AutoLinkMode;
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
@@ -177,7 +176,7 @@ public class MessageListHolder_file_outgoing_state_pause_not_yet_accepted extend
         // --------- message date header (show only if different from previous message) ---------
 
 
-        textView.addAutoLinkMode(AutoLinkMode.MODE_URL, AutoLinkMode.MODE_EMAIL, AutoLinkMode.MODE_HASHTAG, AutoLinkMode.MODE_MENTION);
+        textView.addAutoLinkMode(ChatLinkModes.fileName());
 
         resetOutgoingFtAudioPlayer(ft_audio_player);
 

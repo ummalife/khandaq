@@ -29,6 +29,7 @@
 #include "src/widget/air/airstrings.h"
 
 #include <QFile>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -257,6 +258,7 @@ private slots:
     void anAlbumHasItsOwnItemsAfterForward();
     void aFileOnItsWayStopsAsItsEntryStopsIt();
     void theMenuFollowsTheCasesOfEveryClient();
+    void theAttachMenuFollowsTheCasesOfEveryClient();
     void anEditGoesByTheRuleOfEveryClient();
     void onlyOursWithTheirIdsGoForEveryone();
 
@@ -1314,6 +1316,46 @@ void TestAirMessageMenu::theChatsOfAForwardStartWithSavedMessages()
     const QVector<ForwardChat> rows = forwardRows(chats, QString(), QString());
     QCOMPARE(rows.first().entry.id, QStringLiteral("saved"));
     QVERIFY(!rows.first().refusal.isEmpty());
+}
+
+/**
+ * KHANDAQ (parity MED-23, X-1): the `attach` cases of tools/message-menu (docs/MESSAGE-MENU.md
+ * 4.1): the items of a phone and of a computer, with a camera and a location or without, in their
+ * one order, and the group's limit over them.
+ */
+void TestAirMessageMenu::theAttachMenuFollowsTheCasesOfEveryClient()
+{
+    const QJsonArray cases = vectorCases(QStringLiteral("attach"));
+    QVERIFY2(cases.size() >= 9, "tools/message-menu/message_menu_vectors.json");
+    const QHash<QString, AttachItem> byName{
+        {QStringLiteral("gallery"), AttachItem::Gallery},
+        {QStringLiteral("camera"), AttachItem::Camera},
+        {QStringLiteral("video"), AttachItem::Video},
+        {QStringLiteral("file"), AttachItem::File},
+        {QStringLiteral("location"), AttachItem::Location},
+        {QStringLiteral("screenshot"), AttachItem::Screenshot},
+    };
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        AttachFacts facts;
+        facts.phone = given.value(QStringLiteral("device")).toString() == QStringLiteral("phone");
+        facts.group = given.value(QStringLiteral("chat")).toString() == QStringLiteral("group");
+        facts.camera = given.value(QStringLiteral("camera")).toBool();
+        facts.cameraOneKind = given.value(QStringLiteral("cameraOneKind")).toBool();
+        facts.location = given.value(QStringLiteral("location")).toBool();
+        QVector<AttachItem> expected;
+        for (const QJsonValue& item : expect.value(QStringLiteral("items")).toArray()) {
+            QVERIFY2(byName.contains(item.toString()), qPrintable(item.toString()));
+            expected.append(byName.value(item.toString()));
+        }
+        const AttachMenu menu = attachItems(facts);
+        const QByteArray name = one.value(QStringLiteral("name")).toString().toUtf8();
+        QVERIFY2(menu.items == expected, name.constData());
+        QVERIFY2(menu.groupLimit == expect.value(QStringLiteral("groupLimit")).toBool(),
+                 name.constData());
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirMessageMenu)

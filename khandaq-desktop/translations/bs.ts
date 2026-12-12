@@ -7274,6 +7274,16 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
         <translation>poslano</translation>
     </message>
+    <message>
+        <source>File</source>
+        <comment>the paper clip&apos;s menu: opens the system dialog, where one file or several are chosen, an audio file too</comment>
+        <translation>Datoteka</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
+        <translation>Snimak ekrana</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

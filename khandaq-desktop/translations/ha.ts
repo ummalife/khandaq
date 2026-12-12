@@ -7242,6 +7242,16 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
         <translation>an aika</translation>
     </message>
+    <message>
+        <source>File</source>
+        <comment>the paper clip&apos;s menu: opens the system dialog, where one file or several are chosen, an audio file too</comment>
+        <translation>Fayil</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
+        <translation>Hoton allo</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

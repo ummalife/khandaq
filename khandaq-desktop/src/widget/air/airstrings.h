@@ -1546,6 +1546,10 @@ enum class Text
     // KHANDAQ (parity MSG-30, docs/MESSAGE-MENU.md 3.2): the line under the menu of a message
     // that left with one check.
     FooterSent,
+    // KHANDAQ (parity MED-23, docs/MESSAGE-MENU.md 4.2): the items of the attach menu, nouns as
+    // the phones say them.
+    AttachFile,
+    AttachScreenshot,
 };
 
 /** The translation context of every Air string. */

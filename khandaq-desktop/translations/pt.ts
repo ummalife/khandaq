@@ -7242,6 +7242,16 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
         <translation>enviada</translation>
     </message>
+    <message>
+        <source>File</source>
+        <comment>the paper clip&apos;s menu: opens the system dialog, where one file or several are chosen, an audio file too</comment>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <source>Screenshot</source>
+        <comment>the paper clip&apos;s menu: takes a picture of the screen to send</comment>
+        <translation>Captura de tela</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

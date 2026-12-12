@@ -1725,6 +1725,7 @@
   "Scanning needs the camera: allow it for Khandaq, or choose a photo of the code": "سكانېرلاش ئۈچۈن كامېرا كېرەك: Khandaq نىڭ كامېرانى ئىشلىتىشىگە رۇخسەت قىلىڭ ياكى كودنىڭ سۈرىتىنى تاللاڭ",
   "Screen off at your ear": "قۇلاققا يېقىنلاشقاندا ئېكراننى ئۆچۈرۈش",
   "Screen {1} ({2} fps)": "ئېكران {1} (سېكۇنتىغا {2} كادىر)",
+  "Screenshot": "ئېكران رەسىمى",
   "Search": "ئىزدەش",
   "Search all chats and messages": "بارلىق سۆھبەت ۋە ئۇچۇرلاردىن ئىزدەش",
   "Search chats": "سۆھبەت ئىزدەش",

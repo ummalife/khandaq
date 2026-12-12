@@ -370,6 +370,7 @@ private slots:
     void severalPinsTakeTurnsOnTheBar();
     void theMenuOfANoteRepliesAndReactsOnThisDevice();
     void everyReactionIsOneThePickerOffers();
+    void theReactionsTakeThePicturesOfThePack();
     void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
     void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
@@ -1432,6 +1433,91 @@ void TestNotesForm::everyReactionIsOneThePickerOffers()
     menu->close();
     QTRY_VERIFY(!menu);
     settings->setHideLivingEmoji(false);
+    form->setPinStore(nullptr, QString());
+}
+
+/**
+ * KHANDAQ (parity MSG-07): the seven reactions over the menu of a note and the list of every one
+ * stand as the pictures of the pack, as the chips under messages do ("❤️" too, which the pack
+ * knows without its selector); with the pack's pictures off in Settings, as the emoji font.
+ */
+void TestNotesForm::theReactionsTakeThePicturesOfThePack()
+{
+    if (smileys->getEmoticons().isEmpty()) {
+        QSKIP("Built without the pack of emoji (SMILEYS=DISABLED)");
+    }
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(20);
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Bring the dates"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    AirLocal local(*settings);
+    form->setPinStore(&local, QStringLiteral("saved"));
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    QTest::qWait(200);
+    const auto openMenu = [&]() -> QPointer<AirMessagePopup> {
+        const QWidget* const viewport = transcript->viewport();
+        for (int y = viewport->height() - 1; y >= 0; y -= 4) {
+            for (int x = 0; x < viewport->width(); x += 16) {
+                ChatLogIdx entry{0};
+                if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                    && entry == note) {
+                    const QPoint point(x, y);
+                    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point,
+                                                 viewport->mapToGlobal(point));
+                    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+                    return form->findChild<AirMessagePopup*>();
+                }
+            }
+        }
+        return nullptr;
+    };
+    // The seven, as their buttons say them, and whether each stands as a picture.
+    const auto seven = [](AirMessagePopup* menu) {
+        QHash<QString, bool> pictured;
+        const QStringList quick = Air::quickReactions(false);
+        for (QAbstractButton* const button : menu->findChildren<QAbstractButton*>()) {
+            if (quick.contains(button->text())) {
+                pictured.insert(button->text(), !button->icon().isNull());
+            }
+        }
+        return pictured;
+    };
+
+    settings->setHideLivingEmoji(false);
+    settings->setUseEmoticons(true);
+    QPointer<AirMessagePopup> menu = openMenu();
+    QVERIFY2(menu, "the note has no menu");
+    QHash<QString, bool> pictured = seven(menu);
+    QCOMPARE(pictured.size(), Air::quickReactions(false).size());
+    for (auto it = pictured.cbegin(); it != pictured.cend(); ++it) {
+        QVERIFY2(it.value(), qPrintable(it.key()));
+    }
+    auto* const more = menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore"));
+    QVERIFY(more);
+    more->click();
+    QWidget* const list = menu->findChild<QWidget*>(QStringLiteral("reactionList"));
+    QVERIFY(list);
+    const QList<QAbstractButton*> listed = list->findChildren<QAbstractButton*>();
+    QVERIFY(!listed.isEmpty());
+    for (QAbstractButton* const button : listed) {
+        QVERIFY2(!button->icon().isNull(), qPrintable(button->text()));
+    }
+    menu->close();
+    QTRY_VERIFY(!menu);
+
+    // The pack's pictures off: the emoji font, as the chips.
+    settings->setUseEmoticons(false);
+    menu = openMenu();
+    QVERIFY(menu);
+    pictured = seven(menu);
+    QVERIFY(!pictured.isEmpty());
+    for (auto it = pictured.cbegin(); it != pictured.cend(); ++it) {
+        QVERIFY2(!it.value(), qPrintable(it.key()));
+    }
+    menu->close();
+    QTRY_VERIFY(!menu);
+    settings->setUseEmoticons(true);
     form->setPinStore(nullptr, QString());
 }
 

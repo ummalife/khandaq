@@ -22,6 +22,7 @@
 #include "src/widget/air/airtokens.h"
 
 #include <QAbstractButton>
+#include <QIcon>
 #include <QPixmap>
 #include <QPointer>
 #include <QString>
@@ -106,6 +107,12 @@ public:
      * surface at a time; choosing one runs onReact and closes the menu, as a quick one does.
      */
     void setEveryReaction(const QStringList& emoji);
+    /**
+     * KHANDAQ (parity MSG-07): the picture each emoji of the reactions and of the list stands as,
+     * the pack's as on the chips under messages; one with none, and all without this, is written
+     * in the emoji font.
+     */
+    void setEmojiPictures(std::function<QIcon(const QString&)> pictureOf);
     void setActions(const QVector<Action>& actions);
     /**
      * The line under the actions: an icon of the set and the words; empty words, no line.
@@ -135,6 +142,8 @@ protected:
 private:
     void build();
     void setProgress(qreal progress);
+    /** The picture of an emoji (setEmojiPictures), or none. */
+    QIcon pictureOf(const QString& emoji) const;
     /** The list of every reaction in the place of the reactions and the actions. */
     void showEveryReaction();
     /** Arrows in the list of every reaction: Left and Right by one, Up and Down by a row. */
@@ -151,6 +160,7 @@ private:
     QWidget* reactionPlate = nullptr;
     QWidget* menuPlate = nullptr;
     QStringList everyReaction;
+    std::function<QIcon(const QString&)> emojiPicture;
     QWidget* listPlate = nullptr;
     QVector<QAbstractButton*> listButtons;
     QVector<AirMessageMenuRow*> rows;

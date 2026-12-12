@@ -26,6 +26,9 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QIcon>
+#include <QImage>
+#include <QPixmap>
 #include <QPointer>
 #include <QSignalSpy>
 #include <QWidget>
@@ -107,6 +110,7 @@ private slots:
     void noButtonOpensEveryReactionWithoutThem();
     void everyReactionTakesThePlaceOfTheMenu();
     void theArrowsMoveInTheListOfEveryReaction();
+    void theReactionsStandAsTheirPictures();
 
 private:
     /**
@@ -376,6 +380,78 @@ void TestAirMessagePopup::theArrowsMoveInTheListOfEveryReaction()
     QTRY_VERIFY(!menu);
     QVERIFY(closed.reacted.isEmpty());
     QVERIFY(!closed.ran);
+}
+
+namespace {
+/** A picture of one colour, what the pack would give for an emoji. */
+QIcon plainPicture(const QColor& colour)
+{
+    QPixmap pixmap(64, 64);
+    pixmap.fill(colour);
+    return QIcon(pixmap);
+}
+
+/** The colour the button shows at its middle. */
+QColor middleOf(QAbstractButton* button)
+{
+    const QImage shot = button->grab().toImage();
+    return shot.pixelColor(shot.width() / 2, shot.height() / 2);
+}
+
+QAbstractButton* buttonSaying(QWidget* within, const QString& emoji)
+{
+    for (QAbstractButton* const button : within->findChildren<QAbstractButton*>()) {
+        if (button->text() == emoji) {
+            return button;
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+/**
+ * KHANDAQ (parity MSG-07): the reactions over the menu and the list of every one stand as the
+ * pictures they are given, as the chips under messages do; an emoji with none is written.
+ */
+void TestAirMessagePopup::theReactionsStandAsTheirPictures()
+{
+    Outcome outcome;
+    const QString thumb = sevenReactions.first();
+    const QStringList every = thirtyEmoji();
+    auto* const menu = new AirMessagePopup(host.get());
+    const QPointer<AirMessagePopup> held(menu);
+    menu->setReactions(sevenReactions, QString(),
+                       [&outcome](const QString& emoji) { outcome.reacted = emoji; });
+    menu->setEveryReaction(every);
+    menu->setEmojiPictures([&thumb, &every](const QString& emoji) {
+        return emoji == thumb || emoji == every.at(3) ? plainPicture(Qt::red) : QIcon();
+    });
+    QVector<AirMessagePopup::Action> actions;
+    actions.append(AirMessagePopup::Action(QStringLiteral("copy"), 0, QStringLiteral("Copy"), false,
+                                           false, [&outcome] { outcome.ran = true; }));
+    menu->setActions(actions);
+    menu->popup(host->mapToGlobal(QPoint(40, 40)));
+    QVERIFY(grown(held));
+    QAbstractButton* const pictured = buttonSaying(menu, thumb);
+    QAbstractButton* const written = buttonSaying(menu, sevenReactions.at(2));
+    QVERIFY(pictured && written);
+    QVERIFY(!pictured->icon().isNull());
+    QVERIFY(written->icon().isNull());
+    QCOMPARE(middleOf(pictured), QColor(Qt::red));
+    QVERIFY(middleOf(written) != QColor(Qt::red));
+
+    auto* const more = menu->findChild<QAbstractButton*>(QStringLiteral("reactionMore"));
+    QVERIFY(more);
+    more->click();
+    QWidget* const list = menu->findChild<QWidget*>(QStringLiteral("reactionList"));
+    QVERIFY(list);
+    QTRY_VERIFY(list->isVisible());
+    QAbstractButton* const listed = buttonSaying(list, every.at(3));
+    QVERIFY(listed);
+    QCOMPARE(middleOf(listed), QColor(Qt::red));
+    QVERIFY(middleOf(buttonSaying(list, every.at(4))) != QColor(Qt::red));
+    menu->close();
+    QTRY_VERIFY(!held);
 }
 
 int main(int argc, char* argv[])

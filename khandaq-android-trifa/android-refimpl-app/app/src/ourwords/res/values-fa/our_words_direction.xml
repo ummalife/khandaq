@@ -5,7 +5,6 @@
     <string name="kq_pattern_brand">‏Khandaq</string>
     <string name="profile_label_myid">‏ID شما</string>
     <string name="profile_qr_modal_title">‏ID شما</string>
-    <string name="settings_dl_always">‏Wi-Fi و دادهٔ همراه</string>
     <string name="join_public_group_activity_warning">‏ID گروه 64 کاراکتری را برای پیوستن وارد کنید. اتصال ممکن است چند ثانیه طول بکشد.</string>
     <string name="join_public_group_failed_bad_id">‏ID گروه نامعتبر است. هر 64 کاراکتر hex را کپی کنید.</string>
     <string name="join_public_group_error_length">‏ID گروه باید 64 کاراکتر hex باشد.</string>
@@ -39,10 +38,9 @@
     <string name="air_profile_load_failed_parked">‏Khandaq نتوانست فایل پروفایل را باز کند و آن را کنار گذاشت. Khandaq اکنون بسته می‌شود و دفعهٔ بعد با یک پروفایل جدید شروع می‌شود</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
     <string name="air_file_their_limit_format">‏Khandaq او فایل‌ها را تا %1$s می‌پذیرد.</string>
-    <string name="air_security_pin_section">‏PIN</string>
     <string name="air_security_pin_note">‏Khandaq هنگام بازگشت شما PIN را می‌خواهد. PIN قابل بازیابی نیست.</string>
     <string name="air_password_restart_consequence">‏Khandaq بسته می‌شود؛ وقتی دوباره بازش کنید، پروفایل را با رمز عبور جدید رمزگذاری می‌کند و سپس آن را از شما می‌خواهد.</string>
-    <string name="air_pin_enter_title">‏PIN را وارد کنید</string>
+    <string name="air_pin_enter_title">‏PIN خود را وارد کنید</string>
     <string name="air_pin_repeat_title">‏PIN را تکرار کنید</string>
     <string name="air_pin_wrong">‏PIN اشتباه است.</string>
     <string name="air_pin_mismatch">‏PINها یکسان نیستند. دوباره تنظیمش کنید.</string>
@@ -54,10 +52,9 @@
     <string name="air_lock_forgot_pin">‏PIN را فراموش کرده‌اید؟</string>
     <string name="air_lock_section_note">‏Khandaq هنگام باز شدن، وقتی آن را قفل می‌کنید و پس از مدت زمان زیر، PIN یا رمز عبور می‌خواهد.</string>
     <string name="air_lock_erase_failed">‏Khandaq نتوانست پاک کردن را شروع کند. دوباره تلاش کنید.</string>
-    <string name="air_space_create_detail">‏PIN، ID، گفت‌وگوها و تنظیمات خودش</string>
     <string name="air_pref_boot_message">‏Android 10 و نسخه‌های بعدی اجازه نمی‌دهند برنامه پس از راه‌اندازی مجدد گوشی خودش باز شود، پس روی این گوشی این گزینه تغییری ایجاد نمی‌کند. پس از راه‌اندازی مجدد، برای آنلاین شدن یک بار Khandaq را باز کنید.</string>
     <string name="air_pref_direct_only_summary">‏Khandaq فقط به‌صورت مستقیم وصل می‌شود و هرگز از رله استفاده نمی‌کند، پس به مخاطبانی که شبکه‌شان مسیر مستقیم را می‌بندد دسترسی نخواهید داشت. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
-    <string name="air_pref_own_proxy_summary">‏Khandaq از طریق یک پروکسی SOCKS5 که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
+    <string name="air_pref_own_proxy_summary">‏Khandaq از طریق یک پروکسی که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor روشن است. Khandaq هر بار فقط از طریق یک پروکسی وصل می‌شود: اول Tor را خاموش کنید.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا پروکسی خودتان روشن است. Khandaq از طریق پروکسی فقط با رله وصل می‌شود، هرگز مستقیم: اول پروکسی را خاموش کنید.</string>
     <string-array name="air_pref_resolution_entries">

@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Нишон додани QR-код</string>
     <string name="settings_export_profile">Содир кардани профил</string>
     <string name="settings_import_profile">Ворид кардани профил</string>
-    <string name="settings_import_subtitle">Нусхаи эҳтиётии рамзгузоришуда тамоми профилро бо чатҳо ва файлҳояш дар бар мегирад. Файли рамзгузоринашудаи .tox, ки «Ворид кардан» мегирад, танҳо Tox ID ва мухотабонро дар бар мегирад, бе таърихи чатҳо.</string>
+    <string name="settings_import_subtitle">Файли профил ID ва мухотабони шуморо дар бар мегирад. Таърихи чатҳо дар ин дастгоҳ мемонад. Нусхаи эҳтиётии рамзгузоришуда тамоми профилро бо чатҳо ва файлҳояш дар бар мегирад.</string>
     <string name="myid_not_ready">ID-и шумо бор мешавад</string>
     <string name="settings_hide_living_emoji">Пинҳон кардани эмодзиҳои мавҷудоти зинда</string>
     <string name="settings_hide_living_emoji_hint">Чеҳраҳо, одамон, ҳайвонот ва пайкараҳоро дар лавҳаҳои эмодзи, вокунишҳо ва паёмҳо пинҳон мекунад. Дастҳо, дилҳо ва растаниҳо мемонанд. Машрубот, бутҳо, ҷодугарӣ, шайтонҳо, рамзҳои ЛГБТ ва рамзҳои динҳои дигар ҳамеша пинҳонанд.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Боргирии замимаҳо</string>
     <string name="settings_dl_never">Ҳеҷ гоҳ</string>
     <string name="settings_dl_wifi">Танҳо Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi ва интернети мобилӣ</string>
+    <string name="settings_dl_always">Ҳамеша</string>
     <string name="connection_quality_strong">Алоқа: хуб</string>
     <string name="connection_reconnect_toast">Дубора пайваст мешавад</string>
     <string name="chat_date_today">Имрӯз</string>

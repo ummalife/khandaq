@@ -29,7 +29,8 @@
     <string name="air_pref_page_size_title">每页消息数</string>
     <string name="air_pref_page_size_summary">对话每次显示这么多条消息，更早的消息点一下即可查看。0 表示一次全部显示，长对话可能因此变慢。</string>
     <string name="air_pref_group_notes_title">群组系统消息</string>
-    <string name="air_pref_group_notes_summary">在群组对话中，有人加入、离开或改名时会显示一行提示。</string>
+    <string name="air_pref_group_notes_summary">谁加入、离开或改了名字</string>
+    <string name="air_settings_attachments_note">没有自动下载的文件会在聊天中等待“接收”。</string>
     <string name="air_pref_accept_pictures_title">自动接收图片</string>
     <string name="air_pref_accept_pictures_summary">12 MB 以内的图片无需确认即自动下载。</string>
     <string name="air_pref_accept_videos_title">自动接收视频</string>
@@ -45,13 +46,13 @@
     <string name="air_pref_echo_title">回声消除</string>
     <string name="air_pref_echo_summary">从麦克风中去掉扬声器的声音，让对方听不到自己的回声。从下一次通话起生效。</string>
     <string name="air_pref_auto_level_title">自动调节麦克风音量</string>
-    <string name="air_pref_auto_level_summary">通话中自动放大较轻的声音。如果声音失真，请关闭此项。</string>
+    <string name="air_pref_auto_level_summary">通话中自动放大较轻的声音。如果声音失真，请关闭此项。从下一次通话起生效。</string>
     <string name="air_pref_mic_boost_title">麦克风增强</string>
     <string name="air_pref_mic_boost_summary">麦克风声音较小时，让你在通话中的声音更大。1 表示不增强。</string>
     <string name="air_pref_boost_lowers_title">增强改为降低音量</string>
     <string name="air_pref_boost_lowers_summary">适用于声音过大的麦克风：上面的增强会让你的声音变小，而不是变大。</string>
-    <string name="air_pref_noise_title">降低背景噪音</string>
-    <string name="air_pref_noise_summary">在通话中滤除你声音里的背景噪音，比如车流声或风扇声。会多耗一点电。</string>
+    <string name="air_pref_noise_title">降噪</string>
+    <string name="air_pref_noise_summary">在通话中滤除你声音里的背景噪音，比如车流声或风扇声。会多耗一点电。从下一次通话起生效。</string>
     <string name="air_pref_call_quality_title">音频质量</string>
     <string name="air_pref_call_quality_summary">音质越高声音越清晰，流量也越多。从下一次通话起生效。</string>
     <string name="air_pref_swap_colours_title">交换摄像头颜色</string>
@@ -74,11 +75,12 @@
     <string name="air_pref_tor_summary">你的流量经过 Tor 网络，联系人看不到你的网络地址。需要安装 Orbot 应用，速度较慢，下次启动 Khandaq 时生效。</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->
     <string name="air_pref_own_proxy_title">通过你自己的代理连接</string>
-    <string name="air_pref_own_proxy_summary">Khandaq 通过你自己运行的 SOCKS5 代理连接，例如 v2rayNG、NekoBox 或 Hiddify 的本地端口，此时只经中继服务器连接。代理不能要求输入密码。下次启动 Khandaq 时生效。</string>
+    <string name="air_pref_own_proxy_type_title">代理类型</string>
+    <string name="air_pref_own_proxy_summary">Khandaq 通过你自己运行的代理连接，例如 v2rayNG、NekoBox 或 Hiddify 的本地端口，此时只经中继服务器连接。代理不能要求输入密码。下次启动 Khandaq 时生效。</string>
     <string name="air_pref_own_proxy_host_title">代理地址</string>
     <string name="air_pref_own_proxy_host_summary">IP 地址，例如本机上的应用填写 127.0.0.1。不接受域名：解析域名会绕过代理。</string>
     <string name="air_pref_own_proxy_port_title">代理端口</string>
-    <string name="air_pref_own_proxy_port_summary">代理应用显示的 SOCKS5 端口，范围为 1 到 65535。</string>
+    <string name="air_pref_own_proxy_port_summary">代理应用显示的端口，范围为 1 到 65535。</string>
     <string name="air_pref_own_proxy_needs_address">请先填写代理地址：IP 地址，例如 127.0.0.1。</string>
     <string name="air_pref_own_proxy_bad_host">这不是 IP 地址。请填写 127.0.0.1 或 ::1 这样的地址：不接受域名，因为解析域名会绕过代理。</string>
     <string name="air_pref_own_proxy_bad_port">请填写 1 到 65535 之间的端口。</string>

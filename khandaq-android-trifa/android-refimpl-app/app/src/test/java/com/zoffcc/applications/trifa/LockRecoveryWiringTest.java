@@ -94,7 +94,8 @@ public class LockRecoveryWiringTest
     {
         final String pin = code("PinActivity.java");
         assertTrue(pin.contains("if (result.erase)\n        {\n"));
-        assertTrue(pin.contains("getString(R.string.air_lock_remaining, numerals.format(result.remaining))"));
+        assertTrue(pin.contains("getString(R.string.air_lock_remaining, numerals.format(triesLeft))"));
+        assertTrue(pin.contains("triesLeft = result.remaining;"));
         assertEquals(3, LockEraseQuestion.HOLD_SECONDS);
         final String question = code("LockEraseQuestion.java");
         assertTrue(question.contains("v.postDelayed(holdDone, HOLD_SECONDS * 1000L);"));

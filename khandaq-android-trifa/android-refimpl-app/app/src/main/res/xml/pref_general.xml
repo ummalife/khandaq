@@ -114,6 +114,16 @@
             android:summary="@string/air_pref_own_proxy_summary"
             android:title="@string/air_pref_own_proxy_title" />
 
+        <!-- KHANDAQ (parity X-2): Proxy type, SOCKS5 alone until the native library takes HTTP (SocksProxy.PREF_OWN_TYPE) -->
+        <ListPreference
+            android:defaultValue="socks5"
+            android:entries="@array/air_pref_own_proxy_type_entries"
+            android:entryValues="@array/air_pref_own_proxy_type_values"
+            android:key="own_proxy_type"
+            android:negativeButtonText="@null"
+            android:positiveButtonText="@null"
+            android:title="@string/air_pref_own_proxy_type_title" />
+
         <EditTextPreference
             android:defaultValue=""
             android:inputType="textUri|textNoSuggestions"

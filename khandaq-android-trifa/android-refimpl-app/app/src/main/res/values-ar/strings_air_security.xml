@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Password and PIN, the PIN screens and Change password (redesign stage 4, E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
-    <string name="air_security_pin_section">رمز PIN</string>
-    <string name="air_security_pin">طلب رمز PIN</string>
     <string name="air_security_pin_note">يطلب Khandaq رمز PIN عند عودتك إليه. لا يمكن استعادة الرمز.</string>
     <string name="air_security_lock_note">يبدأ العدّ من لحظة مغادرتك Khandaq.</string>
     <string name="air_security_password_note">بها يُشفَّر الملف الشخصي على هذا الهاتف. لا يمكن استعادة كلمة المرور: لا توجد خوادم.</string>
@@ -103,13 +101,14 @@
     <string name="air_lock_erase_after_ten_detail">بعد عشر محاولات خاطئة متتالية يُمسح كل ما يحفظه Khandaq على هذا الجهاز.</string>
     <string name="air_lock_erase_everything">مسح كل شيء</string>
     <string name="air_lock_erase_message">سيُمسح القفل وكل ما يحفظه Khandaq على هذا الجهاز. لا يمكن التراجع عن ذلك.</string>
+    <string name="air_lock_erase_everything_detail">تُمسح كل الملفات الشخصية على هذا الجهاز بمحادثاتها وجهات اتصالها وملفاتها وإعداداتها، مع القفل.</string>
     <string name="air_lock_erase_hold">للمسح، اضغط مطولًا على «مسح كل شيء» لمدة %1$s ثوانٍ.</string>
     <string name="air_lock_erase_failed">تعذّر على Khandaq بدء المسح. حاول مرة أخرى.</string>
     <string name="air_lock_format_title">التغيير إلى: %1$s</string>
     <string name="air_lock_format_message">ستحصل على مفتاح استرداد جديد، ولن يفتح أي مفتاح سابق أي شيء.</string>
     <string name="air_lock_change">تغيير</string>
     <string name="air_space_create_row">إنشاء مساحة ثانية</string>
-    <string name="air_space_create_detail">رمز PIN ومعرّف ومحادثات وإعدادات خاصة بها</string>
+    <string name="air_space_create_detail">محادثاتها وجهات اتصالها ومعرّف Khandaq الخاص بها، ويفتحها رمز PIN خاص بها على شاشة القفل نفسها.</string>
     <string name="air_space_create_question">إنشاء مساحة ثانية؟</string>
     <string name="air_space_create_warning">سيؤدي هذا إلى مسح أي مساحة أخرى على هذا الجهاز، مع محادثاتها وجهات اتصالها وملفاتها وإعداداتها. لن تتأثر مساحتك الحالية.</string>
     <string name="air_space_pin_note">عند كتابة رمز PIN هذا على شاشة القفل، يفتح المساحة الثانية بمعرّف Khandaq خاص بها.</string>
@@ -117,7 +116,7 @@
     <string name="air_space_biometric_row">فتح هذه المساحة بالقياسات الحيوية</string>
     <string name="air_space_biometric_warning">أي شخص يستطيع فتح قفل هذا الهاتف بوجهك أو ببصمة إصبعك سيفتح هذه المساحة، وسيرى أنها موجودة.</string>
     <string name="air_space_delete_row">حذف هذه المساحة</string>
-    <string name="air_space_delete_detail">محادثاتها وجهات اتصالها وملفاتها وإعداداتها على هذا الهاتف</string>
+    <string name="air_space_delete_detail">تُمسح محادثاتها وجهات اتصالها وملفاتها وإعداداتها، ويعود Khandaq إلى مساحتك الأخرى مقفلًا.</string>
     <string name="air_space_delete_question">حذف هذه المساحة؟</string>
     <string name="air_space_delete_warning">سيؤدي هذا إلى مسح محادثات هذه المساحة وجهات اتصالها وملفاتها وإعداداتها من هذا الهاتف. ثم يُقفل Khandaq، وتُفتح مساحتك الرئيسية برمز PIN الخاص بها.</string>
     <string name="air_space_switch_question">هناك مكالمة أو نقل ملف قيد التنفيذ</string>

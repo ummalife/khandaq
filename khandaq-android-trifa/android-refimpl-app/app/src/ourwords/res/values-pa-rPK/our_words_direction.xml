@@ -4,7 +4,6 @@
 <resources>
     <string name="kq_pattern_brand">‏Khandaq</string>
     <string name="profile_show_qr">‏QR کوڈ وکھاؤ</string>
-    <string name="settings_dl_always">‏Wi-Fi تے موبائل ڈیٹا</string>
     <string name="notification_channel_toxservice_desc">‏Khandaq نوں جڑیا رکھدی اے۔ کوئی اطلاع نہیں۔</string>
     <string name="notification_channel_fcm_wake">‏Push نال جگاوݨا</string>
     <string name="title_activity_share">‏Khandaq نال کھولو</string>
@@ -57,10 +56,7 @@
     <string name="air_profile_load_failed_parked">‏Khandaq پروفائل فائل نہیں کھول سکیا تے اوہنوں اک پاسے رکھ دتا۔ Khandaq ہݨ بند ہو رہیا اے تے اگلی واری نویں پروفائل نال شروع ہووے گا</string>
     <string name="air_file_stopped_app_closed">‏Khandaq بند ہوݨ اُتے ڈاؤن لوڈ رک گیا۔</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
-    <string name="air_security_pin_section">‏PIN</string>
-    <string name="air_security_pin">‏PIN منگو</string>
     <string name="air_password_restart_consequence">‏Khandaq بند ہو جاندا اے؛ جدوں تسیں ایہنوں فیر کھولو گے، ایہہ پروفائل نوں نویں پاس ورڈ نال انکرپٹ کرے گا تے فیر اوہ منگے گا۔</string>
-    <string name="air_pin_enter_title">‏PIN پاؤ</string>
     <string name="air_pin_repeat_title">‏PIN فیر پاؤ</string>
     <string name="air_pin_mismatch">‏PIN آپس وچ نہیں ملے۔ فیر رکھو۔</string>
     <string name="air_pin_set_note">‏PIN بحال نہیں ہو سکدا۔ جے تسیں ایہنوں بھل جاؤ، تاں Khandaq صرف اودوں فیر کھلدا اے جدوں فون دیاں سیٹنگاں وچ ایہدا ڈیٹا صاف کیتا جاوے، تے ایس نال پروفائل ایس فون توں مٹ جاندا اے۔</string>
@@ -81,7 +77,7 @@
     <string name="air_pref_accept_files_summary">‏200 MB تک دی ہر فائل بغیر پچھے ڈاؤن لوڈ ہوندی اے، جیہدے نال سٹوریج تے ڈیٹا لگدا اے۔</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سدھا جڑدا اے، کدے ریلے راہیں نہیں، ایس لئی سدھے رستے بند کرن والے نیٹ ورکاں اُتے رابطیاں تک نہیں اپڑیا جا سکدا۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
     <string name="air_pref_tor_title">‏Tor راہیں جڑو</string>
-    <string name="air_pref_own_proxy_summary">‏Khandaq تہاڈی چلائی SOCKS5 پراکسی راہیں جڑدا اے، جیویں v2rayNG، NekoBox یا Hiddify دا لوکل پورٹ، تے فیر صرف ریلیاں راہیں۔ پراکسی پاس ورڈ نہ منگے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
+    <string name="air_pref_own_proxy_summary">‏Khandaq تہاڈی چلائی پراکسی راہیں جڑدا اے، جیویں v2rayNG، NekoBox یا Hiddify دا لوکل پورٹ، تے فیر صرف ریلیاں راہیں۔ پراکسی پاس ورڈ نہ منگے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor چالو اے۔ Khandaq اک ویلے اک ای پراکسی راہیں جڑدا اے: پہلاں Tor بند کرو۔</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا تہاڈی اپݨی پراکسی چالو اے۔ پراکسی راہیں Khandaq صرف ریلے راہیں جڑدا اے، کدے سدھا نہیں: پہلاں پراکسی بند کرو۔</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 تے پہلاں والیاں اُتے، فون ری سٹارٹ ہوݨ مگروں Khandaq کھولدا اے۔ Android 10 تے بعد والے ایہدی اجازت نہیں دیندے: ری سٹارٹ مگروں اک واری Khandaq کھولو۔</string>

@@ -105,7 +105,7 @@ public class OwnStatusTest
         final String settings = java("SettingsTabFragment.java");
         assertTrue(settings.contains("OwnStatus.setBusySound(prefs, checked)"));
         assertTrue(settings.contains(
-                "AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background)"));
+                "AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound)"));
         final String sounds = java("KhandaqSounds.java");
         assertEquals(2, sounds.split("busyQuiet\\(OwnStatus\\.silencesMessages\\(context\\)\\)", -1).length - 1);
     }

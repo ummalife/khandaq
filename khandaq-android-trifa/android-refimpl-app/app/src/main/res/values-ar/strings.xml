@@ -273,7 +273,7 @@
     <string name="profile_show_qr">عرض رمز QR</string>
     <string name="settings_export_profile">تصدير الملف الشخصي</string>
     <string name="settings_import_profile">استيراد ملف شخصي</string>
-    <string name="settings_import_subtitle">تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع المحادثات والملفات. أما ملف .tox العادي، وهو الملف الذي يقبله الاستيراد، فينقل Tox ID وجهات الاتصال فقط، دون سجل المحادثات.</string>
+    <string name="settings_import_subtitle">يحمل ملف الملف الشخصي معرّفك وجهات اتصالك. يبقى سجل المحادثات على هذا الجهاز. تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع المحادثات والملفات.</string>
     <string name="myid_not_ready">جاري تحميل معرفك</string>
     <string name="settings_hide_living_emoji">إخفاء الرموز التعبيرية لذوات الأرواح</string>
     <string name="settings_hide_living_emoji_hint">تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحات الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا.</string>
@@ -302,7 +302,7 @@
     <string name="settings_attachment_download">تنزيل المرفقات</string>
     <string name="settings_dl_never">أبدا</string>
     <string name="settings_dl_wifi">عبر Wi-Fi فقط</string>
-    <string name="settings_dl_always">Wi-Fi &amp; بيانات الجوال</string>
+    <string name="settings_dl_always">دائمًا</string>
     <string name="connection_quality_strong">الاتصال: جيد</string>
     <string name="connection_reconnect_toast">جاري إعادة الاتصال</string>
     <string name="chat_date_today">اليوم</string>

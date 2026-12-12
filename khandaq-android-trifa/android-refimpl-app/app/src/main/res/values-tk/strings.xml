@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR kody görkez</string>
     <string name="settings_export_profile">Profili eksport et</string>
     <string name="settings_import_profile">Profili import et</string>
-    <string name="settings_import_subtitle">Şifrlenen ätiýaçlyk nusga tutuş profili çatlary we faýllary bilen bilelikde saklaýar. “Import” kabul edýän şifrlenmedik .tox faýly bolsa çatlaryň taryhy bolmazdan diňe Tox ID-ni we kontaktlary saklaýar.</string>
+    <string name="settings_import_subtitle">Profil faýlynda ID-ňiz we kontaktlaryňyz bar. Çatlaryň taryhy bu enjamda galýar. Şifrlenen ätiýaçlyk nusga tutuş profili çatlary we faýllary bilen bilelikde saklaýar.</string>
     <string name="myid_not_ready">ID-ňiz ýüklenýär</string>
     <string name="settings_hide_living_emoji">Jandarlaryň emojilerini gizlemek</string>
     <string name="settings_hide_living_emoji_hint">Emoji panellerinde, reaksiýalarda we habarlarda ýüzleri, adamlary, haýwanlary we şekilleri gizleýär. Eller, ýürekler we ösümlikler galýar. Alkogol, butlar, jadygöýlik, şeýtanlar, LGBT nyşanlary we beýleki dinleriň nyşanlary hemişe gizlenýär.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Goşundylary ýükläp almak</string>
     <string name="settings_dl_never">Hiç haçan</string>
     <string name="settings_dl_wifi">Diňe Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi we mobil internet</string>
+    <string name="settings_dl_always">Hemişe</string>
     <string name="connection_quality_strong">Baglanyşyk: gowy</string>
     <string name="connection_reconnect_toast">Täzeden birikdirilýär</string>
     <string name="chat_date_today">Şu gün</string>

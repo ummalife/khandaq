@@ -304,14 +304,19 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {"auto_accept_image", "auto_accept_video", "auto_accept_all_upto",
                  "allow_file_sharing_to_trifa_via_intent", "allow_open_encrypted_file_via_intent"},
                 // KHANDAQ (calls, CALL-05): the rows of every client, in their order (docs/DESIGN-call-quality.md).
-                {"speakerphone_tweak", "allow_screen_off_in_audio_call", "higher_audio_quality", "aec_active",
-                 "rnnoise_active", "gainprocessing_active", "mic_gain_factor", "mic_gain_factor_toggle",
+                // KHANDAQ (parity X-2, docs/PARITY-settings.md, Calls): the shared rows first (Audio quality, Echo
+                // cancellation, Noise reduction, Automatic microphone level), then Android's own (Screen off at your
+                // ear); under Call video Camera resolution first, then Android's camera and encoder rows.
+                {"speakerphone_tweak", "higher_audio_quality", "aec_active", "rnnoise_active", "gainprocessing_active",
+                 "allow_screen_off_in_audio_call", "mic_gain_factor", "mic_gain_factor_toggle",
                  "min_audio_samplingrate_out"},
-                {"video_uv_reversed", "camera_get_preview_format", "use_H264_hw_encoding", "video_cam_resolution",
+                {"video_cam_resolution", "video_uv_reversed", "camera_get_preview_format", "use_H264_hw_encoding",
                  "h264_encoder_use_intra_refresh", "fps_half", "set_fps"},
+                // KHANDAQ (parity X-2, docs/PARITY-settings.md, Network): the own proxy's switch, its type, address
+                // and port, the three shown while it is on (PROXY_ROWS).
                 {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled",
-                 SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_HOST, SocksProxy.PREF_OWN_PORT,
-                 "network_diagnostics"},
+                 SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_TYPE, SocksProxy.PREF_OWN_HOST,
+                 SocksProxy.PREF_OWN_PORT, "network_diagnostics"},
                 {"start_on_boot", BACKGROUND_WORK_KEY}};
         /**
          * KHANDAQ (task 19C, G-28): the section of Settings each plate above stands in, plate by plate. Advanced is
@@ -321,6 +326,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                                                               SettingsSection.CHATS, SettingsSection.DATA_AND_STORAGE,
                                                               SettingsSection.CALLS, SettingsSection.CALLS,
                                                               SettingsSection.NETWORK, SettingsSection.STARTUP};
+        /** The rows of the own proxy shown only while its switch is on (docs/PARITY-settings.md, Network, row 5). */
+        static final String[] PROXY_ROWS = {SocksProxy.PREF_OWN_TYPE, SocksProxy.PREF_OWN_HOST, SocksProxy.PREF_OWN_PORT};
         /** The argument naming the one section the screen draws (SettingsSection.name()); without it, all of them. */
         static final String ARG_SECTION = "kq_settings_section";
         /**
@@ -558,7 +565,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     {
                         return true;
                     }
-                    refuseProxySetting(preference, refusalText(refusal));
+                    askOwnProxy(prefOwnProxy, prefTor, prefDirectOnly, prefOwnProxyHost, prefOwnProxyPort, refusal);
                     return false;
                 });
                 prefOwnProxyHost.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -929,7 +936,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     final Preference preference = byKey.get(key);
                     if (preference != null)
                     {
-                        rows.add(rowFor(context, preference, false));
+                        final View row = rowFor(context, preference, false);
+                        rows.add(row);
+                        showWhileProxyOn(row, key, byKey.get(SocksProxy.PREF_OWN_ENABLED));
                     }
                 }
                 // The screen's title names a section of one plate already.
@@ -962,6 +971,29 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 observedAdapter = adapter;
             }
             refreshAirRows();
+        }
+
+        /** A row of PROXY_ROWS follows the switch of the own proxy: shown while it is on. */
+        private void showWhileProxyOn(final View row, final String key, @Nullable final Preference proxySwitch)
+        {
+            if (!followsProxySwitch(key) || !(proxySwitch instanceof TwoStatePreference))
+            {
+                return;
+            }
+            final TwoStatePreference on = (TwoStatePreference) proxySwitch;
+            airRows.add(() -> row.setVisibility(on.isChecked() ? View.VISIBLE : View.GONE));
+        }
+
+        static boolean followsProxySwitch(final String key)
+        {
+            for (final String each : PROXY_ROWS)
+            {
+                if (each.equals(key))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** The preferences of a group, those a section lists by key and the others under their category. */
@@ -1227,6 +1259,12 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         /** The text in a field that keeps the preference's input type and length limit. */
         private void edit(final EditTextPreference preference)
         {
+            edit(preference, null);
+        }
+
+        /** The field's dialog; {@code saved} runs once a value the preference takes is saved. */
+        private void edit(final EditTextPreference preference, @Nullable final Runnable saved)
+        {
             final Activity activity = getActivity();
             if (activity == null)
             {
@@ -1248,6 +1286,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         if (accepts(preference, value))
                         {
                             preference.setText(value);
+                            if (saved != null)
+                            {
+                                saved.run();
+                            }
                         }
                         refreshAirRows();
                     })
@@ -1363,6 +1405,35 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         {
             final Preference.OnPreferenceChangeListener listener = preference.getOnPreferenceChangeListener();
             return listener == null || listener.onPreferenceChange(preference, value);
+        }
+
+        /**
+         * KHANDAQ (parity X-2): the address and the port of the own proxy show only while it is on, so a switch that
+         * lacks one of them asks for it in its field, and turns on once it is saved; Tor or Direct connections only
+         * are said as before (C7).
+         */
+        private void askOwnProxy(final TwoStatePreference proxy, final TwoStatePreference tor,
+                                 final TwoStatePreference directOnly, final EditTextPreference host,
+                                 final EditTextPreference port, final SocksProxy.Refusal refusal)
+        {
+            if (refusal == SocksProxy.Refusal.NO_ADDRESS || refusal == SocksProxy.Refusal.NO_PORT)
+            {
+                edit(refusal == SocksProxy.Refusal.NO_ADDRESS ? host : port, () -> {
+                    final SocksProxy.Refusal now = SocksProxy.refusalToTurnOn(tor.isChecked(), directOnly.isChecked(),
+                                                                              host.getText(), port.getText());
+                    if (now == null)
+                    {
+                        proxy.setChecked(true);
+                        refreshAirRows();
+                    }
+                    else
+                    {
+                        askOwnProxy(proxy, tor, directOnly, host, port, now);
+                    }
+                });
+                return;
+            }
+            refuseProxySetting(proxy, refusalText(refusal));
         }
 
         /** C7: why a proxy setting stays as it was, under the setting's title, with one button. */

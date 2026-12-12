@@ -199,6 +199,11 @@ public class PinActivity extends AirScreenActivity
     private boolean busy = false;
     /** When the wait ends, on SystemClock.elapsedRealtime; 0 without a wait. */
     private long waitEndsAt = 0L;
+    /**
+     * The tries left before the erase that the last wrong try told, or -1 (section 6). It stays with the wait's words
+     * for the whole wait, until the next try (DESIGN-spaces.md 7.3).
+     */
+    private int triesLeft = -1;
 
     private TextView titleView;
     @Nullable
@@ -393,7 +398,10 @@ public class PinActivity extends AirScreenActivity
         column.addView(noteView, spaced(R.dimen.kq_space_8));
         if (MODE_SET.equals(mode))
         {
-            showNote(vault && format == LockVault.FORMAT_SIX ? setNote() : getString(R.string.air_pin_set_note));
+            // KHANDAQ (parity X-2, DESIGN-spaces.md 13.2): with the vault, a PIN can be recovered (11), so the words of
+            // the PIN record before it never show there; a new lock of another format than 6 digits has no note.
+            showNote(!vault ? getString(R.string.air_pin_set_note)
+                            : format == LockVault.FORMAT_SIX ? setNote() : null);
         }
         else
         {
@@ -1155,10 +1163,10 @@ public class PinActivity extends AirScreenActivity
      */
     private void refuseWrong(@StringRes final int words, final LockSession.Result result)
     {
+        triesLeft = result.remaining;
         if (result.remaining >= 0)
         {
-            final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
-            refuse(getString(words) + " " + getString(R.string.air_lock_remaining, numerals.format(result.remaining)));
+            refuse(getString(words) + " " + triesLeftWords());
         }
         else
         {
@@ -2217,6 +2225,8 @@ public class PinActivity extends AirScreenActivity
         final LockSession lock = session;
         WORK.execute(() -> {
             final long left = lock.waitLeft();
+            // The tries left stay with a wait the lock shows again, the screen made anew during it (7.3).
+            final int remaining = left > 0 ? lock.remaining() : -1;
             main.post(() -> {
                 if (isDestroyed() || !locking())
                 {
@@ -2226,6 +2236,10 @@ public class PinActivity extends AirScreenActivity
                 {
                     if (waitEndsAt == 0L)
                     {
+                        if (triesLeft < 0)
+                        {
+                            triesLeft = remaining;
+                        }
                         startWait(left);
                     }
                     else
@@ -2279,6 +2293,7 @@ public class PinActivity extends AirScreenActivity
     private void endWait()
     {
         waitEndsAt = 0L;
+        triesLeft = -1;
         main.removeCallbacks(waitTick);
         ViewCompat.setAccessibilityLiveRegion(refusal, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
         refused = false;
@@ -2290,7 +2305,10 @@ public class PinActivity extends AirScreenActivity
         }
     }
 
-    /** "Too many tries. Try again in 4:59." in the app's numerals. */
+    /**
+     * "Too many tries. Try again in 4:59." in the app's numerals, and from the seventh wrong try with erasing on the
+     * tries left after it, for the whole wait (DESIGN-spaces.md 7.3).
+     */
     private String waitWords(final long seconds)
     {
         final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
@@ -2298,7 +2316,23 @@ public class PinActivity extends AirScreenActivity
         final NumberFormat twoDigits = AppDigits.integerFormat(AirUi.locale(this));
         twoDigits.setMinimumIntegerDigits(2);
         final String time = numerals.format(seconds / 60) + ":" + twoDigits.format(seconds % 60);
-        return getString(R.string.air_lock_wait, time);
+        return withTriesLeft(getString(R.string.air_lock_wait, time), triesLeft >= 0 ? triesLeftWords() : null);
+    }
+
+    /** "Tries left before everything on this device is erased: 3." in the app's numerals. */
+    private String triesLeftWords()
+    {
+        final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(this));
+        return getString(R.string.air_lock_remaining, numerals.format(triesLeft));
+    }
+
+    /**
+     * The words of a wait with the tries left as a sentence of its own after them, one line or two as the line wraps
+     * (DESIGN-spaces.md 7.3); the wait's words alone when nothing is to be said of the tries.
+     */
+    static String withTriesLeft(final String wait, @Nullable final String left)
+    {
+        return left == null || left.isEmpty() ? wait : wait + " " + left;
     }
 
     private void writeClock()

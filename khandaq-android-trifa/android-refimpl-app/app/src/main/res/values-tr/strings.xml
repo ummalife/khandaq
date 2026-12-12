@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR kodunu göster</string>
     <string name="settings_export_profile">Profili dışa aktar</string>
     <string name="settings_import_profile">Profili içe aktar</string>
-    <string name="settings_import_subtitle">Şifreli bir yedek, sohbetleri ve dosyalarıyla birlikte profilin tamamını taşır. İçe aktarmanın kabul ettiği şifresiz .tox dosyası ise sohbet geçmişi olmadan yalnızca Tox ID’yi ve kişileri taşır.</string>
+    <string name="settings_import_subtitle">Profil dosyası ID’nizi ve kişilerinizi içerir. Sohbet geçmişi bu cihazda kalır. Şifreli bir yedek, sohbetleri ve dosyalarıyla birlikte profilin tamamını taşır.</string>
     <string name="myid_not_ready">ID’niz yükleniyor</string>
     <string name="settings_hide_living_emoji">Canlı varlık emojilerini gizle</string>
     <string name="settings_hide_living_emoji_hint">Emoji panellerinde, tepkilerde ve mesajlarda yüzleri, insanları, hayvanları ve figürleri gizler. Eller, kalpler ve bitkiler kalır. Alkol, putlar, büyü, şeytanlar, LGBT sembolleri ve diğer dinlerin sembolleri her zaman gizlidir.</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">Arkadaşlarınız QR kodunuzu tarayarak size mesaj gönderebilir.</string>
     <string name="settings_faq">SSS</string>
     <string name="settings_about_app">Hakkında</string>
-    <string name="settings_attachment_download">Eklerin indirilmesi</string>
+    <string name="settings_attachment_download">Ekleri indir</string>
     <string name="settings_dl_never">Hiçbir zaman</string>
     <string name="settings_dl_wifi">Yalnızca Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi ve mobil veri</string>
+    <string name="settings_dl_always">Her zaman</string>
     <string name="connection_quality_strong">Bağlantı: iyi</string>
     <string name="connection_reconnect_toast">Yeniden bağlanılıyor</string>
     <string name="chat_date_today">Bugün</string>

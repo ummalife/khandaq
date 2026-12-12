@@ -8,7 +8,6 @@
     <string name="profile_show_qr">‏QR كودنى كۆرسىتىش</string>
     <string name="myid_not_ready">‏ID ڭىز يۈكلىنىۋاتىدۇ</string>
     <string name="profile_qr_modal_title">‏ID ڭىز</string>
-    <string name="settings_dl_always">‏Wi-Fi ۋە كۆچمە تور</string>
     <string name="notification_channel_toxservice_desc">‏Khandaq نىڭ ئۇلىنىشىنى ساقلايدۇ. ئۇقتۇرۇش يوق.</string>
     <string name="notification_channel_fcm_wake">‏Push ئويغىتىش</string>
     <string name="title_activity_share">‏Khandaq بىلەن ئېچىش</string>
@@ -61,11 +60,9 @@
     <string name="air_profile_load_failed_kept">‏Khandaq بۇ ئۈسكۈنىدىكى ئارخىپ ھۆججىتىنى ئاچالمىدى. ھۆججەت ئەسلى ھالىتىدە ساقلاندى، Khandaq ھازىر تاقىلىدۇ</string>
     <string name="air_profile_load_failed_parked">‏Khandaq ئارخىپ ھۆججىتىنى ئاچالمىدى ۋە ئۇنى بىر چەتكە قويدى. Khandaq ھازىر تاقىلىدۇ ۋە كېيىنكى قېتىم يېڭى ئارخىپ بىلەن باشلىنىدۇ</string>
     <string name="air_file_stopped_app_closed">‏Khandaq تاقالغاندا چۈشۈرۈش توختاپ قالدى.</string>
-    <string name="air_security_pin_section">‏PIN كود</string>
-    <string name="air_security_pin">‏PIN كود سوراش</string>
     <string name="air_security_lock_note">‏Khandaq تىن ئايرىلغان پەيتتىن باشلاپ ھېسابلىنىدۇ.</string>
     <string name="air_password_restart_consequence">‏Khandaq تاقىلىدۇ؛ ئۇنى قايتا ئاچقىنىڭىزدا، ئۇ ئارخىپنى يېڭى پارول بىلەن شىفىرلاپ، ئاندىن ئۇنى سورايدۇ.</string>
-    <string name="air_pin_enter_title">‏PIN كودنى كىرگۈزۈڭ</string>
+    <string name="air_pin_enter_title">‏PIN كودىڭىزنى كىرگۈزۈڭ</string>
     <string name="air_pin_repeat_title">‏PIN كودنى قايتا كىرگۈزۈڭ</string>
     <string name="air_pin_wrong">‏PIN كود خاتا.</string>
     <string name="air_pin_mismatch">‏PIN كودلار ماس كەلمىدى. ئۇنى قايتا بەلگىلەڭ.</string>
@@ -85,7 +82,7 @@
     <string name="air_cmd_paste_id">‏ID چاپلاش</string>
     <string name="air_pref_direct_only_summary">‏Khandaq پەقەت بىۋاسىتە ئۇلىنىدۇ، ھەرگىز ۋاسىتىچى ئارقىلىق ئەمەس، شۇڭا بىۋاسىتە يولنى توسىدىغان توردىكى ئالاقىداشلارغا ئۇلانغىلى بولمايدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_tor_title">‏Tor ئارقىلىق ئۇلىنىش</string>
-    <string name="air_pref_own_proxy_summary">‏Khandaq سىز ئىجرا قىلىۋاتقان SOCKS5 ۋاكالەتچى مۇلازىمېتىرى (مەسىلەن، v2rayNG، NekoBox ياكى Hiddify نىڭ يەرلىك ئېغىزى) ئارقىلىق ئۇلىنىدۇ، بۇ چاغدا پەقەت ۋاسىتىچىلەر ئارقىلىقلا ئۇلىنىدۇ. ۋاكالەتچى مۇلازىمېتىر پارول سورىماسلىقى كېرەك. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_pref_own_proxy_summary">‏Khandaq سىز ئىجرا قىلىۋاتقان ۋاكالەتچى مۇلازىمېتىرى (مەسىلەن، v2rayNG، NekoBox ياكى Hiddify نىڭ يەرلىك ئېغىزى) ئارقىلىق ئۇلىنىدۇ، بۇ چاغدا پەقەت ۋاسىتىچىلەر ئارقىلىقلا ئۇلىنىدۇ. ۋاكالەتچى مۇلازىمېتىر پارول سورىماسلىقى كېرەك. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_own_proxy_host_summary">‏IP ئادرېسى، مەسىلەن، بۇ تېلېفوندىكى ئەپ ئۈچۈن 127.0.0.1. نام قوبۇل قىلىنمايدۇ: ئۇنى ئىزدەش ۋاكالەتچى مۇلازىمېتىرنى ئايلىنىپ ئۆتۈپ كېتىدۇ.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor ئوچۇق. Khandaq بىر ۋاقىتتا پەقەت بىرلا ۋاكالەتچى ئارقىلىق ئۇلىنىدۇ: ئالدى بىلەن Tor نى تاقاڭ.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor ياكى ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئوچۇق. ۋاكالەتچى ئارقىلىق Khandaq پەقەت ۋاسىتىچى ئارقىلىقلا ئۇلىنىدۇ، ھەرگىز بىۋاسىتە ئەمەس: ئالدى بىلەن ۋاكالەتچىنى تاقاڭ.</string>

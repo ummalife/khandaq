@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Show QR code</string>
     <string name="settings_export_profile">Export profile</string>
     <string name="settings_import_profile">Import profile</string>
-    <string name="settings_import_subtitle">An encrypted backup carries the whole profile with its chats and files. A plain .tox file, the one Import takes, carries only the Tox ID and contacts, without chat history.</string>
+    <string name="settings_import_subtitle">The profile file holds your ID and contacts. Chat history stays on this device. An encrypted backup carries the whole profile with its chats and files.</string>
     <string name="myid_not_ready">Loading your ID</string>
     <string name="settings_hide_living_emoji">Hide emoji of living beings</string>
     <string name="settings_hide_living_emoji_hint">Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</string>
@@ -64,10 +64,10 @@
     <string name="profile_qr_modal_desc">Friends can message you by scanning your QR code.</string>
     <string name="settings_faq">FAQ</string>
     <string name="settings_about_app">About</string>
-    <string name="settings_attachment_download">Attachment download</string>
+    <string name="settings_attachment_download">Download attachments</string>
     <string name="settings_dl_never">Never</string>
     <string name="settings_dl_wifi">Wi-Fi only</string>
-    <string name="settings_dl_always">Wi-Fi &amp; mobile data</string>
+    <string name="settings_dl_always">Always</string>
     <string name="connection_quality_strong">Connection: good</string>
     <string name="connection_reconnect_toast">Reconnecting</string>
     <string name="chat_date_today">Today</string>
@@ -205,6 +205,14 @@
 
 
 
+
+    <!-- Parity X-2: Proxy type, SOCKS5 alone until the native library takes HTTP (SocksProxy.PREF_OWN_TYPE) -->
+    <string-array name="air_pref_own_proxy_type_entries" translatable="false">
+        <item>SOCKS5</item>
+    </string-array>
+    <string-array name="air_pref_own_proxy_type_values" translatable="false">
+        <item>socks5</item>
+    </string-array>
 
     <string-array name="pref_higher_audio_quality_values" translatable="false">
         <item>2</item>

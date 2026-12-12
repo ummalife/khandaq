@@ -443,8 +443,8 @@ cannot know whose it will be.
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh
 wrong try with erasing on "Tries left before everything on this device is erased: %1."; under Forgot "Use a recovery
-key" and "Use the profile password". Android said "Enter the PIN" and "Enter the password", iOS "Enter your PIN to
-unlock"; iOS says "Forgot PIN?" for a password too until I1.
+key" and "Use the profile password". Android said "Enter the PIN" and "Enter the password" until A4, iOS "Enter your
+PIN to unlock"; iOS says "Forgot PIN?" for a password too until I1.
 
 **Appearance (agreed with task 16).** The lock screen, and every screen shown before a profile opens (the sign-in
 screen of the desktop, the import and the first start included), follows the system's light or dark mode in the
@@ -489,9 +489,10 @@ PIN. Tries left before everything on this device is erased: 3.", and stays when 
 "Too many tries. Try again in 4:59. Tries left before everything on this device is erased: 3." for the whole wait,
 until the next try (one line or two, as the client lays out its words; a screen reader hears both sentences with each
 change). Every try from the seventh comes with a wait (section 6), so the count is never seen without one. Before
-this, Android put the count with the refusal and dropped it as the wait began, the desktop showed it for about a
-second (until K5, 12.12.2026: now it stays after the wait's words for the whole wait, also on a lock screen shown again
-during it, `LockSession::remaining`), and iOS (I1) kept it.
+this, Android put the count with the refusal and dropped it as the wait began (until A4, 12.12.2026, which keeps it
+with the wait, also when the lock shows again during it: `LockTries.Tries.remaining`), the desktop showed it for about
+a second (until K5, 12.12.2026: now it stays after the wait's words for the whole wait, also on a lock screen shown
+again during it, `LockSession::remaining`), and iOS (I1) kept it.
 
 ### 7.4 Keyboard, accessibility, languages
 
@@ -824,17 +825,17 @@ wrong for a lock that takes a password, and the screen is called Lock.
 
 | # | Row | Line under it, choices | Shown | Today |
 |---|---|---|---|---|
-| 1 | App lock (switch) | "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below." | always; main space | Android: "Ask for a PIN" under it and the sentence under the group, the heading "PIN" over it; iOS: "Ask for a PIN" with no line, "Khandaq asks for the PIN when you come back to it." under the group, the heading "PIN"; desktop: "Lock" until K5 (12.12.2026) |
+| 1 | App lock (switch) | "Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below." | always; main space | Android until A4: "Ask for a PIN" under it and the sentence under the group, the heading "PIN" over it; iOS: "Ask for a PIN" with no line, "Khandaq asks for the PIN when you come back to it." under the group, the heading "PIN"; desktop: "Lock" until K5 (12.12.2026) |
 | 2 | Lock timeout | Immediately, After 1 minute, After 5 minutes, After 15 minutes, After 30 minutes, After 1 hour (13.1); a phone's list of them ends with "Counted from the moment you leave Khandaq." | a lock is set | iOS: "At once"; desktop until K5: "Lock after" with "Immediately", "1 minute", "5 minutes" and so on |
 | 3 | PIN or password | 6 digits, 4 digits, Password (in this order, 6 digits for a new lock) | set; main space | iOS: none (SEC-01, item I1) |
 | 4 | Change the PIN; Change the lock password, when the lock takes a password | | set | iOS: Change the PIN only (I1) |
-| 5 | Unlock with biometrics (Android), Unlock with Face ID or Unlock with Touch ID (iOS), Unlock with Touch ID (macOS) and Unlock with Windows Hello (Windows, new) when they come (SEC-03); in the second space Unlock this space with biometrics | "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it."; in the second space the warning of 9.1 | set, where the system has them | Android: after Erase after 10 wrong tries; desktop: none yet (O2, O3) |
-| 6 | Open the profile only with the PIN | the phones: "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN."; the desktop: "... The profile's password is not kept in this computer's system credential store.", or "Set a password for the profile first, in My profile, Password." | set; main space | Android: last of the group; desktop: after PIN or password until K5 |
+| 5 | Unlock with biometrics (Android), Unlock with Face ID or Unlock with Touch ID (iOS), Unlock with Touch ID (macOS) and Unlock with Windows Hello (Windows, new) when they come (SEC-03); in the second space Unlock this space with biometrics | "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it."; in the second space the warning of 9.1 | set, where the system has them | Android until A4: after Erase after 10 wrong tries; desktop: none yet (O2, O3) |
+| 6 | Open the profile only with the PIN | the phones: "After a restart, Khandaq stays offline until you enter the PIN. A copy of this phone's data cannot open the profile without the PIN."; the desktop: "... The profile's password is not kept in this computer's system credential store.", or "Set a password for the profile first, in My profile, Password." | set; main space | Android until A4: last of the group; desktop: after PIN or password until K5 |
 | | the note under the group | what the lock keeps out of the recent apps (Android) or the app switcher (iOS); none on the desktop | set | the same |
-| 7 | New recovery key | "Any earlier key will open nothing." | set | Android: in the first group; desktop until K5 |
+| 7 | New recovery key | "Any earlier key will open nothing." | set | Android until A4: in the first group; desktop until K5 |
 | 8 | Erase after 10 wrong tries (switch, off by default) | "After ten wrong tries in a row, everything Khandaq keeps on this device is erased." ("this computer" on the desktop: new) | set; main space | iOS: none (I1); desktop until K5: "... every profile on this computer is erased." |
-| 9 | Create a second space; in the second space Delete this space, in the danger style | Create: "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."; Delete: "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked." | set, the spaces switch on (SEC-04); Delete in the second space only | Android: "Its own PIN, ID, chats and settings" and "Its chats, contacts, files and settings on this phone"; desktop until K5: "Second space" with its own sentence, and Delete's question as its line |
-| 10 | Erase everything, in the danger style | "Every profile on this device goes, with its chats, contacts, files and settings, and the lock." ("this computer" on the desktop) | always; main space | Android: "This erases the lock and everything Khandaq keeps on this device. This cannot be undone.", before Create a second space |
+| 9 | Create a second space; in the second space Delete this space, in the danger style | Create: "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen."; Delete: "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked." | set, the spaces switch on (SEC-04); Delete in the second space only | Android until A4: "Its own PIN, ID, chats and settings" and "Its chats, contacts, files and settings on this phone"; desktop until K5: "Second space" with its own sentence, and Delete's question as its line |
+| 10 | Erase everything, in the danger style | "Every profile on this device goes, with its chats, contacts, files and settings, and the lock." ("this computer" on the desktop) | always; main space | Android until A4: "This erases the lock and everything Khandaq keeps on this device. This cannot be undone.", before Create a second space (the question keeps those words) |
 
 Rows 1 to 6 are one group, 7 and 8 the next (what a forgotten or guessed PIN leads to), 9 and 10 one group each, Erase
 everything last as every destructive row of Settings is. The question each row asks is not part of this table.

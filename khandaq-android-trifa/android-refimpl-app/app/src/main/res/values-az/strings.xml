@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR kodu göstər</string>
     <string name="settings_export_profile">Profili ixrac et</string>
     <string name="settings_import_profile">Profili idxal et</string>
-    <string name="settings_import_subtitle">Şifrələnmiş ehtiyat surəti bütün profili çatları və faylları ilə birlikdə daşıyır. «İdxal et» düyməsinin qəbul etdiyi şifrəsiz .tox faylı isə yalnız Tox ID-ni və kontaktları daşıyır, yazışma tarixçəsi olmadan.</string>
+    <string name="settings_import_subtitle">Profil faylında ID-niz və kontaktlarınız var. Yazışma tarixçəsi bu cihazda qalır. Şifrələnmiş ehtiyat surəti bütün profili çatları və faylları ilə birlikdə daşıyır.</string>
     <string name="myid_not_ready">ID-niz yüklənir</string>
     <string name="settings_hide_living_emoji">Canlı varlıqların emojisini gizlət</string>
     <string name="settings_hide_living_emoji_hint">Emoji panellərində, reaksiyalarda və mesajlarda üzləri, insanları, heyvanları və fiqurları gizlədir. Əllər, ürəklər və bitkilər qalır. Alkoqol, bütlər, sehrbazlıq, şeytanlar, LGBT simvolları və digər dinlərin simvolları həmişə gizlədilir.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Qoşmaların yüklənməsi</string>
     <string name="settings_dl_never">Heç vaxt</string>
     <string name="settings_dl_wifi">Yalnız Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi və mobil internet</string>
+    <string name="settings_dl_always">Həmişə</string>
     <string name="connection_quality_strong">Bağlantı: yaxşı</string>
     <string name="connection_reconnect_toast">Yenidən qoşulur</string>
     <string name="chat_date_today">Bu gün</string>

@@ -37,7 +37,7 @@
     <string name="profile_show_qr">نمایش کد QR</string>
     <string name="settings_export_profile">خروجی گرفتن از پروفایل</string>
     <string name="settings_import_profile">وارد کردن پروفایل</string>
-    <string name="settings_import_subtitle">نسخهٔ پشتیبان رمزگذاری‌شده کل پروفایل را با گفت‌وگوها و فایل‌هایش در بر دارد. فایل tox بدون رمزگذاری، همان که «وارد کردن» می‌پذیرد، فقط Tox ID و مخاطبان را بدون تاریخچهٔ گفت‌وگو دارد.</string>
+    <string name="settings_import_subtitle">فایل پروفایل شامل ID و مخاطبان شماست. تاریخچهٔ گفت‌وگوها روی این دستگاه می‌ماند. نسخهٔ پشتیبان رمزگذاری‌شده کل پروفایل را با گفت‌وگوها و فایل‌هایش در بر دارد.</string>
     <string name="myid_not_ready">در حال بارگذاری ID شما</string>
     <string name="settings_hide_living_emoji">پنهان کردن ایموجی موجودات زنده</string>
     <string name="settings_hide_living_emoji_hint">چهره‌ها، انسان‌ها، حیوانات و پیکره‌ها را در پنل‌های ایموجی، واکنش‌ها و پیام‌ها پنهان می‌کند. دست‌ها، قلب‌ها و گیاهان می‌مانند. نوشیدنی‌های الکلی، بت‌ها، جادو، شیطان‌ها، نمادهای LGBT و نمادهای ادیان دیگر همیشه پنهان‌اند.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">دانلود پیوست‌ها</string>
     <string name="settings_dl_never">هرگز</string>
     <string name="settings_dl_wifi">فقط Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi و دادهٔ همراه</string>
+    <string name="settings_dl_always">همیشه</string>
     <string name="connection_quality_strong">اتصال: خوب</string>
     <string name="connection_reconnect_toast">در حال اتصال مجدد</string>
     <string name="chat_date_today">امروز</string>

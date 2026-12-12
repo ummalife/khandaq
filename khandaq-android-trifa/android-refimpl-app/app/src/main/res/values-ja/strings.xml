@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QRコードを表示</string>
     <string name="settings_export_profile">プロファイルをエクスポート</string>
     <string name="settings_import_profile">プロファイルをインポート</string>
-    <string name="settings_import_subtitle">暗号化されたバックアップには、チャットやファイルを含むプロファイル全体が入っています。「インポート」で読み込む暗号化されていない.toxファイルには、Tox IDと連絡先だけが含まれ、チャット履歴は含まれません。</string>
+    <string name="settings_import_subtitle">プロファイルのファイルには、IDと連絡先が含まれます。チャット履歴はこの端末に残ります。暗号化されたバックアップには、チャットやファイルを含むプロファイル全体が入っています。</string>
     <string name="myid_not_ready">IDを読み込み中</string>
     <string name="settings_hide_living_emoji">生き物の絵文字を非表示</string>
     <string name="settings_hide_living_emoji_hint">顔、人、動物、人物の姿を、絵文字パネル、リアクション、メッセージで非表示にします。手、ハート、植物はそのまま表示されます。酒、偶像、魔術、悪魔、LGBTのシンボル、他宗教のシンボルは常に非表示です。</string>
@@ -63,10 +63,10 @@
     <string name="profile_qr_modal_desc">友だちがあなたのQRコードをスキャンすると、メッセージを送れるようになります。</string>
     <string name="settings_faq">よくある質問</string>
     <string name="settings_about_app">Khandaqについて</string>
-    <string name="settings_attachment_download">添付ファイルのダウンロード</string>
+    <string name="settings_attachment_download">添付ファイルをダウンロード</string>
     <string name="settings_dl_never">しない</string>
     <string name="settings_dl_wifi">Wi-Fiのみ</string>
-    <string name="settings_dl_always">Wi-Fiとモバイルデータ</string>
+    <string name="settings_dl_always">常に</string>
     <string name="connection_quality_strong">接続：良好</string>
     <string name="connection_reconnect_toast">再接続中</string>
     <string name="chat_date_today">今日</string>

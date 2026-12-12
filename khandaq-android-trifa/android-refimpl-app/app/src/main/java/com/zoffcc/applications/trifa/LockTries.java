@@ -136,7 +136,7 @@ final class LockTries
                 wait = Math.max(wait, LONG_WAIT);
             }
             final boolean erase = eraseOn && n >= ERASE_AFTER;
-            final int remaining = (eraseOn && n >= REMAINING_FROM && n < ERASE_AFTER) ? ERASE_AFTER - n : -1;
+            final int remaining = remaining();
             final Attempt made = new Attempt(true, n, wait, erase, remaining, at);
             if (erase)
             {
@@ -150,6 +150,16 @@ final class LockTries
                 until = at + wait;
             }
             return made;
+        }
+
+        /**
+         * The tries left before the erase after the wrong tries counted so far: from the seventh in a row with erasing
+         * on, else -1 (section 6). The lock screen says it for the whole wait (DESIGN-spaces.md 7.3), also when it
+         * shows again during that wait.
+         */
+        int remaining()
+        {
+            return (eraseOn && n >= REMAINING_FROM && n < ERASE_AFTER) ? ERASE_AFTER - n : -1;
         }
     }
 

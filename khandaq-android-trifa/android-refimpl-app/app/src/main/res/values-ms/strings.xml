@@ -37,7 +37,7 @@
     <string name="profile_show_qr">Tunjukkan kod QR</string>
     <string name="settings_export_profile">Eksport profil</string>
     <string name="settings_import_profile">Import profil</string>
-    <string name="settings_import_subtitle">Sandaran yang disulitkan mengandungi seluruh profil bersama sembang dan failnya. Fail .tox tanpa penyulitan, yang diterima oleh “Import”, hanya mengandungi ID Tox dan kenalan, tanpa sejarah sembang.</string>
+    <string name="settings_import_subtitle">Fail profil mengandungi ID dan kenalan anda. Sejarah sembang kekal pada peranti ini. Sandaran yang disulitkan mengandungi seluruh profil bersama sembang dan failnya.</string>
     <string name="myid_not_ready">Memuatkan ID anda</string>
     <string name="settings_hide_living_emoji">Sembunyikan emoji makhluk hidup</string>
     <string name="settings_hide_living_emoji_hint">Menyembunyikan wajah, manusia, haiwan dan figura dalam panel emoji, reaksi dan mesej. Tangan, hati dan tumbuhan kekal. Alkohol, berhala, sihir, syaitan, simbol LGBT dan simbol agama lain sentiasa disembunyikan.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Muat turun lampiran</string>
     <string name="settings_dl_never">Tidak pernah</string>
     <string name="settings_dl_wifi">Wi-Fi sahaja</string>
-    <string name="settings_dl_always">Wi-Fi &amp; data mudah alih</string>
+    <string name="settings_dl_always">Sentiasa</string>
     <string name="connection_quality_strong">Sambungan: baik</string>
     <string name="connection_reconnect_toast">Menyambung semula</string>
     <string name="chat_date_today">Hari ini</string>

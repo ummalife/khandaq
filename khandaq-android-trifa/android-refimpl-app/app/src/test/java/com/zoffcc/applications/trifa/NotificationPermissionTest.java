@@ -241,8 +241,7 @@ public class NotificationPermissionTest
     public void settings_notifications_hold_allow_notifications_first_and_check_it_on_the_way_back()
     {
         final String settings = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
-        assertTrue(settings.contains("AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, "
-                                     + "background)"));
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound)"));
         assertTrue(settings.contains("NotificationPermission.rowShown(NotificationPermission.enabled(context))"));
         final String resume = settings.substring(settings.indexOf("public void onResume()"));
         assertTrue("checked again on the way back from the dialog or the phone's settings",

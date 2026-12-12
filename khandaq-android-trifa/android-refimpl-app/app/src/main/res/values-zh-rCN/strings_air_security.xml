@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Password and PIN, the PIN screens and Change password (redesign stage 4, E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
-    <string name="air_security_pin_section">PIN 码</string>
-    <string name="air_security_pin">需要 PIN 码</string>
     <string name="air_security_pin_note">回到 Khandaq 时会要求输入 PIN 码。PIN 码无法找回。</string>
     <string name="air_security_lock_note">从离开 Khandaq 时开始计时。</string>
     <string name="air_security_password_note">这部手机上的档案用它加密。密码无法找回：没有服务器。</string>
@@ -103,13 +101,14 @@
     <string name="air_lock_erase_after_ten_detail">连续输错十次后，Khandaq 在此设备上保存的全部内容都会被清除。</string>
     <string name="air_lock_erase_everything">清除全部</string>
     <string name="air_lock_erase_message">这将清除应用锁以及 Khandaq 在此设备上保存的全部内容。此操作无法撤销。</string>
+    <string name="air_lock_erase_everything_detail">这台设备上的所有个人资料都将被清除，包括聊天、联系人、文件和设置，以及应用锁。</string>
     <string name="air_lock_erase_hold">要清除，请按住“清除全部” %1$s 秒。</string>
     <string name="air_lock_erase_failed">Khandaq 无法开始清除，请重试。</string>
     <string name="air_lock_format_title">改为：%1$s</string>
     <string name="air_lock_format_message">你会获得新的恢复密钥，之前的任何密钥都将失效。</string>
     <string name="air_lock_change">更改</string>
     <string name="air_space_create_row">创建第二个空间</string>
-    <string name="air_space_create_detail">拥有自己的 PIN 码、ID、聊天和设置</string>
+    <string name="air_space_create_detail">有自己的聊天、联系人和 Khandaq ID，在同一个锁屏上用它自己的 PIN 码打开。</string>
     <string name="air_space_create_question">创建第二个空间？</string>
     <string name="air_space_create_warning">这会清除此设备上的任何其他空间，连同其聊天、联系人、文件和设置。你当前的空间不受影响。</string>
     <string name="air_space_pin_note">在锁屏上输入此 PIN 码，将打开第二个空间，它拥有自己的 Khandaq ID。</string>
@@ -117,7 +116,7 @@
     <string name="air_space_biometric_row">用生物识别解锁此空间</string>
     <string name="air_space_biometric_warning">任何能用你的面孔或指纹解锁这部手机的人，都会打开此空间，并看到它的存在。</string>
     <string name="air_space_delete_row">删除此空间</string>
-    <string name="air_space_delete_detail">它在这部手机上的聊天、联系人、文件和设置</string>
+    <string name="air_space_delete_detail">它的聊天、联系人、文件和设置都会被清除，Khandaq 会回到你的另一个空间并处于锁定状态。</string>
     <string name="air_space_delete_question">删除此空间？</string>
     <string name="air_space_delete_warning">这会从这部手机清除此空间的聊天、联系人、文件和设置。随后 Khandaq 会锁定，你的主空间用它的 PIN 码打开。</string>
     <string name="air_space_switch_question">通话或文件传输正在进行</string>

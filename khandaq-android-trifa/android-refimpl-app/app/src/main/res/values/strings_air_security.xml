@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Password and PIN, the PIN screens and Change password (redesign stage 4, E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
-    <string name="air_security_pin_section">PIN</string>
-    <string name="air_security_pin">Ask for a PIN</string>
     <string name="air_security_pin_note">Khandaq asks for the PIN when you come back to it. A PIN cannot be recovered.</string>
     <string name="air_security_lock_note">Counted from the moment you leave Khandaq.</string>
     <string name="air_security_password_note">The profile on this phone is encrypted with it. A password cannot be recovered: there are no servers.</string>
@@ -21,7 +19,7 @@
     <string name="air_password_set_question">Set the password?</string>
     <string name="air_password_restart_consequence">Khandaq closes; when you open it again, it encrypts the profile with the new password and then asks for it.</string>
     <string name="air_password_reopen">Open Khandaq again to finish.</string>
-    <string name="air_pin_enter_title">Enter the PIN</string>
+    <string name="air_pin_enter_title">Enter your PIN</string>
     <string name="air_pin_repeat_title">Repeat the PIN</string>
     <string name="air_pin_wrong">Wrong PIN.</string>
     <string name="air_pin_mismatch">The PINs do not match. Set it again.</string>
@@ -35,7 +33,7 @@
     <string name="air_rekey_failed_note">Encrypting the profile with the new password did not finish, so nothing was changed: the profile opens as before.</string>
     <string name="air_rekey_continue">Continue</string>
     <!-- The lock of task 18 (A3, docs/DESIGN-spaces.md 7): a PIN of 4 or 6 digits or a password, the waits of section 6, a PIN change -->
-    <string name="air_lock_enter_password">Enter the password</string>
+    <string name="air_lock_enter_password">Enter your password</string>
     <string name="air_lock_current_pin">Enter the current PIN</string>
     <string name="air_lock_current_password">Enter the current password</string>
     <string name="air_lock_new_pin">New PIN</string>
@@ -123,6 +121,8 @@
     <!-- Lock screen and Settings: the third way out of a forgotten PIN, the row and the verb -->
     <string name="air_lock_erase_everything">Erase everything</string>
     <string name="air_lock_erase_message">This erases the lock and everything Khandaq keeps on this device. This cannot be undone.</string>
+    <!-- Parity X-2 (DESIGN-spaces.md 13.2, row 10): the line under Erase everything; its question keeps air_lock_erase_message -->
+    <string name="air_lock_erase_everything_detail">Every profile on this device goes, with its chats, contacts, files and settings, and the lock.</string>
     <!-- After what Erase everything erases; %1$s is 3 -->
     <string name="air_lock_erase_hold">To erase, hold Erase everything for %1$s seconds.</string>
     <string name="air_lock_erase_failed">Khandaq could not start the erase. Try again.</string>
@@ -133,7 +133,7 @@
     <string name="air_lock_change">Change</string>
     <!-- KHANDAQ (task 18, A9): Settings > Privacy > Lock of the main space, the row that makes a second space -->
     <string name="air_space_create_row">Create a second space</string>
-    <string name="air_space_create_detail">Its own PIN, ID, chats and settings</string>
+    <string name="air_space_create_detail">Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</string>
     <!-- The question before making a second space, shown every time, whether one exists or not -->
     <string name="air_space_create_question">Create a second space?</string>
     <string name="air_space_create_warning">This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</string>
@@ -146,7 +146,7 @@
     <string name="air_space_biometric_warning">Anyone who can unlock this phone with your face or fingerprint will open this space, and will see that it exists.</string>
     <string name="air_space_biometric_verb">Turn on</string>
     <string name="air_space_delete_row">Delete this space</string>
-    <string name="air_space_delete_detail">Its chats, contacts, files and settings on this phone</string>
+    <string name="air_space_delete_detail">Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</string>
     <string name="air_space_delete_question">Delete this space?</string>
     <string name="air_space_delete_warning">This erases this space\'s chats, contacts, files and settings from this phone. Khandaq then locks, and your main space opens with its PIN.</string>
     <string name="air_space_delete_verb">Delete</string>

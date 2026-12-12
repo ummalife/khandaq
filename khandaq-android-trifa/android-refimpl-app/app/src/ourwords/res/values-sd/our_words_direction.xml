@@ -4,7 +4,6 @@
 <resources>
     <string name="kq_pattern_brand">‏Khandaq</string>
     <string name="profile_show_qr">‏QR ڪوڊ ڏيکاريو</string>
-    <string name="settings_dl_always">‏Wi-Fi ۽ موبائل ڊيٽا</string>
     <string name="notification_channel_toxservice_desc">‏Khandaq کي ڪنيڪٽ رکي ٿو. ڪوبه نوٽيفڪيشن نه.</string>
     <string name="notification_channel_fcm_wake">‏Push سان جاڳائڻ</string>
     <string name="title_activity_share">‏Khandaq سان کوليو</string>
@@ -54,11 +53,8 @@
     <string name="air_profile_load_failed_parked">‏Khandaq پروفائل فائل کولي نه سگھيو ۽ ان کي هڪ پاسي رکي ڇڏيو. Khandaq هاڻي بند ٿئي ٿو ۽ ايندڙ ڀيري نئين پروفائل سان شروع ٿيندو</string>
     <string name="air_file_stopped_app_closed">‏Khandaq بند ٿيڻ سان ڊائونلوڊ رڪجي ويو.</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
-    <string name="air_security_pin_section">‏PIN</string>
-    <string name="air_security_pin">‏PIN گھرو</string>
     <string name="air_security_lock_note">‏Khandaq ڇڏڻ جي وقت کان ڳڻيو ويندو آهي.</string>
     <string name="air_password_restart_consequence">‏Khandaq بند ٿيندو؛ جڏهن اوهان ان کي ٻيهر کوليندا، ته اهو پروفائل نئين پاسورڊ سان انڪرپٽ ڪندو ۽ پوءِ اهو پاسورڊ گھرندو.</string>
-    <string name="air_pin_enter_title">‏PIN لکو</string>
     <string name="air_pin_repeat_title">‏PIN ٻيهر لکو</string>
     <string name="air_pin_mismatch">‏PIN پاڻ ۾ نٿا ملن. ٻيهر رکو.</string>
     <string name="air_pin_set_note">‏PIN واپس نٿو ملي سگھي. جيڪڏهن اهو وسري وڃي، ته Khandaq تڏهن ئي ٻيهر کلندو جڏهن فون جي سيٽنگن ۾ ان جو ڊيٽا صاف ڪيو وڃي، ۽ ان سان پروفائل هن فون تان ميٽجي ويندو.</string>
@@ -78,9 +74,8 @@
     <string name="air_pref_accept_files_summary">‏200 MB تائين ڪا به فائل پڇڻ کانسواءِ ڊائونلوڊ ٿئي ٿي، جيڪا اسٽوريج ۽ ڊيٽا خرچ ڪري ٿي.</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سڌو ڪنيڪٽ ٿئي ٿو، ڪڏهن به وچولي ذريعي نه، تنهنڪري سڌا رستا بند ڪندڙ نيٽ ورڪن تي رابطن تائين پهچ نه ٿيندي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_tor_title">‏Tor ذريعي ڪنيڪٽ ٿيو</string>
-    <string name="air_pref_own_proxy_summary">‏Khandaq اوهان جي هلايل SOCKS5 پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، جھڙوڪ v2rayNG، NekoBox يا Hiddify جو مقامي پورٽ، ۽ پوءِ صرف وچولن ذريعي. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
+    <string name="air_pref_own_proxy_summary">‏Khandaq اوهان جي هلايل پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، جھڙوڪ v2rayNG، NekoBox يا Hiddify جو مقامي پورٽ، ۽ پوءِ صرف وچولن ذريعي. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_own_proxy_host_summary">‏IP ايڊريس، جھڙوڪ هن فون تي ڪنهن ايپ لاءِ 127.0.0.1. نالو قبول ناهي: ان جي ڳولا پراڪسي کان ٻاهر ٿيندي.</string>
-    <string name="air_pref_own_proxy_port_summary">‏SOCKS5 پورٽ جيڪو پراڪسي ايپ ڏيکاري ٿي، 1 کان 65535 تائين.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor چالو آهي. Khandaq هڪ وقت ۾ هڪ ئي پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو: پهريان Tor بند ڪريو.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor يا اوهان جي پنهنجي پراڪسي چالو آهي. پراڪسي ذريعي Khandaq صرف وچولي ذريعي ڪنيڪٽ ٿئي ٿو، ڪڏهن به سڌو نه: پهريان پراڪسي بند ڪريو.</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 ۽ ان کان اڳ تي، فون ٻيهر شروع ٿيڻ کان پوءِ Khandaq کولي ٿو. Android 10 ۽ ان کان پوءِ ان جي اجازت نٿا ڏين: ٻيهر شروع ٿيڻ کان پوءِ Khandaq هڪ ڀيرو کوليو.</string>

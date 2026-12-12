@@ -29,6 +29,12 @@ final class SocksProxy
     static final String PREF_OWN_ENABLED = "own_proxy_enabled";
     static final String PREF_OWN_HOST = "own_proxy_host";
     static final String PREF_OWN_PORT = "own_proxy_port";
+    /**
+     * KHANDAQ (parity X-2, docs/PARITY-settings.md "The proxy"): Proxy type. SOCKS5 alone on Android until its native
+     * library takes HTTP: create_tox sets SOCKS5 whenever a proxy is on, so nothing reads it yet.
+     */
+    static final String PREF_OWN_TYPE = "own_proxy_type";
+    static final String TYPE_SOCKS5 = "socks5";
     static final String DEFAULT_OWN_PORT = "1080";
     /** How long a probe waits for the proxy to take the connection, and as long again for its answer. */
     static final int PROBE_TIMEOUT_MS = 3000;

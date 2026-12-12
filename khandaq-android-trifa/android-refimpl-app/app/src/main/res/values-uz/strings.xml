@@ -37,7 +37,7 @@
     <string name="profile_show_qr">QR-kodni koʻrsatish</string>
     <string name="settings_export_profile">Profilni eksport qilish</string>
     <string name="settings_import_profile">Profilni import qilish</string>
-    <string name="settings_import_subtitle">Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan oʻz ichiga oladi. Shifrlanmagan .tox fayli, ya’ni «Import» qabul qiladigan fayl, faqat Tox ID va kontaktlarni oʻz ichiga oladi, yozishmalar tarixisiz.</string>
+    <string name="settings_import_subtitle">Profil faylida ID’ingiz va kontaktlaringiz bor. Yozishmalar tarixi shu qurilmada qoladi. Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan oʻz ichiga oladi.</string>
     <string name="myid_not_ready">ID’ingiz yuklanmoqda</string>
     <string name="settings_hide_living_emoji">Jonzotlar tasvirlangan emojilarni yashirish</string>
     <string name="settings_hide_living_emoji_hint">Emoji panellari, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qoʻllar, yuraklar va oʻsimliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi.</string>
@@ -66,7 +66,7 @@
     <string name="settings_attachment_download">Fayllarni yuklab olish</string>
     <string name="settings_dl_never">Hech qachon</string>
     <string name="settings_dl_wifi">Faqat Wi-Fi</string>
-    <string name="settings_dl_always">Wi-Fi va mobil internet</string>
+    <string name="settings_dl_always">Har doim</string>
     <string name="connection_quality_strong">Ulanish: yaxshi</string>
     <string name="connection_reconnect_toast">Qayta ulanmoqda</string>
     <string name="chat_date_today">Bugun</string>

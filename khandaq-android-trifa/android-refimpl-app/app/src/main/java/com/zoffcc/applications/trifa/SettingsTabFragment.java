@@ -680,7 +680,7 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound, background);
+        notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
         // KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 2): Groups, with the desktop's switch.
         final AirSettingRow mentionsOnly = new AirSettingRow(context, getString(R.string.air_settings_mentions_only),
@@ -694,6 +694,12 @@ public class SettingsTabFragment extends Fragment
         showMentionsOnlyEnabled();
         AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_groups_title), null,
                                 AirScreenKit.plateOf(context, mentionsOnly));
+        // KHANDAQ (parity X-2, X-7; docs/PARITY-settings.md, Notifications): Background notification last, after
+        // Groups, with no heading of its own.
+        if (background != null)
+        {
+            AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, background));
+        }
     }
 
     /** Only when someone mentions you can be turned only while notifications are on; off, it keeps its value. */
@@ -735,10 +741,11 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, readReceipts, typing));
-        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy.
+        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
+        // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);
         final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen));
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, lock));
+        AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, lock));
         blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true);
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),
@@ -1505,6 +1512,8 @@ public class SettingsTabFragment extends Fragment
     private AirSettingRow attachmentDownloadRow(final Context context, final SharedPreferences prefs)
     {
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_attachment_download), true);
+        // KHANDAQ (parity X-2; docs/LARGE-FILES.md section 2): what becomes of a file that does not come by itself.
+        row.detail(getString(R.string.air_settings_attachments_note));
         final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, R.string.settings_dl_always};
         row.setValue(getString(modeLabels[clampDownloadMode(prefs.getInt("attachment_download_mode", 2))]));
         row.setOnClickListener(v ->

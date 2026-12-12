@@ -37,6 +37,11 @@ import org.khandaq.messenger.R;
  * warning shown every time (PinActivity MODE_SPACE); in the second space only its own rows: its interval, its PIN, its
  * recovery key, Unlock this space with biometrics (after the warning of 9.1) and Delete this space (MODE_DELETE). The
  * device's rows (the lock, its format, erasing after ten, level 2, Erase everything) belong to the main space.
+ * <p>
+ * KHANDAQ (parity X-2, item A4; docs/DESIGN-spaces.md 13.2): the rows in the order and the words of every client, with
+ * no heading: App lock with its sentence under it, Lock timeout, PIN or password, Change the PIN, biometrics and Open
+ * the profile only with the PIN, the note of the recent apps under them while a lock is set; New recovery key and Erase
+ * after 10 wrong tries; Create a second space; Erase everything last.
  */
 public class AirLockSettingsActivity extends AirScreenActivity
 {
@@ -58,6 +63,12 @@ public class AirLockSettingsActivity extends AirScreenActivity
     static final int[] TIMEOUT_SECONDS = LockTries.AUTOLOCK_INTERVALS;
 
     private SharedPreferences prefs;
+    /** The note under the first group (13.2): shown while a lock is set. */
+    @Nullable
+    private TextView recentsNote;
+    /** The group of New recovery key and Erase after 10 wrong tries (13.2, rows 7 and 8): shown while either is. */
+    @Nullable
+    private View keyGroup;
     /** Create a second space, where a refused profile file is said (E21: at its place). */
     @Nullable
     private View spaceRowView;
@@ -106,8 +117,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
         }
 
         // ---- app lock toggle ----
+        // KHANDAQ (parity X-2, DESIGN-spaces.md 13.2): App lock with its sentence under it, and no heading over the
+        // first group, as a heading "PIN" is wrong for a lock that takes a password.
         final AirSettingRow lockRow = new AirSettingRow(this, getString(R.string.pd_lock_title), false)
-                .detail(getString(R.string.air_security_pin));
+                .detail(getString(AppLockHelper.vaultOn ? R.string.air_lock_section_note
+                                                        : R.string.air_security_pin_note));
         // The device's switch (Spaces.devicePreferences): the same file as prefs in the main space.
         lockSwitch = lockRow.withSwitch(AppLockHelper.isEnabled(this), new CompoundButton.OnCheckedChangeListener()
         {
@@ -178,29 +192,14 @@ public class AirLockSettingsActivity extends AirScreenActivity
                 prefs.edit().putBoolean(AppLockHelper.PREF_ERASE_AFTER_TEN, checked).apply();
             }
         });
-        AirScreenKit.addSection(column, getString(R.string.air_security_pin_section),
-                                getString(AppLockHelper.vaultOn ? R.string.air_lock_section_note
-                                                                : R.string.air_security_pin_note),
-                                AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, recoveryRow,
-                                                     eraseTenRow, biometricRow(), levelRow()));
-        // What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7).
-        final TextView recents = AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
-                                                                   ? R.string.air_lock_recents_note_secure
-                                                                   : R.string.air_lock_recents_note));
-        column.addView(recents, AirScreenKit.matchWidth());
-        if (AppLockHelper.vaultOn)
-        {
-            // Erase everything (13.3): with or without a lock, after the question held for 3 seconds.
-            final AirSettingRow eraseRow = new AirSettingRow(this, getString(R.string.air_lock_erase_everything), true)
-                    .danger().detail(getString(R.string.air_lock_erase_message));
-            eraseRow.setOnClickListener(v -> LockEraseQuestion.ask(this, () -> {
-                if (!AppLockHelper.eraseEverything(this))
-                {
-                    toast(R.string.air_lock_erase_failed);
-                }
-            }));
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, eraseRow));
-        }
+        // The rows of 13.2 in its order: the lock and how it opens (1 to 6) with what the lock keeps out of the recent
+        // apps, and below Android 13 out of screenshots too (9.7), under them while a lock is set; then what a
+        // forgotten or guessed PIN leads to (7, 8); the second space (9); Erase everything last (10).
+        recentsNote = recentsNote();
+        AirScreenKit.addSection(column, null, null,
+                                AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, biometricRow(),
+                                                     levelRow()), recentsNote);
+        keyGroup = AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, recoveryRow, eraseTenRow));
         if (Spaces.spacesOn && AppLockHelper.vaultOn && AppLockHelper.lockSession(this).vault() != null)
         {
             // Create a second space (13.3): the same entry and the same warning whether one exists or not.
@@ -225,8 +224,30 @@ public class AirLockSettingsActivity extends AirScreenActivity
             spaceRowView = spaceRow;
             AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, spaceRow));
         }
+        if (AppLockHelper.vaultOn)
+        {
+            // Erase everything (13.3): with or without a lock, after the question held for 3 seconds; last, as every
+            // destructive row of Settings is (13.2). Its line is the contract's; the question keeps its own words.
+            final AirSettingRow eraseRow = new AirSettingRow(this, getString(R.string.air_lock_erase_everything), true)
+                    .danger().detail(getString(R.string.air_lock_erase_everything_detail));
+            eraseRow.setOnClickListener(v -> LockEraseQuestion.ask(this, () -> {
+                if (!AppLockHelper.eraseEverything(this))
+                {
+                    toast(R.string.air_lock_erase_failed);
+                }
+            }));
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, eraseRow));
+        }
         showTimeoutRow();
 
+    }
+
+    /** What the lock keeps out of the recent apps, and below Android 13 out of screenshots too (9.7). */
+    private TextView recentsNote()
+    {
+        return AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
+                                                 ? R.string.air_lock_recents_note_secure
+                                                 : R.string.air_lock_recents_note));
     }
 
     @Override
@@ -403,6 +424,10 @@ public class AirLockSettingsActivity extends AirScreenActivity
         {
             timeoutRow.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);
         }
+        if (recentsNote != null && lockSwitch != null)
+        {
+            recentsNote.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);
+        }
         if (changeRow != null && lockSwitch != null)
         {
             // Changing the PIN comes with the lock vault (AppLockHelper.LOCK_VAULT, off until A11).
@@ -434,6 +459,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
                 {
                     formatRow.setValue(formatName(this, format));
                 }
+            }
+            if (keyGroup != null)
+            {
+                // No empty plate and no gap of its own while neither row is shown.
+                keyGroup.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);
             }
         }
     }
@@ -489,12 +519,12 @@ public class AirLockSettingsActivity extends AirScreenActivity
             }
         });
         biometricRow.setVisibility(LockBiometric.available(this) ? View.VISIBLE : View.GONE);
-        AirScreenKit.addSection(column, getString(R.string.air_security_pin_section), null,
-                                AirScreenKit.plateOf(this, timeoutRow, changeRow, recoveryRow, biometricRow));
-        // Below Android 13 every window of the second space is kept out of the recent apps and of screenshots.
-        column.addView(AirScreenKit.note(this, getString(ScreenshotGuard.lockHidesScreenshots()
-                                                         ? R.string.air_lock_recents_note_secure
-                                                         : R.string.air_lock_recents_note)), AirScreenKit.matchWidth());
+        // The rows of 13.2 a second space has, in its order and with no heading: its interval, its PIN and its
+        // biometrics, with the note under them (below Android 13 every window of the second space is kept out of the
+        // recent apps and of screenshots); its recovery key; Delete this space.
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, timeoutRow, changeRow, biometricRow),
+                                recentsNote());
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, recoveryRow));
         final AirSettingRow deleteRow = new AirSettingRow(this, getString(R.string.air_space_delete_row), true)
                 .danger().detail(getString(R.string.air_space_delete_detail));
         deleteRow.setOnClickListener(v -> AirQuestion.ask(this, getString(R.string.air_space_delete_question),

@@ -262,10 +262,10 @@
 "settings_faq" = "Maswali na majibu";
 
 /* About screen menu */
-"settings_khandaq_version" = "Toleo la Khandaq";
+"settings_khandaq_version" = "Toleo";
 
 /* About screen menu */
-"settings_khandaq_build" = "Muundo wa Khandaq";
+"settings_khandaq_build" = "Muundo";
 
 /* About screen menu */
 "settings_website" = "Tovuti";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Kiwango cha maikrofoni kiotomatiki";
 
-"settings_call_agc_detail" = "Huongeza sauti ya chini na kupunguza sauti kubwa. Hufanya kazi kipunguza mwangwi kikiwa kimewashwa.";
+"settings_call_agc_detail" = "Huongeza sauti ya chini na kupunguza sauti kubwa. Hufanya kazi kipunguza mwangwi kikiwa kimewashwa. Hutumika kuanzia simu inayofuata.";
 
 "settings_call_quality" = "Ubora wa sauti";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Kamwe";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Kupitia Wi-Fi";
+"settings_using_wifi" = "Wi-Fi pekee";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Kila wakati";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Nakili";
 
-"network_connections_title" = "Miunganisho ya mtandao";
+"network_connections_title" = "Kumbukumbu kwa ajili ya msaada";
 
 "network_connections_loading" = "Inapakia hali ya mtandao...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Mlango wa proksi";
 
-"air_settings_proxy_note" = "Khandaq huunganisha kupitia proksi ya SOCKS5 iliyo kwenye anwani hii, kisha kupitia vituo vya kupitisha tu: UDP haipiti humo. Proksi haipaswi kuomba nenosiri. Mtandao huanzishwa upya ili kuitumia.";
+"air_settings_proxy_note" = "Khandaq huunganisha kupitia proksi iliyo kwenye anwani hii, kisha kupitia vituo vya kupitisha tu: UDP haipiti humo. Proksi haipaswi kuomba nenosiri. Mtandao huanzishwa upya ili kuitumia.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Muunganisho";
+
+"air_settings_proxy_type" = "Aina ya proksi";
+
+"air_settings_log_note" = "Maelezo ya kiufundi ya muunganisho, ikiwa msaada utayaomba.";
 
 "air_settings_proxy_bad_host" = "Hiyo si anwani ya IP. Weka anwani kama 127.0.0.1 au ::1: jina halikubaliwi, kwa sababu kulitafuta kungepita nje ya proksi.";
 

@@ -262,10 +262,10 @@
 "settings_faq" = "Поширені запитання";
 
 /* About screen menu */
-"settings_khandaq_version" = "Версія Khandaq";
+"settings_khandaq_version" = "Версія";
 
 /* About screen menu */
-"settings_khandaq_build" = "Збірка Khandaq";
+"settings_khandaq_build" = "Збірка";
 
 /* About screen menu */
 "settings_website" = "Сайт";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Автоматичний рівень мікрофона";
 
-"settings_call_agc_detail" = "Підсилює тихий голос і приглушує гучний. Працює з увімкненим придушенням відлуння.";
+"settings_call_agc_detail" = "Підсилює тихий голос і приглушує гучний. Працює з увімкненим придушенням відлуння. Діє з наступного дзвінка.";
 
 "settings_call_quality" = "Якість звуку";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Ніколи";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Через Wi-Fi";
+"settings_using_wifi" = "Лише Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Завжди";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Копіювати";
 
-"network_connections_title" = "Мережеві з’єднання";
+"network_connections_title" = "Журнал для підтримки";
 
 "network_connections_loading" = "Завантаження стану мережі";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Порт проксі";
 
-"air_settings_proxy_note" = "Khandaq підключається через проксі SOCKS5 за цією адресою, і тоді лише через ретранслятори: UDP через нього не проходить. Проксі не повинен вимагати пароля. Щоб застосувати це, мережа перезапуститься.";
+"air_settings_proxy_note" = "Khandaq підключається через проксі за цією адресою, і тоді лише через ретранслятори: UDP через нього не проходить. Проксі не повинен вимагати пароля. Щоб застосувати це, мережа перезапуститься.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "З’єднання";
+
+"air_settings_proxy_type" = "Тип проксі";
+
+"air_settings_log_note" = "Технічні подробиці з’єднання, якщо їх попросить підтримка.";
 
 "air_settings_proxy_bad_host" = "Це не IP-адреса. Введіть, наприклад, 127.0.0.1 або ::1: ім’я не приймається, бо його пошук пройшов би повз проксі.";
 

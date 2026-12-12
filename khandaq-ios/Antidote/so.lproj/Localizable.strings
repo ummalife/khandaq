@@ -262,10 +262,10 @@
 "settings_faq" = "Su'aalo iyo jawaabo";
 
 /* About screen menu */
-"settings_khandaq_version" = "Nooca Khandaq";
+"settings_khandaq_version" = "Nooca";
 
 /* About screen menu */
-"settings_khandaq_build" = "Dhismaha Khandaq";
+"settings_khandaq_build" = "Dhismaha";
 
 /* About screen menu */
 "settings_website" = "Mareegta";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Heerka makarafoonka oo otomaatig ah";
 
-"settings_call_agc_detail" = "Kor u qaada cod hoose, hoosna u dhiga cod dheer. Wuxuu shaqeeyaa marka ka-hortagga dhawaaq-celisku shidan yahay.";
+"settings_call_agc_detail" = "Kor u qaada cod hoose, hoosna u dhiga cod dheer. Wuxuu shaqeeyaa marka ka-hortagga dhawaaq-celisku shidan yahay. Waxay dhaqan gelaysaa wicitaanka xiga.";
 
 "settings_call_quality" = "Tayada codka";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Marnaba";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Marka la joogo Wi-Fi";
+"settings_using_wifi" = "Wi-Fi keliya";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Mar walba";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Koobiyee";
 
-"network_connections_title" = "Isku-xirnaanta shabakadda";
+"network_connections_title" = "Diiwaanka taageerada";
 
 "network_connections_loading" = "Xaaladda shabakadda ayaa la soo rarayaa...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Port-ka proxy-ga";
 
-"air_settings_proxy_note" = "Khandaq wuxuu ku xirmaa proxy SOCKS5 oo cinwaankan ku yaal, kadibna gudbiyeyaal keliya: UDP kama gudbo. Proxy-gu waa inuusan weydiin eray sir ah. Shabakadda dib ayaa loo kicinayaa si loo dhaqan geliyo.";
+"air_settings_proxy_note" = "Khandaq wuxuu ku xirmaa proxy oo cinwaankan ku yaal, kadibna gudbiyeyaal keliya: UDP kama gudbo. Proxy-gu waa inuusan weydiin eray sir ah. Shabakadda dib ayaa loo kicinayaa si loo dhaqan geliyo.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Xiriirka";
+
+"air_settings_proxy_type" = "Nooca proxy-ga";
+
+"air_settings_log_note" = "Faahfaahinta farsamo ee xiriirka, haddii taageeradu codsato.";
 
 "air_settings_proxy_bad_host" = "Taasi ma aha cinwaan IP. Geli mid sida 127.0.0.1 ama ::1: magac lama aqbalo, maxaa yeelay raadintiisu waxay ka gudbi lahayd proxy-ga.";
 

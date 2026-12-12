@@ -262,10 +262,10 @@
 "settings_faq" = "Veelgestelde vragen";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq-versie";
+"settings_khandaq_version" = "Versie";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq-build";
+"settings_khandaq_build" = "Build";
 
 /* About screen menu */
 "settings_website" = "Website";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Automatisch microfoonniveau";
 
-"settings_call_agc_detail" = "Maakt een zachte stem luider en een harde zachter. Werkt als echo-onderdrukking aan staat.";
+"settings_call_agc_detail" = "Maakt een zachte stem luider en een harde zachter. Werkt als echo-onderdrukking aan staat. Geldt vanaf het volgende gesprek.";
 
 "settings_call_quality" = "Geluidskwaliteit";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Nooit";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Via wifi";
+"settings_using_wifi" = "Alleen wifi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Altijd";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopiëren";
 
-"network_connections_title" = "Netwerkverbindingen";
+"network_connections_title" = "Logboek voor ondersteuning";
 
 "network_connections_loading" = "Netwerkstatus laden...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proxypoort";
 
-"air_settings_proxy_note" = "Khandaq maakt verbinding via een SOCKS5-proxy op dit adres, en dan alleen via relays: UDP gaat er niet doorheen. De proxy mag niet om een wachtwoord vragen. Het netwerk start opnieuw om dit toe te passen.";
+"air_settings_proxy_note" = "Khandaq maakt verbinding via een proxy op dit adres, en dan alleen via relays: UDP gaat er niet doorheen. De proxy mag niet om een wachtwoord vragen. Het netwerk start opnieuw om dit toe te passen.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Verbinding";
+
+"air_settings_proxy_type" = "Proxytype";
+
+"air_settings_log_note" = "Technische details van de verbinding, als de ondersteuning erom vraagt.";
 
 "air_settings_proxy_bad_host" = "Dat is geen IP-adres. Voer er een in zoals 127.0.0.1 of ::1: een naam wordt niet geaccepteerd, omdat het opzoeken ervan buiten de proxy om zou gaan.";
 

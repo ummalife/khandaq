@@ -262,10 +262,10 @@
 "settings_faq" = "كۆپ سورالغان سوئاللار";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq نەشرى";
+"settings_khandaq_version" = "نەشرى";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq قۇراشتۇرمىسى";
+"settings_khandaq_build" = "قۇراشتۇرما";
 
 /* About screen menu */
 "settings_website" = "تور بېكەت";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "مىكروفون ئاۋازىنى ئاپتوماتىك تەڭشەش";
 
-"settings_call_agc_detail" = "پەس ئاۋازنى كۈچەيتىپ، يۇقىرى ئاۋازنى پەسەيتىدۇ. ئەكس سادانى يوقىتىش ئوچۇق بولغاندا ئىشلەيدۇ.";
+"settings_call_agc_detail" = "پەس ئاۋازنى كۈچەيتىپ، يۇقىرى ئاۋازنى پەسەيتىدۇ. ئەكس سادانى يوقىتىش ئوچۇق بولغاندا ئىشلەيدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.";
 
 "settings_call_quality" = "ئاۋاز سۈپىتى";
 
@@ -336,7 +336,7 @@
 "settings_never" = "ھەرگىز";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi ئارقىلىق";
+"settings_using_wifi" = "پەقەت Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "ھەمىشە";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "كۆچۈرۈش";
 
-"network_connections_title" = "تور ئۇلىنىشلىرى";
+"network_connections_title" = "قوللاش ئۈچۈن خاتىرە";
 
 "network_connections_loading" = "تور ھالىتى يۈكلىنىۋاتىدۇ...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "ۋاكالەتچى مۇلازىمېتىر ئېغىزى";
 
-"air_settings_proxy_note" = "Khandaq بۇ ئادرېستىكى SOCKS5 ۋاكالەتچى مۇلازىمېتىرى ئارقىلىق ئۇلىنىدۇ، بۇ چاغدا پەقەت ۋاسىتىچىلەر ئارقىلىقلا ئۇلىنىدۇ: UDP ئۇنىڭدىن ئۆتمەيدۇ. ۋاكالەتچى مۇلازىمېتىر پارول سورىماسلىقى كېرەك. ئۇنى قوللىنىش ئۈچۈن تور قايتا قوزغىلىدۇ.";
+"air_settings_proxy_note" = "Khandaq بۇ ئادرېستىكى ۋاكالەتچى مۇلازىمېتىرى ئارقىلىق ئۇلىنىدۇ، بۇ چاغدا پەقەت ۋاسىتىچىلەر ئارقىلىقلا ئۇلىنىدۇ: UDP ئۇنىڭدىن ئۆتمەيدۇ. ۋاكالەتچى مۇلازىمېتىر پارول سورىماسلىقى كېرەك. ئۇنى قوللىنىش ئۈچۈن تور قايتا قوزغىلىدۇ.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "ئۇلىنىش";
+
+"air_settings_proxy_type" = "ۋاكالەتچى مۇلازىمېتىر تۈرى";
+
+"air_settings_log_note" = "ئەگەر قوللاش گۇرۇپپىسى سورىسا، ئۇلىنىشنىڭ تېخنىكىلىق تەپسىلاتلىرى.";
 
 "air_settings_proxy_bad_host" = "بۇ IP ئادرېسى ئەمەس. IP ئادرېسى كىرگۈزۈڭ (مەسىلەن، IPv4 127.0.0.1 ياكى IPv6 ::1): نام قوبۇل قىلىنمايدۇ، چۈنكى ئۇنى ئىزدەش ۋاكالەتچى مۇلازىمېتىرنى ئايلىنىپ ئۆتۈپ كېتىدۇ.";
 

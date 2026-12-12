@@ -262,10 +262,10 @@
 "settings_faq" = "پوښتنې او ځوابونه";
 
 /* About screen menu */
-"settings_khandaq_version" = "د Khandaq نسخه";
+"settings_khandaq_version" = "نسخه";
 
 /* About screen menu */
-"settings_khandaq_build" = "د Khandaq بیلډ";
+"settings_khandaq_build" = "بیلډ";
 
 /* About screen menu */
 "settings_website" = "وېبسایټ";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "د مایکروفون اتومات کچه";
 
-"settings_call_agc_detail" = "ټیټ غږ لوړوي او لوړ غږ ټیټوي. کله چې د انګازې لرې کول فعال وي، کار کوي.";
+"settings_call_agc_detail" = "ټیټ غږ لوړوي او لوړ غږ ټیټوي. کله چې د انګازې لرې کول فعال وي، کار کوي. له راتلونکي زنګ څخه پلي کېږي.";
 
 "settings_call_quality" = "د غږ کیفیت";
 
@@ -336,7 +336,7 @@
 "settings_never" = "هېڅکله";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "د Wi-Fi له لارې";
+"settings_using_wifi" = "یوازې Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "تل";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "کاپي";
 
-"network_connections_title" = "د شبکې نښلونونه";
+"network_connections_title" = "د ملاتړ لپاره ثبت";
 
 "network_connections_loading" = "د شبکې حالت لوډ کېږي";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "د پراکسي پورټ";
 
-"air_settings_proxy_note" = "Khandaq په دې پته د SOCKS5 پراکسي له لارې نښلي، او بیا یوازې د رېلې له لارې: UDP له دې لارې نه تېرېږي. پراکسي باید پاسورډ ونه غواړي. د پلي کولو لپاره شبکه بیا پیلېږي.";
+"air_settings_proxy_note" = "Khandaq په دې پته د پراکسي له لارې نښلي، او بیا یوازې د رېلې له لارې: UDP له دې لارې نه تېرېږي. پراکسي باید پاسورډ ونه غواړي. د پلي کولو لپاره شبکه بیا پیلېږي.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "نښلون";
+
+"air_settings_proxy_type" = "د پراکسي ډول";
+
+"air_settings_log_note" = "د نښلون تخنیکي تفصیلات، که ملاتړ یې وغواړي.";
 
 "air_settings_proxy_bad_host" = "دا IP پته نه ده. داسې پته ولیکئ لکه 127.0.0.1 یا ::1: نوم نه منل کېږي، ځکه چې د هغه لټون به له پراکسي پرته ترسره شي.";
 

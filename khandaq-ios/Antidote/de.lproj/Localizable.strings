@@ -262,10 +262,10 @@
 "settings_faq" = "Häufige Fragen";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq-Version";
+"settings_khandaq_version" = "Version";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq-Build";
+"settings_khandaq_build" = "Build";
 
 /* About screen menu */
 "settings_website" = "Website";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Automatischer Mikrofonpegel";
 
-"settings_call_agc_detail" = "Hebt eine leise Stimme an und senkt eine laute. Funktioniert bei eingeschalteter Echounterdrückung.";
+"settings_call_agc_detail" = "Hebt eine leise Stimme an und senkt eine laute. Funktioniert bei eingeschalteter Echounterdrückung. Gilt ab dem nächsten Anruf.";
 
 "settings_call_quality" = "Audioqualität";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Nie";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Im WLAN";
+"settings_using_wifi" = "Nur WLAN";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Immer";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopieren";
 
-"network_connections_title" = "Netzwerkverbindungen";
+"network_connections_title" = "Protokoll für den Support";
 
 "network_connections_loading" = "Netzwerkstatus wird geladen";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proxy-Port";
 
-"air_settings_proxy_note" = "Khandaq verbindet sich über einen SOCKS5-Proxy unter dieser Adresse, und dann nur über Relays: UDP geht nicht durch ihn. Der Proxy darf kein Passwort verlangen. Zum Übernehmen startet das Netzwerk neu.";
+"air_settings_proxy_note" = "Khandaq verbindet sich über einen Proxy unter dieser Adresse, und dann nur über Relays: UDP geht nicht durch ihn. Der Proxy darf kein Passwort verlangen. Zum Übernehmen startet das Netzwerk neu.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Verbindung";
+
+"air_settings_proxy_type" = "Proxy-Typ";
+
+"air_settings_log_note" = "Technische Details der Verbindung, falls der Support danach fragt.";
 
 "air_settings_proxy_bad_host" = "Das ist keine IP-Adresse. Geben Sie eine wie 127.0.0.1 oder ::1 ein: Ein Name wird nicht angenommen, weil seine Auflösung am Proxy vorbeigehen würde.";
 

@@ -262,10 +262,10 @@
 "settings_faq" = "सवाल-जवाब";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq वर्शन";
+"settings_khandaq_version" = "वर्शन";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq बिल्ड";
+"settings_khandaq_build" = "बिल्ड";
 
 /* About screen menu */
 "settings_website" = "वेबसाइट";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "ऑटोमैटिक माइक्रोफ़ोन लेवल";
 
-"settings_call_agc_detail" = "धीमी आवाज़ को बढ़ाता है और तेज़ आवाज़ को कम करता है। गूँज हटाना चालू होने पर काम करता है।";
+"settings_call_agc_detail" = "धीमी आवाज़ को बढ़ाता है और तेज़ आवाज़ को कम करता है। गूँज हटाना चालू होने पर काम करता है। अगली कॉल से लागू होगा।";
 
 "settings_call_quality" = "ऑडियो क्वालिटी";
 
@@ -336,7 +336,7 @@
 "settings_never" = "कभी नहीं";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi पर";
+"settings_using_wifi" = "सिर्फ़ Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "हमेशा";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "कॉपी करें";
 
-"network_connections_title" = "नेटवर्क कनेक्शन";
+"network_connections_title" = "सहायता के लिए लॉग";
 
 "network_connections_loading" = "नेटवर्क की स्थिति लोड हो रही है";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "प्रॉक्सी पोर्ट";
 
-"air_settings_proxy_note" = "Khandaq इस एड्रेस पर SOCKS5 प्रॉक्सी से कनेक्ट होता है, और तब सिर्फ़ रिले के ज़रिए: UDP इससे होकर नहीं जाता। प्रॉक्सी को पासवर्ड नहीं माँगना चाहिए। इसे लागू करने के लिए नेटवर्क दोबारा शुरू होता है।";
+"air_settings_proxy_note" = "Khandaq इस एड्रेस पर प्रॉक्सी से कनेक्ट होता है, और तब सिर्फ़ रिले के ज़रिए: UDP इससे होकर नहीं जाता। प्रॉक्सी को पासवर्ड नहीं माँगना चाहिए। इसे लागू करने के लिए नेटवर्क दोबारा शुरू होता है।";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "कनेक्शन";
+
+"air_settings_proxy_type" = "प्रॉक्सी का प्रकार";
+
+"air_settings_log_note" = "कनेक्शन का तकनीकी ब्योरा, अगर सहायता टीम इसे माँगे।";
 
 "air_settings_proxy_bad_host" = "यह IP एड्रेस नहीं है। 127.0.0.1 या ::1 जैसा एड्रेस डालें: नाम नहीं चलेगा, क्योंकि उसे ढूँढने की क्वेरी प्रॉक्सी को छोड़कर जाएगी।";
 

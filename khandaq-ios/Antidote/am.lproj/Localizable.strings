@@ -262,10 +262,10 @@
 "settings_faq" = "ጥያቄዎች እና መልሶች";
 
 /* About screen menu */
-"settings_khandaq_version" = "የKhandaq ስሪት";
+"settings_khandaq_version" = "ስሪት";
 
 /* About screen menu */
-"settings_khandaq_build" = "የKhandaq ግንባታ";
+"settings_khandaq_build" = "ግንባታ";
 
 /* About screen menu */
 "settings_website" = "ድረ ገጽ";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "ራስ-ሰር የማይክሮፎን ደረጃ";
 
-"settings_call_agc_detail" = "ዝቅተኛ ድምፅን ከፍ፣ ከፍተኛ ድምፅን ዝቅ ያደርጋል። የማሚቶ ማስወገጃ ሲበራ ይሠራል።";
+"settings_call_agc_detail" = "ዝቅተኛ ድምፅን ከፍ፣ ከፍተኛ ድምፅን ዝቅ ያደርጋል። የማሚቶ ማስወገጃ ሲበራ ይሠራል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።";
 
 "settings_call_quality" = "የድምፅ ጥራት";
 
@@ -336,7 +336,7 @@
 "settings_never" = "በጭራሽ";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "በWi-Fi";
+"settings_using_wifi" = "Wi-Fi ብቻ";
 
 /* Settings screen autodownload images option */
 "settings_always" = "ሁልጊዜ";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "ቅዳ";
 
-"network_connections_title" = "የአውታረ መረብ ግንኙነቶች";
+"network_connections_title" = "ለድጋፍ የሚሆን መዝገብ";
 
 "network_connections_loading" = "የአውታረ መረብ ሁኔታን በመጫን ላይ";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "የፕሮክሲ ፖርት";
 
-"air_settings_proxy_note" = "Khandaq በዚህ አድራሻ ባለው SOCKS5 ፕሮክሲ በኩል ይገናኛል፣ ያኔም በአስተላላፊዎች ብቻ፦ UDP በእሱ በኩል አያልፍም። ፕሮክሲው የይለፍ ቃል መጠየቅ የለበትም። ቅንብሩን ለመተግበር አውታረ መረቡ ዳግም ይጀምራል።";
+"air_settings_proxy_note" = "Khandaq በዚህ አድራሻ ባለው ፕሮክሲ በኩል ይገናኛል፣ ያኔም በአስተላላፊዎች ብቻ፦ UDP በእሱ በኩል አያልፍም። ፕሮክሲው የይለፍ ቃል መጠየቅ የለበትም። ቅንብሩን ለመተግበር አውታረ መረቡ ዳግም ይጀምራል።";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "ግንኙነት";
+
+"air_settings_proxy_type" = "የፕሮክሲ አይነት";
+
+"air_settings_log_note" = "ድጋፍ ከጠየቀ የሚሰጡት የግንኙነቱ ቴክኒካዊ ዝርዝሮች።";
 
 "air_settings_proxy_bad_host" = "ይህ IP አድራሻ አይደለም። እንደ 127.0.0.1 ወይም ::1 ያለ አድራሻ ያስገቡ፦ ስም ተቀባይነት የለውም፣ ምክንያቱም እሱን መፈለግ ፕሮክሲውን አልፎ ይሄዳል።";
 

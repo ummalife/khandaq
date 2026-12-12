@@ -262,10 +262,10 @@
 "settings_faq" = "Ìbéèrè tí a sábà ń béèrè";
 
 /* About screen menu */
-"settings_khandaq_version" = "Ẹ̀yà Khandaq";
+"settings_khandaq_version" = "Ẹ̀yà";
 
 /* About screen menu */
-"settings_khandaq_build" = "Ìkọ́ Khandaq";
+"settings_khandaq_build" = "Ìkọ́";
 
 /* About screen menu */
 "settings_website" = "Ojú òpó wẹ́ẹ̀bù";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Ìpele gbohùngbohùn láìfọwọ́yí";
 
-"settings_call_agc_detail" = "Ó ń gbé ohùn tí ó rọlẹ̀ sókè, ó sì ń rẹ ohùn tí ó ga sílẹ̀. Ó ń ṣiṣẹ́ nígbà tí ìdínkù àtúnwí ohùn bá wà ní títàn.";
+"settings_call_agc_detail" = "Ó ń gbé ohùn tí ó rọlẹ̀ sókè, ó sì ń rẹ ohùn tí ó ga sílẹ̀. Ó ń ṣiṣẹ́ nígbà tí ìdínkù àtúnwí ohùn bá wà ní títàn. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.";
 
 "settings_call_quality" = "Dídára ohùn";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Rárá";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Lórí Wi-Fi";
+"settings_using_wifi" = "Wi-Fi nìkan";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Nígbà gbogbo";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Ṣe ẹ̀dà";
 
-"network_connections_title" = "Àwọn ìsopọ̀ nẹ́tíwọ́ọ̀kì";
+"network_connections_title" = "Àkọsílẹ̀ fún ìrànlọ́wọ́";
 
 "network_connections_loading" = "Ó ń gbé ipò nẹ́tíwọ́ọ̀kì wọlé";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Port proxy";
 
-"air_settings_proxy_note" = "Khandaq ń sopọ̀ nípasẹ̀ proxy SOCKS5 ní àdírẹ́sì yìí, lẹ́yìn náà nípasẹ̀ àwọn alárinà nìkan: UDP kò ní gbà á kọjá. Proxy náà kò gbọ́dọ̀ béèrè ọ̀rọ̀ aṣínà. Nẹ́tíwọ́ọ̀kì yóò tún bẹ̀rẹ̀ láti lò ó.";
+"air_settings_proxy_note" = "Khandaq ń sopọ̀ nípasẹ̀ proxy ní àdírẹ́sì yìí, lẹ́yìn náà nípasẹ̀ àwọn alárinà nìkan: UDP kò ní gbà á kọjá. Proxy náà kò gbọ́dọ̀ béèrè ọ̀rọ̀ aṣínà. Nẹ́tíwọ́ọ̀kì yóò tún bẹ̀rẹ̀ láti lò ó.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Ìsopọ̀";
+
+"air_settings_proxy_type" = "Irú proxy";
+
+"air_settings_log_note" = "Àlàyé ìmọ̀-ẹ̀rọ nípa ìsopọ̀, tí àwọn olùrànlọ́wọ́ bá béèrè.";
 
 "air_settings_proxy_bad_host" = "Ìyẹn kì í ṣe àdírẹ́sì IP. Ẹ tẹ èyí tí ó dà bí 127.0.0.1 tàbí ::1: a kò gba orúkọ, nítorí wíwá a yóò kọjá láìgba proxy.";
 

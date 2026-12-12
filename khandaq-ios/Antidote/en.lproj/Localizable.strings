@@ -182,13 +182,13 @@
 /* Settings menu / screen name */
 "settings_faq" = "FAQ";
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq Version";
+"settings_khandaq_version" = "Version";
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq Build";
+"settings_khandaq_build" = "Build";
 /* About screen menu */
 "settings_website" = "Website";
 /* About screen menu */
-"settings_toxcore_version" = "Toxcore Version";
+"settings_toxcore_version" = "Toxcore version";
 /* About screen menu */
 "settings_acknowledgements" = "Licenses";
 /* Settings screen menu */
@@ -204,7 +204,7 @@
 "settings_call_audio_vpio" = "Echo and noise reduction";
 "settings_call_audio_vpio_detail" = "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.";
 "settings_call_agc" = "Automatic microphone level";
-"settings_call_agc_detail" = "Raises a quiet voice and lowers a loud one. Works with echo cancellation on.";
+"settings_call_agc_detail" = "Raises a quiet voice and lowers a loud one. Works with echo cancellation on. Applies from the next call.";
 "settings_call_quality" = "Audio quality";
 "settings_call_quality_high" = "High";
 "settings_call_quality_medium" = "Medium";
@@ -225,7 +225,7 @@
 /* Settings screen autodownload images option */
 "settings_never" = "Never";
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Using Wi-Fi";
+"settings_using_wifi" = "Wi-Fi only";
 /* Settings screen autodownload images option */
 "settings_always" = "Always";
 /* Profile settings menu */
@@ -510,7 +510,7 @@
 "chat_location_failed" = "Couldn't determine your location. Try again.";
 "group_messages_select_action" = "Select messages";
 "group_messages_copy_action" = "Copy";
-"network_connections_title" = "Network connections";
+"network_connections_title" = "Log for support";
 "network_connections_loading" = "Loading network status...";
 "network_connections_beta_notice" = "Connection event log and runtime quality metrics. Full UDP/TCP dump is not available on iOS yet.";
 "group_peer_fallback_format" = "Peer %d";
@@ -1374,7 +1374,11 @@
 "air_settings_own_proxy" = "Connect through your own proxy";
 "air_settings_proxy_host" = "Proxy address";
 "air_settings_proxy_port" = "Proxy port";
-"air_settings_proxy_note" = "Khandaq connects through a SOCKS5 proxy at this address, and then only by relays: UDP does not go through it. The proxy must not ask for a password. The network restarts to apply it.";
+"air_settings_proxy_note" = "Khandaq connects through the proxy at this address, and then only by relays: UDP does not go through it. The proxy must not ask for a password. The network restarts to apply it.";
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Connection";
+"air_settings_proxy_type" = "Proxy type";
+"air_settings_log_note" = "Technical details of the connection, if support asks for them.";
 "air_settings_proxy_bad_host" = "That is not an IP address. Enter one such as 127.0.0.1 or ::1: a name is not accepted, because looking it up would go past the proxy.";
 "air_settings_proxy_bad_port" = "Enter a port from 1 to 65535.";
 

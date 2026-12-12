@@ -262,10 +262,10 @@
 "settings_faq" = "Köp berilýän soraglar";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq wersiýasy";
+"settings_khandaq_version" = "Wersiýa";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq ýygnamy";
+"settings_khandaq_build" = "Ýygnam";
 
 /* About screen menu */
 "settings_website" = "Saýt";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Mikrofonyň awtomatik derejesi";
 
-"settings_call_agc_detail" = "Pes sesi güýçlendirýär, gaty sesi peseldýär. Ýaňy aýyrmak açyk bolanda işleýär.";
+"settings_call_agc_detail" = "Pes sesi güýçlendirýär, gaty sesi peseldýär. Ýaňy aýyrmak açyk bolanda işleýär. Indiki jaňdan güýje girýär.";
 
 "settings_call_quality" = "Ses hili";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Hiç haçan";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi arkaly";
+"settings_using_wifi" = "Diňe Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Hemişe";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Göçür";
 
-"network_connections_title" = "Tor baglanyşyklary";
+"network_connections_title" = "Goldaw üçin žurnal";
 
 "network_connections_loading" = "Toruň ýagdaýy ýüklenýär...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Proksi porty";
 
-"air_settings_proxy_note" = "Khandaq şu salgydaky SOCKS5 proksi arkaly we diňe aralykçylar arkaly birikýär: UDP ondan geçmeýär. Proksi parol soramaly däl. Muny ulanmak üçin baglanyşyk täzeden başladylýar.";
+"air_settings_proxy_note" = "Khandaq şu salgydaky proksi arkaly we diňe aralykçylar arkaly birikýär: UDP ondan geçmeýär. Proksi parol soramaly däl. Muny ulanmak üçin baglanyşyk täzeden başladylýar.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Baglanyşyk";
+
+"air_settings_proxy_type" = "Proksi görnüşi";
+
+"air_settings_log_note" = "Baglanyşygyň tehniki maglumatlary: goldaw gullugy sorasa, olary iberiň.";
 
 "air_settings_proxy_bad_host" = "Bu IP salgysy däl. 127.0.0.1 ýa-da ::1 ýaly salgy giriziň: at kabul edilmeýär, sebäbi ony gözlemek proksiden aýlanyp geçerdi.";
 

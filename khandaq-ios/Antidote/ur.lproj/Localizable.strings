@@ -262,10 +262,10 @@
 "settings_faq" = "عام سوالات";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq ورژن";
+"settings_khandaq_version" = "ورژن";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq بلڈ";
+"settings_khandaq_build" = "بلڈ";
 
 /* About screen menu */
 "settings_website" = "ویب سائٹ";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "مائیکروفون کی خودکار سطح";
 
-"settings_call_agc_detail" = "دھیمی آواز کو بڑھاتا ہے اور تیز آواز کو کم کرتا ہے۔ گونج ختم کرنے کی سہولت آن ہونے پر کام کرتا ہے۔";
+"settings_call_agc_detail" = "دھیمی آواز کو بڑھاتا ہے اور تیز آواز کو کم کرتا ہے۔ گونج ختم کرنے کی سہولت آن ہونے پر کام کرتا ہے۔ اگلی کال سے لاگو ہوگا۔";
 
 "settings_call_quality" = "آڈیو کا معیار";
 
@@ -336,7 +336,7 @@
 "settings_never" = "کبھی نہیں";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi پر";
+"settings_using_wifi" = "صرف Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "ہمیشہ";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "کاپی کریں";
 
-"network_connections_title" = "نیٹ ورک کنکشنز";
+"network_connections_title" = "سپورٹ کے لیے لاگ";
 
 "network_connections_loading" = "نیٹ ورک کا اسٹیٹس لوڈ ہو رہا ہے";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "پراکسی پورٹ";
 
-"air_settings_proxy_note" = "Khandaq اس پتے پر SOCKS5 پراکسی کے ذریعے کنیکٹ ہوتا ہے، اور پھر صرف ریلے کے ذریعے: UDP اس سے نہیں گزرتا۔ پراکسی کو پاس ورڈ نہیں مانگنا چاہیے۔ اسے لاگو کرنے کے لیے نیٹ ورک ری اسٹارٹ ہوتا ہے۔";
+"air_settings_proxy_note" = "Khandaq اس پتے پر پراکسی کے ذریعے کنیکٹ ہوتا ہے، اور پھر صرف ریلے کے ذریعے: UDP اس سے نہیں گزرتا۔ پراکسی کو پاس ورڈ نہیں مانگنا چاہیے۔ اسے لاگو کرنے کے لیے نیٹ ورک ری اسٹارٹ ہوتا ہے۔";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "کنکشن";
+
+"air_settings_proxy_type" = "پراکسی کی قسم";
+
+"air_settings_log_note" = "کنکشن کی تکنیکی تفصیلات، اگر سپورٹ مانگے۔";
 
 "air_settings_proxy_bad_host" = "یہ IP ایڈریس نہیں ہے۔ 127.0.0.1 یا ::1 جیسا ایڈریس درج کریں: نام قبول نہیں کیا جاتا، کیونکہ اسے تلاش کرنا پراکسی کو بائی پاس کر دے گا۔";
 

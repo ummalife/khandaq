@@ -142,9 +142,9 @@
 /* Settings menu / screen name */
 "settings_faq" = "常见问题";
 /* About screen menu */
-"settings_khandaq_version" = "Khandaq 版本";
+"settings_khandaq_version" = "版本";
 /* About screen menu */
-"settings_khandaq_build" = "Khandaq 构建";
+"settings_khandaq_build" = "构建";
 /* About screen menu */
 "settings_toxcore_version" = "Toxcore 版本";
 /* About screen menu */
@@ -158,7 +158,7 @@
 /* Settings screen autodownload images option */
 "settings_never" = "从不";
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "仅限 Wi-Fi";
+"settings_using_wifi" = "仅 Wi-Fi";
 /* Settings screen autodownload images option */
 "settings_always" = "始终";
 /* Profile settings menu */
@@ -365,7 +365,7 @@
 "settings_call_audio_vpio" = "回声消除与降噪";
 "settings_call_audio_vpio_detail" = "Apple 的语音处理会去掉麦克风中的扬声器声音和稳定噪声。从下一次通话起生效。";
 "settings_call_agc" = "麦克风自动音量";
-"settings_call_agc_detail" = "把轻声调高、把大声调低。在回声消除开启时生效。";
+"settings_call_agc_detail" = "把轻声调高、把大声调低。在回声消除开启时生效。从下一次通话起生效。";
 "settings_call_quality" = "音质";
 "settings_call_quality_high" = "高";
 "settings_call_quality_medium" = "中";
@@ -510,7 +510,7 @@
 "chat_location_failed" = "无法确定你的位置，请重试。";
 "group_messages_select_action" = "选择消息";
 "group_messages_copy_action" = "复制";
-"network_connections_title" = "网络连接";
+"network_connections_title" = "供客服查看的日志";
 "network_connections_loading" = "正在加载网络状态...";
 "network_connections_beta_notice" = "连接事件日志与运行质量指标。iOS上暂不支持完整的UDP/TCP转储。";
 "group_peer_fallback_format" = "成员%d";
@@ -1359,7 +1359,11 @@
 "air_settings_own_proxy" = "通过你自己的代理连接";
 "air_settings_proxy_host" = "代理地址";
 "air_settings_proxy_port" = "代理端口";
-"air_settings_proxy_note" = "Khandaq 通过此地址的 SOCKS5 代理连接，此时只经中继服务器连接：UDP 不经过代理。代理不能要求输入密码。网络将重启以应用此设置。";
+"air_settings_proxy_note" = "Khandaq 通过此地址的代理连接，此时只经中继服务器连接：UDP 不经过代理。代理不能要求输入密码。网络将重启以应用此设置。";
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "连接方式";
+"air_settings_proxy_type" = "代理类型";
+"air_settings_log_note" = "连接的技术细节，客服需要时可查看。";
 "air_settings_proxy_bad_host" = "这不是 IP 地址。请填写 127.0.0.1 或 ::1 这样的地址：不接受域名，因为解析域名会绕过代理。";
 "air_settings_proxy_bad_port" = "请填写 1 到 65535 之间的端口。";
 

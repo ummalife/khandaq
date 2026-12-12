@@ -262,10 +262,10 @@
 "settings_faq" = "よくある質問";
 
 /* About screen menu */
-"settings_khandaq_version" = "Khandaqのバージョン";
+"settings_khandaq_version" = "バージョン";
 
 /* About screen menu */
-"settings_khandaq_build" = "Khandaqのビルド";
+"settings_khandaq_build" = "ビルド";
 
 /* About screen menu */
 "settings_website" = "ウェブサイト";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "マイク音量の自動調整";
 
-"settings_call_agc_detail" = "小さな声は大きく、大きな声は小さくします。エコーキャンセルがオンのときに機能します。";
+"settings_call_agc_detail" = "小さな声は大きく、大きな声は小さくします。エコーキャンセルがオンのときに機能します。次の通話から適用されます。";
 
 "settings_call_quality" = "音質";
 
@@ -336,7 +336,7 @@
 "settings_never" = "しない";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Wi-Fi接続時";
+"settings_using_wifi" = "Wi-Fiのみ";
 
 /* Settings screen autodownload images option */
 "settings_always" = "常に";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "コピー";
 
-"network_connections_title" = "ネットワーク接続";
+"network_connections_title" = "サポート用ログ";
 
 "network_connections_loading" = "ネットワークの状態を読み込み中";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "プロキシのポート";
 
-"air_settings_proxy_note" = "KhandaqはこのアドレスのSOCKS5プロキシを経由して接続し、その場合はリレーのみを使います。UDPはプロキシを通りません。プロキシは、パスワードを要求しないものである必要があります。設定を適用するため、ネットワークが再起動します。";
+"air_settings_proxy_note" = "Khandaqはこのアドレスのプロキシを経由して接続し、その場合はリレーのみを使います。UDPはプロキシを通りません。プロキシは、パスワードを要求しないものである必要があります。設定を適用するため、ネットワークが再起動します。";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "接続";
+
+"air_settings_proxy_type" = "プロキシの種類";
+
+"air_settings_log_note" = "サポートから求められた場合に提供する、接続の技術的な詳細です。";
 
 "air_settings_proxy_bad_host" = "IPアドレスではありません。127.0.0.1や::1のように入力してください。名前は使えません。名前を解決すると、プロキシを経由しない通信になるためです。";
 

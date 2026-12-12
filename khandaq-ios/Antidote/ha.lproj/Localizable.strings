@@ -262,10 +262,10 @@
 "settings_faq" = "Tambayoyi da amsoshi";
 
 /* About screen menu */
-"settings_khandaq_version" = "Sigar Khandaq";
+"settings_khandaq_version" = "Siga";
 
 /* About screen menu */
-"settings_khandaq_build" = "Ginin Khandaq";
+"settings_khandaq_build" = "Gini";
 
 /* About screen menu */
 "settings_website" = "Shafin intanet";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Daidaita ƙarar makirufo da kansa";
 
-"settings_call_agc_detail" = "Yana ɗaga murya mai rauni, kuma yana rage mai ƙarfi. Yana aiki idan cire amsa-kuwwa yana kunne.";
+"settings_call_agc_detail" = "Yana ɗaga murya mai rauni, kuma yana rage mai ƙarfi. Yana aiki idan cire amsa-kuwwa yana kunne. Yana fara aiki daga kira na gaba.";
 
 "settings_call_quality" = "Ingancin sauti";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Ba taɓa ba";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Ta Wi-Fi";
+"settings_using_wifi" = "Wi-Fi kawai";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Koyaushe";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kwafi";
 
-"network_connections_title" = "Haɗin hanyar sadarwa";
+"network_connections_title" = "Rajista don taimako";
 
 "network_connections_loading" = "Ana loda matsayin hanyar sadarwa...";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Port na proxy";
 
-"air_settings_proxy_note" = "Khandaq yana haɗuwa ta proxy na SOCKS5 a wannan adireshi, sannan ta masu isarwa kawai: UDP ba ya wucewa ta cikinsa. Kada proxy ɗin ya nemi kalmar sirri. Hanyar sadarwa za ta sake farawa don aiwatar da shi.";
+"air_settings_proxy_note" = "Khandaq yana haɗuwa ta proxy a wannan adireshi, sannan ta masu isarwa kawai: UDP ba ya wucewa ta cikinsa. Kada proxy ɗin ya nemi kalmar sirri. Hanyar sadarwa za ta sake farawa don aiwatar da shi.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Haɗi";
+
+"air_settings_proxy_type" = "Nauʼin proxy";
+
+"air_settings_log_note" = "Bayanan fasaha na haɗi, idan masu taimako suka nema.";
 
 "air_settings_proxy_bad_host" = "Wannan ba adireshin IP ba ne. Ku shigar da kamar 127.0.0.1 ko ::1: ba a karɓar suna, domin nemo shi zai wuce ta wajen proxy.";
 

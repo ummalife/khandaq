@@ -262,10 +262,10 @@
 "settings_faq" = "Pirs û bersiv";
 
 /* About screen menu */
-"settings_khandaq_version" = "Guhertoya Khandaq";
+"settings_khandaq_version" = "Guherto";
 
 /* About screen menu */
-"settings_khandaq_build" = "Avakirina Khandaq";
+"settings_khandaq_build" = "Avakirin";
 
 /* About screen menu */
 "settings_website" = "Malper";
@@ -298,7 +298,7 @@
 
 "settings_call_agc" = "Asta mîkrofonê ya bixweber";
 
-"settings_call_agc_detail" = "Dengê nizm bilind dike û yê bilind nizm dike. Gava kêmkirina olanê vekirî be dixebite.";
+"settings_call_agc_detail" = "Dengê nizm bilind dike û yê bilind nizm dike. Gava kêmkirina olanê vekirî be dixebite. Ji banga din ve derbasdar e.";
 
 "settings_call_quality" = "Qalîteya dengî";
 
@@ -336,7 +336,7 @@
 "settings_never" = "Tu carî";
 
 /* Settings screen autodownload images option */
-"settings_using_wifi" = "Bi Wi-Fi";
+"settings_using_wifi" = "Tenê Wi-Fi";
 
 /* Settings screen autodownload images option */
 "settings_always" = "Her tim";
@@ -807,7 +807,7 @@
 
 "group_messages_copy_action" = "Kopî bikin";
 
-"network_connections_title" = "Pêwendiyên torê";
+"network_connections_title" = "Qeyd ji bo piştgiriyê";
 
 "network_connections_loading" = "Rewşa torê tê barkirin";
 
@@ -2466,7 +2466,14 @@
 
 "air_settings_proxy_port" = "Porta proksiyê";
 
-"air_settings_proxy_note" = "Khandaq bi proksiyeke SOCKS5 a li vê navnîşanê girê dide, û paşê tenê bi navbeynkaran: UDP di wê re naçe. Divê proksî şîfreyê nexwaze. Ji bo sepandinê tor ji nû ve dest pê dike.";
+"air_settings_proxy_note" = "Khandaq bi proksiyeke li vê navnîşanê girê dide, û paşê tenê bi navbeynkaran: UDP di wê re naçe. Divê proksî şîfreyê nexwaze. Ji bo sepandinê tor ji nû ve dest pê dike.";
+
+/* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
+"air_settings_connection" = "Pêwendî";
+
+"air_settings_proxy_type" = "Cureya proksiyê";
+
+"air_settings_log_note" = "Hûrgiliyên teknîkî yên pêwendiyê, heke piştgirî wan bixwaze.";
 
 "air_settings_proxy_bad_host" = "Ev ne navnîşana IP ye. Yekê wek 127.0.0.1 an ::1 binivîsin: nav nayê qebûlkirin, ji ber ku lêgerîna wê dê ji derveyî proksiyê biçe.";
 

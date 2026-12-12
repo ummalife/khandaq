@@ -45,11 +45,13 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airvoicerecorder.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFutureWatcher>
 #include <QPointer>
 #include <QRandomGenerator>
+#include <QStandardPaths>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <memory>
@@ -81,6 +83,25 @@ void GenericChatForm::sendCircle(const QString& path, const QByteArray& tag)
     std::ignore = path;
     std::ignore = tag;
 }
+
+#ifdef KHANDAQ_SCREENSHOT_HOOK
+void GenericChatForm::sendCircleForShots(const QString& source, qint64 durationMs)
+{
+    QByteArray random(24, Qt::Uninitialized);
+    for (char& byte : random) {
+        byte = static_cast<char>(QRandomGenerator::global()->bounded(256));
+    }
+    const QString name = Air::VideoMessage::fileName(random.left(4));
+    const QString copy =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath(name);
+    QFile::remove(copy);
+    if (!QFile::copy(source, copy)) {
+        qWarning() << "No circle to send from" << source;
+        return;
+    }
+    sendCircle(copy, Air::VideoMessage::writeTag(durationMs, 480, random.mid(4, 20)));
+}
+#endif
 
 bool GenericChatForm::offersCircles() const
 {

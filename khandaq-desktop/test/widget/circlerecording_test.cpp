@@ -380,6 +380,7 @@ private slots:
     void aCameraThatGivesNoPictureSaysSoAndSendsNothing();
     void accessIsAskedAndTheNextHoldRecords();
     void aHeldVoiceNoteToo();
+    void aVoiceNotePausesACircleThatPlaysWithSound();
     void theGroupTakesTheCircleUnderItsTag();
     void recordingShots();
 
@@ -1122,6 +1123,45 @@ void TestCircleRecording::aHeldVoiceNoteToo()
     QVERIFY(composer()->findChild<QWidget*>(QStringLiteral("composerVoicePause"))->isVisible());
     composer()->findChild<QAbstractButton*>(QStringLiteral("composerVoiceCancel"))->click();
     QVERIFY(!AirVoiceRecorder::instance().isRecording());
+}
+
+/**
+ * KHANDAQ (MED-19, docs/VIDEO-MESSAGES.md section 5, as iOS's PlayNext.recordingStarts): a voice
+ * note that starts recording pauses a circle that plays with sound where it stands, as a second tap
+ * pauses it (the microphone would hear it); a muted autoplay goes on.
+ */
+void TestCircleRecording::aVoiceNotePausesACircleThatPlaysWithSound()
+{
+    settings->setRecordsCircles(false);
+    form->setVisible(false);
+    form->setVisible(true);
+    QCOMPARE(composer()->recordKind(), AirComposer::RecordKind::Voice);
+    QTemporaryDir files;
+    QVERIFY(files.isValid());
+    const QString circle = files.filePath(QStringLiteral("circle_3a0c0007.mp4"));
+    QVERIFY(QFile::copy(QStringLiteral(":/videos/circle-two-seconds.mp4"), circle));
+    AirCirclePlayer& circles = AirCirclePlayer::instance();
+    circles.toggle(circle, QByteArray(), false);
+    QCOMPARE(circles.mode(circle), AirCirclePlayer::Mode::Sound);
+    holdDown(button());
+    QVERIFY(AirVoiceRecorder::instance().isRecordingFor(form.get()));
+    QCOMPARE(circles.mode(circle), AirCirclePlayer::Mode::Paused);
+    letGo(button());
+    QVERIFY(!AirVoiceRecorder::instance().isRecording());
+    // Paused, it stays so: the next hold leaves it where it stood.
+    holdDown(button());
+    QCOMPARE(circles.mode(circle), AirCirclePlayer::Mode::Paused);
+    letGo(button());
+
+    // A circle that autoplays, muted, makes no sound for the microphone: it goes on.
+    circles.stopAll();
+    circles.setAutoplay(circle);
+    const AirCirclePlayer::Mode autoplay = circles.mode(circle);
+    holdDown(button());
+    QVERIFY(AirVoiceRecorder::instance().isRecordingFor(form.get()));
+    QCOMPARE(circles.mode(circle), autoplay);
+    letGo(button());
+    circles.stopAll();
 }
 
 void TestCircleRecording::theGroupTakesTheCircleUnderItsTag()

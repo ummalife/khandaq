@@ -9071,6 +9071,16 @@ void Widget::runShotScript(const QString& path)
                                               : what == QStringLiteral("undecided")
                                                   ? MediaAccess::State::Undecided
                                                   : MediaAccess::State::Granted);
+            } else if (command == QStringLiteral("circlefile")) {
+                // KHANDAQ (MED-19): circlefile <chat title>|<mp4>|<ms>: a circle of ours from that
+                // file, sent the way a recording sends one (GenericChatForm::sendCircleForShots).
+                GenericChatForm* const form = formOfEntry(entryByTitle(rest.section('|', 0, 0)));
+                if (!form) {
+                    qWarning() << "No chat for a circle:" << rest;
+                } else {
+                    form->sendCircleForShots(rest.section('|', 1, 1),
+                                             rest.section('|', 2, 2).toLongLong());
+                }
             } else if (command == QStringLiteral("voicefile")) {
                 // voicefile <path>|off: the sound of a voice note from a file, not the microphone.
                 if (rest == QStringLiteral("off")) {

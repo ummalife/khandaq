@@ -286,25 +286,8 @@ own, and cleaning it zeroes that date as well.
 ## 9. The privacy policy
 
 web/privacy.html (and every translation of it) says, in a section of its own after "Data stored on your device"
-(`id="media"`, published on 12 December 2026, once every client did what this contract says):
-
-> **Photos and videos you send.** A photo or a video you send as a photo or a video (from your gallery or camera, in
-> an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device
-> without the information cameras and phones write into the file: no location, no make, model or serial number of the
-> phone, camera or lens, no owner's name, no date or time it was taken, no editing software, no comments or other
-> embedded data such as XMP, and no thumbnail or other pictures stored inside a JPEG. Only what is needed to show it
-> stays: which way up it is and its colour profile. A HEIC or AVIF photo also keeps the smaller copies and other
-> pictures stored with it (such as its depth or HDR map) and a title or description written into it, and a video in
-> WebM, Matroska or AVI goes as it is. A file you send as a file (with File on a phone, with Send as files on a
-> computer) is not cleaned and may carry whatever it contains. From Android 0.2.108, iOS 1.4.39 and the desktop app
-> 0.2.108.
-
-It says what version 1 of this contract leaves as well as what it takes: a HEIF or an AVIF keeps its thumbnails, its
-other pictures (a gain map, a depth map) and its `udes`, a WebM, Matroska or AVI video goes as it is, and a file is
-not cleaned but may not go byte for byte (iOS makes a large video chosen with File smaller for a group). Version 2
-takes all three away (sections 3.5.1, 6 and 1). The paragraph and the policy keep these words, which say what the
-clients that shipped do, until the last of the three clients ships version 2; the pull request of that release
-changes them, in every language, to the text below, whose last sentence names the versions of that release:
+(`id="media"`), the text of version 2, published once the last of the three clients ships it (Android 0.2.109 and
+the desktop app 0.2.109 did; iOS 1.4.40 is the last):
 
 > **Photos and videos you send.** A photo or a video you send as a photo or a video (from your gallery or camera, in
 > an album, after cropping or drawing on it, shared into Khandaq from another app, or forwarded) leaves your device
@@ -313,7 +296,13 @@ changes them, in every language, to the text below, whose last sentence names th
 > comments or other embedded data such as XMP, and no thumbnail or other pictures stored inside it, such as a depth or
 > HDR map. Only what is needed to show it stays: which way up it is and its colour profile. A file you send as a file
 > (with File on a phone, with Send as files on a computer, or when Khandaq cannot clean a photo or a video and you
-> choose to send it as a file) is not cleaned and may carry whatever it contains.
+> choose to send it as a file) is not cleaned and may carry whatever it contains. From Android 0.2.109, iOS 1.4.40 and
+> the desktop app 0.2.109.
+
+Before it, from 12 December 2026 (#1254), the policy said what version 1 leaves as well as what it takes: a HEIC or an
+AVIF kept its smaller copies, its other pictures (a depth or HDR map) and a title or description written into it, a
+video in WebM, Matroska or AVI went as it was, and a file was not cleaned but could be made smaller (iOS shrank a large
+video chosen with File for a group). Version 2 takes all three away (sections 3.5.1, 6 and 1).
 
 Any other change of this contract that takes something more away, or leaves something more, changes this paragraph,
 in every language, in the same pull request.
@@ -397,8 +386,8 @@ stays `yes`.
     which `genericchatform.cpp:150` and `widget.cpp:8237` already offer as a file.
   - Tests: `airmediaclean_test.cpp` runs `heif` and `otherVideos`; `aWebmGoesAsItIs` (`:131`, `:432-449`) expects
     `Refused`.
-- **Then**: section 9 and web/privacy.html (37 languages) take the short text, in the pull request of the release
-  that is the last of the three to ship version 2.
+- **Then**: section 9 and web/privacy.html (37 languages) took the short text (the site's change, published when
+  iOS 1.4.40, the last of the three to ship version 2, is out).
 
 ## 11. Open
 

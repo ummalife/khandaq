@@ -77,6 +77,91 @@ final class GroupHistoryPrivacyTests: XCTestCase {
         XCTAssertEqual(served.count(group), 0, "a group whose privacy is unknown was served its history")
     }
 
+    /// The order of the events (rule 38): toxcore says public, without an error, for a group whose shared state has not
+    /// come yet, which is its own default and no privacy of the group. A member who asks (`01 01`) right after the
+    /// handshake, before the state, is served nothing; once the state came, the same request of a public group is.
+    func testARequestBeforeTheSharedStateCameIsServedNothing() throws {
+        let bed = try makeBed()
+        let group = try publicGroup(in: bed)
+        let (sync, tox, served) = try historySync(on: bed)
+        tox.unsynced = true
+        XCTAssertEqual(tox.groupPrivacyState(groupNumber: group, error: nil), .public, "toxcore's default before the state")
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: GroupHistoryPrivacyTests.request)
+        settle(1.5)
+        XCTAssertEqual(served.count(group), 0, "a request before the shared state came was served the history")
+
+        tox.unsynced = false
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: GroupHistoryPrivacyTests.request)
+        settle(1.5)
+        XCTAssertEqual(served.count(group), 1, "the request of a public group whose state came was not served")
+    }
+
+    /// The same on toxcore itself, with no stand-in: a group joined by its ID that no member answered yet (the group of
+    /// another Tox of the test's own, offline) has no name and says public, without an error; a request there is served
+    /// nothing.
+    func testARequestInAGroupJoinedByItsIdBeforeItsStateIsServedNothing() throws {
+        let bed = try makeBed()
+        let other = try GroupTestBed.makeTox(savedData: nil)
+        var error: NSError?
+        let theirs = other.groupNew(with: .public, groupName: "Somebody else's", peerName: "Founder", error: &error)
+        XCTAssertNil(error)
+        let chatIdHex = try other.groupChatIdHex(forGroupNumber: theirs).uppercased()
+        let group = bed.tox.groupJoin(withChatIdHex: chatIdHex, peerName: "AZ iOS", password: nil, error: &error)
+        XCTAssertNil(error)
+        XCTAssertNotEqual(group, kOCTToxGroupNumberFailure)
+        var privacyError: NSError?
+        XCTAssertEqual(bed.tox.groupPrivacyState(forGroupNumber: group, error: &privacyError), .public)
+        XCTAssertNil(privacyError, "toxcore says public without an error before the state")
+        XCTAssertEqual((try? bed.tox.groupName(forGroupNumber: group)) ?? "", "")
+        _ = bed.realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex, groupName: "Joined by its ID",
+                                                  privacyState: .public)
+        let (sync, _, served) = try historySync(on: bed)
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: GroupHistoryPrivacyTests.request)
+        settle(1.5)
+
+        XCTAssertEqual(served.count(group), 0, "a group whose shared state has not come was served its history")
+        kept.append(other)
+    }
+
+    /// Both ways: a row that comes before the shared state is dropped without a word, as in a group that is not public;
+    /// once the state came, a row of a public group is taken.
+    func testARowBeforeTheSharedStateCameIsDroppedWithoutAWord() throws {
+        let bed = try makeBed()
+        let (group, chat) = try publicGroupWithChat(in: bed)
+        let (sync, tox, _) = try historySync(on: bed)
+        tox.unsynced = true
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: historyPacket(id: 65, at: recently, text: "Before the state"))
+        XCTAssertEqual(texts(in: chat, of: bed), [], "a row was taken before the shared state came")
+
+        tox.unsynced = false
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: historyPacket(id: 66, at: recently, text: "After the state"))
+        XCTAssertEqual(texts(in: chat, of: bed), ["After the state"])
+    }
+
+    /// The signed copy of a row (`02 02`) that comes before the shared state is not even judged.
+    func testASignedCopyBeforeTheSharedStateCameIsNotJudged() throws {
+        let bed = try makeBed()
+        let (group, _) = try publicGroupWithChat(in: bed)
+        let (sync, tox, _) = try historySync(on: bed)
+        tox.unsynced = true
+        let judge = SignedCopyJudge()
+        sync.setValue(judge, forKey: "signedHistory")
+        kept.append(judge)
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: GroupHistoryPrivacyTests.member,
+                                         data: GroupHistoryPrivacyTests.signedCopy)
+
+        XCTAssertEqual(judge.judged, 0, "a signed copy was judged before the shared state came")
+    }
+
     /// A member who joins a private group is neither asked for its history nor served ours (1 to 7 s after the join).
     func testAMemberWhoJoinsAPrivateGroupIsNeitherAskedNorServed() throws {
         let bed = try makeBed()
@@ -315,6 +400,8 @@ private final class ServedHistory: NSObject {
 /// are sent from the history sync's queue: locked.
 private final class HistoryPrivacyTox: NSObject {
     var privacyUnreadable = false
+    /// The shared state of the group has not come yet: toxcore gives it no name, and its own default privacy (public).
+    var unsynced = false
     private let lock = NSLock()
     private var packets: [UInt32: [Data]] = [:]
     private let real: OCTTox
@@ -357,6 +444,11 @@ private final class HistoryPrivacyTox: NSObject {
             return .public
         }
         return real.groupPrivacyState(forGroupNumber: groupNumber, error: error)
+    }
+
+    @objc(groupNameForGroupNumber:error:)
+    func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        return unsynced ? "" : ((try? real.groupName(forGroupNumber: groupNumber)) ?? "")
     }
 }
 

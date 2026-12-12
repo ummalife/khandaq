@@ -63,6 +63,22 @@ final class GroupInviteRequestTests: XCTestCase {
         XCTAssertTrue(tox.invitations.isEmpty, "a friend was invited into a group whose privacy is unknown")
     }
 
+    /// The request for an invitation (184) right after a join, before the shared state of the group came: toxcore says
+    /// public then, without an error (its own default): no invitation; once the state came, the public group answers.
+    func testAFriendIsNotInvitedIntoAGroupWhoseSharedStateHasNotCome() throws {
+        let bed = try makeBed()
+        let group = try publicGroup(in: bed)
+        let (groups, tox) = try submanager(on: bed)
+        tox.unsynced = true
+
+        try ask(groups, for: group, in: bed)
+        XCTAssertTrue(tox.invitations.isEmpty, "a friend was invited into a group whose shared state has not come")
+
+        tox.unsynced = false
+        try ask(groups, for: group, in: bed)
+        XCTAssertEqual(tox.invitations.map { $0.group }, [group])
+    }
+
     /// The private group the friend asked for still lets a public group of the same profile be answered.
     func testARefusedRequestLeavesTheNextOneForAPublicGroupAnswered() throws {
         let bed = try makeBed()
@@ -140,6 +156,8 @@ private final class InviteRequestTox: NSObject {
     }
 
     var privacyUnreadable = false
+    /// The shared state of the group has not come yet: toxcore gives it no name, and its own default privacy (public).
+    var unsynced = false
     private(set) var invitations: [Invitation] = []
     private let real: OCTTox
 
@@ -170,6 +188,11 @@ private final class InviteRequestTox: NSObject {
             return .public
         }
         return real.groupPrivacyState(forGroupNumber: groupNumber, error: error)
+    }
+
+    @objc(groupNameForGroupNumber:error:)
+    func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
+        return unsynced ? "" : ((try? real.groupName(forGroupNumber: groupNumber)) ?? "")
     }
 }
 

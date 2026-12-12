@@ -3163,6 +3163,18 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     return [self groupTopicLockForChat:chat error:nil] == OCTToxGroupTopicLockDisabled;
 }
 
+/// KHANDAQ (12.12.2026, docs/DESIGN-history-new-members.md rule 38; docs/GROUP-SETTINGS.md section 6, rule 6): whether
+/// toxcore has the group's shared state: it gives a group a name with it, never an empty one (the desktop's
+/// Core::groupWeAreIn asks the same). Before it, toxcore's settings of the group are its own defaults.
++ (BOOL)groupSyncedOnTox:(OCTTox *)tox groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    if (groupNumber == kOCTToxGroupNumberFailure) {
+        return NO;
+    }
+
+    return [tox groupNameForGroupNumber:groupNumber error:nil].length > 0;
+}
+
 - (OCTToxGroupPrivacyState)groupPrivacyStateForChat:(OCTChat *)chat error:(NSError **)error
 {
     NSParameterAssert(chat);
@@ -8943,10 +8955,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             // message unless they made the history Visible (that serve is 02 60, not this one). A group whose privacy
             // toxcore cannot tell is not public: OCTTox says public then, with an error (as the answer to 184).
             NSError *privacyError = nil;
-            const OCTToxGroupPrivacyState privacyState =
-                [[self.dataSource managerGetTox] groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+            OCTTox *tox = [self.dataSource managerGetTox];
+            const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
 
-            return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePublic;
+            // KHANDAQ (12.12.2026, rule 38): the privacy is read only from a group whose shared state this device has
+            // (its name is known). Before that toxcore says public, without an error, which is its own default and no
+            // privacy of the group: unreadable, so neither served nor taken. A member who asked right after the
+            // handshake, before the state, got our last 130 minutes of a private group.
+            return privacyError == nil && privacyState == OCTToxGroupPrivacyStatePublic
+                && [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber];
         }
         selfPeerIdBlock:^uint32_t(uint32_t groupNumber) {
             __strong typeof(weakSelf) self = weakSelf;
@@ -10813,7 +10830,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         NSError *privacyError = nil;
         const OCTToxGroupPrivacyState privacyState = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
 
-        if (privacyError || privacyState != OCTToxGroupPrivacyStatePublic) {
+        // KHANDAQ (12.12.2026, rule 38): nor into a group whose shared state has not come here: toxcore says public then,
+        // without an error, whatever the group is.
+        if (privacyError || privacyState != OCTToxGroupPrivacyStatePublic
+            || ! [OCTSubmanagerGroupsImpl groupSyncedOnTox:tox groupNumber:groupNumber]) {
             refused = YES;
             return;
         }

@@ -168,10 +168,14 @@ bool playsHere(const ToxFile& file)
 /**
  * KHANDAQ (names, 01.12.2026): the name of a file as its entry shows and says it (NAMES.md §8):
  * display-safe however it was kept, as an entry of history from before the rules may keep it.
+ * KHANDAQ (12.12.2026): a file without a name (an empty one, or only an extension) shows and says
+ * the word File, before its size; the entry showed an empty name and a screen reader heard
+ * ", 41 KB".
  */
 QString shownFileName(const ToxFile& file)
 {
-    return Names::sanitizeDisplayText(file.fileName);
+    const QString shown = Names::shownFileName(file.fileName);
+    return shown.isEmpty() ? AirStrings::text(Text::FileWithoutName) : shown;
 }
 
 Shows showsOf(const ToxFile& file)

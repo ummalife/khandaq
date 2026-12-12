@@ -55,6 +55,8 @@ private slots:
     void incomingName();
     void displayText_data();
     void displayText();
+    void fileName_data();
+    void fileName();
     void incomingHandle_data();
     void incomingHandle();
 
@@ -206,9 +208,11 @@ void TestNameRules::tableAndVectorsAreOneVersion()
     QCOMPARE(limits.value(QStringLiteral("max_code_points")).toInt(), Names::maxCodePoints);
     QCOMPARE(limits.value(QStringLiteral("max_utf8_bytes")).toInt(), Names::maxUtf8Bytes);
     QCOMPARE(limits.value(QStringLiteral("max_marks_per_letter")).toInt(), Names::maxMarksPerLetter);
-    // 224 names, 12 display texts, 16 handles, 64 pairs of names: none may go missing from a copy.
+    // 224 names, 12 display texts, 15 file names, 16 handles, 64 pairs of names: none may go
+    // missing from a copy.
     QCOMPARE(vectors.value(QStringLiteral("cases")).toArray().size(), 224);
     QCOMPARE(vectors.value(QStringLiteral("display_text_cases")).toArray().size(), 12);
+    QCOMPARE(vectors.value(QStringLiteral("file_name_cases")).toArray().size(), 15);
     QCOMPARE(vectors.value(QStringLiteral("handle_cases")).toArray().size(), 16);
     QCOMPARE(vectors.value(QStringLiteral("shared_name_cases")).toArray().size(), 64);
 }
@@ -340,6 +344,25 @@ void TestNameRules::displayText()
     const QString shown = input.bytes ? Names::sanitizeDisplayText(input.raw)
                                       : Names::sanitizeDisplayText(input.text);
     QCOMPARE(printable(shown), printable(item.value(QStringLiteral("display")).toString()));
+}
+
+/** NAMES.md §8 (12.12.2026): the name a file's entry shows; empty where the word File stands. */
+void TestNameRules::fileName_data()
+{
+    QTest::addColumn<QJsonObject>("item");
+    for (const QJsonValue& value : vectors.value(QStringLiteral("file_name_cases")).toArray()) {
+        const QJsonObject item = value.toObject();
+        QTest::newRow(item.value(QStringLiteral("id")).toString().toUtf8().constData()) << item;
+    }
+}
+
+void TestNameRules::fileName()
+{
+    QFETCH(QJsonObject, item);
+    const CaseInput input = inputOf(item);
+    const QString shown =
+        input.bytes ? Names::shownFileName(input.raw) : Names::shownFileName(input.text);
+    QCOMPARE(printable(shown), printable(item.value(QStringLiteral("shows")).toString()));
 }
 
 void TestNameRules::incomingHandle_data()

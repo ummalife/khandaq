@@ -237,6 +237,7 @@ private slots:
 
     void aVoiceMessagePlaysFromOnePlayerInThePanelAndTheTranscript();
     void aFileThatComesWhileItIsOpenStandsOnTop();
+    void aFileWithoutANameSaysFileAndItsSize();
 
 private:
     /** A chat with a person: words, their two voice messages, words; and its transcript. */
@@ -518,6 +519,48 @@ void TestChatAttachments::aFileThatComesWhileItIsOpenStandsOnTop()
     QTRY_COMPARE(rowsOf(*panel).size(), 1);
     QVERIFY(rowsOf(*panel).at(0)->accessibleName().startsWith(QStringLiteral("⁨plan.pdf⁩, ")));
     QCOMPARE(folds.count(), 0);
+}
+
+/**
+ * KHANDAQ (12.12.2026, NAMES.md §8, MED-27): a file without a name, an empty one or only an
+ * extension, shows the word File and its size on its entry, and a screen reader hears the same; the
+ * entry showed an empty name and said ", 9 B". One with a name keeps it.
+ */
+void TestChatAttachments::aFileWithoutANameSaysFileAndItsSize()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const qsizetype before = fileEntries().size();
+    const QStringList names{QString(), QStringLiteral(".pdf"), QStringLiteral(" . .docx"),
+                            QStringLiteral(".tar.gz")};
+    uint32_t number = 20;
+    for (const QString& name : names) {
+        const QString path = notes.filePath(QStringLiteral("nameless_%1.bin").arg(number));
+        QFile bytes(path);
+        QVERIFY(bytes.open(QIODevice::WriteOnly));
+        QCOMPARE(bytes.write("123456789"), qint64(9));
+        bytes.close();
+        ToxFile file(number, 0, name, path, 9, ToxFile::RECEIVING);
+        file.resumeFileId = QByteArray(32, static_cast<char>('a' + number % 26));
+        file.status = ToxFile::INITIALIZING;
+        log->onFileUpdated(person, file);
+        ++number;
+    }
+    settle();
+    QTRY_COMPARE(fileEntries().size(), before + names.size());
+    const QList<FileTransferWidget*> entries = fileEntries();
+    for (qsizetype i = 0; i < names.size(); ++i) {
+        const QString spoken = entries.at(before + i)->accessibleName();
+        const QString shown = names.at(i) == QStringLiteral(".tar.gz") ? names.at(i)
+                                                                         : QStringLiteral("File");
+        QVERIFY2(spoken.startsWith(shown + QStringLiteral(", ")),
+                 qPrintable(names.at(i) + QStringLiteral(" -> ") + spoken));
+    }
 }
 
 int main(int argc, char* argv[])

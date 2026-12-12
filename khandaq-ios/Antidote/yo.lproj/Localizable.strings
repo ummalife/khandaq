@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Fi ẹgbẹ́ náà sílẹ̀";
 
-"air_group_leave_note" = "Àwọn ìfiránṣẹ́ rẹ̀ yóò dáwọ́ dúró, ìtàn rẹ̀ yóò sì kúrò lórí ẹ̀rọ yìí.";
-
 "air_group_leave_title_format" = "Fi %@ sílẹ̀?";
 
 "air_group_leave_message" = "Àwọn ọmọ ẹgbẹ́ yóò rí i pé ẹ ti lọ. Láti padà, ẹ ó nílò ìkésíni tàbí kọ́kọ́rọ́ ẹgbẹ́.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Fi ìfiránṣẹ́ wọn pamọ́";
 
 "air_group_member_show" = "Fi ìfiránṣẹ́ wọn hàn";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Kọ́kọ́rọ́ àti ìsopọ̀";
+
+"air_group_member_bot_info" = "Kí ni bọ́ọ̀tì yìí?";
+
+"air_group_bot_title" = "Ẹ̀rọ aládàáṣe";
+
+"air_group_bot_body_format" = "Kì í ṣe ènìyàn tí ń dán an wò: ó jẹ́ ẹ̀rọ TRIfA/CI láìsí ojú ìbòjú nínú ẹgbẹ́ gbangba. Àwọn orúkọ bí Cameron Willis wá láti RandomNameGenerator nínú TRIfA. Kọ́kọ́rọ́ nínú ẹgbẹ́ yìí: %@";
+
+"air_group_member_copy_key" = "Ṣe ẹ̀dà kọ́kọ́rọ́";
+
+"air_group_member_title" = "Ọmọ ẹgbẹ́";
+
+"air_group_member_muted" = "ó ti dákẹ́";
+
+"air_group_leave_message_invite_only" = "Àwọn ọmọ ẹgbẹ́ yóò rí i pé ẹ ti lọ. Láti padà, ẹ ó nílò ìkésíni tuntun.";
+
+"air_group_leave_keep" = "Fi sílẹ̀, kí ẹ sì pa ìtàn mọ́";
+
+"air_group_leave_delete" = "Fi sílẹ̀, kí ẹ sì pa ìtàn rẹ́";
+
+"air_group_leave_choice_note" = "Àwọn ìfiránṣẹ́ rẹ̀ yóò dáwọ́ dúró. Ẹ̀yin ni ẹ ó yàn bóyá ìtàn rẹ̀ yóò dúró lórí ẹ̀rọ yìí.";
+
+"air_group_left_bar" = "Ẹ ti fi ẹgbẹ́ yìí sílẹ̀.";
+
+
+
+"air_group_delete" = "Pa rẹ́";
 
 "air_group_member_hidden_format" = "%@: a fi àwọn ìfiránṣẹ́ pamọ́ lórí ẹ̀rọ yìí";
 

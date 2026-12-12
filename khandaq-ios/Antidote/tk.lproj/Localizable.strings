@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Topardan çyk";
 
-"air_group_leave_note" = "Toparyň habarlary gelmegini bes edýär, taryh bolsa bu enjamdan aýrylýar.";
-
 "air_group_leave_title_format" = "“%@” toparyndan çykýarsyňyzmy?";
 
 "air_group_leave_message" = "Agzalar siziň çykandygyňyzy görýär. Yzyna gaýtmak üçin size çakylyk ýa-da toparyň açary gerek bolar.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Onuň habarlaryny gizle";
 
 "air_group_member_show" = "Onuň habarlaryny görkez";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Açar we baglanyşyk";
+
+"air_group_member_bot_info" = "Bu nähili bot?";
+
+"air_group_bot_title" = "Awtomatik programma";
+
+"air_group_bot_body_format" = "Adam synagçy däl: açyk topardaky interfeýssiz TRIfA/CI programmasy. Cameron Willis ýaly atlar TRIfA-daky RandomNameGenerator-dan gelýär. Bu topardaky açary: %@";
+
+"air_group_member_copy_key" = "Açary göçür";
+
+"air_group_member_title" = "Toparyň agzasy";
+
+"air_group_member_muted" = "sessiz";
+
+"air_group_leave_message_invite_only" = "Agzalar siziň çykandygyňyzy görýär. Yzyna gaýtmak üçin täze çakylyk gerek.";
+
+"air_group_leave_keep" = "Çyk we taryhy sakla";
+
+"air_group_leave_delete" = "Çyk we taryhy poz";
+
+"air_group_leave_choice_note" = "Toparyň habarlary gelmegini bes edýär. Onuň taryhynyň bu enjamda galjakdygyny ýa-da galmajakdygyny siz saýlaýarsyňyz.";
+
+"air_group_left_bar" = "Siz bu topardan çykdyňyz.";
+
+
+
+"air_group_delete" = "Poz";
 
 "air_group_member_hidden_format" = "%@: habarlar bu enjamda gizlendi";
 

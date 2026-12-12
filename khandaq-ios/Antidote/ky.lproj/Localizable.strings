@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Топтон чыгуу";
 
-"air_group_leave_note" = "Топтун билдирүүлөрү келбей калат, тарыхы ушул түзмөктөн өчүрүлөт.";
-
 "air_group_leave_title_format" = "«%@» тобунан чыгасызбы?";
 
 "air_group_leave_message" = "Мүчөлөр сиздин чыкканыңызды көрүшөт. Кайра кошулуу үчүн чакыруу же топтун ачкычы керек.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Анын билдирүүлөрүн жашыруу";
 
 "air_group_member_show" = "Анын билдирүүлөрүн көрсөтүү";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Ачкыч жана байланыш";
+
+"air_group_member_bot_info" = "Бул кандай бот?";
+
+"air_group_bot_title" = "Автоматтык клиент";
+
+"air_group_bot_body_format" = "Бул адам эмес, ачык топтогу интерфейси жок TRIfA/CI клиенти. Cameron Willis сыяктуу аттар TRIfA’дагы RandomNameGenerator’дон келет. Бул топтогу ачкыч: %@";
+
+"air_group_member_copy_key" = "Ачкычты көчүрүү";
+
+"air_group_member_title" = "Топтун мүчөсү";
+
+"air_group_member_muted" = "үнсүз";
+
+"air_group_leave_message_invite_only" = "Мүчөлөр сиздин чыкканыңызды көрүшөт. Кайра кошулуу үчүн жаңы чакыруу керек.";
+
+"air_group_leave_keep" = "Чыгуу жана тарыхты сактоо";
+
+"air_group_leave_delete" = "Чыгуу жана тарыхты өчүрүү";
+
+"air_group_leave_choice_note" = "Топтун билдирүүлөрү келбей калат. Анын тарыхы ушул түзмөктө калабы же жокпу, өзүңүз тандайсыз.";
+
+"air_group_left_bar" = "Сиз бул топтон чыктыңыз.";
+
+
+
+"air_group_delete" = "Өчүрүү";
 
 "air_group_member_hidden_format" = "%@: билдирүүлөр бул түзмөктө жашырылды";
 

@@ -30,6 +30,11 @@ static const uint64_t kCurrentSchemeVersion = 49; // 49: +OCTChatBadge table (ta
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
+// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the keys muted in a group, by the chat; its value the
+// lowercase keys joined by commas.
+static NSString *const kOCTGroupMutedMembersKeyPrefix = @"kqgroupmuted:";
+// KHANDAQ (X-3, section 8, rule 2): a group left with its history, by the chat.
+static NSString *const kOCTGroupLeftKeyPrefix = @"kqgroupleft:";
 /// The newest removals a chat keeps; a reply to an older one shows its quote again.
 static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
@@ -635,6 +640,13 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
         if (chat) {
             [self.realm beginWriteTransaction];
             chat.groupNumber = (int32_t)groupNumber;
+            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 4): a group left with its history and joined again is
+            // the same chat, ours again.
+            OCTNgcKeyValue *left = [OCTNgcKeyValue objectInRealm:self.realm
+                                                   forPrimaryKey:[kOCTGroupLeftKeyPrefix stringByAppendingString:chat.uniqueIdentifier]];
+            if (left) {
+                [self.realm deleteObject:left];
+            }
             if (chatIdHex.length > 0) {
                 chat.groupChatIdHex = chatIdHex.uppercaseString;
             }
@@ -721,6 +733,9 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
             if (normalizedPubkey.length > 0) {
                 peer.peerPublicKeyHex = normalizedPubkey;
+                // KHANDAQ (X-3, section 7, rule 2): muted by the key, whatever number the peer has.
+                peer.peerNotificationsSilent =
+                    [[self mutedMemberKeysInQueueForChatUniqueIdentifier:chat.uniqueIdentifier] containsObject:normalizedPubkey];
             }
 
             [self.realm addObject:peer];
@@ -737,7 +752,11 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
         }
 
         if (normalizedPubkey.length > 0 && ! [peer.peerPublicKeyHex isEqualToString:normalizedPubkey]) {
+            // KHANDAQ (X-3, section 7, rule 2): another member took the number: their own mute, by their key.
+            const BOOL muted =
+                [[self mutedMemberKeysInQueueForChatUniqueIdentifier:chat.uniqueIdentifier] containsObject:normalizedPubkey];
             peer.peerPublicKeyHex = normalizedPubkey;
+            peer.peerNotificationsSilent = muted;
         }
 
         [self.realm commitWriteTransaction];
@@ -891,6 +910,7 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     [self upsertGroupPeerForChat:chat peerId:peerId peerName:nil];
 
     NSString *uniqueIdentifier = [NSString stringWithFormat:@"%@:%u", chat.uniqueIdentifier, peerId];
+    __block NSString *key = nil;
 
     dispatch_sync(self.queue, ^{
         OCTGroupPeer *peer = [OCTGroupPeer objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
@@ -899,10 +919,180 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
             return;
         }
 
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): a peer whose key is known is muted by the key.
+        if (peer.peerPublicKeyHex.length > 0) {
+            key = [peer.peerPublicKeyHex copy];
+            return;
+        }
+
         [self.realm beginWriteTransaction];
         peer.peerNotificationsSilent = silent;
         [self.realm commitWriteTransaction];
     });
+
+    if (key.length > 0) {
+        [self setGroupMemberMuted:silent publicKeyHex:key chat:chat];
+    }
+}
+
+/// In the queue: the keys muted in the chat, lowercase. While the profile keeps no list for it yet, the keys of the rows
+/// of its peers that say they are muted (kept by the peer number before).
+- (NSMutableSet<NSString *> *)mutedMemberKeysInQueueForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm
+                                          forPrimaryKey:[kOCTGroupMutedMembersKeyPrefix stringByAppendingString:chatUniqueIdentifier]];
+    NSMutableSet<NSString *> *keys = [NSMutableSet set];
+
+    if (row) {
+        for (NSString *key in [row.value componentsSeparatedByString:@","]) {
+            if (key.length > 0) {
+                [keys addObject:key.lowercaseString];
+            }
+        }
+        return keys;
+    }
+
+    for (OCTGroupPeer *peer in [OCTGroupPeer objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier]) {
+        if (peer.peerNotificationsSilent && peer.peerPublicKeyHex.length > 0) {
+            [keys addObject:peer.peerPublicKeyHex.lowercaseString];
+        }
+    }
+    return keys;
+}
+
+/// In a write of the queue: every row of a peer of the chat with a key says whether that key is muted.
+- (void)applyMutedMemberKeys:(NSSet<NSString *> *)keys toPeersInQueueOfChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    for (OCTGroupPeer *peer in [OCTGroupPeer objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier]) {
+        if (peer.peerPublicKeyHex.length == 0) {
+            continue;
+        }
+        const BOOL muted = [keys containsObject:peer.peerPublicKeyHex.lowercaseString];
+
+        if (peer.peerNotificationsSilent != muted) {
+            peer.peerNotificationsSilent = muted;
+        }
+    }
+}
+
+- (BOOL)isGroupMemberMutedWithPublicKeyHex:(NSString *)publicKeyHex chat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    NSString *key = publicKeyHex.lowercaseString;
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+
+    if (key.length == 0 || chatUniqueIdentifier.length == 0) {
+        return NO;
+    }
+
+    __block BOOL muted = NO;
+    dispatch_sync(self.queue, ^{
+        muted = [[self mutedMemberKeysInQueueForChatUniqueIdentifier:chatUniqueIdentifier] containsObject:key];
+    });
+    return muted;
+}
+
+- (NSSet<NSString *> *)groupMutedMemberKeysForChat:(OCTChat *)chat
+{
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+
+    if (chatUniqueIdentifier.length == 0) {
+        return [NSSet set];
+    }
+
+    __block NSSet<NSString *> *keys = nil;
+    dispatch_sync(self.queue, ^{
+        keys = [[self mutedMemberKeysInQueueForChatUniqueIdentifier:chatUniqueIdentifier] copy];
+    });
+    return keys ?: [NSSet set];
+}
+
+- (void)setGroupMemberMuted:(BOOL)muted publicKeyHex:(NSString *)publicKeyHex chat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSString *key = publicKeyHex.lowercaseString;
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+
+    if (key.length == 0 || chatUniqueIdentifier.length == 0) {
+        return;
+    }
+
+    dispatch_sync(self.queue, ^{
+        NSMutableSet<NSString *> *keys = [self mutedMemberKeysInQueueForChatUniqueIdentifier:chatUniqueIdentifier];
+
+        if (muted) {
+            [keys addObject:key];
+        }
+        else {
+            [keys removeObject:key];
+        }
+
+        NSString *storeKey = [kOCTGroupMutedMembersKeyPrefix stringByAppendingString:chatUniqueIdentifier];
+        NSString *value = [[keys.allObjects sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@","];
+
+        [self.realm beginWriteTransaction];
+        OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:storeKey];
+
+        if (row) {
+            row.value = value;
+        }
+        else {
+            row = [OCTNgcKeyValue new];
+            row.uniqueIdentifier = storeKey;
+            row.value = value;
+            [self.realm addObject:row];
+        }
+        [self applyMutedMemberKeys:keys toPeersInQueueOfChatUniqueIdentifier:chatUniqueIdentifier];
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (void)markGroupLeftKeepingHistoryForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    NSString *chatUniqueIdentifier = chat.uniqueIdentifier;
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *stored = [OCTChat objectInRealm:self.realm forPrimaryKey:chatUniqueIdentifier];
+
+        if (! stored || stored.isInvalidated) {
+            return;
+        }
+
+        NSString *storeKey = [kOCTGroupLeftKeyPrefix stringByAppendingString:chatUniqueIdentifier];
+
+        [self.realm beginWriteTransaction];
+        stored.groupNumber = -1;
+
+        if (! [OCTNgcKeyValue objectInRealm:self.realm forPrimaryKey:storeKey]) {
+            OCTNgcKeyValue *row = [OCTNgcKeyValue new];
+            row.uniqueIdentifier = storeKey;
+            row.value = @"1";
+            [self.realm addObject:row];
+        }
+        [self.realm commitWriteTransaction];
+    });
+}
+
+- (BOOL)isGroupLeftForChat:(OCTChat *)chat
+{
+    NSString *chatUniqueIdentifier = chat.isInvalidated ? nil : chat.uniqueIdentifier;
+
+    if (chatUniqueIdentifier.length == 0) {
+        return NO;
+    }
+
+    __block BOOL left = NO;
+    dispatch_sync(self.queue, ^{
+        left = [OCTNgcKeyValue objectInRealm:self.realm
+                               forPrimaryKey:[kOCTGroupLeftKeyPrefix stringByAppendingString:chatUniqueIdentifier]] != nil;
+    });
+    return left;
 }
 
 - (void)setGroupPeerPrivateLastReadDateInterval:(NSTimeInterval)interval peerId:(uint32_t)peerId chat:(OCTChat *)chat
@@ -1247,6 +1437,22 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
             }
         }
 
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): a member's mute follows their key, not the peer number,
+        // which toxcore gives to the next member who joins.
+        NSSet<NSString *> *mutedKeys = [self mutedMemberKeysInQueueForChatUniqueIdentifier:chatUniqueIdentifier];
+
+        for (OCTGroupPeer *peer in [OCTGroupPeer objectsInRealm:self.realm where:@"chatUniqueIdentifier == %@", chatUniqueIdentifier]) {
+            if (peer.peerPublicKeyHex.length == 0) {
+                continue;
+            }
+            const BOOL muted = [mutedKeys containsObject:peer.peerPublicKeyHex.lowercaseString];
+
+            if (peer.peerNotificationsSilent != muted) {
+                beginWriting();
+                peer.peerNotificationsSilent = muted;
+            }
+        }
+
         NSMutableArray<OCTGroupPeer *> *gone = [NSMutableArray array];
 
         for (NSString *uniqueIdentifier in peersById) {
@@ -1477,6 +1683,14 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
             if (chat.isGroup) {
                 [self.realm deleteObjects:[OCTGroupMember objectsInRealm:self.realm
                                                                    where:@"chatUniqueIdentifier == %@", chat.uniqueIdentifier]];
+                // KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): its members' mutes and the mark of a group left.
+                for (NSString *prefix in @[kOCTGroupMutedMembersKeyPrefix, kOCTGroupLeftKeyPrefix]) {
+                    OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:self.realm
+                                                          forPrimaryKey:[prefix stringByAppendingString:chat.uniqueIdentifier]];
+                    if (row) {
+                        [self.realm deleteObject:row];
+                    }
+                }
             }
             [self.realm deleteObject:chat];
         }

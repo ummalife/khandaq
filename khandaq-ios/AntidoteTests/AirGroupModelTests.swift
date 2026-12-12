@@ -978,7 +978,9 @@ class AirGroupModelTests: XCTestCase {
             control.sendActions(for: .touchUpInside)
             let sheet = try XCTUnwrap(presentation(of: navigation) as? UIAlertController, "\(identifier) asked nothing")
             XCTAssertEqual(sheet.preferredStyle, .actionSheet, identifier)
-            XCTAssertEqual(sheet.actions.filter { $0.style == .destructive }.count, 1, "\(identifier): one red verb")
+            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): Leave asks whether the history stays, two red verbs.
+            let red = identifier == "air.group.dossier.leave" ? 2 : 1
+            XCTAssertEqual(sheet.actions.filter { $0.style == .destructive }.count, red, "\(identifier): its red verbs")
             XCTAssertEqual(sheet.actions.filter { $0.style == .cancel }.map { $0.title }, [String(localized: "alert_cancel")],
                            "\(identifier): and Cancel")
             XCTAssertNil(sheet.popoverPresentationController?.sourceView, "\(identifier): a popover at its row on a phone")

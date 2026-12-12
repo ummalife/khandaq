@@ -588,14 +588,9 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
         if (chat == nil) {
             continue;
         }
-        NSPredicate *mutedPeers = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND peerNotificationsSilent == YES",
-                                                                   chat.uniqueIdentifier];
-        NSMutableArray<NSString *> *mutedMemberKeys = [NSMutableArray array];
-        for (OCTGroupPeer *peer in [realmManager objectsWithClass:[OCTGroupPeer class] predicate:mutedPeers]) {
-            if (peer.peerPublicKeyHex.length > 0) {
-                [mutedMemberKeys addObject:peer.peerPublicKeyHex];
-            }
-        }
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the members muted here by their key, listed or not.
+        NSMutableArray<NSString *> *mutedMemberKeys =
+            [[[realmManager groupMutedMemberKeysForChat:chat].allObjects sortedArrayUsingSelector:@selector(compare:)] mutableCopy];
         // KHANDAQ (GRP-09, docs/PUSH_PREVIEWS.md): a member hidden here leaves their group out as a member muted does.
         // A key is a member's in one group only, so every hidden key may stand in every group's list.
         [mutedMemberKeys addObjectsFromArray:hiddenKeys];

@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "له ګروپ څخه وتل";
 
-"air_group_leave_note" = "د هغه پیغامونه نور نه راځي، او تاریخچه له دې وسیلې ځي.";
-
 "air_group_leave_title_format" = "له %@ څخه ووځئ؟";
 
 "air_group_leave_message" = "غړي ویني چې تاسو وتلي یاست. د بېرته راتلو لپاره بلنې یا د ګروپ کیلي ته اړتیا لرئ.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "د هغوی پیغامونه پټول";
 
 "air_group_member_show" = "د هغوی پیغامونه ښودل";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "کیلي او نښلون";
+
+"air_group_member_bot_info" = "دا روبوټ څه دی؟";
+
+"air_group_bot_title" = "اتومات کلاینټ";
+
+"air_group_bot_body_format" = "انساني ازموینه کوونکی نه دی: په عامه ګروپ کې د TRIfA/CI بې انټرفېسه کلاینټ دی. نومونه لکه Cameron Willis په TRIfA کې له RandomNameGenerator څخه راځي. په دې ګروپ کې کیلي: %@";
+
+"air_group_member_copy_key" = "کیلي کاپي کړئ";
+
+"air_group_member_title" = "د ګروپ غړی";
+
+"air_group_member_muted" = "خبرتیاوې بندې";
+
+"air_group_leave_message_invite_only" = "غړي ویني چې تاسو وتلي یاست. د بېرته راتلو لپاره نوې بلنې ته اړتیا لرئ.";
+
+"air_group_leave_keep" = "وتل او تاریخچه ساتل";
+
+"air_group_leave_delete" = "وتل او تاریخچه ړنګول";
+
+"air_group_leave_choice_note" = "د هغه پیغامونه نور نه راځي. تاسو غوره کوئ چې د هغه تاریخچه په دې وسیله پاتې شي که نه.";
+
+"air_group_left_bar" = "تاسو دا ګروپ پرېښود.";
+
+
+
+"air_group_delete" = "ړنګول";
 
 "air_group_member_hidden_format" = "%@: پیغامونه په دې وسیله کې پټ شول";
 

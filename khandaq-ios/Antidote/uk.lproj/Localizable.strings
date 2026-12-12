@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Вийти з групи";
 
-"air_group_leave_note" = "Її повідомлення перестануть надходити, а історію буде видалено з цього пристрою.";
-
 "air_group_leave_title_format" = "Вийти з групи «%@»?";
 
 "air_group_leave_message" = "Учасники побачать, що ви вийшли. Щоб повернутися, потрібне запрошення або ключ групи.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Приховати повідомлення учасника";
 
 "air_group_member_show" = "Показувати повідомлення учасника";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Ключ і з’єднання";
+
+"air_group_member_bot_info" = "Що це за бот?";
+
+"air_group_bot_title" = "Автоматичний клієнт";
+
+"air_group_bot_body_format" = "Це не тестувальник-людина, а клієнт TRIfA/CI без інтерфейсу в публічній групі. Імена на кшталт Cameron Willis створює RandomNameGenerator у TRIfA. Ключ у цій групі: %@";
+
+"air_group_member_copy_key" = "Копіювати ключ";
+
+"air_group_member_title" = "Учасник групи";
+
+"air_group_member_muted" = "сповіщення вимкнено";
+
+"air_group_leave_message_invite_only" = "Учасники побачать, що ви вийшли. Щоб повернутися, потрібне нове запрошення.";
+
+"air_group_leave_keep" = "Вийти й зберегти історію";
+
+"air_group_leave_delete" = "Вийти й видалити історію";
+
+"air_group_leave_choice_note" = "Її повідомлення перестануть надходити. Ви самі вибираєте, чи залишиться її історія на цьому пристрої.";
+
+"air_group_left_bar" = "Ви вийшли з цієї групи.";
+
+
+
+"air_group_delete" = "Видалити";
 
 "air_group_member_hidden_format" = "%@: повідомлення приховано на цьому пристрої";
 

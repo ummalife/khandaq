@@ -410,6 +410,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (void)setPeerNotificationsSilent:(BOOL)silent peerId:(uint32_t)peerId forChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): a member muted in the group, kept by their key in it, listed
+ * or not: the rows of the peers that have the key now and later say so (OCTGroupPeer.peerNotificationsSilent), and a
+ * peer number toxcore gives to the next member who joins takes nothing of it.
+ */
+- (BOOL)isGroupMemberMutedWithPublicKeyHex:(NSString *)publicKeyHex inChat:(OCTChat *)chat;
+
+- (void)setGroupMemberMuted:(BOOL)muted publicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat;
+
+/**
  * KHANDAQ (GRP-09): a member was hidden or shown again (OCTSubmanagerChats.groupMemberHidden): the 190/03 sets go to
  * the friends online again a little later, as after a member is muted (docs/PUSH_PREVIEWS.md, "Group message wakes").
  */
@@ -420,6 +429,12 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (BOOL)kickPeerWithId:(uint32_t)peerId inChat:(OCTChat *)chat error:(NSError **)error;
 
 - (OCTToxGroupRole)peerRoleWithId:(uint32_t)peerId inChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 5): how this device reaches a member toxcore lists now: UDP
+ * (direct, with no relay), TCP (via a relay), or none.
+ */
+- (OCTToxConnectionStatus)groupPeerConnectionStatusWithId:(uint32_t)peerId inChat:(OCTChat *)chat;
 
 - (BOOL)canSetPeerRole:(OCTToxGroupRole)role peerId:(uint32_t)peerId inChat:(OCTChat *)chat;
 
@@ -464,7 +479,40 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (BOOL)isGroupJoinRetryRunningForChat:(OCTChat *)chat;
 
+/**
+ * Who can join, as toxcore holds it. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): private before the group
+ * synced on this device, as toxcore holds its own default then (public), not the group's: a privacy that cannot be read
+ * is not public (docs/DESIGN-history-new-members.md, rule 38), and -isGroupSyncedForChat: says it is not known.
+ */
 - (OCTToxGroupPrivacyState)groupPrivacyStateForChat:(OCTChat *)chat error:(NSError **)error;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): whether this device has the group's shared state: a join by
+ * its ID or an invitation taken that no member answered yet has none, and toxcore's settings of it are its own
+ * defaults. toxcore gives a group a name with its shared state, never an empty one. NO for a group not in toxcore.
+ */
+- (BOOL)isGroupSyncedForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 3, rule 2): the member limit toxcore holds for the group, 0 while it is
+ * not known: toxcore answers 0, or the group has not synced on this device (its limit is toxcore's default then).
+ */
+- (int32_t)knownGroupPeerLimitForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history: it stays in the list, read only, with
+ * the members this device saw last, and nothing joins it again by itself (a start of the app, opening it, the
+ * maintenance). An invitation taken into it or a join by its ID makes it ours again, the same chat.
+ */
+- (BOOL)isGroupLeftForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): Leave and keep the history: the group is left as
+ * -leaveGroupWithNumber: leaves it (the leave notice, then toxcore's leave) and its chat stays, without a group number,
+ * marked as left. NO, with `error`, when toxcore did not leave it; the chat is left as it was then.
+ */
+- (BOOL)leaveGroupKeepingHistoryInChat:(OCTChat *)chat error:(NSError **)error;
+
 
 - (BOOL)setGroupPrivacyState:(OCTToxGroupPrivacyState)privacyState forChat:(OCTChat *)chat error:(NSError **)error;
 

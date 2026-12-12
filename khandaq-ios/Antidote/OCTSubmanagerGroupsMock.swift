@@ -542,6 +542,73 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// The demo reaches every member online directly.
+    func groupPeerConnectionStatus(withId peerId: UInt32, in chat: OCTChat!) -> OCTToxConnectionStatus {
+        return isGroupPeerOnline(withId: peerId, in: chat) ? .UDP : .none
+    }
+
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the members muted by key, by the chat.
+    private(set) var mutedMemberKeys: [String: Set<String>] = [:]
+
+    func isGroupMemberMuted(withPublicKeyHex publicKeyHex: String!, in chat: OCTChat!) -> Bool {
+        guard let chat = chat, !chat.isInvalidated, let key = publicKeyHex?.lowercased(), !key.isEmpty else {
+            return false
+        }
+        return mutedMemberKeys[chat.uniqueIdentifier]?.contains(key) ?? false
+    }
+
+    func setGroupMemberMuted(_ muted: Bool, publicKeyHex: String!, for chat: OCTChat!) {
+        guard let chat = chat, !chat.isInvalidated, let key = publicKeyHex?.lowercased(), !key.isEmpty else {
+            return
+        }
+        var keys = mutedMemberKeys[chat.uniqueIdentifier] ?? []
+        if muted {
+            keys.insert(key)
+        }
+        else {
+            keys.remove(key)
+        }
+        mutedMemberKeys[chat.uniqueIdentifier] = keys
+    }
+
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): the group numbers that have not synced: a demo group has.
+    var unsyncedGroups: Set<Int32> = []
+
+    func isGroupSynced(for chat: OCTChat!) -> Bool {
+        guard let chat = chat, !chat.isInvalidated, chat.groupNumber >= 0 else {
+            return false
+        }
+        return !unsyncedGroups.contains(chat.groupNumber)
+    }
+
+    /// The limit toxcore holds for a group that synced, its default of 100 unless the founder set one.
+    func knownGroupPeerLimit(for chat: OCTChat!) -> Int32 {
+        guard isGroupSynced(for: chat) else {
+            return 0
+        }
+        return chat.groupPeerLimit > 0 ? chat.groupPeerLimit : kOCTDefaultGroupPeerLimit
+    }
+
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): the chats of the groups left with their history.
+    var leftChats: Set<String> = []
+
+    func isGroupLeft(for chat: OCTChat!) -> Bool {
+        guard let chat = chat, !chat.isInvalidated else {
+            return false
+        }
+        return leftChats.contains(chat.uniqueIdentifier)
+    }
+
+    func leaveGroupKeepingHistory(in chat: OCTChat!) throws {
+        guard let chat = chat, !chat.isInvalidated else {
+            return
+        }
+        leftChats.insert(chat.uniqueIdentifier)
+        store(chat) { chat in
+            chat.groupNumber = -1
+        }
+    }
+
     func groupMembersHiddenChanged() {
         // nop
     }
@@ -695,6 +762,10 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func groupPrivacyState(for chat: OCTChat!, error: NSErrorPointer) -> OCTToxGroupPrivacyState {
         if chat?.groupPrivacyState == Int32(OCTToxGroupPrivacyState.private.rawValue) {
+            return .private
+        }
+        // As objcTox: not public before the group synced (docs/GROUP-SETTINGS.md section 6, rule 6).
+        if let chat = chat, chat.groupNumber >= 0, unsyncedGroups.contains(chat.groupNumber) {
             return .private
         }
         return .public

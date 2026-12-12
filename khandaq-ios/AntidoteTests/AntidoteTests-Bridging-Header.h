@@ -1141,3 +1141,17 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // 11.12.2026 (GRP-10, docs/GROUP-SETTINGS.md section 4, rules 8 and 9): the steps of an invitation as objcTox runs them,
 // from their own header (Foundation only).
 #import <objcTox/OCTGroupPasswordJoin.h>
+
+// 12.12.2026 (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the chat of a group by its chat id, the peers toxcore lists
+// as objcTox stores them and one of them, and a write of a row, as objcTox makes them.
+#import <objcTox/OCTGroupPeer.h>
+
+@interface OCTRealmManager (GroupLeaveSyncMute)
+- (nullable OCTChat *)chatWithGroupChatIdHex:(nonnull NSString *)chatIdHex;
+- (BOOL)storeGroupPeers:(nonnull NSArray<NSDictionary *> *)entries
+                forChat:(nonnull OCTChat *)chat
+              peerCount:(int32_t)peerCount
+                 seenAt:(NSTimeInterval)dateInterval;
+- (nullable OCTGroupPeer *)groupPeerForChat:(nonnull OCTChat *)chat peerId:(uint32_t)peerId;
+- (void)updateObject:(nonnull OCTObject *)object withBlock:(void (^_Nonnull)(id _Nonnull theObject))updateBlock;
+@end

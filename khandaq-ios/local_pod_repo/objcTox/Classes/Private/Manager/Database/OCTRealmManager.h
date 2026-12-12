@@ -455,6 +455,24 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (void)setGroupPeerRole:(OCTToxGroupRole)peerRole peerId:(uint32_t)peerId chat:(OCTChat *)chat;
 - (void)setGroupNotificationsSilent:(BOOL)silent forChat:(OCTChat *)chat;
 - (void)setGroupPeerNotificationsSilent:(BOOL)silent peerId:(uint32_t)peerId chat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 2): the members muted in a group, by their key in it (lowercase
+ * hex), kept with the profile. Every row of a peer with a muted key says it (peerNotificationsSilent), whichever peer
+ * number it has, and a row whose number another member takes says it no more. The first time a group is read, its
+ * mutes come from the rows that had them (kept by the peer number before).
+ */
+- (BOOL)isGroupMemberMutedWithPublicKeyHex:(NSString *)publicKeyHex chat:(OCTChat *)chat;
+- (void)setGroupMemberMuted:(BOOL)muted publicKeyHex:(NSString *)publicKeyHex chat:(OCTChat *)chat;
+- (NSSet<NSString *> *)groupMutedMemberKeysForChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): the chat of a group left with its history: it loses its
+ * group number (toxcore gives it to the next group) and is marked as left, in one write. -getOrCreateGroupChat... takes
+ * the mark off when the group is joined again.
+ */
+- (void)markGroupLeftKeepingHistoryForChat:(OCTChat *)chat;
+- (BOOL)isGroupLeftForChat:(OCTChat *)chat;
 - (void)setGroupPeerPrivateLastReadDateInterval:(NSTimeInterval)interval peerId:(uint32_t)peerId chat:(OCTChat *)chat;
 // KHANDAQ (#54): clear in-group private-message unread across the whole chat (all peer rows).
 - (void)markAllGroupPrivateThreadsReadForChat:(OCTChat *)chat dateInterval:(NSTimeInterval)interval;

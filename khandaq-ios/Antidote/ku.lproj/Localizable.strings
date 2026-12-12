@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Ji komê derkevin";
 
-"air_group_leave_note" = "Peyamên wê êdî nayên, û dîrok ji vê amûrê tê rakirin.";
-
 "air_group_leave_title_format" = "Ji %@ derkevin?";
 
 "air_group_leave_message" = "Endam dibînin ku hûn derketin. Ji bo vegerê vexwendinek an kilîla komê pêwîst e.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Peyamên wan veşêrin";
 
 "air_group_member_show" = "Peyamên wan nîşan bidin";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Kilîl û pêwendî";
+
+"air_group_member_bot_info" = "Ev bot çi ye?";
+
+"air_group_bot_title" = "Klientekî bixweber";
+
+"air_group_bot_body_format" = "Ne testkerekî mirov e: klientekî TRIfA/CI yê bê ekran di koma giştî de ye. Navên wek Cameron Willis ji RandomNameGenerator a TRIfA tên. Kilîl di vê komê de: %@";
+
+"air_group_member_copy_key" = "Kilîlê kopî bikin";
+
+"air_group_member_title" = "Endamê komê";
+
+"air_group_member_muted" = "bêdeng";
+
+"air_group_leave_message_invite_only" = "Endam dibînin ku hûn derketin. Ji bo vegerê vexwendineke nû pêwîst e.";
+
+"air_group_leave_keep" = "Derkevin û dîrokê bihêlin";
+
+"air_group_leave_delete" = "Derkevin û dîrokê jê bibin";
+
+"air_group_leave_choice_note" = "Peyamên wê êdî nayên. Hûn hilbijêrin ka dîroka wê li ser vê amûrê bimîne an na.";
+
+"air_group_left_bar" = "Hûn ji vê komê derketin.";
+
+
+
+"air_group_delete" = "Jê bibin";
 
 "air_group_member_hidden_format" = "%@: peyam li ser vê amûrê hatin veşartin";
 

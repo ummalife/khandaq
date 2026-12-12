@@ -1041,7 +1041,6 @@
 "air_group_settings_detail" = "Your name in the group, the topic, who joins and who writes";
 "air_group_settings_detail_group_name" = "Your name in the group, the group's name, who joins and who writes";
 "air_group_leave" = "Leave the group";
-"air_group_leave_note" = "Its messages stop coming, and the history leaves this device.";
 "air_group_leave_title_format" = "Leave %@?";
 "air_group_leave_message" = "The members see that you left. To come back you need an invitation or the group key.";
 "air_group_write_privately" = "Write privately";
@@ -1060,6 +1059,20 @@
 "air_group_member_unmuted_format" = "%@ unmuted";
 "air_group_member_hide" = "Hide their messages";
 "air_group_member_show" = "Show their messages";
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Key and link";
+"air_group_member_bot_info" = "What is this bot?";
+"air_group_bot_title" = "Automated client";
+"air_group_bot_body_format" = "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %@";
+"air_group_member_copy_key" = "Copy key";
+"air_group_member_title" = "Group member";
+"air_group_member_muted" = "muted";
+"air_group_leave_message_invite_only" = "The members see that you left. To come back you need a new invitation.";
+"air_group_leave_keep" = "Leave and keep the history";
+"air_group_leave_delete" = "Leave and delete the history";
+"air_group_leave_choice_note" = "Its messages stop coming. You choose whether its history stays on this device.";
+"air_group_left_bar" = "You left this group.";
+"air_group_delete" = "Delete";
 "air_group_member_hidden_format" = "%@: messages hidden on this device";
 "air_group_member_shown_format" = "%@: messages shown again";
 "air_group_make_moderator" = "Make moderator";

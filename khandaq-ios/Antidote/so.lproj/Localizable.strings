@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Ka bax kooxda";
 
-"air_group_leave_note" = "Fariimaheedu way joogsanayaan, taariikhdana waa laga tirtirayaa qalabkan.";
-
 "air_group_leave_title_format" = "Ma ka baxaysaa %@?";
 
 "air_group_leave_message" = "Xubnuhu waxay arkayaan inaad baxday. Si aad dib ugu soo noqoto, waxaad u baahan tahay casuumaad ama furaha kooxda.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Qari fariimaha xubintan";
 
 "air_group_member_show" = "Muuji fariimaha xubintan";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Furaha iyo xiriirka";
+
+"air_group_member_bot_info" = "Waa maxay bot-kan?";
+
+"air_group_bot_title" = "Macmiil otomaatig ah";
+
+"air_group_bot_body_format" = "Ma aha tijaabiye bini'aadam ah: waa macmiil TRIfA/CI ah oo aan shaashad lahayn oo ku jira kooxda guud. Magacyada sida Cameron Willis waxay ka yimaadaan RandomNameGenerator ee TRIfA. Furaha kooxdan: %@";
+
+"air_group_member_copy_key" = "Koobiyee furaha";
+
+"air_group_member_title" = "Xubinta kooxda";
+
+"air_group_member_muted" = "la aamusiyay";
+
+"air_group_leave_message_invite_only" = "Xubnuhu waxay arkayaan inaad baxday. Si aad dib ugu soo noqoto, waxaad u baahan tahay casuumaad cusub.";
+
+"air_group_leave_keep" = "Ka bax oo hay taariikhda";
+
+"air_group_leave_delete" = "Ka bax oo tirtir taariikhda";
+
+"air_group_leave_choice_note" = "Fariimaheedu way joogsanayaan. Adiga ayaa dooranaya in taariikhdeedu ku harto qalabkan.";
+
+"air_group_left_bar" = "Waad ka baxday kooxdan.";
+
+
+
+"air_group_delete" = "Tirtir";
 
 "air_group_member_hidden_format" = "%@: fariimaha waa laga qariyay qalabkan";
 

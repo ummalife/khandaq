@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "Баромадан аз гурӯҳ";
 
-"air_group_leave_note" = "Паёмҳои он дигар намеоянд ва таърих аз ин дастгоҳ хориҷ мешавад.";
-
 "air_group_leave_title_format" = "Аз «%@» мебароед?";
 
 "air_group_leave_message" = "Аъзоён мебинанд, ки шумо баромадед. Барои баргаштан даъватнома ё калиди гурӯҳ лозим аст.";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "Пинҳон кардани паёмҳои ӯ";
 
 "air_group_member_show" = "Нишон додани паёмҳои ӯ";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Калид ва алоқа";
+
+"air_group_member_bot_info" = "Ин бот чист?";
+
+"air_group_bot_title" = "Барномаи худкор";
+
+"air_group_bot_body_format" = "Озмоишгари инсон нест: барномаи бе интерфейси TRIfA/CI дар гурӯҳи оммавӣ. Номҳое ба монанди Cameron Willis аз RandomNameGenerator дар TRIfA меоянд. Калид дар ин гурӯҳ: %@";
+
+"air_group_member_copy_key" = "Нусха бардоштани калид";
+
+"air_group_member_title" = "Аъзои гурӯҳ";
+
+"air_group_member_muted" = "бесадо";
+
+"air_group_leave_message_invite_only" = "Аъзоён мебинанд, ки шумо баромадед. Барои баргаштан даъватномаи нав лозим аст.";
+
+"air_group_leave_keep" = "Баромадан ва нигоҳ доштани таърих";
+
+"air_group_leave_delete" = "Баромадан ва нест кардани таърих";
+
+"air_group_leave_choice_note" = "Паёмҳои он дигар намеоянд. Шумо интихоб мекунед, ки таърихи он дар ин дастгоҳ мемонад ё не.";
+
+"air_group_left_bar" = "Шумо аз ин гурӯҳ баромадед.";
+
+
+
+"air_group_delete" = "Нест кардан";
 
 "air_group_member_hidden_format" = "%@: паёмҳо дар ин дастгоҳ пинҳон шуданд";
 

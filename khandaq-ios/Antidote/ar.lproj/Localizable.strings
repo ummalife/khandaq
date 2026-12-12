@@ -1026,7 +1026,6 @@
 "air_group_settings_detail" = "اسمك في المجموعة، الموضوع، من ينضم ومن يكتب";
 "air_group_settings_detail_group_name" = "اسمك في المجموعة، اسم المجموعة، من ينضم ومن يكتب";
 "air_group_leave" = "مغادرة المجموعة";
-"air_group_leave_note" = "تتوقف رسائلها عن الوصول، ويُحذف السجل من هذا الجهاز.";
 "air_group_leave_title_format" = "مغادرة %@؟";
 "air_group_leave_message" = "سيرى الأعضاء أنك غادرت. للعودة تحتاج إلى دعوة أو إلى مفتاح المجموعة.";
 "air_group_write_privately" = "راسله على انفراد";
@@ -1045,6 +1044,20 @@
 "air_group_member_unmuted_format" = "أُلغي كتم %@";
 "air_group_member_hide" = "إخفاء رسائله";
 "air_group_member_show" = "إظهار رسائله";
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "المفتاح والاتصال";
+"air_group_member_bot_info" = "ما هذا البوت؟";
+"air_group_bot_title" = "عميل آلي";
+"air_group_bot_body_format" = "ليس مختبرا بشريا: عميل TRIfA/CI بلا واجهة في المجموعة العامة. أسماء مثل Cameron Willis تأتي من RandomNameGenerator في TRIfA. مفتاحه في هذه المجموعة: %@";
+"air_group_member_copy_key" = "نسخ المفتاح";
+"air_group_member_title" = "عضو المجموعة";
+"air_group_member_muted" = "مكتوم";
+"air_group_leave_message_invite_only" = "سيرى الأعضاء أنك غادرت. للعودة تحتاج إلى دعوة جديدة.";
+"air_group_leave_keep" = "المغادرة مع الاحتفاظ بالسجل";
+"air_group_leave_delete" = "المغادرة مع حذف السجل";
+"air_group_leave_choice_note" = "تتوقف رسائلها عن الوصول. أنت تختار هل يبقى سجلها على هذا الجهاز.";
+"air_group_left_bar" = "لقد غادرت هذه المجموعة.";
+"air_group_delete" = "حذف";
 "air_group_member_hidden_format" = "%@: الرسائل مخفية على هذا الجهاز";
 "air_group_member_shown_format" = "%@: الرسائل ظاهرة مجددًا";
 "air_group_make_moderator" = "تعيين مشرفًا";

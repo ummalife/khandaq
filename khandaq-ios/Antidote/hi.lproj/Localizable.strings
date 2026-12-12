@@ -1822,8 +1822,6 @@
 
 "air_group_leave" = "ग्रुप छोड़ें";
 
-"air_group_leave_note" = "इसके मैसेज आना बंद हो जाएँगे, और हिस्ट्री इस डिवाइस से हट जाएगी।";
-
 "air_group_leave_title_format" = "“%@” छोड़ें?";
 
 "air_group_leave_message" = "सदस्यों को दिखेगा कि आपने ग्रुप छोड़ दिया। वापस आने के लिए आपको आमंत्रण या ग्रुप की कुंजी चाहिए।";
@@ -1859,6 +1857,35 @@
 "air_group_member_hide" = "उनके मैसेज छिपाएँ";
 
 "air_group_member_show" = "उनके मैसेज दिखाएँ";
+
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "कुंजी और कनेक्शन";
+
+"air_group_member_bot_info" = "यह बॉट क्या है?";
+
+"air_group_bot_title" = "ऑटोमैटिक क्लाइंट";
+
+"air_group_bot_body_format" = "यह कोई इंसानी टेस्टर नहीं है: सार्वजनिक ग्रुप में बिना इंटरफ़ेस वाला TRIfA/CI क्लाइंट है। Cameron Willis जैसे नाम TRIfA के RandomNameGenerator से आते हैं। इस ग्रुप में कुंजी: %@";
+
+"air_group_member_copy_key" = "कुंजी कॉपी करें";
+
+"air_group_member_title" = "ग्रुप सदस्य";
+
+"air_group_member_muted" = "म्यूट";
+
+"air_group_leave_message_invite_only" = "सदस्यों को दिखेगा कि आपने ग्रुप छोड़ दिया। वापस आने के लिए आपको नया आमंत्रण चाहिए।";
+
+"air_group_leave_keep" = "छोड़ें और हिस्ट्री रखें";
+
+"air_group_leave_delete" = "छोड़ें और हिस्ट्री मिटाएँ";
+
+"air_group_leave_choice_note" = "इसके मैसेज आना बंद हो जाएँगे। इसकी हिस्ट्री इस डिवाइस पर रहे या नहीं, यह आप चुनते हैं।";
+
+"air_group_left_bar" = "आपने यह ग्रुप छोड़ दिया है।";
+
+
+
+"air_group_delete" = "डिलीट करें";
 
 "air_group_member_hidden_format" = "%@: इस डिवाइस पर मैसेज छिपाए गए";
 

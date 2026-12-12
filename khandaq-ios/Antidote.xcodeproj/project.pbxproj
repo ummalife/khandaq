@@ -495,6 +495,8 @@
 		KQPWPROM0000000000000001 /* GroupPasswordPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */; };
 		KQINVSCR0000000000000001 /* GroupInvitationScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */; };
 		KQINVPWD0000000000000001 /* GroupInvitationPasswordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */; };
+		KQI4GLS01212000000000002 /* GroupLeaveSyncMuteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4GLS01212000000000001 /* GroupLeaveSyncMuteTests.swift */; };
+		KQI4GSC01212000000000002 /* GroupSettingsContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4GSC01212000000000001 /* GroupSettingsContractTests.swift */; };
 		KQJNREFU0000000000000001 /* GroupJoinRefusalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */; };
 		KQHSTPRV0000000000000001 /* GroupHistoryPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */; };
 		KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */; };
@@ -577,6 +579,8 @@
 		B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902240000000010 /* ChatGroupController+Air.swift */; };
 		B3C344149902240000000009 /* AirNewGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902240000000008 /* AirNewGroup.swift */; };
 		B3C344149902240000000007 /* AirGroupDossier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902240000000006 /* AirGroupDossier.swift */; };
+		KQI4GMP01212000000000002 /* AirGroupMemberPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4GMP01212000000000001 /* AirGroupMemberPage.swift */; };
+		KQI4GMM01212000000000002 /* AirGroupMemberMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI4GMM01212000000000001 /* AirGroupMemberMenu.swift */; };
 		B3C344149902230000000005 /* AirGroupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902230000000004 /* AirGroupViews.swift */; };
 		C2611260FB0000000000A004 /* AirMentionPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2611260FB0000000000A003 /* AirMentionPicker.swift */; };
 		C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2611260FB0000000000A001 /* AirGroupContacts.swift */; };
@@ -1299,6 +1303,8 @@
 		KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPasswordPromptTests.swift; sourceTree = "<group>"; };
 		KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationScreensTests.swift; sourceTree = "<group>"; };
 		KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationPasswordTests.swift; sourceTree = "<group>"; };
+		KQI4GLS01212000000000001 /* GroupLeaveSyncMuteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLeaveSyncMuteTests.swift; sourceTree = "<group>"; };
+		KQI4GSC01212000000000001 /* GroupSettingsContractTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSettingsContractTests.swift; sourceTree = "<group>"; };
 		KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupJoinRefusalTests.swift; sourceTree = "<group>"; };
 		KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHistoryPrivacyTests.swift; sourceTree = "<group>"; };
 		KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInviteRequestTests.swift; sourceTree = "<group>"; };
@@ -1381,6 +1387,8 @@
 		B3C344149902240000000010 /* ChatGroupController+Air.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Air.swift"; sourceTree = "<group>"; };
 		B3C344149902240000000008 /* AirNewGroup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNewGroup.swift; sourceTree = "<group>"; };
 		B3C344149902240000000006 /* AirGroupDossier.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossier.swift; sourceTree = "<group>"; };
+		KQI4GMP01212000000000001 /* AirGroupMemberPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupMemberPage.swift; sourceTree = "<group>"; };
+		KQI4GMM01212000000000001 /* AirGroupMemberMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupMemberMenu.swift; sourceTree = "<group>"; };
 		B3C344149902230000000004 /* AirGroupViews.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupViews.swift; sourceTree = "<group>"; };
 		C2611260FB0000000000A003 /* AirMentionPicker.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirMentionPicker.swift; sourceTree = "<group>"; };
 		C2611260FB0000000000A001 /* AirGroupContacts.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupContacts.swift; sourceTree = "<group>"; };
@@ -1689,6 +1697,8 @@
 				KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */,
 				KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */,
 				KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */,
+				KQI4GLS01212000000000001 /* GroupLeaveSyncMuteTests.swift */,
+				KQI4GSC01212000000000001 /* GroupSettingsContractTests.swift */,
 				KQJNREFU0000000000000002 /* GroupJoinRefusalTests.swift */,
 				KQHSTPRV0000000000000002 /* GroupHistoryPrivacyTests.swift */,
 				KQINVREQ0000000000000002 /* GroupInviteRequestTests.swift */,
@@ -2298,6 +2308,8 @@
 				B3C344149902240000000010 /* ChatGroupController+Air.swift */,
 				B3C344149902240000000008 /* AirNewGroup.swift */,
 				B3C344149902240000000006 /* AirGroupDossier.swift */,
+				KQI4GMP01212000000000001 /* AirGroupMemberPage.swift */,
+				KQI4GMM01212000000000001 /* AirGroupMemberMenu.swift */,
 				B3C344149902230000000004 /* AirGroupViews.swift */,
 				C2611260FB0000000000A003 /* AirMentionPicker.swift */,
 				C2611260FB0000000000A001 /* AirGroupContacts.swift */,
@@ -3120,6 +3132,8 @@
 				B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */,
 				B3C344149902240000000009 /* AirNewGroup.swift in Sources */,
 				B3C344149902240000000007 /* AirGroupDossier.swift in Sources */,
+				KQI4GMP01212000000000002 /* AirGroupMemberPage.swift in Sources */,
+				KQI4GMM01212000000000002 /* AirGroupMemberMenu.swift in Sources */,
 				B3C344149902230000000005 /* AirGroupViews.swift in Sources */,
 				C2611260FB0000000000A004 /* AirMentionPicker.swift in Sources */,
 				C2611260FB0000000000A002 /* AirGroupContacts.swift in Sources */,
@@ -3530,6 +3544,8 @@
 				KQPWPROM0000000000000001 /* GroupPasswordPromptTests.swift in Sources */,
 				KQINVSCR0000000000000001 /* GroupInvitationScreensTests.swift in Sources */,
 				KQINVPWD0000000000000001 /* GroupInvitationPasswordTests.swift in Sources */,
+				KQI4GLS01212000000000002 /* GroupLeaveSyncMuteTests.swift in Sources */,
+				KQI4GSC01212000000000002 /* GroupSettingsContractTests.swift in Sources */,
 				KQJNREFU0000000000000001 /* GroupJoinRefusalTests.swift in Sources */,
 				KQHSTPRV0000000000000001 /* GroupHistoryPrivacyTests.swift in Sources */,
 				KQINVREQ0000000000000001 /* GroupInviteRequestTests.swift in Sources */,

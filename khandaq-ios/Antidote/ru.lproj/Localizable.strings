@@ -1042,7 +1042,6 @@
 "air_group_settings_detail" = "Ваше имя в группе, тема, кто входит и кто пишет";
 "air_group_settings_detail_group_name" = "Ваше имя в группе, название, кто входит и кто пишет";
 "air_group_leave" = "Выйти из группы";
-"air_group_leave_note" = "Сообщения группы перестанут приходить, а история удалится с этого устройства.";
 "air_group_leave_title_format" = "Выйти из группы «%@»?";
 "air_group_leave_message" = "Участники увидят, что вы вышли. Чтобы вернуться, понадобится приглашение или ключ группы.";
 "air_group_write_privately" = "Написать лично";
@@ -1061,6 +1060,20 @@
 "air_group_member_unmuted_format" = "%@: снова со звуком";
 "air_group_member_hide" = "Скрывать сообщения";
 "air_group_member_show" = "Показывать сообщения";
+/* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
+"air_group_member_details" = "Ключ и связь";
+"air_group_member_bot_info" = "Что это за бот?";
+"air_group_bot_title" = "Автоматический клиент";
+"air_group_bot_body_format" = "Это не живой тестировщик, а headless TRIfA/CI-клиент в публичной группе. Имена вроде Cameron Willis генерирует RandomNameGenerator в коде TRIfA. Его ключ в этой группе: %@";
+"air_group_member_copy_key" = "Копировать ключ";
+"air_group_member_title" = "Участник группы";
+"air_group_member_muted" = "без звука";
+"air_group_leave_message_invite_only" = "Участники увидят, что вы вышли. Чтобы вернуться, понадобится новое приглашение.";
+"air_group_leave_keep" = "Выйти и сохранить историю";
+"air_group_leave_delete" = "Выйти и удалить историю";
+"air_group_leave_choice_note" = "Сообщения группы перестанут приходить. Вы сами выбираете, останется ли её история на этом устройстве.";
+"air_group_left_bar" = "Вы вышли из этой группы.";
+"air_group_delete" = "Удалить";
 "air_group_member_hidden_format" = "%@: сообщения скрыты на этом устройстве";
 "air_group_member_shown_format" = "%@: сообщения снова видны";
 "air_group_make_moderator" = "Назначить модератором";

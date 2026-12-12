@@ -11,30 +11,18 @@ import XCTest
  code that opens full screen; Details closed, Password and PIN, Log out with what it means, and Delete set apart at
  the bottom. The QR card stays white in the dark theme, and on the narrowest phone (320 pt) everything keeps inside
  the margins. The copies go to a clipboard of the test and the full-screen code raises a brightness of the test:
- never the phone's.
+ never the phone's; the note under Log out follows a profile of the test, never the one the simulator opened last.
  */
 class YouScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
     /// The screen holds its submanager weakly, as it does the real one.
     private var user: OCTSubmanagerUserMock?
-    /// The profile the device opened last, put back after each test.
-    private var lastProfileBefore: String?
-
-    override func setUp() {
-        super.setUp()
-        // The note under Log out follows the profile open now (with a password, or opened by this iPhone's
-        // key); the references show the one of a profile with a password, whatever the simulator holds.
-        let defaults = UserDefaultsManager()
-        lastProfileBefore = defaults.lastActiveProfile
-        defaults.lastActiveProfile = nil
-    }
 
     override func tearDown() {
         window?.rootViewController?.dismiss(animated: false, completion: nil)
         window?.isHidden = true
         window = nil
         user = nil
-        UserDefaultsManager().lastActiveProfile = lastProfileBefore
         if let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)) {
             Bundle.setLanguageBundle(english)
         }
@@ -272,6 +260,26 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         dismissPresented(by: controller)
     }
 
+    /// Log out says what it means for the profile open now, under the button and in its question: one made with a
+    /// password opens again with it, one made without a password opens again without one, on this device only. The
+    /// screen asks its own question for that, so a test never reads the profile of the simulator it runs on.
+    func testLogOutSaysWhatItMeansForTheProfileOpenNow() throws {
+        for hasDeviceKey in [false, true] {
+            let expected = String(localized: hasDeviceKey ? "air_you_logout_message_device" : "air_you_logout_message")
+            let controller = makeController(hasDeviceKey: hasDeviceKey)
+            try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+            let notes = controller.view.labels().compactMap { $0.text }
+            XCTAssertTrue(notes.contains(expected), "the note under Log out, key \(hasDeviceKey)")
+
+            item(controller, "air.you.more.logout").perform()
+            let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
+            XCTAssertEqual(logout.message, expected, "the question of Log out, key \(hasDeviceKey)")
+            dismissPresented(by: controller)
+            window?.isHidden = true
+            window = nil
+        }
+    }
+
     /// D2, F7: the card opens the code full screen at full brightness; the earlier brightness comes back in the
     /// background and when it closes, full brightness again when the app comes back.
     func testTheCodeOpensFullScreenAtFullBrightness() throws {
@@ -431,7 +439,9 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
 
     // MARK: - Helpers
 
-    private func makeController(address: String = OCTManagerMock.demoOwnAddress) -> ProfileMainController {
+    /// My profile of a profile made with a password unless `hasDeviceKey` says otherwise, as the references show it.
+    private func makeController(address: String = OCTManagerMock.demoOwnAddress,
+                                hasDeviceKey: Bool = false) -> ProfileMainController {
         let user = OCTSubmanagerUserMock()
         user.userAddress = address
         if !address.isEmpty {
@@ -444,6 +454,7 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         controller.networkState = { .direct }
         controller.screenBrightness = FakeBrightness(0.5)
         controller.copyText = { _ in }
+        controller.profileHasDeviceKey = { hasDeviceKey }
         return controller
     }
 
@@ -545,6 +556,11 @@ final class FakeBrightness: AirScreenBrightness {
 }
 
 private extension UIView {
+    /// Every label inside, this view's own first.
+    func labels() -> [UILabel] {
+        return ((self as? UILabel).map { [$0] } ?? []) + subviews.flatMap { $0.labels() }
+    }
+
     func firstSubview(withAccessibilityIdentifier identifier: String) -> UIView? {
         if accessibilityIdentifier == identifier {
             return self

@@ -80,6 +80,9 @@ class ProfileMainController: AirScrollController {
     var networkState: () -> AirNetworkState = { AirSelfNetwork.state }
     /// The brightness the full-screen code raises and gives back: the screen's; the tests give their own.
     var screenBrightness: AirScreenBrightness = AirMainScreenBrightness()
+    /// Whether the profile open now was made without a password (the note under Log out): the profile this device
+    /// opened last; the tests give their own, so they never read the profile of the device they run on.
+    var profileHasDeviceKey: () -> Bool = { ProfileDeviceKey.activeProfileHasKey }
 
     fileprivate weak var submanagerUser: OCTSubmanagerUser!
     fileprivate let theme: Theme
@@ -549,7 +552,7 @@ private extension ProfileMainController {
     /// What logging out means for this profile: one made without a password opens again without one
     /// (its key stays in this iPhone's keychain, stage 4).
     private var logoutMessage: String {
-        return String(localized: ProfileDeviceKey.activeProfileHasKey ? "air_you_logout_message_device" : "air_you_logout_message")
+        return String(localized: profileHasDeviceKey() ? "air_you_logout_message_device" : "air_you_logout_message")
     }
 
     @objc func logoutTapped() {

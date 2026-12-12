@@ -41,6 +41,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 final class AndroidBackupSource implements BackupExport.Source
 {
     private static final String SAVED = FavoritesChatHelper.CHAT_ID;
+    /** The rows of a chat read at once: a long history is never held whole. */
+    static final int PAGE = 500;
     private final Context context;
     private final long now = System.currentTimeMillis();
 
@@ -72,6 +74,15 @@ final class AndroidBackupSource implements BackupExport.Source
     public long made()
     {
         return now;
+    }
+
+    /** Where the laid out chats wait, sealed (BackupSpill); what a backup cut short left there goes first. */
+    @Override
+    public File spillFolder()
+    {
+        final File folder = new File(context.getCacheDir(), "backup-spill");
+        BackupSpill.sweep(folder, now);
+        return folder;
     }
 
     /** The live save (tox_get_savedata), through a file of the cache that is gone before this returns. */
@@ -258,9 +269,9 @@ final class AndroidBackupSource implements BackupExport.Source
         }
 
         @Override
-        public List<BackupExport.Line> lines()
+        public void lines(final BackupExport.LineSink sink) throws IOException
         {
-            return personLines(friend.tox_public_key_string, key, false);
+            personLines(friend.tox_public_key_string, key, false, sink);
         }
     }
 
@@ -287,105 +298,113 @@ final class AndroidBackupSource implements BackupExport.Source
         }
 
         @Override
-        public List<BackupExport.Line> lines()
+        public void lines(final BackupExport.LineSink sink) throws IOException
         {
-            return personLines(SAVED, null, true);
+            personLines(SAVED, null, true, sink);
         }
     }
 
-    /** The lines of a chat with a person or of Saved Messages, in the order of their time. */
-    private List<BackupExport.Line> personLines(final String chatId, final String key, final boolean saved)
+    /** The lines of a chat with a person or of Saved Messages, in the order of their time, a page at a time. */
+    private void personLines(final String chatId, final String key, final boolean saved,
+                             final BackupExport.LineSink sink) throws IOException
     {
-        final List<BackupExport.Line> out = new ArrayList<>();
-        final List<Message> rows = orma.selectFromMessage().tox_friendpubkeyEq(chatId).orderBySent_timestampAsc()
-                                       .orderByIdAsc().toList();
         final Set<Long> pins = new HashSet<>(MessagePins.pinnedIds(MessagePins.prefs(context),
                                                                     MessagePins.directKey(chatId)));
         Message previous = null;
         long last = 0;
-        for (final Message m : rows)
+        for (int offset = 0; ; offset += PAGE)
         {
-            final long t = Math.max(last, Math.max(0, m.sent_timestamp));
-            final boolean ours = m.direction == 1;
-            final Map<String, Object> line = new LinkedHashMap<>();
-            line.put("t", t);
-            line.put("from", ours || saved ? "me" : key);
-            BackupExport.FileBytes bytes = null;
-            if (!saved && HelperMessageEdit.isLocalCallLogRow(m))
+            final List<Message> rows = orma.selectFromMessage().tox_friendpubkeyEq(chatId).orderBySent_timestampAsc()
+                                           .orderByIdAsc().limit(PAGE, offset).toList();
+            for (final Message m : rows)
             {
-                final HelperCall.StoredCall call = HelperCall.storedCall(context, m);
-                if (call == null)
+                final long t = Math.max(last, Math.max(0, m.sent_timestamp));
+                final boolean ours = m.direction == 1;
+                final Map<String, Object> line = new LinkedHashMap<>();
+                line.put("t", t);
+                line.put("from", ours || saved ? "me" : key);
+                BackupExport.FileBytes bytes = null;
+                if (!saved && HelperMessageEdit.isLocalCallLogRow(m))
                 {
-                    continue;
+                    final HelperCall.StoredCall call = HelperCall.storedCall(context, m);
+                    if (call == null)
+                    {
+                        continue;
+                    }
+                    line.put("from", HelperCall.weCalled(m) ? "me" : key);
+                    final Map<String, Object> c = new LinkedHashMap<>();
+                    c.put("seconds", call.kind == HelperCall.StoredCall.ANSWERED ? seconds(call.length) : 0L);
+                    c.put("answered", call.kind == HelperCall.StoredCall.ANSWERED);
+                    line.put("call", c);
                 }
-                line.put("from", HelperCall.weCalled(m) ? "me" : key);
-                final Map<String, Object> c = new LinkedHashMap<>();
-                c.put("seconds", call.kind == HelperCall.StoredCall.ANSWERED ? seconds(call.length) : 0L);
-                c.put("answered", call.kind == HelperCall.StoredCall.ANSWERED);
-                line.put("call", c);
+                else if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+                {
+                    final FileDB fileRow = m.filedb_id >= 0 ? first(orma.selectFromFileDB().idEq(m.filedb_id).toList())
+                                                            : null;
+                    final String name = fileName(fileRow != null ? fileRow.file_name : null, m.filename_fullpath);
+                    if (name == null)
+                    {
+                        continue;
+                    }
+                    final Map<String, Object> f = new LinkedHashMap<>();
+                    f.put("name", name);
+                    f.put("size", Math.max(0L, fileRow != null ? fileRow.filesize : 0L));
+                    f.put("id", fileId(m.ft_id_anchor_hex, chatId, t, name));
+                    line.put("file", f);
+                    if (!saved && ours)
+                    {
+                        line.put("state", m.state == ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL.value
+                                          ? "delivered" : "sent");
+                    }
+                    putText(line, "reply", m.reply_header, BackupContent.TEXT_MAX);
+                    if (pins.contains(m.id))
+                    {
+                        line.put("pinned", true);
+                    }
+                    putReactions(line, m.reactions, key);
+                    bytes = storedFile(m.filename_fullpath);
+                }
+                else
+                {
+                    if (!BackupContent.text(m.text, BackupContent.TEXT_MAX, false))
+                    {
+                        continue;
+                    }
+                    line.put("text", m.text);
+                    if (!saved && ours)
+                    {
+                        line.put("state", textState(m));
+                    }
+                    if (!saved && m.msg_idv3_hash != null
+                        && BackupContent.isKey(m.msg_idv3_hash.toUpperCase(Locale.ROOT)))
+                    {
+                        line.put("v3", m.msg_idv3_hash.toUpperCase(Locale.ROOT));
+                    }
+                    if (m.edited && m.edited_timestamp > 0)
+                    {
+                        line.put("edited", m.edited_timestamp * 1000L);
+                    }
+                    if (previous != null
+                        && previous.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
+                        && ChatCaptionHelper.is_caption_pair(previous, m))
+                    {
+                        line.put("caption", true);
+                    }
+                    if (pins.contains(m.id))
+                    {
+                        line.put("pinned", true);
+                    }
+                    putReactions(line, m.reactions, key);
+                }
+                previous = m;
+                last = t;
+                sink.line(new BackupExport.Line(line, bytes));
             }
-            else if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+            if (rows.size() < PAGE)
             {
-                final FileDB fileRow = m.filedb_id >= 0 ? first(orma.selectFromFileDB().idEq(m.filedb_id).toList())
-                                                        : null;
-                final String name = fileName(fileRow != null ? fileRow.file_name : null, m.filename_fullpath);
-                if (name == null)
-                {
-                    continue;
-                }
-                final Map<String, Object> f = new LinkedHashMap<>();
-                f.put("name", name);
-                f.put("size", Math.max(0L, fileRow != null ? fileRow.filesize : 0L));
-                f.put("id", fileId(m.ft_id_anchor_hex, chatId, t, name));
-                line.put("file", f);
-                if (!saved && ours)
-                {
-                    line.put("state", m.state == ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL.value
-                                      ? "delivered" : "sent");
-                }
-                putText(line, "reply", m.reply_header, BackupContent.TEXT_MAX);
-                if (pins.contains(m.id))
-                {
-                    line.put("pinned", true);
-                }
-                putReactions(line, m.reactions, key);
-                bytes = storedFile(m.filename_fullpath);
+                return;
             }
-            else
-            {
-                if (!BackupContent.text(m.text, BackupContent.TEXT_MAX, false))
-                {
-                    continue;
-                }
-                line.put("text", m.text);
-                if (!saved && ours)
-                {
-                    line.put("state", textState(m));
-                }
-                if (!saved && m.msg_idv3_hash != null && BackupContent.isKey(m.msg_idv3_hash.toUpperCase(Locale.ROOT)))
-                {
-                    line.put("v3", m.msg_idv3_hash.toUpperCase(Locale.ROOT));
-                }
-                if (m.edited && m.edited_timestamp > 0)
-                {
-                    line.put("edited", m.edited_timestamp * 1000L);
-                }
-                if (previous != null && previous.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
-                    && ChatCaptionHelper.is_caption_pair(previous, m))
-                {
-                    line.put("caption", true);
-                }
-                if (pins.contains(m.id))
-                {
-                    line.put("pinned", true);
-                }
-                putReactions(line, m.reactions, key);
-            }
-            previous = m;
-            last = t;
-            out.add(new BackupExport.Line(line, bytes));
         }
-        return out;
     }
 
     /** unsent, sent, delivered or read: the marks the conversation shows (AirRepository). */
@@ -468,95 +487,103 @@ final class AndroidBackupSource implements BackupExport.Source
         }
 
         @Override
-        public List<BackupExport.Line> lines()
+        public void lines(final BackupExport.LineSink sink) throws IOException
         {
-            final List<BackupExport.Line> out = new ArrayList<>();
             final String gid = group.group_identifier;
             final Set<Long> pins = new HashSet<>(MessagePins.pinnedIds(MessagePins.prefs(context),
                                                                         MessagePins.groupKey(gid)));
             long last = 0;
-            for (final GroupMessage m : orma.selectFromGroupMessage().group_identifierEq(gid)
-                                            .orderBySent_timestampAsc().orderByIdAsc().toList())
+            for (int offset = 0; ; offset += PAGE)
             {
-                final String author = upperKey(m.tox_group_peer_pubkey);
-                final boolean ours = m.direction == 1;
-                if (!ours && author == null)
+                final List<GroupMessage> rows = orma.selectFromGroupMessage().group_identifierEq(gid)
+                                                    .orderBySent_timestampAsc().orderByIdAsc()
+                                                    .limit(PAGE, offset).toList();
+                for (final GroupMessage m : rows)
                 {
-                    continue; // a line of the group itself (joins, leaves, names): not in a backup
+                    final String author = upperKey(m.tox_group_peer_pubkey);
+                    final boolean ours = m.direction == 1;
+                    if (!ours && author == null)
+                    {
+                        continue; // a line of the group itself (joins, leaves, names): not in a backup
+                    }
+                    final long t = Math.max(last, Math.max(0, m.sent_timestamp));
+                    final Map<String, Object> line = new LinkedHashMap<>();
+                    line.put("t", t);
+                    line.put("from", ours ? "me" : author);
+                    putText(line, "name", m.tox_group_peername, BackupContent.NAME_MAX);
+                    BackupExport.FileBytes bytes = null;
+                    if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+                    {
+                        final String name = fileName(m.file_name, m.filename_fullpath);
+                        if (name == null)
+                        {
+                            continue;
+                        }
+                        final Map<String, Object> f = new LinkedHashMap<>();
+                        f.put("name", name);
+                        f.put("size", Math.max(0L, m.filesize));
+                        f.put("id", fileId(m.msg_id_hash, gid, t, name));
+                        line.put("file", f);
+                        if (ours)
+                        {
+                            line.put("state", m.sync_confirmations > 0 ? "delivered" : "sent");
+                        }
+                        putText(line, "reply", m.reply_header, BackupContent.TEXT_MAX);
+                        bytes = storedFile(m.filename_fullpath);
+                    }
+                    else
+                    {
+                        if (!BackupContent.text(m.text, BackupContent.TEXT_MAX, false))
+                        {
+                            continue;
+                        }
+                        line.put("text", m.text);
+                        if (ours)
+                        {
+                            final boolean pending = m.message_id_tox == null || "00000000".equals(m.message_id_tox);
+                            line.put("state", pending ? "unsent" : m.sync_confirmations > 0 ? "delivered" : "sent");
+                        }
+                        if (m.message_id_tox != null && m.message_id_tox.length() == 8
+                            && !"00000000".equals(m.message_id_tox) && m.message_id_tox.matches("[0-9a-fA-F]{8}"))
+                        {
+                            line.put("gid", m.message_id_tox.toUpperCase(Locale.ROOT));
+                        }
+                        if (m.edited && m.edited_timestamp > 0)
+                        {
+                            line.put("edited", m.edited_timestamp * 1000L);
+                        }
+                    }
+                    if (m.private_message == 1)
+                    {
+                        final String other = upperKey(ours ? m.sent_privately_to_tox_group_peer_pubkey
+                                                           : m.tox_group_peer_pubkey);
+                        if (other != null)
+                        {
+                            line.put("private", other);
+                        }
+                    }
+                    if (!ours && m.was_synced)
+                    {
+                        line.put("synced", true);
+                    }
+                    if (!ours && m.TRIFA_SYNC_TYPE
+                                 == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
+                    {
+                        line.put("unconfirmed", true);
+                    }
+                    if (pins.contains(m.id))
+                    {
+                        line.put("pinned", true);
+                    }
+                    putReactions(line, m.reactions, null);
+                    last = t;
+                    sink.line(new BackupExport.Line(line, bytes));
                 }
-                final long t = Math.max(last, Math.max(0, m.sent_timestamp));
-                final Map<String, Object> line = new LinkedHashMap<>();
-                line.put("t", t);
-                line.put("from", ours ? "me" : author);
-                putText(line, "name", m.tox_group_peername, BackupContent.NAME_MAX);
-                BackupExport.FileBytes bytes = null;
-                if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+                if (rows.size() < PAGE)
                 {
-                    final String name = fileName(m.file_name, m.filename_fullpath);
-                    if (name == null)
-                    {
-                        continue;
-                    }
-                    final Map<String, Object> f = new LinkedHashMap<>();
-                    f.put("name", name);
-                    f.put("size", Math.max(0L, m.filesize));
-                    f.put("id", fileId(m.msg_id_hash, gid, t, name));
-                    line.put("file", f);
-                    if (ours)
-                    {
-                        line.put("state", m.sync_confirmations > 0 ? "delivered" : "sent");
-                    }
-                    putText(line, "reply", m.reply_header, BackupContent.TEXT_MAX);
-                    bytes = storedFile(m.filename_fullpath);
+                    return;
                 }
-                else
-                {
-                    if (!BackupContent.text(m.text, BackupContent.TEXT_MAX, false))
-                    {
-                        continue;
-                    }
-                    line.put("text", m.text);
-                    if (ours)
-                    {
-                        final boolean pending = m.message_id_tox == null || "00000000".equals(m.message_id_tox);
-                        line.put("state", pending ? "unsent" : m.sync_confirmations > 0 ? "delivered" : "sent");
-                    }
-                    if (m.message_id_tox != null && m.message_id_tox.length() == 8
-                        && !"00000000".equals(m.message_id_tox) && m.message_id_tox.matches("[0-9a-fA-F]{8}"))
-                    {
-                        line.put("gid", m.message_id_tox.toUpperCase(Locale.ROOT));
-                    }
-                    if (m.edited && m.edited_timestamp > 0)
-                    {
-                        line.put("edited", m.edited_timestamp * 1000L);
-                    }
-                }
-                if (m.private_message == 1)
-                {
-                    final String other = upperKey(ours ? m.sent_privately_to_tox_group_peer_pubkey
-                                                       : m.tox_group_peer_pubkey);
-                    if (other != null)
-                    {
-                        line.put("private", other);
-                    }
-                }
-                if (!ours && m.was_synced)
-                {
-                    line.put("synced", true);
-                }
-                if (!ours && m.TRIFA_SYNC_TYPE == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
-                {
-                    line.put("unconfirmed", true);
-                }
-                if (pins.contains(m.id))
-                {
-                    line.put("pinned", true);
-                }
-                putReactions(line, m.reactions, null);
-                last = t;
-                out.add(new BackupExport.Line(line, bytes));
             }
-            return out;
         }
     }
 

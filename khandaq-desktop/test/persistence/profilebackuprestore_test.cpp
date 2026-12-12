@@ -41,6 +41,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+#include <QtEndian>
 #include <QtTest/QtTest>
 
 /**
@@ -66,6 +67,16 @@ QJsonObject vectors()
         return QJsonDocument::fromJson(file.readAll()).object();
     }();
     return loaded;
+}
+
+/** Backups the clients' own writers made (tools/profile-backup/made_by_clients.json), with what the reference reads. */
+QJsonArray madeByClients()
+{
+    QFile file(qEnvironmentVariable("KHANDAQ_MADE_BY_CLIENTS", QStringLiteral(KHANDAQ_MADE_BY_CLIENTS)));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonArray();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("backups")).toArray();
 }
 
 QByteArray hex(const QJsonValue& value)
@@ -164,9 +175,9 @@ struct Row
     QStringList args;
 };
 
-QVector<Row> rows(const QString& dbPath)
+QVector<Row> rows(const QString& dbPath, const QString& selfKey = person("me"))
 {
-    const ToxPk self(QByteArray::fromHex(person("me").toLatin1()));
+    const ToxPk self(QByteArray::fromHex(selfKey.toLatin1()));
     RawDatabase db(dbPath, profilePassword, self.getByteArray());
     QVector<Row> out;
     if (!db.isOpen()) {
@@ -221,9 +232,9 @@ struct Note
     QString filePath;
 };
 
-QVector<Note> notesOf(const QString& dbPath)
+QVector<Note> notesOf(const QString& dbPath, const QString& selfKey = person("me"))
 {
-    const ToxPk self(QByteArray::fromHex(person("me").toLatin1()));
+    const ToxPk self(QByteArray::fromHex(selfKey.toLatin1()));
     RawDatabase db(dbPath, profilePassword, self.getByteArray());
     QVector<Note> out;
     db.execNow(RawDatabase::Query(
@@ -291,6 +302,21 @@ Personal personalOf(const QString& profilesDir, const QString& name)
     return out;
 }
 
+/** The public key a plain Tox save holds, in upper case: its section of type 1 (nospam, public key, secret key). */
+QString publicKeyOf(const QByteArray& save)
+{
+    int at = 8;
+    while (at + 8 <= save.size()) {
+        const quint32 length = qFromLittleEndian<quint32>(save.constData() + at);
+        const quint16 kind = qFromLittleEndian<quint16>(save.constData() + at + 4);
+        if (kind == 1) {
+            return QString::fromLatin1(save.mid(at + 8 + 4, 32).toHex()).toUpper();
+        }
+        at += 8 + static_cast<int>(length);
+    }
+    return QString();
+}
+
 const qint64 t0 = 1765500000000;
 } // namespace
 
@@ -310,6 +336,7 @@ private slots:
     void theProfileOfTheSameIdIsReplaced();
     void notEnoughSpaceIsSaidBeforeAnythingIsRead();
     void aStagingAnEndOfTheAppLeftGoesAtTheNextRestore();
+    void aBackupAnotherClientMadeComesBack();
 };
 
 void TestProfileBackupRestore::theSummaryNamesWhatTheBackupHolds()
@@ -643,6 +670,99 @@ void TestProfileBackupRestore::aStagingAnEndOfTheAppLeftGoesAtTheNextRestore()
     for (const QString& path : computer.everything()) {
         QVERIFY2(!path.contains(QStringLiteral(".staging")), qPrintable(path));
     }
+}
+
+/**
+ * The backups other clients' own writers made (made_by_clients.json: iOS's Export profile by hand and its writer in a
+ * test) come back here: the same identity and so the same ID, every line of every chat, a text not sent as one that
+ * failed (Send again), every file the backup holds in the download folder with its bytes, one it does not hold as not
+ * here.
+ */
+void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
+{
+    const QJsonArray backups = madeByClients();
+    QCOMPARE(backups.size(), 2);
+    int unsent = 0;
+    for (int index = 0; index < backups.size(); ++index) {
+        const QJsonObject made = backups.at(index).toObject();
+        const QString which = made.value(QStringLiteral("case")).toString();
+        const QJsonObject reads = made.value(QStringLiteral("reads")).toObject();
+        const QString self = made.value(QStringLiteral("public")).toString();
+        Computer computer;
+        computer.write(hex(made.value(QStringLiteral("file"))));
+        const QString name = QStringLiteral("Made %1").arg(index);
+        const Outcome outcome = computer.restore(name, made.value(QStringLiteral("password")).toString());
+        QVERIFY2(!outcome.refusal.refused(),
+                 qPrintable(which + QLatin1Char(' ') + outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+        QCOMPARE(outcome.newerMessages, 0);
+        const QString dir = computer.place.profilesDir;
+
+        // The identity as it was made: the same save, the same ID.
+        QFile tox(dir + name + QStringLiteral(".tox"));
+        QVERIFY(tox.open(QIODevice::ReadOnly));
+        const QByteArray save = ToxEncrypt::decryptPass(profilePassword, tox.readAll());
+        QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(save, QCryptographicHash::Sha256).toHex()),
+                 reads.value(QStringLiteral("identitySha256")).toString());
+        QCOMPARE(publicKeyOf(save), self);
+
+        const QVector<Row> all = rows(dir + name + QStringLiteral(".db"), self);
+        const QVector<Note> notes = notesOf(dir + name + QStringLiteral(".db"), self);
+        for (const QJsonValue& chatValue : reads.value(QStringLiteral("chats")).toArray()) {
+            const QJsonObject chat = chatValue.toObject();
+            const QJsonObject header = chat.value(QStringLiteral("header")).toObject();
+            const QJsonArray lines = chat.value(QStringLiteral("messages")).toArray();
+            if (header.value(QStringLiteral("chat")).toString() == QStringLiteral("saved")) {
+                QCOMPARE(notes.size(), lines.size());
+                for (int at = 0; at < lines.size(); ++at) {
+                    QCOMPARE(notes.at(at).text, lines.at(at).toObject().value(QStringLiteral("text")).toString());
+                }
+                continue;
+            }
+            const QString key = header.value(QStringLiteral("key")).toString();
+            QVector<Row> here;
+            for (const Row& row : all) {
+                if (row.chat == key) {
+                    here.append(row);
+                }
+            }
+            QVERIFY2(here.size() == lines.size(), qPrintable(QStringLiteral("%1, %2: %3 rows for %4 lines")
+                                                             .arg(which, key.left(8))
+                                                             .arg(here.size())
+                                                             .arg(lines.size())));
+            for (int at = 0; at < lines.size(); ++at) {
+                const QJsonObject line = lines.at(at).toObject();
+                const Row& row = here.at(at);
+                QCOMPARE(row.time, static_cast<qint64>(line.value(QStringLiteral("t")).toDouble()));
+                if (line.value(QStringLiteral("state")).toString() == QStringLiteral("unsent")) {
+                    QCOMPARE(row.text, line.value(QStringLiteral("text")).toString());
+                    QVERIFY(row.broken);
+                    ++unsent;
+                } else {
+                    QVERIFY(!row.broken);
+                }
+                const QJsonObject file = line.value(QStringLiteral("file")).toObject();
+                if (file.isEmpty()) {
+                    continue;
+                }
+                QCOMPARE(row.fileName, file.value(QStringLiteral("name")).toString());
+                const QString sha = file.value(QStringLiteral("sha256")).toString();
+                if (sha.isEmpty() || !reads.value(QStringLiteral("files")).toObject().contains(sha)) {
+                    // Not in the backup: not here.
+                    QCOMPARE(row.state, static_cast<int>(ToxFile::CANCELED));
+                    QVERIFY(row.filePath.isEmpty());
+                    continue;
+                }
+                QCOMPARE(row.state, static_cast<int>(ToxFile::FINISHED));
+                QFile bytes(row.filePath);
+                QVERIFY2(bytes.open(QIODevice::ReadOnly), qPrintable(row.filePath));
+                QCOMPARE(QString::fromLatin1(QCryptographicHash::hash(bytes.readAll(), QCryptographicHash::Sha256)
+                                                 .toHex())
+                             .toUpper(),
+                         sha);
+            }
+        }
+    }
+    QCOMPARE(unsent, 1);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupRestore)

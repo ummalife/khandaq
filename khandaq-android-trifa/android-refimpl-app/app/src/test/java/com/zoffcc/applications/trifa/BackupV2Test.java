@@ -7,6 +7,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import org.json.JSONObject;
@@ -17,9 +18,11 @@ import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -45,6 +48,7 @@ import static org.junit.Assert.fail;
 public class BackupV2Test
 {
     private static final LockVault.Primitives PRIMITIVES = new LockVaultTestPrimitives();
+    private static final String MADE_BY_CLIENTS = "../../../tools/profile-backup/made_by_clients.json";
 
     private final JsonObject vectors;
     private final JsonObject sealedWith;
@@ -279,7 +283,74 @@ public class BackupV2Test
         }
     }
 
+    /**
+     * The backups other clients' own writers made (tools/profile-backup/made_by_clients.json: iOS's Export profile by
+     * hand and its writer in a test): Android's reader takes them and reads what the reference reads from them, the
+     * same identity and so the same ID, every chat and line (a text not sent among them) and every file by its hash.
+     */
+    @Test
+    public void every_backup_another_client_made_reads_as_the_reference_reads_it() throws IOException
+    {
+        final File file = new File(MADE_BY_CLIENTS);
+        assertTrue("read from the repository: " + file.getAbsolutePath(), file.isFile());
+        final JsonObject made = JsonParser.parseString(new String(Files.readAllBytes(file.toPath()),
+                                                                  StandardCharsets.UTF_8)).getAsJsonObject();
+        int cases = 0;
+        int unsent = 0;
+        for (final JsonElement element : made.getAsJsonArray("backups"))
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String name = c.get("case").getAsString();
+            final Recorder reads = new Recorder();
+            try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(hex(c.get("file").getAsString())),
+                                                              PRIMITIVES, c.get("password").getAsString()))
+            {
+                final BackupContent.Summary summary = BackupContent.read(reader, reads);
+                reads.out.addProperty("unknownSections", summary.unknownSections);
+                assertEquals(name, -1, reader.read());
+            }
+            assertSame(name, c.getAsJsonObject("reads"), reads.out);
+            assertEquals(name, c.get("client").getAsString(),
+                         reads.out.getAsJsonObject("meta").get("client").getAsString());
+            assertEquals(name, c.get("public").getAsString(), publicKeyOf(reads.save));
+            for (final JsonElement chat : reads.out.getAsJsonArray("chats"))
+            {
+                for (final JsonElement line : chat.getAsJsonObject().getAsJsonArray("messages"))
+                {
+                    final JsonElement state = line.getAsJsonObject().get("state");
+                    unsent += state != null && "unsent".equals(state.getAsString()) ? 1 : 0;
+                }
+            }
+            cases++;
+        }
+        assertEquals(2, cases);
+        assertEquals(1, unsent);
+    }
+
     // ---- helpers ----
+
+    /** The public key a plain Tox save holds, in upper case: its section of type 1 (nospam, public key, secret key). */
+    private static String publicKeyOf(final byte[] save)
+    {
+        int at = 8;
+        while (at + 8 <= save.length)
+        {
+            final int length = (save[at] & 0xff) | (save[at + 1] & 0xff) << 8 | (save[at + 2] & 0xff) << 16
+                               | (save[at + 3] & 0xff) << 24;
+            final int kind = (save[at + 4] & 0xff) | (save[at + 5] & 0xff) << 8;
+            if (kind == 1)
+            {
+                final StringBuilder out = new StringBuilder();
+                for (int i = at + 8 + 4; i < at + 8 + 36; i++)
+                {
+                    out.append(String.format(java.util.Locale.ROOT, "%02X", save[i] & 0xff));
+                }
+                return out.toString();
+            }
+            at += 8 + length;
+        }
+        return "";
+    }
 
     /** What a restore read, in the shape of the reference's read_content. */
     private static final class Recorder implements BackupContent.Sink
@@ -291,6 +362,7 @@ public class BackupV2Test
         private JsonObject chat;
         private JsonArray messages;
         private final Gson gson = new com.google.gson.GsonBuilder().serializeNulls().create();
+        byte[] save;
 
         Recorder()
         {
@@ -313,6 +385,7 @@ public class BackupV2Test
         @Override
         public void identity(final byte[] save)
         {
+            this.save = save;
             out.addProperty("identitySha256", sha256(save));
         }
 

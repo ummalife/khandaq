@@ -295,6 +295,8 @@ jobs:
         run: python3 -I tools/media-metadata/build_media_metadata_vectors.py --check
       - name: Profile backup vectors match their reference (docs/PROFILE-BACKUP.md)
         run: python3 -I tools/profile-backup/build_profile_backup_vectors.py --check
+      - name: Backups the clients made read as the reference reads them (docs/PROFILE-BACKUP.md 11)
+        run: python3 -I tools/profile-backup/made_by_clients.py --check
 
   android-unit-tests:
     # KHANDAQ (re-audit 2026-08-22, S-01). The 172 JVM tests existed and ran only on a TAG, inside

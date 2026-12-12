@@ -725,6 +725,18 @@ final class AirGroupModel
      * be open: toxcore never announces a group open by invitation only, so its key lets nobody in. Testers
      * handed out the key of such a group and nobody could join it from any device.
      */
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 6): whether the privacy of a group this device is in is
+     * not known here: toxcore holds the group without its shared state ({@code synced} false), or does not hold it at
+     * all (the first seconds after a start, before it loaded the group), where the stored privacy may be the public
+     * that the versions before 12.12.2026 stored at a join by its ID. A group left keeps what it stored (section 8,
+     * rule 2: its dossier shows its key).
+     */
+    static boolean privacyUnknownHere(final boolean inTox, final boolean synced, final boolean left)
+    {
+        return !left && (!inTox || !synced);
+    }
+
     static boolean showsKey(final int privacy)
     {
         return privacy == PRIVACY_PUBLIC;

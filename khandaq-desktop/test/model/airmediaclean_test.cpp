@@ -474,9 +474,11 @@ void TestAirMediaClean::everyHeifCase()
             if (prepared.outcome == MC::Prepared::Outcome::Cleaned) {
                 // A system that still draws a picture of it (ImageIO on macOS draws one of these) encodes it anew,
                 // clean (section 6).
-                const QByteArray out = readAll(prepared.path);
-                QVERIFY2(MC::isClean(out), qPrintable(what));
-                QVERIFY2(MC::kindOf(out) == MC::Kind::Jpeg || MC::kindOf(out) == MC::Kind::Png, qPrintable(what));
+                const QByteArray encoded = readAll(prepared.path);
+                QVERIFY2(MC::isClean(encoded), qPrintable(what));
+                QVERIFY2(MC::kindOf(encoded) == MC::Kind::Jpeg
+                         || MC::kindOf(encoded) == MC::Kind::Png,
+                         qPrintable(what));
             } else {
                 // Else refused: it is offered as a file.
                 QVERIFY2(prepared.outcome == MC::Prepared::Outcome::Refused, qPrintable(what));

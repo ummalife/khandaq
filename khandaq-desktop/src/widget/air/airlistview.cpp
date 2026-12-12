@@ -165,6 +165,15 @@ QString acceptText(const Air::Request& request)
 }
 
 /**
+ * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.1): the card of an invitation offers
+ * Join with a password in a row of its own under Join and Decline: how high that row is.
+ */
+int passwordRowHeight(const Air::Request& request)
+{
+    return request.isInvitation() ? Size::control + Space::s8 : 0;
+}
+
+/**
  * The quiet line of a card: the start of the key and that the name comes with Accept, or who
  * invites and, while they are away, that joining waits for them.
  */
@@ -460,7 +469,7 @@ int AirListView::requestCardHeight(const Air::Request& request) const
         height += Space::s8 + lineCount * air().lineHeight(TextRole::Body);
     }
     height += Space::s8 + requestNoteBlock(nullptr, QRect(0, 0, width, 0), layoutDirection(), request);
-    height += Space::s8 + Size::control + Space::s16;
+    height += Space::s8 + Size::control + passwordRowHeight(request) + Space::s16;
     return height;
 }
 
@@ -841,7 +850,9 @@ QRect AirListView::acceptRect(const Line& line, const QRect& row) const
     const QRect card = row.adjusted(Space::s12, Space::s8, -Space::s12, -Space::s4);
     const QFontMetrics metrics(air().font(TextRole::Label));
     const int width = metrics.horizontalAdvance(acceptText(line.row.item.request)) + 2 * Space::s16;
-    const QRect logical(card.left() + Space::s16, card.bottom() - Space::s16 - Size::control + 1,
+    const QRect logical(card.left() + Space::s16,
+                        card.bottom() - Space::s16 - Size::control + 1
+                            - passwordRowHeight(line.row.item.request),
                         width, Size::control);
     return visual(logical);
 }
@@ -855,7 +866,25 @@ QRect AirListView::declineRect(const Line& line, const QRect& row) const
     const int width =
         metrics.horizontalAdvance(AirStrings::text(Text::RequestDecline)) + 2 * Space::s16;
     const QRect logical(card.left() + Space::s16 + acceptWidth + Space::s8,
-                        card.bottom() - Space::s16 - Size::control + 1, width, Size::control);
+                        card.bottom() - Space::s16 - Size::control + 1
+                            - passwordRowHeight(line.row.item.request),
+                        width, Size::control);
+    return visual(logical);
+}
+
+QRect AirListView::passwordRect(const Line& line, const QRect& row) const
+{
+    if (!line.row.item.request.isInvitation()) {
+        return QRect();
+    }
+    const QRect card = row.adjusted(Space::s12, Space::s8, -Space::s12, -Space::s4);
+    const QFontMetrics metrics(air().font(TextRole::Label));
+    // A long translation takes the card's width at most, its words cut short.
+    const int width = std::min(metrics.horizontalAdvance(AirStrings::text(Text::InviteJoinPassword))
+                                   + 2 * Space::s16,
+                               std::max(1, card.width() - 2 * Space::s16));
+    const QRect logical(card.left() + Space::s16, card.bottom() - Space::s16 - Size::control + 1,
+                        width, Size::control);
     return visual(logical);
 }
 
@@ -888,6 +917,8 @@ AirListView::Hit AirListView::hitAt(const QPoint& pos) const
                 hit.spot = Spot::Accept;
             } else if (declineRect(line, row).contains(pos)) {
                 hit.spot = Spot::Decline;
+            } else if (passwordRect(line, row).contains(pos)) {
+                hit.spot = Spot::Password;
             }
         } else if (line.row.type == Air::Row::Type::Header) {
             hit.spot = Spot::None;
@@ -963,6 +994,7 @@ void AirListView::mouseReleaseEvent(QMouseEvent* event)
     }
     case Spot::Accept:
     case Spot::Decline:
+    case Spot::Password:
         pressRequest(line, hit.spot);
         break;
     case Spot::None:
@@ -1083,10 +1115,17 @@ void AirListView::keyPressEvent(QKeyEvent* event)
     case Qt::Key_Left:
     case Qt::Key_Right:
         if (onCard) {
-            // Decline stands after Accept in the reading direction.
+            // Decline stands after Accept in the reading direction; KHANDAQ (GRP-10) on the card
+            // of an invitation, Join with a password after Decline, in the row under them.
             const bool forward =
                 (event->key() == Qt::Key_Right) == (layoutDirection() == Qt::LeftToRight);
-            cursorSpot = forward ? Spot::Decline : Spot::Accept;
+            QVector<Spot> order{Spot::Accept, Spot::Decline};
+            if (lines[index].row.item.request.isInvitation()) {
+                order.append(Spot::Password);
+            }
+            const int at = std::max(0, static_cast<int>(order.indexOf(cursorSpot)));
+            cursorSpot = order.at(forward ? std::min(at + 1, static_cast<int>(order.size()) - 1)
+                                          : std::max(at - 1, 0));
             cursorVisible = true;
             viewport()->update();
             return;
@@ -1193,6 +1232,8 @@ void AirListView::pressRequest(const Line& line, Spot spot)
         emit requestAccepted(requestId);
     } else if (spot == Spot::Decline) {
         emit requestDeclined(requestId);
+    } else if (spot == Spot::Password && line.row.item.request.isInvitation()) {
+        emit requestJoinWithPassword(requestId);
     }
 }
 
@@ -1288,6 +1329,10 @@ bool AirListView::spokenLine(const QString& id, SpokenLine* spoken) const
         item.declineName = AirStrings::text(Text::RequestDecline);
         item.acceptRect = acceptRect(line, item.rect);
         item.declineRect = declineRect(line, item.rect);
+        if (request.isInvitation()) {
+            item.passwordName = AirStrings::text(Text::InviteJoinPassword);
+            item.passwordRect = passwordRect(line, item.rect);
+        }
         break;
     }
     case Air::Row::Type::Entry:
@@ -1323,6 +1368,9 @@ void AirListView::pressSpoken(const QString& id, SpokenPress press)
         break;
     case SpokenPress::Decline:
         pressRequest(lines[index], Spot::Decline);
+        break;
+    case SpokenPress::Password:
+        pressRequest(lines[index], Spot::Password);
         break;
     }
 }
@@ -2172,13 +2220,23 @@ void AirListView::paintRequest(QPainter& painter, const Line& line, const QRect&
     const int index = lineIndexOf(line.id);
     const bool hotAccept = index >= 0 && hovered.line == index && hovered.spot == Spot::Accept;
     const bool hotDecline = index >= 0 && hovered.line == index && hovered.spot == Spot::Decline;
+    const bool hotPassword = index >= 0 && hovered.line == index && hovered.spot == Spot::Password;
     const QRect accept = acceptRect(line, row);
     const QRect decline = declineRect(line, row);
+    const QRect password = passwordRect(line, row);
     paintTextButton(painter, accept, acceptText(request), true, hotAccept);
     paintTextButton(painter, decline, AirStrings::text(Text::RequestDecline), false, hotDecline);
+    if (!password.isEmpty()) {
+        const QString words = QFontMetrics(air().font(TextRole::Label))
+                                  .elidedText(AirStrings::text(Text::InviteJoinPassword),
+                                              Qt::ElideRight, password.width() - 2 * Space::s8);
+        paintTextButton(painter, password, words, false, hotPassword);
+    }
     // The keyboard cursor on a card stands on one of its buttons.
     if (cursorVisible && hasFocus() && cursorId == line.id && !line.leaving) {
-        AirPaint::focusRing(painter, QRectF(cursorSpot == Spot::Decline ? decline : accept),
-                            Radius::control);
+        const QRect& spot = cursorSpot == Spot::Decline                          ? decline
+                            : cursorSpot == Spot::Password && !password.isEmpty() ? password
+                                                                                  : accept;
+        AirPaint::focusRing(painter, QRectF(spot), Radius::control);
     }
 }

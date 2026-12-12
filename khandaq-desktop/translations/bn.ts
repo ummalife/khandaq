@@ -7212,6 +7212,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Settings, About: the row and its button that check for a newer version at once</comment>
         <translation>আপডেট আছে কি না দেখুন</translation>
     </message>
+    <message>
+        <source>Join with a password</source>
+        <comment>group invitation card button, and the title over its field: joins the group with the password the founder set</comment>
+        <translation>পাসওয়ার্ড দিয়ে যোগ দিন</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask %1 to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation: %1 is the contact whose invitation was taken</comment>
+        <translation>গ্রুপ না খুললে, %1-কে আবার আপনাকে আমন্ত্রণ জানাতে বলুন।</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask a member to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named</comment>
+        <translation>গ্রুপ না খুললে, কোনো সদস্যকে আবার আপনাকে আমন্ত্রণ জানাতে বলুন।</translation>
+    </message>
+    <message>
+        <source>Remove the password</source>
+        <comment>group dossier: the founder&apos;s button under the password field; the group has no password then</comment>
+        <translation>পাসওয়ার্ড সরান</translation>
+    </message>
+    <message>
+        <source>You join the group again as a new member: its history stays on this device, your role in it does not.</source>
+        <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
+        <translation>আপনি আবার নতুন সদস্য হিসেবে গ্রুপে যোগ দেবেন: ইতিহাস এই ডিভাইসে থাকবে, গ্রুপে আপনার ভূমিকা থাকবে না।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

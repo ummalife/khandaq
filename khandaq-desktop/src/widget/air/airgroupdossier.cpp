@@ -325,14 +325,14 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
         refreshMembers();
     });
     connect(copyButton, &AirButton::clicked, this, [this] {
-        if (info.privacy != Air::GroupPrivacy::Open) {
+        if (!info.privacyKnown || info.privacy != Air::GroupPrivacy::Open) {
             return;
         }
         QApplication::clipboard()->setText(info.groupKey);
         AirToast::post(this, AirStrings::text(Text::GroupKeyCopied));
     });
     connect(qrButton, &AirButton::clicked, this, [this] {
-        if (info.privacy != Air::GroupPrivacy::Open) {
+        if (!info.privacyKnown || info.privacy != Air::GroupPrivacy::Open) {
             return;
         }
         showAirQr(this, AirStrings::text(Text::GroupQrHeading).arg(Names::isolate(info.name)),
@@ -482,8 +482,11 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     }
     roleText->setText(AirStrings::groupRoleExplanation(info.selfRole, info.voice));
     // A group by invitation only is joined by invitation, not with its key: the key is neither
-    // shown nor copied nor shared as a QR code; Invite stays.
-    const bool open = info.privacy == Air::GroupPrivacy::Open;
+    // shown nor copied nor shared as a QR code; Invite stays. KHANDAQ (GRP-10): nor while the
+    // privacy is not known yet (the group never synced here), as rule 38 takes a privacy it
+    // cannot read for not public.
+    const bool known = info.privacyKnown;
+    const bool open = known && info.privacy == Air::GroupPrivacy::Open;
     keyText->setText(open ? Air::keyLines(info.groupKey) : QString());
     keyText->setAccessibleName(AirStrings::text(Text::GroupKey));
     keyText->setAccessibleDescription(
@@ -491,15 +494,17 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     keyText->setVisible(open);
     copyButton->setVisible(open);
     qrButton->setVisible(open);
-    keyHidden->setVisible(!open);
+    keyHidden->setVisible(known && !open);
     // The founder alone may change who can join (toxcore refuses anyone else): a switch for the
     // founder, the words for everyone else.
     const bool founder = info.selfRole == Air::GroupRole::Founder;
-    privacyText->setText(AirStrings::groupPrivacyText(info.privacy));
-    privacyText->setVisible(!founder);
-    privacyRow->setVisible(founder);
+    privacyText->setText(known ? AirStrings::groupPrivacyText(info.privacy)
+                               : AirStrings::text(Text::NetworkTitleConnecting));
+    privacyText->setVisible(!founder || !known);
+    privacyRow->setVisible(founder && known);
     privacySwitch->setChecked(open);
     privacyNote->setText(AirStrings::groupPrivacyNote(info.privacy));
+    privacyNote->setVisible(known);
     info.setup.founder = founder;
     info.setup.voice = info.voice;
     info.setup.topicLocked = info.topicLocked;

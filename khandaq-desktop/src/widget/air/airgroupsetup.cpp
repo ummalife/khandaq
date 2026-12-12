@@ -23,6 +23,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
 #include "src/widget/air/airnewcontact.h"
+#include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
@@ -32,6 +33,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPointer>
 #include <QStyle>
 #include <QTextEdit>
 #include <QVBoxLayout>
@@ -81,6 +83,70 @@ QString voiceText(Air::GroupVoice voice)
 }
 } // namespace
 
+bool AirGroupPasswordPrompt::canJoin(const QString& typed, Kind kind)
+{
+    if (!Air::groupPasswordFits(typed)) {
+        return false;
+    }
+    return kind == Kind::Invitation || !Air::cleanGroupPassword(typed).isEmpty();
+}
+
+AirDialog* AirGroupPasswordPrompt::ask(QWidget* anchor, Kind kind,
+                                       std::function<void(const QString& typed)> onJoin)
+{
+    auto* const content = new QWidget;
+    auto* const column = new QVBoxLayout(content);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(Space::s6);
+    auto* const field = new AirSecretField(content);
+    field->setObjectName(QStringLiteral("groupPasswordPromptField"));
+    field->setPlaceholder(AirStrings::text(Text::JoinPasswordHint));
+    field->edit()->setAccessibleName(AirStrings::text(Text::GroupPassword));
+    auto* const note = makeLabel(TextRole::Caption, Color::Danger, content);
+    note->setObjectName(QStringLiteral("groupPasswordPromptNote"));
+    note->setText(AirStrings::text(Text::GroupPasswordTooLong));
+    note->hide();
+    column->addWidget(field);
+    column->addWidget(note);
+    const QPointer<AirSecretField> typed(field);
+    AirDialog* const dialog = AirDialog::confirm(
+        anchor,
+        AirStrings::text(kind == Kind::Invitation ? Text::InviteJoinPassword
+                                                  : Text::GroupEnterPassword),
+        kind == Kind::EnterAsNewMember ? AirStrings::text(Text::GroupRejoinNewMember) : QString(),
+        AirStrings::text(Text::InviteJoin), AirDialog::Verb::Ink,
+        [typed, kind, onJoin] {
+            AirSecretField* const shown = typed.data();
+            if (shown && canJoin(shown->text(), kind) && onJoin) {
+                onJoin(shown->text());
+            }
+        });
+    if (!dialog) {
+        delete content;
+        return nullptr;
+    }
+    dialog->setContent(content);
+    dialog->setVerbEnabled(canJoin(QString(), kind));
+    QObject::connect(field, &AirSecretField::changed, dialog, [dialog, field, note, kind] {
+        const bool fits = Air::groupPasswordFits(field->text());
+        field->setInvalid(!fits);
+        if (note->isHidden() != fits) {
+            note->setVisible(!fits);
+            dialog->contentChanged();
+        }
+        dialog->setVerbEnabled(canJoin(field->text(), kind));
+    });
+    QObject::connect(field, &AirSecretField::submitted, dialog, [dialog, field, kind] {
+        if (canJoin(field->text(), kind)) {
+            dialog->accept();
+        } else {
+            field->shake();
+        }
+    });
+    field->edit()->setFocus(Qt::OtherFocusReason);
+    return dialog;
+}
+
 AirGroupSetup::AirGroupSetup(QWidget* parent)
     : QWidget(parent)
 {
@@ -89,7 +155,50 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     sections->setContentsMargins(0, 0, 0, 0);
     sections->setSpacing(Space::s16);
 
-    QVBoxLayout* body = section(&writeBox, &writeTitle);
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6): the password and the member limit come
+    // first, right after Who can join, which the dossier puts over these.
+    QVBoxLayout* body = section(&passwordBox, &passwordTitle);
+    passwordText = makeLabel(TextRole::Body, Color::Ink, passwordBox);
+    passwordText->setObjectName(QStringLiteral("groupPassword"));
+    passwordWaits = makeLabel(TextRole::Caption, Color::Ink2, passwordBox);
+    passwordWaits->setObjectName(QStringLiteral("groupPasswordWaits"));
+    passwordField = new AirSecretField(passwordBox);
+    passwordField->setObjectName(QStringLiteral("groupPasswordField"));
+    passwordNote = makeLabel(TextRole::Caption, Color::Ink2, passwordBox);
+    passwordNote->setObjectName(QStringLiteral("groupPasswordNote"));
+    auto* const passwordActions = new QHBoxLayout();
+    passwordActions->setSpacing(Space::s8);
+    passwordSave = new AirButton(AirButton::Kind::Plain, passwordBox);
+    passwordSave->setObjectName(QStringLiteral("groupPasswordSave"));
+    passwordRemove = new AirButton(AirButton::Kind::Quiet, passwordBox);
+    passwordRemove->setObjectName(QStringLiteral("groupPasswordRemove"));
+    passwordEnter = new AirButton(AirButton::Kind::Plain, passwordBox);
+    passwordEnter->setObjectName(QStringLiteral("groupPasswordEnter"));
+    passwordActions->addWidget(passwordSave);
+    passwordActions->addWidget(passwordRemove);
+    passwordActions->addWidget(passwordEnter);
+    passwordActions->addStretch();
+    body->addWidget(passwordText);
+    body->addWidget(passwordWaits);
+    body->addWidget(passwordField);
+    body->addWidget(passwordNote);
+    body->addLayout(passwordActions);
+
+    body = section(&limitBox, &limitTitle);
+    limitText = makeLabel(TextRole::Body, Color::Ink, limitBox);
+    limitText->setObjectName(QStringLiteral("groupLimit"));
+    limitField = new AirTextField(AirTextField::Kind::Line, limitBox);
+    limitField->setObjectName(QStringLiteral("groupLimitField"));
+    limitNote = makeLabel(TextRole::Caption, Color::Ink2, limitBox);
+    limitNote->setObjectName(QStringLiteral("groupLimitNote"));
+    limitSave = new AirButton(AirButton::Kind::Plain, limitBox);
+    limitSave->setObjectName(QStringLiteral("groupLimitSave"));
+    body->addWidget(limitText);
+    body->addWidget(limitField);
+    body->addWidget(limitNote);
+    body->addWidget(limitSave, 0, Qt::AlignLeading);
+
+    body = section(&writeBox, &writeTitle);
     writeText = makeLabel(TextRole::Body, Color::Ink, writeBox);
     writeText->setObjectName(QStringLiteral("groupVoice"));
     allRow = new AirRadioRow(writeBox);
@@ -112,44 +221,6 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     lockLayout->addWidget(lockLabel, 1);
     lockLayout->addWidget(lockSwitch);
     sections->addWidget(lockBox);
-
-    body = section(&passwordBox, &passwordTitle);
-    passwordText = makeLabel(TextRole::Body, Color::Ink, passwordBox);
-    passwordText->setObjectName(QStringLiteral("groupPassword"));
-    passwordField = new AirSecretField(passwordBox);
-    passwordField->setObjectName(QStringLiteral("groupPasswordField"));
-    passwordNote = makeLabel(TextRole::Caption, Color::Ink2, passwordBox);
-    passwordNote->setObjectName(QStringLiteral("groupPasswordNote"));
-    auto* const passwordActions = new QHBoxLayout();
-    passwordActions->setSpacing(Space::s8);
-    passwordSave = new AirButton(AirButton::Kind::Plain, passwordBox);
-    passwordSave->setObjectName(QStringLiteral("groupPasswordSave"));
-    passwordRemove = new AirButton(AirButton::Kind::Quiet, passwordBox);
-    passwordRemove->setObjectName(QStringLiteral("groupPasswordRemove"));
-    passwordEnter = new AirButton(AirButton::Kind::Plain, passwordBox);
-    passwordEnter->setObjectName(QStringLiteral("groupPasswordEnter"));
-    passwordActions->addWidget(passwordSave);
-    passwordActions->addWidget(passwordRemove);
-    passwordActions->addWidget(passwordEnter);
-    passwordActions->addStretch();
-    body->addWidget(passwordText);
-    body->addWidget(passwordField);
-    body->addWidget(passwordNote);
-    body->addLayout(passwordActions);
-
-    body = section(&limitBox, &limitTitle);
-    limitText = makeLabel(TextRole::Body, Color::Ink, limitBox);
-    limitText->setObjectName(QStringLiteral("groupLimit"));
-    limitField = new AirTextField(AirTextField::Kind::Line, limitBox);
-    limitField->setObjectName(QStringLiteral("groupLimitField"));
-    limitNote = makeLabel(TextRole::Caption, Color::Ink2, limitBox);
-    limitNote->setObjectName(QStringLiteral("groupLimitNote"));
-    limitSave = new AirButton(AirButton::Kind::Plain, limitBox);
-    limitSave->setObjectName(QStringLiteral("groupLimitSave"));
-    body->addWidget(limitText);
-    body->addWidget(limitField);
-    body->addWidget(limitNote);
-    body->addWidget(limitSave, 0, Qt::AlignLeading);
 
     // KHANDAQ (inbox #137, 04.12.2026): History for new members, the two choices and the note of
     // the one shown under them.
@@ -274,23 +345,34 @@ void AirGroupSetup::refresh()
     footNote->setVisible(waits || !info.founder);
 }
 
+bool AirGroupSetup::hasPassword() const
+{
+    return info.hasPassword || !info.password.isEmpty();
+}
+
 void AirGroupSetup::refreshPassword()
 {
-    const bool has = !info.password.isEmpty();
-    if (!info.founder) {
-        passwordText->setText(AirStrings::text(
-            info.asksPassword ? Text::GroupBadPassword
-                              : has ? Text::GroupPasswordSet : Text::GroupPasswordNone));
-    }
-    passwordText->setVisible(!info.founder);
-    passwordEnter->setVisible(!info.founder && info.asksPassword);
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6): Set or None, as toxcore holds it, to
+    // everyone, the founder too; "Invalid group password." with Enter password to a member the
+    // members refused (rule 4); the founder's place of the password under the value (rule 1).
+    const bool has = hasPassword();
+    const Air::GroupSettingsView view = Air::groupSettingsView(
+        info.founder, info.connected, has, info.peerLimit, info.peers, info.asksPassword);
+    passwordText->setText(AirStrings::text(
+        view.password == Air::GroupSettingsView::Password::Refused ? Text::GroupBadPassword
+        : view.password == Air::GroupSettingsView::Password::Set   ? Text::GroupPasswordSet
+                                                                   : Text::GroupPasswordNone));
+    passwordEnter->setVisible(view.enterPassword);
+    // Rule 9.4: while the join after Enter password waits, who to ask for an invitation.
+    passwordWaits->setText(info.joinWaits);
+    passwordWaits->setVisible(!info.founder && !info.joinWaits.isEmpty());
     for (QWidget* const part :
          {static_cast<QWidget*>(passwordField), static_cast<QWidget*>(passwordNote),
           static_cast<QWidget*>(passwordSave)}) {
-        part->setVisible(info.founder);
+        part->setVisible(view.opens);
     }
-    passwordRemove->setVisible(info.founder && has);
-    if (!info.founder) {
+    passwordRemove->setVisible(view.opens && has);
+    if (!view.opens) {
         // Nothing of the password stands here for a member, hidden or not.
         passwordField->clear();
         return;
@@ -298,20 +380,22 @@ void AirGroupSetup::refreshPassword()
     if (!passwordTyped && passwordField->text() != info.password) {
         passwordField->edit()->setText(info.password);
     }
-    passwordField->setEnabled(info.connected);
-    passwordRemove->setEnabled(info.connected);
+    passwordField->setEnabled(view.enabled);
+    passwordRemove->setEnabled(view.enabled);
     const bool fits = Air::groupPasswordFits(passwordField->text());
     passwordField->setInvalid(!fits);
     passwordNote->setText(
         AirStrings::text(fits ? Text::GroupPasswordNote : Text::GroupPasswordTooLong));
     AirPaint::textColor(passwordNote, air().color(fits ? Color::Ink2 : Color::Danger));
-    passwordSave->setEnabled(info.connected && fits
+    passwordSave->setEnabled(view.enabled && fits
                              && Air::cleanGroupPassword(passwordField->text()) != info.password);
 }
 
 void AirGroupSetup::refreshLimit()
 {
-    limitBox->setVisible(info.founder || info.peerLimit > 0);
+    limitBox->setVisible(Air::groupSettingsView(info.founder, info.connected, hasPassword(),
+                                                info.peerLimit, info.peers, info.asksPassword)
+                             .limitRow);
     limitText->setText(AirStrings::appNumber(info.peerLimit));
     limitText->setVisible(!info.founder);
     limitField->setVisible(info.founder);
@@ -406,7 +490,7 @@ void AirGroupSetup::retranslate()
     passwordField->edit()->setAccessibleName(passwordTitle->text());
     passwordSave->setText(AirStrings::text(Text::ComposeSave));
     passwordSave->setAccessibleDescription(passwordTitle->text());
-    passwordRemove->setText(AirStrings::text(Text::YouPasswordRemove));
+    passwordRemove->setText(AirStrings::text(Text::GroupPasswordRemove));
     passwordEnter->setText(AirStrings::text(Text::GroupEnterPassword));
     limitTitle->setText(AirStrings::text(Text::GroupLimit));
     limitField->edit()->setAccessibleName(limitTitle->text());
@@ -442,6 +526,7 @@ void AirGroupSetup::restyle()
         {lockLabel, TextRole::Body, Color::Ink},
         {passwordTitle, TextRole::Label, Color::Ink3},
         {passwordText, TextRole::Body, Color::Ink},
+        {passwordWaits, TextRole::Caption, Color::Ink2},
         {passwordNote, TextRole::Caption, Color::Ink2},
         {limitTitle, TextRole::Label, Color::Ink3},
         {limitText, TextRole::Body, Color::Ink},

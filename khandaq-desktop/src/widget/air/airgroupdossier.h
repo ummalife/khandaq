@@ -62,6 +62,12 @@ struct AirGroupInfo
     Air::GroupVoice voice = Air::GroupVoice::All;
     Air::GroupPrivacy privacy = Air::GroupPrivacy::InviteOnly;
     /**
+     * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 6): whether this device has the
+     * group's shared state. Before it synced toxcore holds a default, not the group's privacy:
+     * the key is not shown or shared then, and Who can join says that it waits for the group.
+     */
+    bool privacyKnown = true;
+    /**
      * KHANDAQ (inbox #13, 27.11): the topic lock, on as toxcore makes a group: with selfRole, it
      * says whether you may rename the group (Air::canRenameGroup).
      */

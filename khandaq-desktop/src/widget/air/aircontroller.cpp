@@ -78,6 +78,8 @@ AirController::AirController(AirSource& source_, AirBand& band_, AirListView& li
             &AirController::backgroundMenuRequested);
     connect(&list, &AirListView::requestAccepted, this, &AirController::requestAccepted);
     connect(&list, &AirListView::requestDeclined, this, &AirController::requestDeclined);
+    connect(&list, &AirListView::requestJoinWithPassword, this,
+            &AirController::requestJoinWithPassword);
     connect(&list, &AirListView::deleteChosenRequested, this,
             &AirController::chosenChatsDeleteRequested);
     connect(&list, &AirListView::emptyActionTriggered, this, [this](Air::EmptyState state) {

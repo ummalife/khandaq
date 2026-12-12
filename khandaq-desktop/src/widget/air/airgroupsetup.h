@@ -26,7 +26,10 @@
 #include <QString>
 #include <QWidget>
 
+#include <functional>
+
 class AirButton;
+class AirDialog;
 class AirRadioRow;
 class AirSecretField;
 class AirSwitch;
@@ -45,14 +48,24 @@ struct AirGroupSetupInfo
     bool community = false;
     Air::GroupVoice voice = Air::GroupVoice::All;
     bool topicLocked = true;
-    /** Every member knows it; the founder alone sees it here. */
+    /**
+     * The founder alone sees it here: KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 6, rule 1)
+     * empty for anyone else, who is told hasPassword alone.
+     */
     QString password;
+    /** KHANDAQ (GRP-10): Set or None, said to everyone (section 6). */
+    bool hasPassword = false;
     /** 0 while toxcore does not know it. */
     int peerLimit = 0;
     /** Who is in the group as toxcore counts them, you included. */
     int peers = 0;
     /** The group refused our password, and takes another (Core::groupTakesPassword). */
     bool asksPassword = false;
+    /**
+     * KHANDAQ (GRP-10, section 4, rule 9.4): while the join after Enter password waits for an
+     * invitation, the line under Group password (AirStrings::groupJoinWaitsText); empty otherwise.
+     */
+    QString joinWaits;
     /**
      * KHANDAQ (inbox #137, 04.12.2026): the group's chat id, 32 bytes, which History for new
      * members needs to be offered and names when it changes.
@@ -68,8 +81,36 @@ struct AirGroupSetupInfo
 };
 
 /**
+ * KHANDAQ (GRP-10, 12.12.2026, docs/GROUP-SETTINGS.md section 4, rules 9.1 and 9.3): the question
+ * with the field of a group's password, as the phones ask it: Join with a password on the card of
+ * an invitation, Enter password after the members refused ours. The field Group password, its
+ * placeholder "If the founder set one", its characters hidden, refused as it is typed past 32 bytes
+ * (the white space around it does not count, section 2), and Join. The core cleans it.
+ */
+namespace AirGroupPasswordPrompt {
+
+enum class Kind
+{
+    /** Join with a password: an empty field is Join. */
+    Invitation,
+    /** Enter password: Join stays off while the field is empty, the group refused ours. */
+    Enter,
+    /** Enter password in a group this device synced: it is first told it joins as a new member. */
+    EnterAsNewMember,
+};
+
+/** Asks over the window of anchor; Join hands onJoin what was typed. Null when no dialog came. */
+AirDialog* ask(QWidget* anchor, Kind kind, std::function<void(const QString& typed)> onJoin);
+/** Whether Join is on for what the field holds. */
+bool canJoin(const QString& typed, Kind kind);
+
+} // namespace AirGroupPasswordPrompt
+
+/**
  * KHANDAQ (parity GRP-05): the settings of a group the founder changes, in the dossier (E14) as on
- * Android and iOS: who can write, who renames the group, its password and its member limit. The
+ * Android and iOS: its password and its member limit, then who can write and who renames the group
+ * (KHANDAQ GRP-10: in the order of docs/GROUP-SETTINGS.md section 6, right after Who can join). The
+ * password says Set or None to everyone, and the founder's field stands under that value. The
  * members see them in words, without the password itself. Each control shows what toxcore holds: a
  * choice goes back until setInfo brings it, and what is typed in a field stays while it is not
  * saved (revert takes it back). docs/GROUP-SETTINGS.md has the rules.
@@ -110,6 +151,8 @@ private:
     void retranslate();
     void restyle();
     void refresh();
+    /** KHANDAQ (GRP-10): Set or None: what the group holds, said to everyone. */
+    bool hasPassword() const;
     void refreshPassword();
     void refreshLimit();
     /** KHANDAQ (inbox #137): History for new members, offered or hidden whole. */
@@ -135,6 +178,8 @@ private:
     QWidget* passwordBox = nullptr;
     QLabel* passwordTitle = nullptr;
     QLabel* passwordText = nullptr;
+    /** KHANDAQ (GRP-10): the line of 9.4 while the join after Enter password waits. */
+    QLabel* passwordWaits = nullptr;
     AirSecretField* passwordField = nullptr;
     QLabel* passwordNote = nullptr;
     AirButton* passwordSave = nullptr;

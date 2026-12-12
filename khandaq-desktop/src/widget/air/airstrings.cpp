@@ -1606,6 +1606,11 @@ const Source sources[] = {
     {Text::NotificationsMuted, QT_TRANSLATE_NOOP3("Air", "Muted", "dossier, Notifications: the chat is muted for good")},
     {Text::PlayNextVoice, QT_TRANSLATE_NOOP3("Air", "Next voice message", "what a screen reader says when the next voice note of the conversation starts by itself, the one before having played to its end")},
     {Text::PlayNextVideo, QT_TRANSLATE_NOOP3("Air", "Next video message", "what a screen reader says when the next video message (a circle) of the conversation starts by itself, the one before having played to its end")},
+    {Text::InviteJoinPassword, QT_TRANSLATE_NOOP3("Air", "Join with a password", "group invitation card button, and the title over its field: joins the group with the password the founder set")},
+    {Text::GroupAskInviter, QT_TRANSLATE_NOOP3("Air", "If the group does not open, ask %1 to invite you again.", "under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation: %1 is the contact whose invitation was taken")},
+    {Text::GroupAskMember, QT_TRANSLATE_NOOP3("Air", "If the group does not open, ask a member to invite you again.", "under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named")},
+    {Text::GroupPasswordRemove, QT_TRANSLATE_NOOP3("Air", "Remove the password", "group dossier: the founder's button under the password field; the group has no password then")},
+    {Text::GroupRejoinNewMember, QT_TRANSLATE_NOOP3("Air", "You join the group again as a new member: its history stays on this device, your role in it does not.", "Enter password in a group this device was in: what joining it again with another password does")},
 };
 // clang-format on
 
@@ -2951,6 +2956,12 @@ QString groupHintText(const Air::GroupHint& hint)
         break;
     }
     return QString();
+}
+
+QString groupJoinWaitsText(const QString& inviterName)
+{
+    return inviterName.isEmpty() ? text(Text::GroupAskMember)
+                                 : text(Text::GroupAskInviter).arg(Names::isolate(inviterName));
 }
 
 QString groupMembersTitle(const Air::GroupReach& reach, int rows, bool writes)

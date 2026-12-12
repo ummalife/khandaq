@@ -7180,6 +7180,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Settings, About: the row and its button that check for a newer version at once</comment>
         <translation>检查更新</translation>
     </message>
+    <message>
+        <source>Join with a password</source>
+        <comment>group invitation card button, and the title over its field: joins the group with the password the founder set</comment>
+        <translation>使用密码加入</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask %1 to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation: %1 is the contact whose invitation was taken</comment>
+        <translation>如果群组打不开，请让 %1 再次邀请您。</translation>
+    </message>
+    <message>
+        <source>If the group does not open, ask a member to invite you again.</source>
+        <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named</comment>
+        <translation>如果群组打不开，请让一位成员再次邀请您。</translation>
+    </message>
+    <message>
+        <source>Remove the password</source>
+        <comment>group dossier: the founder&apos;s button under the password field; the group has no password then</comment>
+        <translation>移除密码</translation>
+    </message>
+    <message>
+        <source>You join the group again as a new member: its history stays on this device, your role in it does not.</source>
+        <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
+        <translation>您将以新成员身份重新加入群组：历史记录会留在此设备上，但您在群组中的角色不会保留。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

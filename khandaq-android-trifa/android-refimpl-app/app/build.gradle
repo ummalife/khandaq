@@ -317,8 +317,8 @@ android {
         minSdkVersion 26
         //noinspection OldTargetApi
         targetSdkVersion 36
-        versionCode 10910
-        versionName "0.2.108"
+        versionCode 10920
+        versionName "0.2.109"
 
         // KHANDAQ (#248, task 25): the APK keeps exactly the translations of the languages Android offers:
         // resConfigs comes from languages.gradle (applied below), which tools/app-languages/gen_language_lists.py

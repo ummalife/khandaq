@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T08:55:45Z",
+  "generated_at": "2026-12-12T14:40:56Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,160 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.109",
+      "date": "2026-12-12",
+      "title": "An encrypted backup of the whole profile; every emoji as a reaction; quotes follow edits; a private group's history waits for the sync; drawing on photos on the desktop, text formatting on Android",
+      "summary": "Android and the desktop get 0.2.109. An encrypted backup of the whole profile, one kind of file on Android and on the computer; on Android a restore checks the whole file before your profile is touched. A private group's recent history is neither served nor taken before the group has synced. A reply's quote follows an edit, every emoji can be a reaction, HEIC and AVIF photos leave with only their picture, an invitation takes a group's password, and Settings and the chat menu follow one order on every device. Android gets text formatting and several chats deleted at once; the desktop draws and writes on photos and gets Android's message menu. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "A private group's recent history waits for its sync",
+          "description": "A device that comes back into a group (joined again by its ID or with a password, left with its history, restored) first holds the network's defaults, which say the group is open. Android and the desktop took that for the group's own setting, so the last 130 minutes of a private group could go to a member who asked at that moment, and history that came then was taken. Now nothing of those 130 minutes is served or taken until the group's own settings have come. Until then the group shows no key, no Copy, no QR code and no Open to anyone, Who can join says Connecting, and the member limit has no number (#1261, #1270, #1271, #1272, #1275).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Android: a restore checks the whole backup before your profile is touched",
+          "description": "Import profile wrote a backup over the open profile and said Profile imported even when parts of it had failed. Now the whole file is read and checked first while your profile goes on: a wrong password, a cut or changed file or a backup from a newer app is refused, and nothing here changes. Then Khandaq starts again and puts the restored profile in place before anything of it opens; if a step fails, your profile comes back as it was and the app says so. Only then does it say Profile restored. If you saved a backup in an earlier version, save a new one: the old one may miss the latest messages (#1269, #1283).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "An encrypted backup of the whole profile",
+          "description": "Settings > Profile transfer > Export profile makes an encrypted backup under a password you choose: your ID, contacts, chats and groups with their history, the files (Include files, on) and your appearance; the photos of wallpapers only with Include my photos. The file, khandaq-backup-YYYY-MM-DD.kbk, is the same kind on Android and on the computer. Import profile, and the first start, restore it: it says what the backup holds and what it replaces before anything changes, and a backup that did not finish leaves no file. Android still restores its own backups of 0.2.108 and before; the .tox profile file stays as a choice under it (#1283, #1293, #1294).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "A reply's quote follows an edit",
+          "description": "When a message was edited, the replies to it still quoted its old words. Now the quote shows the words as they are, at once, with a person, in Saved Messages and in groups, and the line over a quote of your own edited message says You. A photo keeps its label, a file its name, and a deleted message still says Deleted message (#1266, #1282).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Every emoji as a reaction",
+          "description": "The button at the end of the seven quick reactions opens every emoji the app offers, in place of the menu; a pick is your reaction and closes it. On the desktop the arrows, Enter and Escape work in the list, and the seven and the list are drawn with the app's own emoji pictures, as under messages, so a Linux without a colour emoji font no longer shows boxes there (#1276, #1280, #1295).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "HEIC and AVIF leave clean; WebM, MKV, AVI go as files",
+          "description": "A HEIC or AVIF photo sent as a photo now leaves without its small copies, its depth and HDR maps, the other pictures stored in it and the description written into it, as well as its place, device and dates; a motion photo leaves without its video. A WebM, Matroska or AVI video is no longer sent as media as it was: the app offers to send it as a file, under its own name and exactly as it is (#1263, #1287).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Join a group with a password; member limit for all",
+          "description": "An invitation has Join with a password under Join and Decline. When a group refuses the password, Enter password joins it again with the right one, and its next invitation is taken by itself. Member limit stands right after Who can join for every member, with no number while the limit is not known, and says when the group is full; on the desktop Group password (Set or None) stands beside it for everyone too (#1261, #1264).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a group's refusal is told once, and Leave asks about the history",
+          "description": "A refused join was tried again and again without a word. Now each reason is told once, and the app tries again later, less and less often. Leave the group asks Leave and keep the history or Leave and delete the history: a group left with its history stays in the list to read, with Delete, and says You left this group. A member's menu has Write privately, Open the conversation and Key and link in one order (#1264, #1270).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Settings in one order and one set of words",
+          "description": "Settings and the Lock follow one order and one set of words, the same on Android and the computer. The lock screen keeps the number of tries left in sight for the whole wait. On Android: Download attachments Never, Wi-Fi only, Always; Noise reduction; Background notification last in Notifications. On the desktop: Lock, Blocked and Hidden in groups are pages of their own under Privacy; Interface size is M, L, XL or Exact size, and a size under M set before becomes M; the proxy is a switch with Proxy type, SOCKS5 or HTTP; the lines of the Calls settings stand under them (#1258, #1268).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "One menu of a chat in the list",
+          "description": "The menu of a chat in the list has the same items in the same order on Android and the computer: Pin, Mute notifications, Add to favorites, Wallpaper, Info, Select, Invite to group or Copy Group ID, Rename, then Leave the group, Delete and Remove contact. Delete of a conversation asks once and keeps the contact, and Saved Messages can be emptied. On the desktop Info opens a group's page too, and the paper clip offers File and Screenshot (#1257, #1278, #1279).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: choose several chats and delete them with one question",
+          "description": "Select in the menu of a chat starts a choice: tap chats in or out, the head counts them, and Delete asks once, Delete selected chats (N)? The conversations go, the contacts stay, and the groups chosen are left (#1257).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: text formatting and colored names in groups",
+          "description": "*bold*, /italic/, _underline_, ~strike~ and `code` are drawn in messages and captions, and a line that starts with > is a quote, as on the computer. Settings > Chats > Text formatting: Off, Keep the marks or Hide the marks; and Colored names in groups, on by default (#1285).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: draw and write on a photo",
+          "description": "Edit photo in the dialog before files go offers Crop and rotate and Draw and write: six colours, Text and Undo, by mouse and keyboard. The drawing goes as a new photo without place, camera or dates, and the photo you chose is never changed (#1255).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: the message menu and Edit as on Android",
+          "description": "The menu of a message has the items and order of Android's: Reply and reactions in Saved Messages too, Delete always (a text still waiting is taken back and never goes), a photo with a caption is one message, an album has Download all, Save all, Send again and Cancel sending. Edit follows one rule: a note at any age, a text not sent yet changed where it waits, one that reached them within 48 hours. The line under the menu says sent, delivered or read with the marks of the chat, and times follow your system's 12 or 24 hour clock, never with seconds (#1267).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "A voice recording pauses a playing video message",
+          "description": "A video message playing with sound went on into the recording of a voice note. Now the recording pauses it where it stands, and the next tap plays it on from there. On the desktop a tap on a video message of yours that is still going plays it, as on the phones, and Delete in its menu stops its sending (#1300, #1301, #1302).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: #hashtags and @words are words, not links",
+          "description": "A #hashtag or an @word in a message was a link to twitter.com that took you out of the app. Now it is a plain word; the mention of a member in a group still opens the member (#1277).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: group files from the history wait for a tap; TalkBack names audio files; AVIF photos",
+          "description": "A group file that came with the history and that your download rule does not take, every file of Khandaq Community among them, now waits in the chat for a tap, which asks its author; it was dropped. TalkBack calls an audio file by its name and only a voice note Voice message. On Android 12 and later an AVIF photo shows as a photo where the phone can draw it, and as a file with its name where it cannot, never as an empty box (#1288, #1296, #1297).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.108",
       "date": "2026-12-11",

@@ -1409,6 +1409,11 @@
         <translation>Jumla ya ukaguzi hailingani: ID ina kosa la kuandika au haikunakiliwa yote. Inakili tena.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID si sahihi: ina kosa la kuandika au haikunakiliwa yote.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Hii ni ID yako mwenyewe: unaituma kwa wengine, huiongezi.</translation>
@@ -7584,6 +7589,11 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Tayari yuko kwenye waasiliani wako.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Hii ni ID yako mwenyewe: unaituma kwa wengine, huiongezi.</translation>
     </message>
     <message>
         <source>Group %1</source>

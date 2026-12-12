@@ -1424,6 +1424,11 @@
         <translation>Проверка не сошлась: в ID опечатка или он скопирован не целиком. Скопируйте его ещё раз.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID неверный: в нём опечатка или он скопирован не целиком.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Это ваш собственный ID: его отправляют собеседнику, а не добавляют.</translation>
@@ -7619,6 +7624,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Этот человек уже в контактах.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Это ваш собственный ID: его отправляют собеседнику, а не добавляют.</translation>
     </message>
     <message>
         <source>Group %1</source>

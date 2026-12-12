@@ -1409,6 +1409,11 @@
         <translation>De controlesom klopt niet: de ID bevat een typfout of is niet volledig gekopieerd. Kopieer hem opnieuw.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>De ID is niet geldig: er zit een typfout in of hij is niet volledig gekopieerd.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Dit is je eigen ID: die stuur je naar anderen, die voeg je niet toe.</translation>
@@ -7584,6 +7589,11 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Deze persoon staat al in je contacten.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Dit is je eigen ID: die stuur je naar anderen, die voeg je niet toe.</translation>
     </message>
     <message>
         <source>Group %1</source>

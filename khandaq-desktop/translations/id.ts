@@ -1394,6 +1394,11 @@
         <translation>Checksum tidak cocok: ID ini salah ketik atau tidak tersalin lengkap. Salin lagi.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID tidak valid: ada salah ketik atau tidak tersalin lengkap.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Ini ID Anda sendiri: kirimkan ke orang lain, bukan untuk ditambahkan.</translation>
@@ -7549,6 +7554,11 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Orang ini sudah ada di kontak Anda.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Ini ID Anda sendiri: kirimkan ke orang lain, bukan untuk ditambahkan.</translation>
     </message>
     <message>
         <source>Group %1</source>

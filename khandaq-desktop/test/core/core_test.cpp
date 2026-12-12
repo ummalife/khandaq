@@ -64,6 +64,7 @@ private slots:
     void startup_with_invalid_http_proxy();
     void bootstrap();
     void make_friends();
+    void a_refused_request_says_why_in_its_words();
     void change_name();
     void change_status_message();
     void change_status();
@@ -382,6 +383,50 @@ void TestCore::make_friends()
                              bootstrap_timeout);
     QCOMPARE(bobAddresses[0][1].toString(), alice->getSelfId().toString());
     QCOMPARE(aliceAddresses[1][1].toString(), bob->getSelfId().toString());
+}
+
+/**
+ * toxcore refuses a request to a key whose last byte is 0x80 or more as a failed checksum, also
+ * when the check of the ID holds (Messenger.c, m_addfriend: public_key_valid). Core says words true
+ * of both, and each refusal of toxcore in its own words; one the person can do nothing about says
+ * nothing of its own (docs/PARITY.md CNT-13).
+ */
+void TestCore::a_refused_request_says_why_in_its_words()
+{
+    const QString notValid = Core::tr("The ID is not valid: it has a typo or was not copied whole.",
+                                      "Error while sending a request");
+    QCOMPARE(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_BAD_CHECKSUM), notValid);
+    QCOMPARE(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_TOO_LONG),
+             Core::tr("The message is too long for a request.", "Error while sending a request"));
+    QCOMPARE(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_OWN_KEY),
+             Core::tr("This is your own ID: you send it to others, you do not add it.",
+                      "Error while sending a request"));
+    const QString already =
+        Core::tr("They are already in your contacts.", "Error while sending a request");
+    QCOMPARE(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_ALREADY_SENT), already);
+    QCOMPARE(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_SET_NEW_NOSPAM), already);
+    QVERIFY(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_NULL).isEmpty());
+    QVERIFY(Core::friendAddRefusal(TOX_ERR_FRIEND_ADD_MALLOC).isEmpty());
+
+    // Through toxcore itself: the key of Bob with its last byte set, and the check that holds for
+    // it.
+    const ToxId bobsId = bob->getSelfId();
+    QByteArray bytes(reinterpret_cast<const char*>(bobsId.getBytes()), ToxId::size);
+    const int last = ToxPk::size - 1;
+    bytes[last] = static_cast<char>(static_cast<uint8_t>(bytes.at(last)) | 0x80);
+    bytes[ToxId::size - 2] = 0;
+    bytes[ToxId::size - 1] = 0;
+    for (int i = 0; i < ToxPk::size + ToxId::nospamSize; ++i) {
+        const int at = ToxId::size - 2 + i % 2;
+        bytes[at] = static_cast<char>(bytes.at(at) ^ bytes.at(i));
+    }
+    const ToxId refused(bytes);
+    QVERIFY(refused.isValid());
+    QVERIFY(!refused.hasUsableKey());
+    QSignalSpy failed(alice.get(), &Core::failedToAddFriend);
+    alice->requestFriendship(refused, QStringLiteral("Salam"));
+    QCOMPARE(failed.count(), 1);
+    QCOMPARE(failed[0][1].toString(), notValid);
 }
 
 void TestCore::change_name()

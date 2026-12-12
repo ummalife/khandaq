@@ -1424,6 +1424,11 @@
         <translation>Контрольна сума не збігається: в ID помилка, або його скопійовано не повністю. Скопіюйте його ще раз.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID недійсний: у ньому помилка, або його скопійовано не повністю.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Це ваш власний ID: його надсилають іншим, а не додають.</translation>
@@ -7619,6 +7624,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Ця людина вже є у ваших контактах.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Це ваш власний ID: його надсилають іншим, а не додають.</translation>
     </message>
     <message>
         <source>Group %1</source>

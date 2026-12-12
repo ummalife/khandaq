@@ -1424,6 +1424,11 @@
         <translation>Kontrolni zbir se ne podudara: ID ima grešku u upisu ili nije kopiran cijeli. Kopirajte ga ponovo.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID nije ispravan: ima grešku u upisu ili nije kopiran cijeli.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Ovo je vaš vlastiti ID: njega šaljete drugima, a ne dodajete ga.</translation>
@@ -7619,6 +7624,11 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Ova osoba je već u vašim kontaktima.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Ovo je vaš vlastiti ID: njega šaljete drugima, a ne dodajete ga.</translation>
     </message>
     <message>
         <source>Group %1</source>

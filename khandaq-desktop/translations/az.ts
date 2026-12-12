@@ -1409,6 +1409,11 @@
         <translation>Yoxlama cəmi uyğun gəlmir: ID-də yazı səhvi var və ya o, tam kopyalanmayıb. Onu yenidən kopyalayın.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID düzgün deyil: onda yazı səhvi var və ya o, tam kopyalanmayıb.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Bu, sizin öz ID-nizdir: onu başqalarına göndərirsiniz, əlavə etmirsiniz.</translation>
@@ -7584,6 +7589,11 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Bu şəxs artıq kontaktlarınızdadır.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Bu, sizin öz ID-nizdir: onu başqalarına göndərirsiniz, əlavə etmirsiniz.</translation>
     </message>
     <message>
         <source>Group %1</source>

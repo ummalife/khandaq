@@ -49,6 +49,7 @@ public:
     QString toString() const;
     void clear();
     bool isValid() const;
+    bool hasUsableKey() const;
 
     static bool isValidToxId(const QString& id);
     static bool isToxId(const QString& id);

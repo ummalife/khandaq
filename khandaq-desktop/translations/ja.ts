@@ -1394,6 +1394,11 @@
         <translation>チェックサムが一致しません。IDに入力ミスがあるか、IDの一部しかコピーされていません。もう一度コピーしてください。</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>IDが無効です。入力ミスがあるか、IDの一部しかコピーされていません。</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>これはあなた自身のIDです。ほかの人に送るためのもので、追加するものではありません。</translation>
@@ -7549,6 +7554,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>この人は連絡先に登録済みです。</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>これはあなた自身のIDです。ほかの人に送るためのもので、追加するものではありません。</translation>
     </message>
     <message>
         <source>Group %1</source>

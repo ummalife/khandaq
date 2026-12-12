@@ -1409,6 +1409,11 @@
         <translation>Barlag jemi gabat gelmeýär: ID-de ýazuw ýalňyşlygy bar ýa-da ol doly göçürilmedi. Ony täzeden göçüriň.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID nädogry: onda ýazuw ýalňyşlygy bar ýa-da ol doly göçürilmedi.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Bu siziň öz ID-ňiz: ony başgalara iberýärsiňiz, goşmaýarsyňyz.</translation>
@@ -7584,6 +7589,11 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Bu adam eýýäm kontaktlaryňyzda bar.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Bu siziň öz ID-ňiz: ony başgalara iberýärsiňiz, goşmaýarsyňyz.</translation>
     </message>
     <message>
         <source>Group %1</source>

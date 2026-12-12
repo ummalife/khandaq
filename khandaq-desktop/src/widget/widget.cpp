@@ -2812,7 +2812,7 @@ void Widget::addFriendFailed(const ToxPk& userId, const QString& errorInfo)
 {
     // A request from New contact is answered there, in its words (E21).
     if (newContact && newContact->awaitedKey() == userId.toString()) {
-        newContact->requestFailed(userId.toString());
+        newContact->requestFailed(userId.toString(), errorInfo);
         return;
     }
     // KHANDAQ (links, task 11): so is one from the card of a link, Add or Accept.

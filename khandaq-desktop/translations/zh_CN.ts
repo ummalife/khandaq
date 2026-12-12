@@ -1394,6 +1394,11 @@
         <translation>校验不符：ID 有错字或没有完整复制。请重新复制。</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID 无效：有输入错误，或没有完整复制。</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>这是您自己的 ID：应把它发给对方，而不是添加。</translation>
@@ -7549,6 +7554,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>此人已在联系人中。</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>这是您自己的 ID：应把它发给对方，而不是添加。</translation>
     </message>
     <message>
         <source>Group %1</source>

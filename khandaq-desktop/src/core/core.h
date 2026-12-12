@@ -262,6 +262,11 @@ public:
     int getGroupPeerLimit(int groupId) const;
     /** The longest group message toxcore takes, in bytes: it refuses a longer one. */
     static uint32_t getMaxGroupMessageSize();
+    /**
+     * The words of a request toxcore refused, by its error; empty for one the person can do nothing
+     * about, which the interface says as a request that did not go (docs/PARITY.md CNT-13).
+     */
+    static QString friendAddRefusal(Tox_Err_Friend_Add error);
     ToxPk getFriendPublicKey(uint32_t friendNumber) const;
     QString getFriendUsername(uint32_t friendNumber) const;
 

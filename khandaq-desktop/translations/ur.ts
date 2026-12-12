@@ -1409,6 +1409,11 @@
         <translation>چیک سم میل نہیں کھاتا: ID میں ٹائپنگ کی غلطی ہے یا وہ پوری کاپی نہیں ہوئی۔ اسے دوبارہ کاپی کریں۔</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID درست نہیں: اس میں ٹائپنگ کی غلطی ہے یا یہ پوری کاپی نہیں ہوئی۔</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>یہ آپ کی اپنی ID ہے: یہ آپ دوسروں کو بھیجتے ہیں، خود شامل نہیں کرتے۔</translation>
@@ -7584,6 +7589,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>وہ پہلے سے آپ کے رابطوں میں ہیں۔</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>یہ آپ کی اپنی ID ہے: یہ آپ دوسروں کو بھیجتے ہیں، خود شامل نہیں کرتے۔</translation>
     </message>
     <message>
         <source>Group %1</source>

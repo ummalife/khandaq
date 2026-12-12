@@ -1409,6 +1409,11 @@
         <translation>Il checksum non corrisponde: l’ID contiene un errore di battitura o non è stato copiato per intero. Copialo di nuovo.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>L’ID non è valido: contiene un errore di battitura o non è stato copiato per intero.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Questo è il tuo ID: lo invii agli altri, non lo aggiungi.</translation>
@@ -7584,6 +7589,11 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Questa persona è già nei tuoi contatti.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Questo è il tuo ID: lo invii agli altri, non lo aggiungi.</translation>
     </message>
     <message>
         <source>Group %1</source>

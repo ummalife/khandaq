@@ -338,6 +338,7 @@ const Source sources[] = {
     {Text::NcVerdictEmpty, QT_TRANSLATE_NOOP3("Air", "Spaces, line breaks and a tox: prefix can stay: the field cleans them up.", "new contact: verdict while the ID field is empty")},
     {Text::NcVerdictLeft, QT_TRANSLATE_N_NOOP3("Air", "%n character(s) left.", "new contact: verdict while the ID is not whole"), true},
     {Text::NcVerdictBad, QT_TRANSLATE_NOOP3("Air", "The check does not match: the ID has a typo or was not copied whole. Copy it again.", "new contact: verdict, the checksum failed")},
+    {Text::NcVerdictNotValid, QT_TRANSLATE_NOOP3("Air", "The ID is not valid: it has a typo or was not copied whole.", "new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go")},
     {Text::NcVerdictOwn, QT_TRANSLATE_NOOP3("Air", "This is your own ID: you send it to others, you do not add it.", "new contact: verdict")},
     {Text::NcVerdictContact, QT_TRANSLATE_NOOP3("Air", "%1 is already in your contacts.", "new contact: verdict; %1 is the contact's name")},
     {Text::NcKeyOwn, QT_TRANSLATE_NOOP3("Air", "This is your own key.", "new contact: verdict on 64 characters, the key of your ID or yours in a group")},

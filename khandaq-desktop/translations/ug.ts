@@ -1409,6 +1409,11 @@
         <translation>تەكشۈرۈش ماس كەلمىدى: ID دا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن. ئۇنى قايتا كۆچۈرۈڭ.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID ئىناۋەتسىز: ئۇنىڭدا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>بۇ ئۆز ID ڭىز: ئۇنى باشقىلارغا يوللايسىز، قوشمايسىز.</translation>
@@ -7584,6 +7589,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>ئۇ ئاللىقاچان ئالاقىداشلىرىڭىز ئىچىدە.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>بۇ ئۆز ID ڭىز: ئۇنى باشقىلارغا يوللايسىز، قوشمايسىز.</translation>
     </message>
     <message>
         <source>Group %1</source>

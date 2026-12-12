@@ -648,6 +648,12 @@ QString groupedHex(const QString& hex);
 bool toxIdCheckMatches(const QString& hex);
 
 /**
+ * Whether toxcore takes the key of a whole ID: the last of its 32 bytes is under 0x80
+ * (ToxId::hasUsableKey). False for anything but 76 hex characters.
+ */
+bool toxIdKeyUsable(const QString& hex);
+
+/**
  * The start of an ID in the command line: 12 to 76 hex characters with at least one digit and
  * nothing else, spaces, line breaks, invisible characters and one prefix aside. Upper case, or a
  * null string for a name, a word or a sentence.
@@ -686,6 +692,11 @@ struct IdVerdict
         /** Characters still missing: left. */
         Partial,
         BadCheck,
+        /**
+         * The check holds but the key is none: its last byte is 0x80 or more, a key toxcore refuses
+         * (public_key_valid), answering a request to it as a failed checksum.
+         */
+        BadKey,
         /** Your own ID, with any antispam. */
         Own,
         /** Already a contact, also one whose request is still on its way; value is the key. */

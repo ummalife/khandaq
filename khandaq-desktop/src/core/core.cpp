@@ -1927,6 +1927,32 @@ QString Core::getFriendRequestErrorMessage(const ToxId& friendId, const QString&
     return QString{};
 }
 
+QString Core::friendAddRefusal(Tox_Err_Friend_Add error)
+{
+    switch (error) {
+    // toxcore says this for a failed check and for a key it refuses alike (Messenger.c,
+    // m_addfriend: public_key_valid): words true of both.
+    case TOX_ERR_FRIEND_ADD_BAD_CHECKSUM:
+        return tr("The ID is not valid: it has a typo or was not copied whole.",
+                  "Error while sending a request");
+    case TOX_ERR_FRIEND_ADD_TOO_LONG:
+        return tr("The message is too long for a request.", "Error while sending a request");
+    case TOX_ERR_FRIEND_ADD_OWN_KEY:
+        return tr("This is your own ID: you send it to others, you do not add it.",
+                  "Error while sending a request");
+    // A key already in toxcore's list, with the same antispam or another one it has just taken.
+    case TOX_ERR_FRIEND_ADD_ALREADY_SENT:
+    case TOX_ERR_FRIEND_ADD_SET_NEW_NOSPAM:
+        return tr("They are already in your contacts.", "Error while sending a request");
+    case TOX_ERR_FRIEND_ADD_OK:
+    case TOX_ERR_FRIEND_ADD_NULL:
+    case TOX_ERR_FRIEND_ADD_NO_MESSAGE:
+    case TOX_ERR_FRIEND_ADD_MALLOC:
+        break;
+    }
+    return QString{};
+}
+
 void Core::requestFriendship(const ToxId& friendId, const QString& message)
 {
     QMutexLocker ml{&coreLoopLock};
@@ -1960,7 +1986,7 @@ void Core::requestFriendship(const ToxId& friendId, const QString& message)
         }
     } else {
         qDebug() << "Failed to send friend request";
-        emit failedToAddFriend(friendPk);
+        emit failedToAddFriend(friendPk, friendAddRefusal(error));
     }
 }
 

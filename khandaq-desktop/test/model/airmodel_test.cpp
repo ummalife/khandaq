@@ -391,6 +391,7 @@ private slots:
     void theIdFieldTakesAnIdInAnyUsualShape();
     void theCheckIsReallyChecked();
     void theVerdictsComeInTheirOrder();
+    void aKeyToxcoreRefusesIsNamedBeforeTheRequestGoes();
     void theRulerCountsEachPart();
     void theIdFieldKeepsItsGroupsAndTheCaret();
     void theCommandLineReadsTheStartOfAnId();
@@ -1239,6 +1240,33 @@ void TestAirModel::theVerdictsComeInTheirOrder()
     QCOMPARE(verdict(ownOtherAntispam + checkFor(ownOtherAntispam)).kind, IdVerdict::Kind::Own);
     QCOMPARE(verdict(ownOtherAntispam + QStringLiteral("0000")).kind, IdVerdict::Kind::BadCheck);
     QCOMPARE(verdict(ownAddress).kind, IdVerdict::Kind::Own);
+}
+
+/**
+ * A key toxcore refuses, its last byte 0x80 or more (crypto_core.c, public_key_valid), with a
+ * check that holds: toxcore answers a request to it as a failed checksum, and the field said "The
+ * ID is fine". The verdict names it now, Send stays off, and the check part of the ruler holds
+ * (docs/PARITY.md CNT-13).
+ */
+void TestAirModel::aKeyToxcoreRefusesIsNamedBeforeTheRequestGoes()
+{
+    const QString refused = goodAddress.left(62) + QStringLiteral("D3914537A3");
+    const QString id = refused + checkFor(refused);
+    QVERIFY(toxIdCheckMatches(id));
+    QVERIFY(!toxIdKeyUsable(id));
+    QVERIFY(toxIdKeyUsable(goodAddress));
+    QVERIFY(!toxIdKeyUsable(goodAddress.left(64)));
+    const IdVerdict bad = verdict(id);
+    QCOMPARE(bad.kind, IdVerdict::Kind::BadKey);
+    QVERIFY(bad.address().isNull());
+    QCOMPARE(bad.check(), IdVerdict::Check::Good);
+    // The bit at its edge: 0x80 is refused, 0x7F is a key.
+    const QString edge = goodAddress.left(62) + QStringLiteral("80914537A3");
+    QCOMPARE(verdict(edge + checkFor(edge)).kind, IdVerdict::Kind::BadKey);
+    const QString under = goodAddress.left(62) + QStringLiteral("7F914537A3");
+    QCOMPARE(verdict(under + checkFor(under)).kind, IdVerdict::Kind::Ok);
+    // A failed check still says so first.
+    QCOMPARE(verdict(refused + QStringLiteral("0000")).kind, IdVerdict::Kind::BadCheck);
 }
 
 void TestAirModel::theRulerCountsEachPart()

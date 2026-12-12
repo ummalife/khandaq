@@ -1409,6 +1409,11 @@
         <translation>Shuma e kontrollit nuk përputhet: ID-ja ka një gabim shtypi ose nuk u kopjua e plotë. Kopjojeni sërish.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID-ja nuk është e vlefshme: ka një gabim shtypi ose nuk u kopjua e plotë.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Kjo është ID-ja juaj: ua dërgoni të tjerëve, nuk e shtoni.</translation>
@@ -7584,6 +7589,11 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Ky person është tashmë në kontaktet tuaja.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Kjo është ID-ja juaj: ua dërgoni të tjerëve, nuk e shtoni.</translation>
     </message>
     <message>
         <source>Group %1</source>

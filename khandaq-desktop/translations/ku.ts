@@ -1409,6 +1409,11 @@
         <translation>Berhevoka kontrolê li hev nayê: di ID-yê de şaşiyek heye an jî bi tevahî nehatiye kopîkirin. Wê dîsa kopî bikin.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>ID ne derbasdar e: şaşiyek tê de heye an bi tevahî nehatiye kopîkirin.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Ev ID-ya we bi xwe ye: hûn wê ji yên din re dişînin, hûn wê zêde nakin.</translation>
@@ -7584,6 +7589,11 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Ew jixwe di têkiliyên we de ne.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Ev ID-ya we bi xwe ye: hûn wê ji yên din re dişînin, hûn wê zêde nakin.</translation>
     </message>
     <message>
         <source>Group %1</source>

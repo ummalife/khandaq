@@ -1409,6 +1409,11 @@
         <translation>La suma de verificación no coincide: el ID tiene un error o no se ha copiado entero. Vuelve a copiarlo.</translation>
     </message>
     <message>
+        <source>The ID is not valid: it has a typo or was not copied whole.</source>
+        <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
+        <translation>El ID no es válido: tiene un error o no se ha copiado entero.</translation>
+    </message>
+    <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
         <translation>Este es tu propio ID: se lo envías a otros, no lo añades.</translation>
@@ -7584,6 +7589,11 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
         <source>They are already in your contacts.</source>
         <comment>Error while sending a request</comment>
         <translation>Esa persona ya está en tus contactos.</translation>
+    </message>
+    <message>
+        <source>This is your own ID: you send it to others, you do not add it.</source>
+        <comment>Error while sending a request</comment>
+        <translation>Este es tu propio ID: se lo envías a otros, no lo añades.</translation>
     </message>
     <message>
         <source>Group %1</source>

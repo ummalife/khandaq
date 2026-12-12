@@ -790,6 +790,8 @@ QString AirCommandIdRow::noteFor(const Air::IdVerdict& verdict, int hexCount)
     case Air::IdVerdict::Kind::Partial:
         return AirStrings::text(Text::CmdIdLeft, std::max(0, Air::toxAddressHexLength - hexCount));
     case Air::IdVerdict::Kind::BadCheck:
+    // The command line's one short note for an ID that cannot go; New contact says which.
+    case Air::IdVerdict::Kind::BadKey:
         return AirStrings::text(Text::CmdIdBad);
     case Air::IdVerdict::Kind::Own:
         return AirStrings::text(Text::CmdIdOwn);
@@ -1235,7 +1237,7 @@ void AirNewContact::requestSent(const QString& key)
     showSent();
 }
 
-void AirNewContact::requestFailed(const QString& key)
+void AirNewContact::requestFailed(const QString& key, const QString& reason)
 {
     if (page != Page::Sending || key.compare(sentKey, Qt::CaseInsensitive) != 0) {
         return;
@@ -1244,12 +1246,16 @@ void AirNewContact::requestFailed(const QString& key)
     // such place left, and an error is never a toast: the window says it.
     page = Page::Form;
     sentKey.clear();
+    // Tox's reason in Core's words when it has one (docs/PARITY.md CNT-13), else that it did
+    // not go.
+    const QString words = reason.isEmpty() ? AirStrings::text(Text::NcSendFailed) : reason;
     if (!isOpen()) {
         resetForm();
-        AirDialog::notice(parentWidget(), AirStrings::text(Text::ErrorAddContactTitle),
-                          AirStrings::text(Text::NcSendFailed));
+        AirDialog::notice(parentWidget(), AirStrings::text(Text::ErrorAddContactTitle), words);
         return;
     }
+    failureReason = reason;
+    sendError->setText(words);
     sendError->show();
     refresh(false);
     alert(sendError);
@@ -1289,7 +1295,8 @@ void AirNewContact::retranslate()
     messageField->edit()->setAccessibleDescription(AirStrings::text(Text::NcMessageNote));
     messageError->setText(AirStrings::text(Text::NcMessageTooLong));
     messageNote->setText(AirStrings::text(Text::NcMessageNote));
-    sendError->setText(AirStrings::text(Text::NcSendFailed));
+    sendError->setText(failureReason.isEmpty() ? AirStrings::text(Text::NcSendFailed)
+                                               : failureReason);
     sendButton->setText(AirStrings::text(Text::NcSend));
     ownTitle->setText(AirStrings::text(Text::NcOwnTitle));
     copyButton->setText(AirStrings::text(Text::NcCopy));
@@ -1369,6 +1376,7 @@ void AirNewContact::resetForm()
     idField->setText(QString());
     messageField->setText(QString());
     sendError->hide();
+    failureReason.clear();
     verdict = Air::IdVerdict();
     refresh(false);
 }
@@ -1480,6 +1488,10 @@ void AirNewContact::refresh(bool fromUser)
         words = AirStrings::text(Text::NcVerdictBad);
         color = Color::Danger;
         break;
+    case Kind::BadKey:
+        words = AirStrings::text(Text::NcVerdictNotValid);
+        color = Color::Danger;
+        break;
     case Kind::Own:
         words = AirStrings::text(Text::NcVerdictOwn);
         color = Color::Danger;
@@ -1525,6 +1537,7 @@ void AirNewContact::refresh(bool fromUser)
         why = AirStrings::text(Text::NcWhyWhole);
         break;
     case Kind::BadCheck:
+    case Kind::BadKey:
         why = AirStrings::text(Text::NcWhyFix);
         break;
     case Kind::Own:
@@ -1556,6 +1569,7 @@ void AirNewContact::refresh(bool fromUser)
         case Kind::Partial:
             return 0;
         case Kind::BadCheck:
+        case Kind::BadKey:
             return 1;
         case Kind::Own:
             return 2;

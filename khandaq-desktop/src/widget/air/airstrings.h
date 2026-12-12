@@ -302,6 +302,7 @@ enum class Text
     NcVerdictEmpty,
     NcVerdictLeft,
     NcVerdictBad,
+    NcVerdictNotValid,
     NcVerdictOwn,
     NcVerdictContact,
     NcKeyOwn,

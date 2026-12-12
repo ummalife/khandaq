@@ -244,3 +244,17 @@ bool ToxId::isValid() const
 
     return calculated == checksum;
 }
+
+/**
+ * @brief Whether toxcore takes the key of this ID: the last of its 32 bytes is under 0x80
+ * (crypto_core.c, public_key_valid).
+ *
+ * A key with that bit set never comes from a key pair, and toxcore refuses a request to it with
+ * TOX_ERR_FRIEND_ADD_BAD_CHECKSUM, as it does a failed check (docs/PARITY.md CNT-13).
+ * @return False for anything but a whole ID.
+ */
+bool ToxId::hasUsableKey() const
+{
+    return toxId.length() == ToxId::size
+           && static_cast<uint8_t>(toxId.at(ToxPk::size - 1)) < 0x80;
+}

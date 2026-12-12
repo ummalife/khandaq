@@ -27,7 +27,7 @@
     <string name="restore_damaged">بیک اپ خراب اے تے بحال نہیں ہو سکدا۔</string>
     <string name="restore_no_space">تھاں کافی نہیں: بیک اپ نوں %1$s لوڑیندی اے، %2$s خالی اے۔</string>
     <string name="restore_look_newer">تہاڈا روپ بحال نہیں ہویا: ایہہ Khandaq دے نویں ورژن نال بݨیا سی۔</string>
-    <string name="restore_no_files">بیک اپ وچ فائلاں نہیں سن؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔</string>
+    <string name="restore_no_files">کجھ فائلاں بیک اپ وچ نہیں سن؛ اوہ ایس ڈیوائس اُتے نہ ہون وانگوں دسدیاں نیں۔</string>
     <plurals name="restore_skipped">
         <item quantity="one">نویں قسم دا %d میسج چھڈ دتا گیا۔</item>
         <item quantity="other">نویں قسم دے %d میسج چھڈ دتے گئے۔</item>

@@ -29,7 +29,7 @@
     <string name="restore_damaged">Il backup è danneggiato e non può essere ripristinato.</string>
     <string name="restore_no_space">Spazio insufficiente: il backup richiede %1$s, liberi %2$s.</string>
     <string name="restore_look_newer">L’aspetto non è stato ripristinato: è stato creato con una versione più recente di Khandaq.</string>
-    <string name="restore_no_files">Il backup non includeva i file; appaiono come non presenti su questo dispositivo.</string>
+    <string name="restore_no_files">Alcuni file non erano nel backup; appaiono come non presenti su questo dispositivo.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d messaggio di un tipo più recente è stato tralasciato.</item>
         <item quantity="many">%d messaggi di un tipo più recente sono stati tralasciati.</item>

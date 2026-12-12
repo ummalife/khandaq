@@ -27,7 +27,7 @@
     <string name="restore_damaged">بېک اپ خراب دی او نه شي بېرته راوړل کېدای.</string>
     <string name="restore_no_space">کافي ځای نشته: بېک اپ ته %1$s پکار دي، %2$s خالي دي.</string>
     <string name="restore_look_newer">ستاسو ښکارېدنه بېرته رانه وړل شوه: د Khandaq په نوې نسخې جوړه شوې.</string>
-    <string name="restore_no_files">بېک اپ کې فایلونه نه وو؛ هغوی داسې ښکاري لکه په دې وسیله کې چې نه وي.</string>
+    <string name="restore_no_files">ځینې فایلونه په بېک اپ کې نه وو؛ هغوی داسې ښکاري لکه په دې وسیله کې چې نه وي.</string>
     <plurals name="restore_skipped">
         <item quantity="one">د نوي ډول %d پیغام پرېښودل شو.</item>
         <item quantity="other">د نوي ډول %d پیغامونه پرېښودل شول.</item>

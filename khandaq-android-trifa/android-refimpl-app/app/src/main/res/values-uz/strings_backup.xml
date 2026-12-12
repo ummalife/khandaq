@@ -27,7 +27,7 @@
     <string name="restore_damaged">Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.</string>
     <string name="restore_no_space">Joy yetarli emas: zaxira nusxaga %1$s kerak, %2$s boʻsh.</string>
     <string name="restore_look_newer">Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.</string>
-    <string name="restore_no_files">Zaxira nusxada fayllar boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.</string>
+    <string name="restore_no_files">Ayrim fayllar zaxira nusxada boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
         <item quantity="other">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>

@@ -27,7 +27,7 @@
     <string name="restore_damaged">بيڪ اپ خراب آهي ۽ بحال نٿو ڪري سگهجي.</string>
     <string name="restore_no_space">ڪافي جاءِ ناهي: بيڪ اپ کي %1$s گھرجي، %2$s خالي آهي.</string>
     <string name="restore_look_newer">توهان جو ڏيک بحال نه ٿيو: اهو Khandaq جي نئين ورزن سان ٺهيو هو.</string>
-    <string name="restore_no_files">بيڪ اپ ۾ فائلون نه هيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.</string>
+    <string name="restore_no_files">ڪجهه فائلون بيڪ اپ ۾ نه هيون؛ اهي هن ڊوائيس تي نه هجڻ وانگر ڏيکاريون وينديون.</string>
     <plurals name="restore_skipped">
         <item quantity="one">نئين قسم جو %d پيغام ڇڏيو ويو.</item>
         <item quantity="other">نئين قسم جا %d پيغام ڇڏيا ويا.</item>

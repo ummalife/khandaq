@@ -29,7 +29,7 @@
     <string name="restore_damaged">La sauvegarde est endommagée et ne peut pas être restaurée.</string>
     <string name="restore_no_space">Espace insuffisant : la sauvegarde nécessite %1$s, %2$s libres.</string>
     <string name="restore_look_newer">Votre apparence n’a pas été restaurée : elle a été créée par une version plus récente de Khandaq.</string>
-    <string name="restore_no_files">La sauvegarde ne contenait pas les fichiers ; ils apparaissent comme absents de cet appareil.</string>
+    <string name="restore_no_files">Certains fichiers ne figuraient pas dans la sauvegarde ; ils apparaissent comme absents de cet appareil.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d message d’un type plus récent a été ignoré.</item>
         <item quantity="many">%d messages d’un type plus récent ont été ignorés.</item>

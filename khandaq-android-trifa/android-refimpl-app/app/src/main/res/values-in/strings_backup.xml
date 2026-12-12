@@ -25,7 +25,7 @@
     <string name="restore_damaged">Cadangan rusak dan tidak dapat dipulihkan.</string>
     <string name="restore_no_space">Ruang tidak cukup: cadangan memerlukan %1$s, tersedia %2$s.</string>
     <string name="restore_look_newer">Tampilan Anda tidak dipulihkan: tampilan itu dibuat oleh versi Khandaq yang lebih baru.</string>
-    <string name="restore_no_files">Cadangan tidak menyertakan file; file itu ditampilkan sebagai tidak ada di perangkat ini.</string>
+    <string name="restore_no_files">Beberapa file tidak ada di cadangan; file itu ditampilkan sebagai tidak ada di perangkat ini.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d pesan jenis yang lebih baru dilewati.</item>
     </plurals>

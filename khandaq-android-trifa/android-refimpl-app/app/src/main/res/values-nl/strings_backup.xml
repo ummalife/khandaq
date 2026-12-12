@@ -27,7 +27,7 @@
     <string name="restore_damaged">De back-up is beschadigd en kan niet worden hersteld.</string>
     <string name="restore_no_space">Niet genoeg ruimte: de back-up heeft %1$s nodig, %2$s vrij.</string>
     <string name="restore_look_newer">Je weergave is niet hersteld: die is gemaakt met een nieuwere versie van Khandaq.</string>
-    <string name="restore_no_files">De back-up bevatte geen bestanden; ze worden getoond als niet op dit apparaat.</string>
+    <string name="restore_no_files">Sommige bestanden zaten niet in de back-up; ze worden getoond als niet op dit apparaat.</string>
     <plurals name="restore_skipped">
         <item quantity="one">%d bericht van een nieuwer soort is weggelaten.</item>
         <item quantity="other">%d berichten van een nieuwer soort zijn weggelaten.</item>

@@ -27,7 +27,7 @@
     <string name="restore_damaged">Камдык көчүрмө бузулган, аны калыбына келтирүүгө болбойт.</string>
     <string name="restore_no_space">Орун жетишсиз: камдык көчүрмөгө %1$s керек, бош орун %2$s.</string>
     <string name="restore_look_newer">Көрүнүшүңүз калыбына келтирилген жок: ал Khandaq’тын жаңыраак версиясы менен жасалган.</string>
-    <string name="restore_no_files">Камдык көчүрмөдө файлдар болгон эмес; алар бул түзмөктө жок болуп көрсөтүлөт.</string>
+    <string name="restore_no_files">Айрым файлдар камдык көчүрмөдө болгон эмес; алар бул түзмөктө жок болуп көрсөтүлөт.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>
         <item quantity="other">Жаңыраак түрдөгү %d билдирүү калтырылды.</item>

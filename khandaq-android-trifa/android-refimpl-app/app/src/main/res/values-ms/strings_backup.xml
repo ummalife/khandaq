@@ -25,7 +25,7 @@
     <string name="restore_damaged">Sandaran ini rosak dan tidak boleh dipulihkan.</string>
     <string name="restore_no_space">Ruang tidak mencukupi: sandaran memerlukan %1$s, %2$s kosong.</string>
     <string name="restore_look_newer">Penampilan anda tidak dipulihkan: ia dibuat oleh versi Khandaq yang lebih baharu.</string>
-    <string name="restore_no_files">Sandaran tidak menyertakan fail; ia ditunjukkan sebagai tiada pada peranti ini.</string>
+    <string name="restore_no_files">Sesetengah fail tiada dalam sandaran; ia ditunjukkan sebagai tiada pada peranti ini.</string>
     <plurals name="restore_skipped">
         <item quantity="other">%d mesej jenis yang lebih baharu ditinggalkan.</item>
     </plurals>

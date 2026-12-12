@@ -27,7 +27,7 @@
     <string name="restore_damaged">Nakala rudufu imeharibika na haiwezi kurejeshwa.</string>
     <string name="restore_no_space">Hakuna nafasi ya kutosha: nakala rudufu inahitaji %1$s, %2$s zimebaki wazi.</string>
     <string name="restore_look_newer">Mwonekano wako haukurejeshwa: uliundwa na toleo jipya zaidi la Khandaq.</string>
-    <string name="restore_no_files">Nakala rudufu haikujumuisha faili; zinaonekana kana kwamba hazipo kwenye kifaa hiki.</string>
+    <string name="restore_no_files">Baadhi ya faili hazikuwa kwenye nakala rudufu; zinaonekana kana kwamba hazipo kwenye kifaa hiki.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Ujumbe %d wa aina mpya zaidi umeachwa.</item>
         <item quantity="other">Jumbe %d za aina mpya zaidi zimeachwa.</item>

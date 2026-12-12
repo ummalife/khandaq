@@ -29,7 +29,7 @@
     <string name="restore_damaged">Rezervna kopija je oštećena i ne može se vratiti.</string>
     <string name="restore_no_space">Nema dovoljno prostora: rezervnoj kopiji je potrebno %1$s, slobodno je %2$s.</string>
     <string name="restore_look_newer">Vaš izgled nije vraćen: napravljen je novijom verzijom aplikacije Khandaq.</string>
-    <string name="restore_no_files">Rezervna kopija nije sadržavala datoteke; prikazuju se kao da nisu na ovom uređaju.</string>
+    <string name="restore_no_files">Neke datoteke nisu bile u rezervnoj kopiji; prikazuju se kao da nisu na ovom uređaju.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Izostavljena je %d poruka novije vrste.</item>
         <item quantity="few">Izostavljene su %d poruke novije vrste.</item>

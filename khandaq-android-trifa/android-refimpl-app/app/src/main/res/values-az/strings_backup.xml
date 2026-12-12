@@ -27,7 +27,7 @@
     <string name="restore_damaged">Ehtiyat surəti zədələnib və bərpa edilə bilməz.</string>
     <string name="restore_no_space">Yer kifayət etmir: ehtiyat surəti üçün %1$s lazımdır, boş yer: %2$s.</string>
     <string name="restore_look_newer">Görünüşünüz bərpa edilmədi: o, Khandaq-ın daha yeni versiyası ilə yaradılıb.</string>
-    <string name="restore_no_files">Ehtiyat surətinə fayllar daxil deyildi; onlar bu cihazda olmayan fayllar kimi görünür.</string>
+    <string name="restore_no_files">Bəzi fayllar ehtiyat surətində yox idi; onlar bu cihazda olmayan fayllar kimi görünür.</string>
     <plurals name="restore_skipped">
         <item quantity="one">Daha yeni növdən %d mesaj buraxıldı.</item>
         <item quantity="other">Daha yeni növdən %d mesaj buraxıldı.</item>

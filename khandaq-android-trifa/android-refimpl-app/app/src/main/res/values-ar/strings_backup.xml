@@ -32,7 +32,7 @@
     <string name="restore_damaged">النسخة الاحتياطية تالفة ولا يمكن استعادتها.</string>
     <string name="restore_no_space">لا توجد مساحة كافية: تحتاج النسخة الاحتياطية إلى %1$s، والمتاح %2$s.</string>
     <string name="restore_look_newer">لم يُستعد مظهرك: أُنشئ بإصدار أحدث من Khandaq.</string>
-    <string name="restore_no_files">لم تتضمن النسخة الاحتياطية الملفات؛ تظهر على أنها غير موجودة على هذا الجهاز.</string>
+    <string name="restore_no_files">بعض الملفات لم تكن في النسخة الاحتياطية؛ تظهر على أنها غير موجودة على هذا الجهاز.</string>
     <plurals name="restore_skipped">
         <item quantity="zero">لم تُترك أي رسالة من نوع أحدث.</item>
         <item quantity="one">تُركت رسالة واحدة من نوع أحدث.</item>

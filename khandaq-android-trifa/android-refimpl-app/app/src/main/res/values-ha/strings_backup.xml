@@ -27,7 +27,7 @@
     <string name="restore_damaged">Kwafin ajiyar ya lalace, ba za a iya maido da shi ba.</string>
     <string name="restore_no_space">Babu isasshen wuri: kwafin ajiyar yana buƙatar %1$s, akwai %2$s.</string>
     <string name="restore_look_newer">Ba a maido da kamanninku ba: an yi shi da sabuwar sigar Khandaq.</string>
-    <string name="restore_no_files">Kwafin ajiyar bai ƙunshi fayiloli ba; za su nuna kamar ba sa kan wannan na\'ura.</string>
+    <string name="restore_no_files">Wasu fayiloli ba sa cikin kwafin ajiyar; za su nuna kamar ba sa kan wannan na\'ura.</string>
     <plurals name="restore_skipped">
         <item quantity="one">An bar saƙo %d na sabon nau\'i.</item>
         <item quantity="other">An bar saƙonni %d na sabon nau\'i.</item>

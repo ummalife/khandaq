@@ -108,9 +108,9 @@ constexpr qreal TRAY_SHARE = 0.28;
 
 QString clockText(const QDateTime& time)
 {
-    // Hours and minutes in the digits of the app's language (DESIGN.md, Digits).
-    return AirStrings::appDigits(
-        QLocale::c().toString(time.toLocalTime().time(), QStringLiteral("H:mm")));
+    // Hours and minutes in the digits of the app's language (DESIGN.md, Digits). KHANDAQ (parity
+    // MSG-31): on the system's clock, as the bubble writes them.
+    return AirStrings::messageTimeText(time.toLocalTime().time(), Translator::locale());
 }
 } // namespace
 
@@ -656,7 +656,6 @@ void ChatForm::toggleDossier()
         return;
     }
     dossier->setInfo(dossierInfo());
-    dossier->attachments()->setTimeFormat(settings.getTimestampFormat());
     dossier->open();
 }
 
@@ -704,6 +703,13 @@ AirDossierInfo ChatForm::dossierInfo() const
 void ChatForm::editQueued(qint64 id)
 {
     if (!queueLog) {
+        return;
+    }
+    // KHANDAQ (parity MSG-03, X-9 3.1): a text that never left changes where it waits, under
+    // "Editing", as Edit of its menu changes it.
+    ChatLogIdx waiting{0};
+    if (queueLog->queuedIdx(id, &waiting) && editWayOf(waiting) == Air::EditWay::InPlace) {
+        startEdit(waiting);
         return;
     }
     for (const ChatHistory::QueuedMessage& message : queueLog->queuedMessages()) {
@@ -794,9 +800,35 @@ void ChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
 
 bool ChatForm::canEdit(ChatLogIdx idx) const
 {
+    return editWayOf(idx) != Air::EditWay::None;
+}
+
+Air::EditWay ChatForm::editWayOf(ChatLogIdx idx) const
+{
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()
+        || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
+        return Air::EditWay::None;
+    }
+    using State = Air::EditFacts::State;
+    State state = State::Reached;
+    switch (chatLog.at(idx).getContentAsMessage().state) {
+    case MessageState::complete:
+        break;
+    case MessageState::broken:
+        state = State::Failed;
+        break;
+    case MessageState::pending:
+        state = queueLog && queueLog->waitsUnsent(idx) ? State::Queued : State::Left;
+        break;
+    }
     // A msgV3 hash.
     constexpr int anchorBytes = 32;
-    return isEditableText(idx, anchorBytes);
+    return editWayOfText(idx, Air::EditFacts::Chat::Person, state, anchorBytes);
+}
+
+bool ChatForm::changeInPlace(ChatLogIdx idx, const QString& raw)
+{
+    return queueLog && queueLog->changeQueued(idx, raw);
 }
 
 void ChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
@@ -876,35 +908,52 @@ void ChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyo
     GenericChatForm::deleteEntries(entries, everyone);
 }
 
-QString ChatForm::menuFooter(ChatLogIdx idx, QString* iconName) const
+Air::MessageFooter ChatForm::menuFooter(ChatLogIdx idx) const
 {
     const ChatLogItem& item = chatLog.at(idx);
     Air::FooterFacts facts;
     facts.ours = item.getSender() == core.getSelfPublicKey();
     facts.personal = true;
-    facts.timeMs = item.getTimestamp().toMSecsSinceEpoch();
-    if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-        const ToxFile& file = item.getContentAsFile().file;
-        facts.failed = file.status == ToxFile::BROKEN || file.status == ToxFile::CANCELED;
-        facts.delivered = file.status == ToxFile::FINISHED;
-    } else {
-        const MessageState state = item.getContentAsMessage().state;
-        facts.failed = state == MessageState::broken;
-        facts.delivered = state == MessageState::complete;
-    }
+    // KHANDAQ (parity MSG-30): the words of the mark the log shows on it, the read receipt in it.
+    facts.mark = chatWidget->markAt(idx);
     if (airLocal) {
         const ToxPk& friendPk = f->getPublicKey();
-        facts.seenUpTo = airLocal->seenUpTo(friendPk);
-        facts.readAtMs = airLocal->readAt(friendPk, facts.timeMs);
-        facts.deliveredAtMs = airLocal->deliveredAt(friendPk, facts.timeMs);
+        const qint64 timeMs = item.getTimestamp().toMSecsSinceEpoch();
+        facts.readAtMs = airLocal->readAt(friendPk, timeMs);
+        facts.deliveredAtMs = airLocal->deliveredAt(friendPk, timeMs);
     }
-    const Air::MessageFooter footer = Air::messageFooter(facts);
-    *iconName = AirStrings::messageFooterIcon(footer.state);
-    // The day as the transcript says it (createDateMessage), the hours as it shows them.
-    const QString code = settings.getTranslation();
-    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
-    return AirStrings::messageFooterText(footer, QDateTime::currentDateTime(), locale,
-                                         settings.getTimestampFormat());
+    return Air::messageFooter(facts);
+}
+
+bool ChatForm::stopInTransit(ChatLogIdx idx)
+{
+    const ChatLogItem& item = chatLog.at(idx);
+    if (item.getContentType() == ChatLogItem::ContentType::message) {
+        // A text of ours in the queue: it goes from the log and from the queue, and never leaves
+        // again; the history drops its row at the next start (ChatHistory::takeBackQueued).
+        return item.getSender() == core.getSelfPublicKey()
+               && item.getContentAsMessage().state == MessageState::pending && queueLog
+               && queueLog->takeBackQueued(idx);
+    }
+    if (item.getContentType() != ChatLogItem::ContentType::fileTransfer) {
+        return false;
+    }
+    const ToxFile& file = item.getContentAsFile().file;
+    CoreFile* const coreFile = core.getCoreFile();
+    switch (Air::fileStopOnDelete(file.direction == ToxFile::RECEIVING, file.status)) {
+    case Air::FileStop::None:
+        break;
+    case Air::FileStop::CancelSending:
+        coreFile->cancelFileSend(file.friendId, file.fileNum);
+        break;
+    case Air::FileStop::Decline:
+        coreFile->rejectFileRecvRequest(file.friendId, file.fileNum);
+        break;
+    case Air::FileStop::CancelReceiving:
+        coreFile->cancelFileRecv(file.friendId, file.fileNum);
+        break;
+    }
+    return false;
 }
 
 void ChatForm::noteDelivery(ChatLogIdx idx)

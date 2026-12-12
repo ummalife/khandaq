@@ -1543,6 +1543,9 @@ enum class Text
     GroupPasswordRemove,
     // KHANDAQ (GRP-10, section 4, rule 6): Enter password in a group this device synced.
     GroupRejoinNewMember,
+    // KHANDAQ (parity MSG-30, docs/MESSAGE-MENU.md 3.2): the line under the menu of a message
+    // that left with one check.
+    FooterSent,
 };
 
 /** The translation context of every Air string. */
@@ -1680,16 +1683,35 @@ QString largeFileNoticeText(const QString& fileName, qint64 sizeBytes, const QLo
 /** "Today", "Yesterday", or the date, with the year only when it is not this year. */
 QString dayMarkText(const QDate& date, const QDate& today, const QLocale& locale);
 /**
+ * KHANDAQ (parity MSG-31, docs/MESSAGE-TIME-AND-EDITS.md 2.1): whether the system writes the time
+ * in 12 hours: its short format (QLocale::system) holds the half of the day (AP or ap).
+ */
+bool systemClockTwelveHours();
+/** KHANDAQ (parity MSG-31): whether the time format holds the half of the day, outside quotes. */
+bool clockFormatTwelveHours(const QString& timeFormat);
+/**
+ * KHANDAQ (parity MSG-31, docs/MESSAGE-TIME-AND-EDITS.md 2.2): the pattern of a time of day in the
+ * language of locale on a clock of 12 or 24 hours: the language's short time format, its hour
+ * turned to that clock ("h" with the half of the day, "H" without it), the minutes "mm", and the
+ * seconds with whatever stands between them and the minutes taken away.
+ */
+QString clockPattern(const QLocale& locale, bool twelveHours);
+/**
+ * KHANDAQ (parity MSG-30, MSG-31): the time of day of a message, the same in its bubble, under its
+ * menu, in the chat list, the tray and Attachments: the hours and the minutes, never the seconds,
+ * on the clock of twelveHours (the system's by default), in the words and digits of locale.
+ */
+QString messageTimeText(const QTime& time, const QLocale& locale,
+                        bool twelveHours = systemClockTwelveHours());
+/**
  * KHANDAQ (wave 1, 30.11.2026): the line under the menu of a message of ours (spec-wave1 B, item
  * 9): "today at 15:32", "yesterday at 15:32" or "Nov 12 at 15:32" when it was read (the year only
  * when it is not this one), "read" when the time is not known; "delivered at 15:32" (or on another
- * day) or "delivered", "sending"; empty for none. timeFormat: the hours as the transcript shows
- * them (Settings::getTimestampFormat).
+ * day) or "delivered", "sent", "sending"; empty for none. KHANDAQ (parity MSG-30): the day by the
+ * clock and zone of now, the time as the bubble writes it (messageTimeText).
  */
 QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
-                          const QLocale& locale, const QString& timeFormat);
-/** The icon beside it: "check-double" read, "check" delivered, "clock" sending; empty for none. */
-QString messageFooterIcon(Air::FooterState state);
+                          const QLocale& locale, bool twelveHours = systemClockTwelveHours());
 /**
  * KHANDAQ (inbox #110, 04.12.2026): the title of the bar over a chat with pinned messages:
  * "Pinned Message" when the chat has one, "Pinned Message 2 of 3" for the second pin of three, the
@@ -1699,11 +1721,10 @@ QString pinnedTitle(int number, int count);
 /**
  * KHANDAQ (parity MSG-14, 02.12.2026): the line under a file in Attachments, as iOS writes it under
  * one: "1.2 MB, Nov 12 at 15:32", the year only when it is not this one, in the digits of the
- * language (CNT-10). timeFormat: the hours as the transcript shows them
- * (Settings::getTimestampFormat).
+ * language (CNT-10). KHANDAQ (parity MSG-31): the time as a bubble writes it (messageTimeText).
  */
 QString attachmentMetaText(qint64 size, qint64 timeMs, const QDateTime& now, const QLocale& locale,
-                           const QString& timeFormat);
+                           bool twelveHours = systemClockTwelveHours());
 /**
  * The quiet line under the name, the one place of the person's presence (task 19A): "online",
  * "typing", "offline for 25 minutes", "waiting for a reply to the request". Online is one word:

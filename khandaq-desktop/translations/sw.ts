@@ -7237,6 +7237,11 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Unajiunga tena na kikundi kama mwanachama mpya: historia inabaki kwenye kifaa hiki, nafasi yako katika kikundi haibaki.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>umetumwa</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

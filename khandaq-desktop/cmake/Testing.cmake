@@ -309,6 +309,11 @@ auto_test(model airmessagelinks "" "")
 target_compile_definitions(test_airmessagelinks PRIVATE
   KHANDAQ_MESSAGE_LINKS="${CMAKE_SOURCE_DIR}/../tools/messages/message_links.json")
 auto_test(model airmessagemenu "" "")
+# KHANDAQ (parity MSG-29, MSG-30): the menu and the line under it against the cases every client
+# reads (docs/MESSAGE-MENU.md section 6).
+target_compile_definitions(test_airmessagemenu PRIVATE
+  KHANDAQ_MESSAGE_MENU_VECTORS="${CMAKE_SOURCE_DIR}/../tools/message-menu/message_menu_vectors.json"
+  KHANDAQ_TIME_EDIT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/message-time-edit/time_edit_vectors.json")
 # KHANDAQ (inbox #110, 04.12.2026): several pinned messages in a chat (design/DESIGN.md).
 auto_test(model airchatpins "" "")
 # KHANDAQ (parity CNT-07, 10.12.2026): several chats chosen in the list and deleted together.

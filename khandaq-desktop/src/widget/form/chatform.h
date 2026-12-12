@@ -237,6 +237,12 @@ protected:
     /** KHANDAQ (28.11.2026): a text of ours with its msgV3 hash, as the edit 186 points at it. */
     bool canEdit(ChatLogIdx idx) const override;
     /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): a text of ours in the queue that never left changes in
+     * place; one that left waits for its receipt; once it came, the packet 186 within 48 hours.
+     */
+    Air::EditWay editWayOf(ChatLogIdx idx) const override;
+    bool changeInPlace(ChatLogIdx idx, const QString& raw) override;
+    /**
      * KHANDAQ (28.11.2026): the entry shows the text at once, and packet 186 carries it; while the
      * person is offline it waits, the newest edit of each text, and goes once they are online
      * (sendPendingEdits).
@@ -266,7 +272,13 @@ protected:
     Air::DeleteFacts deleteFacts(ChatLogIdx idx) const override;
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
     /** KHANDAQ (wave 1, 30.11.2026): read, delivered or sending, with their times when known. */
-    QString menuFooter(ChatLogIdx idx, QString* iconName) const override;
+    Air::MessageFooter menuFooter(ChatLogIdx idx) const override;
+    /**
+     * KHANDAQ (parity MSG-29): a text of ours that waits in the queue is taken back (as Cancel in
+     * the tray takes it), a file of ours on its way is cancelled, one of theirs not here declined
+     * or stopped.
+     */
+    bool stopInTransit(ChatLogIdx idx) override;
     std::unique_ptr<NetCamView> createNetcam();
     void dragEnterEvent(QDragEnterEvent* ev) final;
     void dropEvent(QDropEvent* ev) final;

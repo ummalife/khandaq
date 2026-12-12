@@ -258,6 +258,13 @@ void Outbox::cancel(qint64 id)
                                           .arg(id))});
 }
 
+void Outbox::setMessage(qint64 id, const QString& message)
+{
+    db->execLater(RawDatabase::Query(QStringLiteral("UPDATE outbox SET message = ? WHERE id = %1;")
+                                         .arg(id),
+                                     {message.toUtf8()}));
+}
+
 void Outbox::removeChat(const ChatId& chatId)
 {
     db->execLater(RawDatabase::Query(QStringLiteral("DELETE FROM outbox WHERE chat_uuid = ?;"),

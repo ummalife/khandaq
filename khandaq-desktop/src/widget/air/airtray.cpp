@@ -28,6 +28,7 @@
 
 #include <QAccessible>
 #include <QContextMenuEvent>
+#include <QFontMetrics>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
 #include <QKeyEvent>
@@ -39,6 +40,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
+#include <QTime>
 #include <QTimer>
 #include <QVBoxLayout>
 
@@ -84,6 +86,23 @@ bool AirQueueItem::operator==(const AirQueueItem& other) const
 
 // ---- AirQueueRow ----
 
+namespace {
+/**
+ * KHANDAQ (parity MSG-31): the time column holds the widest time of the system's clock in the
+ * language, "12:59 PM" as well as "23:59", every row the same, so that the words stand in line.
+ */
+int timeColumnWidth(const QFont& font)
+{
+    const QFontMetrics metrics(font);
+    int widest = Size::timeColumn;
+    for (const QTime& sample : {QTime(23, 59), QTime(12, 59), QTime(0, 59)}) {
+        widest = std::max(widest, metrics.horizontalAdvance(
+                                      AirStrings::messageTimeText(sample, Translator::locale())));
+    }
+    return widest;
+}
+} // namespace
+
 AirQueueRow::AirQueueRow(const AirQueueItem& item, Air::EntryStatus status_, QWidget* parent)
     : QWidget(parent)
     , itemId{item.id}
@@ -101,7 +120,6 @@ AirQueueRow::AirQueueRow(const AirQueueItem& item, Air::EntryStatus status_, QWi
     row->setSpacing(Space::s10);
 
     timeLabel = makeLabel(TextRole::Caption, this);
-    timeLabel->setFixedWidth(Size::timeColumn);
     timeLabel->setContentsMargins(0, Space::s2, 0, 0);
     timeLabel->setText(item.time);
     row->addWidget(timeLabel, 0, Qt::AlignTop);
@@ -164,6 +182,7 @@ void AirQueueRow::retranslate()
     const Qt::Alignment start =
         QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft) | Qt::AlignTop;
     timeLabel->setAlignment(start);
+    timeLabel->setFixedWidth(timeColumnWidth(timeLabel->font()));
     textLabel->setAlignment(start);
     setToolTip(AirStrings::text(status == Air::EntryStatus::Failed ? Text::FailedItemHint
                                                                    : Text::TrayItemHint));
@@ -181,6 +200,7 @@ void AirQueueRow::retranslate()
 void AirQueueRow::restyle()
 {
     timeLabel->setFont(air().font(TextRole::Caption));
+    timeLabel->setFixedWidth(timeColumnWidth(timeLabel->font()));
     textLabel->setFont(air().font(TextRole::Body));
     paintText(timeLabel, Color::Ink3);
     paintText(textLabel, Color::Ink);

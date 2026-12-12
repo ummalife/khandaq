@@ -251,6 +251,11 @@ public:
      */
     bool captionOf(ChatLogIdx idx, ChatLogIdx* caption) const;
     /**
+     * KHANDAQ (parity MSG-29): the photo, the video or the file under which the transcript shows
+     * the caption at idx (captionOf gives idx for it), into file; false for any other entry.
+     */
+    bool captionedFileOf(ChatLogIdx idx, ChatLogIdx* file) const;
+    /**
      * KHANDAQ (28.11.2026, owner item 2 and inbox #46): the entry as the head of a reply names it
      * (Air::ReplyRow): its id (replyLocalId), its time, the words a quote of it carries (none for
      * a file, which the phones quote by a label) and its author as a reply here names them: whoever
@@ -680,6 +685,16 @@ private:
      */
     Air::EntryStatus statusOf(const ChatLogItem& item, bool privateEntry) const;
     bool isCollapsedAt(ChatLogIdx idx) const;
+
+public:
+    /**
+     * KHANDAQ (parity MSG-30): the mark our message or file at idx wears in the log of a person
+     * (statusOf), for the line under its menu; None for an entry of someone else, of a group or of
+     * Saved Messages, and for one not shown.
+     */
+    Air::EntryStatus markAt(ChatLogIdx idx) const;
+
+private:
     /**
      * Brings every rendered line in line with the log: which lines the log leaves out, where each
      * stands in its run (AirBubble::placeOf) and whether it names its author, the state marks.

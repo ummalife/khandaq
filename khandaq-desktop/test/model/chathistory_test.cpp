@@ -67,6 +67,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -366,9 +367,25 @@ public:
         cancelled.append(id);
         return true;
     }
+    /** KHANDAQ (parity MSG-03): every message waits unsent here until a test says it went. */
+    bool isWaiting(DispatchedMessageId id) override
+    {
+        return went.count(id) == 0;
+    }
+    bool changeWaiting(DispatchedMessageId id, const QString& content) override
+    {
+        if (!isWaiting(id)) {
+            return false;
+        }
+        changed.insert(id, content);
+        return true;
+    }
 
     /** What the log took back from this dispatcher, in order. */
     QVector<DispatchedMessageId> cancelled;
+    /** KHANDAQ (parity MSG-03): the messages that went, and the words those that wait have now. */
+    std::set<DispatchedMessageId> went;
+    QMap<DispatchedMessageId, QString> changed;
 
 private:
     std::pair<DispatchedMessageId, DispatchedMessageId> send(Message message)
@@ -438,6 +455,8 @@ private slots:
     void aRelayedCopyOfAnEditedTextChangesNothingAfterARestart();
     void aClearedConversationIsEmptyAndGoesOn();
     void aPersonsHistoryClearsWithWhatWaitsForThem();
+    void deleteTakesBackATextThatWaitsAndItNeverGoes();
+    void aTextThatNeverLeftChangesInPlace();
     void whatAMemberCouldRelayStaysCleared();
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart();
@@ -2714,6 +2733,135 @@ void TestChatHistory::aPersonsHistoryClearsWithWhatWaitsForThem()
         QCOMPARE(nextStart.entriesForChat(chatId).size(), 2);
     }
     history->sync();
+}
+
+/**
+ * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): Delete of a text of ours still on its way.
+ * To a person, one the queue holds leaves the conversation and the queue, and the dispatcher lets
+ * go of it, as Cancel in the tray does. In a group, one that waits for the group goes no more,
+ * not when the group takes texts again and not at the next start either. One that went is no text
+ * to take back.
+ */
+void TestChatHistory::deleteTakesBackATextThatWaitsAndItNeverGoes()
+{
+    Friend person(0, maryam);
+    const ChatId& personId = person.getPersistentId();
+    {
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        std::ignore = waiting.sendMessage(false, QStringLiteral("Not yet"));
+        std::ignore = waiting.sendMessage(false, QStringLiteral("Stays"));
+        const ChatLogIdx first(personHistory.getNextIdx().get() - 2);
+        QCOMPARE(personHistory.queuedMessages().size(), 2);
+        QSignalSpy queue(&personHistory, &ChatHistory::queueChanged);
+        QVERIFY(personHistory.takeBackQueued(first));
+        QCOMPARE(queue.count(), 1);
+        QVERIFY(!personHistory.isShown(first));
+        QCOMPARE(personHistory.queuedMessages().size(), 1);
+        QCOMPARE(personHistory.queuedMessages().first().text, QStringLiteral("Stays"));
+        QCOMPARE(waiting.cancelled.size(), 1);
+        // Gone already: nothing to take back twice.
+        QVERIFY(!personHistory.takeBackQueued(first));
+        QCOMPARE(waiting.cancelled.size(), 1);
+        history->sync();
+        QCOMPARE(history->getOutbox()->entriesForChat(personId).size(), 1);
+    }
+
+    // In a group that takes no text now, ours waits.
+    groupSender.takes = false;
+    groupSender.sent.clear();
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Waits for the group"));
+    const ChatLogIdx waits(chatHistory->getNextIdx().get() - 1);
+    QCOMPARE(chatHistory->at(waits).getContentAsMessage().state, MessageState::pending);
+    QVERIFY(chatHistory->takeBackQueued(waits));
+    QVERIFY(!chatHistory->takeBackQueued(waits));
+    QVERIFY(chatHistory->deleteEntry(waits));
+    // The group takes texts again: the next one goes, alone.
+    groupSender.takes = true;
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Goes"));
+    QCOMPARE(groupSender.sent, QStringList{QStringLiteral("Goes")});
+    // One that went is not taken back.
+    QVERIFY(!chatHistory->takeBackQueued(ChatLogIdx(chatHistory->getNextIdx().get() - 1)));
+    // Nor does the next start send it.
+    history->sync();
+    QVERIFY(history->getUndeliveredMessagesForChat(group->getPersistentId()).isEmpty());
+    open();
+    QCOMPARE(groupSender.sent, QStringList{QStringLiteral("Goes")});
+}
+
+/**
+ * KHANDAQ (parity MSG-03, X-9 3.1): a text of ours that never left changes in place, in one step:
+ * what goes, the entry (no mark "edited"), the queue of a person and its row for the next start,
+ * the history. One that left, or one kept from an earlier run, is not changed.
+ */
+void TestChatHistory::aTextThatNeverLeftChangesInPlace()
+{
+    Friend person(0, maryam);
+    const ChatId& personId = person.getPersistentId();
+    {
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        const auto sent = waiting.sendMessage(false, QStringLiteral("Meet at five"));
+        const ChatLogIdx text(personHistory.getNextIdx().get() - 1);
+        QVERIFY(personHistory.waitsUnsent(text));
+        QSignalSpy queue(&personHistory, &ChatHistory::queueChanged);
+        QVERIFY(personHistory.changeQueued(text, QStringLiteral("Meet at six")));
+        QCOMPARE(waiting.changed.value(sent.first), QStringLiteral("Meet at six"));
+        QCOMPARE(queue.count(), 1);
+        const ChatLogMessage& entry = personHistory.at(text).getContentAsMessage();
+        QCOMPARE(entry.message.content, QStringLiteral("Meet at six"));
+        QVERIFY(!entry.marks.edited);
+        QCOMPARE(personHistory.queuedMessages().first().text, QStringLiteral("Meet at six"));
+        // It went: no more in place.
+        waiting.went.insert(sent.first);
+        QVERIFY(!personHistory.waitsUnsent(text));
+        QVERIFY(!personHistory.changeQueued(text, QStringLiteral("Meet at seven")));
+        QCOMPARE(personHistory.at(text).getContentAsMessage().message.content,
+                 QStringLiteral("Meet at six"));
+        history->sync();
+    }
+    {
+        // The next start sends the new words, and the text kept from then counts as left.
+        WaitingDispatcher waiting;
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting,
+                                  friendList, groupList, &entryStore);
+        const QVector<ChatHistory::QueuedMessage> queued = personHistory.queuedMessages();
+        QCOMPARE(queued.size(), 1);
+        QCOMPARE(queued.first().text, QStringLiteral("Meet at six"));
+        ChatLogIdx kept{0};
+        QVERIFY(personHistory.queuedIdx(queued.first().outboxId, &kept));
+        QVERIFY(!personHistory.waitsUnsent(kept));
+        QVERIFY(!personHistory.changeQueued(kept, QStringLiteral("Meet at seven")));
+        history->sync();
+        QCOMPARE(history->getOutbox()->entriesForChat(personId).first().message,
+                 QStringLiteral("Meet at six"));
+    }
+
+    // In a group that takes no text now, ours waits, and goes with its new words.
+    groupSender.takes = false;
+    groupSender.sent.clear();
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Bring the books"));
+    const ChatLogIdx waits(chatHistory->getNextIdx().get() - 1);
+    QVERIFY(chatHistory->waitsUnsent(waits));
+    QVERIFY(chatHistory->changeQueued(waits, QStringLiteral("Bring the maps")));
+    QVERIFY(!chatHistory->at(waits).getContentAsMessage().marks.edited);
+    groupSender.takes = true;
+    group->regeneratePeerList();
+    QTRY_COMPARE(groupSender.sent, QStringList{QStringLiteral("Bring the maps")});
+    QVERIFY(!chatHistory->waitsUnsent(waits));
+    QVERIFY(!chatHistory->changeQueued(waits, QStringLiteral("Bring the pens")));
+    history->sync();
+    open();
+    bool found = false;
+    for (ChatLogIdx at = chatHistory->getFirstIdx(); at < chatHistory->getNextIdx(); at = at + 1) {
+        const ChatLogItem& item = chatHistory->at(at);
+        found = found || (item.getContentType() == ChatLogItem::ContentType::message
+                          && item.getContentAsMessage().message.content
+                                 == QStringLiteral("Bring the maps"));
+    }
+    QVERIFY(found);
 }
 
 /**

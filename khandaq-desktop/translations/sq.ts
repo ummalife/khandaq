@@ -7237,6 +7237,11 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Bashkoheni sërish me grupin si anëtar i ri: historiku mbetet në këtë pajisje, roli juaj në grup jo.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>dërguar</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

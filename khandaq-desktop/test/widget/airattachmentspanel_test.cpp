@@ -711,15 +711,18 @@ void TestAirAttachmentsPanel::theLineUnderAFileIsInTheDigitsOfTheLanguage()
     const QDateTime now(QDate(2026, 12, 2), QTime(16, 0));
     const qint64 at = novemberAfternoon();
     QCOMPARE(AirStrings::attachmentMetaText(1250000, at, now, QLocale(QStringLiteral("en")),
-                                            QStringLiteral("hh:mm")),
+                                            false),
              QStringLiteral("1.3 MB, Nov 12 at 15:32"));
     QCOMPARE(AirStrings::attachmentMetaText(1250000, at, now.addYears(1),
-                                            QLocale(QStringLiteral("en")), QStringLiteral("hh:mm")),
+                                            QLocale(QStringLiteral("en")), false),
              QStringLiteral("1.3 MB, Nov 12, 2026 at 15:32"));
+    // KHANDAQ (parity MSG-31): on a system of 12 hours, as a bubble writes it.
+    QCOMPARE(AirStrings::attachmentMetaText(1250000, at, now, QLocale(QStringLiteral("en")), true),
+             QStringLiteral("1.3 MB, Nov 12 at 3:32 PM"));
 
     Translator::translate(QStringLiteral("ar"));
-    const QString arabic = AirStrings::attachmentMetaText(
-        1250000, at, now, QLocale(QStringLiteral("ar")), QStringLiteral("hh:mm"));
+    const QString arabic =
+        AirStrings::attachmentMetaText(1250000, at, now, QLocale(QStringLiteral("ar")), false);
     for (const QChar digit : arabic) {
         QVERIFY2(digit < QLatin1Char('0') || digit > QLatin1Char('9'), qPrintable(arabic));
     }

@@ -32,6 +32,7 @@
 #include "src/chatlog/content/airalbumgrid.h"
 #include "src/core/core.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagelinks.h"
@@ -47,8 +48,10 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airpinnedbar.h"
 #include "src/widget/air/airstrings.h"
+#include "src/widget/air/airtokens.h"
 #include "src/widget/tool/chatquotepreview.h"
 #include "src/widget/tool/chattextedit.h"
+#include "src/widget/translator.h"
 
 #include <QClipboard>
 #include <QDebug>
@@ -97,11 +100,33 @@ private:
     std::function<bool(QEvent*)> handle;
 };
 
-/** A file of the transcript that is whole on this device. */
+/**
+ * A file of the transcript whose bytes are all on this device. KHANDAQ (parity MSG-29,
+ * docs/MESSAGE-MENU.md 1, "Here"): one of ours unless deleted from the disk, while it still goes
+ * too; one of theirs once it came whole.
+ */
 bool fileIsHere(const ToxFile& file)
 {
-    return file.status == ToxFile::FINISHED && !file.filePath.isEmpty()
-           && QFileInfo(file.filePath).isFile();
+    const bool whole = file.direction == ToxFile::SENDING || file.status == ToxFile::FINISHED;
+    return whole && !file.filePath.isEmpty() && QFileInfo(file.filePath).isFile();
+}
+
+/** KHANDAQ (parity MSG-30): the colour of the mark of the log that starts the line under a menu. */
+AirTokens::Color markInk(Air::EntryStatus mark)
+{
+    switch (mark) {
+    case Air::EntryStatus::Transit:
+        return AirTokens::Color::Transit;
+    case Air::EntryStatus::Seen:
+        return AirTokens::Color::MarkSeen;
+    case Air::EntryStatus::None:
+    case Air::EntryStatus::Sending:
+    case Air::EntryStatus::Sent:
+    case Air::EntryStatus::Delivered:
+    case Air::EntryStatus::Failed:
+        break;
+    }
+    return AirTokens::Color::Ink3;
 }
 
 /** What the pinned bar says of its entry: the start of its words, or what kind of file it is. */
@@ -204,9 +229,11 @@ void GenericChatForm::setUpMessageMenu()
     connect(selectionBar, &AirSelectionBar::copyRequested, this, [this, chosenAsShown] {
         QStringList words;
         for (const ChatLogIdx idx : chosenAsShown()) {
-            const ChatLogItem& item = chatLog.at(idx);
-            if (item.getContentType() == ChatLogItem::ContentType::message) {
-                words.append(AirStrings::transcriptWords(item.getContentAsMessage().message.content));
+            // KHANDAQ (parity MSG-29): a picture with a caption, or an album, gives its words.
+            ChatLogIdx wordsIdx{0};
+            if (wordsEntryOf(idx, &wordsIdx)) {
+                words.append(AirStrings::transcriptWords(
+                    chatLog.at(wordsIdx).getContentAsMessage().message.content));
             }
         }
         // KHANDAQ (task 27): without the removed emoji.
@@ -266,6 +293,7 @@ void GenericChatForm::setPinStore(AirLocal* store, const QString& chatEntryId)
 {
     pinStore = store;
     pinChatId = chatEntryId;
+    localStoreSet();
     // KHANDAQ (inbox #110): the bar shows the latest pin of the chat first.
     pins = Air::ChatPins();
     refreshPinnedBar();
@@ -377,25 +405,72 @@ bool GenericChatForm::opensMessageMenu(ChatLogIdx idx) const
 Air::MessageFacts GenericChatForm::messageFacts(ChatLogIdx idx) const
 {
     Air::MessageFacts facts;
-    const ChatLogItem& item = chatLog.at(idx);
+    // KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.3): an album is one message: Reply, the
+    // reactions and Pin on item 0, Edit on its caption, Forward when every item is here.
+    const Air::Album::Grid* const album = chatWidget->albumOf(idx);
+    ChatLogIdx at = idx;
+    if (album && !album->items.isEmpty() && album->items.at(0) >= 0) {
+        at = ChatLogIdx(static_cast<size_t>(album->items.at(0)));
+    }
+    const ChatLogItem& item = chatLog.at(at);
     facts.ours = replyAuthorOf(item).self;
-    facts.canReply = canReplyTo(idx) || repliesElsewhere(idx);
-    facts.editable = editsFromMenu(idx);
-    facts.pinned = isPinnedEntry(idx);
+    facts.canReply = canReplyTo(at) || repliesElsewhere(at);
+    facts.editable = editsFromMenu(at);
+    facts.pinned = isPinnedEntry(at);
     // The desktop has no translator of its own (spec-wave1 B, item 5).
     facts.canTranslate = false;
-    if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+    ChatLogIdx wordsIdx{0};
+    if (wordsEntryOf(idx, &wordsIdx)) {
+        facts.hasWords = !AirStrings::transcriptWords(
+                              chatLog.at(wordsIdx).getContentAsMessage().message.content)
+                              .trimmed()
+                              .isEmpty();
+    }
+    if (album) {
+        facts.kind = Air::MessageKind::Album;
+        facts.here = !album->items.isEmpty();
+        for (const qint64 part : album->items) {
+            const ChatLogIdx partIdx(static_cast<size_t>(std::max<qint64>(part, 0)));
+            facts.here = facts.here && part >= 0 && opensMessageMenu(partIdx)
+                         && chatLog.at(partIdx).getContentType()
+                                == ChatLogItem::ContentType::fileTransfer
+                         && fileIsHere(chatLog.at(partIdx).getContentAsFile().file);
+        }
+        if (const AirAlbumGrid* const grid =
+                chatWidget->albumGridAt(ChatLogIdx(static_cast<size_t>(album->anchor)))) {
+            facts.album.showable = grid->offersShow();
+            facts.album.waiting = grid->offersAccept();
+            facts.album.savable = !grid->pathsHere().isEmpty();
+            facts.album.failed = grid->offersSendAgain();
+            facts.album.going = grid->offersCancel();
+        }
+    } else if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
         const ToxFile& file = item.getContentAsFile().file;
         facts.kind = Air::fileKindOf(file.fileName) == Air::FileKind::Photo ? Air::MessageKind::Photo
                                                                              : Air::MessageKind::File;
-        facts.ready = fileIsHere(file);
+        facts.here = fileIsHere(file);
     } else {
-        const ChatLogMessage& message = item.getContentAsMessage();
         facts.kind = Air::MessageKind::Text;
-        facts.hasWords = !AirStrings::transcriptWords(message.message.content).trimmed().isEmpty();
-        facts.ready = message.state == MessageState::complete;
     }
+    // KHANDAQ (task 24): a photo, a video, a file or an album of ours edits the caption under it,
+    // by the rules of a text.
+    ChatLogIdx caption{0};
+    facts.editsCaption = facts.kind != Air::MessageKind::Text && chatWidget->captionOf(at, &caption)
+                         && editsFromMenu(caption);
     return facts;
+}
+
+bool GenericChatForm::wordsEntryOf(ChatLogIdx idx, ChatLogIdx* words) const
+{
+    if (!opensMessageMenu(idx) && !chatWidget->albumOf(idx)) {
+        return false;
+    }
+    if (!chatWidget->albumOf(idx)
+        && chatLog.at(idx).getContentType() == ChatLogItem::ContentType::message) {
+        *words = idx;
+        return true;
+    }
+    return chatWidget->captionOf(idx, words);
 }
 
 bool GenericChatForm::editsFromMenu(ChatLogIdx idx) const
@@ -430,8 +505,17 @@ void GenericChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool
         if (isEditing() && editedEntry() == idx) {
             endEdit();
         }
-        chatLog.deleteEntry(idx);
+        // KHANDAQ (parity MSG-29): what still goes stops first; a text taken back is gone with it.
+        if (!stopInTransit(idx)) {
+            chatLog.deleteEntry(idx);
+        }
     }
+}
+
+bool GenericChatForm::stopInTransit(ChatLogIdx idx)
+{
+    std::ignore = idx;
+    return false;
 }
 
 QString GenericChatForm::deleteNotice() const
@@ -439,18 +523,47 @@ QString GenericChatForm::deleteNotice() const
     return QString();
 }
 
-QString GenericChatForm::menuFooter(ChatLogIdx idx, QString* iconName) const
+Air::MessageFooter GenericChatForm::menuFooter(ChatLogIdx idx) const
 {
     std::ignore = idx;
-    std::ignore = iconName;
-    return QString();
+    return Air::MessageFooter();
+}
+
+void GenericChatForm::localStoreSet() {}
+
+AirLocal* GenericChatForm::localStore() const
+{
+    return pinStore;
+}
+
+QString GenericChatForm::localChatId() const
+{
+    return pinChatId;
+}
+
+void GenericChatForm::showMenuFooter(AirMessagePopup& popup, ChatLogIdx idx) const
+{
+    const Air::MessageFooter footer = menuFooter(idx);
+    // The day and the words in the language of the app, as the transcript says them.
+    popup.setFooter(Air::statusIconName(footer.mark),
+                    AirStrings::messageFooterText(footer, QDateTime::currentDateTime(),
+                                                  Translator::locale()),
+                    markInk(footer.mark));
 }
 
 void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link)
 {
-    // KHANDAQ (30.11.2026): an album has a menu of its own.
-    if (chatWidget->albumOf(idx) && link.isEmpty() && chatWidget->getSelectedText().isEmpty()) {
-        showAlbumMenu(idx, globalPos);
+    // KHANDAQ (30.11.2026): an album has a menu of its own. KHANDAQ (parity MSG-29): a link
+    // pressed in its caption too, which it copies.
+    if (chatWidget->albumOf(idx) && chatWidget->getSelectedText().isEmpty()) {
+        showAlbumMenu(idx, globalPos, link);
+        return;
+    }
+    // KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): the words under a picture are one message
+    // with it: a click on them opens its menu.
+    ChatLogIdx captioned{0};
+    if (chatWidget->getSelectedText().isEmpty() && chatWidget->captionedFileOf(idx, &captioned)) {
+        showMessageMenu(captioned, globalPos, link);
         return;
     }
     menuEntry = idx;
@@ -460,14 +573,14 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
     // KHANDAQ (task 24): the menu of a photo, a video or a file of ours edits the caption under it,
     // by the rules of a text.
     ChatLogIdx caption{0};
-    facts.editsCaption = item.getContentType() == ChatLogItem::ContentType::fileTransfer
-                         && chatWidget->captionOf(idx, &caption) && editsFromMenu(caption);
-    const bool editsCaption = facts.editsCaption;
+    const bool editsCaption = facts.editsCaption && chatWidget->captionOf(idx, &caption);
     // KHANDAQ (parity MSG-06): of the visible words, so never one of the head of a reply.
+    // KHANDAQ (parity MSG-29): of a picture, those of its caption, wherever it was clicked.
+    ChatLogIdx wordsIdx{0};
     QVector<Air::MessageLink> wordLinks;
-    if (item.getContentType() == ChatLogItem::ContentType::message) {
-        wordLinks = Air::messageLinks(
-            AirStrings::transcriptWords(item.getContentAsMessage().message.content));
+    if (wordsEntryOf(idx, &wordsIdx)) {
+        wordLinks = Air::messageLinks(AirStrings::transcriptWords(
+            chatLog.at(wordsIdx).getContentAsMessage().message.content));
     }
     facts.link = Air::linkToCopy(wordLinks, link);
     const QString copiedLink = facts.link;
@@ -507,7 +620,7 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
             break;
         case Air::MessageAction::CopyText:
             actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::MessageCopyText),
-                            false, false, [this, idx] { copyEntryText(idx); }});
+                            false, false, [this, wordsIdx] { copyEntryText(wordsIdx); }});
             break;
         case Air::MessageAction::CopyLink:
             // KHANDAQ (parity MSG-06): the icon of a link, as on Android (ic_msg_action_link).
@@ -540,6 +653,14 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
             actions.append({QStringLiteral("check"), 0, AirStrings::text(AirText::MessageSelect),
                             false, false, [this, idx] { selection->start(idx); }});
             break;
+        case Air::MessageAction::CopyCaption:
+        case Air::MessageAction::DownloadAll:
+        case Air::MessageAction::ShowAll:
+        case Air::MessageAction::SaveAll:
+        case Air::MessageAction::SendAgain:
+        case Air::MessageAction::CancelSending:
+            // An album's own (showAlbumMenu).
+            break;
         }
     }
     // Quote and Copy link address, when they apply, stand apart under the actions; the address of
@@ -554,9 +675,7 @@ void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, c
                         [this] { copyLink(); }});
     }
     popup->setActions(actions);
-    QString footerIcon;
-    const QString footer = menuFooter(idx, &footerIcon);
-    popup->setFooter(footerIcon, footer);
+    showMenuFooter(*popup, idx);
     popup->popup(globalPos);
     // KHANDAQ (01.12.2026, inbox #102): the message stands in the selected tint until it closes.
     chatWidget->tintForMenu(idx, popup);
@@ -569,7 +688,8 @@ void GenericChatForm::copyEntryText(ChatLogIdx idx)
         chatWidget->copySelectedText();
         return;
     }
-    if (!opensMessageMenu(idx)
+    // KHANDAQ (parity MSG-29): the caption of a picture is not shown as an entry of its own.
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()
         || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
         return;
     }
@@ -952,7 +1072,7 @@ std::vector<ChatLogIdx> GenericChatForm::albumEntries(ChatLogIdx idx, bool withC
     return parts;
 }
 
-void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
+void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link)
 {
     const Air::Album::Grid* const shownAlbum = chatWidget->albumOf(idx);
     if (!shownAlbum) {
@@ -985,11 +1105,20 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
     using MenuAction = AirMessagePopup::Action;
     const QString arrow = QStringLiteral("arrow-up");
     QVector<MenuAction> actions;
-    Air::MessageFacts facts = messageFacts(first);
+    // KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.3): the facts of the album as one message.
+    Air::MessageFacts facts = messageFacts(anchor);
     facts.canReport = canReportEntry(first);
     // KHANDAQ (task 24): an album of ours edits its caption, the album's one (section 2.3).
     ChatLogIdx captionIdx{0};
-    facts.editsCaption = chatWidget->captionOf(first, &captionIdx) && editsFromMenu(captionIdx);
+    const bool hasCaption = chatWidget->captionOf(first, &captionIdx);
+    QVector<Air::MessageLink> wordLinks;
+    if (hasCaption) {
+        wordLinks = Air::messageLinks(AirStrings::transcriptWords(
+            chatLog.at(captionIdx).getContentAsMessage().message.content));
+    }
+    facts.link = Air::linkToCopy(wordLinks, link);
+    const QString copiedLink = facts.link;
+    const QPointer<AirAlbumGrid> shown(grid);
     for (const Air::MessageAction action : Air::messageActions(facts)) {
         switch (action) {
         case Air::MessageAction::Reply:
@@ -1002,61 +1131,11 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                                     msgEdit->setFocus();
                                 }
                             }});
-            // KHANDAQ (inbox #106): an album of Khandaq Community is here already: Show all.
-            if (grid && grid->offersShow()) {
-                const QPointer<AirAlbumGrid> shown(grid);
-                actions.append({QStringLiteral("eye"), 0, AirStrings::text(AirText::AlbumShowAll),
-                                false, false, [shown] {
-                                    if (AirAlbumGrid* const target = shown.data()) {
-                                        target->showAll();
-                                    }
-                                }});
-            } else if (grid && grid->offersAccept()) {
-                const QPointer<AirAlbumGrid> shown(grid);
-                actions.append({QStringLiteral("chevron-down"), 0,
-                                AirStrings::text(AirText::AlbumDownloadAll), false, false,
-                                [shown] {
-                                    if (AirAlbumGrid* const target = shown.data()) {
-                                        target->acceptAll();
-                                    }
-                                }});
-            }
-            // KHANDAQ (inbox #106): an album of ours that still goes stops from here, as a file
-            // of ours does from its Cancel: its cells have no buttons.
-            if (grid && grid->offersCancel()) {
-                const QPointer<AirAlbumGrid> going(grid);
-                actions.append({QStringLiteral("x"), 0,
-                                AirStrings::text(AirText::AlbumCancelSending), false, false,
-                                [going] {
-                                    if (AirAlbumGrid* const target = going.data()) {
-                                        target->cancelAll();
-                                    }
-                                }});
-            }
-            // KHANDAQ (task 14, 03.12.2026): the items of ours that were not sent go again, each
-            // in its cell, as a tap on one sends it.
-            if (grid && grid->offersSendAgain()) {
-                const QPointer<AirAlbumGrid> failed(grid);
-                actions.append({QStringLiteral("arrow-up"), 0,
-                                AirStrings::text(AirText::FileSendAgain), false, false,
-                                [failed] {
-                                    if (AirAlbumGrid* const target = failed.data()) {
-                                        target->sendAgainAll();
-                                    }
-                                }});
-            }
-            if (!here.isEmpty()) {
-                actions.append({QStringLiteral("file"), 0, AirStrings::text(AirText::AlbumSaveAll),
-                                false, false, [this, here] { saveAlbum(here); }});
-            }
-            if (!caption.trimmed().isEmpty()) {
-                actions.append({QStringLiteral("copy"), 0,
-                                AirStrings::text(AirText::AlbumCopyCaption), false, false,
-                                [caption] {
-                                    // KHANDAQ (task 27): without the removed emoji.
-                                    QGuiApplication::clipboard()->setText(EmojiRules::typed(caption));
-                                }});
-            }
+            break;
+        case Air::MessageAction::Edit:
+            // KHANDAQ (task 24): Edit changes the caption of the album.
+            actions.append({QStringLiteral("edit"), 0, AirStrings::text(AirText::MessageEdit),
+                            false, false, [this, captionIdx] { startCaptionEdit(captionIdx); }});
             break;
         case Air::MessageAction::Pin:
         case Air::MessageAction::Unpin:
@@ -1066,9 +1145,64 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
                                                  : AirText::MessageUnpin),
                             false, false, [this, first] { togglePin(first); }});
             break;
+        case Air::MessageAction::CopyCaption:
+            actions.append({QStringLiteral("copy"), 0, AirStrings::text(AirText::AlbumCopyCaption),
+                            false, false, [caption] {
+                                // KHANDAQ (task 27): without the removed emoji.
+                                QGuiApplication::clipboard()->setText(EmojiRules::typed(caption));
+                            }});
+            break;
+        case Air::MessageAction::CopyLink:
+            actions.append({QStringLiteral("link"), 0, AirStrings::text(AirText::MessageCopyLink),
+                            false, false, [this, copiedLink] {
+                                QGuiApplication::clipboard()->setText(copiedLink);
+                                AirToast::post(this, AirStrings::text(AirText::YouLinkCopied));
+                            }});
+            break;
         case Air::MessageAction::Forward:
             actions.append({arrow, 90, AirStrings::text(AirText::MessageForward), false, false,
                             [this, anchor] { forwardEntries({anchor}); }});
+            break;
+        case Air::MessageAction::ShowAll:
+            // KHANDAQ (inbox #106): an album of Khandaq Community is here already: Show all.
+            actions.append({QStringLiteral("eye"), 0, AirStrings::text(AirText::AlbumShowAll),
+                            false, false, [shown] {
+                                if (AirAlbumGrid* const target = shown.data()) {
+                                    target->showAll();
+                                }
+                            }});
+            break;
+        case Air::MessageAction::DownloadAll:
+            actions.append({QStringLiteral("chevron-down"), 0,
+                            AirStrings::text(AirText::AlbumDownloadAll), false, false, [shown] {
+                                if (AirAlbumGrid* const target = shown.data()) {
+                                    target->acceptAll();
+                                }
+                            }});
+            break;
+        case Air::MessageAction::SaveAll:
+            actions.append({QStringLiteral("file"), 0, AirStrings::text(AirText::AlbumSaveAll),
+                            false, false, [this, here] { saveAlbum(here); }});
+            break;
+        case Air::MessageAction::SendAgain:
+            // KHANDAQ (task 14, 03.12.2026): the items of ours that were not sent go again, each
+            // in its cell, as a tap on one sends it.
+            actions.append({QStringLiteral("arrow-up"), 0, AirStrings::text(AirText::FileSendAgain),
+                            false, false, [shown] {
+                                if (AirAlbumGrid* const target = shown.data()) {
+                                    target->sendAgainAll();
+                                }
+                            }});
+            break;
+        case Air::MessageAction::CancelSending:
+            // KHANDAQ (inbox #106): an album of ours that still goes stops from here, as a file
+            // of ours does from its Cancel: its cells have no buttons.
+            actions.append({QStringLiteral("x"), 0, AirStrings::text(AirText::AlbumCancelSending),
+                            false, false, [shown] {
+                                if (AirAlbumGrid* const target = shown.data()) {
+                                    target->cancelAll();
+                                }
+                            }});
             break;
         case Air::MessageAction::Delete:
             actions.append({QStringLiteral("trash"), 0, AirStrings::text(AirText::MessageDelete),
@@ -1082,24 +1216,20 @@ void GenericChatForm::showAlbumMenu(ChatLogIdx idx, const QPoint& globalPos)
             actions.append({QStringLiteral("check"), 0, AirStrings::text(AirText::MessageSelect),
                             false, false, [this, anchor] { selection->start(anchor); }});
             break;
-        case Air::MessageAction::Edit:
-            // KHANDAQ (task 24): Edit changes the caption of the album.
-            actions.append({QStringLiteral("edit"), 0, AirStrings::text(AirText::MessageEdit), false,
-                            false, [this, captionIdx] { startCaptionEdit(captionIdx); }});
-            break;
         case Air::MessageAction::CopyText:
-        case Air::MessageAction::CopyLink:
         case Air::MessageAction::CopyPhoto:
         case Air::MessageAction::Translate:
-            // The caption of an album is copied as Copy caption. A link pressed in the caption
-            // opens the menu of a message, which copies it (showMessageMenu).
+            // An album copies its caption as Copy caption, never one of its pictures.
             break;
         }
     }
+    // The address of a link pressed that is not of the words, apart, as a message has it.
+    if (!link.isEmpty() && !Air::pressedLink(wordLinks, link)) {
+        actions.append({QStringLiteral("link"), 0, copyLinkAction->text(), false, true,
+                        [this] { copyLink(); }});
+    }
     popup->setActions(actions);
-    QString footerIcon;
-    const QString footer = menuFooter(first, &footerIcon);
-    popup->setFooter(footerIcon, footer);
+    showMenuFooter(*popup, first);
     popup->popup(globalPos);
     // KHANDAQ (01.12.2026, inbox #102): the whole album stands in the selected tint.
     chatWidget->tintForMenu(anchor, popup);

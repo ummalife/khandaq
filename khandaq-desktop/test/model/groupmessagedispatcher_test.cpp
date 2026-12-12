@@ -149,6 +149,8 @@ private slots:
     void whatWaitedGoesOnceTheGroupConnects();
     void aNewTextGoesBehindTheOnesThatWait();
     void aTextThatCannotGoDoesNotHoldTheOthers();
+    void aTextTakenBackGoesNoMore();
+    void aTextThatWaitsGoesWithTheWordsItWasChangedTo();
     void theWaitingPartsOfALongTextGoInOrder();
     void aTextRightAfterTheFirstMemberCameWaitsForTheGrace();
     void whatWaitsGoesNoMoreOnceTheGroupGoes();
@@ -748,6 +750,63 @@ void TestGroupMessageDispatcher::aTextThatCannotGoDoesNotHoldTheOthers()
     QCOMPARE(brokenMessages.size(), size_t{2});
     QCOMPARE(brokenMessages[1], refused.first);
     QCOMPARE(messageSender->sentTexts, texts({"Before", "After", "Fine"}));
+}
+
+/**
+ * @brief KHANDAQ (parity MSG-29): Delete takes back a text of ours that waits for the group, or a
+ * caption that waits for its file: it goes no more, and nothing is said of it (the history keeps
+ * it as never sent). One that went is not taken back.
+ */
+void TestGroupMessageDispatcher::aTextTakenBackGoesNoMore()
+{
+    messageSender->ready = false;
+    groupMessageDispatcher->sendMessage(false, "Keep");
+    const auto takenBack = groupMessageDispatcher->sendMessage(false, "Take back");
+    groupMessageDispatcher->sendMessage(false, "Also keep");
+    const QByteArray file = QByteArrayLiteral("file-1");
+    const auto caption = groupMessageDispatcher->sendCaption(false, "Our trip", file);
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{1});
+
+    QVERIFY(groupMessageDispatcher->cancelMessage(takenBack.first));
+    QVERIFY(!groupMessageDispatcher->cancelMessage(takenBack.first));
+    QVERIFY(groupMessageDispatcher->cancelMessage(caption.first));
+    QCOMPARE(groupMessageDispatcher->heldCaptions(), size_t{0});
+    QVERIFY(brokenMessages.empty());
+
+    messageSender->ready = true;
+    g->regeneratePeerList();
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts, texts({"Keep", "Also keep"}), waitMs);
+    groupMessageDispatcher->fileOffered(file);
+    QCOMPARE(messageSender->sentTexts, texts({"Keep", "Also keep"}));
+    // Gone: nothing to take back.
+    const auto went = groupMessageDispatcher->sendMessage(false, "Went");
+    QCOMPARE(messageSender->sentTexts, texts({"Keep", "Also keep", "Went"}));
+    QVERIFY(!groupMessageDispatcher->cancelMessage(went.first));
+    QVERIFY(brokenMessages.empty());
+}
+
+/**
+ * @brief KHANDAQ (parity MSG-03, X-9 3.1): a text of ours that waits for the group, or a caption
+ * that waits for its file, changes in place and goes with its new words; one that went does not.
+ */
+void TestGroupMessageDispatcher::aTextThatWaitsGoesWithTheWordsItWasChangedTo()
+{
+    messageSender->ready = false;
+    const auto text = groupMessageDispatcher->sendMessage(false, "Bring the books");
+    const QByteArray file = QByteArrayLiteral("file-1");
+    const auto caption = groupMessageDispatcher->sendCaption(false, "Our trip", file);
+    QVERIFY(groupMessageDispatcher->isWaiting(text.first));
+    QVERIFY(groupMessageDispatcher->isWaiting(caption.first));
+    QVERIFY(groupMessageDispatcher->changeWaiting(text.first, QStringLiteral("Bring the maps")));
+    QVERIFY(groupMessageDispatcher->changeWaiting(caption.first, QStringLiteral("Our walk")));
+
+    messageSender->ready = true;
+    g->regeneratePeerList();
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts, texts({"Bring the maps"}), waitMs);
+    groupMessageDispatcher->fileOffered(file);
+    QCOMPARE(messageSender->sentTexts, texts({"Bring the maps", "Our walk"}));
+    QVERIFY(!groupMessageDispatcher->isWaiting(text.first));
+    QVERIFY(!groupMessageDispatcher->changeWaiting(text.first, QStringLiteral("Bring the pens")));
 }
 
 /**

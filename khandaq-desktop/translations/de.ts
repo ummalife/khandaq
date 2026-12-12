@@ -7237,6 +7237,11 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Sie treten der Gruppe erneut als neues Mitglied bei: Der Verlauf bleibt auf diesem Gerät, Ihre Rolle in der Gruppe nicht.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>gesendet</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

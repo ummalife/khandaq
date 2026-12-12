@@ -960,8 +960,8 @@ QString AirSource::timeText(const QDateTime& when) const
     // Today the time, within the week the day, before that the date: as short as stays clear, in
     // the digits of the language.
     if (day == today) {
-        const QString clock = QLocale::c().toString(localTime.time(), QStringLiteral("H:mm"));
-        return AirStrings::localDigits(clock, locale);
+        // KHANDAQ (parity MSG-31): on the system's clock, as the bubble writes it.
+        return AirStrings::messageTimeText(localTime.time(), locale);
     }
     const qint64 daysAgo = day.daysTo(today);
     if (daysAgo > 0 && daysAgo < 7) {

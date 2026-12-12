@@ -106,6 +106,28 @@ public:
     }
 
     /**
+     * @brief KHANDAQ (parity MSG-03, X-9 3.1): whether a message this dispatcher sent waits here
+     * and was never handed to the network. False by default.
+     */
+    virtual bool isWaiting(DispatchedMessageId id)
+    {
+        std::ignore = id;
+        return false;
+    }
+
+    /**
+     * @brief KHANDAQ (parity MSG-03): a message that waits (isWaiting) goes with content, the
+     * whole text it is to carry, instead of its own: nothing of it went, so nothing more goes.
+     * False, and nothing changes, for one that does not wait or would no longer go as one message.
+     */
+    virtual bool changeWaiting(DispatchedMessageId id, const QString& content)
+    {
+        std::ignore = id;
+        std::ignore = content;
+        return false;
+    }
+
+    /**
      * @brief KHANDAQ (0.2.57): sends one of our messages again, a message kept in the queue from an
      * earlier launch or one sent again by hand, as the same message: with the id it had
      * (Message::wireId) and, when Message::timestamp is valid, the time it had. By default it goes

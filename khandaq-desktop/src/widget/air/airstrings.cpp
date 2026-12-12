@@ -33,6 +33,7 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QGuiApplication>
+#include <QTimeZone>
 #include <QTranslator>
 
 #include <algorithm>
@@ -1611,6 +1612,7 @@ const Source sources[] = {
     {Text::GroupAskMember, QT_TRANSLATE_NOOP3("Air", "If the group does not open, ask a member to invite you again.", "under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named")},
     {Text::GroupPasswordRemove, QT_TRANSLATE_NOOP3("Air", "Remove the password", "group dossier: the founder's button under the password field; the group has no password then")},
     {Text::GroupRejoinNewMember, QT_TRANSLATE_NOOP3("Air", "You join the group again as a new member: its history stays on this device, your role in it does not.", "Enter password in a group this device was in: what joining it again with another password does")},
+    {Text::FooterSent, QT_TRANSLATE_NOOP3("Air", "sent", "under the menu of a message of yours, after one check: it left this device and no receipt came yet")},
 };
 // clang-format on
 
@@ -2302,8 +2304,128 @@ QString shortDayText(const QDate& date, const QDate& today, const QLocale& local
 
 } // namespace
 
+bool clockFormatTwelveHours(const QString& timeFormat)
+{
+    bool quoted = false;
+    for (const QChar sign : timeFormat) {
+        if (sign == QLatin1Char('\'')) {
+            quoted = !quoted;
+        } else if (!quoted && (sign == QLatin1Char('a') || sign == QLatin1Char('A'))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool systemClockTwelveHours()
+{
+    return clockFormatTwelveHours(QLocale::system().timeFormat(QLocale::ShortFormat));
+}
+
+QString clockPattern(const QLocale& locale, bool twelveHours)
+{
+    // The fields of the language's short format, quoted words kept whole.
+    struct Field
+    {
+        QChar letter;
+        QString text;
+    };
+    QVector<Field> fields;
+    const QString format = locale.timeFormat(QLocale::ShortFormat);
+    for (int at = 0; at < format.size();) {
+        const QChar sign = format.at(at);
+        if (sign == QLatin1Char('\'')) {
+            const int end = format.indexOf(QLatin1Char('\''), at + 1);
+            const int stop = end < 0 ? format.size() : end + 1;
+            fields.append({QChar(), format.mid(at, stop - at)});
+            at = stop;
+            continue;
+        }
+        if (sign.isLetter()) {
+            int stop = at;
+            while (stop < format.size() && format.at(stop).toLower() == sign.toLower()) {
+                ++stop;
+            }
+            // The half of the day is written "AP" or "ap" as well as "A" or "a".
+            if (sign.toLower() == QLatin1Char('a') && stop < format.size()
+                && format.at(stop).toLower() == QLatin1Char('p')) {
+                ++stop;
+            }
+            fields.append({sign.toLower(), format.mid(at, stop - at)});
+            at = stop;
+            continue;
+        }
+        fields.append({QChar(), QString(sign)});
+        ++at;
+    }
+    QString pattern;
+    bool hasHour = false;
+    bool hasMinute = false;
+    bool hasHalf = false;
+    for (int i = 0; i < fields.size(); ++i) {
+        const Field& field = fields.at(i);
+        if (field.letter == QLatin1Char('s') || field.letter == QLatin1Char('z')
+            || field.letter == QLatin1Char('t')) {
+            // The seconds, their tenths and the zone go, with what stands before them.
+            while (!pattern.isEmpty() && !pattern.back().isLetter()
+                   && pattern.back() != QLatin1Char('\'')) {
+                pattern.chop(1);
+            }
+            continue;
+        }
+        if (field.letter == QLatin1Char('h')) {
+            pattern += twelveHours ? QStringLiteral("h") : QStringLiteral("H");
+            hasHour = true;
+        } else if (field.letter == QLatin1Char('m')) {
+            pattern += QStringLiteral("mm");
+            hasMinute = true;
+        } else if (field.letter == QLatin1Char('a')) {
+            if (twelveHours) {
+                pattern += QStringLiteral("AP");
+                hasHalf = true;
+            } else {
+                // The half of the day goes, with the space that kept it apart.
+                while (!pattern.isEmpty() && pattern.back().isSpace()) {
+                    pattern.chop(1);
+                }
+                if (i + 1 < fields.size() && fields.at(i + 1).text.trimmed().isEmpty()) {
+                    ++i;
+                }
+            }
+        } else {
+            pattern += field.text;
+        }
+    }
+    pattern = pattern.trimmed();
+    if (!hasHour || !hasMinute) {
+        return twelveHours ? QStringLiteral("h:mm AP") : QStringLiteral("H:mm");
+    }
+    if (twelveHours && !hasHalf) {
+        // A language whose own clock has 24 hours: the half of the day where it writes one, before
+        // the hour in Chinese, Japanese and Korean ("下午3:32"), after it elsewhere.
+        const QLocale::Language language = locale.language();
+        const bool before = language == QLocale::Chinese || language == QLocale::Japanese
+                            || language == QLocale::Korean;
+        pattern = before ? QStringLiteral("AP") + pattern : pattern + QStringLiteral(" AP");
+    }
+    return pattern;
+}
+
+QString messageTimeText(const QTime& time, const QLocale& locale, bool twelveHours)
+{
+    const QString pattern = clockPattern(locale, twelveHours);
+    QString text = locale.toString(time, pattern);
+    // The half of the day in the language's own words as they are written: "AP", which makes the
+    // hour one of 12, writes them in capitals ("e pasdites" in Albanian, not "E PASDITES").
+    if (pattern.contains(QStringLiteral("AP"))) {
+        const QString half = time.hour() < 12 ? locale.amText() : locale.pmText();
+        text.replace(half.toUpper(), half);
+    }
+    return localDigits(text, locale);
+}
+
 QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now,
-                          const QLocale& locale, const QString& timeFormat)
+                          const QLocale& locale, bool twelveHours)
 {
     const bool read = footer.state == Air::FooterState::Read;
     switch (footer.state) {
@@ -2311,6 +2433,8 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
         return QString();
     case Air::FooterState::Sending:
         return text(Text::FooterSending);
+    case Air::FooterState::Sent:
+        return text(Text::FooterSent);
     case Air::FooterState::Delivered:
     case Air::FooterState::Read:
         break;
@@ -2318,8 +2442,21 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
     if (footer.atMs < 0) {
         return text(read ? Text::FooterRead : Text::FooterDelivered);
     }
-    const QDateTime at = QDateTime::fromMSecsSinceEpoch(footer.atMs);
-    const QString time = localDigits(locale.toString(at.time(), timeFormat), locale);
+    // KHANDAQ (parity MSG-30): on the clock of now (MESSAGE-MENU.md 3.4), in its zone.
+    QDateTime at = QDateTime::fromMSecsSinceEpoch(footer.atMs, Qt::UTC);
+    switch (now.timeSpec()) {
+    case Qt::OffsetFromUTC:
+        at = at.toOffsetFromUtc(now.offsetFromUtc());
+        break;
+    case Qt::TimeZone:
+        at = at.toTimeZone(now.timeZone());
+        break;
+    case Qt::UTC:
+    case Qt::LocalTime:
+        at = at.toTimeSpec(now.timeSpec());
+        break;
+    }
+    const QString time = messageTimeText(at.time(), locale, twelveHours);
     switch (Air::dayMarkKind(at.date(), now.date())) {
     case Air::DayMarkKind::Today:
         return text(read ? Text::FooterReadToday : Text::FooterDeliveredToday).arg(time);
@@ -2333,27 +2470,12 @@ QString messageFooterText(const Air::MessageFooter& footer, const QDateTime& now
 }
 
 QString attachmentMetaText(qint64 size, qint64 timeMs, const QDateTime& now, const QLocale& locale,
-                           const QString& timeFormat)
+                           bool twelveHours)
 {
     const QDateTime at = QDateTime::fromMSecsSinceEpoch(timeMs);
-    const QString time = localDigits(locale.toString(at.time(), timeFormat), locale);
+    const QString time = messageTimeText(at.time(), locale, twelveHours);
     return text(Text::AttachmentMeta)
         .arg(byteSizeText(size, locale), shortDayText(at.date(), now.date(), locale), time);
-}
-
-QString messageFooterIcon(Air::FooterState state)
-{
-    switch (state) {
-    case Air::FooterState::Read:
-        return QStringLiteral("check-double");
-    case Air::FooterState::Delivered:
-        return QStringLiteral("check");
-    case Air::FooterState::Sending:
-        return QStringLiteral("clock");
-    case Air::FooterState::None:
-        break;
-    }
-    return QString();
 }
 
 QString pinnedTitle(int number, int count)

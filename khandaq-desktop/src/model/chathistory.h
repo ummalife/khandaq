@@ -130,6 +130,28 @@ public:
     QVector<QueuedMessage> queuedMessages() const;
     /** Takes a waiting or failed message back: it is not sent again and leaves the conversation. */
     void cancelQueuedMessage(qint64 outboxId);
+    /**
+     * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): Delete of our text at idx that is still
+     * on its way. To a person, one the queue holds is taken back as cancelQueuedMessage takes it:
+     * it leaves the conversation at once. In a group, one that waits for the group goes no more
+     * and the history keeps it as never sent; its entry stays for deleteEntry. False, and
+     * nothing changes, for one that went or waits nowhere.
+     */
+    bool takeBackQueued(ChatLogIdx idx);
+    /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): whether our text at idx waits where it was written and was
+     * never handed to the network in this run (IMessageDispatcher::isWaiting). One the queue kept
+     * from an earlier run may have left then: it counts as left.
+     */
+    bool waitsUnsent(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (parity MSG-03): our text at idx that waitsUnsent goes with raw instead, in one step
+     * before anything may send it: what the dispatcher holds, the entry (no mark "edited"), the
+     * queue of a person and its row, and the history. False, and nothing changes, otherwise.
+     */
+    bool changeQueued(ChatLogIdx idx, const QString& raw);
+    /** KHANDAQ (parity MSG-03): where the queue of a person shows its message outboxId. */
+    bool queuedIdx(qint64 outboxId, ChatLogIdx* idx) const;
 
     /**
      * Applies an edit, a deletion or a reaction of sender (SessionChatLog::applyEffect) and keeps
@@ -484,7 +506,13 @@ private:
         /** Whether the message has an index in this log yet, and which. */
         bool hasIdx = false;
         size_t idx = 0;
+        /** KHANDAQ (parity MSG-03): kept from an earlier run, when it may have left. */
+        bool restored = false;
     };
+    /** KHANDAQ (parity MSG-03): the entry of the queue at idx, not failed; null for none. */
+    const QueueEntry* queueEntryAt(ChatLogIdx idx) const;
+    /** KHANDAQ (parity MSG-03): the id the dispatcher sent our text at idx with, while it waits. */
+    bool waitingDispatchId(ChatLogIdx idx, DispatchedMessageId* id) const;
 
     void dispatchQueue(IMessageDispatcher& messageDispatcher);
     void queueSentMessage(DispatchedMessageId id, const Message& message);

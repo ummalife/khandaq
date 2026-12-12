@@ -7205,6 +7205,11 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Anda bergabung lagi ke grup sebagai anggota baru: riwayatnya tetap di perangkat ini, peran Anda di grup tidak.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>terkirim</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

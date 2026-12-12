@@ -173,6 +173,13 @@ public:
 
     /** What canEdit says: in a chat, its 48 hours or a deletion make it false. */
     bool editable = true;
+    /** KHANDAQ (parity MSG-03): the text waits unsent: it changes in place, while inPlaceTakes. */
+    bool waits = false;
+    bool inPlaceTakes = true;
+    /** KHANDAQ (parity MSG-03): the texts changeInPlace was handed, in turn. */
+    QStringList changedInPlace;
+    /** What canSendNow says: a group where nobody else is online says no. */
+    bool sendsNow = true;
     /** The texts sendEdit was handed, in turn. */
     QStringList edits;
     /** The files sendPreparedFiles was handed, in turn. */
@@ -201,6 +208,26 @@ protected:
     {
         std::ignore = idx;
         return editable;
+    }
+    Air::EditWay editWayOf(ChatLogIdx idx) const override
+    {
+        std::ignore = idx;
+        return !editable ? Air::EditWay::None
+               : waits   ? Air::EditWay::InPlace
+                         : Air::EditWay::Packet;
+    }
+    bool canSendNow() const override
+    {
+        return sendsNow;
+    }
+    bool changeInPlace(ChatLogIdx idx, const QString& raw) override
+    {
+        std::ignore = idx;
+        if (!inPlaceTakes) {
+            return false;
+        }
+        changedInPlace.append(raw);
+        return true;
     }
     void sendEdit(ChatLogIdx idx, const QString& raw) override
     {
@@ -340,6 +367,7 @@ private slots:
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
+    void theMenuOfANoteRepliesAndReactsOnThisDevice();
     void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
     void aShorterNameLeavesNoChevronBehindIt();
     void screenshotsOfAPersonOnlineInAGroup();
@@ -866,7 +894,9 @@ void TestNotesForm::anEntryNoLongerOursToEditEndsTheEditUnsent()
     QTest::keyClick(editField, Qt::Key_Return);
     QVERIFY(editForm->edits.isEmpty());
     QVERIFY(!editBar->isEdit());
-    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
+    // KHANDAQ (parity MSG-03, X-9 3.2): the field keeps the words, to send as a new message.
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft\nCall at ten"));
+    editField->setPlainText(QStringLiteral("a draft"));
     const QList<AirToast*> toasts = editForm->findChildren<AirToast*>();
     QVERIFY(!toasts.isEmpty());
     QCOMPARE(toasts.last()->text(), AirStrings::text(AirStrings::Text::EditFailed));
@@ -879,6 +909,47 @@ void TestNotesForm::anEntryNoLongerOursToEditEndsTheEditUnsent()
     QCOMPARE(editForm->edits, QStringList{QStringLiteral("Call at ten")});
     QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
     editForm->edits.clear();
+
+    // KHANDAQ (parity MSG-03, X-9 3.1): one that never left changes in place, no packet.
+    editForm->waits = true;
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at eleven"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QVERIFY(editForm->edits.isEmpty());
+    QCOMPARE(editForm->changedInPlace, QStringList{QStringLiteral("Call at eleven")});
+    QVERIFY(!editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
+    // Nothing may go now (nobody else online in a group): the change in place is saved still, an
+    // edit that is a packet waits in the field.
+    editForm->sendsNow = false;
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at half past eleven"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QCOMPARE(editForm->changedInPlace.last(), QStringLiteral("Call at half past eleven"));
+    QVERIFY(!editBar->isEdit());
+    editForm->waits = false;
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at twelve"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QVERIFY(editForm->edits.isEmpty());
+    QVERIFY(editBar->isEdit());
+    QTest::keyClick(editField, Qt::Key_Escape);
+    QVERIFY(!editBar->isEdit());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft"));
+    editForm->sendsNow = true;
+    editForm->waits = true;
+    editForm->changedInPlace.clear();
+    // It left meanwhile: nothing goes, and the field keeps the words.
+    editForm->inPlaceTakes = false;
+    editForm->startEdit(entry);
+    editField->setPlainText(QStringLiteral("Call at noon"));
+    QTest::keyClick(editField, Qt::Key_Return);
+    QVERIFY(editForm->edits.isEmpty());
+    QVERIFY(editForm->changedInPlace.isEmpty());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("a draft\nCall at noon"));
+    editForm->waits = false;
+    editForm->inPlaceTakes = true;
+    editForm->changedInPlace.clear();
     editField->clear();
 }
 
@@ -1168,6 +1239,99 @@ void TestNotesForm::aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody()
  * on to the pin before it, after the earliest to the latest; the cross unpins the pin it shows and
  * the bar shows the pin before it; a pin whose message is gone goes, and the count follows.
  */
+/**
+ * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.4, case m18): the menu of a note offers Reply,
+ * Edit, Pin, Copy Text, Forward, Delete and Select, the reactions over them; our reaction stays on
+ * this device, in its store under the note, and comes back to the note from there.
+ */
+void TestNotesForm::theMenuOfANoteRepliesAndReactsOnThisDevice()
+{
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(20);
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Pack the dates"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    const QString saved = QStringLiteral("saved");
+    AirLocal local(*settings);
+    form->setPinStore(&local, saved);
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    QTest::qWait(200);
+    const auto openMenu = [&]() -> QPointer<AirMessagePopup> {
+        QPoint point(-1, -1);
+        const QWidget* const viewport = transcript->viewport();
+        for (int y = viewport->height() - 1; y >= 0 && point.y() < 0; y -= 4) {
+            for (int x = 0; x < viewport->width(); x += 16) {
+                ChatLogIdx entry{0};
+                if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                    && entry == note) {
+                    point = QPoint(x, y);
+                    break;
+                }
+            }
+        }
+        if (point.y() < 0) {
+            return nullptr;
+        }
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+        QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+        return form->findChild<AirMessagePopup*>();
+    };
+    QPointer<AirMessagePopup> menu = openMenu();
+    QVERIFY2(menu, "the note has no menu");
+    using AirText = AirStrings::Text;
+    QStringList rows;
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        rows.append(row->text());
+    }
+    const QStringList expected{AirStrings::text(AirText::MessageReply),
+                               AirStrings::text(AirText::MessageEdit),
+                               AirStrings::text(AirText::MessagePin),
+                               AirStrings::text(AirText::MessageCopyText),
+                               AirStrings::text(AirText::MessageForward),
+                               AirStrings::text(AirText::MessageDelete),
+                               AirStrings::text(AirText::MessageSelect)};
+    QCOMPARE(rows, expected);
+    // The reactions stand over it: the first one is ours now.
+    QAbstractButton* reaction = nullptr;
+    for (QAbstractButton* const button : menu->findChildren<QAbstractButton*>()) {
+        if (!qobject_cast<AirMessageMenuRow*>(button) && !reaction) {
+            reaction = button;
+        }
+    }
+    QVERIFY2(reaction, "no reactions over the menu of a note");
+    const QString emoji = reaction->text();
+    reaction->click();
+    QTRY_VERIFY(!menu);
+    const auto ownOn = [this](ChatLogIdx idx) {
+        return log->at(idx).getContentAsMessage().marks.emojiOf(Air::ownReactionActor());
+    };
+    QCOMPARE(ownOn(note), emoji);
+    const QString key =
+        Air::textEntryKey(saved, core->getSelfPublicKey().toString(),
+                          log->at(note).getTimestamp().toMSecsSinceEpoch());
+    QCOMPARE(local.entryMarks(key).emojiOf(Air::ownReactionActor()), emoji);
+    // As a form made again finds it: the store gives the note its reaction back.
+    QVERIFY(log->toggleOwnReaction(note, emoji, nullptr));
+    QVERIFY(ownOn(note).isEmpty());
+    form->setPinStore(&local, saved);
+    QCOMPARE(ownOn(note), emoji);
+
+    // Reply quotes the note over the field.
+    menu = openMenu();
+    QVERIFY(menu);
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        if (row->text() == AirStrings::text(AirText::MessageReply)) {
+            row->click();
+            break;
+        }
+    }
+    QTRY_VERIFY(!menu);
+    QVERIFY(bar->isReply());
+    QCOMPARE(bar->quoteText(), QStringLiteral("Pack the dates"));
+    bar->clearQuote();
+    form->setPinStore(nullptr, QString());
+}
+
 void TestNotesForm::severalPinsTakeTurnsOnTheBar()
 {
     Translator::translate(QStringLiteral("en"));

@@ -233,6 +233,12 @@ protected:
      */
     bool canEdit(ChatLogIdx idx) const override;
     /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): a text of ours that waits for the group changes in
+     * place; once it has its id, the packet 0x41 within 48 hours.
+     */
+    Air::EditWay editWayOf(ChatLogIdx idx) const override;
+    bool changeInPlace(ChatLogIdx idx, const QString& raw) override;
+    /**
      * KHANDAQ (28.11.2026): the entry shows the text at once, and 0x41 carries it to the group.
      * KHANDAQ (28.11.2026, review): while nobody in the group would get it, it waits, the newest
      * edit of each text, across a restart too (Air::LocalStore::pendingGroupEdits), and goes once
@@ -258,6 +264,12 @@ protected:
     void reportEntry(ChatLogIdx idx) override;
     Air::DeleteFacts deleteFacts(ChatLogIdx idx) const override;
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
+    /**
+     * KHANDAQ (parity MSG-29): a text of ours that waits for the group goes no more, a file of
+     * ours on its way stops as its Cancel stops it, one of a member not here as its Decline; the
+     * entry is deleted then as any other.
+     */
+    bool stopInTransit(ChatLogIdx idx) override;
     QString forwardRefusal(bool withFiles) const override;
     /** KHANDAQ (inbox #113): a forward of a message of the group, with its title for Saved Messages. */
     Air::ForwardWhere forwardsFrom() const override;

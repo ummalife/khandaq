@@ -7237,6 +7237,11 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Qrupa yenidən yeni üzv kimi qoşulursunuz: tarixçə bu cihazda qalır, qrupdakı rolunuz qalmır.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>göndərildi</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

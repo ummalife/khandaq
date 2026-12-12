@@ -7205,6 +7205,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>您将以新成员身份重新加入群组：历史记录会留在此设备上，但您在群组中的角色不会保留。</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>已发送</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

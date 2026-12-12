@@ -7237,6 +7237,11 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Za ku sake shiga rukunin a matsayin sabon memba: tarihin zai kasance a wannan naʼurar, matsayinku a rukunin ba zai kasance ba.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>an aika</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -19,6 +19,8 @@
 
 #pragma once
 
+#include "src/widget/air/airtokens.h"
+
 #include <QAbstractButton>
 #include <QPixmap>
 #include <QPointer>
@@ -99,8 +101,12 @@ public:
     void setReactions(const QStringList& emoji, const QString& own,
                       std::function<void(const QString&)> onReact);
     void setActions(const QVector<Action>& actions);
-    /** The line under the actions: an icon of the set and the words; empty words, no line. */
-    void setFooter(const QString& iconName, const QString& words);
+    /**
+     * The line under the actions: an icon of the set and the words; empty words, no line.
+     * KHANDAQ (parity MSG-30): the icon in ink, the colour of the mark it stands for in the log.
+     */
+    void setFooter(const QString& iconName, const QString& words,
+                   AirTokens::Color ink = AirTokens::Color::Ink3);
 
     /** Shows the menu with its corner at globalPos, turned in from the edges of the screen. */
     void popup(const QPoint& globalPos);
@@ -130,6 +136,7 @@ private:
     std::function<void(const QString&)> onReact;
     QString footerIcon;
     QString footerWords;
+    AirTokens::Color footerInk = AirTokens::Color::Ink3;
 
     QWidget* reactionPlate = nullptr;
     QWidget* menuPlate = nullptr;

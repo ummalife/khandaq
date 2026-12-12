@@ -7237,6 +7237,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>আপনি আবার নতুন সদস্য হিসেবে গ্রুপে যোগ দেবেন: ইতিহাস এই ডিভাইসে থাকবে, গ্রুপে আপনার ভূমিকা থাকবে না।</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>পাঠানো হয়েছে</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

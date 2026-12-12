@@ -56,6 +56,9 @@ public:
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendExtendedMessage(const QString& content, ExtensionSet extensions) override;
     bool cancelMessage(DispatchedMessageId id) override;
+    /** KHANDAQ (parity MSG-03): it waits unsent while the friend or our own node is offline. */
+    bool isWaiting(DispatchedMessageId id) override;
+    bool changeWaiting(DispatchedMessageId id, const QString& content) override;
     std::pair<DispatchedMessageId, DispatchedMessageId> resendMessage(const Message& message) override;
     std::pair<DispatchedMessageId, DispatchedMessageId>
     sendAlbumCaption(const QString& content, const QByteArray& captionId,

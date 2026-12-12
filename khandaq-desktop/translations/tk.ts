@@ -7237,6 +7237,11 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Topara täze agza hökmünde täzeden goşulýarsyňyz: taryh şu enjamda galýar, toparda rolüňiz galmaýar.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>iberildi</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

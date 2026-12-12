@@ -619,6 +619,34 @@ bool SessionChatLog::isCancelled(ChatLogIdx idx) const
     return hiddenItems.count(idx) != 0;
 }
 
+bool SessionChatLog::dispatchIdOf(ChatLogIdx idx, DispatchedMessageId* id) const
+{
+    for (auto it = outgoingMessages.constBegin(); it != outgoingMessages.constEnd(); ++it) {
+        if (it.value() == idx) {
+            *id = it.key();
+            return true;
+        }
+    }
+    return false;
+}
+
+bool SessionChatLog::changeOwnWaiting(ChatLogIdx idx, const QString& content)
+{
+    const auto it = items.find(idx);
+    if (it == items.end() || hiddenItems.count(idx) != 0
+        || it->second.getContentType() != ChatLogItem::ContentType::message
+        || it->second.getSender() != coreIdHandler.getSelfPublicKey()) {
+        return false;
+    }
+    ChatLogMessage& entry = it->second.getContentAsMessage();
+    if (entry.message.content == content) {
+        return false;
+    }
+    entry.message.content = content;
+    emit itemUpdated(idx);
+    return true;
+}
+
 bool SessionChatLog::toggleOwnReaction(ChatLogIdx idx, const QString& emoji, QString* ownAfter)
 {
     // Our reaction never comes back through applyEffect, which drops what our keys did.

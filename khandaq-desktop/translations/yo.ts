@@ -7205,6 +7205,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
         <translation>Ẹ ó tún dara pọ̀ mọ́ ẹgbẹ́ náà gẹ́gẹ́ bí ọmọ ẹgbẹ́ tuntun: ìtàn rẹ̀ máa wà lórí ẹ̀rọ yìí, ipa yín nínú ẹgbẹ́ kò ní wà.</translation>
     </message>
+    <message>
+        <source>sent</source>
+        <comment>under the menu of a message of yours, after one check: it left this device and no receipt came yet</comment>
+        <translation>a ti fi ránṣẹ́</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

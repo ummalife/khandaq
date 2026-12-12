@@ -1978,6 +1978,98 @@ void ChatHistory::cancelQueuedMessage(qint64 outboxId)
     emit queueChanged();
 }
 
+bool ChatHistory::takeBackQueued(ChatLogIdx idx)
+{
+    if (outbox) {
+        for (const QueueEntry& entry : queue) {
+            if (entry.hasIdx && entry.idx == idx.get() && !entry.message.failed) {
+                cancelQueuedMessage(entry.message.outboxId);
+                return true;
+            }
+        }
+        return false;
+    }
+    DispatchedMessageId id{0};
+    if (friendChat || !sessionChatLog.dispatchIdOf(idx, &id) || !dispatcher.cancelMessage(id)) {
+        return false;
+    }
+    // The dispatcher says nothing of it any more: as one that failed, its history row is not sent
+    // at the next start.
+    onMessageBroken(id, BrokenMessageReason::unknown);
+    return true;
+}
+
+const ChatHistory::QueueEntry* ChatHistory::queueEntryAt(ChatLogIdx idx) const
+{
+    for (const QueueEntry& entry : queue) {
+        if (entry.hasIdx && entry.idx == idx.get() && !entry.message.failed) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
+bool ChatHistory::waitingDispatchId(ChatLogIdx idx, DispatchedMessageId* id) const
+{
+    if (outbox) {
+        const QueueEntry* const entry = queueEntryAt(idx);
+        if (!entry || !entry->dispatched || entry->restored) {
+            return false;
+        }
+        *id = entry->dispatchId;
+        return true;
+    }
+    return !friendChat && sessionChatLog.dispatchIdOf(idx, id);
+}
+
+bool ChatHistory::waitsUnsent(ChatLogIdx idx) const
+{
+    DispatchedMessageId id{0};
+    return waitingDispatchId(idx, &id) && dispatcher.isWaiting(id);
+}
+
+bool ChatHistory::changeQueued(ChatLogIdx idx, const QString& raw)
+{
+    DispatchedMessageId id{0};
+    if (raw.trimmed().isEmpty() || !waitingDispatchId(idx, &id) || !isShown(idx)
+        || sessionChatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
+        return false;
+    }
+    const ChatLogItem& item = sessionChatLog.at(idx);
+    const Message before = item.getContentAsMessage().message;
+    // What would go first: once the dispatcher holds the new words, nothing sends the old ones.
+    if (!dispatcher.changeWaiting(id, raw)) {
+        return false;
+    }
+    sessionChatLog.changeOwnWaiting(idx, raw);
+    Message after = before;
+    after.content = raw;
+    for (QueueEntry& entry : queue) {
+        if (entry.hasIdx && entry.idx == idx.get()) {
+            entry.message.text = raw;
+            outbox->setMessage(entry.message.outboxId, storedText(after));
+            emit queueChanged();
+            break;
+        }
+    }
+    if (canUseHistory()) {
+        history->setMessageText(chat.getPersistentId(), item.getSender(), item.getTimestamp(),
+                                storedText(before), storedText(after));
+    }
+    return true;
+}
+
+bool ChatHistory::queuedIdx(qint64 outboxId, ChatLogIdx* idx) const
+{
+    for (const QueueEntry& entry : queue) {
+        if (entry.message.outboxId == outboxId && entry.hasIdx) {
+            *idx = ChatLogIdx(entry.idx);
+            return true;
+        }
+    }
+    return false;
+}
+
 /**
  * @brief Puts a message that just left the dispatcher in the queue: with the history on, its
  * history row and its queue row are written together.
@@ -2072,6 +2164,7 @@ void ChatHistory::dispatchQueue(IMessageDispatcher& messageDispatcher)
                                stored.msgV3Id};
             entry.dispatchId = messageDispatcher.resendMessage(kept).second;
             entry.dispatched = true;
+            entry.restored = true;
 
             if (withHistory && stored.historyId.get() >= 0) {
                 queuedHistoryRows.insert(stored.historyId, entry.dispatchId);

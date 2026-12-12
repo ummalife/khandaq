@@ -3414,6 +3414,22 @@ Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry
                            seen(item.getContentAsMessage().message.timestamp));
 }
 
+Air::EntryStatus ChatWidget::markAt(ChatLogIdx idx) const
+{
+    if (!personChat || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()
+        || !chatLog.isShown(idx)) {
+        return Air::EntryStatus::None;
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    const ChatLogItem::ContentType type = item.getContentType();
+    if (item.getSender() != core.getSelfPublicKey()
+        || (type != ChatLogItem::ContentType::message
+            && type != ChatLogItem::ContentType::fileTransfer)) {
+        return Air::EntryStatus::None;
+    }
+    return statusOf(item, false);
+}
+
 bool ChatWidget::isCollapsedAt(ChatLogIdx idx) const
 {
     if (!chatLog.isShown(idx) || albums->hides(idx)) {
@@ -5167,6 +5183,18 @@ bool ChatWidget::captionOf(ChatLogIdx idx, ChatLogIdx* caption) const
     }
     *caption = found;
     return true;
+}
+
+bool ChatWidget::captionedFileOf(ChatLogIdx idx, ChatLogIdx* file) const
+{
+    for (const auto& joined : captions) {
+        ChatLogIdx caption{0};
+        if (joined.second == idx && captionOf(joined.first, &caption) && caption == idx) {
+            *file = joined.first;
+            return true;
+        }
+    }
+    return false;
 }
 
 qint64 ChatWidget::replyLocalId(const ChatLogItem& item)

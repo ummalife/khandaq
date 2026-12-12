@@ -25,6 +25,8 @@
 
 #pragma once
 
+#include "src/core/toxfile.h"
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airforward.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmodel.h"
@@ -36,7 +38,10 @@
 
 namespace Air {
 
-/** An action of the menu of a message, in the order the menu shows them. */
+/**
+ * An action of the menu of a message, in the order the menu shows them. KHANDAQ (parity MSG-29,
+ * X-1): the items of docs/MESSAGE-MENU.md 2.1, an album's own among them.
+ */
 enum class MessageAction
 {
     Reply,
@@ -44,10 +49,22 @@ enum class MessageAction
     Pin,
     Unpin,
     CopyText,
+    /** Copy caption: the words of an album. */
+    CopyCaption,
     CopyLink,
     CopyPhoto,
     Translate,
     Forward,
+    /** An album with an item offered and not taken, or one whose download stopped. */
+    DownloadAll,
+    /**
+     * An album of Khandaq Community held until its tap: in the place of Download all
+     * (MESSAGE-MENU.md 2.2, until decision X-5 is in every client).
+     */
+    ShowAll,
+    SaveAll,
+    SendAgain,
+    CancelSending,
     Delete,
     Report,
     Select,
@@ -61,6 +78,26 @@ enum class MessageKind
     Photo,
     /** Any other file, a voice note or a video among them. */
     File,
+    /** KHANDAQ (parity MSG-29): photos and videos sent together, with one menu. */
+    Album,
+};
+
+/** KHANDAQ (parity MSG-29): what the menu of an album knows of its items (MESSAGE-MENU.md 2.1). */
+struct AlbumFacts
+{
+    /** An item is offered and not taken, or its download stopped: Download all. */
+    bool waiting = false;
+    /**
+     * Its items of Khandaq Community are held until their tap: Show all, in the place of Download
+     * all.
+     */
+    bool showable = false;
+    /** An item is here, ours too: Save all. */
+    bool savable = false;
+    /** An item of ours failed: Send again. */
+    bool failed = false;
+    /** An item of ours still goes or waits to go: Cancel sending. */
+    bool going = false;
 };
 
 /** What the menu of a message knows of it. */
@@ -71,7 +108,7 @@ struct MessageFacts
     /** It is in a group, not between two people or in Saved Messages. */
     bool inGroup = false;
     MessageKind kind = MessageKind::Text;
-    /** It has words to copy: a text, or a picture with words under it. */
+    /** It has words to copy: a text, or a picture, a file or an album with words under it. */
     bool hasWords = false;
     /** KHANDAQ (parity MSG-06): the link of its words Copy Link takes (linkToCopy), or empty. */
     QString link;
@@ -89,25 +126,106 @@ struct MessageFacts
     /** The device has a translator of its own: never on the desktop. */
     bool canTranslate = false;
     /**
-     * It is no longer on its way: a text that went (or came), a file whole here. A file goes on, is
-     * copied and is deleted only then; a text is deleted only then, as the dispatcher would send it
-     * still.
+     * KHANDAQ (parity MSG-29): all its bytes are on this device (MESSAGE-MENU.md 1, "Here"): a text
+     * always; a file of ours unless deleted from the disk, one of theirs once it came whole; an
+     * album when every item is. Forward and Copy Photo need it; Delete does not.
      */
-    bool ready = true;
+    bool here = true;
     /** Report on it goes to support (a message of someone else in a group). */
     bool canReport = false;
+    /** The items of an album; nothing for any other kind. */
+    AlbumFacts album;
 };
 
 /**
- * The actions the menu of a message offers, in their order: Reply, Edit, Pin or Unpin, Copy Text
- * and Copy Link of words with one (or Copy Photo for a picture without words), Translate, Forward,
- * Delete, Report, Select. One the
- * message or the device does not have is left out: Edit only on a text of ours that may change, or
- * on a picture whose caption of ours may (task 24),
- * Translate only where the device translates, Report only on someone else's in a group, Forward
- * of a file only once it is whole here, Delete only of what is no longer on its way.
+ * The actions the menu of a message offers, in their order (docs/MESSAGE-MENU.md 2.1): Reply,
+ * Edit, Pin or Unpin, Copy Text (Copy caption of an album) and Copy Link of words with one (or
+ * Copy Photo for a picture without words that is here), Translate, Forward, an album's own
+ * Download all (or Show all), Save all, Send again and Cancel sending, Delete, Report, Select. One
+ * the message or the device does not have is left out: Edit only on a text of ours that may
+ * change, or on a picture whose caption of ours may (task 24), Translate only where the device
+ * translates, Report only on someone else's in a group, Forward of a file or an album only once
+ * it is here. KHANDAQ (parity MSG-29): Delete always, in transit too: it stops what still goes.
  */
 QVector<MessageAction> messageActions(const MessageFacts& facts);
+
+/**
+ * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): what Delete does first to a file that is
+ * still on its way, as the Cancel or the Decline of its entry does.
+ */
+enum class FileStop
+{
+    /** Nothing of it goes any more: it ended, failed or was cancelled. */
+    None,
+    /** Ours, offered or going: cancelled. */
+    CancelSending,
+    /** Theirs, offered and not taken: declined. */
+    Decline,
+    /** Theirs, coming or paused: stopped. */
+    CancelReceiving,
+};
+
+/** The stop of a file that comes (incoming) or goes, in status, before Delete takes it away. */
+FileStop fileStopOnDelete(bool incoming, ToxFile::FileStatus status);
+
+/**
+ * KHANDAQ (parity MSG-03, X-9): how an edit of a text of ours goes, by the one rule of
+ * docs/MESSAGE-TIME-AND-EDITS.md section 3.1; None: no Edit.
+ */
+enum class EditWay
+{
+    None,
+    /** A note of Saved Messages: it changes on this device only. */
+    Local,
+    /** It never left: its words change where it waits, no "edited" mark, no packet. */
+    InPlace,
+    /** It reached them: the edit packet, within the 48 hours. */
+    Packet,
+};
+
+/** What the rule of an edit knows of a message (the facts of the `edit` vectors). */
+struct EditFacts
+{
+    enum class Chat
+    {
+        Person,
+        Group,
+        Saved,
+    };
+    enum class Kind
+    {
+        /** A text, or the caption of a photo, a video, a file or an album (MSG-27). */
+        Text,
+        Location,
+        /** A call line or a service line: nobody wrote words to change. */
+        Line,
+    };
+    enum class State
+    {
+        /** It waits where it was written and was never handed to the network. */
+        Queued,
+        /** To a person: it left, and no receipt came yet. */
+        Left,
+        /** To a person: its receipt came (delivered or read). In a group: it has its id. */
+        Reached,
+        /** The network refused it. */
+        Failed,
+    };
+    Chat chat = Chat::Person;
+    bool ours = false;
+    Kind kind = Kind::Text;
+    State state = State::Reached;
+    bool groupPrivate = false;
+    /** A long text that went in pieces under one id. */
+    bool chunked = false;
+    /** Its words can be told from the markup before them. */
+    bool wordsApart = true;
+    /** Since it was sent, by this device's clock. */
+    qint64 ageMs = 0;
+};
+
+/** The way of an edit by the rule of docs/MESSAGE-TIME-AND-EDITS.md section 3.1. */
+EditWay editWay(const EditFacts& facts);
 
 /** Whether a deletion of these messages can go to everyone, or stays on this device. */
 enum class DeleteReach
@@ -132,28 +250,35 @@ struct DeleteFacts
 /** ForEveryone when every message is ours and anchored; ForMe for none, or any other. */
 DeleteReach deleteReach(const QVector<DeleteFacts>& messages);
 
-/** The state the line under the menu of a message of ours says. */
+/**
+ * The state the line under the menu of a message of ours says. KHANDAQ (parity MSG-30, X-1): the
+ * words of the mark the message wears in the log (docs/MESSAGE-MENU.md 3.2).
+ */
 enum class FooterState
 {
     /** No line: someone else's message, a group, Saved Messages or one that failed. */
     None,
-    /** It has not reached the person yet. */
+    /** A clock in the log, amber while it waits for the person, faint as it leaves: "sending". */
     Sending,
-    /** It reached them: a tick and "delivered at 15:32", or "delivered" when the time is not known. */
+    /** One check: it left this device and no receipt came yet: "sent". */
+    Sent,
+    /** Two checks: "delivered at 15:32", or "delivered" when the time is not known. */
     Delivered,
-    /** They read it: two ticks and "today at 15:32", or "read" when the time is not known. */
+    /** Two checks in mark-seen: "today at 15:32", or "read" when the time is not known. */
     Read,
 };
 
-/** The line under the menu of a message: its state, and since when, if known. */
+/** The line under the menu of a message: its state, the mark it starts with, and since when. */
 struct MessageFooter
 {
     MessageFooter() = default;
-    MessageFooter(FooterState state_, qint64 atMs_);
+    MessageFooter(FooterState state_, qint64 atMs_, EntryStatus mark_ = EntryStatus::None);
 
     FooterState state = FooterState::None;
     /** When it was read or delivered, in milliseconds since 1970; -1 when not known. */
     qint64 atMs = -1;
+    /** The mark of the log the line starts with, in its colour; None for no line. */
+    EntryStatus mark = EntryStatus::None;
 
     bool operator==(const MessageFooter& other) const;
 };
@@ -164,24 +289,24 @@ struct FooterFacts
     bool ours = false;
     /** Between two people: a group or Saved Messages has no line. */
     bool personal = false;
-    /** It could not be sent. */
-    bool failed = false;
-    /** It reached the person (its receipt came, or its file ended). */
-    bool delivered = false;
-    /** When it was sent, in milliseconds since 1970. */
-    qint64 timeMs = 0;
-    /** Up to which time of ours the person read (LocalStore::seenUpTo); -1 for nothing. */
-    qint64 seenUpTo = -1;
+    /**
+     * KHANDAQ (parity MSG-30): the mark the log shows on it (ChatWidget::statusOf), the read
+     * receipt counted: the line says what the mark says.
+     */
+    EntryStatus mark = EntryStatus::None;
     /** When the receipt that read it came (LocalStore::readAt); -1 when not known. */
     qint64 readAtMs = -1;
-    /** When it was delivered (LocalStore::deliveredAt); -1 when not known. */
+    /**
+     * When it was delivered (LocalStore::deliveredAt): its receipt came, or its file ended; -1
+     * when not known.
+     */
     qint64 deliveredAtMs = -1;
 };
 
 /**
- * The line under the menu of a message of ours between two people: read (with the time the
- * receipt came, when known), else delivered (with its time, when known), else sending. None for
- * someone else's message, a group, Saved Messages, and a message that failed.
+ * The line under the menu of a message of ours between two people, by the mark of the log: read
+ * (with the time the receipt came, when known), delivered (with its time, when known), sent, or
+ * sending. None for someone else's message, a group, Saved Messages, and a message that failed.
  */
 MessageFooter messageFooter(const FooterFacts& facts);
 

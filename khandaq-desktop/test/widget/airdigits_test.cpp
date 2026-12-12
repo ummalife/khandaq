@@ -262,8 +262,7 @@ void TestAirDigits::datesTimesAndSizesFollowTheLanguageTheyAreGiven()
     const QDateTime now(QDate(2026, 11, 11), QTime(20, 0));
     const QDateTime at(QDate(2026, 11, 11), QTime(18, 5));
     const QString footer = AirStrings::messageFooterText(
-        Air::MessageFooter(Air::FooterState::Read, at.toMSecsSinceEpoch()), now, arabic,
-        QStringLiteral("H:mm"));
+        Air::MessageFooter(Air::FooterState::Read, at.toMSecsSinceEpoch()), now, arabic, false);
     QVERIFY2(footer.contains(QStringLiteral("١٨:٠٥")) && !hasLatinDigit(footer),
              qPrintable(footer));
 
@@ -417,7 +416,7 @@ void TestAirDigits::eachLanguageOfTheSetWritesItsDayMarkInItsOwnWords()
         const QString thisYear = AirStrings::dayMarkText(QDate(2026, 11, 12), today, locale);
         const QString shortDay = AirStrings::attachmentMetaText(
             1000, QDateTime(QDate(2026, 11, 12), QTime(18, 5)).toMSecsSinceEpoch(), now, locale,
-            QStringLiteral("H:mm"));
+            false);
         const QString said = code + QStringLiteral(": ") + withYear + QStringLiteral(" | ")
                              + thisYear + QStringLiteral(" | ") + shortDay;
         if (hanDate) {

@@ -95,6 +95,11 @@ public:
     void markFailed(qint64 id);
     /** The user took the message back. */
     void cancel(qint64 id);
+    /**
+     * KHANDAQ (parity MSG-03, X-9 3.1): the message, which never left, goes with message (as the
+     * history stores it: an action keeps its prefix) at the next start too.
+     */
+    void setMessage(qint64 id, const QString& message);
     /** The contact is gone: their queue goes too. Their history, if kept, stays as it is. */
     void removeChat(const ChatId& chatId);
 

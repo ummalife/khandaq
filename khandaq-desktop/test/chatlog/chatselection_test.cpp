@@ -38,11 +38,11 @@ Air::MessageFacts text(bool ours)
     return facts;
 }
 
-Air::MessageFacts fileOnItsWay()
+Air::MessageFacts fileNotHere()
 {
     Air::MessageFacts facts;
     facts.kind = Air::MessageKind::File;
-    facts.ready = false;
+    facts.here = false;
     return facts;
 }
 
@@ -164,10 +164,11 @@ void TestChatSelection::theBarOffersWhatEveryChosenMessageAllows()
     QVERIFY(offer.forward);
     QVERIFY(offer.remove);
     QVERIFY(offer.copy);
-    // A file on its way neither goes on nor is deleted, and has no words.
-    offer = ChatSelection::offerFor({text(true), fileOnItsWay()});
+    // KHANDAQ (parity MSG-29): a file not here does not go on, but is deleted (it stops), and has
+    // no words.
+    offer = ChatSelection::offerFor({text(true), fileNotHere()});
     QVERIFY(!offer.forward);
-    QVERIFY(!offer.remove);
+    QVERIFY(offer.remove);
     QVERIFY(offer.copy);
     // Photos alone have no words to copy.
     offer = ChatSelection::offerFor({photo(), photo()});

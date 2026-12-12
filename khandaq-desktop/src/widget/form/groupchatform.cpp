@@ -25,6 +25,7 @@
 #include "src/core/groupid.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/text.h"
+#include "src/model/chathistory.h"
 #include "src/model/friend.h"
 #include "src/friendlist.h"
 #include "src/model/group.h"
@@ -876,8 +877,10 @@ void GroupChatForm::refreshCounter()
     composer->setCounter(room.shown && right == Air::ComposeRight::Write
                              ? AirStrings::composeCounterText(room.left)
                              : QString());
-    // Send waits while nobody would get the message: see Air::GroupHint::sendWaits.
-    composer->setSendBlocked(Air::GroupHint::make(reach, selfNetwork).sendWaits());
+    // Send waits while nobody would get the message: see Air::GroupHint::sendWaits. KHANDAQ
+    // (parity MSG-03): Save of a text that never left changes it where it waits, and sends nothing.
+    const bool inPlace = isEditing() && editWayOf(editedEntry()) == Air::EditWay::InPlace;
+    composer->setSendBlocked(Air::GroupHint::make(reach, selfNetwork).sendWaits() && !inPlace);
 }
 
 bool GroupChatForm::canSendNow() const
@@ -918,7 +921,6 @@ void GroupChatForm::toggleDossier()
     }
     privateThread->close();
     dossier->setInfo(dossierInfo());
-    dossier->attachments()->setTimeFormat(settings.getTimestampFormat());
     dossier->open();
 }
 
@@ -2090,10 +2092,39 @@ void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
 
 bool GroupChatForm::canEdit(ChatLogIdx idx) const
 {
+    return editWayOf(idx) != Air::EditWay::None;
+}
+
+Air::EditWay GroupChatForm::editWayOf(ChatLogIdx idx) const
+{
+    if (right != Air::ComposeRight::Write || selfRole == Air::GroupRole::Observer
+        || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()
+        || chatLog.at(idx).getContentType() != ChatLogItem::ContentType::message) {
+        return Air::EditWay::None;
+    }
+    using State = Air::EditFacts::State;
+    State state = State::Reached;
+    switch (chatLog.at(idx).getContentAsMessage().state) {
+    case MessageState::complete:
+        break;
+    case MessageState::broken:
+        state = State::Failed;
+        break;
+    case MessageState::pending: {
+        const auto* const history = qobject_cast<const ChatHistory*>(&chatLog);
+        state = history && history->waitsUnsent(idx) ? State::Queued : State::Left;
+        break;
+    }
+    }
     // The 4-byte id toxcore gave the text.
     constexpr int textIdBytes = 4;
-    return right == Air::ComposeRight::Write && selfRole != Air::GroupRole::Observer
-           && isEditableText(idx, textIdBytes);
+    return editWayOfText(idx, Air::EditFacts::Chat::Group, state, textIdBytes);
+}
+
+bool GroupChatForm::changeInPlace(ChatLogIdx idx, const QString& raw)
+{
+    auto* const history = qobject_cast<ChatHistory*>(&chatLog);
+    return history && history->changeQueued(idx, raw);
 }
 
 void GroupChatForm::sendEdit(ChatLogIdx idx, const QString& raw)
@@ -2193,6 +2224,35 @@ void GroupChatForm::deleteEntries(const std::vector<ChatLogIdx>& entries, bool e
         }
     }
     GenericChatForm::deleteEntries(entries, everyone);
+}
+
+bool GroupChatForm::stopInTransit(ChatLogIdx idx)
+{
+    const ChatLogItem& item = chatLog.at(idx);
+    if (item.getContentType() == ChatLogItem::ContentType::message) {
+        auto* const history = qobject_cast<ChatHistory*>(&chatLog);
+        if (history && replyAuthorOf(item).self
+            && item.getContentAsMessage().state == MessageState::pending) {
+            history->takeBackQueued(idx);
+        }
+        return false;
+    }
+    if (item.getContentType() != ChatLogItem::ContentType::fileTransfer) {
+        return false;
+    }
+    const ToxFile& file = item.getContentAsFile().file;
+    switch (Air::fileStopOnDelete(file.direction == ToxFile::RECEIVING, file.status)) {
+    case Air::FileStop::None:
+        break;
+    case Air::FileStop::CancelSending:
+        emit groupFileSendCancelled(group->getPersistentId(), file);
+        break;
+    case Air::FileStop::Decline:
+    case Air::FileStop::CancelReceiving:
+        emit groupFileWanted(group->getPersistentId(), file, false);
+        break;
+    }
+    return false;
 }
 
 QString GroupChatForm::forwardRefusal(bool withFiles) const

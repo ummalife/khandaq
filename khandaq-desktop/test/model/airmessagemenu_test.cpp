@@ -28,6 +28,8 @@
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
+#include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTranslator>
@@ -82,13 +84,97 @@ MessageFacts theirText()
     return facts;
 }
 
-FooterFacts ownSentAt(qint64 timeMs)
+FooterFacts ownWith(EntryStatus mark)
 {
     FooterFacts facts;
     facts.ours = true;
     facts.personal = true;
-    facts.timeMs = timeMs;
+    facts.mark = mark;
     return facts;
+}
+
+/** KHANDAQ (parity MSG-29, MSG-30): the cases of docs/MESSAGE-MENU.md section 6 of one kind. */
+QJsonArray vectorCases(const QString& kind,
+                       const QString& path = QStringLiteral(KHANDAQ_MESSAGE_MENU_VECTORS))
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonArray();
+    }
+    return QJsonDocument::fromJson(file.readAll())
+        .object()
+        .value(QStringLiteral("cases"))
+        .toObject()
+        .value(kind)
+        .toArray();
+}
+
+/** The name the vectors give an item of the menu of a message (menuItems). */
+QString vectorItem(Action action)
+{
+    switch (action) {
+    case Action::Reply:
+        return QStringLiteral("reply");
+    case Action::Edit:
+        return QStringLiteral("edit");
+    case Action::Pin:
+        return QStringLiteral("pin");
+    case Action::Unpin:
+        return QStringLiteral("unpin");
+    case Action::CopyText:
+        return QStringLiteral("copyText");
+    case Action::CopyCaption:
+        return QStringLiteral("copyCaption");
+    case Action::CopyLink:
+        return QStringLiteral("copyLink");
+    case Action::CopyPhoto:
+        return QStringLiteral("copyPhoto");
+    case Action::Translate:
+        return QStringLiteral("translate");
+    case Action::Forward:
+        return QStringLiteral("forward");
+    case Action::DownloadAll:
+        return QStringLiteral("downloadAll");
+    case Action::ShowAll:
+        return QStringLiteral("showAll");
+    case Action::SaveAll:
+        return QStringLiteral("saveAll");
+    case Action::SendAgain:
+        return QStringLiteral("sendAgain");
+    case Action::CancelSending:
+        return QStringLiteral("cancelSending");
+    case Action::Delete:
+        return QStringLiteral("delete");
+    case Action::Report:
+        return QStringLiteral("report");
+    case Action::Select:
+        return QStringLiteral("select");
+    }
+    return QString();
+}
+
+/** The marks of the log as the vectors name them (footer facts, "mark"). */
+EntryStatus vectorMark(const QString& mark)
+{
+    if (mark == QStringLiteral("transit")) {
+        return EntryStatus::Transit;
+    }
+    if (mark == QStringLiteral("sending")) {
+        return EntryStatus::Sending;
+    }
+    if (mark == QStringLiteral("sent")) {
+        return EntryStatus::Sent;
+    }
+    if (mark == QStringLiteral("delivered")) {
+        return EntryStatus::Delivered;
+    }
+    if (mark == QStringLiteral("seen")) {
+        return EntryStatus::Seen;
+    }
+    if (mark == QStringLiteral("failed")) {
+        return EntryStatus::Failed;
+    }
+    return EntryStatus::None;
 }
 
 Entry entryOf(const QString& id, EntryKind kind, const QString& title, qint64 activity)
@@ -167,10 +253,17 @@ private slots:
     void aPinnedMessageOffersUnpin();
     void wordsWithALinkOfferCopyLinkUnderCopyText();
     void aPhotoWithoutWordsIsCopiedAsAPhoto();
-    void aFileOnItsWayIsNeitherForwardedNorDeleted();
+    void aFileNotHereIsDeletedButNotForwarded();
+    void anAlbumHasItsOwnItemsAfterForward();
+    void aFileOnItsWayStopsAsItsEntryStopsIt();
+    void theMenuFollowsTheCasesOfEveryClient();
+    void anEditGoesByTheRuleOfEveryClient();
     void onlyOursWithTheirIdsGoForEveryone();
 
-    void theFooterSaysReadThenDeliveredThenSending();
+    void theFooterSaysWhatTheMarkOfTheLogSays();
+    void theFooterFollowsTheCasesOfEveryClient();
+    void theClockIsTheSystemsAsTheCasesSay();
+    void theTimeIsWrittenWithoutSecondsAsTheCasesSay();
     void theFooterIsOnlyOnOursBetweenTwoPeople();
     void theFooterSaysTheDayAndTheTime();
     void theFooterSpeaksRussian();
@@ -356,19 +449,141 @@ void TestAirMessageMenu::aPhotoWithoutWordsIsCopiedAsAPhoto()
     QVERIFY(messageActions(file).contains(Action::Forward));
 }
 
-void TestAirMessageMenu::aFileOnItsWayIsNeitherForwardedNorDeleted()
+/**
+ * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.2): Delete is offered always, of a file that is
+ * not here too, which it stops; Forward and Copy Photo need the file here.
+ */
+void TestAirMessageMenu::aFileNotHereIsDeletedButNotForwarded()
 {
-    MessageFacts file = ownText();
+    MessageFacts file = theirText();
     file.kind = MessageKind::Photo;
     file.hasWords = false;
-    file.ready = false;
-    const QVector<Action> expected{Action::Reply, Action::Pin, Action::Select};
+    file.here = false;
+    const QVector<Action> expected{Action::Reply, Action::Pin, Action::Delete, Action::Select};
     QCOMPARE(messageActions(file), expected);
-    // A text of ours that has not gone yet is forwarded, not deleted: it would go still.
-    MessageFacts waiting = ownText();
-    waiting.ready = false;
-    QVERIFY(messageActions(waiting).contains(Action::Forward));
-    QVERIFY(!messageActions(waiting).contains(Action::Delete));
+    file.here = true;
+    const QVector<Action> here{Action::Reply,   Action::Pin,    Action::CopyPhoto,
+                               Action::Forward, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(file), here);
+    // A photo with a caption not here yet still copies its words.
+    MessageFacts captioned = file;
+    captioned.here = false;
+    captioned.hasWords = true;
+    const QVector<Action> words{Action::Reply, Action::Pin, Action::CopyText, Action::Delete,
+                                Action::Select};
+    QCOMPARE(messageActions(captioned), words);
+}
+
+/**
+ * KHANDAQ (parity MSG-29, docs/MESSAGE-MENU.md 2.1 and 2.3): an album's own items stand after
+ * Forward and before Delete, in the order Download all (or Show all), Save all, Send again, Cancel
+ * sending, whether or not it may be answered; its caption is copied as Copy caption.
+ */
+void TestAirMessageMenu::anAlbumHasItsOwnItemsAfterForward()
+{
+    MessageFacts album = ownText();
+    album.kind = MessageKind::Album;
+    album.editable = false;
+    album.editsCaption = true;
+    album.link = QStringLiteral("https://example.com/");
+    album.album.waiting = true;
+    album.album.savable = true;
+    album.album.failed = true;
+    album.album.going = true;
+    const QVector<Action> expected{
+        Action::Reply,       Action::Edit,    Action::Pin,       Action::CopyCaption,
+        Action::CopyLink,    Action::Forward, Action::DownloadAll, Action::SaveAll,
+        Action::SendAgain,   Action::CancelSending, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(album), expected);
+    // Show all in the place of Download all for one held until its tap.
+    album.album.showable = true;
+    const QVector<Action> shown = messageActions(album);
+    QVERIFY(shown.contains(Action::ShowAll));
+    QVERIFY(!shown.contains(Action::DownloadAll));
+    QCOMPARE(shown.indexOf(Action::ShowAll), shown.indexOf(Action::Forward) + 1);
+    // Where it may not be answered, its own items stay.
+    MessageFacts readOnly = album;
+    readOnly.canReply = false;
+    readOnly.ours = false;
+    readOnly.editsCaption = false;
+    readOnly.here = false;
+    const QVector<Action> theirs{Action::Pin,     Action::CopyCaption, Action::CopyLink,
+                                 Action::ShowAll, Action::SaveAll,     Action::SendAgain,
+                                 Action::CancelSending, Action::Delete, Action::Select};
+    QCOMPARE(messageActions(readOnly), theirs);
+    // No album: none of them.
+    QVERIFY(!messageActions(ownText()).contains(Action::SaveAll));
+}
+
+/** KHANDAQ (parity MSG-29): what Delete does first to a file: its entry's Cancel or Decline. */
+void TestAirMessageMenu::aFileOnItsWayStopsAsItsEntryStopsIt()
+{
+    QCOMPARE(fileStopOnDelete(false, ToxFile::INITIALIZING), FileStop::CancelSending);
+    QCOMPARE(fileStopOnDelete(false, ToxFile::TRANSMITTING), FileStop::CancelSending);
+    QCOMPARE(fileStopOnDelete(false, ToxFile::PAUSED), FileStop::CancelSending);
+    QCOMPARE(fileStopOnDelete(true, ToxFile::INITIALIZING), FileStop::Decline);
+    QCOMPARE(fileStopOnDelete(true, ToxFile::TRANSMITTING), FileStop::CancelReceiving);
+    QCOMPARE(fileStopOnDelete(true, ToxFile::PAUSED), FileStop::CancelReceiving);
+    for (const bool incoming : {false, true}) {
+        QCOMPARE(fileStopOnDelete(incoming, ToxFile::FINISHED), FileStop::None);
+        QCOMPARE(fileStopOnDelete(incoming, ToxFile::BROKEN), FileStop::None);
+        QCOMPARE(fileStopOnDelete(incoming, ToxFile::CANCELED), FileStop::None);
+    }
+}
+
+/**
+ * KHANDAQ (parity MSG-29): the `menu` cases of tools/message-menu (docs/MESSAGE-MENU.md 6), the
+ * facts mapped to the desktop's: Saved Messages is a chat with every message ours, Report is
+ * offered on someone else's in a group, an editable caption edits from the menu of its picture or
+ * album.
+ */
+void TestAirMessageMenu::theMenuFollowsTheCasesOfEveryClient()
+{
+    const QJsonArray cases = vectorCases(QStringLiteral("menu"));
+    QVERIFY2(cases.size() >= 31, "tools/message-menu/message_menu_vectors.json");
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QString chat = given.value(QStringLiteral("chat")).toString();
+        const QString kind = given.value(QStringLiteral("kind")).toString();
+        MessageFacts facts;
+        facts.inGroup = chat == QStringLiteral("group");
+        facts.ours =
+            chat == QStringLiteral("saved") || given.value(QStringLiteral("ours")).toBool();
+        facts.kind = kind == QStringLiteral("photo")   ? MessageKind::Photo
+                     : kind == QStringLiteral("file")  ? MessageKind::File
+                     : kind == QStringLiteral("album") ? MessageKind::Album
+                                                       : MessageKind::Text;
+        facts.hasWords = given.value(QStringLiteral("words")).toBool();
+        facts.link = given.value(QStringLiteral("link")).toBool()
+                         ? QStringLiteral("https://example.com/")
+                         : QString();
+        const bool editable = given.value(QStringLiteral("editable")).toBool();
+        facts.editable = facts.kind == MessageKind::Text && editable;
+        facts.editsCaption = facts.kind != MessageKind::Text && facts.ours && editable;
+        facts.canReply = given.value(QStringLiteral("canWrite")).toBool(true);
+        facts.pinned = given.value(QStringLiteral("pinned")).toBool();
+        facts.canTranslate = given.value(QStringLiteral("translates")).toBool();
+        facts.here =
+            facts.kind == MessageKind::Text || given.value(QStringLiteral("here")).toBool();
+        facts.canReport = facts.inGroup && !facts.ours;
+        const QJsonObject album = given.value(QStringLiteral("album")).toObject();
+        facts.album.waiting = album.value(QStringLiteral("waiting")).toBool();
+        facts.album.savable = album.value(QStringLiteral("savable")).toBool();
+        facts.album.failed = album.value(QStringLiteral("failed")).toBool();
+        facts.album.going = album.value(QStringLiteral("going")).toBool();
+        QStringList items;
+        for (const Action action : messageActions(facts)) {
+            items.append(vectorItem(action));
+        }
+        QStringList expected;
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        for (const QJsonValue& item : expect.value(QStringLiteral("items")).toArray()) {
+            expected.append(item.toString());
+        }
+        QVERIFY2(items == expected, qPrintable(one.value(QStringLiteral("name")).toString() + ": "
+                                               + items.join(QLatin1Char(' '))));
+    }
 }
 
 void TestAirMessageMenu::onlyOursWithTheirIdsGoForEveryone()
@@ -384,75 +599,305 @@ void TestAirMessageMenu::onlyOursWithTheirIdsGoForEveryone()
     QCOMPARE(deleteReach({}), DeleteReach::ForMe);
 }
 
-void TestAirMessageMenu::theFooterSaysReadThenDeliveredThenSending()
+/**
+ * KHANDAQ (parity MSG-30, docs/MESSAGE-MENU.md 3.2): the line says what the mark of the log says:
+ * sending under a clock, sent under one check, delivered under two, read under two in mark-seen,
+ * with the time each was kept, and starts with that mark.
+ */
+/**
+ * KHANDAQ (parity MSG-31, docs/MESSAGE-TIME-AND-EDITS.md 2.1): the `cycle` cases: the system's
+ * short format says 12 hours when it holds the half of the day, as the system's switch and its
+ * region make it.
+ */
+void TestAirMessageMenu::theClockIsTheSystemsAsTheCasesSay()
 {
-    FooterFacts facts = ownSentAt(1000);
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Sending, -1}));
+    const QJsonArray cases =
+        vectorCases(QStringLiteral("cycle"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
+    QVERIFY2(cases.size() >= 4, "tools/message-time-edit/time_edit_vectors.json");
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QString setting = given.value(QStringLiteral("setting")).toString();
+        const bool twelve = setting == QStringLiteral("12")
+                            || (setting == QStringLiteral("auto")
+                                && given.value(QStringLiteral("regionDefault")).toString()
+                                       == QStringLiteral("h12"));
+        // What the system's short format holds then (macOS, Windows, LC_TIME).
+        const QString format = twelve ? QStringLiteral("h:mm AP") : QStringLiteral("HH:mm");
+        const QString cycle = AirStrings::clockFormatTwelveHours(format) ? QStringLiteral("h12")
+                                                                         : QStringLiteral("h23");
+        QVERIFY2(cycle == one.value(QStringLiteral("expect")).toString(),
+                 qPrintable(one.value(QStringLiteral("name")).toString()));
+    }
+    QVERIFY(AirStrings::clockFormatTwelveHours(QStringLiteral("h:mm:ss ap")));
+    QVERIFY(AirStrings::clockFormatTwelveHours(QStringLiteral("AP h:mm")));
+    QVERIFY(!AirStrings::clockFormatTwelveHours(QStringLiteral("H:mm:ss")));
+    // A letter in quotes is a word of the format, no half of the day.
+    QVERIFY(!AirStrings::clockFormatTwelveHours(QStringLiteral("H 'h' mm 'at'")));
+}
 
-    facts.delivered = true;
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, -1}));
+/**
+ * KHANDAQ (parity MSG-31, docs/MESSAGE-TIME-AND-EDITS.md 2.2): the `clock` cases in English,
+ * Russian, Arabic and Chinese: the hour and the minute the words write, read back whatever the
+ * digits, no third number, and on 12 hours the half of the day told apart.
+ */
+void TestAirMessageMenu::theTimeIsWrittenWithoutSecondsAsTheCasesSay()
+{
+    const QJsonArray cases =
+        vectorCases(QStringLiteral("clock"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
+    QVERIFY2(cases.size() >= 10, "tools/message-time-edit/time_edit_vectors.json");
+    const auto numbersOf = [](const QString& text) {
+        QVector<int> numbers;
+        int current = -1;
+        for (const QChar sign : text) {
+            const int digit = sign.digitValue();
+            if (digit >= 0) {
+                current = (current < 0 ? 0 : current * 10) + digit;
+            } else if (current >= 0) {
+                numbers.append(current);
+                current = -1;
+            }
+        }
+        if (current >= 0) {
+            numbers.append(current);
+        }
+        return numbers;
+    };
+    for (const QString& code : {QStringLiteral("en"), QStringLiteral("ru"), QStringLiteral("ar"),
+                                QStringLiteral("zh_CN")}) {
+        const QLocale locale(code);
+        for (const QJsonValue& value : cases) {
+            const QJsonObject one = value.toObject();
+            const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+            const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+            const bool twelve =
+                given.value(QStringLiteral("cycle")).toString() == QStringLiteral("h12");
+            const QTime time(given.value(QStringLiteral("hour")).toInt(),
+                             given.value(QStringLiteral("minute")).toInt(),
+                             given.value(QStringLiteral("second")).toInt());
+            const QString text = AirStrings::messageTimeText(time, locale, twelve);
+            const QString said = code + QStringLiteral(" ")
+                                 + one.value(QStringLiteral("name")).toString()
+                                 + QStringLiteral(": ") + text;
+            const QVector<int> numbers = numbersOf(text);
+            QVERIFY2(numbers.size() == 2, qPrintable(said));
+            QVERIFY2(numbers.at(0) == expect.value(QStringLiteral("hour")).toInt(),
+                     qPrintable(said));
+            QVERIFY2(numbers.at(1) == expect.value(QStringLiteral("minute")).toInt(),
+                     qPrintable(said));
+            if (twelve) {
+                // The same numbers in the other half of the day read differently.
+                const QTime other = time.addSecs(12 * 60 * 60);
+                QVERIFY2(AirStrings::messageTimeText(other, locale, true) != text,
+                         qPrintable(said));
+            }
+        }
+    }
+}
+
+/**
+ * KHANDAQ (parity MSG-03, X-9): the `edit` cases of tools/message-time-edit
+ * (docs/MESSAGE-TIME-AND-EDITS.md 4): whether Edit is offered and how it goes, a note at any age,
+ * a text that never left in place, one that reached them as the packet within 48 hours.
+ */
+void TestAirMessageMenu::anEditGoesByTheRuleOfEveryClient()
+{
+    const QJsonArray cases =
+        vectorCases(QStringLiteral("edit"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
+    QVERIFY2(cases.size() >= 23, "tools/message-time-edit/time_edit_vectors.json");
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        const QString chat = given.value(QStringLiteral("chat")).toString();
+        const QString kind = given.value(QStringLiteral("kind")).toString();
+        const QString state = given.value(QStringLiteral("state")).toString();
+        EditFacts facts;
+        facts.chat = chat == QStringLiteral("group")   ? EditFacts::Chat::Group
+                     : chat == QStringLiteral("saved") ? EditFacts::Chat::Saved
+                                                       : EditFacts::Chat::Person;
+        facts.ours =
+            chat == QStringLiteral("saved") || given.value(QStringLiteral("ours")).toBool();
+        facts.kind = kind == QStringLiteral("location") ? EditFacts::Kind::Location
+                     : kind == QStringLiteral("call")   ? EditFacts::Kind::Line
+                                                        : EditFacts::Kind::Text;
+        facts.state = state == QStringLiteral("queued") ? EditFacts::State::Queued
+                      : state == QStringLiteral("left") ? EditFacts::State::Left
+                      : state == QStringLiteral("failed") ? EditFacts::State::Failed
+                                                          : EditFacts::State::Reached;
+        facts.groupPrivate = given.value(QStringLiteral("groupPrivate")).toBool();
+        facts.chunked = given.value(QStringLiteral("chunked")).toBool();
+        facts.wordsApart = given.value(QStringLiteral("wordsApart")).toBool(true);
+        facts.ageMs = static_cast<qint64>(given.value(QStringLiteral("ageMs")).toDouble());
+        const EditWay way = editWay(facts);
+        const QMap<EditWay, QString> hows{{EditWay::Local, QStringLiteral("local")},
+                                          {EditWay::InPlace, QStringLiteral("inPlace")},
+                                          {EditWay::Packet, QStringLiteral("packet")}};
+        const QString name = one.value(QStringLiteral("name")).toString();
+        QVERIFY2((way != EditWay::None) == expect.value(QStringLiteral("editable")).toBool(),
+                 qPrintable(name));
+        QVERIFY2(hows.value(way) == expect.value(QStringLiteral("how")).toString(),
+                 qPrintable(name + ": " + hows.value(way)));
+    }
+}
+
+void TestAirMessageMenu::theFooterSaysWhatTheMarkOfTheLogSays()
+{
+    FooterFacts facts = ownWith(EntryStatus::Transit);
     facts.deliveredAtMs = 1500;
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, 1500}));
-
-    // Read up to an earlier message: still delivered.
-    facts.seenUpTo = 999;
     facts.readAtMs = 4000;
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Delivered, 1500}));
-    // Read up to it: read, at the time the receipt came.
-    facts.seenUpTo = 1000;
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, 4000}));
-    // Read before this version: read, without a time.
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Sending, -1, EntryStatus::Transit}));
+    facts.mark = EntryStatus::Sending;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Sending, -1, EntryStatus::Sending}));
+    // One check: it left, no receipt yet.
+    facts.mark = EntryStatus::Sent;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Sent, -1, EntryStatus::Sent}));
+    facts.mark = EntryStatus::Delivered;
+    QCOMPARE(messageFooter(facts),
+             (MessageFooter{FooterState::Delivered, 1500, EntryStatus::Delivered}));
+    facts.mark = EntryStatus::Seen;
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, 4000, EntryStatus::Seen}));
+    // Read before this version: read, without a time; delivered without one, the same.
     facts.readAtMs = -1;
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1}));
-    // A receipt says it was read even when its delivery was not seen here.
-    facts.delivered = false;
-    QCOMPARE(messageFooter(facts).state, FooterState::Read);
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1, EntryStatus::Seen}));
+    facts.mark = EntryStatus::Delivered;
+    facts.deliveredAtMs = -1;
+    QCOMPARE(messageFooter(facts),
+             (MessageFooter{FooterState::Delivered, -1, EntryStatus::Delivered}));
+    // The marks the line starts with are those of the log.
+    QCOMPARE(statusIconName(EntryStatus::Seen), QStringLiteral("check-double"));
+    QCOMPARE(statusIconName(EntryStatus::Delivered), QStringLiteral("check-double"));
+    QCOMPARE(statusIconName(EntryStatus::Sent), QStringLiteral("check"));
+    QCOMPARE(statusIconName(EntryStatus::Transit), QStringLiteral("clock"));
 }
 
 void TestAirMessageMenu::theFooterIsOnlyOnOursBetweenTwoPeople()
 {
-    FooterFacts facts = ownSentAt(1000);
-    facts.delivered = true;
-    facts.seenUpTo = 2000;
+    const FooterFacts facts = ownWith(EntryStatus::Seen);
     QCOMPARE(messageFooter(facts).state, FooterState::Read);
     FooterFacts theirs = facts;
     theirs.ours = false;
-    QCOMPARE(messageFooter(theirs).state, FooterState::None);
+    QCOMPARE(messageFooter(theirs), MessageFooter());
     FooterFacts group = facts;
     group.personal = false;
-    QCOMPARE(messageFooter(group).state, FooterState::None);
-    FooterFacts failed = facts;
-    failed.failed = true;
-    QCOMPARE(messageFooter(failed).state, FooterState::None);
+    QCOMPARE(messageFooter(group), MessageFooter());
+    // One that failed has Retry in its row instead.
+    QCOMPARE(messageFooter(ownWith(EntryStatus::Failed)), MessageFooter());
+    QCOMPARE(messageFooter(ownWith(EntryStatus::None)), MessageFooter());
+}
+
+/**
+ * KHANDAQ (parity MSG-30): the `footer` cases of tools/message-menu (docs/MESSAGE-MENU.md 6): the
+ * state, the mark and the words of the line, on a clock of the zone each case gives.
+ */
+void TestAirMessageMenu::theFooterFollowsTheCasesOfEveryClient()
+{
+    const QJsonArray cases = vectorCases(QStringLiteral("footer"));
+    QVERIFY2(cases.size() >= 23, "tools/message-menu/message_menu_vectors.json");
+    const QLocale english(QStringLiteral("en_US"));
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        FooterFacts facts;
+        facts.ours = given.value(QStringLiteral("ours")).toBool();
+        facts.personal = given.value(QStringLiteral("chat")).toString() == QStringLiteral("person");
+        facts.mark = vectorMark(given.value(QStringLiteral("mark")).toString());
+        // 0: not kept.
+        facts.readAtMs = static_cast<qint64>(given.value(QStringLiteral("readAtMs")).toDouble(0));
+        facts.deliveredAtMs =
+            static_cast<qint64>(given.value(QStringLiteral("deliveredAtMs")).toDouble(0));
+        const MessageFooter footer = messageFooter(facts);
+        const QString state = expect.value(QStringLiteral("state")).toString();
+        const QMap<FooterState, QString> stateNames{
+            {FooterState::None, QStringLiteral("none")},
+            {FooterState::Sending, QStringLiteral("sending")},
+            {FooterState::Sent, QStringLiteral("sent")},
+            {FooterState::Delivered, QStringLiteral("delivered")},
+            {FooterState::Read, QStringLiteral("read")}};
+        const QString shownState = stateNames.value(footer.state);
+        QVERIFY2(shownState == state, qPrintable(name + ": " + shownState));
+        const QString mark = expect.value(QStringLiteral("mark")).toString();
+        QVERIFY2(footer.mark == vectorMark(mark), qPrintable(name + ": mark"));
+        const int zoneSeconds = given.value(QStringLiteral("zone")).toInt() * 60;
+        const QDateTime now = QDateTime::fromMSecsSinceEpoch(
+            static_cast<qint64>(given.value(QStringLiteral("nowMs")).toDouble()), Qt::OffsetFromUTC,
+            zoneSeconds);
+        const QString words = AirStrings::messageFooterText(footer, now, english, false);
+        const QString key = expect.value(QStringLiteral("words")).toString();
+        if (key.isEmpty()) {
+            QVERIFY2(words.isEmpty(), qPrintable(name + ": " + words));
+            continue;
+        }
+        // The day and the time the words write, in the zone of the case.
+        QString time;
+        QString day;
+        const QString local = expect.value(QStringLiteral("local")).toString();
+        if (!local.isEmpty()) {
+            const QDateTime at = QDateTime::fromString(local, QStringLiteral("yyyy-MM-dd HH:mm"));
+            time = AirStrings::messageTimeText(at.time(), english, false);
+            const bool otherYear = expect.value(QStringLiteral("day")).toString()
+                                   == QStringLiteral("otherYear");
+            day = english.toString(at.date(), otherYear ? QStringLiteral("MMM d, yyyy")
+                                                        : QStringLiteral("MMM d"));
+        }
+        using Text = AirStrings::Text;
+        const QMap<QString, QString> expected{
+            {QStringLiteral("sending"), AirStrings::text(Text::FooterSending)},
+            {QStringLiteral("sent"), AirStrings::text(Text::FooterSent)},
+            {QStringLiteral("deliveredToday"),
+             AirStrings::text(Text::FooterDeliveredToday).arg(time)},
+            {QStringLiteral("deliveredYesterday"),
+             AirStrings::text(Text::FooterDeliveredYesterday).arg(time)},
+            {QStringLiteral("deliveredOn"),
+             AirStrings::text(Text::FooterDeliveredOn).arg(day, time)},
+            {QStringLiteral("delivered"), AirStrings::text(Text::FooterDelivered)},
+            {QStringLiteral("readToday"), AirStrings::text(Text::FooterReadToday).arg(time)},
+            {QStringLiteral("readYesterday"),
+             AirStrings::text(Text::FooterReadYesterday).arg(time)},
+            {QStringLiteral("readOn"), AirStrings::text(Text::FooterReadOn).arg(day, time)},
+            {QStringLiteral("read"), AirStrings::text(Text::FooterRead)},
+        };
+        QVERIFY2(expected.contains(key), qPrintable(name + ": " + key));
+        QVERIFY2(words == expected.value(key), qPrintable(name + ": " + words));
+        // Never "seen" in the words: a message is read.
+        QVERIFY2(!words.contains(QStringLiteral("seen")), qPrintable(name));
+    }
 }
 
 void TestAirMessageMenu::theFooterSaysTheDayAndTheTime()
 {
     const QDateTime now(QDate(2026, 11, 30), QTime(18, 0));
     const QLocale english(QStringLiteral("en_US"));
-    const QString hours = QStringLiteral("HH:mm");
     const auto at = [](int year, int month, int day, int hour, int minute) {
         return QDateTime(QDate(year, month, day), QTime(hour, minute)).toMSecsSinceEpoch();
     };
     const auto footer = [&](FooterState state, qint64 atMs) {
-        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, english, hours);
+        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, english, false);
     };
+    // KHANDAQ (parity MSG-30): the time as the bubble writes it, never with its seconds, here on
+    // a clock of 24 hours.
     QCOMPARE(footer(FooterState::Read, at(2026, 11, 30, 15, 32)), QStringLiteral("today at 15:32"));
-    QCOMPARE(footer(FooterState::Read, at(2026, 11, 29, 9, 5)), QStringLiteral("yesterday at 09:05"));
+    QCOMPARE(footer(FooterState::Read, at(2026, 11, 29, 9, 5)),
+             QStringLiteral("yesterday at 9:05"));
     QCOMPARE(footer(FooterState::Read, at(2026, 11, 12, 15, 32)), QStringLiteral("Nov 12 at 15:32"));
-    QCOMPARE(footer(FooterState::Read, at(2025, 3, 2, 8, 0)), QStringLiteral("Mar 2, 2025 at 08:00"));
+    QCOMPARE(footer(FooterState::Read, at(2025, 3, 2, 8, 0)),
+             QStringLiteral("Mar 2, 2025 at 8:00"));
     QCOMPARE(footer(FooterState::Read, -1), QStringLiteral("read"));
     QCOMPARE(footer(FooterState::Delivered, at(2026, 11, 30, 15, 31)),
              QStringLiteral("delivered at 15:31"));
     QCOMPARE(footer(FooterState::Delivered, at(2026, 11, 29, 23, 59)),
              QStringLiteral("delivered yesterday at 23:59"));
     QCOMPARE(footer(FooterState::Delivered, -1), QStringLiteral("delivered"));
+    QCOMPARE(footer(FooterState::Sent, -1), QStringLiteral("sent"));
     QCOMPARE(footer(FooterState::Sending, -1), QStringLiteral("sending"));
     QCOMPARE(footer(FooterState::None, -1), QString());
-    // Two ticks for read, one for delivered, the clock while it goes.
-    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Read), QStringLiteral("check-double"));
-    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Delivered), QStringLiteral("check"));
-    QCOMPARE(AirStrings::messageFooterIcon(FooterState::Sending), QStringLiteral("clock"));
+    QVERIFY(!footer(FooterState::Read, at(2026, 11, 30, 15, 32)).contains(QStringLiteral(":00")));
+    // KHANDAQ (parity MSG-31): on a system of 12 hours, as the bubble.
+    const MessageFooter read{FooterState::Read, at(2026, 11, 30, 15, 32)};
+    QCOMPARE(AirStrings::messageFooterText(read, now, english, true),
+             QStringLiteral("today at 3:32 PM"));
 }
 
 void TestAirMessageMenu::theFooterSpeaksRussian()
@@ -460,12 +905,11 @@ void TestAirMessageMenu::theFooterSpeaksRussian()
     use(QStringLiteral("ru"));
     const QDateTime now(QDate(2026, 11, 30), QTime(18, 0));
     const QLocale russian(QStringLiteral("ru"));
-    const QString hours = QStringLiteral("HH:mm");
     const auto at = [](int month, int day, int hour, int minute) {
         return QDateTime(QDate(2026, month, day), QTime(hour, minute)).toMSecsSinceEpoch();
     };
     const auto footer = [&](FooterState state, qint64 atMs) {
-        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, russian, hours);
+        return AirStrings::messageFooterText(MessageFooter{state, atMs}, now, russian, false);
     };
     QCOMPARE(footer(FooterState::Read, at(11, 30, 15, 32)), QStringLiteral("сегодня в 15:32"));
     QCOMPARE(footer(FooterState::Read, at(11, 29, 15, 32)), QStringLiteral("вчера в 15:32"));
@@ -475,6 +919,7 @@ void TestAirMessageMenu::theFooterSpeaksRussian()
     QCOMPARE(footer(FooterState::Delivered, at(11, 12, 15, 32)),
              QStringLiteral("доставлено 12 нояб. в 15:32"));
     QCOMPARE(footer(FooterState::Sending, -1), QStringLiteral("отправляется"));
+    QCOMPARE(footer(FooterState::Sent, -1), QStringLiteral("отправлено"));
 }
 
 void TestAirMessageMenu::theTimeOfReadingIsTheFirstReceiptThatCoversTheMessage()
@@ -524,10 +969,9 @@ void TestAirMessageMenu::messagesReadBeforeThisVersionAreReadWithoutATime()
     QCOMPARE(store.readAt(maryam, 1000), -1LL);
     QCOMPARE(store.readAt(maryam, 1500), 7000LL);
     // Its line says read, without a time.
-    FooterFacts facts = ownSentAt(900);
-    facts.seenUpTo = store.seenUpTo(maryam);
+    FooterFacts facts = ownWith(EntryStatus::Seen);
     facts.readAtMs = store.readAt(maryam, 900);
-    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1}));
+    QCOMPARE(messageFooter(facts), (MessageFooter{FooterState::Read, -1, EntryStatus::Seen}));
 }
 
 void TestAirMessageMenu::theOldestReceiptsGoPastTheirLimit()

@@ -70,6 +70,8 @@
 #include <QGraphicsView>
 #include <QKeyEvent>
 #include <QKeySequence>
+#include <QLineEdit>
+#include <QPointer>
 #include <QScrollArea>
 #include <QTextEdit>
 
@@ -8390,7 +8392,8 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * card accept|decline|password <words> | newgroup [contact] | joingroup [text] | private <member> |
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
  * forwardfile <title>|<path> |
- * memberwrite <group title>|<key>|<text> | membermenu <key> |
+ * memberwrite <group title>|<key>|<text> | membermenu <key> | msgmenu <n>[|<share>] |
+ * caption <text> |
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
  * voicefile <path>|off |
@@ -8845,6 +8848,49 @@ void Widget::runShotScript(const QString& path)
                 } else {
                     const QPoint at = airList->viewport()->mapToGlobal(row.rect.center());
                     QTimer::singleShot(0, this, [this, entryId, at] { showAirEntryMenu(entryId, at); });
+                }
+            } else if (command == QStringLiteral("msgmenu")) {
+                // KHANDAQ (parity MSG-29): msgmenu <n>[|<share>]: the menu of the n-th entry the
+                // open transcript shows, counted from its end, as a right click at that share of
+                // its width (0.5 by default) opens it; the next lines run with it open.
+                ChatWidget* log = nullptr;
+                for (ChatWidget* const candidate : findChildren<ChatWidget*>()) {
+                    if (candidate->isVisible()) {
+                        log = candidate;
+                    }
+                }
+                const std::vector<std::pair<ChatLogIdx, QRect>> shown =
+                    log ? log->shownEntries() : std::vector<std::pair<ChatLogIdx, QRect>>();
+                const int nth = rest.section('|', 0, 0).toInt();
+                bool hasShare = false;
+                const double share = rest.section('|', 1, 1).toDouble(&hasShare);
+                if (!log || nth < 1 || static_cast<size_t>(nth) > shown.size()) {
+                    qWarning() << "No entry for a menu:" << rest;
+                } else {
+                    const QRect box = shown.at(shown.size() - static_cast<size_t>(nth)).second;
+                    const double across = hasShare ? share : 0.5;
+                    const int x = box.left() + static_cast<int>(across * box.width());
+                    const QPoint at = log->viewport()->mapTo(log, QPoint(x, box.center().y()));
+                    const QPointer<ChatWidget> target(log);
+                    QTimer::singleShot(0, this, [target, at] {
+                        if (target) {
+                            emit target->customContextMenuRequested(at);
+                        }
+                    });
+                }
+            } else if (command == QStringLiteral("caption")) {
+                // KHANDAQ (parity MSG-29): caption <text>: the caption of the photos and videos
+                // asked to be sent now, as a person types it under them.
+                QLineEdit* field = nullptr;
+                for (OutgoingAlbum* const album : findChildren<OutgoingAlbum*>()) {
+                    if (album->isVisible()) {
+                        field = album->findChild<QLineEdit*>();
+                    }
+                }
+                if (field) {
+                    field->setText(rest);
+                } else {
+                    qWarning() << "No caption to fill:" << rest;
                 }
             } else if (command == QStringLiteral("listclick")) {
                 // KHANDAQ (parity CNT-07): listclick <title>[|ctrl|shift]: a click on the row of the

@@ -990,19 +990,22 @@ final class ChatOwnWallpaperTests: XCTestCase {
 
         let elements = try menu(of: group.uniqueIdentifier, in: list, table: table)
         let danger = try XCTUnwrap(elements.last as? UIMenu)
-        for (verb, title, message) in [
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): Leave the group asks the dossier's question, whether
+        // the history stays, with two verbs in the danger colour.
+        for (verb, title, message, answers) in [
             ("alert_delete", String(localized: "air_group_delete_title_format", NameDisplay.isolate("Book club")),
-             String(localized: "air_group_delete_message")),
+             String(localized: "air_group_delete_message"), ["alert_delete"]),
             ("air_group_leave", String(localized: "air_group_leave_title_format", NameDisplay.isolate("Book club")),
-             String(localized: "air_group_leave_message")),
+             String(localized: "air_group_leave_message"), ["air_group_leave_keep", "air_group_leave_delete"]),
         ] {
             let item = try XCTUnwrap(danger.children.first { $0.title == String(localized: verb) } as? UIAction)
             try perform(item)
             let question = try XCTUnwrap(presented.controllers.last as? UIAlertController, "\(verb) did not ask")
             XCTAssertEqual(question.title, title)
             XCTAssertEqual(question.message, message)
-            XCTAssertEqual(question.actions.map { $0.title ?? "" }, [String(localized: verb), String(localized: "alert_cancel")])
-            XCTAssertEqual(question.actions.first?.style, .destructive)
+            XCTAssertEqual(question.actions.map { $0.title ?? "" },
+                           answers.map { String(localized: $0) } + [String(localized: "alert_cancel")])
+            XCTAssertEqual(question.actions.filter { $0.style == .destructive }.count, answers.count, verb)
         }
         XCTAssertFalse(group.isInvalidated, "the group went before the question was answered")
     }

@@ -13,6 +13,7 @@ store, carried as they are on disk) is replaced by content every client reads.
 | `tools/profile-backup/profile_backup.py` | the reference (Python, standard library): version 2 written and read, every refusal, and version 1 as Android writes and reads it |
 | `tools/profile-backup/build_profile_backup_vectors.py` | the cases; `python3 -I tools/profile-backup/build_profile_backup_vectors.py --check` checks the file below (`--slow` also runs the pure-Python Argon2id on the parameters a client writes) |
 | `tools/profile-backup/profile_backup_vectors.json` | the vectors every client runs in its unit tests: 5 key derivations, 7 chunk streams, 5 whole backups with what a restore reads from them, 49 refusals, 4 edits of a stream of three chunks, Android's version 1 file with 7 cases |
+| `tools/profile-backup/made_by_clients.json` | backups the clients' own writers made, with what the reference reads from them; every client restores or reads them in its unit tests; `python3 -I tools/profile-backup/made_by_clients.py --check` checks it, `--add` adds one |
 
 The words MUST, SHOULD and MAY are used as usual. Where this document and the vectors disagree, the vectors win and
 the document gets fixed. `docs/KHANDAQ_PASSWORD_BACKUP_DESIGN.md` was the plan of version 1 (its manifest was
@@ -685,6 +686,14 @@ labels, a Tox save made from a secret key here):
 - `kindOfFile`: the first bytes and what Import profile does with them.
 - `v1`: Android's version 1 file (a password with a decomposed letter, read without NFC), its key, manifest and
   digests, and how each client takes it.
+
+`made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
+with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of
+`backups` above. The desktop restores each into a profile folder (`test_profilebackuprestore`: the same ID, every line
+of every chat, a text not sent as failed, the files it holds in the download folder, one it does not as not here);
+Android reads each as the reference does (`BackupV2Test`). Since 12.12.2026: two backups iOS made, its Export profile
+by hand in the simulator (the restored walk profile: two people, a group, Saved Messages, the look, two files, a text
+not sent) and its writer in a test (a person with a file, an edit, a pin and reactions).
 
 How they were checked when made (12.12.2026): every KDF case, the chunks of the whole backup and the save's public key
 against libsodium 1.0.22; the parameters a client writes by the pure-Python Argon2id (`--slow`); the version 1 file

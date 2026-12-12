@@ -327,6 +327,32 @@ final class GroupSettingsContractTests: XCTestCase {
         withExtendedLifetime((delegate, objects, friends, chats, user)) {}
     }
 
+    /// Section 8, rule 1, from the list: the menu of a group's row asks the question of the dossier, and the row of a
+    /// group left with its history offers neither Mute, Wallpaper, Copy Group ID, Rename nor Leave the group.
+    func testTheRowOfAGroupAsksTheQuestionOfLeavingAndALeftOneOffersNoLeave() throws {
+        let (_, groups, chat) = try groupDossier(privacy: .public)
+        let joined = ChatRowMenu.facts(for: chat, pinned: false, favorite: false, groups: groups)
+        XCTAssertTrue(joined.joined)
+        XCTAssertEqual(ChatRowMenu.items(for: joined),
+                       [.pin, .mute, .favorite, .wallpaper, .info, .select, .copyGroupId, .rename, .leaveGroup, .delete])
+
+        let host = RowMenuHost(theme: try theme(), groups: groups)
+        ChatRowMenu.confirmLeaveGroup(chat, host: host)
+        let sheet = try XCTUnwrap(host.presented as? UIAlertController, "Leave the group asked nothing")
+        XCTAssertEqual(sheet.preferredStyle, .actionSheet)
+        XCTAssertEqual(sheet.title, String(localized: "air_group_leave_title_format", NameDisplay.isolate("Book club")))
+        XCTAssertEqual(sheet.message, String(localized: "air_group_leave_message"))
+        XCTAssertEqual(sheet.actions.map { $0.title }, [String(localized: "air_group_leave_keep"),
+                                                        String(localized: "air_group_leave_delete"),
+                                                        String(localized: "alert_cancel")])
+        XCTAssertEqual(sheet.actions.map { $0.style }, [.destructive, .destructive, .cancel])
+
+        try groups.leaveGroupKeepingHistory(in: chat)
+        let left = ChatRowMenu.facts(for: chat, pinned: false, favorite: false, groups: groups)
+        XCTAssertFalse(left.joined)
+        XCTAssertEqual(ChatRowMenu.items(for: left), [.pin, .favorite, .info, .select, .delete])
+    }
+
     /// Section 7: the sheet of a member offers the items of the contract on what it reads of them now: for a member
     /// toxcore does not list, what their key allows; Unmute once muted by the key; What is this bot? for a test client;
     /// no Write privately for an observer; nothing in a group we left.
@@ -584,4 +610,32 @@ private final class QuietGroupChat: ChatGroupControllerDelegate {
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {}
     func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {}
     func chatGroupController(_ controller: ChatGroupController, didRequestOpenFriend friend: OCTFriend) {}
+}
+
+/// A list of chats that keeps what the menu of a row presents.
+private final class RowMenuHost: ChatRowMenuHost {
+    let rowMenuTheme: Theme
+    let rowMenuGroups: OCTSubmanagerGroups?
+    let rowMenuObjects: OCTSubmanagerObjects? = nil
+    let rowMenuTable = UITableView()
+    let rowMenuSelects = true
+    let rowMenuRemovesContacts = true
+    private(set) var presented: UIViewController?
+
+    init(theme: Theme, groups: OCTSubmanagerGroups) {
+        rowMenuTheme = theme
+        rowMenuGroups = groups
+    }
+
+    func rowMenuPresent(_ controller: UIViewController) {
+        presented = controller
+    }
+
+    func rowMenuTogglePin(_ chat: OCTChat) {}
+    func rowMenuToggleFavorite(_ chat: OCTChat) {}
+    func rowMenuShowInfo(_ chat: OCTChat) {}
+    func rowMenuSelect(entryId: String) {}
+    func rowMenuNewGroup(with friend: OCTFriend) {}
+    func rowMenuDelete(_ chat: OCTChat, from source: UIView?) {}
+    func rowMenuRemoveContact(_ friend: OCTFriend, from source: UIView?) {}
 }

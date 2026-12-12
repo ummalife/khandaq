@@ -1320,8 +1320,9 @@ extension ChatRowMenu {
         else if chat.isGroup {
             let community = KhandaqCommunity.isCommunity(chat)
             facts = ChatRowMenuFacts(kind: community ? .community : .group)
-            // iOS leaves a group and removes it at once: a group listed is one we are in.
-            facts.joined = true
+            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history stays listed; its row offers
+            // neither Mute, Wallpaper, Copy Group ID, Rename nor Leave, only what still is there.
+            facts.joined = !(groups?.isGroupLeft(for: chat) ?? false)
             if let groups = groups {
                 facts.renames = chat.groupNumber >= 0 && !community && groups.canEditGroupTopic(in: chat)
                 var error: NSError?
@@ -1565,19 +1566,12 @@ extension ChatRowMenu {
 
     /// Leave the group of a row: the question of Leave the group in the dossier, then the group is left and goes from
     /// this device, as there.
+    /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 1): the question of the dossier, Leave and keep the history or
+    /// Leave and delete the history; kept, the group stays in the list as one we left.
     static func confirmLeaveGroup(_ chat: OCTChat, host: ChatRowMenuHost, from source: UIView? = nil) {
-        guard !chat.isInvalidated else {
+        guard let groups = host.rowMenuGroups,
+              let sheet = AirGroupLeave.sheet(chat, groups: groups, source: source, done: { _ in }) else {
             return
-        }
-        let name = NameDisplay.isolate(ChatListContent.groupTitle(for: chat))
-        let sheet = AirConfirm.sheet(title: String(localized: "air_group_leave_title_format", name),
-                                     message: String(localized: "air_group_leave_message"),
-                                     verb: String(localized: "air_group_leave"),
-                                     source: source) { [weak host] in
-            guard let groups = host?.rowMenuGroups, !chat.isInvalidated else {
-                return
-            }
-            ChatListContent.leaveAndRemove(chat, submanagerGroups: groups)
         }
         host.rowMenuPresent(sheet)
     }

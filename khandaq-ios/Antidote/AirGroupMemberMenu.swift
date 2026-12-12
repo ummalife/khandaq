@@ -320,8 +320,18 @@ enum AirGroupLeave {
     /// then Cancel. `done` runs once the group was left (or went), with the choice.
     static func ask(_ chat: OCTChat, groups: OCTSubmanagerGroups, on host: UIViewController, source: UIView?,
                     done: @escaping (Choice) -> Void) {
-        guard !chat.isInvalidated else {
+        guard let sheet = sheet(chat, groups: groups, source: source, rect: source?.bounds, done: done) else {
             return
+        }
+        host.present(sheet, animated: true, completion: nil)
+    }
+
+    /// The question of rule 1 for whoever presents it (the dossier, the menu of the group's row in the list); nil for a
+    /// chat that went.
+    static func sheet(_ chat: OCTChat, groups: OCTSubmanagerGroups, source: UIView?, rect: CGRect? = nil,
+                      done: @escaping (Choice) -> Void) -> UIAlertController? {
+        guard !chat.isInvalidated else {
+            return nil
         }
         var error: NSError?
         let inviteOnly = AirGroupPrivacy(state: groups.groupPrivacyState(for: chat, error: &error)) == .inviteOnly
@@ -341,10 +351,8 @@ enum AirGroupLeave {
             sheet.addAction(action)
         }
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        if let source = source {
-            AirConfirm.place(sheet, at: source, rect: source.bounds)
-        }
-        host.present(sheet, animated: true, completion: nil)
+        AirConfirm.place(sheet, at: source, rect: rect)
+        return sheet
     }
 
     /// Rule 5 for a group we left: "Delete %1?", Delete in the danger colour, then Cancel.

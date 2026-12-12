@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "ئېموجى تاختىسى، ئىنكاسلار ۋە ئۇچۇرلاردىكى چىرايلار، ئادەملەر، ھايۋانلار ۋە شەكىللەرنى يوشۇرىدۇ. قوللار، يۈرەكلەر ۋە ئۆسۈملۈكلەر قالىدۇ. ھاراق، بۇتلار، سېھىرگەرلىك، شەيتانلار، LGBT بەلگىلىرى ۋە باشقا دىنلارنىڭ بەلگىلىرى ھەمىشە يوشۇرۇلىدۇ. سىستېمىنىڭ ئېموجى كۇنۇپكا تاختىسىنى ئەپ سۈزەلمەيدۇ.";
 
+"air_text_formatting" = "تېكىست فورماتى";
+
+"air_text_formatting_off" = "تاقاق";
+
+"air_text_formatting_keep" = "بەلگىلەرنى ساقلاش";
+
+"air_text_formatting_hide" = "بەلگىلەرنى يوشۇرۇش";
+
+"air_colored_names_in_groups" = "گۇرۇپپىلاردا رەڭلىك ئىسىملار";
+
 "air_emoji_hidden" = "ئېموجى يوشۇرۇلدى";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

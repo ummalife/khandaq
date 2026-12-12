@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Huficha nyuso, watu, wanyama na maumbo kwenye paneli ya emoji, miitikio na jumbe. Mikono, mioyo na mimea hubaki. Pombe, sanamu za kuabudiwa, uchawi, mashetani, alama za LGBT na alama za dini nyingine hufichwa kila wakati. Kibodi ya emoji ya mfumo haiwezi kuchujwa na programu.";
 
+"air_text_formatting" = "Mpangilio wa maandishi";
+
+"air_text_formatting_off" = "Imezimwa";
+
+"air_text_formatting_keep" = "Onyesha alama";
+
+"air_text_formatting_hide" = "Ficha alama";
+
+"air_colored_names_in_groups" = "Majina yenye rangi kwenye vikundi";
+
 "air_emoji_hidden" = "Emoji imefichwa";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

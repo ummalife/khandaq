@@ -1289,6 +1289,11 @@
 "air_settings_group_events_detail" = "من انضم أو غادر أو غيّر اسمه";
 "air_settings_hide_living_emoji" = "إخفاء الرموز التعبيرية لذوات الأرواح";
 "air_settings_hide_living_emoji_detail" = "تخفي الوجوه والأشخاص والحيوانات والمجسّمات في لوحة الرموز التعبيرية والتفاعلات والرسائل. تبقى الأيدي والقلوب والنباتات. أمّا الخمور والأصنام والسحر والشياطين ورموز المثلية ورموز الأديان الأخرى فهي مخفية دائمًا. لا يستطيع التطبيق تصفية لوحة الرموز التعبيرية للنظام.";
+"air_text_formatting" = "تنسيق النص";
+"air_text_formatting_off" = "متوقفة";
+"air_text_formatting_keep" = "مع الرموز";
+"air_text_formatting_hide" = "بدون الرموز";
+"air_colored_names_in_groups" = "أسماء ملونة في المجموعات";
 "air_emoji_hidden" = "رمز تعبيري مخفي";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "التنبيه بالرسائل الجديدة";

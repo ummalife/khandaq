@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Fsheh fytyrat, njerëzit, kafshët dhe figurat në panelin e emoji-ve, në reagime dhe në mesazhe. Duart, zemrat dhe bimët mbeten. Alkooli, idhujt, magjia, djajtë, simbolet LGBT dhe simbolet e feve të tjera fshihen gjithmonë. Tastiera e emoji-ve e sistemit nuk mund të filtrohet nga një aplikacion.";
 
+"air_text_formatting" = "Formatimi i tekstit";
+
+"air_text_formatting_off" = "Joaktiv";
+
+"air_text_formatting_keep" = "Mbaji shenjat";
+
+"air_text_formatting_hide" = "Fshihi shenjat";
+
+"air_colored_names_in_groups" = "Emra me ngjyra në grupe";
+
 "air_emoji_hidden" = "Emoji të fshehura";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

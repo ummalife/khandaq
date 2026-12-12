@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Ó ń fi ojú, ènìyàn, ẹranko àti àwòrán ẹ̀dá pamọ́ nínú àpótí émójì, àmì ìmọ̀lára àti ìfiránṣẹ́. Ọwọ́, ọkàn àti ewéko yóò wà. Ọtí líle, ère òrìṣà, idán, èṣù, àmì LGBT àti àmì àwọn ẹ̀sìn mìíràn ni a máa ń fi pamọ́ nígbà gbogbo. Áàpù kò lè sẹ́ kíbọ́ọ̀dù émójì ti sístẹ́mù.";
 
+"air_text_formatting" = "Ìṣètò ọ̀rọ̀";
+
+"air_text_formatting_off" = "Pípa";
+
+"air_text_formatting_keep" = "Fi àwọn àmì sílẹ̀";
+
+"air_text_formatting_hide" = "Fi àwọn àmì pamọ́";
+
+"air_colored_names_in_groups" = "Orúkọ aláwọ̀ nínú ẹgbẹ́";
+
 "air_emoji_hidden" = "A fi émójì pamọ́";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

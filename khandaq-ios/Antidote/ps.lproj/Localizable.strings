@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "د ایموجي په پینل، غبرګونونو او پیغامونو کې مخونه، خلک، څاروي او شکلونه پټوي. لاسونه، زړونه او بوټي پاتې کېږي. الکول، بتان، جادو، شیطانان، د LGBT نښې او د نورو دینونو نښې تل پټې وي. اپلیکېشن د سیسټم د ایموجي کیبورډ نشي فلټرولی.";
 
+"air_text_formatting" = "د متن بڼه";
+
+"air_text_formatting_off" = "بند";
+
+"air_text_formatting_keep" = "نښې ساتل";
+
+"air_text_formatting_hide" = "نښې پټول";
+
+"air_colored_names_in_groups" = "په ګروپونو کې رنګین نومونه";
+
 "air_emoji_hidden" = "ایموجي پټ شوی";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

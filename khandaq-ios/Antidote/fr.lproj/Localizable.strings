@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Masque les visages, les personnes, les animaux et les personnages dans le panneau des émojis, les réactions et les messages. Les mains, les cœurs et les plantes restent. L’alcool, les idoles, la sorcellerie, les diables, les symboles LGBT et les symboles d’autres religions sont toujours masqués. Le clavier d’émojis du système ne peut pas être filtré par une application.";
 
+"air_text_formatting" = "Mise en forme du texte";
+
+"air_text_formatting_off" = "Désactivé";
+
+"air_text_formatting_keep" = "Garder les symboles";
+
+"air_text_formatting_hide" = "Masquer les symboles";
+
+"air_colored_names_in_groups" = "Noms en couleur dans les groupes";
+
 "air_emoji_hidden" = "Émoji masqué";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

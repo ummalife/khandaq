@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Skriva lica, ljude, životinje i figure na ploči emojija, u reakcijama i porukama. Ruke, srca i biljke ostaju. Alkohol, idoli, čarobnjaštvo, đavoli, LGBT simboli i simboli drugih religija uvijek su skriveni. Aplikacija ne može filtrirati sistemsku tastaturu emojija.";
 
+"air_text_formatting" = "Formatiranje teksta";
+
+"air_text_formatting_off" = "Isključeno";
+
+"air_text_formatting_keep" = "S oznakama";
+
+"air_text_formatting_hide" = "Bez oznaka";
+
+"air_colored_names_in_groups" = "Obojena imena u grupama";
+
 "air_emoji_hidden" = "Emoji je sakriven";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

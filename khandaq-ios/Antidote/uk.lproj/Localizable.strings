@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Приховує обличчя, людей, тварин і фігури на панелі емодзі, у реакціях і повідомленнях. Руки, серця й рослини залишаються. Алкоголь, ідоли, чаклунство, біси, символи ЛГБТ і символи інших релігій приховано завжди. Системну клавіатуру емодзі застосунок відфільтрувати не може.";
 
+"air_text_formatting" = "Форматування тексту";
+
+"air_text_formatting_off" = "Вимкнено";
+
+"air_text_formatting_keep" = "Зберігати позначки";
+
+"air_text_formatting_hide" = "Приховувати позначки";
+
+"air_colored_names_in_groups" = "Кольорові імена в групах";
+
 "air_emoji_hidden" = "Емодзі приховано";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

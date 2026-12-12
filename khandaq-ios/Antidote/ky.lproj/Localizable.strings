@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Эмодзи панелинде, реакцияларда жана билдирүүлөрдө жүздөрдү, адамдарды, жаныбарларды жана фигураларды жашырат. Колдор, жүрөктөр жана өсүмдүктөр калат. Алкоголь, санамдар, сыйкыр, шайтандар, ЛГБТ символдору жана башка диндердин символдору ар дайым жашырылат. Системанын эмодзи баскычтобун колдонмо чыпкалай албайт.";
 
+"air_text_formatting" = "Текстти форматтоо";
+
+"air_text_formatting_off" = "Өчүк";
+
+"air_text_formatting_keep" = "Белгилерди калтыруу";
+
+"air_text_formatting_hide" = "Белгилерди жашыруу";
+
+"air_colored_names_in_groups" = "Топтордо түстүү аттар";
+
 "air_emoji_hidden" = "Эмодзи жашырылды";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

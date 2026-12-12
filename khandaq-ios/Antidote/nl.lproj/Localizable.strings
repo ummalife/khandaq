@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Verbergt gezichten, mensen, dieren en figuren in het emojipaneel, reacties en berichten. Handen, harten en planten blijven. Alcohol, afgoden, tovenarij, duivels, lhbti-symbolen en symbolen van andere religies worden altijd verborgen. Het emojitoetsenbord van het systeem kan niet door een app worden gefilterd.";
 
+"air_text_formatting" = "Tekstopmaak";
+
+"air_text_formatting_off" = "Uit";
+
+"air_text_formatting_keep" = "Tekens tonen";
+
+"air_text_formatting_hide" = "Tekens verbergen";
+
+"air_colored_names_in_groups" = "Gekleurde namen in groepen";
+
 "air_emoji_hidden" = "Emoji verborgen";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

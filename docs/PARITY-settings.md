@@ -184,8 +184,8 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 |---|---|---|---|
 | 1 | Group system messages | "Who joined, left or changed their name"; off by default | the same (Android since A4; it said "In group conversations, a line says when someone joins, leaves or changes their name.") |
 | 2 | Hide emoji of living beings | its line; iOS adds that the system's emoji keyboard cannot be filtered | the same |
-| 3 | Text formatting (the phones with X-6) | Off, Keep the marks, Hide the marks; Keep the marks by default | the desktop; Android since 12.12.2026 |
-| 4 | Colored names in groups (the phones with X-6) | | the desktop; Android since 12.12.2026 |
+| 3 | Text formatting (the phones with X-6) | Off, Keep the marks, Hide the marks; Keep the marks by default | the desktop; Android and iOS since 12.12.2026 |
+| 4 | Colored names in groups (the phones with X-6) | | the desktop; Android and iOS since 12.12.2026 |
 | 5 | Check spelling (desktop, where the build has it, G-34) | | the same |
 | 6 | Smileys as pictures, their set and their size (desktop) | | the same |
 

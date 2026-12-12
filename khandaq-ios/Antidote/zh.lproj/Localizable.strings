@@ -1289,6 +1289,11 @@
 "air_settings_group_events_detail" = "谁加入、离开或改了名字";
 "air_settings_hide_living_emoji" = "隐藏含生物的表情符号";
 "air_settings_hide_living_emoji_detail" = "在表情面板、回应和消息中隐藏人脸、人物、动物和人形物品。手势、爱心和植物保留。酒类、偶像、巫术、恶魔、LGBT 符号和其他宗教的符号始终隐藏。系统表情键盘无法由应用过滤。";
+"air_text_formatting" = "文本格式";
+"air_text_formatting_off" = "关闭";
+"air_text_formatting_keep" = "保留符号";
+"air_text_formatting_hide" = "隐藏符号";
+"air_colored_names_in_groups" = "群组中用颜色区分名字";
 "air_emoji_hidden" = "表情已隐藏";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新消息提醒";

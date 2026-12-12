@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Чеҳраҳо, одамон, ҳайвонот ва пайкараҳоро дар лавҳаи эмодзи, вокунишҳо ва паёмҳо пинҳон мекунад. Дастҳо, дилҳо ва растаниҳо мемонанд. Машрубот, бутҳо, ҷодугарӣ, шайтонҳо, рамзҳои ЛГБТ ва рамзҳои динҳои дигар ҳамеша пинҳонанд. Клавиатураи эмодзии системаро барнома филтр карда наметавонад.";
 
+"air_text_formatting" = "Шаклдиҳии матн";
+
+"air_text_formatting_off" = "Хомӯш";
+
+"air_text_formatting_keep" = "Нигоҳ доштани аломатҳо";
+
+"air_text_formatting_hide" = "Пинҳон кардани аломатҳо";
+
+"air_colored_names_in_groups" = "Номҳои ранга дар гурӯҳҳо";
+
 "air_emoji_hidden" = "Эмодзи пинҳон шуд";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

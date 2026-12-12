@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "ایموجی پینل، ردعمل اور پیغامات میں چہرے، لوگ، جانور اور شکلیں چھپاتا ہے۔ ہاتھ، دل اور پودے رہتے ہیں۔ شراب، بت، جادو، شیطان، LGBT علامات اور دوسرے مذاہب کی علامات ہمیشہ چھپی رہتی ہیں۔ سسٹم کا ایموجی کی بورڈ کسی ایپ کے ذریعے فلٹر نہیں ہو سکتا۔";
 
+"air_text_formatting" = "متن کی فارمیٹنگ";
+
+"air_text_formatting_off" = "آف";
+
+"air_text_formatting_keep" = "نشانات رہنے دیں";
+
+"air_text_formatting_hide" = "نشانات چھپائیں";
+
+"air_colored_names_in_groups" = "گروپس میں رنگین نام";
+
 "air_emoji_hidden" = "ایموجی چھپا دیا گیا";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

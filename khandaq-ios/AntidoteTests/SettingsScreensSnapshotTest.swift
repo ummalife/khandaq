@@ -452,7 +452,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     func testChats() {
         let controller = AirChatsController(submanagerObjects: nil)
         // KHANDAQ (task 27): the hint of Hide emoji of living beings says what the rules hide; it takes six lines.
-        host(controller, size: CGSize(width: 390, height: 290), style: .light)
+        // KHANDAQ (X-6): Text formatting and Colored names in groups under it.
+        host(controller, size: CGSize(width: 390, height: 470), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

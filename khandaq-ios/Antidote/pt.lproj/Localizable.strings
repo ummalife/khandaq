@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Oculta rostos, pessoas, animais e figuras no painel de emojis, nas reações e nas mensagens. Mãos, corações e plantas continuam. Álcool, ídolos, feitiçaria, demônios, símbolos LGBT e símbolos de outras religiões ficam sempre ocultos. O teclado de emojis do sistema não pode ser filtrado por um app.";
 
+"air_text_formatting" = "Formatação de texto";
+
+"air_text_formatting_off" = "Desativado";
+
+"air_text_formatting_keep" = "Manter as marcas";
+
+"air_text_formatting_hide" = "Ocultar as marcas";
+
+"air_colored_names_in_groups" = "Nomes coloridos nos grupos";
+
 "air_emoji_hidden" = "Emoji oculto";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

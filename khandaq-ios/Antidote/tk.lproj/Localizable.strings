@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Emoji panelinde, reaksiýalarda we habarlarda ýüzleri, adamlary, haýwanlary we şekilleri gizleýär. Eller, ýürekler we ösümlikler galýar. Alkogol, butlar, jadygöýlik, şeýtanlar, LGBT nyşanlary we beýleki dinleriň nyşanlary hemişe gizlenýär. Ulgamyň emoji klawiaturasyny programma süzüp bilmeýär.";
 
+"air_text_formatting" = "Tekstiň formatlanyşy";
+
+"air_text_formatting_off" = "Öçük";
+
+"air_text_formatting_keep" = "Belgileri galdyr";
+
+"air_text_formatting_hide" = "Belgileri gizle";
+
+"air_colored_names_in_groups" = "Toparlarda reňkli atlar";
+
 "air_emoji_hidden" = "Emoji gizlenen";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

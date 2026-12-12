@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Blendet Gesichter, Menschen, Tiere und Figuren im Emoji-Bereich, in Reaktionen und in Nachrichten aus. Hände, Herzen und Pflanzen bleiben. Alkohol, Götzenbilder, Zauberei, Teufel, LGBT-Symbole und Symbole anderer Religionen sind immer ausgeblendet. Eine App kann die Emoji-Tastatur des Systems nicht filtern.";
 
+"air_text_formatting" = "Textformatierung";
+
+"air_text_formatting_off" = "Aus";
+
+"air_text_formatting_keep" = "Zeichen behalten";
+
+"air_text_formatting_hide" = "Zeichen ausblenden";
+
+"air_colored_names_in_groups" = "Farbige Namen in Gruppen";
+
 "air_emoji_hidden" = "Emoji ausgeblendet";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

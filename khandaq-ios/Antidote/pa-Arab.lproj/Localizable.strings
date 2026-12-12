@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "ایموجی پینل، ری ایکشناں تے سنیہیاں وچوں چہرے، لوک، جانور تے شکلاں لکاندا اے۔ ہتھ، دل تے بوٹے رہندے نیں۔ شراب، بت، جادو، شیطان، LGBT نشان تے دوجے مذہباں دے نشان ہمیشہ لکے رہندے نیں۔ سسٹم دا ایموجی کی بورڈ کوئی ایپ فلٹر نہیں کر سکدی۔";
 
+"air_text_formatting" = "لکھت دی بݨاوٹ";
+
+"air_text_formatting_off" = "بند";
+
+"air_text_formatting_keep" = "نشان رکھو";
+
+"air_text_formatting_hide" = "نشان لکاؤ";
+
+"air_colored_names_in_groups" = "گروپاں وچ رنگین ناں";
+
 "air_emoji_hidden" = "ایموجی لکایا گیا";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

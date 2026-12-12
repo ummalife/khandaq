@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Emoji panelinde, tepkilerde ve mesajlarda yüzleri, insanları, hayvanları ve figürleri gizler. Eller, kalpler ve bitkiler kalır. Alkol, putlar, büyü, şeytanlar, LGBT sembolleri ve diğer dinlerin sembolleri her zaman gizlidir. Sistemin emoji klavyesi bir uygulama tarafından filtrelenemez.";
 
+"air_text_formatting" = "Metin biçimlendirme";
+
+"air_text_formatting_off" = "Kapalı";
+
+"air_text_formatting_keep" = "İşaretleri koru";
+
+"air_text_formatting_hide" = "İşaretleri gizle";
+
+"air_colored_names_in_groups" = "Gruplarda renkli adlar";
+
 "air_emoji_hidden" = "Emoji gizlendi";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

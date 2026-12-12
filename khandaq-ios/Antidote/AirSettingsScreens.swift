@@ -602,6 +602,37 @@ final class AirChatsController: AirScrollController {
             self?.userDefaults.hideLivingEmoji = on
         }
         addSection(nil, rows: [groupEvents, hideLiving])
+        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, MSG-32): after Hide emoji of living beings, with no line
+        // under either, as on the desktop and Android. A new choice makes the session again, so every message is drawn
+        // in it (ThemeAppearance.textDidChangeNotification).
+        textFormattingControl.accessibilityIdentifier = "settings.text-formatting"
+        textFormattingControl.addTarget(self, action: #selector(textFormattingChanged), for: .valueChanged)
+        addSection(String(localized: "air_text_formatting"), views: [textFormattingControl])
+        let coloredNames = AirSettingRow.toggle(title: String(localized: "air_colored_names_in_groups"),
+                                                isOn: ChatWordsLook.coloredNamesInGroups,
+                                                identifier: "settings.colored-names") { on in
+            ChatWordsLook.setColoredNamesInGroups(on) {
+                NotificationCenter.default.post(name: ThemeAppearance.textDidChangeNotification, object: nil)
+            }
+        }
+        addSection(nil, rows: [coloredNames])
+    }
+
+    /// Off, Keep the marks, Hide the marks, in the order of TextFormat.Mode.
+    private(set) lazy var textFormattingControl = AirSegmentedControl(
+        label: String(localized: "air_text_formatting"),
+        titles: [String(localized: "air_text_formatting_off"), String(localized: "air_text_formatting_keep"),
+                 String(localized: "air_text_formatting_hide")],
+        identifiers: ["settings.text-formatting.off", "settings.text-formatting.keep", "settings.text-formatting.hide"],
+        selectedIndex: ChatWordsLook.textFormatting.rawValue)
+
+    @objc private func textFormattingChanged() {
+        guard let mode = TextFormat.Mode(rawValue: textFormattingControl.selectedIndex) else {
+            return
+        }
+        ChatWordsLook.setTextFormatting(mode) {
+            NotificationCenter.default.post(name: ThemeAppearance.textDidChangeNotification, object: nil)
+        }
     }
 }
 

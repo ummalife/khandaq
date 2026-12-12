@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Rû, mirov, heywan û fîguran di panela emojiyan, bertek û peyaman de vedişêre. Dest, dil û nebat dimînin. Alkol, pût, sêhr, şeytan, sembolên LGBT û sembolên olên din her tim veşartî ne. Klavyeya emojiyan a pergalê ji aliyê sepanekê ve nayê parzûnkirin.";
 
+"air_text_formatting" = "Formatkirina nivîsê";
+
+"air_text_formatting_off" = "Girtî";
+
+"air_text_formatting_keep" = "Nîşanan bihêlin";
+
+"air_text_formatting_hide" = "Nîşanan veşêrin";
+
+"air_colored_names_in_groups" = "Navên rengîn di koman de";
+
 "air_emoji_hidden" = "Emojî veşartî ye";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

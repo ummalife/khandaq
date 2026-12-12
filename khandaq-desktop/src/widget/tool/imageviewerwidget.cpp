@@ -633,7 +633,10 @@ bool ImageViewerWidget::isVideo() const
 bool ImageViewerWidget::isImagePath(const QString& path)
 {
     static const QStringList exts = {"png", "jpg", "jpeg", "gif", "bmp", "webp", "heic", "heif"};
-    return exts.contains(QFileInfo(path).suffix().toLower());
+    // KHANDAQ (12.12.2026): only an image Qt reads here: a HEIC on Windows opened an empty viewer.
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    return exts.contains(suffix)
+           && QImageReader::supportedImageFormats().contains(suffix.toLatin1());
 }
 
 void ImageViewerWidget::applyZoom()

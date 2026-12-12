@@ -167,6 +167,47 @@ public class BackupExportTest
         assertEquals(1, read.lines.size());
     }
 
+    /**
+     * The laid out chats wait in a sealed file of the cache, not in memory: the backup is the same byte for byte, and
+     * the file is gone after it, made or failed.
+     */
+    @Test
+    public void the_chats_wait_in_a_sealed_file_of_the_cache_and_the_backup_is_the_same() throws IOException
+    {
+        final java.io.File cache = java.nio.file.Files.createTempDirectory("kbk-cache").toFile();
+        try
+        {
+            final Fake inFile = new Fake();
+            inFile.spill = cache;
+            final BackupExport.Choices choices = new BackupExport.Choices(true, true);
+            assertArrayEquals(written(new Fake(), choices), written(inFile, choices));
+            assertEquals("the chats were laid out into a file", 1, inFile.spillFilesWhileRead);
+            assertEquals(0, cache.list().length);
+            final Fake failing = new Fake();
+            failing.spill = cache;
+            failing.changeAfterHash = true;
+            try
+            {
+                written(failing, choices);
+                fail("a backup with a changed file was made");
+            }
+            catch (IOException expected)
+            {
+                assertEquals(0, cache.list().length);
+            }
+        }
+        finally
+        {
+            for (final java.io.File f : cache.listFiles())
+            {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+            //noinspection ResultOfMethodCallIgnored
+            cache.delete();
+        }
+    }
+
     @Test
     public void a_text_is_whole_characters_counted_as_utf8_bytes()
     {
@@ -195,6 +236,8 @@ public class BackupExportTest
         boolean changeAfterHash = false;
         boolean lookWithPhotos = false;
         List<BackupExport.Chat> chatsInstead = null;
+        java.io.File spill = null;
+        int spillFilesWhileRead = -1;
         private int opened = 0;
 
         @Override
@@ -264,8 +307,18 @@ public class BackupExportTest
         }
 
         @Override
+        public java.io.File spillFolder()
+        {
+            return spill;
+        }
+
+        @Override
         public List<BackupExport.Chat> chats()
         {
+            if (spill != null)
+            {
+                spillFilesWhileRead = spill.list().length;
+            }
             if (chatsInstead != null)
             {
                 return chatsInstead;
@@ -307,14 +360,12 @@ public class BackupExportTest
             }
 
             @Override
-            public List<BackupExport.Line> lines()
+            public void lines(final BackupExport.LineSink sink) throws IOException
             {
-                final List<BackupExport.Line> copies = new ArrayList<>();
                 for (final BackupExport.Line line : lines)
                 {
-                    copies.add(new BackupExport.Line(new LinkedHashMap<>(line.line), line.file));
+                    sink.line(new BackupExport.Line(new LinkedHashMap<>(line.line), line.file));
                 }
-                return copies;
             }
         };
     }
@@ -333,9 +384,12 @@ public class BackupExportTest
             }
 
             @Override
-            public List<BackupExport.Line> lines()
+            public void lines(final BackupExport.LineSink sink) throws IOException
             {
-                return read.apply(reads[0]++);
+                for (final BackupExport.Line line : read.apply(reads[0]++))
+                {
+                    sink.line(line);
+                }
             }
         };
     }

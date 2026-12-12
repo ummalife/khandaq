@@ -12,11 +12,11 @@ import java.util.Map;
 /**
  * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4 and 7): the content of a version 2 backup laid out from what a client
  * holds ({@link Source}): meta first with its counts, the identity, the profile, the avatar, the look, the per-chat
- * map and its pictures, one section a chat, then one section a file by its SHA-256. The chats are read once: each is
- * laid out, its lines counted and the files they name hashed, and kept until meta, which comes first and holds the
- * counts, is written (docs/PROFILE-BACKUP.md 10.1 names what that costs on a long history). A file larger than the
- * memory is never loaded whole. Plain Java; the JVM tests read what it writes with the reader every client passes
- * the vectors with.
+ * map and its pictures, one section a chat, then one section a file by its SHA-256. The chats are read once, a page
+ * at a time by their source: each is laid out, its lines counted and the files they name hashed, and waits sealed in a
+ * file of the cache ({@link BackupSpill}) until meta, which comes first and holds the counts, is written. A long
+ * history or a file larger than the memory is never held whole. Plain Java; the JVM tests read what it writes with
+ * the reader every client passes the vectors with.
  */
 final class BackupExport
 {
@@ -31,13 +31,19 @@ final class BackupExport
         InputStream open() throws IOException;
     }
 
+    /** Takes the message lines of a chat one by one. */
+    interface LineSink
+    {
+        void line(Line line) throws IOException;
+    }
+
     /** One chat: its first line and its message lines, read once. */
     interface Chat
     {
         Map<String, Object> header();
 
-        /** The message lines in the order of their t; a file line's "file" holds name, size and id. */
-        List<Line> lines() throws IOException;
+        /** The message lines in the order of their t, one by one; a file line's "file" holds name, size and id. */
+        void lines(LineSink sink) throws IOException;
     }
 
     /** A message line and, for a file line, where its bytes are. */
@@ -83,6 +89,12 @@ final class BackupExport
         byte[] chatPicture(String key) throws IOException;
 
         List<Chat> chats() throws IOException;
+
+        /** A folder of the app's cache where the laid out chats wait, sealed; null keeps them in memory. */
+        default java.io.File spillFolder()
+        {
+            return null;
+        }
     }
 
     /** What the person chose on the sheet (W10, W12). */
@@ -117,23 +129,33 @@ final class BackupExport
     static Counts write(final Source source, final Choices choices, final OutputStream out, final Progress progress)
             throws IOException
     {
+        try (BackupSpill spill = new BackupSpill(source.spillFolder()))
+        {
+            return write(source, choices, out, progress, spill);
+        }
+    }
+
+    private static Counts write(final Source source, final Choices choices, final OutputStream out,
+                                final Progress progress, final BackupSpill spill) throws IOException
+    {
         // Pass 1: every chat read once and laid out as its section says (a file's line names the hash of its bytes),
         // the lines counted, the files hashed (each once, by its hash), the size of the whole. The chats are not read
         // again: a message that comes or goes meanwhile would make the counts wrong, and a source makes new handles of
-        // its files on each read.
+        // its files on each read. What is laid out waits in the spill, sealed, until meta is written.
         final List<Chat> chats = source.chats();
-        final List<byte[]> bodies = new ArrayList<>(chats.size());
+        final List<Long> lengths = new ArrayList<>(chats.size());
         final Map<FileBytes, String> hashes = new LinkedHashMap<>();
         final Map<String, FileBytes> files = new LinkedHashMap<>();
         final Map<String, Long> sizes = new LinkedHashMap<>();
         final Counts counts = new Counts();
         counts.chats = chats.size();
+        final OutputStream laid = spill.output();
         for (final Chat chat : chats)
         {
-            final java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
-            body.write(BackupContent.json(chat.header()));
-            body.write('\n');
-            for (final Line line : chat.lines())
+            final long start = spill.size();
+            laid.write(BackupContent.json(chat.header()));
+            laid.write('\n');
+            chat.lines(line ->
             {
                 counts.messages++;
                 if (choices.files && line.file != null && !hashes.containsKey(line.file))
@@ -159,10 +181,10 @@ final class BackupExport
                     file.put("sha256", hashes.get(line.file));
                     written.put("file", file);
                 }
-                body.write(BackupContent.json(written));
-                body.write('\n');
-            }
-            bodies.add(body.toByteArray());
+                laid.write(BackupContent.json(written));
+                laid.write('\n');
+            });
+            lengths.add(spill.size() - start);
         }
         counts.files = files.size();
         final long total = Math.max(1, counts.fileBytes);
@@ -223,10 +245,24 @@ final class BackupExport
                 }
             }
         }
-        for (final byte[] body : bodies)
+        try (InputStream back = spill.input())
         {
-            BackupContent.writeHead(out, BackupContent.CHAT, false, body.length);
-            out.write(body);
+            final byte[] buf = new byte[65536];
+            for (final long length : lengths)
+            {
+                BackupContent.writeHead(out, BackupContent.CHAT, false, length);
+                long left = length;
+                while (left > 0)
+                {
+                    final int n = back.read(buf, 0, (int) Math.min(buf.length, left));
+                    if (n < 0)
+                    {
+                        throw new IOException("the chats of the backup were cut in the cache");
+                    }
+                    out.write(buf, 0, n);
+                    left -= n;
+                }
+            }
         }
         for (final Map.Entry<String, FileBytes> file : files.entrySet())
         {

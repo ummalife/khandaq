@@ -36,7 +36,7 @@ void Capture::setExcluded(QWindow* window, bool excluded)
         return;
     }
     @autoreleasepool {
-        NSView* const view = (__bridge NSView*)reinterpret_cast<void*>(window->winId());
+        NSView* const view = static_cast<NSView*>(reinterpret_cast<void*>(window->winId()));
         NSWindow* const native = [view window];
         if (native != nil) {
             native.sharingType = excluded ? NSWindowSharingNone : NSWindowSharingReadOnly;

@@ -1993,7 +1993,7 @@ void TestAirModel::aDraftReadsTheFieldOnlyAsFarAsTheRowGoes()
     const int count = static_cast<int>(sizeof(parts) / sizeof(parts[0]));
     quint32 seed = 2811;
     // A small generator of its own, the same on every machine.
-    const auto nextPart = [&seed, count]() {
+    const auto nextPart = [&seed]() {
         seed = seed * 1103515245u + 12345u;
         return static_cast<int>((seed >> 16) % static_cast<quint32>(count));
     };

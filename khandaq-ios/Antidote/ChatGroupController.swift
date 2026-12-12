@@ -1781,7 +1781,8 @@ extension ChatGroupController: UITableViewDelegate {
             return nil
         }
 
-        let isImage = UTTypeConformsTo(uti as CFString? ?? "" as CFString, kUTTypeImage)
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF only where the device decodes it.
+        let isImage = ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: messageFile.fileName)
         let isVideo = ChatFileMediaLoader.isVideoFile(uti: uti, fileName: messageFile.fileName)
 
         if isImage {
@@ -2744,7 +2745,7 @@ private extension ChatGroupController {
         let fileName = messageFile.fileName
         let fileCell = (cell as? ChatIncomingFileCell) ?? (cell as? ChatOutgoingFileCell)
 
-        if UTTypeConformsTo(uti as CFString? ?? "" as CFString, kUTTypeImage) {
+        if ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: fileName) {
             // KHANDAQ (#15): size the bubble synchronously from a cheap header read, so the heavy
             // decode (async) just fills the already-correct box instead of resizing the row later.
             if let pixelSize = mediaPixelSize(forFileAt: file, isVideo: false) {

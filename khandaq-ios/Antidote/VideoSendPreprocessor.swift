@@ -1213,6 +1213,25 @@ enum ChatFileMediaLoader {
         }
     }
 
+    /// KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): whether a file of this type and name is drawn as a picture
+    /// once it is here: an image by its type, but an AVIF only where the device decodes it (LargeFileRules.decodesAVIF,
+    /// iOS 16), by the rule and not by whether the system's table of types names AVIF an image on iOS 15.
+    static func isDrawnImage(uti: String?, fileName: String?) -> Bool {
+        return isDrawnImage(uti: uti, fileName: fileName, decodesAVIF: LargeFileRules.decodesAVIF)
+    }
+
+    /// As `isDrawnImage(uti:fileName:)` on a device that decodes AVIF (`decodesAVIF`) or not.
+    static func isDrawnImage(uti: String?, fileName: String?, decodesAVIF: Bool) -> Bool {
+        guard let uti = uti, UTTypeConformsTo(uti as CFString, kUTTypeImage) else {
+            return false
+        }
+        let ext = ((NameDisplay.text(fileName) ?? "") as NSString).pathExtension.lowercased()
+        if ext == LargeFileRules.avif || uti == "public.avif" {
+            return decodesAVIF
+        }
+        return true
+    }
+
     /// KHANDAQ (inbox #28, 28.11): the UTI of a file message: the one it kept, or the one of its name's extension. An
     /// outgoing file often kept none (#120), so a sent photo or video is told by its name, as both conversations and
     /// the preview of a chat tell it.

@@ -378,7 +378,8 @@ extension ChatPreviewController {
         if UTTypeConformsTo(type, kUTTypeAudio) || VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: path) {
             return nil
         }
-        if UTTypeConformsTo(type, kUTTypeImage) {
+        // KHANDAQ (12.12.2026, docs/LARGE-FILES.md 11.1): an AVIF only where the device decodes it.
+        if ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: file.fileName) {
             return .photo(path: path, pixelSize: ChatFileMediaLoader.imagePixelSize(at: path))
         }
         if ChatFileMediaLoader.isVideoFile(uti: uti, fileName: file.fileName) {

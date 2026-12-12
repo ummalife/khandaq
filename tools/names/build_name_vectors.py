@@ -341,6 +341,27 @@ DISPLAY_TEXT_WIRE = [
     ("file-invalid-utf8", b"foo\xff.txt".hex(), "foo.txt"),
 ]
 
+# §8: the name a file's entry shows and its screen reader says; "" for none, where the client's "File" word stands.
+FILE_NAMES = [
+    ("file-name-plain", "report.pdf", "report.pdf"),
+    ("file-name-no-extension", "README", "README"),
+    ("file-name-two-extensions", ".tar.gz", ".tar.gz"),
+    ("file-name-trailing-dot", "a.", "a."),
+    ("file-name-rlo", "invoice\u202efdp.exe", "invoicefdp.exe"),
+    ("file-name-empty", "", ""),
+    ("file-name-spaces", "   ", ""),
+    ("file-name-newline", "\n", ""),
+    ("file-name-extension-only", ".pdf", ""),
+    ("file-name-dot-file", ".gitignore", ""),
+    ("file-name-dot", ".", ""),
+    ("file-name-dots", "...", ""),
+    ("file-name-dot-space-extension", ". .pdf", ""),
+    ("file-name-bidi-before-extension", "\u202e.pdf", ""),
+]
+FILE_NAMES_WIRE = [
+    ("file-name-invalid-utf8-before-extension", b"\xff.txt".hex(), ""),
+]
+
 HANDLES = [
     ("handle-cyrillic", "Иса_Дагестани", "Иса_Дагестани"),
     ("handle-fallback", "uABCDEF01", "uABCDEF01"),
@@ -497,6 +518,15 @@ def build():
         if ref.sanitize_display_text(bytes.fromhex(hexbytes)) != want:
             errors.append(f"{cid}: display wire mismatch")
         display.append({"id": cid, "input_hex": hexbytes, "display": want})
+    files = []
+    for cid, text, want in FILE_NAMES:
+        if ref.shown_file_name(text) != want:
+            errors.append(f"{cid}: file name {ref.shown_file_name(text)!r} != {want!r}")
+        files.append({"id": cid, "input": text, "shows": want})
+    for cid, hexbytes, want in FILE_NAMES_WIRE:
+        if ref.shown_file_name(bytes.fromhex(hexbytes)) != want:
+            errors.append(f"{cid}: file name wire mismatch")
+        files.append({"id": cid, "input_hex": hexbytes, "shows": want})
     handles = []
     for cid, text, want in HANDLES:
         if ref.incoming_handle(text) != want:
@@ -526,10 +556,13 @@ def build():
             "incoming.name": "sanitize_incoming_name(input); '' means the fallback label is shown",
             "incoming.handle": "mention_handle(incoming.name, fallback_public_key)",
             "shared_name_cases": "two cleaned names of one list: 'same' is whether their shared_name_key is one (§5.5)",
+            "file_name_cases": "shown_file_name(input): the name a file's entry shows and its screen reader says; '' "
+                               "means the file has none and the client's word File stands in its place (§8)",
             "messages": "inserted values are wrapped in U+2068 ... U+2069 (bidi isolation)",
         },
         "cases": out_cases,
         "display_text_cases": display,
+        "file_name_cases": files,
         "handle_cases": handles,
         "shared_name_cases": shared,
     }
@@ -570,7 +603,8 @@ def main():
         print("escaping changed the document")
         return 1
     target.write_text(text, encoding="utf-8", errors="surrogatepass")
-    counts = {kind: len(doc[kind]) for kind in ("cases", "display_text_cases", "handle_cases", "shared_name_cases")}
+    counts = {kind: len(doc[kind]) for kind in ("cases", "display_text_cases", "file_name_cases", "handle_cases",
+                                                "shared_name_cases")}
     print(", ".join(f"{count} {kind}" for kind, count in counts.items()) + f" ({sum(counts.values())} total) -> {target}")
     return 0
 

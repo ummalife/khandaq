@@ -742,8 +742,9 @@ what differs from iOS, or is particular to Android, is listed here.
   Bubbles). A tap anywhere but on the reactions and the card closes it, the room beside the card under
   the wider reactions too (inbox #135). On iOS the button at the end of the reactions opens every emoji the
   rules offer: the list takes the place of the reactions and the card, under the message, over the same dim, and a
-  pick is the reaction and closes it all (B2, 12.12.2026); Android and the desktop offer the seven alone until
-  they get the same list (main, 12.12.2026). The press gives the system's own haptic. Message Info
+  pick is the reaction and closes it all (B2, 12.12.2026); Android the same since MSG-07 (12.12.2026: its picker's
+  panel, without the backspace, AirReactionList); the desktop offers the seven alone until it gets the same list
+  (main, 12.12.2026). The press gives the system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
 - **Pinned messages** (wave 1; several in a chat since inbox #110, 04.12.2026). On this device only, as before:

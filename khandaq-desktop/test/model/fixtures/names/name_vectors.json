@@ -15,6 +15,7 @@
   "incoming.name": "sanitize_incoming_name(input); '' means the fallback label is shown",
   "incoming.handle": "mention_handle(incoming.name, fallback_public_key)",
   "shared_name_cases": "two cleaned names of one list: 'same' is whether their shared_name_key is one (§5.5)",
+  "file_name_cases": "shown_file_name(input): the name a file's entry shows and its screen reader says; '' means the file has none and the client's word File stands in its place (§8)",
   "messages": "inserted values are wrapped in U+2068 ... U+2069 (bidi isolation)"
  },
  "cases": [
@@ -3754,6 +3755,83 @@
    "id": "file-invalid-utf8",
    "input_hex": "666f6fff2e747874",
    "display": "foo.txt"
+  }
+ ],
+ "file_name_cases": [
+  {
+   "id": "file-name-plain",
+   "input": "report.pdf",
+   "shows": "report.pdf"
+  },
+  {
+   "id": "file-name-no-extension",
+   "input": "README",
+   "shows": "README"
+  },
+  {
+   "id": "file-name-two-extensions",
+   "input": ".tar.gz",
+   "shows": ".tar.gz"
+  },
+  {
+   "id": "file-name-trailing-dot",
+   "input": "a.",
+   "shows": "a."
+  },
+  {
+   "id": "file-name-rlo",
+   "input": "invoice\u202efdp.exe",
+   "shows": "invoicefdp.exe"
+  },
+  {
+   "id": "file-name-empty",
+   "input": "",
+   "shows": ""
+  },
+  {
+   "id": "file-name-spaces",
+   "input": "   ",
+   "shows": ""
+  },
+  {
+   "id": "file-name-newline",
+   "input": "\n",
+   "shows": ""
+  },
+  {
+   "id": "file-name-extension-only",
+   "input": ".pdf",
+   "shows": ""
+  },
+  {
+   "id": "file-name-dot-file",
+   "input": ".gitignore",
+   "shows": ""
+  },
+  {
+   "id": "file-name-dot",
+   "input": ".",
+   "shows": ""
+  },
+  {
+   "id": "file-name-dots",
+   "input": "...",
+   "shows": ""
+  },
+  {
+   "id": "file-name-dot-space-extension",
+   "input": ". .pdf",
+   "shows": ""
+  },
+  {
+   "id": "file-name-bidi-before-extension",
+   "input": "\u202e.pdf",
+   "shows": ""
+  },
+  {
+   "id": "file-name-invalid-utf8-before-extension",
+   "input_hex": "ff2e747874",
+   "shows": ""
   }
  ],
  "handle_cases": [

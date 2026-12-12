@@ -494,6 +494,16 @@ come from the display-safe name, so `invoice\u202Efdp.exe` is shown and treated 
 executable-file warning). Desktop corefile.cpp:542 strips path characters only on Windows; the
 control/bidi removal MUST run on every OS.
 
+**A file with no name** (12.12.2026): a file whose display-safe name is empty, or has nothing
+before its last dot but dots and spaces (`.pdf`, `.`, `...`; so a dot file such as `.gitignore`
+too), shows the client's word **File** in place of its name, then its size, on its entry, ours or
+theirs, in a person's chat, a group and Saved Messages, and its screen reader says the same
+("File, 41 KB"): never the size alone, an empty name or its type alone. `.tar.gz` and `a.` are
+names. Where a client shows a word of the kind in place of any name (Photo, Video, Voice
+message), that word stays. The word is the one each client has (iOS `media_label_file`, Android
+`chat_ft_generic_file`, the desktop's from the translation memory). Reference
+`shown_file_name` (`tools/names/name_vectors_check.py`), vectors `file_name_cases`.
+
 ## 9. Names inside Khandaq packets
 
 - **History sync 0x02/0x03 (and signed v2):** the 25-byte name is attacker-chosen and not covered

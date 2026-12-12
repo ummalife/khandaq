@@ -1177,6 +1177,18 @@ def sanitize_display_text(raw) -> str:
     return "".join(out).strip(" ")
 
 
+def shown_file_name(raw) -> str:
+    """A file's name as its entry shows it and a screen reader says it (§8): the display-safe name, or "" when the
+    file has none, and the client's "File" word stands in its place before the size. None is an empty name, or one with
+    nothing before its last dot but dots and spaces (".pdf", ".", "..."), which would show its type alone or nothing;
+    ".tar.gz" and "a." are names.
+    """
+    name = sanitize_display_text(raw)
+    dot = name.rfind(".")
+    stem = name if dot < 0 else name[:dot]
+    return name if stem.strip(" .") else ""
+
+
 def isolate(text: str) -> str:
     """Bidi isolation for a name or file name put into a sentence."""
     return FSI + text + PDI
@@ -1272,6 +1284,10 @@ def check(vectors_path: Path) -> int:
         got = sanitize_display_text(_case_input(case))
         if got != case["display"]:
             failures.append(f"{case['id']}: display text = {got!r}, want {case['display']!r}")
+    for case in doc.get("file_name_cases", []):
+        got = shown_file_name(_case_input(case))
+        if got != case["shows"]:
+            failures.append(f"{case['id']}: shown file name = {got!r}, want {case['shows']!r}")
     for case in doc.get("handle_cases", []):
         got = incoming_handle(case["handle"])
         if got != case["result"]:
@@ -1285,7 +1301,7 @@ def check(vectors_path: Path) -> int:
             if sanitize_incoming_name(name) != name:
                 failures.append(f"{case['id']}: {name!r} is not a cleaned name")
     total = sum(len(doc.get(kind, ())) for kind in
-                ("cases", "display_text_cases", "handle_cases", "shared_name_cases"))
+                ("cases", "display_text_cases", "file_name_cases", "handle_cases", "shared_name_cases"))
     for line in failures:
         print("FAIL", line)
     print(f"{total} vectors, {len(failures)} failures (Unicode {UNICODE_VERSION}, contract v{CONTRACT_VERSION})")
@@ -1299,6 +1315,7 @@ def show(text: str) -> None:
         "username": validate_own_name(text, "username"),
         "incoming": sanitize_incoming_name(text),
         "display_text": sanitize_display_text(text),
+        "file_name": shown_file_name(text),
     }, ensure_ascii=False, indent=2))
 
 

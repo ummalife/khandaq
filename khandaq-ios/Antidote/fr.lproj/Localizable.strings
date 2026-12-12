@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "Créée le %1$@ sur %2$@ : %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d discussions";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d fichiers";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "%d messages d’un type plus récent ont été ignorés.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Elle s’ajoute comme un profil à part ; les profils déjà présents restent.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Espace insuffisant : la sauvegarde nécessite %1$@, %2$@ libres.";
-
-"air_restore_chats" = "%d discussions";
-
-"air_restore_files" = "%d fichiers";
-
-"air_restore_newer_messages" = "%d messages d’un type plus récent ont été ignorés.";

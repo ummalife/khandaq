@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ তারিখে %2$@-এ তৈরি: %3$@, %4$@ (%5$@)।";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%dটি চ্যাট";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%dটি ফাইল";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "এটি আলাদা একটি প্রোফাইল হিসেবে যুক্ত হবে; এখানকার প্রোফাইলগুলো থেকে যাবে।";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$@ দরকার, খালি আছে %2$@।";
-
-"air_restore_chats" = "%dটি চ্যাট";
-
-"air_restore_files" = "%dটি ফাইল";
-
-"air_restore_newer_messages" = "নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।";

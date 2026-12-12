@@ -240,7 +240,7 @@ class AirProfileAccessTests: XCTestCase {
         XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: true).screenTitle,
                        "\u{2068}Samir\u{2069}. Enter the password first.")
         XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: false).screenTitle,
-                       "\u{2068}Samir\u{2069}. This profile opens without a password, on this iPhone only.")
+                       "\u{2068}Samir\u{2069}. This profile opens without a password, on this device only.")
         XCTAssertEqual(AirSignInProfile(name: "Samir", needsPassword: false, keyMissing: true).screenTitle,
                        "\u{2068}Samir\u{2069}. " + String(localized: "air_signin_key_missing"))
         assertTranslated(["air_signin_screen_title"])

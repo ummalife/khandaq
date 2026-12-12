@@ -1895,6 +1895,9 @@
 "air_restore_open" = "Открыть";
 "air_restore_question" = "Восстановить эту копию?";
 "air_restore_summary_format" = "Создана %1$@ на %2$@: %3$@, %4$@ (%5$@).";
+"air_restore_chats" = "%d чатов";
+"air_restore_files" = "%d файлов";
+"air_restore_newer_messages" = "Пропущено %d сообщений нового вида.";
 "air_restore_beside" = "Она появится отдельным профилем; профили, которые уже здесь, останутся.";
 "air_restore_on_computer" = "компьютере";
 "air_restore_verb" = "Восстановить";

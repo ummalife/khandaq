@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "Iliundwa %1$@ kwenye %2$@: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "gumzo %d";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "faili %d";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "Jumbe %d za aina mpya zaidi zimeachwa.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Inaongezwa kama wasifu wake wenyewe; wasifu uliopo hapa unabaki.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Hakuna nafasi ya kutosha: nakala rudufu inahitaji %1$@, %2$@ zimebaki wazi.";
-
-"air_restore_chats" = "gumzo %d";
-
-"air_restore_files" = "faili %d";
-
-"air_restore_newer_messages" = "Jumbe %d za aina mpya zaidi zimeachwa.";

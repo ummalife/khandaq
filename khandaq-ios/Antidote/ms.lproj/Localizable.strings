@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "Dibuat pada %1$@ di %2$@: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d sembang";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d fail";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "%d mesej jenis yang lebih baharu ditinggalkan.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Ia masuk sebagai profil tersendiri; profil yang ada di sini kekal.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ruang tidak mencukupi: sandaran memerlukan %1$@, %2$@ kosong.";
-
-"air_restore_chats" = "%d sembang";
-
-"air_restore_files" = "%d fail";
-
-"air_restore_newer_messages" = "%d mesej jenis yang lebih baharu ditinggalkan.";

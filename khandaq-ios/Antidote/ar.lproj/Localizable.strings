@@ -1879,6 +1879,9 @@
 "air_restore_open" = "فتح";
 "air_restore_question" = "استعادة هذه النسخة الاحتياطية؟";
 "air_restore_summary_format" = "أُنشئت في %1$@ على %2$@: %3$@، %4$@ (%5$@).";
+"air_restore_chats" = "%d محادثة";
+"air_restore_files" = "%d ملف";
+"air_restore_newer_messages" = "تُركت %d رسالة من نوع أحدث.";
 "air_restore_beside" = "تُضاف كملف شخصي مستقل؛ وتبقى الملفات الشخصية الموجودة هنا.";
 "air_restore_on_computer" = "حاسوب";
 "air_restore_verb" = "استعادة";

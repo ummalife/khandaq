@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ تي %2$@ تي ٺهيل: %3$@، %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d چيٽون";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d فائلون";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "نئين قسم جا %d پيغام ڇڏيا ويا.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "هي الڳ پروفائل طور شامل ٿئي ٿو؛ هتي وارا پروفائل رهن ٿا.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "ڪافي جاءِ ناهي: بيڪ اپ کي %1$@ گھرجي، %2$@ خالي آهي.";
-
-"air_restore_chats" = "%d چيٽون";
-
-"air_restore_files" = "%d فائلون";
-
-"air_restore_newer_messages" = "نئين قسم جا %d پيغام ڇڏيا ويا.";

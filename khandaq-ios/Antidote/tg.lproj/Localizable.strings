@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ дар %2$@ сохта шудааст: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d чат";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d файл";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "%d паёми навъи навтар партофта шуд.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Он ҳамчун профили алоҳида илова мешавад; профилҳои ин ҷо мемонанд.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ҷой кифоя нест: нусхаи эҳтиётӣ %1$@ талаб мекунад, %2$@ холӣ аст.";
-
-"air_restore_chats" = "%d чат";
-
-"air_restore_files" = "%d файл";
-
-"air_restore_newer_messages" = "%d паёми навъи навтар партофта шуд.";

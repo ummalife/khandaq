@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "%1$@ tarixində %2$@ cihazında yaradılıb: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "%d çat";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "%d fayl";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "Daha yeni növdən %d mesaj buraxıldı.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "O, ayrıca profil kimi əlavə olunur; buradakı profillər qalır.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Yer kifayət etmir: ehtiyat surəti üçün %1$@ lazımdır, boş yer: %2$@.";
-
-"air_restore_chats" = "%d çat";
-
-"air_restore_files" = "%d fayl";
-
-"air_restore_newer_messages" = "Daha yeni növdən %d mesaj buraxıldı.";

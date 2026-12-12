@@ -3439,6 +3439,15 @@
 /* restoring a backup: %1$@ the day, %2$@ Android, iPhone or a computer, %3$@ the chats, %4$@ the files, %5$@ the size */
 "air_restore_summary_format" = "A ṣe é ní %1$@ lórí %2$@: %3$@, %4$@ (%5$@).";
 
+/* restoring a backup: %d the chats it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_chats" = "ìjíròrò %d";
+
+/* restoring a backup: %d the files it holds, in the line of what it holds (Localizable.stringsdict has its forms) */
+"air_restore_files" = "fáìlì %d";
+
+/* once a backup is restored: %d messages of a newer kind left out (Localizable.stringsdict has its forms) */
+"air_restore_newer_messages" = "A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.";
+
 /* restoring a backup: after what it holds, for a profile not here */
 "air_restore_beside" = "Ó máa wọlé bí profáìlì tirẹ̀; àwọn profáìlì tó wà níbí máa wà níbẹ̀.";
 
@@ -3477,9 +3486,3 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$@, %2$@ ló ṣófo.";
-
-"air_restore_chats" = "ìjíròrò %d";
-
-"air_restore_files" = "fáìlì %d";
-
-"air_restore_newer_messages" = "A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.";

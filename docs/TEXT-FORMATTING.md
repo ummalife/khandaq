@@ -180,8 +180,12 @@ own); a link, a mention and code inside it keep their own colours.
   (`TextFormatVectorsTest`); `TextFormatOnWords` puts its spans on the words of `EmojiTextViewLinks` before their links
   and takes the hidden marks out after them, for the words its binders ask (`formatNextWords`: the text holders of the
   chat, the group's binding with its mentions, the caption, the long text); `ChatWordsLook` holds the two settings.
-- iOS: where `BubbleView` makes the attributed words with `ChatMessageLinks.shown`; one formatter, read from the vectors
-  in a unit test.
+- iOS (since 12.12.2026): `TextFormat`, the formatter, read from the vectors in a unit test (`TextFormatTests`);
+  `BubbleView.showText(formatted:)` puts its styles on the attributed words, sets the links of the words as typed
+  (`ChatMessageLinks.shown`) and takes the hidden marks out after them, for the words that ask (the entries of the
+  transcript with their mentions, the caption of a file and of an album); `BubbleView.formattedWords` draws the preview
+  of a long press the same way; `ChatWordsLook` holds the two settings. A bubble on iOS shows the whole words (no Read
+  more), so section 2.5 is the limit of 16000 alone.
 - The desktop: `TextFormatter` and `ChatMessage::createBody`, to the contract (section 9), with a ctest over the
   vectors.
 

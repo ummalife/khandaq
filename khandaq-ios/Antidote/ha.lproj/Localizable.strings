@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Yana ɓoye fuskoki, mutane, dabbobi da siffofi a cikin allon emoji, martani da saƙonni. Hannaye, zukata da tsirrai suna nan. Ana ɓoye barasa, gumaka, sihiri, shaidanu, alamomin LGBT da alamomin wasu addinai a kowane lokaci. Manhaja ba za ta iya tace madannan emoji na tsarin aiki ba.";
 
+"air_text_formatting" = "Tsarin rubutu";
+
+"air_text_formatting_off" = "A kashe";
+
+"air_text_formatting_keep" = "Bar alamomin";
+
+"air_text_formatting_hide" = "Ɓoye alamomin";
+
+"air_colored_names_in_groups" = "Sunaye masu launi a rukunoni";
+
 "air_emoji_hidden" = "An ɓoye emoji";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

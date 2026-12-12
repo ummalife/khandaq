@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Emoji paneli, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qoʻllar, yuraklar va oʻsimliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi. Tizimning emoji klaviaturasini ilova filtrlay olmaydi.";
 
+"air_text_formatting" = "Matn formatlash";
+
+"air_text_formatting_off" = "Oʻchiq";
+
+"air_text_formatting_keep" = "Belgilarni qoldirish";
+
+"air_text_formatting_hide" = "Belgilarni yashirish";
+
+"air_colored_names_in_groups" = "Guruhlarda rangli ismlar";
+
 "air_emoji_hidden" = "Emoji yashirilgan";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

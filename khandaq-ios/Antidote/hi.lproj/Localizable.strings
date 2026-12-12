@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "इमोजी पैनल, रिएक्शन और मैसेज में चेहरे, लोग, जानवर और आकृतियाँ छिपाता है। हाथ, दिल और पौधे दिखते रहते हैं। शराब, मूर्तियाँ, जादू-टोना, शैतान, LGBT प्रतीक और दूसरे धर्मों के प्रतीक हमेशा छिपे रहते हैं। सिस्टम के इमोजी कीबोर्ड को कोई ऐप फ़िल्टर नहीं कर सकता।";
 
+"air_text_formatting" = "टेक्स्ट फ़ॉर्मैटिंग";
+
+"air_text_formatting_off" = "बंद";
+
+"air_text_formatting_keep" = "चिह्न दिखाएँ";
+
+"air_text_formatting_hide" = "चिह्न छिपाएँ";
+
+"air_colored_names_in_groups" = "ग्रुप में रंगीन नाम";
+
 "air_emoji_hidden" = "इमोजी छिपाया गया";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "ইমোজি প্যানেল, প্রতিক্রিয়া ও মেসেজে মুখ, মানুষ, প্রাণী ও অবয়ব লুকিয়ে রাখে। হাত, হৃদয় ও গাছপালা থেকে যায়। মদ, প্রতিমা, জাদুবিদ্যা, শয়তান, LGBT প্রতীক ও অন্যান্য ধর্মের প্রতীক সবসময় লুকানো থাকে। সিস্টেমের ইমোজি কিবোর্ড কোনো অ্যাপ ফিল্টার করতে পারে না।";
 
+"air_text_formatting" = "লেখার ফরম্যাটিং";
+
+"air_text_formatting_off" = "বন্ধ";
+
+"air_text_formatting_keep" = "চিহ্নসহ দেখান";
+
+"air_text_formatting_hide" = "চিহ্ন লুকান";
+
+"air_colored_names_in_groups" = "গ্রুপে রঙিন নাম";
+
 "air_emoji_hidden" = "ইমোজি লুকানো";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

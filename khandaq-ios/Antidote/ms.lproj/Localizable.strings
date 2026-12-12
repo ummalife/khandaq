@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Menyembunyikan wajah, manusia, haiwan dan figura dalam panel emoji, reaksi dan mesej. Tangan, hati dan tumbuhan kekal. Alkohol, berhala, sihir, syaitan, simbol LGBT dan simbol agama lain sentiasa disembunyikan. Papan kekunci emoji sistem tidak boleh ditapis oleh aplikasi.";
 
+"air_text_formatting" = "Pemformatan teks";
+
+"air_text_formatting_off" = "Mati";
+
+"air_text_formatting_keep" = "Kekalkan tanda";
+
+"air_text_formatting_hide" = "Sembunyikan tanda";
+
+"air_colored_names_in_groups" = "Nama berwarna dalam kumpulan";
+
 "air_emoji_hidden" = "Emoji disembunyikan";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

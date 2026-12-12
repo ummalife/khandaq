@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Wuxuu qariyaa wejiyada, dadka, xayawaanka iyo sawirrada ku jira guddiga emoji-yada, falcelinnada iyo fariimaha. Gacmaha, qalbiyada iyo dhirta way sii jiraan. Khamriga, sanamyada, sixirka, shayaadiinta, calaamadaha LGBT iyo calaamadaha diimaha kale had iyo jeer waa la qariyaa. Kiiboodhka emoji-yada ee nidaamka app ma shaandhayn karo.";
 
+"air_text_formatting" = "Qaabaynta qoraalka";
+
+"air_text_formatting_off" = "Dansan";
+
+"air_text_formatting_keep" = "Hay calaamadaha";
+
+"air_text_formatting_hide" = "Qari calaamadaha";
+
+"air_colored_names_in_groups" = "Magacyada midabka leh ee kooxaha";
+
 "air_emoji_hidden" = "Emoji waa la qariyay";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

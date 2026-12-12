@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "በኢሞጂ ፓነል፣ በስሜት ምላሾች እና በመልእክቶች ውስጥ ፊቶችን፣ ሰዎችን፣ እንስሳትን እና ምስሎችን ይደብቃል። እጆች፣ ልቦች እና ዕፅዋት ይቀራሉ። አልኮል፣ ጣዖታት፣ ጥንቆላ፣ ሰይጣናት፣ የLGBT ምልክቶች እና የሌሎች ሃይማኖቶች ምልክቶች ሁልጊዜ ተደብቀዋል። የስርዓቱን የኢሞጂ ቁልፍ ሰሌዳ መተግበሪያ ማጣራት አይችልም።";
 
+"air_text_formatting" = "የጽሑፍ ቅርጸት";
+
+"air_text_formatting_off" = "ጠፍቷል";
+
+"air_text_formatting_keep" = "ምልክቶቹን አቆይ";
+
+"air_text_formatting_hide" = "ምልክቶቹን ደብቅ";
+
+"air_colored_names_in_groups" = "በቡድኖች ውስጥ ባለቀለም ስሞች";
+
 "air_emoji_hidden" = "ኢሞጂ ተደብቋል";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

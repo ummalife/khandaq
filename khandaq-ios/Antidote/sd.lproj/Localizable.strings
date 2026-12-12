@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "ايموجي پينل، ردعمل ۽ پيغامن ۾ منهن، ماڻهو، جانور ۽ شڪليون لڪائي ٿو. هٿ، دليون ۽ ٻوٽا رهن ٿا. شراب، بت، جادو، شيطان، LGBT نشان ۽ ٻين مذهبن جا نشان هميشه لڪيل رهن ٿا. سسٽم جي ايموجي ڪي بورڊ کي ڪا ايپ فلٽر نٿي ڪري سگھي.";
 
+"air_text_formatting" = "لکت جي فارميٽنگ";
+
+"air_text_formatting_off" = "بند";
+
+"air_text_formatting_keep" = "نشان رهڻ ڏيو";
+
+"air_text_formatting_hide" = "نشان لڪايو";
+
+"air_colored_names_in_groups" = "گروپن ۾ رنگين نالا";
+
 "air_emoji_hidden" = "ايموجي لڪيل";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

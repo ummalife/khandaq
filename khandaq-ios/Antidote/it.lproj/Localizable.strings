@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "Nasconde volti, persone, animali e figure nel pannello delle emoji, nelle reazioni e nei messaggi. Mani, cuori e piante restano. Alcol, idoli, stregoneria, diavoli, simboli LGBT e simboli di altre religioni sono sempre nascosti. Un’app non può filtrare la tastiera emoji del sistema.";
 
+"air_text_formatting" = "Formattazione del testo";
+
+"air_text_formatting_off" = "Disattivato";
+
+"air_text_formatting_keep" = "Mostra i simboli";
+
+"air_text_formatting_hide" = "Nascondi i simboli";
+
+"air_colored_names_in_groups" = "Nomi colorati nei gruppi";
+
 "air_emoji_hidden" = "Emoji nascosta";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

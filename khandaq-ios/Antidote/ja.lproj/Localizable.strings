@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "顔、人、動物、人物の姿を、絵文字パネル、リアクション、メッセージで非表示にします。手、ハート、植物はそのまま表示されます。酒、偶像、魔術、悪魔、LGBTのシンボル、他宗教のシンボルは常に非表示です。システムの絵文字キーボードは、アプリからは制限できません。";
 
+"air_text_formatting" = "テキストの書式";
+
+"air_text_formatting_off" = "オフ";
+
+"air_text_formatting_keep" = "記号を表示";
+
+"air_text_formatting_hide" = "記号を隠す";
+
+"air_colored_names_in_groups" = "グループで名前を色分け";
+
 "air_emoji_hidden" = "絵文字は非表示です";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

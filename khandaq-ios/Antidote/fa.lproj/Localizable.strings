@@ -2332,6 +2332,16 @@
 
 "air_settings_hide_living_emoji_detail" = "چهره‌ها، انسان‌ها، حیوانات و پیکره‌ها را در پنل ایموجی، واکنش‌ها و پیام‌ها پنهان می‌کند. دست‌ها، قلب‌ها و گیاهان می‌مانند. نوشیدنی‌های الکلی، بت‌ها، جادو، شیطان‌ها، نمادهای LGBT و نمادهای ادیان دیگر همیشه پنهان‌اند. برنامه نمی‌تواند صفحه‌کلید ایموجی سیستم را فیلتر کند.";
 
+"air_text_formatting" = "قالب‌بندی متن";
+
+"air_text_formatting_off" = "خاموش";
+
+"air_text_formatting_keep" = "نمایش نشانه‌ها";
+
+"air_text_formatting_hide" = "پنهان کردن نشانه‌ها";
+
+"air_colored_names_in_groups" = "نام‌های رنگی در گروه‌ها";
+
 "air_emoji_hidden" = "ایموجی پنهان شد";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */

@@ -47,6 +47,9 @@ private struct IphoneObjects {
         case yourColours = 5
         /// KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper, whose Apply makes the app again.
         case chatWallpaper = 6
+        /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, whose Text formatting and Colored names
+        /// in groups make the app again.
+        case chats = 7
     }
 
     let chatsCoordinator: ChatsTabCoordinator
@@ -64,6 +67,9 @@ private struct IphoneObjects {
             }
             if controller is AirAppearanceController {
                 return .appearance
+            }
+            if controller is AirChatsController {
+                return .chats
             }
             if controller is SettingsMainController {
                 return .settings
@@ -1703,6 +1709,8 @@ private extension ActiveSessionCoordinator {
                 showSettings(options: SettingsTabCoordinator.yourColoursOptions, animated: false)
             case .chatWallpaper:
                 showSettings(options: SettingsTabCoordinator.chatWallpaperOptions, animated: false)
+            case .chats:
+                showSettings(options: SettingsTabCoordinator.chatsOptions, animated: false)
         }
     }
 

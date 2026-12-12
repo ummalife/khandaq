@@ -14,6 +14,7 @@ private struct Options {
         case appearance
         case yourColours
         case chatWallpaper
+        case chats
     }
 }
 
@@ -71,6 +72,12 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     static var chatWallpaperOptions: CoordinatorOptions {
         return [Options.ToShowKey: Options.Controller.chatWallpaper]
     }
+
+    /// KHANDAQ (X-6): the same for Settings > Chats, where Text formatting and Colored names in groups make the app
+    /// again, so every message is drawn in the new choice.
+    static var chatsOptions: CoordinatorOptions {
+        return [Options.ToShowKey: Options.Controller.chats]
+    }
 }
 
 private extension SettingsTabCoordinator {
@@ -109,6 +116,9 @@ private extension SettingsTabCoordinator {
                 navigationController.pushViewController(appearance, animated: false)
                 appearance.navigationItem.backButtonDisplayMode = .minimal
                 navigationController.pushViewController(AirChatWallpaperController(), animated: false)
+            case .chats:
+                navigationController.pushViewController(AirChatsController(submanagerObjects: submanagerObjects),
+                                                         animated: false)
         }
     }
 }

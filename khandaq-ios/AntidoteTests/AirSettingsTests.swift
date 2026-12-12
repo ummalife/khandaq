@@ -283,6 +283,67 @@ class AirSettingsTests: XCTestCase {
         assertTranslated(["air_settings_hide_living_emoji", "air_settings_hide_living_emoji_detail"])
     }
 
+    /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, MSG-32): Settings > Chats, after Hide emoji of living beings:
+    /// Text formatting, a segment of Off, Keep the marks and Hide the marks, Keep the marks at first; then Colored names
+    /// in groups, a switch, on at first. A new choice is kept and makes the app again (the text settings' notice), so
+    /// every message is drawn in it, and the app comes back to this screen.
+    func testChatsHasTextFormattingAndColoredNamesAfterHideEmoji() throws {
+        let suiteName = "khandaq.tests.chat-words-look"
+        UserDefaults().removePersistentDomain(forName: suiteName)
+        let saved = ChatWordsLook.defaults
+        ChatWordsLook.defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            ChatWordsLook.defaults = saved
+            UserDefaults().removePersistentDomain(forName: suiteName)
+        }
+        let screen = AirChatsController(submanagerObjects: nil)
+        screen.loadViewIfNeeded()
+        let order = screen.view.allSubviews.compactMap { $0.accessibilityIdentifier }
+            .filter { ["settings.group-events", "settings.hide-living-emoji", "settings.text-formatting",
+                       "settings.colored-names"].contains($0) }
+        XCTAssertEqual(order, ["settings.group-events", "settings.hide-living-emoji", "settings.text-formatting",
+                               "settings.colored-names"])
+
+        let control = screen.textFormattingControl
+        XCTAssertEqual(control.accessibilityLabel, String(localized: "air_text_formatting"))
+        let options = control.allSubviews.compactMap { $0 as? UIControl }.filter { $0.accessibilityIdentifier != nil }
+        XCTAssertEqual(options.map { $0.accessibilityIdentifier ?? "" },
+                       ["settings.text-formatting.off", "settings.text-formatting.keep", "settings.text-formatting.hide"])
+        XCTAssertEqual(control.selectedIndex, TextFormat.Mode.keep.rawValue)
+        let redrawn = expectation(forNotification: ThemeAppearance.textDidChangeNotification, object: nil)
+        options[2].sendActions(for: .touchUpInside)
+        wait(for: [redrawn], timeout: 1)
+        XCTAssertEqual(ChatWordsLook.textFormatting, .hide)
+        var notices = 0
+        let observer = NotificationCenter.default.addObserver(forName: ThemeAppearance.textDidChangeNotification,
+                                                              object: nil, queue: nil) { _ in notices += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        options[2].sendActions(for: .touchUpInside)
+        XCTAssertEqual(notices, 0, "the choice already made changes nothing")
+
+        let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.colored-names" })
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_colored_names_in_groups"))
+        XCTAssertTrue(toggle.isOn)
+        toggle.isOn = false
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertFalse(ChatWordsLook.coloredNamesInGroups)
+        XCTAssertEqual(notices, 1)
+        assertTranslated(["air_text_formatting", "air_text_formatting_off", "air_text_formatting_keep",
+                          "air_text_formatting_hide", "air_colored_names_in_groups"])
+
+        // A rebuild of the app for a new choice comes back to Settings > Chats, as it does to Appearance.
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Antidote")
+        let session = try String(contentsOf: app.appendingPathComponent("ActiveSessionCoordinator.swift"), encoding: .utf8)
+        XCTAssertTrue(session.contains("if controller is AirChatsController {\n                return .chats"))
+        XCTAssertTrue(session.contains("case .chats:\n                showSettings(options: SettingsTabCoordinator.chatsOptions"))
+        let settings = try String(contentsOf: app.appendingPathComponent("SettingsTabCoordinator.swift"), encoding: .utf8)
+        XCTAssertTrue(settings.contains("case .chats:\n                navigationController.pushViewController(AirChatsController("))
+    }
+
     /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
     /// screen copies goes to the clipboard, and nowhere else.
     func testHelpCopiesTheDiagnostics() throws {

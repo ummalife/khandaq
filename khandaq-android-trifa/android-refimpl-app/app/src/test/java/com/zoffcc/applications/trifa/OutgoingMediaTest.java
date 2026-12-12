@@ -229,6 +229,31 @@ public class OutgoingMediaTest
         assertArrayEquals(hex(heic.get("expectHex").getAsString()), Files.readAllBytes(result.file.toPath()));
     }
 
+    /**
+     * Version 2 (MED-26, section 3.5.1): a HEIF photo from a phone leaves with its picture alone: its thumbnail, its
+     * depth map and its HDR gain map become zeros and hidden, as the vector says.
+     */
+    @Test
+    public void a_heif_photo_leaves_without_its_thumbnail_depth_map_or_gain_map() throws Exception
+    {
+        final JsonObject heic = vector("heif", 0);
+        final byte[] photo = hex(heic.get("inHex").getAsString());
+        final OutgoingFilePreparation.Result result = send(photo, "IMG_0002.HEIC", false, false);
+        assertEquals(OutgoingFilePreparation.Outcome.DONE, result.outcome);
+        assertTrue(result.changed);
+        assertTrue(result.file.getName(), result.file.getName().matches("photo_[0-9a-f]{8}\\.heic"));
+        final byte[] sent = Files.readAllBytes(result.file.toPath());
+        assertEquals(photo.length, sent.length);
+        assertArrayEquals(hex(heic.get("expectHex").getAsString()), sent);
+        final String text = new String(sent, StandardCharsets.ISO_8859_1);
+        for (final String word : new String[]{"thumbnail with the cropped-out face", "depth map of the scene",
+                                              "HDR gain map", "HDRGainMapVersion"})
+        {
+            assertFalse(word, text.contains(word));
+        }
+        assertTrue(text.contains("hevc primary picture"));
+    }
+
     @Test
     public void a_circle_keeps_its_name_and_is_cleaned() throws Exception
     {
@@ -345,15 +370,41 @@ public class OutgoingMediaTest
         assertEquals(OutgoingFilePreparation.Outcome.REFUSED, result.outcome);
     }
 
+    /**
+     * Section 6 of version 2 (MED-26): a WebM, a Matroska or an AVI video is no media. Each of the vectors otherVideos is
+     * refused as it is, so the send offers it as a file; sent as a file, it goes byte for byte under its own name.
+     */
     @Test
-    public void a_webm_goes_as_it_is_and_another_video_that_cannot_be_written_again_is_refused() throws Exception
+    public void a_webm_matroska_or_avi_video_is_refused_as_media_and_goes_as_a_file() throws Exception
+    {
+        final String[] names = {"clip.webm", "clip.mkv", "clip.avi"};
+        final JsonArray others = vectors.getAsJsonArray("otherVideos");
+        assertEquals(names.length, others.size());
+        for (int k = 0; k < names.length; k++)
+        {
+            final JsonObject one = others.get(k).getAsJsonObject();
+            final String what = one.get("what").getAsString();
+            final byte[] video = hex(one.get("hex").getAsString());
+            final File part = folder.newFile(".other" + k + ".part");
+            Files.write(part.toPath(), video);
+            final OutgoingFilePreparation.Finished made = OutgoingMedia.prepare(part, OutgoingMedia.Hint.VIDEO, false);
+            assertTrue(what, made.refused);
+            assertArrayEquals(what, video, Files.readAllBytes(part.toPath()));
+
+            final OutgoingFilePreparation.Result asMedia = send(video, names[k], false, false);
+            assertEquals(what, OutgoingFilePreparation.Outcome.REFUSED, asMedia.outcome);
+            final OutgoingFilePreparation.Result asFile = send(video, names[k], true, false);
+            assertEquals(what, OutgoingFilePreparation.Outcome.DONE, asFile.outcome);
+            assertFalse(what, asFile.changed);
+            assertEquals(what, names[k], asFile.file.getName());
+            assertArrayEquals(what, video, Files.readAllBytes(asFile.file.toPath()));
+        }
+    }
+
+    @Test
+    public void a_video_that_cannot_be_written_again_is_refused() throws Exception
     {
         final File part = folder.newFile(".2.part");
-        Files.write(part.toPath(), new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 0, 0, 0, 0, 0, 0, 0, 0});
-        final OutgoingFilePreparation.Finished webm = OutgoingMedia.prepare(part, OutgoingMedia.Hint.VIDEO, false);
-        assertFalse(webm.refused);
-        assertFalse(webm.changed);
-        assertEquals("video", webm.stem);
         Files.write(part.toPath(), "FLV\u0001 a flash video".getBytes(StandardCharsets.ISO_8859_1));
         assertTrue(OutgoingMedia.prepare(part, OutgoingMedia.Hint.VIDEO, false).refused);
         // A file with no hint and no kind is no media at all: as it is.

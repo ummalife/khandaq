@@ -9,18 +9,21 @@ import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.zip.CRC32;
 
 /**
- * KHANDAQ (MED-25, docs/MEDIA-METADATA.md): what a photo or a video sent as media keeps. A port of the reference,
- * tools/media-metadata/build_media_metadata_vectors.py, rule for rule, tested by its vectors
+ * KHANDAQ (MED-25, MED-26, docs/MEDIA-METADATA.md version 2): what a photo or a video sent as media keeps. A port of
+ * the reference, tools/media-metadata/build_media_metadata_vectors.py, rule for rule, tested by its vectors
  * (MediaMetadataVectorsTest): the kind by the first bytes (section 2), JPEG, PNG, GIF and WebP cleaned by their
  * segments and chunks without decoding (sections 3.1 to 3.4), MP4, QuickTime, HEIF and AVIF cleaned in place (section
- * 3.5), clean meaning that cleaning changes nothing (section 5), and a file that cannot be walked said to be so
- * (section 6, {@link Unreadable}).
+ * 3.5; a HEIF or an AVIF keeps only the picture it shows, section 3.5.1), clean meaning that cleaning changes nothing
+ * (section 5), and a file that cannot be walked said to be so (section 6, {@link Unreadable}).
  * <p>
  * Every walk reads a {@link Source}, so a video of 2 GB is cleaned without being read into memory: a picture is
  * written again from the ranges of its source that stay ({@link #cleanFile}), a video takes a few patches where it
@@ -831,16 +834,35 @@ final class MediaMetadata
     private static final List<String> MOVIE_CONTAINERS = Arrays.asList("trak", "mdia", "minf", "stbl", "edts", "dinf",
                                                                        "mvex", "moof", "traf");
     /** In the movie, a track, a fragment. */
-    private static final List<String> BLANKED = Arrays.asList("udta", "meta", "uuid");
-    /** At the top; a top-level meta is blanked unless it is a picture's. */
-    private static final List<String> BLANKED_TOP = Arrays.asList("udta", "uuid", "prft");
+    static final List<String> BLANKED = Arrays.asList("udta", "meta", "uuid");
+    /**
+     * At the top; a top-level meta is blanked unless it is a picture's. mpvd: the video of a motion photo in a HEIF or an
+     * AVIF (Google's Motion Photo format), which goes as the video after a JPEG's EOI goes.
+     */
+    static final List<String> BLANKED_TOP = Arrays.asList("udta", "uuid", "prft", "mpvd");
     /** Their creation and modification times become 0. */
-    private static final List<String> TIMED = Arrays.asList("mvhd", "tkhd", "mdhd");
-    /** The tracks that stay; every other track goes with its samples. */
-    private static final List<String> KEPT_HANDLERS = Arrays.asList("vide", "soun");
-    private static final String HEIF_HANDLER = "pict";
-    private static final List<String> HEIF_BLANKED_ITEMS = Arrays.asList("Exif", "mime", "uri ");
+    static final List<String> TIMED = Arrays.asList("mvhd", "tkhd", "mdhd");
+    /**
+     * The tracks that stay: a picture (vide; pict, the pictures of an image sequence such as an animated AVIF) and a
+     * sound; every other track goes with its samples.
+     */
+    static final List<String> KEPT_HANDLERS = Arrays.asList("vide", "soun", "pict");
+    static final String HEIF_HANDLER = "pict";
+    static final List<String> HEIF_BLANKED_ITEMS = Arrays.asList("Exif", "mime", "uri ");
     static final byte[] EMPTY_EXIF_ITEM = {0, 0, 0, 0, 'M', 'M', 0, 0x2a, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0};
+    /** What a derived picture (a grid of tiles, an overlay, a tone map) is made of. */
+    static final String HEIF_INPUTS = "dimg";
+    /** An auxiliary picture of an item: its transparency, a depth map, a gain map, a matte. */
+    static final String HEIF_AUXILIARY = "auxl";
+    /** The auxiliary pictures that stay, by the type of their auxC: the transparency of the picture. */
+    static final List<String> HEIF_ALPHA = Arrays.asList("urn:mpeg:mpegB:cicp:systems:auxiliary:alpha",
+                                                         "urn:mpeg:hevc:2015:auxid:1");
+    /** Properties of words a person wrote (a title, a description, tags): their text goes. */
+    static final List<String> HEIF_DESCRIPTIONS = Collections.singletonList("udes");
+    /** The flag of an infe that says its item is not to be shown. */
+    static final int HEIF_HIDDEN = 1;
+    /** The type a reference from a dropped item takes: no reader follows it. */
+    static final String DROPPED_REFERENCE = "free";
 
     /** A box: its type, where it starts, its header (a uuid's 16 bytes counted), its basic header, where it ends. */
     private static final class Box
@@ -1070,7 +1092,7 @@ final class MediaMetadata
     {
         if (upTo > box.end)
         {
-            throw new Unreadable("a sample table goes past its box");
+            throw new Unreadable("a box too short for its fields");
         }
     }
 
@@ -1208,38 +1230,157 @@ final class MediaMetadata
         }
     }
 
+    /** A reference between items (iref): its box, its type, the item it is from and the items it is to. */
+    private static final class Reference
+    {
+        final Box box;
+        final long from;
+        final List<Long> to;
+
+        Reference(final Box box, final long from, final List<Long> to)
+        {
+            this.box = box;
+            this.from = from;
+            this.to = to;
+        }
+    }
+
     /**
-     * A picture's metadata items (Exif, XMP and any other mime or uri item) emptied in place: an Exif item takes
-     * EMPTY_EXIF_ITEM and zeros, any other zeros. The picture, its turn (irot, imir) and its colour (colr) stay.
+     * What cleanHeif reads in a picture's meta (section 3.5.1): the type and the infe of each item (iinf), its place
+     * (iloc), the primary item (pitm), the references between items (iref), the properties (ipco) and which an item has
+     * (ipma), the entity groups (grpl) and the item data box (idat).
      */
-    private static void cleanHeif(final Source s, final Changes changes, final Box meta)
-            throws IOException, Unreadable
+    private static final class HeifLayout
     {
         final Map<Long, String> types = new TreeMap<>();
+        /** Where the body (version, flags) of each item's infe starts. */
+        final Map<Long, Long> infes = new TreeMap<>();
         final Map<Long, Place> places = new TreeMap<>();
-        Box idat = null;
+        Long primary;
+        final List<Reference> references = new ArrayList<>();
+        Box ipco;
+        /** The boxes of ipco, in order: property index k is properties.get(k - 1); 0 is none. */
+        List<Box> properties = new ArrayList<>();
+        final Map<Long, List<Integer>> associations = new TreeMap<>();
+        /** The entity groups (grpl) and the entities each names. */
+        final List<Box> groups = new ArrayList<>();
+        final List<List<Long>> groupEntities = new ArrayList<>();
+        Box idat;
+    }
+
+    /** A big-endian unsigned field of {@code size} bytes (2 or 4). */
+    private static long uint(final Source s, final long at, final int size) throws IOException
+    {
+        return (size == 2) ? u16(s, at) : u32(s, at);
+    }
+
+    /** The HeifLayout of a picture's meta (a full box); Unreadable when one of its boxes cannot be walked. */
+    private static HeifLayout heifLayout(final Source s, final Box meta) throws IOException, Unreadable
+    {
+        final HeifLayout layout = new HeifLayout();
         for (final Box box : boxes(s, meta.body() + 4, meta.end))
         {
             final long at = box.body();
-            if ("idat".equals(box.type) && (idat == null))
+            if ("pitm".equals(box.type) || "iref".equals(box.type) || "iinf".equals(box.type))
             {
-                idat = box;
+                // A full box: its version and flags.
+                need(box, at + 4);
+            }
+            if ("pitm".equals(box.type) && (layout.primary == null))
+            {
+                final int size = (s.u8(at) == 0) ? 2 : 4;
+                need(box, at + 4 + size);
+                layout.primary = uint(s, at + 4, size);
+            }
+            else if ("idat".equals(box.type) && (layout.idat == null))
+            {
+                layout.idat = box;
+            }
+            else if ("iref".equals(box.type))
+            {
+                final int size = (s.u8(at) == 0) ? 2 : 4;
+                for (final Box reference : boxes(s, at + 4, box.end))
+                {
+                    final long p = reference.body();
+                    need(reference, p + size + 2);
+                    final int count = u16(s, p + size);
+                    need(reference, p + size + 2 + (long) count * size);
+                    final List<Long> to = new ArrayList<>(count);
+                    for (int k = 0; k < count; k++)
+                    {
+                        to.add(uint(s, p + size + 2 + (long) k * size, size));
+                    }
+                    layout.references.add(new Reference(reference, uint(s, p, size), to));
+                }
+            }
+            else if ("iprp".equals(box.type))
+            {
+                for (final Box inner : boxes(s, at, box.end))
+                {
+                    final long body = inner.body();
+                    if ("ipco".equals(inner.type) && (layout.ipco == null))
+                    {
+                        layout.ipco = inner;
+                        layout.properties = boxes(s, body, inner.end);
+                    }
+                    else if ("ipma".equals(inner.type))
+                    {
+                        need(inner, body + 8);
+                        final int size = (s.u8(body) < 1) ? 2 : 4;
+                        final boolean wide = (s.u8(body + 3) & 1) != 0;
+                        final long entries = u32(s, body + 4);
+                        long p = body + 8;
+                        for (long e = 0; e < entries; e++)
+                        {
+                            need(inner, p + size + 1);
+                            final long item = uint(s, p, size);
+                            final int count = s.u8(p + size);
+                            p += size + 1;
+                            need(inner, p + (long) count * (wide ? 2 : 1));
+                            List<Integer> indices = layout.associations.get(item);
+                            if (indices == null)
+                            {
+                                indices = new ArrayList<>();
+                                layout.associations.put(item, indices);
+                            }
+                            for (int k = 0; k < count; k++)
+                            {
+                                indices.add(wide ? (u16(s, p) & 0x7FFF) : (s.u8(p) & 0x7F));
+                                p += wide ? 2 : 1;
+                            }
+                        }
+                    }
+                }
+            }
+            else if ("grpl".equals(box.type))
+            {
+                for (final Box group : boxes(s, at, box.end))
+                {
+                    if ("free".equals(group.type) || "skip".equals(group.type))
+                    {
+                        continue;
+                    }
+                    final long p = group.body();
+                    need(group, p + 12);
+                    final long count = u32(s, p + 8);
+                    need(group, p + 12 + 4 * count);
+                    final List<Long> entities = new ArrayList<>();
+                    for (long k = 0; k < count; k++)
+                    {
+                        entities.add(u32(s, p + 12 + 4 * k));
+                    }
+                    layout.groups.add(group);
+                    layout.groupEntities.add(entities);
+                }
             }
             else if ("iinf".equals(box.type))
             {
-                if (at >= box.end)
-                {
-                    throw new Unreadable("iinf too short");
-                }
                 final int version = s.u8(at);
                 final long first = at + 4 + ((version == 0) ? 2 : 4);
                 for (final Box infe : boxes(s, first, box.end))
                 {
                     final long p = infe.body();
-                    if (p + 6 > infe.end)
-                    {
-                        throw new Unreadable("infe too short");
-                    }
+                    need(infe, p + 6);
                     final int v = s.u8(p);
                     final long item;
                     final String kind;
@@ -1247,10 +1388,7 @@ final class MediaMetadata
                     {
                         item = (v == 2) ? u16(s, p + 4) : u32(s, p + 4);
                         final long typeAt = (v == 2) ? p + 8 : p + 10;
-                        if (typeAt + 4 > infe.end)
-                        {
-                            throw new Unreadable("infe too short");
-                        }
+                        need(infe, typeAt + 4);
                         kind = new String(bytes(s, typeAt, 4), StandardCharsets.ISO_8859_1);
                     }
                     else
@@ -1258,15 +1396,13 @@ final class MediaMetadata
                         item = u16(s, p + 4);
                         kind = "mime";
                     }
-                    types.put(item, kind);
+                    layout.types.put(item, kind);
+                    layout.infes.put(item, p);
                 }
             }
             else if ("iloc".equals(box.type))
             {
-                if (at + 6 > box.end)
-                {
-                    throw new Unreadable("iloc too short");
-                }
+                need(box, at + 6);
                 final int version = s.u8(at);
                 final int offsetSize = s.u8(at + 4) >> 4;
                 final int lengthSize = s.u8(at + 4) & 15;
@@ -1293,41 +1429,280 @@ final class MediaMetadata
                         fields.take(indexSize);
                         place.extents.add(new long[]{fields.take(offsetSize), fields.take(lengthSize)});
                     }
-                    places.put(item, place);
+                    layout.places.put(item, place);
                 }
             }
         }
-        for (final Map.Entry<Long, String> entry : types.entrySet())
+        for (final List<Integer> indices : layout.associations.values())
         {
-            if (!HEIF_BLANKED_ITEMS.contains(entry.getValue()))
+            for (final int index : indices)
+            {
+                if (index > layout.properties.size())
+                {
+                    throw new Unreadable("an association names a property past ipco");
+                }
+            }
+        }
+        return layout;
+    }
+
+    /** The type of the auxC property of an item (its URN up to its NUL), or null when it has none. */
+    private static String heifTypeOfAuxiliary(final Source s, final HeifLayout layout, final long item)
+            throws IOException
+    {
+        final List<Integer> indices = layout.associations.get(item);
+        if (indices == null)
+        {
+            return null;
+        }
+        for (final int index : indices)
+        {
+            if (index == 0)
             {
                 continue;
             }
-            final Place place = places.get(entry.getKey());
-            if (place == null)
+            final Box property = layout.properties.get(index - 1);
+            if ("auxC".equals(property.type))
+            {
+                final StringBuilder type = new StringBuilder();
+                for (long k = property.body() + 4; k < property.end; k++)
+                {
+                    final int b = s.u8(k);
+                    if (b == 0)
+                    {
+                        break;
+                    }
+                    type.append((char) b);
+                }
+                return type.toString();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The items of the picture shown (section 3.5.1): the primary item, every item an item of the set takes as an input
+     * (dimg: the tiles of a grid, the inputs of an overlay or a tone map), and every auxiliary picture of an item of the
+     * set (auxl) that is its transparency (HEIF_ALPHA), until the set grows no more.
+     */
+    private static Set<Long> heifKept(final Source s, final HeifLayout layout) throws IOException, Unreadable
+    {
+        final String primaryType = (layout.primary == null) ? null : layout.types.get(layout.primary);
+        if ((primaryType == null) || HEIF_BLANKED_ITEMS.contains(primaryType))
+        {
+            throw new Unreadable("a picture without a primary item that is a picture");
+        }
+        final Set<Long> kept = new TreeSet<>();
+        kept.add(layout.primary);
+        boolean grown = true;
+        while (grown)
+        {
+            grown = false;
+            for (final Reference reference : layout.references)
+            {
+                final String type = reference.box.type;
+                if (HEIF_INPUTS.equals(type) && kept.contains(reference.from))
+                {
+                    grown |= kept.addAll(reference.to);
+                }
+                else if (HEIF_AUXILIARY.equals(type) && !kept.contains(reference.from)
+                         && !Collections.disjoint(kept, reference.to)
+                         && HEIF_ALPHA.contains(heifTypeOfAuxiliary(s, layout, reference.from)))
+                {
+                    grown |= kept.add(reference.from);
+                }
+            }
+        }
+        return kept;
+    }
+
+    /**
+     * The bytes of an item in the file, as [start, end) ranges; Unreadable when they are not all in it: in another file,
+     * built from another item (construction method 2), or of an extent of no length (to the end) or past its place.
+     */
+    private static List<long[]> heifRanges(final Source s, final HeifLayout layout, final long item) throws Unreadable
+    {
+        final Place place = layout.places.get(item);
+        final Box idat = layout.idat;
+        if ((place.reference != 0) || ((place.method != 0) && (place.method != 1))
+            || ((place.method == 1) && (idat == null)))
+        {
+            throw new Unreadable("an item is not in this file");
+        }
+        final long lo = (place.method == 0) ? 0 : idat.body();
+        final long hi = (place.method == 0) ? s.length() : idat.end;
+        final List<long[]> ranges = new ArrayList<>();
+        for (final long[] extent : place.extents)
+        {
+            // Fields of 8 bytes are unsigned: one past a signed long, as one past the end, is past any place.
+            if ((place.base < 0) || (place.base > hi) || (extent[0] < 0) || (extent[0] > hi) || (extent[1] <= 0)
+                || (lo + place.base + extent[0] > hi - extent[1]))
+            {
+                throw new Unreadable("an item has an extent of no length or past its place");
+            }
+            final long begin = lo + place.base + extent[0];
+            ranges.add(new long[]{begin, begin + extent[1]});
+        }
+        return ranges;
+    }
+
+    /**
+     * The items of a picture's meta in the three sets of section 3.5.1: kept (the picture shown, heifKept), metadata
+     * (Exif, XMP, any mime or uri item) and dropped (every other item: a thumbnail, an auxiliary picture other than the
+     * transparency, a tone map, another picture).
+     */
+    static final class HeifParts
+    {
+        private final HeifLayout layout;
+        final Set<Long> kept;
+        final Set<Long> metadata = new TreeSet<>();
+        final Set<Long> dropped = new TreeSet<>();
+
+        private HeifParts(final HeifLayout layout, final Set<Long> kept)
+        {
+            this.layout = layout;
+            for (final Map.Entry<Long, String> entry : layout.types.entrySet())
+            {
+                if (HEIF_BLANKED_ITEMS.contains(entry.getValue()))
+                {
+                    metadata.add(entry.getKey());
+                }
+            }
+            this.kept = new TreeSet<>(kept);
+            this.kept.removeAll(metadata);
+            dropped.addAll(layout.types.keySet());
+            dropped.removeAll(kept);
+            dropped.removeAll(metadata);
+        }
+
+        /** The items whose infe in {@code data} (the bytes this was read from) says hidden. */
+        List<Long> hidden(final byte[] data)
+        {
+            final List<Long> out = new ArrayList<>();
+            for (final Map.Entry<Long, Long> entry : layout.infes.entrySet())
+            {
+                if ((data[(int) (entry.getValue() + 3)] & HEIF_HIDDEN) != 0)
+                {
+                    out.add(entry.getKey());
+                }
+            }
+            return out;
+        }
+
+        /** The references, in their order, as "type from>to,to". */
+        List<String> references()
+        {
+            final List<String> out = new ArrayList<>();
+            for (final Reference reference : layout.references)
+            {
+                final StringBuilder line = new StringBuilder(reference.box.type).append(' ').append(reference.from)
+                                                                                .append('>');
+                for (int k = 0; k < reference.to.size(); k++)
+                {
+                    line.append((k == 0) ? "" : ",").append(reference.to.get(k));
+                }
+                out.add(line.toString());
+            }
+            return out;
+        }
+    }
+
+    private static HeifParts heifParts(final Source s, final Box meta) throws IOException, Unreadable
+    {
+        final HeifLayout layout = heifLayout(s, meta);
+        return new HeifParts(layout, heifKept(s, layout));
+    }
+
+    /** The parts of the picture of a HEIF or an AVIF, by its first top-level meta, as the cleaner reads them. */
+    static HeifParts heifParts(final byte[] data) throws Unreadable
+    {
+        final Source s = of(data);
+        try
+        {
+            for (final Box box : boxes(s, 0, s.length()))
+            {
+                if ("meta".equals(box.type))
+                {
+                    return heifParts(s, box);
+                }
+            }
+            throw new Unreadable("no meta");
+        }
+        catch (IOException | RuntimeException e)
+        {
+            throw new Unreadable("walk");
+        }
+    }
+
+    /** The byte at {@code at} as the patches made so far leave it, the last one that covers it counting. */
+    private static int byteAfter(final Source s, final List<Patch> patches, final long at) throws IOException
+    {
+        int value = s.u8(at);
+        for (final Patch patch : patches)
+        {
+            final long length = (patch.bytes != null) ? patch.bytes.length : patch.zeros;
+            if ((patch.at <= at) && (at < patch.at + length))
+            {
+                value = (patch.bytes != null) ? (patch.bytes[(int) (at - patch.at)] & 0xFF) : 0;
+            }
+        }
+        return value;
+    }
+
+    /**
+     * A HEIF or AVIF picture cleaned in place (section 3.5.1), in this order:
+     * <ol>
+     * <li>the bytes of every metadata item and every dropped item (HeifParts) emptied where iloc places them: an Exif
+     * item takes EMPTY_EXIF_ITEM and zeros, any other zeros; every item with a place must be in this file, and no byte
+     * emptied may be a byte of a kept item;</li>
+     * <li>every dropped item hidden (HEIF_HIDDEN in the flags of its infe);</li>
+     * <li>every reference from a dropped item (iref) takes the type DROPPED_REFERENCE;</li>
+     * <li>every entity group (grpl) that names a dropped item becomes free space;</li>
+     * <li>the text of every description property (udes) becomes zeros: every byte after its version and flags.</li>
+     * </ol>
+     * The picture, its tiles, its transparency, its turn (irot, imir), its colour (colr) and every other property stay.
+     */
+    private static void cleanHeif(final Source s, final Changes changes, final Box meta)
+            throws IOException, Unreadable
+    {
+        final HeifParts parts = heifParts(s, meta);
+        final HeifLayout layout = parts.layout;
+        final Map<Long, List<long[]>> places = new TreeMap<>();
+        for (final Long item : layout.places.keySet())
+        {
+            places.put(item, heifRanges(s, layout, item));
+        }
+        final List<long[]> keptRanges = new ArrayList<>();
+        for (final Long item : parts.kept)
+        {
+            final List<long[]> ranges = places.get(item);
+            if (ranges != null)
+            {
+                keptRanges.addAll(ranges);
+            }
+        }
+        final Set<Long> emptied = new TreeSet<>(parts.metadata);
+        emptied.addAll(parts.dropped);
+        for (final Long item : emptied)
+        {
+            final List<long[]> ranges = places.get(item);
+            if (ranges == null)
             {
                 throw new Unreadable("an item has no place");
             }
-            if ((place.reference != 0) || ((place.method != 0) && (place.method != 1))
-                || ((place.method == 1) && (idat == null)))
-            {
-                throw new Unreadable("an item is not in this file");
-            }
-            final long lo = (place.method == 0) ? 0 : idat.body();
-            final long hi = (place.method == 0) ? s.length() : idat.end;
-            final List<long[]> ranges = new ArrayList<>();
             long total = 0;
-            for (final long[] extent : place.extents)
+            for (final long[] range : ranges)
             {
-                final long begin = lo + place.base + extent[0];
-                if ((extent[1] == 0) || (begin + extent[1] > hi))
+                for (final long[] keptRange : keptRanges)
                 {
-                    throw new Unreadable("an item has an extent of no length or past its place");
+                    if ((range[0] < keptRange[1]) && (keptRange[0] < range[1]))
+                    {
+                        throw new Unreadable("an item shares bytes with the picture");
+                    }
                 }
-                ranges.add(new long[]{begin, begin + extent[1]});
-                total += extent[1];
+                total += range[1] - range[0];
             }
-            final byte[] fill = ("Exif".equals(entry.getValue()) && (total >= EMPTY_EXIF_ITEM.length))
+            final byte[] fill = ("Exif".equals(layout.types.get(item)) && (total >= EMPTY_EXIF_ITEM.length))
                                 ? EMPTY_EXIF_ITEM : new byte[0];
             long k = 0;
             for (final long[] range : ranges)
@@ -1349,14 +1724,45 @@ final class MediaMetadata
                 k += length;
             }
         }
+        for (final Long item : parts.dropped)
+        {
+            final long at = layout.infes.get(item) + 3;
+            final int flags = byteAfter(s, changes.patches, at);
+            changes.patches.add(new Patch(at, new byte[]{(byte) (flags | HEIF_HIDDEN)}, 0L));
+        }
+        for (final Reference reference : layout.references)
+        {
+            if (parts.dropped.contains(reference.from))
+            {
+                changes.patches.add(new Patch(reference.box.start + 4, ascii(DROPPED_REFERENCE), 0L));
+            }
+        }
+        for (int g = 0; g < layout.groups.size(); g++)
+        {
+            if (!Collections.disjoint(parts.dropped, layout.groupEntities.get(g)))
+            {
+                changes.blank(layout.groups.get(g));
+            }
+        }
+        for (final Box property : layout.properties)
+        {
+            if (HEIF_DESCRIPTIONS.contains(property.type))
+            {
+                final long body = property.body() + 4;
+                if (property.end > body)
+                {
+                    changes.patches.add(new Patch(body, null, property.end - body));
+                }
+            }
+        }
     }
 
     /**
      * An ISO base media file as it may go (section 3.5), as the patches that make it so: the same length, every offset
      * where it was. In the movie, each track and each fragment, udta, meta and uuid become free space; the times of
      * mvhd, tkhd and mdhd become 0; a track that is not a picture or a sound becomes free space and its samples zeros.
-     * At the top, udta, uuid and prft become free space, and a meta too unless it is a picture's (HEIF, AVIF), whose
-     * metadata items are emptied. Unreadable before any patch when one cannot be made.
+     * At the top, udta, uuid, prft and mpvd become free space, and a meta too unless it is a picture's (HEIF, AVIF),
+     * which keeps only the picture it shows (cleanHeif). Unreadable before any patch when one cannot be made.
      */
     static List<Patch> bmffPatches(final Source s) throws IOException, Unreadable
     {

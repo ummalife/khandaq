@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "स्टेटस मैसेज बहुत लंबा है";
 
 /* Error */
-"error_contact_request_too_long" = "मैसेज बहुत लंबा है";
-
-/* Error */
 "error_contact_request_no_message" = "कोई मैसेज नहीं लिखा गया";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "अनुरोध पहले ही भेजा जा चुका है। अगर सामने वाले को नहीं मिला, तो पक्का करें कि आप दोनों ऑनलाइन हैं और फिर से कोशिश करें";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID में टाइपिंग की ग़लती है या वह पूरा कॉपी नहीं हुआ। इसे फिर से कॉपी करें।";
 
 /* Error */
 "error_contact_request_new_nospam" = "इस संपर्क का एंटी-स्पैम नया है: ID फिर से जाँचें";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d अक्षर बाक़ी।";
 
 "air_nc_verdict_bad" = "चेकसम मेल नहीं खाता: ID में टाइपिंग की ग़लती है या वह पूरा कॉपी नहीं हुआ। इसे फिर से कॉपी करें।";
+
+"air_nc_id_not_valid" = "ID सही नहीं है: उसमें टाइपिंग की ग़लती है या वह पूरा कॉपी नहीं हुआ।";
 
 "air_nc_verdict_own" = "यह आपका अपना ID है: इसे दूसरों को भेजा जाता है, जोड़ा नहीं जाता।";
 

@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Saƙon matsayi ya yi tsayi da yawa";
 
 /* Error */
-"error_contact_request_too_long" = "Saƙon ya yi tsayi da yawa";
-
-/* Error */
 "error_contact_request_no_message" = "Ba a rubuta saƙo ba";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "An riga an aika buƙatar. Idan ɗayan bai samu ba, ku tabbatar ku biyu kuna kan layi, sannan ku sake gwadawa";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID ɗin yana da kuskuren rubutu ko ba a kwafe shi duka ba. Ku sake kwafa shi.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Wannan abokin hulɗa yana da sabon ɓangaren hana saƙon banza: ku sake duba ID ɗin";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Saura haruffa %d.";
 
 "air_nc_verdict_bad" = "Lambar tantancewa ba ta yi daidai ba: ID ɗin yana da kuskuren rubutu ko ba a kwafe shi duka ba. Ku sake kwafa shi.";
+
+"air_nc_id_not_valid" = "ID ɗin bai dace ba: yana da kuskuren rubutu ko ba a kwafe shi duka ba.";
 
 "air_nc_verdict_own" = "Wannan ID ɗinku ne: kuna aika shi ga wasu, ba kwa ƙara shi.";
 

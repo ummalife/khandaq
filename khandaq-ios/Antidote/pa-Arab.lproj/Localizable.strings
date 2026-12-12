@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "حالت دا سنیہا بہت لمّا اے";
 
 /* Error */
-"error_contact_request_too_long" = "سنیہا بہت لمّا اے";
-
-/* Error */
 "error_contact_request_no_message" = "کوئی سنیہا نہیں لکھیا گیا";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "درخواست پہلاں ای گھلی جا چکی اے۔ جے دوجے بندے نوں نہیں ملی، تاں پکا کرو کہ تسیں دوویں آن لائن او تے فیر کوشش کرو";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔ ایہنوں فیر کاپی کرو۔";
 
 /* Error */
 "error_contact_request_new_nospam" = "ایس رابطے دا اینٹی سپیم نواں اے: ID فیر جانچو";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d حرف باقی۔";
 
 "air_nc_verdict_bad" = "چیک سم نہیں ملدا: ID وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔ ایہنوں فیر کاپی کرو۔";
+
+"air_nc_id_not_valid" = "ID ٹھیک نہیں: ایہدے وچ ٹائپ دی غلطی اے یا ایہہ پوری کاپی نہیں ہوئی۔";
 
 "air_nc_verdict_own" = "ایہہ تہاڈی اپݨی ID اے: ایہہ دوجیاں نوں گھلی جاندی اے، جوڑی نہیں جاندی۔";
 

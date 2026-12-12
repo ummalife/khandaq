@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Le message de statut est trop long";
 
 /* Error */
-"error_contact_request_too_long" = "Le message est trop long";
-
-/* Error */
 "error_contact_request_no_message" = "Aucun message indiqué";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Demande déjà envoyée. Si l’autre personne ne l’a pas reçue, vérifiez que vous êtes tous deux en ligne et réessayez";
-
-/* Error */
-"error_contact_request_bad_checksum" = "L’ID contient une faute de frappe ou n’a pas été copié en entier. Copiez-le à nouveau.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Ce contact a un nouvel anti-spam : vérifiez à nouveau l’ID";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d caractères restants.";
 
 "air_nc_verdict_bad" = "La somme de contrôle ne correspond pas : l’ID contient une faute de frappe ou n’a pas été copié en entier. Copiez-le à nouveau.";
+
+"air_nc_id_not_valid" = "L’ID n’est pas valide : il contient une faute de frappe ou n’a pas été copié en entier.";
 
 "air_nc_verdict_own" = "C’est votre propre ID : vous l’envoyez aux autres, vous ne l’ajoutez pas.";
 

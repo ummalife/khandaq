@@ -382,15 +382,11 @@
 "error_status_message_too_long" = "Status message is too long";
 
 /* Error */
-"error_contact_request_too_long" = "Message is too long";
-/* Error */
 "error_contact_request_no_message" = "No message specified";
 /* Error */
 "error_contact_request_own_key" = "Cannot add myself to contact list";
 /* Error */
 "error_contact_request_already_sent" = "Request already sent. If the other person did not receive it, ensure both are online and try again";
-/* Error */
-"error_contact_request_bad_checksum" = "The ID has a typo or was not copied whole. Copy it again.";
 /* Error */
 "error_contact_request_new_nospam" = "This contact has a new antispam: check the ID again";
 
@@ -924,6 +920,7 @@
 "air_nc_verdict_empty" = "Spaces, line breaks and a tox: prefix can stay: the field cleans them up.";
 "air_nc_verdict_left" = "%d characters left.";
 "air_nc_verdict_bad" = "The check does not match: the ID has a typo or was not copied whole. Copy it again.";
+"air_nc_id_not_valid" = "The ID is not valid: it has a typo or was not copied whole.";
 "air_nc_verdict_own" = "This is your own ID: you send it to others, you do not add it.";
 "air_nc_key_own" = "This is your own key.";
 "air_nc_key_contact_format" = "«%@» is in your contacts.";

@@ -56,6 +56,46 @@ class AirNewContactModelTests: XCTestCase {
         XCTAssertEqual(verdict(ownOtherAntispam + checkFor(ownOtherAntispam)), .own)
     }
 
+    /// CNT-13: toxcore refuses a key whose last byte is 0x80 or more (public_key_valid) and answers a request to it as a
+    /// failed check; the field says the ID is not valid, Send stays off, and the check part of the ruler is good.
+    func testAKeyToxcoreRefusesIsNotValidBeforeSend() {
+        func id(lastKeyByte: String) -> String {
+            let keyAndAntispam = String(address.prefix(62)) + lastKeyByte + String(address.dropFirst(64).prefix(8))
+            return keyAndAntispam + checkFor(keyAndAntispam)
+        }
+        func verdict(_ hex: String) -> AirIdVerdict {
+            return AirIdVerdict.of(hex: hex, ownAddress: own, isContact: { _ in false }, hasRequest: { _ in false },
+                                   isBlocked: { _ in false })
+        }
+        for byte in ["80", "D3", "FF"] {
+            let refused = id(lastKeyByte: byte)
+            XCTAssertTrue(AirToxId.checkMatches(refused), byte)
+            XCTAssertFalse(AirToxId.keyUsable(refused), byte)
+            XCTAssertEqual(verdict(refused), .badKey, byte)
+            XCTAssertNil(verdict(refused).address, "Send stays off for \(byte)")
+        }
+        // The edge: 0x7F is a key toxcore takes.
+        for byte in ["00", "53", "7F"] {
+            let taken = id(lastKeyByte: byte)
+            XCTAssertTrue(AirToxId.keyUsable(taken), byte)
+            XCTAssertEqual(verdict(taken), .ok(address: taken), byte)
+        }
+        // A failed check is said first, whatever the key.
+        let refused = id(lastKeyByte: "D3")
+        XCTAssertEqual(verdict(String(refused.dropLast()) + (refused.hasSuffix("0") ? "1" : "0")), .badCheck)
+        XCTAssertEqual(AirIdVerdict.badKey.checkState, .good)
+        XCTAssertEqual(AirCommandIdRow.note(hex: refused, ownAddress: own, isContact: { _ in false }),
+                       String(localized: "air_cmd_id_bad"))
+        XCTAssertNotEqual(String(localized: "air_nc_id_not_valid"), "air_nc_id_not_valid")
+    }
+
+    /// toxcore's refusal of a request is said in the words Android and the desktop use: a failed check and a refused
+    /// key alike as an ID that is not valid, never a checksum; a message too long as New contact says it.
+    func testARefusedRequestSaysWhy() {
+        XCTAssertEqual(OCTToxErrorFriendAdd.badChecksum.strings().message, String(localized: "air_nc_id_not_valid"))
+        XCTAssertEqual(OCTToxErrorFriendAdd.tooLong.strings().message, String(localized: "air_nc_message_too_long"))
+    }
+
     func testTheRulerCountsEachPart() {
         XCTAssertEqual(AirRulerPart.parts(count: 0).map { $0.filled }, [0, 0, 0])
         XCTAssertEqual(AirRulerPart.parts(count: 30).map { $0.filled }, [30, 0, 0])

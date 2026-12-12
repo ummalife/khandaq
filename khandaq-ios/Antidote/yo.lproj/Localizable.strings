@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Ọ̀rọ̀ ipò ti gùn jù";
 
 /* Error */
-"error_contact_request_too_long" = "Ìfiránṣẹ́ ti gùn jù";
-
-/* Error */
 "error_contact_request_no_message" = "Kò sí ìfiránṣẹ́";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "A ti fi ìbéèrè náà ránṣẹ́ tẹ́lẹ̀. Tí ẹni kejì kò bá rí i gbà, ẹ rí i dájú pé ẹ̀yin méjèèjì wà lórí ayélujára, kí ẹ sì tún gbìyànjú";
-
-/* Error */
-"error_contact_request_bad_checksum" = "Àṣìṣe títẹ̀ wà nínú ID náà, tàbí a kò ṣe ẹ̀dà rẹ̀ pé. Ẹ tún ṣe ẹ̀dà rẹ̀.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Olùbásọ̀rọ̀ yìí ní ìdènà àwúrúju tuntun: ẹ tún ID náà wò";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Àmì %d ló kù.";
 
 "air_nc_verdict_bad" = "Àròpọ̀ àyẹ̀wò kò bá a mu: àṣìṣe títẹ̀ wà nínú ID náà, tàbí a kò ṣe ẹ̀dà rẹ̀ pé. Ẹ tún ṣe ẹ̀dà rẹ̀.";
+
+"air_nc_id_not_valid" = "ID náà kò tọ̀nà: àṣìṣe títẹ̀ wà nínú rẹ̀ tàbí a kò ṣe ẹ̀dà rẹ̀ pé.";
 
 "air_nc_verdict_own" = "ID tiyín nìyí: ẹ ń fi í ránṣẹ́ sí àwọn mìíràn, ẹ kì í fi í kún un.";
 

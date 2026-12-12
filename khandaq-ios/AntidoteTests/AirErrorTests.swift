@@ -49,7 +49,7 @@ class AirErrorTests: XCTestCase {
         let tooLong = NSError(domain: "me.dvor.objcTox.OCTToxErrorDomain", code: OCTToxErrorFriendAdd.tooLong.rawValue, userInfo: nil)
         let alert = errorAlert(for: .toxAddFriend, error: tooLong)
         XCTAssertEqual(alert?.title, String(localized: "error_failed_add_contact"))
-        XCTAssertEqual(alert?.message, String(localized: "error_contact_request_too_long"))
+        XCTAssertEqual(alert?.message, String(localized: "air_nc_message_too_long"))
         XCTAssertEqual(alert?.details, "me.dvor.objcTox.OCTToxErrorDomain \(OCTToxErrorFriendAdd.tooLong.rawValue)")
     }
 

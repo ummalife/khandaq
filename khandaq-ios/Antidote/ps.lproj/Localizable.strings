@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "د حالت پیغام ډېر اوږد دی";
 
 /* Error */
-"error_contact_request_too_long" = "پیغام ډېر اوږد دی";
-
-/* Error */
 "error_contact_request_no_message" = "پیغام نه دی لیکل شوی";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "غوښتنه له مخکې لېږل شوې. که بل کس ترلاسه کړې نه وي، ډاډ ترلاسه کړئ چې دواړه آنلاین یاست او بیا هڅه وکړئ";
-
-/* Error */
-"error_contact_request_bad_checksum" = "په ID کې د لیکلو تېروتنه ده یا بشپړ نه دی کاپي شوی. بیا یې کاپي کړئ.";
 
 /* Error */
 "error_contact_request_new_nospam" = "دا اړیکه نوی د سپام ضد لري: ID بیا وګورئ";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d توري پاتې دي.";
 
 "air_nc_verdict_bad" = "کنټرولي کوډ سمون نه خوري: په ID کې د لیکلو تېروتنه ده یا بشپړ نه دی کاپي شوی. بیا یې کاپي کړئ.";
+
+"air_nc_id_not_valid" = "ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.";
 
 "air_nc_verdict_own" = "دا ستاسو خپل ID دی: تاسو یې نورو ته لېږئ، نه یې زیاتوئ.";
 

@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "የሁኔታ መልእክቱ በጣም ረጅም ነው";
 
 /* Error */
-"error_contact_request_too_long" = "መልእክቱ በጣም ረጅም ነው";
-
-/* Error */
 "error_contact_request_no_message" = "ምንም መልእክት አልተገለጸም";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "ጥያቄው አስቀድሞ ተልኳል። ሌላው ሰው ካልደረሰው ሁለታችሁም መስመር ላይ መሆናችሁን ያረጋግጡ እና እንደገና ይሞክሩ";
-
-/* Error */
-"error_contact_request_bad_checksum" = "IDው የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም። እንደገና ይቅዱት።";
 
 /* Error */
 "error_contact_request_new_nospam" = "ይህ እውቂያ አዲስ ፀረ-አይፈለጌ አለው፦ IDውን እንደገና ያረጋግጡ";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d ቁምፊዎች ቀርተዋል።";
 
 "air_nc_verdict_bad" = "የማረጋገጫ ድምሩ አይዛመድም፦ IDው የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም። እንደገና ይቅዱት።";
+
+"air_nc_id_not_valid" = "IDው ልክ አይደለም፦ የትየባ ስህተት አለበት ወይም ሙሉ በሙሉ አልተቀዳም።";
 
 "air_nc_verdict_own" = "ይህ የራስዎ ID ነው፦ ለሌሎች ይልኩታል እንጂ አያክሉትም።";
 

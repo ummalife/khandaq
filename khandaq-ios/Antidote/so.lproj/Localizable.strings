@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Fariinta xaaladdu aad bay u dheer tahay";
 
 /* Error */
-"error_contact_request_too_long" = "Fariintu aad bay u dheer tahay";
-
-/* Error */
 "error_contact_request_no_message" = "Fariin lama qorin";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Codsiga horay ayaa loo diray. Haddii qofka kale aanu helin, hubi in labadiinuba khadka ku jirtaan oo mar kale isku day";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID-ga waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn. Mar kale koobiyee.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Xiriirkani wuxuu leeyahay ka-hortag spam oo cusub: mar kale hubi ID-ga";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d xaraf ayaa haray.";
 
 "air_nc_verdict_bad" = "Wadarta hubintu isma waafaqdo: ID-ga waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn. Mar kale koobiyee.";
+
+"air_nc_id_not_valid" = "ID-gu ma saxna: waxaa ku jira khalad qoraal, ama si buuxda looma koobiyeyn.";
 
 "air_nc_verdict_own" = "Kani waa ID-gaaga: waxaad u dirtaa dadka kale, ma ku dartid.";
 

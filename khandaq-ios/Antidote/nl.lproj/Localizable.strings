@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "Het statusbericht is te lang";
 
 /* Error */
-"error_contact_request_too_long" = "Het bericht is te lang";
-
-/* Error */
 "error_contact_request_no_message" = "Geen bericht ingevuld";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "Verzoek al verstuurd. Heeft de ander het niet ontvangen, zorg dan dat jullie allebei online zijn en probeer het opnieuw";
-
-/* Error */
-"error_contact_request_bad_checksum" = "De ID bevat een typfout of is niet volledig gekopieerd. Kopieer hem opnieuw.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Dit contact heeft een nieuwe antispam: controleer de ID opnieuw";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Nog %d tekens.";
 
 "air_nc_verdict_bad" = "De controlesom klopt niet: de ID bevat een typfout of is niet volledig gekopieerd. Kopieer hem opnieuw.";
+
+"air_nc_id_not_valid" = "De ID is niet geldig: er zit een typfout in of hij is niet volledig gekopieerd.";
 
 "air_nc_verdict_own" = "Dit is je eigen ID: die stuur je naar anderen, die voeg je niet toe.";
 

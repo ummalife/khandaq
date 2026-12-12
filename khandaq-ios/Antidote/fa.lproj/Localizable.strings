@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "پیام وضعیت خیلی طولانی است";
 
 /* Error */
-"error_contact_request_too_long" = "پیام خیلی طولانی است";
-
-/* Error */
 "error_contact_request_no_message" = "پیامی وارد نشده است";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "درخواست قبلاً ارسال شده است. اگر طرف مقابل آن را دریافت نکرده، مطمئن شوید هر دو آنلاین هستید و دوباره تلاش کنید";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID غلط تایپی دارد یا کامل کپی نشده است. دوباره آن را کپی کنید.";
 
 /* Error */
 "error_contact_request_new_nospam" = "این مخاطب آنتی‌اسپم جدیدی دارد: ID را دوباره بررسی کنید";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "%d کاراکتر باقی مانده است.";
 
 "air_nc_verdict_bad" = "چک‌سام مطابقت ندارد: ID غلط تایپی دارد یا کامل کپی نشده است. دوباره آن را کپی کنید.";
+
+"air_nc_id_not_valid" = "ID نامعتبر است: غلط تایپی دارد یا کامل کپی نشده است.";
 
 "air_nc_verdict_own" = "این ID خود شماست: آن را برای دیگران می‌فرستید، نه این‌که اضافه‌اش کنید.";
 

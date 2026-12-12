@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "ステータスメッセージが長すぎます";
 
 /* Error */
-"error_contact_request_too_long" = "メッセージが長すぎます";
-
-/* Error */
 "error_contact_request_no_message" = "メッセージが入力されていません";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "リクエストは送信済みです。相手に届いていない場合は、双方がオンラインであることを確認してから、もう一度お試しください";
-
-/* Error */
-"error_contact_request_bad_checksum" = "IDに入力ミスがあるか、IDの一部しかコピーされていません。もう一度コピーしてください。";
 
 /* Error */
 "error_contact_request_new_nospam" = "この連絡先のアンチスパムが変更されています。IDをもう一度確認してください";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "あと%d文字です。";
 
 "air_nc_verdict_bad" = "チェックサムが一致しません。IDに入力ミスがあるか、IDの一部しかコピーされていません。もう一度コピーしてください。";
+
+"air_nc_id_not_valid" = "IDが無効です。入力ミスがあるか、IDの一部しかコピーされていません。";
 
 "air_nc_verdict_own" = "これはあなた自身のIDです。ほかの人に送るためのもので、追加するものではありません。";
 

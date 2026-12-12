@@ -379,15 +379,11 @@
 "error_status_message_too_long" = "Статус слишком длинный";
 
 /* Error */
-"error_contact_request_too_long" = "Сообщение слишком длинная";
-/* Error */
 "error_contact_request_no_message" = "Отсутствует сообщение";
 /* Error */
 "error_contact_request_own_key" = "Нельзя добавить себя в Контакты";
 /* Error */
 "error_contact_request_already_sent" = "Запрос уже отправлен. Если собеседник не видит его, убедитесь, что оба в сети, и отправьте снова";
-/* Error */
-"error_contact_request_bad_checksum" = "В ID опечатка или он скопирован не целиком. Скопируйте его ещё раз.";
 /* Error */
 "error_contact_request_new_nospam" = "У этого контакта новый антиспам: перепроверьте ID";
 
@@ -925,6 +921,7 @@
 "air_nc_verdict_empty" = "Пробелы, переносы строк и приставку tox: можно не убирать, поле почистит само.";
 "air_nc_verdict_left" = "Осталось %d знаков.";
 "air_nc_verdict_bad" = "Проверка не сошлась: в ID опечатка или он скопирован не целиком. Скопируйте его ещё раз.";
+"air_nc_id_not_valid" = "ID неверный: в нём опечатка или он скопирован не целиком.";
 "air_nc_verdict_own" = "Это ваш собственный ID: его отправляют собеседнику, а не добавляют.";
 "air_nc_key_own" = "Это ваш собственный ключ.";
 "air_nc_key_contact_format" = "«%@» есть в ваших контактах.";

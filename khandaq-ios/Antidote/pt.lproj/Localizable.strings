@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "A mensagem de status é longa demais";
 
 /* Error */
-"error_contact_request_too_long" = "A mensagem é longa demais";
-
-/* Error */
 "error_contact_request_no_message" = "Nenhuma mensagem informada";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "A solicitação já foi enviada. Se a outra pessoa não a recebeu, verifique se os dois estão online e tente novamente";
-
-/* Error */
-"error_contact_request_bad_checksum" = "O ID tem um erro de digitação ou não foi copiado inteiro. Copie-o novamente.";
 
 /* Error */
 "error_contact_request_new_nospam" = "Este contato tem um novo antispam: confira o ID novamente";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "Faltam %d caracteres.";
 
 "air_nc_verdict_bad" = "A soma de verificação não confere: o ID tem um erro de digitação ou não foi copiado inteiro. Copie-o novamente.";
+
+"air_nc_id_not_valid" = "O ID não é válido: tem um erro de digitação ou não foi copiado inteiro.";
 
 "air_nc_verdict_own" = "Este é o seu próprio ID: você o envia para os outros, não o adiciona.";
 

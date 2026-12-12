@@ -584,9 +584,6 @@
 "error_status_message_too_long" = "স্ট্যাটাস মেসেজ অনেক লম্বা";
 
 /* Error */
-"error_contact_request_too_long" = "মেসেজ অনেক লম্বা";
-
-/* Error */
 "error_contact_request_no_message" = "কোনো মেসেজ দেওয়া হয়নি";
 
 /* Error */
@@ -594,9 +591,6 @@
 
 /* Error */
 "error_contact_request_already_sent" = "অনুরোধ আগেই পাঠানো হয়েছে। অপরজন না পেয়ে থাকলে দুজনেই অনলাইনে আছেন কি না দেখে আবার চেষ্টা করুন";
-
-/* Error */
-"error_contact_request_bad_checksum" = "ID-তে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি। আবার কপি করুন।";
 
 /* Error */
 "error_contact_request_new_nospam" = "এই কন্টাক্টের অ্যান্টি-স্প্যাম বদলেছে: ID আবার যাচাই করুন";
@@ -1596,6 +1590,8 @@
 "air_nc_verdict_left" = "আর %dটি অক্ষর বাকি।";
 
 "air_nc_verdict_bad" = "চেকসাম মেলেনি: ID-তে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি। আবার কপি করুন।";
+
+"air_nc_id_not_valid" = "ID সঠিক নয়: এতে টাইপের ভুল আছে অথবা পুরোটা কপি হয়নি।";
 
 "air_nc_verdict_own" = "এটি আপনার নিজের ID: এটি অন্যদের পাঠাতে হয়, যোগ করতে হয় না।";
 

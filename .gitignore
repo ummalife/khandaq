@@ -200,6 +200,9 @@ docs/**
 # KHANDAQ (photo metadata, 10.12.2026): what a photo or a video sent as media keeps and loses in every client, with
 # tools/media-metadata/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/MEDIA-METADATA.md
+# KHANDAQ (PRF-02, 12.12.2026): the encrypted backup of a whole profile, one file for every client, with
+# tools/profile-backup/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/PROFILE-BACKUP.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

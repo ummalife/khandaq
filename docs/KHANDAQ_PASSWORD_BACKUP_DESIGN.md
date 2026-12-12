@@ -1,5 +1,7 @@
 # Khandaq — Password-protected backup & restore (#28)
 
+> Superseded on 12.12.2026 by [PROFILE-BACKUP.md](PROFILE-BACKUP.md), the backup of every client (version 2). This was the plan of version 1; as built, its manifest is binary, not JSON: PROFILE-BACKUP.md section 2.6.
+
 Status: **design** (no code yet). Target: Android first (iOS uses isolated profile
 folders and has a separate path). Author handoff for implementation.
 

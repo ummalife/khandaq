@@ -592,15 +592,18 @@ void AirDialog::stackActions(int room)
         }
     }
     const bool stack = needed > room;
+    // KHANDAQ (12.12.2026): every button takes the policy of the way they stand, at every call: a way on added
+    // to a dialog stacked already (addChoice after a long verb) kept its fixed width, half as wide as the
+    // others under them (seen with the wider face of a Linux).
+    for (AirButton* const button : buttons) {
+        button->setSizePolicy(stack ? QSizePolicy::Preferred : QSizePolicy::Fixed, QSizePolicy::Fixed);
+    }
     if (stack == stacked) {
         return;
     }
     stacked = stack;
     // The row is laid out from the end: the verb comes first, Cancel under the other ways on.
     actionsLayout->setDirection(stack ? QBoxLayout::BottomToTop : QBoxLayout::LeftToRight);
-    for (AirButton* const button : buttons) {
-        button->setSizePolicy(stack ? QSizePolicy::Preferred : QSizePolicy::Fixed, QSizePolicy::Fixed);
-    }
 }
 
 void AirDialog::animateIn()

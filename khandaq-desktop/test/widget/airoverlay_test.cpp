@@ -215,6 +215,7 @@ private slots:
     void aNoticeKeepsTheCodeForSupportUnderDetails();
     void aChoiceClosesTheDialogAndTakesItsOwnWay();
     void buttonsThatDoNotFitStandOneUnderAnother();
+    void aWayOnAddedToAStackedDialogIsAsWideAsTheOthers();
     void aBandComesUnderTheAirBandOverTheColumn();
     void aClickOnTheBandOpensWhatItTellsOf();
     void aDragUpPutsTheBandAwayUnopened();
@@ -375,11 +376,16 @@ void TestAirOverlay::aChoiceClosesTheDialogAndTakesItsOwnWay()
     AirButton* const choice = buttonOf(dialog, "dialogChoice0");
     QVERIFY(choice);
     QVERIFY(choice->isVisible());
-    // Between Cancel and the verb.
-    const int cancelX = buttonOf(dialog, "dialogCancel")->mapTo(dialog, QPoint()).x();
-    const int verbX = buttonOf(dialog, "dialogConfirm")->mapTo(dialog, QPoint()).x();
-    const int choiceX = choice->mapTo(dialog, QPoint()).x();
-    QVERIFY(cancelX < choiceX && choiceX < verbX);
+    // Between Cancel and the verb: in the row, or one under another where the face makes the three wider than the
+    // dialog (DejaVu Sans, the face of a Linux without others).
+    const QPoint cancelAt = buttonOf(dialog, "dialogCancel")->mapTo(dialog, QPoint());
+    const QPoint verbAt = buttonOf(dialog, "dialogConfirm")->mapTo(dialog, QPoint());
+    const QPoint choiceAt = choice->mapTo(dialog, QPoint());
+    if (cancelAt.y() == verbAt.y()) {
+        QVERIFY(cancelAt.x() < choiceAt.x() && choiceAt.x() < verbAt.x());
+    } else {
+        QVERIFY(verbAt.y() < choiceAt.y() && choiceAt.y() < cancelAt.y());
+    }
 
     QSignalSpy finished(dialog, &AirDialog::finished);
     choice->click();
@@ -424,6 +430,34 @@ void TestAirOverlay::buttonsThatDoNotFitStandOneUnderAnother()
     QCOMPARE(tabRound(dialog).mid(0, 3),
              (QStringList{QStringLiteral("dialogConfirm"), QStringLiteral("dialogChoice0"),
                           QStringLiteral("dialogCancel")}));
+}
+
+/**
+ * KHANDAQ (12.12.2026): a way on added to a dialog whose verb and Cancel stand one under another already is as wide
+ * as they are: it kept its own width, the dialog seeing no change in the way they stand (found with the wider face
+ * of a Linux, here with a verb too long for a row in any face).
+ */
+void TestAirOverlay::aWayOnAddedToAStackedDialogIsAsWideAsTheOthers()
+{
+    QWidget window;
+    window.resize(1440, 900);
+    window.show();
+    QApplication::setActiveWindow(&window);
+    AirDialog* const dialog = AirDialog::confirm(
+        &window, QStringLiteral("No access to the camera"), QStringLiteral("The call can go with sound."),
+        QStringLiteral("Call without video, with the sound alone, and tell them so before it starts"),
+        AirDialog::Verb::Ink, [] {});
+    QVERIFY(dialog);
+    AirButton* const verb = buttonOf(dialog, "dialogConfirm");
+    AirButton* const cancel = buttonOf(dialog, "dialogCancel");
+    QVERIFY(verb->y() < cancel->y());
+    dialog->addChoice(QStringLiteral("Settings"), [] {});
+    AirButton* const choice = buttonOf(dialog, "dialogChoice0");
+    QWidget* const card = verb->parentWidget();
+    QVERIFY(verb->y() < choice->y() && choice->y() < cancel->y());
+    for (AirButton* const button : {verb, choice, cancel}) {
+        QCOMPARE(button->width(), card->width() - 2 * AirTokens::Space::s20);
+    }
 }
 
 /** The band comes out from under the Air band and stands over the conversation column. */

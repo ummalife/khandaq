@@ -248,6 +248,7 @@ final class AutoDeleteBook
     /**
      * What a restore keeps of a person's "autoDelete": its changes, and the last as the timer of the chat (confirmed:
      * nothing said); null when it does not read (a restore then leaves the chat without a timer, as an older backup).
+     * "by" is "me" or the person's key as the backup writes every key, in upper case (the reference).
      */
     @Nullable
     static Held fromBackup(@Nullable final Object value, @Nullable final String personKey)
@@ -270,7 +271,7 @@ final class AutoDeleteBook
                 || !BackupContent.integer(m.get("version"), 1, 0xFFFFFFFFL)
                 || !BackupContent.integer(m.get("at"), 1, BackupContent.SAFE_INTEGER)
                 || !(m.get("default") instanceof Boolean)
-                || !("me".equals(by) || (by instanceof String && personKey.equalsIgnoreCase((String) by))))
+                || !("me".equals(by) || personKey.equals(by)))
             {
                 return null;
             }

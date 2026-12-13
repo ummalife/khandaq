@@ -176,6 +176,12 @@ static const char *savedata_tmp_filename = "savedata.tox.tmp";
 static int toxav_video_thread_stop = 0;
 static int toxav_audio_thread_stop = 0;
 static int toxav_iterate_thread_stop = 0;
+// KHANDAQ (power, task 10, P5): with no call, t_v_iter and t_a_iter woke every 300 ms to find nothing
+// (toxav_iterate and toxav_audio_iterate return at once while there is no call) and t_av every 200 ms to do
+// nothing at all: about 12 wake-ups a second for the life of the process. They wait on this condition instead,
+// which set_av_call_status (the Java call state, 1 from ringing to hang-up) and tox_kill signal.
+static pthread_mutex_t av_threads_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t av_threads_cond = PTHREAD_COND_INITIALIZER;
 
 TOX_CONNECTION my_connection_status = TOX_CONNECTION_NONE;
 Tox *tox_global = NULL;
@@ -2483,7 +2489,10 @@ JNIEXPORT void JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_set_1av_1call_1status(JNIEnv *env, jobject thiz, jint status)
 {
     TRACE_LOGGER();
+    pthread_mutex_lock(&av_threads_lock); // KHANDAQ (power, task 10, P5): seen by av_threads_wait
     global_av_call_active = (uint8_t)status;
+    pthread_cond_broadcast(&av_threads_cond);
+    pthread_mutex_unlock(&av_threads_lock);
 }
 
 JNIEXPORT void JNICALL
@@ -2859,6 +2868,25 @@ void yieldcpu(uint32_t ms)
     usleep(1000 * ms);
 }
 
+/* KHANDAQ (power, task 10, P5): wakes the toxav threads to look at the call state and their stop flags again. */
+static void av_threads_signal(void)
+{
+    pthread_mutex_lock(&av_threads_lock);
+    pthread_cond_broadcast(&av_threads_cond);
+    pthread_mutex_unlock(&av_threads_lock);
+}
+
+/* KHANDAQ (power, task 10, P5): returns once *stop is 1, or, when for_call, once a call is on. */
+static void av_threads_wait(const int *stop, bool for_call)
+{
+    pthread_mutex_lock(&av_threads_lock);
+    while ((*stop != 1) && ((!for_call) || (global_av_call_active != 1)))
+    {
+        pthread_cond_wait(&av_threads_cond, &av_threads_lock);
+    }
+    pthread_mutex_unlock(&av_threads_lock);
+}
+
 void *thread_av(void *data)
 {
     JavaVMAttachArgs args = {JNI_VERSION_1_6, 0, 0};
@@ -2879,11 +2907,8 @@ void *thread_av(void *data)
     pthread_setname_np(pthread_self(), "t_av()");
 #endif
 
-    while(toxav_iterate_thread_stop != 1)
-    {
-        // usleep(toxav_iteration_interval(av) * 1000);
-        yieldcpu(200);
-    }
+    // KHANDAQ (power, task 10, P5): this thread has nothing to do; it waited in 200 ms steps for its stop.
+    av_threads_wait(&toxav_iterate_thread_stop, false);
 
     dbg(2, "ToxVideo:Clean thread exit!\n");
     (*cachedJVM)->DetachCurrentThread(cachedJVM);
@@ -2926,7 +2951,7 @@ void *thread_video_av(void *data)
         }
         else
         {
-            usleep(300 * 1000);
+            av_threads_wait(&toxav_video_thread_stop, true); // KHANDAQ (power, task 10, P5): was 300 ms polls
         }
     }
 
@@ -2984,7 +3009,7 @@ void *thread_audio_av(void *data)
         }
         else
         {
-            usleep(300 * 1000);
+            av_threads_wait(&toxav_audio_thread_stop, true); // KHANDAQ (power, task 10, P5): was 300 ms polls
         }
     }
 
@@ -3942,10 +3967,13 @@ void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(JNIEnv *env
     global_toxav_valid = false;
     dbg(9, "tox_kill ... START");
     toxav_iterate_thread_stop = 1;
+    av_threads_signal(); // KHANDAQ (power, task 10, P5): they may wait for a call
     pthread_join(tid[0], NULL); // wait for toxav iterate thread to end
     toxav_video_thread_stop = 1;
+    av_threads_signal();
     pthread_join(tid[1], NULL); // wait for toxav video thread to end
     toxav_audio_thread_stop = 1;
+    av_threads_signal();
     pthread_join(tid[2], NULL); // wait for toxav audio thread to end
     toxav_ngc_video_kill(tox_av_ngc_vcoders_global);
     tox_av_ngc_vcoders_global = NULL;

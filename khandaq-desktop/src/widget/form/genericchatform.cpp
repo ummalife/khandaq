@@ -21,7 +21,9 @@
 
 #include "src/chatlog/chatlinecontentproxy.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airalbumgrid.h"
 #include "src/chatlog/content/filetransferwidget.h"
+#include "src/chatlog/content/text.h"
 #include "src/chatlog/content/timestamp.h"
 #include "src/core/core.h"
 #include "src/friendlist.h"
@@ -80,6 +82,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QGraphicsProxyWidget>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QPainter>
@@ -805,15 +808,24 @@ void GenericChatForm::onChatContextMenuRequested(QPoint pos)
     pos = sender->mapToGlobal(pos);
 
     // If we right-clicked on a link, give the option to copy it
-    bool clickedOnLink = false;
-    Text* clickedText = qobject_cast<Text*>(chatWidget->getContentFromGlobalPos(pos));
-    if (clickedText) {
-        QPointF scenePos = chatWidget->mapToScene(chatWidget->mapFromGlobal(pos));
-        QString linkTarget = clickedText->getLinkAt(scenePos);
-        if (!linkTarget.isEmpty()) {
-            clickedOnLink = true;
-            copyLinkAction->setData(linkTarget);
+    ChatLineContent* const clickedContent = chatWidget->getContentFromGlobalPos(pos);
+    const QPointF scenePos = chatWidget->mapToScene(chatWidget->mapFromGlobal(pos));
+    QString linkTarget;
+    if (Text* const clickedText = qobject_cast<Text*>(clickedContent)) {
+        linkTarget = clickedText->getLinkAt(scenePos);
+    } else if (auto* const proxy = qobject_cast<ChatLineContentProxy*>(clickedContent)) {
+        // KHANDAQ (MSG-17, 13.12.2026): a link of an album's caption too, so that Copy Link copies
+        // the link pressed (docs/LINKS.md section 16); before, the album's menu copied its first.
+        if (const auto* const grid = qobject_cast<const AirAlbumGrid*>(proxy->getWidget())) {
+            const QGraphicsProxyWidget* const holder = grid->graphicsProxyWidget();
+            const QPointF at =
+                holder ? holder->mapFromScene(scenePos) : proxy->mapFromScene(scenePos);
+            linkTarget = grid->linkAt(at.toPoint());
         }
+    }
+    const bool clickedOnLink = !linkTarget.isEmpty();
+    if (clickedOnLink) {
+        copyLinkAction->setData(linkTarget);
     }
     copyLinkAction->setVisible(clickedOnLink);
     ChatLogIdx entry{0};

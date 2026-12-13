@@ -123,6 +123,12 @@ public:
      */
     QVector<int> cellShapes() const;
     QString caption() const;
+    /**
+     * KHANDAQ (MSG-17, 13.12.2026): the link of the caption at `at`, in the grid's coordinates;
+     * empty for none. A right click there opens the album's menu with this link, which Copy Link
+     * copies.
+     */
+    QString linkAt(const QPoint& at) const;
 
     bool hasHeightForWidth() const override;
     int heightForWidth(int width) const override;

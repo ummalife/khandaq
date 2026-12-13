@@ -686,6 +686,14 @@ QString AirAlbumGrid::caption() const
     return words->words();
 }
 
+QString AirAlbumGrid::linkAt(const QPoint& at) const
+{
+    if (words == nullptr || words->isHidden() || !words->geometry().contains(at)) {
+        return QString();
+    }
+    return words->linkAt(words->mapFrom(this, at));
+}
+
 bool AirAlbumGrid::hasHeightForWidth() const
 {
     return true;

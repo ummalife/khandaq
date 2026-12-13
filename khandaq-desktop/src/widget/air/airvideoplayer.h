@@ -75,7 +75,10 @@ public:
      * plays it once its first picture is read when playing says so. Whatever was open closes.
      */
     void open(const QString& path, const QSize& most, bool playing);
-    /** Stops and forgets the video: the viewer closed or shows another item. */
+    /**
+     * Stops and forgets the video: the viewer closed or shows another item. KHANDAQ (13.12.2026):
+     * its file is let go at once, or by a read under way as it ends.
+     */
     void close();
     /** The video open now; empty for none. */
     QString path() const;
@@ -172,6 +175,12 @@ private:
     /** Reads what the pictures need next: the file, a place, or the next few. */
     void readOn();
     void onRead();
+    /**
+     * KHANDAQ (13.12.2026): the last read of the pictures, once over, keeps the file's reader and
+     * sound in its result; those of a video closed are closed, the sound once no read of it runs.
+     * Windows removes no file that is open.
+     */
+    void closeOldReads();
     /** The pictures go to ms, exactly or fast, once the read now ends. */
     void askPlace(qint64 ms, bool exact);
     /** The clock and the sound start, once all they need is here. */

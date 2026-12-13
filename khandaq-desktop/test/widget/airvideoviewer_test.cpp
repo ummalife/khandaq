@@ -37,6 +37,7 @@
 #include "src/widget/air/airvideocontrols.h"
 #include "src/widget/air/airvideoplayer.h"
 #include "src/widget/tool/imageviewerwidget.h"
+#include "test/widget/openfiles.h"
 
 #include <QAccessible>
 #include <QApplication>
@@ -248,6 +249,7 @@ private slots:
     void atItsEndItStandsAndPlaysAgainFromTheStart();
     void aVideoPagedToWaitsForPlay();
     void escClosesTheViewerAndStopsTheVideo();
+    void aVideoClosedLetsGoOfItsFile();
     void openInAnotherAppHandsItToTheSystem();
     void aVideoTheBuildDoesNotReadGoesToTheSystem();
     void aScreenReaderHearsTheControls();
@@ -614,6 +616,41 @@ void TestAirVideoViewer::escClosesTheViewerAndStopsTheVideo()
     QVERIFY(shown);
     QVERIFY(player().path().isEmpty());
     QCOMPARE(KeptVideoSink::alive, 0);
+}
+
+/**
+ * KHANDAQ (13.12.2026): a video closed lets go of its file, at once or as the read under way ends,
+ * also when it closes right after it opened. The result of the last read kept the file's reader
+ * and sound, and with them the file, open after the viewer closed: Windows removes no file that is
+ * open.
+ */
+void TestAirVideoViewer::aVideoClosedLetsGoOfItsFile()
+{
+    const QString copy = dir.filePath(QStringLiteral("market clip.mp4"));
+    QFile::remove(copy);
+    QVERIFY(QFile::copy(clip, copy));
+    QVERIFY(QFile::setPermissions(copy, QFile::ReadOwner | QFile::WriteOwner));
+    player().open(copy, QSize(640, 360), true);
+    QTRY_VERIFY(player().isPlaying() && player().isReady());
+    // While it plays its file is open, which the check sees.
+    QVERIFY(openHere(copy));
+    player().close();
+    QTRY_VERIFY(!openHere(copy));
+    // Closed while it stands paused, its pictures read ahead and no read under way to end.
+    player().open(copy, QSize(640, 360), false);
+    QTRY_VERIFY(player().isReady());
+    QTest::qWait(300);
+    QVERIFY(!player().isPlaying());
+    QVERIFY(openHere(copy));
+    player().close();
+    QTRY_VERIFY(!openHere(copy));
+    // Closed right after it opened, while its first read is under way.
+    for (int round = 0; round < 5; ++round) {
+        player().open(copy, QSize(640, 360), true);
+        player().close();
+        QTRY_VERIFY2(!openHere(copy), qPrintable(QStringLiteral("round %1").arg(round)));
+    }
+    QVERIFY(QFile::remove(copy));
 }
 
 /**

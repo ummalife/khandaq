@@ -792,7 +792,14 @@ void TestPlayNext::theLogFollowsOnlyWhenTheOneThatEndedWasSeen()
     settle();
     const int stays = bar->value();
     QTRY_VERIFY_WITH_TIMEOUT(voices.isPlaying(pathOf(32)), 2 * noteEndsMs);
-    QCOMPARE(bar->value(), stays);
+    // KHANDAQ (13.12.2026): the log does not follow: the next note stays off the screen and the log
+    // where it was read. A line laid out again as the notes change may move it a pixel (593 for 592
+    // in the Linux image under load); following would take it hundreds down, to the foot.
+    FileTransferWidget* const after = entryOf(pathOf(32));
+    QVERIFY(after && after->graphicsProxyWidget());
+    QVERIFY(!inView(after));
+    QVERIFY2(qAbs(bar->value() - stays) <= 2,
+             qPrintable(QStringLiteral("%1 for %2").arg(bar->value()).arg(stays)));
 }
 
 /** A circle below while the person reads elsewhere: the log stays and the chain ends at the circle. */

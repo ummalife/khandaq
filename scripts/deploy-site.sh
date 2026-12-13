@@ -615,7 +615,9 @@ fi
 # platform (UpdateManifest::fileFor) and refuse bytes that are not the size and SHA-256 the signed
 # manifest gives ("the download is announced as larger than the signed manifest says", seen four
 # times in an owner's log of 0.2.107). So, before anything goes live, every download that came up is
-# checked on the server against the SHA256SUMS.txt that came with it, and each one listed; then the
+# checked on the server against the SHA256SUMS.txt that came with it, and each one that merge_checksums
+# lists (khandaq-*, the update manifests aside; not allowed_signers, the public key or index.html) must
+# have its line; then the
 # downloads are renamed into place one by one (a reader gets the old file or the new one, never half
 # of one or none, and the snapshot keeps the old inode), the files before their signatures and the
 # list last; the update manifests go after all of them, below. The rest of the site is copied as
@@ -625,9 +627,9 @@ ssh "$REMOTE" "set -e
   cd '$INCOMING/downloads'
   if [ -f SHA256SUMS.txt ]; then
     sha256sum -c --quiet --ignore-missing SHA256SUMS.txt
-    for f in *; do
+    for f in khandaq-*; do
       [ -f \"\$f\" ] || continue
-      case \"\$f\" in SHA256SUMS.txt|*.sig) continue ;; esac
+      case \"\$f\" in khandaq-desktop-update.json*|khandaq-update.json*) continue ;; esac
       cut -c67- SHA256SUMS.txt | grep -q -x -F -- \"\$f\" || { echo \"\$f is not in SHA256SUMS.txt\" >&2; exit 1; }
     done
     echo '    the downloads that came up are the bytes SHA256SUMS.txt lists'

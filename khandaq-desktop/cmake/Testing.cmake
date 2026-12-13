@@ -623,6 +623,8 @@ endif()
 # KHANDAQ (SET-05): the ground and the title bar of every window before it shows; on Windows, what
 # Windows itself holds for real windows (run on a Windows computer, not in the build).
 auto_test(widget nativeframeguard "" "")
+# KHANDAQ (APP-10): the app's animations at the rate of the screen, 60 Hz under a power saver.
+auto_test(widget screenrateanimationdriver "" "")
 if (WIN32)
   auto_test(platform nativeframe "" "")
 endif()

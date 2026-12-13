@@ -477,8 +477,9 @@ void GenericChatForm::dropCirclePreview()
 {
     ++circleWrites;
     if (!circlePreviewPath.isEmpty()) {
-        // Nothing of a circle stays but what was sent (section 6).
-        AirCirclePlayer::instance().stop(circlePreviewPath);
+        // Nothing of a circle stays but what was sent (section 6). KHANDAQ (13.12.2026): the player
+        // lets go of the file first; Windows removes no file that is open, and the preview stayed.
+        AirCirclePlayer::instance().release(circlePreviewPath);
         QFile::remove(circlePreviewPath);
     }
     circlePreviewPath.clear();

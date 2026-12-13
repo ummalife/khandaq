@@ -59,6 +59,7 @@
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
+#include "test/widget/openfiles.h"
 
 #include <QApplication>
 #include <QColor>
@@ -376,6 +377,7 @@ private slots:
     void itsSoundGoesWholeAndInStepWithThePictureThroughOpenALsQueue();
     void oneCircleAutoplaysAtATime();
     void aCircleScrolledAwayStops();
+    void aCircleThatStopsLetsGoOfItsFile();
     void aFileThatDoesNotPlayIsNotAskedForAgain();
     void theTranscriptAutoplaysTheNearestToTheEndOnlyWhenItMay();
     void theChatListAndAReplySayVideoMessage();
@@ -844,6 +846,47 @@ void TestVideoMessage::aCircleScrolledAwayStops()
     QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Rest);
     QTRY_COMPARE_WITH_TIMEOUT(card->circleTile()->side(), Air::VideoMessage::tileSide, 2000);
     QVERIFY(!playedIds().contains(file.resumeFileId));
+}
+
+/**
+ * KHANDAQ (13.12.2026): a circle that stops lets go of its file, at once or when the read under
+ * way ends, and one released lets go of it at once, so it can be removed. The result of the last
+ * read kept its reader, and with it the file, open after the circle stopped: Windows removes no
+ * file that is open, and a circle deleted in its preview stayed on the disk.
+ */
+void TestVideoMessage::aCircleThatStopsLetsGoOfItsFile()
+{
+    PlayerReset reset;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = copyOfFixture(dir, QStringLiteral("circle_1a2b3c4d.mp4"));
+    QVERIFY(!path.isEmpty());
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    player.setAudio(&audio);
+    const ToxFile file =
+        circleFile(11, path, QFileInfo(path).size(), fixtureMs, ToxFile::RECEIVING, ToxFile::FINISHED);
+    const ChatMessage::Ptr line = entryOf(amina(), file);
+    FileTransferWidget* const card = cardOf(*line);
+    QVERIFY(card && card->isCircle());
+
+    card->circleTile()->tap();
+    QTRY_VERIFY(!player.picture(path).isNull());
+    // While it plays its file is open, which the check sees.
+    QVERIFY(openHere(path));
+    player.stop(path);
+    QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Rest);
+    QTRY_VERIFY(!openHere(path));
+
+    // Released while its first read is under way, as a preview deleted at once: when release
+    // returns nothing holds the file.
+    for (int round = 0; round < 5; ++round) {
+        card->circleTile()->tap();
+        QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Sound);
+        player.release(path);
+        QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Rest);
+        QVERIFY2(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)));
+    }
+    QVERIFY(QFile::remove(path));
 }
 
 /**

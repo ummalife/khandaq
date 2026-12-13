@@ -181,6 +181,16 @@ void AirCirclePlayer::stopAll()
     }
 }
 
+void AirCirclePlayer::release(const QString& path)
+{
+    stop(path);
+    // A read of an older start may hold the file still: its end is waited for, one batch at most.
+    if (!reading.future().isFinished() && readingGeneration != generation) {
+        reading.waitForFinished();
+    }
+    closeOldRead();
+}
+
 AirCirclePlayer::Mode AirCirclePlayer::mode(const QString& path) const
 {
     return !path.isEmpty() && path == current ? currentMode : Mode::Rest;
@@ -214,6 +224,7 @@ void AirCirclePlayer::start(const QString& path, Mode mode_)
     clock.invalidate();
     ++generation;
     reader.reset();
+    closeOldRead();
     readerEnded = false;
     waiting.clear();
     // The same circle keeps the picture it shows until the first one of its new start comes.
@@ -247,6 +258,7 @@ void AirCirclePlayer::toRest()
     clock.invalidate();
     ++generation;
     reader.reset();
+    closeOldRead();
     readerEnded = false;
     waiting.clear();
     shown = QImage();
@@ -259,6 +271,19 @@ void AirCirclePlayer::toRest()
     if (!path.isEmpty()) {
         emit changed(path);
         emit modeChanged(path);
+    }
+}
+
+void AirCirclePlayer::closeOldRead()
+{
+    // The state of the read itself: the watcher's says finished only once its signal came.
+    const QFuture<Batch> last = reading.future();
+    if (!last.isFinished() || last.resultCount() == 0) {
+        return;
+    }
+    const Batch batch = last.result();
+    if (batch.generation != generation && batch.reader && batch.reader != reader) {
+        batch.reader->close();
     }
 }
 
@@ -316,7 +341,9 @@ void AirCirclePlayer::onRead()
 {
     const Batch batch = reading.result();
     if (batch.generation != generation || current.isEmpty() || currentMode == Mode::Rest) {
-        // Of a start that is over: what the circle needs now is read in turn.
+        // Of a start that is over: its file is closed, and what the circle needs now is read in
+        // turn.
+        closeOldRead();
         readOn();
         return;
     }
@@ -397,6 +424,7 @@ void AirCirclePlayer::tick()
             loopStartMs += loop;
             ++generation;
             reader.reset();
+            closeOldRead();
             readerEnded = false;
             lastFrameMs = 0;
         }

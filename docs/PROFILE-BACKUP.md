@@ -704,8 +704,9 @@ sent a failed send with Send again, as 10.3 keeps it). Since 12.12.2026: two bac
 hand in the simulator (the restored walk profile: two people, a group, Saved Messages, the look, two files, a text not
 sent) and its writer in a test (a person with a file, an edit, a pin and reactions). Since 13.12.2026, each at its
 writer's own cost (3 passes, 64 MiB, a random salt): one Android's writer made in a test (`BackupMadeByAndroidTest`:
-AndroidBackupSource on Android's rows, a person with texts both ways, an edit, a reaction, a photo of ours pinned and a
-text not sent, a group with a member's text and ours, Saved Messages; no call, which a unit test cannot read back), and
+AndroidBackupSource on Android's rows, a person with texts both ways, an edit, a reaction, a "/me" line, a photo of ours
+pinned and a text not sent, a group with a member's text, a "/me" line of ours and our text, Saved Messages; no call,
+which a unit test cannot read back; the two "/me" lines since 13.12.2026, once Android kept the action type), and
 one the desktop's writer made in a test (`test_profilebackupexport`, `aBackupForTheOtherClients`: the lines `gather`
 lays out, a person with a note and a check of their key, a reaction, an edit, a photo pinned, a call, a "/me" line and a
 text not sent, a group with a member hidden, a reaction by the hash of a key, a private line and a synced line not

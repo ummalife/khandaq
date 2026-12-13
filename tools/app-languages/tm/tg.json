@@ -72,6 +72,7 @@
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(СУРОҒА):(ПОРТ)",
   "/me sent a request: \"{1}\"": "/me дархост фиристод: «{1}»",
   "00.00.0000": "00.00.0000",
+  "1 year": "1 сол",
   "10": "10",
   "120": "120",
   "15": "15",
@@ -203,8 +204,12 @@
   "Appearance": "Намуди зоҳирӣ",
   "Appearance exported": "Намуди зоҳирӣ содир шуд",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Коркарди овози Apple садои баландгӯяк ва шовқини доимиро аз микрофони шумо дур мекунад. Аз занги навбатӣ амал мекунад.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Ба чатҳои нав бо шахс ва ба паёмҳои шумо дар гурӯҳҳое, ки месозед ё ба онҳо ҳамроҳ мешавед, татбиқ мешавад. Чатҳои ҳозира ҳамон тавр мемонанд.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Ба паёмҳои нави ин чат, барои ҳар дуи шумо татбиқ мешавад. Паёмҳое, ки пештар фиристода шудаанд, мемонанд.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Ба паёмҳое, ки аз ҳоло дар ин гурӯҳ мефиристед, барои ҳамаи аъзоён татбиқ мешавад. Паёмҳое, ки пештар фиристода шудаанд, мемонанд.",
   "Apply": "Татбиқ кардан",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«Татбиқ кардан» мавзӯъ, рангҳо, тасвири замина ва танзимоти матни шуморо иваз мекунад. Тасвирҳои заминаи чатҳои алоҳида бетағйир мемонанд.",
+  "Apply to chats": "Ба чатҳо татбиқ кардан",
   "Arabic": "Арабӣ",
   "Arcs": "Камонҳо",
   "Are you sure you want to remove {1} from your contacts list?": "Оё мутмаин ҳастед, ки мехоҳед {1}-ро аз рӯйхати мухотабонатон хориҷ кунед?",
@@ -231,6 +236,9 @@
   "Author not confirmed": "Муаллиф тасдиқ нашудааст",
   "Auto": "Худкор",
   "Auto accept files from this friend": "Қабули худкори файлҳо аз ин мухотаб",
+  "Auto-delete messages": "Нест кардани худкори паёмҳо",
+  "Auto-delete my messages": "Нест кардани худкори паёмҳои ман",
+  "Auto-delete: {1}": "Нест кардани худкор: {1}",
   "Automated client": "Барномаи худкор",
   "Automatic microphone level": "Сатҳи худкори микрофон",
   "Available": "Дастрас",
@@ -580,6 +588,7 @@
   },
   "Deleted contact": "Мухотаби нестшуда",
   "Deleted message": "Паёми нестшуда",
+  "Deletes in {1}": "Пас аз {1} нест мешавад",
   "Desktop": "Мизи корӣ",
   "Details": "Тафсилот",
   "Diagnostics copied": "Ташхис нусха бардошта шуд",
@@ -1329,6 +1338,7 @@
   "Ok": "Хуб",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Пайвандҳои кӯҳна, QR-кодҳо ва ID-и кӯҳнаи шумо дигар дархостҳои навро қабул намекунанд. Мухотабони шумо мемонанд.",
   "Old password": "Пароли кӯҳна",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Версияҳои кӯҳнаи Khandaq ва дигар барномаҳои Tox паёмҳоро нигоҳ медоранд.",
   "On": "Фаъол",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Дар ин телефон профил бе парол, бо калиде, ки дар ин ҷо нигоҳ дошта мешавад, кушода мешавад. Паролро баъдтар дар «Профил», «Парол ва PIN» гузоштан мумкин аст.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "То қулф фаъол аст, фаъол мемонад: дар ин версияи Android пинҳон кардани чатҳо аз рӯйхати барномаҳои ахир онҳоро аз аксҳои экран низ пинҳон мекунад.",
@@ -1405,6 +1415,7 @@
   "Originally “{1}”": "Дар аввал «{1}»",
   "Other colour": "Ранги дигар",
   "Other group messages are counted without a sound or a notification.": "Дигар паёмҳои гурӯҳ бе садо ва огоҳинома ҳисоб карда мешаванд.",
+  "Other period": "Муддати дигар",
   "Outgoing call": "Занги баромадӣ",
   "Outgoing file:": "Файли баромадӣ:",
   "Owner and developer: Isa Dagestani": "Соҳиб ва таҳиягар: Isa Dagestani",
@@ -2422,7 +2433,10 @@
   "You joined the group": "Шумо ба гурӯҳ ҳамроҳ шудед",
   "You left this group.": "Шумо аз ин гурӯҳ баромадед.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Шумо Khandaq-ро бе PIN кушодед. PIN-и нав интихоб кунед; шумо инчунин калиди нави барқарорсозӣ мегиред.",
+  "You set messages to auto-delete after {1}.": "Шумо паёмҳоро барои нест шудани худкор пас аз {1} танзим кардед.",
   "You stopped the download.": "Шумо боргириро қатъ кардед.",
+  "You turned off auto-delete for your messages in this group.": "Шумо нест кардани худкори паёмҳои худро дар ин гурӯҳ хомӯш кардед.",
+  "You turned off auto-delete.": "Шумо нест кардани худкорро хомӯш кардед.",
   "You were added to your contact list": "Шумо ба рӯйхати мухотабони худ илова шудед",
   "You were logged out": "Шумо аз профил бароварда шудед",
   "You were mentioned": "Шуморо ёдовар шуданд",
@@ -2433,9 +2447,12 @@
   "Your camera": "Камераи шумо",
   "Your colours": "Рангҳои шумо",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Профил, чатҳо ва маълумоти маҳаллии ҷории шумо иваз карда мешаванд. Танҳо Tox ID ва мухотабон аз файли .tox мемонанд. Таърихи чатҳо интиқол дода намешавад.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои нав {1} пас аз фиристодан нест мешаванд.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ {1} пас аз фиристодан нест мешаванд.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Изи ангушт ё чеҳраи шумо, тавре ки телефон онҳоро мешиносад, Khandaq-ро мекушояд. Khandaq онҳоро ҳеҷ гоҳ намебинад ва нигоҳ намедорад.",
   "Your messages": "Паёмҳои шумо",
   "Your messages are not stored on servers. Enjoy full decentralization": "Паёмҳои шумо дар серверҳо нигоҳ дошта намешаванд. Аз низоми пурра ғайримарказӣ баҳра баред",
+  "Your messages in this group are deleted {1} after they are sent.": "Паёмҳои шумо дар ин гурӯҳ {1} пас аз фиристодан нест мешаванд.",
   "Your messages look like theirs": "Паёмҳои шумо ба паёмҳои ҳамсӯҳбат монанданд",
   "Your name": "Номи шумо",
   "Your name contains characters that are not allowed": "Номи шумо аломатҳои иҷозатнадодашуда дорад",
@@ -2664,17 +2681,25 @@
   "{1} could not be read. Check that the file is still there and can be opened.": "{1}-ро хондан нашуд. Санҷед, ки файл ҳанӯз ҳаст ва кушода мешавад.",
   "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Аз {1} ҷойгиршавӣ, дастгоҳ ва санаҳоро тоза кардан нашуд. Ҳамчун файл бо онҳо фиристода мешавад.",
   "{1} d ago": "{1} рӯз пеш",
+  "{1} days": {
+   "other": "{1} рӯз"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} онро дубора нафиристод. Шояд он дигар дар дастгоҳи ӯ набошад.",
   "{1} digits": "{1} рақам",
   "{1} files": {
    "other": "{1} файл"
   },
+  "{1} gets this when they are online.": "{1} ин тағйиротро вақте мегирад, ки дар шабака бошад.",
   "{1} h": {
    "other": "{1} соат"
   },
   "{1} h ago": "{1} соат пеш",
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} нест кардани худкорро барои чатҳои нав фаъол кардааст: паёмҳои нав дар ин ҷо {2} пас аз фиристодан нест мешаванд.",
   "{1} has joined the group": "{1} ба гурӯҳ ҳамроҳ шуд",
   "{1} has left the group": "{1} аз гурӯҳ баромад",
+  "{1} hours": {
+   "other": "{1} соат"
+  },
   "{1} in the group {2}": "{1} дар гурӯҳи {2}",
   "{1} in transit": "{1} дар роҳ",
   "{1} invitations sent": {
@@ -2727,6 +2752,12 @@
    "other": "{1} дақ."
   },
   "{1} min ago": "{1} дақ. пеш",
+  "{1} minutes": {
+   "other": "{1} дақиқа"
+  },
+  "{1} months": {
+   "other": "{1} моҳ"
+  },
   "{1} moved to {2} so messages stand out": "{1} ба {2} иваз шуд, то паёмҳо намоёнтар бошанд",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} ба {2} иваз шуд, то паёмҳо дар мавзӯи торик намоёнтар бошанд",
   "{1} moved to {2} so messages stand out in the light theme": "{1} ба {2} иваз шуд, то паёмҳо дар мавзӯи равшан намоёнтар бошанд",
@@ -2744,6 +2775,8 @@
   },
   "{1} px": "{1} пиксел",
   "{1} renamed the group to {2}": "{1} номи гурӯҳро ба {2} иваз кард",
+  "{1} set messages to auto-delete after {2}.": "{1} паёмҳоро барои нест шудани худкор пас аз {2} танзим кард.",
+  "{1} turned off auto-delete.": "{1} нест кардани худкорро хомӯш кард.",
   "{1} unmuted": "Огоҳиномаҳои {1} боз фаъол шуданд",
   "{1} unread PM": {
    "other": "{1} шахсии нохонда"
@@ -2752,8 +2785,12 @@
    "other": "{1} видео"
   },
   "{1} was removed from the group": "{1} аз гурӯҳ хориҷ карда шуд",
+  "{1} weeks": {
+   "other": "{1} ҳафта"
+  },
   "{1} wrote to you privately": "{1} ба шумо ба таври шахсӣ навишт",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Барномаи {1} нест кардани худкорро дастгирӣ намекунад: паёмҳо дар дастгоҳи ӯ мемонанд.",
   "{1}, from a group you are both in": "{1}, аз гурӯҳе, ки ҳардуи шумо дар он ҳастед",
   "{1}, from the group {2}": "{1}, аз гурӯҳи {2}",
   "{1}, from the group «{2}»": "{1}, аз гурӯҳи «{2}»",

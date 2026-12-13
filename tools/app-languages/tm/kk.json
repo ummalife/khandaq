@@ -104,6 +104,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Сынақ режимі !!\nБұл батареяны сәл көбірек үнемдейді, бірақ хабарларды жіберу мен алу ұзағырақ болады.\nБасқа да жағымсыз әсерлер болуы мүмкін!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(МЕКЕНЖАЙ):(ПОРТ)",
   "/me sent a request: \"{1}\"": "/me сұрау жіберді: «{1}»",
+  "1 year": "1 жыл",
   "15 frames per second": "Секундына 15 кадр",
   "16000 Hz": "16000 Гц",
   "48000 Hz": "48000 Гц",
@@ -228,8 +229,12 @@
   "Appearance": "Сыртқы түр",
   "Appearance exported": "Сыртқы түр экспортталды",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple дауыс өңдеуі микрофоныңыздан динамик дыбысын және тұрақты шуды алып тастайды. Келесі қоңыраудан бастап қолданылады.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Біреумен жаңа чаттарға және сіз құрған не қосылған топтардағы хабарларыңызға қолданылады. Қазіргі чаттар сол күйінде қалады.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Осы чаттағы жаңа хабарларға, екеуіңізге де қолданылады. Бұрын жіберілген хабарлар қалады.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Осы топқа бұдан былай жіберетін хабарларыңызға, барлық қатысушыда қолданылады. Бұрын жіберілген хабарлар қалады.",
   "Apply": "Қолдану",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«Қолдану» тақырыпты, түстеріңізді, тұсқағазды және мәтін баптауларын ауыстырады. Жеке чаттардың тұсқағаздары өзгермейді.",
+  "Apply to chats": "Чаттарға қолдану",
   "Arabic": "Араб жазуы",
   "Arcs": "Доғалар",
   "Are you sure you want to remove {1} from your contacts list?": "{1} контактісін контактілер тізіміңізден шынымен жоясыз ба?",
@@ -256,6 +261,9 @@
   "Author not confirmed": "Авторы расталмаған",
   "Auto": "Авто",
   "Auto accept files from this friend": "Осы контактіден файлдарды автоматты қабылдау",
+  "Auto-delete messages": "Хабарларды автоматты жою",
+  "Auto-delete my messages": "Хабарларымды автоматты жою",
+  "Auto-delete: {1}": "Автоматты жою: {1}",
   "Automated client": "Автоматты клиент",
   "Automatic microphone level": "Микрофон деңгейін автоматты реттеу",
   "Available": "Бар",
@@ -608,6 +616,7 @@
   },
   "Deleted contact": "Жойылған контакт",
   "Deleted message": "Жойылған хабар",
+  "Deletes in {1}": "Жойылуына қалды: {1}",
   "Desktop": "Жұмыс үстелі",
   "Details": "Толығырақ",
   "Diagnostics copied": "Диагностика көшірілді",
@@ -1357,6 +1366,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Ескі сілтемелер, QR-кодтар және ескі ID-іңіз жаңа сұрауларды қабылдамайтын болады. Контактілеріңіз қалады.",
   "Old password": "Ескі құпиясөз",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq-тың ескі нұсқалары мен басқа Tox қолданбалары хабарларды сақтап қалады.",
   "On": "Қосулы",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Бұл телефонда профиль құпиясөзсіз, осында сақталған кілтпен ашылады. Құпиясөзді кейін «Профиль», «Құпиясөз және PIN-код» бөлімінде орнатуға болады.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Құлып қосулы кезде бұл баптау да қосулы: Android-тың осы нұсқасында чаттарды соңғы қолданбалар тізімінен жасыру оларды скриншоттардан да жасырады.",
@@ -1433,6 +1443,7 @@
   "Originally “{1}”": "Бастапқы аты: «{1}»",
   "Other colour": "Басқа түс",
   "Other group messages are counted without a sound or a notification.": "Басқа топ хабарлары дыбыссыз және хабарландырусыз саналады.",
+  "Other period": "Басқа мерзім",
   "Outgoing call": "Шығыс қоңырау",
   "Outgoing file:": "Шығыс файл:",
   "Owner and developer: Isa Dagestani": "Иесі және әзірлеушісі: Isa Dagestani",
@@ -2449,7 +2460,10 @@
   "You joined the group": "Сіз топқа қосылдыңыз",
   "You left this group.": "Сіз бұл топтан шықтыңыз.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Сіз Khandaq-ты PIN-кодсыз аштыңыз. Жаңасын таңдаңыз; сондай-ақ жаңа қалпына келтіру кілтін аласыз.",
+  "You set messages to auto-delete after {1}.": "Сіз хабарларды {1} өткен соң автоматты жойылатын етіп қойдыңыз.",
   "You stopped the download.": "Жүктеп алуды өзіңіз тоқтаттыңыз.",
+  "You turned off auto-delete for your messages in this group.": "Сіз осы топтағы хабарларыңыз үшін автоматты жоюды өшірдіңіз.",
+  "You turned off auto-delete.": "Сіз автоматты жоюды өшірдіңіз.",
   "You were added to your contact list": "Сіз контактілер тізіміңізге қосылдыңыз",
   "You were logged out": "Сіз жүйеден шығарылдыңыз",
   "You were mentioned": "Сізді белгіледі",
@@ -2460,9 +2474,12 @@
   "Your camera": "Сіздің камераңыз",
   "Your colours": "Сіздің түстеріңіз",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Ағымдағы профиліңіз, чаттарыңыз және жергілікті деректеріңіз ауыстырылады. .tox файлынан тек Tox ID мен контактілер қалады. Чат тарихы тасымалданбайды.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Мұнда әдепкі таймеріңіз қолданылады: жаңа хабарлар жіберілгеннен кейін {1} өткен соң жойылады.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Мұнда әдепкі таймеріңіз қолданылады: осы топтағы хабарларыңыз жіберілгеннен кейін {1} өткен соң жойылады.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Телефон танитын саусақ ізіңіз немесе бетіңіз Khandaq-ты ашады. Khandaq оларды ешқашан көрмейді және сақтамайды.",
   "Your messages": "Сіздің хабарларыңыз",
   "Your messages are not stored on servers. Enjoy full decentralization": "Хабарларыңыз серверлерде сақталмайды. Толық орталықсыздандырудың артықшылығын пайдаланыңыз",
+  "Your messages in this group are deleted {1} after they are sent.": "Осы топтағы хабарларыңыз жіберілгеннен кейін {1} өткен соң жойылады.",
   "Your messages look like theirs": "Сіздің хабарларыңыз әңгімелесушінікіне ұқсайды",
   "Your name": "Сіздің атыңыз",
   "Your name contains characters that are not allowed": "Атыңызда рұқсат етілмеген таңбалар бар",
@@ -2706,12 +2723,17 @@
    "one": "{1} күн бұрын",
    "other": "{1} күн бұрын"
   },
+  "{1} days": {
+   "one": "{1} күн",
+   "other": "{1} күн"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} оны тағы жібермеді. Ол оның құрылғысында енді жоқ болуы мүмкін.",
   "{1} digits": "{1} цифр",
   "{1} files": {
    "one": "{1} файл",
    "other": "{1} файл"
   },
+  "{1} gets this when they are online.": "{1} желіге қосылғанда бұл өзгерісті алады.",
   "{1} h": {
    "one": "{1} сағ",
    "other": "{1} сағ"
@@ -2720,8 +2742,13 @@
    "one": "{1} сағ бұрын",
    "other": "{1} сағ бұрын"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} жаңа чаттар үшін автоматты жоюды қосқан: мұндағы жаңа хабарлар жіберілгеннен кейін {2} өткен соң жойылады.",
   "{1} has joined the group": "{1} топқа қосылды",
   "{1} has left the group": "{1} топтан шықты",
+  "{1} hours": {
+   "one": "{1} сағат",
+   "other": "{1} сағат"
+  },
   "{1} in the group {2}": "{1}, «{2}» тобында",
   "{1} in transit": "{1} жолда",
   "{1} invitations sent": {
@@ -2784,6 +2811,14 @@
    "one": "{1} мин бұрын",
    "other": "{1} мин бұрын"
   },
+  "{1} minutes": {
+   "one": "{1} минут",
+   "other": "{1} минут"
+  },
+  "{1} months": {
+   "one": "{1} ай",
+   "other": "{1} ай"
+  },
   "{1} moved to {2} so messages stand out": "Хабарлар фоннан ерекшеленуі үшін «{1}» мәні өзгертілді: {2}",
   "{1} moved to {2} so messages stand out in the dark theme": "Қараңғы тақырыпта хабарлар фоннан ерекшеленуі үшін «{1}» мәні өзгертілді: {2}",
   "{1} moved to {2} so messages stand out in the light theme": "Жарық тақырыпта хабарлар фоннан ерекшеленуі үшін «{1}» мәні өзгертілді: {2}",
@@ -2803,6 +2838,8 @@
   },
   "{1} px": "{1} пкс",
   "{1} renamed the group to {2}": "{1} топ атауын {2} деп өзгертті",
+  "{1} set messages to auto-delete after {2}.": "{1} хабарларды {2} өткен соң автоматты жойылатын етіп қойды.",
+  "{1} turned off auto-delete.": "{1} автоматты жоюды өшірді.",
   "{1} unmuted": "{1}: хабарландырулары қосылды",
   "{1} unread PM": {
    "one": "{1} оқылмаған жеке хабар",
@@ -2813,7 +2850,12 @@
    "other": "{1} бейне"
   },
   "{1} was removed from the group": "{1} топтан шығарылды",
+  "{1} weeks": {
+   "one": "{1} апта",
+   "other": "{1} апта"
+  },
   "{1} wrote to you privately": "{1} сізге жеке жазды",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} қолданбасы автоматты жоюды қолдамайды: хабарлар оның құрылғысында қалады.",
   "{1}, from a group you are both in": "{1}, екеуіңіз де бар топтан",
   "{1}, from the group {2}": "{1}, «{2}» тобынан",
   "{1}, from the group «{2}»": "{1}, «{2}» тобынан",

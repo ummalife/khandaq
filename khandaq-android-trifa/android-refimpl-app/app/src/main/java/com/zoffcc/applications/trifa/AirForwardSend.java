@@ -225,7 +225,8 @@ final class AirForwardSend
                     }
                     picks.add(Pick.row(id));
                 }
-                else if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && !HelperMessageEdit.isLocalCallLogRow(m))
+                else if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && !HelperMessageEdit.isLocalCallLogRow(m)
+                         && !AutoDeleteFriend.isLine(m))
                 {
                     picks.add(Pick.row(id));
                 }

@@ -2346,6 +2346,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // KHANDAQ (29.11.2026): "Copy ID" once their whole ID is known, else "Copy key" with the line beside it
         // (DESIGN-contact-ids.md §2). The key above and the QR code stay on the key.
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
+        showDossierAutoDelete();
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
                                       linkText, notifications, s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
                                       activity.getString(copy.label()), !copy.wholeId,
@@ -2382,6 +2383,53 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 list.add_all_friends_clear(0);
             }
         });
+    }
+
+    /** KHANDAQ (task 31): the row Auto-delete messages shows the chat's timer. */
+    private void showDossierAutoDelete()
+    {
+        if (dossier != null && publicKey != null)
+        {
+            dossier.showAutoDelete(AutoDeleteWords.name(activity, AutoDeleteFriend.held(publicKey).timer.period));
+        }
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md sections 9 and 11): the choices of the chat's timer, with the notes: it
+     * applies to both, older apps keep the messages, and while the person has not sent our change back, that it waits
+     * for them or that their app does not support it. A pick goes as a change (AutoDeleteFriend.change).
+     */
+    @Override
+    public void onDossierAutoDelete()
+    {
+        final String key = publicKey;
+        if (key == null)
+        {
+            return;
+        }
+        final AutoDeleteBook.Held held = AutoDeleteFriend.held(key);
+        final Snapshot s = shown;
+        final String name = NameRules.isolate(AirConversationModel.shortName(s == null ? "" : s.name));
+        final StringBuilder notes = new StringBuilder(activity.getString(R.string.air_autodelete_note_person));
+        notes.append('\n').append(activity.getString(R.string.air_autodelete_note_old));
+        final long friend = HelperFriend.tox_friend_by_public_key__wrapper(key);
+        switch (AutoDeleteFriend.unconfirmed(held, friend >= 0 && HelperFriend.is_friend_online(friend) != 0,
+                                             AutoDeleteFriend.sentAt(key), System.currentTimeMillis()))
+        {
+            case AutoDeleteFriend.WAITING:
+                notes.append('\n').append(activity.getString(R.string.air_autodelete_waiting, name));
+                break;
+            case AutoDeleteFriend.UNSUPPORTED:
+                notes.append('\n').append(activity.getString(R.string.air_autodelete_unsupported, name));
+                break;
+            default:
+                break;
+        }
+        AutoDeleteWords.choose(activity, activity.getString(R.string.air_autodelete_title), notes, held.timer.period,
+                               period -> new Thread(() -> {
+                                   AutoDeleteFriend.change(key, period, false);
+                                   activity.runOnUiThread(this::showDossierAutoDelete);
+                               }, "kq-autodelete-set").start());
     }
 
     @Override

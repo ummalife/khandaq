@@ -982,7 +982,7 @@ final class AirRepository
      */
     static AirModel.Delivery directDelivery(final Message message, final boolean personOnline)
     {
-        if (message.direction != 1 || HelperMessageEdit.isLocalCallLogRow(message))
+        if (message.direction != 1 || HelperMessageEdit.isLocalCallLogRow(message) || AutoDeleteFriend.isLine(message))
         {
             return null;
         }
@@ -1339,7 +1339,7 @@ final class AirRepository
             {
                 // KHANDAQ (task 31): a message past its end is found nowhere.
                 if (TextUtils.isEmpty(message.tox_friendpubkey) || HelperMessageEdit.isLocalCallLogRow(message)
-                    || AutoDeleteFriend.hidden(message))
+                    || AutoDeleteFriend.hidden(message) || AutoDeleteFriend.isLine(message))
                 {
                     continue;
                 }

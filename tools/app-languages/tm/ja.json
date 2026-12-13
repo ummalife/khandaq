@@ -99,6 +99,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "！！試験的な機能！！\nバッテリーを少し節約できますが、メッセージの送受信に時間がかかるようになります。\nほかにも悪影響がある可能性があります！",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(アドレス):(ポート)",
   "/me sent a request: \"{1}\"": "/meがリクエストを送信しました：「{1}」",
+  "1 year": "1年",
   "15 frames per second": "1秒あたり15フレーム",
   "64 characters, as many as a group key has": "グループの公開鍵と同じ64文字です",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PINは復元できません。忘れた場合、スマートフォンの設定でデータを消去しないとKhandaqは開けず、その操作でこのスマートフォンからプロファイルが削除されます。",
@@ -220,8 +221,12 @@
   "Appearance": "外観",
   "Appearance exported": "外観をエクスポートしました",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Appleの音声処理により、スピーカーの音と一定のノイズをマイクの音声から取り除きます。次の通話から適用されます。",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "相手との新しいチャットと、あなたが作成または参加するグループでの自分のメッセージに適用されます。今あるチャットはそのままです。",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "このチャットの新しいメッセージに適用され、双方に反映されます。以前に送信されたメッセージは残ります。",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "今後このグループであなたが送信するメッセージに適用され、すべてのメンバーに反映されます。以前に送信されたメッセージは残ります。",
   "Apply": "適用",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "「適用」すると、テーマ、マイカラー、壁紙、文字の設定が置き換わります。個別のチャットの壁紙はそのまま残ります。",
+  "Apply to chats": "チャットに適用",
   "Arabic": "アラビア文字",
   "Arcs": "アーク",
   "Are you sure you want to remove {1} from your contacts list?": "{1}を連絡先リストから削除してもよろしいですか？",
@@ -248,6 +253,9 @@
   "Author not confirmed": "作成者は未確認",
   "Auto": "自動",
   "Auto accept files from this friend": "この友だちからのファイルを自動で受信",
+  "Auto-delete messages": "メッセージの自動削除",
+  "Auto-delete my messages": "自分のメッセージの自動削除",
+  "Auto-delete: {1}": "自動削除：{1}",
   "Automated client": "自動クライアント",
   "Automatic microphone level": "マイク音量の自動調整",
   "Available": "利用可能",
@@ -597,6 +605,7 @@
   },
   "Deleted contact": "削除された連絡先",
   "Deleted message": "削除されたメッセージ",
+  "Deletes in {1}": "{1}後に削除",
   "Desktop": "デスクトップ",
   "Details": "詳細",
   "Diagnostics copied": "診断情報をコピーしました",
@@ -1340,6 +1349,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "古いリンク、QRコード、以前のIDでは、新しいリクエストを受け付けなくなります。連絡先はそのまま残ります。",
   "Old password": "現在のパスワード",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "古いバージョンのKhandaqやほかのToxアプリでは、メッセージは残ります。",
   "On": "オン",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "このスマートフォンでは、プロファイルはここに保管された鍵で、パスワードなしで開きます。パスワードは、あとで「プロファイル」の「パスワードとPIN」から設定できます。",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "ロックがオンのときは有効：このバージョンのAndroidでは、チャットを「最近使ったアプリ」に表示しないようにすると、スクリーンショットにも写らなくなります。",
@@ -1416,6 +1426,7 @@
   "Originally “{1}”": "元の名前：「{1}」",
   "Other colour": "その他の色",
   "Other group messages are counted without a sound or a notification.": "ほかのグループメッセージは、サウンドも通知もなしで未読数に加算されます。",
+  "Other period": "その他の期間",
   "Outgoing call": "発信した通話",
   "Outgoing file:": "送信ファイル：",
   "Owner and developer: Isa Dagestani": "オーナー兼開発者：Isa Dagestani",
@@ -2430,7 +2441,10 @@
   "You joined the group": "グループに参加しました",
   "You left this group.": "このグループを退出しました。",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "PINを使わずにKhandaqを開きました。新しいPINを選んでください。新しい復旧キーも発行されます。",
+  "You set messages to auto-delete after {1}.": "メッセージが{1}後に自動削除されるように設定しました。",
   "You stopped the download.": "ダウンロードを停止しました。",
+  "You turned off auto-delete for your messages in this group.": "このグループでの自分のメッセージの自動削除をオフにしました。",
+  "You turned off auto-delete.": "自動削除をオフにしました。",
   "You were added to your contact list": "あなた自身が連絡先リストに追加されました",
   "You were logged out": "ログアウトしました",
   "You were mentioned": "メンションされました",
@@ -2441,9 +2455,12 @@
   "Your camera": "あなたのカメラ",
   "Your colours": "マイカラー",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "現在のプロファイル、チャット、ローカルデータは置き換えられます。残るのは.toxファイルのTox IDと連絡先だけです。チャット履歴は移行されません。",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "ここではデフォルトのタイマーが適用されます：新しいメッセージは送信から{1}後に削除されます。",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "ここではデフォルトのタイマーが適用されます：このグループでのあなたのメッセージは送信から{1}後に削除されます。",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "スマートフォンが認識している指紋や顔でKhandaqを開きます。Khandaqがそれを見たり保存したりすることはありません。",
   "Your messages": "自分のメッセージ",
   "Your messages are not stored on servers. Enjoy full decentralization": "メッセージはサーバーに保存されません。完全な分散型です",
+  "Your messages in this group are deleted {1} after they are sent.": "このグループでのあなたのメッセージは、送信から{1}後に削除されます。",
   "Your messages look like theirs": "自分のメッセージが相手のメッセージと区別しにくくなります",
   "Your name": "あなたの名前",
   "Your name contains characters that are not allowed": "名前に使用できない文字が含まれています",
@@ -2671,17 +2688,25 @@
   "{1} could not be read. Check that the file is still there and can be opened.": "{1}を読み取れませんでした。ファイルがまだあり、開けるか確認してください。",
   "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "{1} から位置情報、デバイス、日付を削除できませんでした。ファイルとして送信すると、これらも一緒に送られます。",
   "{1} d ago": "{1}日前",
+  "{1} days": {
+   "other": "{1}日"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1}から再送されませんでした。相手の端末にもう残っていない可能性があります。",
   "{1} digits": "{1}桁",
   "{1} files": {
    "other": "{1}件のファイル"
   },
+  "{1} gets this when they are online.": "{1}がオンラインになると、この変更が届きます。",
   "{1} h": {
    "other": "{1}時間"
   },
   "{1} h ago": "{1}時間前",
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1}は新しいチャットで自動削除をオンにしています：ここでの新しいメッセージは送信から{2}後に削除されます。",
   "{1} has joined the group": "{1}がグループに参加しました",
   "{1} has left the group": "{1}がグループを退出しました",
+  "{1} hours": {
+   "other": "{1}時間"
+  },
   "{1} in the group {2}": "グループ「{2}」の{1}",
   "{1} in transit": "送信待ち{1}件",
   "{1} invitations sent": {
@@ -2734,6 +2759,12 @@
    "other": "{1}分"
   },
   "{1} min ago": "{1}分前",
+  "{1} minutes": {
+   "other": "{1}分"
+  },
+  "{1} months": {
+   "other": "{1}か月"
+  },
   "{1} moved to {2} so messages stand out": "メッセージが見やすいように、{1}を{2}に調整しました",
   "{1} moved to {2} so messages stand out in the dark theme": "ダークテーマでメッセージが見やすいように、{1}を{2}に調整しました",
   "{1} moved to {2} so messages stand out in the light theme": "ライトテーマでメッセージが見やすいように、{1}を{2}に調整しました",
@@ -2751,6 +2782,8 @@
   },
   "{1} px": "{1} px",
   "{1} renamed the group to {2}": "{1}がグループ名を{2}に変更しました",
+  "{1} set messages to auto-delete after {2}.": "{1}がメッセージを{2}後に自動削除するよう設定しました。",
+  "{1} turned off auto-delete.": "{1}が自動削除をオフにしました。",
   "{1} unmuted": "{1}のミュートを解除しました",
   "{1} unread PM": {
    "other": "プライベートの未読{1}件"
@@ -2759,8 +2792,12 @@
    "other": "動画{1}本"
   },
   "{1} was removed from the group": "{1}がグループから削除されました",
+  "{1} weeks": {
+   "other": "{1}週間"
+  },
   "{1} wrote to you privately": "{1}からプライベートメッセージが届きました",
   "{1} {2}": "{1}{2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1}のアプリは自動削除に対応していません：相手のデバイスにはメッセージが残ります。",
   "{1}, from a group you are both in": "{1}、共通のグループから",
   "{1}, from the group {2}": "{1}、グループ「{2}」から",
   "{1}, from the group «{2}»": "{1}、グループ「{2}」から",

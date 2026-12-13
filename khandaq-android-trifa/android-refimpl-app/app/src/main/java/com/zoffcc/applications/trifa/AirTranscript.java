@@ -652,14 +652,23 @@ final class AirTranscript
         final boolean outgoing = m.direction == 1;
         final boolean ours = ours(m);
         final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
-        final AirForward.Shown shown = parsed == null || callNote ? null : forwardOf(m, parsed.bodyText);
-        final boolean cut = !locationBound && parsed != null
+        // KHANDAQ (task 31): a service line of the auto-delete timer is a quiet line in the middle, as in a group.
+        final boolean line = AutoDeleteFriend.isLine(m);
+        final AirForward.Shown shown = parsed == null || callNote || line ? null : forwardOf(m, parsed.bodyText);
+        final boolean cut = !locationBound && !line && parsed != null
                             && AirLongText.isCut(shown == null ? parsed.bodyText : shown.words);
-        final AirBubbleFill fill = fillOf(m);
+        final AirBubbleFill fill = line ? AirBubbleFill.SERVICE : fillOf(m);
 
-        look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
-             !callNote && !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI
-                                                                : AirBubbleLayout.Kind.BUBBLE, fill);
+        if (line)
+        {
+            look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE, AirBubbleFill.SERVICE);
+        }
+        else
+        {
+            look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
+                 !callNote && !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI
+                                                                    : AirBubbleLayout.Kind.BUBBLE, fill);
+        }
         // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words, on a plate as a file's is.
         TextViewCompat.setCompoundDrawablesRelative(views.text, callNote ? callGlyph(context, fill) : null, null,
                                                     null, null);
@@ -691,6 +700,11 @@ final class AirTranscript
         bindMore(views, cut, AirLongTextActivity.KIND_DIRECT, m.id);
 
         bindState(views, m);
+        serviceLine(views, line);
+        if (line)
+        {
+            views.mark.setVisibility(View.GONE);
+        }
     }
 
     /**
@@ -866,7 +880,7 @@ final class AirTranscript
      */
     static AirConversationModel.EntryStatus statusOf(final Message m)
     {
-        if (m == null || m.direction != 1 || HelperMessageEdit.isLocalCallLogRow(m)
+        if (m == null || m.direction != 1 || HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m)
             || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey)
             || TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_friendpubkey))
         {

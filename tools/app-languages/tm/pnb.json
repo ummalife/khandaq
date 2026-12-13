@@ -89,6 +89,7 @@
   "!! Experimental !!\nadd a Button on Calling Screen to send a fixed Message": "!! تجرباتی !!\nکال والی سکرین اُتے اک پکا سنیہا گھلݨ لئی بٹن جوڑو",
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! تجرباتی !!\nایہدے نال تھوڑی ہور بیٹری بچے گی، پر سنیہے گھلݨ تے لیݨ وچ ودھ ویلا لگے گا۔\nشاید کجھ ہور برے اثر وی ہوݨ!",
   "/me sent a request: \"{1}\"": "/me نے درخواست گھلی: “{1}”",
+  "1 year": "1 سال",
   "15 frames per second": "15 فریم فی سیکنڈ",
   "16000 Hz": "16000 ہرٹز",
   "48000 Hz": "48000 ہرٹز",
@@ -213,8 +214,12 @@
   "Appearance": "روپ",
   "Appearance exported": "روپ ایکسپورٹ ہو گیا",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple دی آواز پروسیسنگ سپیکر دی آواز تے لگاتار شور تہاڈے مائیکروفون وچوں کڈھ دیندی اے۔ اگلی کال توں لاگو۔",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "کسے بندے نال نویاں چیٹاں اُتے تے تہاڈے بݨائے یا جوائن کیتے گروپاں وچ تہاڈے سنیہیاں اُتے لاگو ہوندا اے۔ ہُݨ والیاں چیٹاں اوویں ای رہݨ گیاں۔",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "ایس چیٹ دے نویں سنیہیاں اُتے، تہاڈے دوواں لئی لاگو ہوندا اے۔ پہلاں گھلے سنیہے رہندے نیں۔",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "ہُݨ توں ایس گروپ وچ تہاڈے گھلے سنیہیاں اُتے، سارے ممبراں لئی لاگو ہوندا اے۔ پہلاں گھلے سنیہے رہندے نیں۔",
   "Apply": "لاگو کرو",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“لاگو کرو” تہاڈا تھیم، رنگ، وال پیپر تے لکھت دیاں سیٹنگاں بدل دیوے گا۔ وکھریاں چیٹاں دے وال پیپر اوویں ای رہن گے۔",
+  "Apply to chats": "چیٹاں اُتے لاگو کرو",
   "Arabic": "عربی",
   "Arcs": "قوساں",
   "Are you sure you want to remove {1} from your contacts list?": "کی تسیں پکا {1} نوں اپݨی رابطیاں دی لسٹ وچوں ہٹاوݨا چاہندے او؟",
@@ -241,6 +246,9 @@
   "Author not confirmed": "لکھݨ والے دی تصدیق نہیں",
   "Auto": "آٹو",
   "Auto accept files from this friend": "ایس رابطے دیاں فائلاں آپے قبول کرو",
+  "Auto-delete messages": "سنیہے آپوں آپ مٹاؤ",
+  "Auto-delete my messages": "میرے سنیہے آپوں آپ مٹاؤ",
+  "Auto-delete: {1}": "آپوں آپ مٹاؤ: {1}",
   "Automated client": "آٹومیٹک کلائنٹ",
   "Automatic microphone level": "مائیکروفون دا آٹو لیول",
   "Available": "موجود اے",
@@ -593,6 +601,7 @@
   },
   "Deleted contact": "مٹایا ہویا رابطہ",
   "Deleted message": "مٹایا ہویا سنیہا",
+  "Deletes in {1}": "مٹݨ وچ باقی: {1}",
   "Desktop": "ڈیسک ٹاپ",
   "Details": "ویروا",
   "Diagnostics copied": "ڈائیگناسٹکس کاپی ہو گئے",
@@ -1340,6 +1349,7 @@
   "Ok": "ٹھیک اے",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "پراݨے لنک، QR کوڈ تے تہاڈی پراݨی ID نویاں درخواستاں لیݨیاں بند کر دیݨ گے۔ تہاڈے رابطے رہݨ گے۔",
   "Old password": "پراݨا پاس ورڈ",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq دے پرانے ورژن تے ہور Tox ایپاں سنیہے رکھدیاں نیں۔",
   "On": "چالو",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "ایس فون اُتے پروفائل پاس ورڈ بغیر، ایتھے رکھی کنجی نال کھلدا اے۔ پاس ورڈ بعد وچ “پروفائل، پاس ورڈ تے PIN” وچ رکھیا جا سکدا اے۔",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "لاک چالو ہوݨ تک چالو: Android دے ایس ورژن اُتے چیٹاں نوں حالیہ ایپاں توں لکاوݨ نال اوہ سکرین شاٹاں توں وی لک جاندیاں نیں۔",
@@ -1416,6 +1426,7 @@
   "Originally “{1}”": "اصل وچ “{1}”",
   "Other colour": "کوئی ہور رنگ",
   "Other group messages are counted without a sound or a notification.": "گروپ دے باقی سنیہے بغیر آواز یا اطلاع دے گݨے جاندے نیں۔",
+  "Other period": "ہور مدت",
   "Outgoing call": "جاݨ والی کال",
   "Outgoing file:": "جاݨ والی فائل:",
   "Owner and developer: Isa Dagestani": "مالک تے ڈویلپر: عیسیٰ داغستانی",
@@ -2432,7 +2443,10 @@
   "You joined the group": "تسیں گروپ وچ شامل ہو گئے",
   "You left this group.": "تسیں ایہہ گروپ چھڈ دتا اے۔",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "تسیں Khandaq PIN بغیر کھولیا۔ نواں PIN چݨو؛ تہانوں نویں بحالی کنجی وی ملے گی۔",
+  "You set messages to auto-delete after {1}.": "تسیں سنیہیاں دا آپوں آپ مٹاؤ چالو کیتا: {1}۔",
   "You stopped the download.": "تسیں ڈاؤن لوڈ روک دتا۔",
+  "You turned off auto-delete for your messages in this group.": "تسیں ایس گروپ وچ اپݨے سنیہیاں دا آپوں آپ مٹاؤ بند کر دتا۔",
+  "You turned off auto-delete.": "تسیں آپوں آپ مٹاؤ بند کر دتا۔",
   "You were added to your contact list": "تسیں اپݨی رابطیاں دی لسٹ وچ جوڑ دتے گئے",
   "You were logged out": "تسیں لاگ آؤٹ ہو گئے",
   "You were mentioned": "تہاڈا ذکر ہویا",
@@ -2443,9 +2457,12 @@
   "Your camera": "تہاڈا کیمرہ",
   "Your colours": "تہاڈے رنگ",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "تہاڈا ہݨ والا پروفائل، چیٹاں تے ڈیوائس دا ڈیٹا بدل دتا جاوے گا۔ tox فائل وچوں صرف Tox ID تے رابطے رہݨ گے۔ چیٹ ہسٹری نہیں آوندی۔",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "ایتھے تہاڈا اصل ٹائمر لاگو اے: {1}۔ نویں سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "ایتھے تہاڈا اصل ٹائمر لاگو اے: {1}۔ ایس گروپ وچ تہاڈے سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "تہاڈی انگل دا نشان یا چہرہ، جیویں فون اوہنوں پچھاݨدا اے، Khandaq کھولدا اے۔ Khandaq ایہنوں نہ ویکھدا اے نہ رکھدا اے۔",
   "Your messages": "تہاڈے سنیہے",
   "Your messages are not stored on servers. Enjoy full decentralization": "تہاڈے سنیہے سروراں اُتے نہیں رکھے جاندے۔ پوری غیر مرکزیت دا مزہ لوو",
+  "Your messages in this group are deleted {1} after they are sent.": "ایس گروپ وچ تہاڈے سنیہے گھلݨ توں بعد مٹ جاندے نیں۔ مدت: {1}۔",
   "Your messages look like theirs": "تہاڈے سنیہے اوہناں دے سنیہیاں ورگے لگدے نیں",
   "Your name": "تہاڈا ناں",
   "Your name contains characters that are not allowed": "تہاڈے ناں وچ اجیہے حرف نیں جنہاں دی اجازت نہیں",
@@ -2688,12 +2705,17 @@
    "one": "{1} دن پہلاں",
    "other": "{1} دن پہلاں"
   },
+  "{1} days": {
+   "one": "{1} دن",
+   "other": "{1} دن"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} نے ایہہ فیر نہیں گھلی۔ ہو سکدا اے ایہہ ہݨ اوہناں دی ڈیوائس اُتے نہ ہووے۔",
   "{1} digits": "{1} ہندسے",
   "{1} files": {
    "one": "{1} فائل",
    "other": "{1} فائلاں"
   },
+  "{1} gets this when they are online.": "{1} نوں ایہہ تبدیلی آن لائن آوݨ اُتے ملے گی۔",
   "{1} h": {
    "one": "{1} گھنٹا",
    "other": "{1} گھنٹے"
@@ -2702,8 +2724,13 @@
    "one": "{1} گھنٹا پہلاں",
    "other": "{1} گھنٹے پہلاں"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} نے نویاں چیٹاں لئی آپوں آپ مٹاؤ چالو رکھیا اے: {2}۔ ایتھے نویں سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔",
   "{1} has joined the group": "{1} گروپ وچ شامل ہو گئے",
   "{1} has left the group": "{1} گروپ چھڈ گئے",
+  "{1} hours": {
+   "one": "{1} گھنٹہ",
+   "other": "{1} گھنٹے"
+  },
   "{1} in the group {2}": "گروپ {2} وچ {1}",
   "{1} in transit": "{1} رستے وچ",
   "{1} invitations sent": {
@@ -2766,6 +2793,14 @@
    "one": "{1} منٹ پہلاں",
    "other": "{1} منٹ پہلاں"
   },
+  "{1} minutes": {
+   "one": "{1} منٹ",
+   "other": "{1} منٹ"
+  },
+  "{1} months": {
+   "one": "{1} مہینہ",
+   "other": "{1} مہینے"
+  },
   "{1} moved to {2} so messages stand out": "{1} نوں {2} اُتے کیتا گیا تاں جو سنیہے نکھر کے دسݨ",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} نوں {2} اُتے کیتا گیا تاں جو گوڑھی تھیم وچ سنیہے نکھر کے دسݨ",
   "{1} moved to {2} so messages stand out in the light theme": "{1} نوں {2} اُتے کیتا گیا تاں جو ہلکی تھیم وچ سنیہے نکھر کے دسݨ",
@@ -2785,6 +2820,8 @@
   },
   "{1} px": "{1} پکسل",
   "{1} renamed the group to {2}": "{1} نے گروپ دا ناں بدل کے {2} رکھیا",
+  "{1} set messages to auto-delete after {2}.": "{1} نے سنیہیاں دا آپوں آپ مٹاؤ چالو کیتا: {2}۔",
+  "{1} turned off auto-delete.": "{1} نے آپوں آپ مٹاؤ بند کر دتا۔",
   "{1} unmuted": "{1} دیاں اطلاعاں فیر چالو",
   "{1} unread PM": {
    "one": "{1} نجی اݨپڑھیا",
@@ -2795,7 +2832,12 @@
    "other": "{1} ویڈیو"
   },
   "{1} was removed from the group": "{1} نوں گروپ وچوں کڈھ دتا گیا",
+  "{1} weeks": {
+   "one": "{1} ہفتہ",
+   "other": "{1} ہفتے"
+  },
   "{1} wrote to you privately": "{1} نے تہانوں نجی لکھیا",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} دی ایپ آپوں آپ مٹاؤݨ نوں سپورٹ نہیں کردی: سنیہے اوہناں دے ڈیوائس اُتے رہݨ گے۔",
   "{1}, from a group you are both in": "{1}، اوس گروپ وچوں جیہدے وچ تسیں دوویں او",
   "{1}, from the group {2}": "{1}، گروپ {2} وچوں",
   "{1}, from the group «{2}»": "{1}، گروپ “{2}” وچوں",

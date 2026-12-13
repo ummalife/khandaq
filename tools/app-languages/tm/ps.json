@@ -99,6 +99,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! ازمایښتي !!\nدا به یو څه نوره بیټري وساتي، خو د پیغام لېږل او ترلاسه کول به ډېر وخت ونیسي.\nښايي نورې بدې اغېزې هم ولري.",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(پته):(پورټ)",
   "/me sent a request: \"{1}\"": "/me غوښتنه ولېږله: «{1}»",
+  "1 year": "1 کال",
   "15 frames per second": "په ثانیه کې 15 چوکاټونه",
   "16000 Hz": "16000 هرټز",
   "48000 Hz": "48000 هرټز",
@@ -223,8 +224,12 @@
   "Appearance": "ښکارېدنه",
   "Appearance exported": "ښکارېدنه صادره شوه",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "د Apple د غږ پروسس ستاسو له مایکروفون څخه د سپیکر غږ او دوامداره شور لرې کوي. له راتلونکي زنګ څخه پلي کېږي.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "له یو کس سره په نویو چټونو او په هغو ګروپونو کې ستاسو په پیغامونو پلي کېږي چې تاسو یې جوړوئ یا ورسره یوځای کېږئ. اوسني چټونه لکه څنګه چې دي پاتې کېږي.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "په دې چټ کې په نویو پیغامونو، ستاسو دواړو لپاره پلي کېږي. مخکې لېږل شوي پیغامونه پاتې کېږي.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "له اوس وروسته په دې ګروپ کې ستاسو په لېږل شویو پیغامونو، د ټولو غړو لپاره پلي کېږي. مخکې لېږل شوي پیغامونه پاتې کېږي.",
   "Apply": "پلي کول",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«پلي کول» ستاسو بڼه، رنګونه، شالیدي انځور او د متن ترتیبات بدلوي. د ځانګړو چټونو شالیدي انځورونه پر خپل حال پاتې کېږي.",
+  "Apply to chats": "په چټونو پلي کول",
   "Arabic": "عربي",
   "Arcs": "قوسونه",
   "Are you sure you want to remove {1} from your contacts list?": "ایا ډاډه یاست چې غواړئ {1} د خپلو اړیکو له لېست څخه لرې کړئ؟",
@@ -251,6 +256,9 @@
   "Author not confirmed": "لیکوال تایید شوی نه دی",
   "Auto": "اتومات",
   "Auto accept files from this friend": "له دې اړیکې څخه فایلونه په اتومات ډول منل",
+  "Auto-delete messages": "پیغامونه په اتومات ډول ړنګول",
+  "Auto-delete my messages": "زما پیغامونه په اتومات ډول ړنګول",
+  "Auto-delete: {1}": "اتومات ړنګول: {1}",
   "Automated client": "اتومات کلاینټ",
   "Automatic microphone level": "د مایکروفون اتومات کچه",
   "Available": "شته",
@@ -603,6 +611,7 @@
   },
   "Deleted contact": "ړنګه شوې اړیکه",
   "Deleted message": "ړنګ شوی پیغام",
+  "Deletes in {1}": "تر ړنګېدو پاتې: {1}",
   "Desktop": "ډیسکټاپ",
   "Details": "تفصیلات",
   "Diagnostics copied": "تشخیص کاپي شو",
@@ -1352,6 +1361,7 @@
   "Ok": "سمه ده",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "زاړه لینکونه، QR کوډونه او ستاسو زوړ ID به نوې غوښتنې نه مني. ستاسو اړیکې پاتې کېږي.",
   "Old password": "زوړ پاسورډ",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "د Khandaq زړې نسخې او نور Tox اپلیکېشنونه پیغامونه ساتي.",
   "On": "فعال",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "په دې تلیفون کې پروفایل له پاسورډ پرته، په هغه کیلي پرانیستل کېږي چې دلته ساتل کېږي. پاسورډ وروسته په «پروفایل، پاسورډ او PIN» کې ټاکل کېدای شي.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "تر هغه چې قلف فعال وي، فعال پاتې کېږي: د Android په دې نسخه کې، د چټونو له وروستیو اپلیکېشنونو بهر ساتل یې د سکرین له انځورونو هم بهر ساتي.",
@@ -1428,6 +1438,7 @@
   "Originally “{1}”": "په اصل کې «{1}»",
   "Other colour": "بل رنګ",
   "Other group messages are counted without a sound or a notification.": "نور ګروپي پیغامونه له غږ او خبرتیا پرته شمېرل کېږي.",
+  "Other period": "بله موده",
   "Outgoing call": "وتونکی زنګ",
   "Outgoing file:": "وتونکی فایل:",
   "Owner and developer: Isa Dagestani": "مالک او جوړوونکی: عیسی داغستاني",
@@ -2442,7 +2453,10 @@
   "You joined the group": "تاسو په ګروپ کې ګډون وکړ",
   "You left this group.": "تاسو دا ګروپ پرېښود.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "تاسو Khandaq له PIN پرته پرانیست. نوی یې وټاکئ؛ د بېرته راګرځولو نوې کیلي به هم ترلاسه کړئ.",
+  "You set messages to auto-delete after {1}.": "تاسو د پیغامونو اتومات ړنګول فعال کړل: {1}.",
   "You stopped the download.": "تاسو ډاونلوډ ودراوه.",
+  "You turned off auto-delete for your messages in this group.": "تاسو په دې ګروپ کې د خپلو پیغامونو اتومات ړنګول بند کړل.",
+  "You turned off auto-delete.": "تاسو اتومات ړنګول بند کړل.",
   "You were added to your contact list": "تاسو خپل د اړیکو لېست ته زیات شوئ",
   "You were logged out": "له پروفایل څخه ووتلئ",
   "You were mentioned": "تاسو یاد شوي یاست",
@@ -2453,9 +2467,12 @@
   "Your camera": "ستاسو کمره",
   "Your colours": "ستاسو رنګونه",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "ستاسو اوسنی پروفایل، چټونه او محلي معلومات به بدل شي. یوازې د tox فایل Tox ID او اړیکې به پاتې شي. د چټونو تاریخچه نه لېږدول کېږي.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "دلته ستاسو اصلي ټایمر پلي کېږي: {1}. نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "دلته ستاسو اصلي ټایمر پلي کېږي: {1}. په دې ګروپ کې ستاسو پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "ستاسو د ګوتې نښه یا مخ، لکه څنګه چې تلیفون یې پېژني، Khandaq خلاصوي. Khandaq یې هېڅکله نه ویني او نه یې ساتي.",
   "Your messages": "ستاسو پیغامونه",
   "Your messages are not stored on servers. Enjoy full decentralization": "ستاسو پیغامونه په سرورونو کې نه ساتل کېږي. له بشپړ غیرمتمرکز جوړښت څخه ګټه واخلئ",
+  "Your messages in this group are deleted {1} after they are sent.": "په دې ګروپ کې ستاسو پیغامونه له لېږلو وروسته ړنګېږي. موده: {1}.",
   "Your messages look like theirs": "ستاسو پیغامونه د نورو پیغامونو ته ورته ښکاري",
   "Your name": "ستاسو نوم",
   "Your name contains characters that are not allowed": "ستاسو نوم داسې توري لري چې اجازه یې نشته",
@@ -2698,12 +2715,17 @@
    "one": "{1} ورځ مخکې",
    "other": "{1} ورځې مخکې"
   },
+  "{1} days": {
+   "one": "{1} ورځ",
+   "other": "{1} ورځې"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} بیا ونه لېږه. کېدای شي نور د هغوی په وسیله کې نه وي.",
   "{1} digits": "{1} عددونه",
   "{1} files": {
    "one": "{1} فایل",
    "other": "{1} فایلونه"
   },
+  "{1} gets this when they are online.": "{1} به دا بدلون هغه وخت ترلاسه کړي چې آنلاین شي.",
   "{1} h": {
    "one": "{1} ساعت",
    "other": "{1} ساعته"
@@ -2712,8 +2734,13 @@
    "one": "{1} ساعت مخکې",
    "other": "{1} ساعته مخکې"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} د نویو چټونو لپاره اتومات ړنګول فعال کړي دي: {2}. دلته نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.",
   "{1} has joined the group": "{1} په ګروپ کې ګډون وکړ",
   "{1} has left the group": "{1} ګروپ پرېښود",
+  "{1} hours": {
+   "one": "{1} ساعت",
+   "other": "{1} ساعته"
+  },
   "{1} in the group {2}": "{1} په «{2}» ګروپ کې",
   "{1} in transit": "{1} په لاره کې",
   "{1} invitations sent": {
@@ -2776,6 +2803,14 @@
    "one": "{1} دقیقه مخکې",
    "other": "{1} دقیقې مخکې"
   },
+  "{1} minutes": {
+   "one": "{1} دقیقه",
+   "other": "{1} دقیقې"
+  },
+  "{1} months": {
+   "one": "{1} میاشت",
+   "other": "{1} میاشتې"
+  },
   "{1} moved to {2} so messages stand out": "{1}: {2}، ترڅو پیغامونه ښه ښکاره شي",
   "{1} moved to {2} so messages stand out in the dark theme": "{1}: {2}، ترڅو پیغامونه په تیاره بڼه کې ښه ښکاره شي",
   "{1} moved to {2} so messages stand out in the light theme": "{1}: {2}، ترڅو پیغامونه په روښانه بڼه کې ښه ښکاره شي",
@@ -2794,6 +2829,8 @@
    "other": "{1} خصوصي نالوستي"
   },
   "{1} renamed the group to {2}": "{1} د ګروپ نوم {2} ته بدل کړ",
+  "{1} set messages to auto-delete after {2}.": "{1} د پیغامونو اتومات ړنګول فعال کړل: {2}.",
+  "{1} turned off auto-delete.": "{1} اتومات ړنګول بند کړل.",
   "{1} unmuted": "{1}: خبرتیاوې بیا فعالې شوې",
   "{1} unread PM": {
    "one": "{1} نالوستی خصوصي پیغام",
@@ -2804,7 +2841,12 @@
    "other": "{1} ویډیوګانې"
   },
   "{1} was removed from the group": "{1} له ګروپ څخه لرې شو",
+  "{1} weeks": {
+   "one": "{1} اونۍ",
+   "other": "{1} اونۍ"
+  },
   "{1} wrote to you privately": "{1} تاسو ته خصوصي پیغام ولېږه",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "د {1} اپلیکېشن اتومات ړنګول نه ملاتړ کوي: پیغامونه د هغوی په وسیله پاتې کېږي.",
   "{1}, from a group you are both in": "{1}، له هغه ګروپ څخه چې تاسو دواړه پکې یاست",
   "{1}, from the group {2}": "{1}، له «{2}» ګروپ څخه",
   "{1}, from the group «{2}»": "{1}، له «{2}» ګروپ څخه",

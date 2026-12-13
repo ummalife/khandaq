@@ -96,6 +96,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Ya majaribio !!\nhii itaokoa betri kidogo zaidi, lakini ujumbe utachukua muda mrefu zaidi kutumwa na kupokelewa.\nHuenda pia kukawa na athari nyingine mbaya!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ANWANI):(MLANGO)",
   "/me sent a request: \"{1}\"": "/me ametuma ombi: “{1}”",
+  "1 year": "mwaka 1",
   "15 frames per second": "Fremu 15 kwa sekunde",
   "16000 Hz": "Hz 16000",
   "48000 Hz": "Hz 48000",
@@ -220,8 +221,12 @@
   "Appearance": "Mwonekano",
   "Appearance exported": "Mwonekano umehamishwa",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Uchakataji wa sauti wa Apple huondoa sauti ya spika na kelele ya kudumu kutoka kwenye maikrofoni yako. Hutumika kuanzia simu inayofuata.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Inatumika kwa gumzo mpya na mtu na kwa jumbe zako katika vikundi unavyounda au kujiunga. Gumzo ulizonazo sasa zinabaki kama zilivyo.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Inatumika kwa jumbe mpya katika gumzo hili, kwa nyinyi wawili. Jumbe zilizotumwa awali zinabaki.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Inatumika kwa jumbe utakazotuma katika kikundi hiki kuanzia sasa, kwa kila mwanachama. Jumbe zilizotumwa awali zinabaki.",
   "Apply": "Tumia",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Tumia” itabadilisha mandhari, rangi, mandharinyuma na mipangilio yako ya maandishi. Mandharinyuma ya gumzo binafsi hayatabadilika.",
+  "Apply to chats": "Tumia kwa gumzo",
   "Arabic": "Kiarabu",
   "Arcs": "Matao",
   "Are you sure you want to remove {1} from your contacts list?": "Una uhakika unataka kumwondoa {1} kwenye orodha yako ya waasiliani?",
@@ -248,6 +253,9 @@
   "Author not confirmed": "Mwandishi hajathibitishwa",
   "Auto": "Kiotomatiki",
   "Auto accept files from this friend": "Pokea faili kutoka kwa mwasiliani huyu kiotomatiki",
+  "Auto-delete messages": "Futa jumbe kiotomatiki",
+  "Auto-delete my messages": "Futa jumbe zangu kiotomatiki",
+  "Auto-delete: {1}": "Kufuta kiotomatiki: {1}",
   "Automated client": "Programu ya kiotomatiki",
   "Automatic microphone level": "Kiwango cha maikrofoni kiotomatiki",
   "Available": "Inapatikana",
@@ -600,6 +608,7 @@
   },
   "Deleted contact": "Mwasiliani aliyefutwa",
   "Deleted message": "Ujumbe uliofutwa",
+  "Deletes in {1}": "Itafutwa baada ya {1}",
   "Desktop": "Eneo-kazi",
   "Details": "Maelezo",
   "Diagnostics copied": "Uchunguzi umenakiliwa",
@@ -1347,6 +1356,7 @@
   "Ok": "Sawa",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Viungo vya zamani, misimbo ya QR na ID yako ya zamani vitaacha kupokea maombi mapya. Waasiliani wako watabaki.",
   "Old password": "Nenosiri la zamani",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Matoleo ya zamani ya Khandaq na programu nyingine za Tox huhifadhi jumbe.",
   "On": "Imewashwa",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Kwenye simu hii wasifu hufunguka bila nenosiri, kwa ufunguo uliohifadhiwa hapa. Nenosiri linaweza kuwekwa baadaye kwenye “Wasifu, Nenosiri na PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Imewashwa wakati kufuli imewashwa: kwenye toleo hili la Android, kuficha gumzo kwenye orodha ya programu za hivi karibuni pia huzificha kwenye picha za skrini.",
@@ -1423,6 +1433,7 @@
   "Originally “{1}”": "Awali “{1}”",
   "Other colour": "Rangi nyingine",
   "Other group messages are counted without a sound or a notification.": "Jumbe nyingine za kikundi huhesabiwa bila sauti wala arifa.",
+  "Other period": "Muda mwingine",
   "Outgoing call": "Simu inayotoka",
   "Outgoing file:": "Faili inayotumwa:",
   "Owner and developer: Isa Dagestani": "Mmiliki na msanidi programu: Isa Dagestani",
@@ -2438,7 +2449,10 @@
   "You joined the group": "Umejiunga na kikundi",
   "You left this group.": "Umeondoka kwenye kikundi hiki.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Umefungua Khandaq bila PIN. Chagua mpya; pia utapata ufunguo mpya wa kurejesha.",
+  "You set messages to auto-delete after {1}.": "Umeweka jumbe zifutwe kiotomatiki baada ya {1}.",
   "You stopped the download.": "Ulisimamisha upakuaji.",
+  "You turned off auto-delete for your messages in this group.": "Umezima kufuta kiotomatiki kwa jumbe zako katika kikundi hiki.",
+  "You turned off auto-delete.": "Umezima kufuta kiotomatiki.",
   "You were added to your contact list": "Umeongezwa kwenye orodha yako ya waasiliani",
   "You were logged out": "Umeondolewa kwenye wasifu",
   "You were mentioned": "Umetajwa",
@@ -2449,9 +2463,12 @@
   "Your camera": "Kamera yako",
   "Your colours": "Rangi zako",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Wasifu wako wa sasa, gumzo na data ya kifaa hiki vitabadilishwa. Ni ID ya Tox na waasiliani kutoka kwenye faili ya .tox pekee vitakavyobaki. Historia ya gumzo haihamishwi.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Kipima muda chako chaguomsingi kinatumika hapa: jumbe mpya zinafutwa {1} baada ya kutumwa.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa {1} baada ya kutumwa.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Alama ya kidole au uso wako, jinsi simu inavyoitambua, hufungua Khandaq. Khandaq haioni wala haihifadhi kamwe.",
   "Your messages": "Jumbe zako",
   "Your messages are not stored on servers. Enjoy full decentralization": "Jumbe zako hazihifadhiwi kwenye seva. Furahia mfumo usio na kitovu chochote",
+  "Your messages in this group are deleted {1} after they are sent.": "Jumbe zako katika kikundi hiki zinafutwa {1} baada ya kutumwa.",
   "Your messages look like theirs": "Jumbe zako zinafanana na zao",
   "Your name": "Jina lako",
   "Your name contains characters that are not allowed": "Jina lako lina herufi zisizoruhusiwa",
@@ -2698,12 +2715,17 @@
    "one": "siku {1} iliyopita",
    "other": "siku {1} zilizopita"
   },
+  "{1} days": {
+   "one": "siku {1}",
+   "other": "siku {1}"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} hakuituma tena. Huenda haipo tena kwenye kifaa chake.",
   "{1} digits": "tarakimu {1}",
   "{1} files": {
    "one": "faili {1}",
    "other": "faili {1}"
   },
+  "{1} gets this when they are online.": "{1} atapata mabadiliko haya akiwa mtandaoni.",
   "{1} h": {
    "one": "saa {1}",
    "other": "saa {1}"
@@ -2712,8 +2734,13 @@
    "one": "saa {1} iliyopita",
    "other": "saa {1} zilizopita"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} amewasha kufuta kiotomatiki kwa gumzo mpya: jumbe mpya hapa zinafutwa {2} baada ya kutumwa.",
   "{1} has joined the group": "{1} amejiunga na kikundi",
   "{1} has left the group": "{1} ameondoka kwenye kikundi",
+  "{1} hours": {
+   "one": "saa {1}",
+   "other": "saa {1}"
+  },
   "{1} in the group {2}": "{1} kwenye kikundi {2}",
   "{1} in transit": "{1} njiani",
   "{1} invitations sent": {
@@ -2776,6 +2803,14 @@
    "one": "dak. {1} iliyopita",
    "other": "dak. {1} zilizopita"
   },
+  "{1} minutes": {
+   "one": "dakika {1}",
+   "other": "dakika {1}"
+  },
+  "{1} months": {
+   "one": "mwezi {1}",
+   "other": "miezi {1}"
+  },
   "{1} moved to {2} so messages stand out": "{1} imesogezwa hadi {2} ili jumbe zionekane wazi",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} imesogezwa hadi {2} ili jumbe zionekane wazi katika mandhari meusi",
   "{1} moved to {2} so messages stand out in the light theme": "{1} imesogezwa hadi {2} ili jumbe zionekane wazi katika mandhari meupe",
@@ -2795,6 +2830,8 @@
   },
   "{1} px": "pikseli {1}",
   "{1} renamed the group to {2}": "{1} amebadilisha jina la kikundi kuwa {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} ameweka jumbe zifutwe kiotomatiki baada ya {2}.",
+  "{1} turned off auto-delete.": "{1} amezima kufuta kiotomatiki.",
   "{1} unmuted": "Arifa za {1} zimewashwa",
   "{1} unread PM": {
    "one": "ujumbe {1} wa faragha haujasomwa",
@@ -2805,8 +2842,13 @@
    "other": "video {1}"
   },
   "{1} was removed from the group": "{1} ameondolewa kwenye kikundi",
+  "{1} weeks": {
+   "one": "wiki {1}",
+   "other": "wiki {1}"
+  },
   "{1} wrote to you privately": "{1} amekuandikia kwa faragha",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Programu ya {1} haitumii kufuta kiotomatiki: jumbe zinabaki kwenye kifaa chake.",
   "{1}, from a group you are both in": "{1}, kutoka kikundi mlichomo nyote wawili",
   "{1}, from the group {2}": "{1}, kutoka kikundi {2}",
   "{1}, from the group «{2}»": "{1}, kutoka kikundi “{2}”",

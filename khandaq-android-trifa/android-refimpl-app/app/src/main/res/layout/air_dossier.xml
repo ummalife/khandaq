@@ -189,6 +189,39 @@
                     android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
+            <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): the row Auto-delete messages under Wallpaper, its
+                 value the chat's timer (Off, 1 week); it opens the choices. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_autodelete_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/kq_size_target_android"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:importantForAccessibility="no"
+                    android:text="@string/air_autodelete_title"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="?attr/kqInk" />
+
+                <TextView
+                    android:id="@+id/air_dossier_autodelete"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_12"
+                    android:importantForAccessibility="no"
+                    android:textAlignment="viewEnd"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
+
             <!-- The key check: when it was checked, or the button to check it. -->
             <TextView
                 style="@style/Widget.KQ.Air.DossierHeading"

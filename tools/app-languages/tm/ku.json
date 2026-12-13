@@ -98,6 +98,7 @@
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(NAVNÎŞAN):(PORT)",
   "/me sent a request: \"{1}\"": "/me daxwazek şand: «{1}»",
   "00.00.0000": "00.00.0000",
+  "1 year": "1 sal",
   "15 frames per second": "15 çarçove di çirkeyê de",
   "64 characters, as many as a group key has": "64 tîp, bi qasî kilîla komê",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN nayê vegerandin. Heke hûn wê ji bîr bikin, Khandaq tenê piştî paqijkirina daneyên wê di mîhengên telefonê de dîsa vedibe, û ev profîlê ji vê telefonê jê dibe.",
@@ -219,8 +220,12 @@
   "Appearance": "Xuyang",
   "Appearance exported": "Xuyang hate derxistin",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Pêvajoya dengî ya Apple dengê bilindgoyê û xişxişa domdar ji mîkrofona we radike. Ji banga din ve derbasdar e.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Ji bo sohbetên nû bi kesekî re û ji bo peyamên we di komên ku hûn çêdikin an tevlî dibin de derbas dibe. Sohbetên we yên niha wekî xwe dimînin.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Ji bo peyamên nû yên vê sohbetê, ji bo we herduyan derbas dibe. Peyamên berê hatine şandin dimînin.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Ji niha û pê ve ji bo peyamên ku hûn di vê komê de dişînin, li cem hemû endaman derbas dibe. Peyamên berê hatine şandin dimînin.",
   "Apply": "Bisepînin",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Bisepînin” tema, reng, wêneyê paşxaneyê û mîhengên nivîsê yên we diguherîne. Wêneyên paşxaneyê yên sohbetên taybet wekî xwe dimînin.",
+  "Apply to chats": "Li ser sohbetan bisepînin",
   "Arabic": "Erebî",
   "Arcs": "Kevan",
   "Are you sure you want to remove {1} from your contacts list?": "Hûn bawer in ku hûn dixwazin {1} ji lîsteya têkiliyên xwe rakin?",
@@ -247,6 +252,9 @@
   "Author not confirmed": "Nivîser nehatiye piştrastkirin",
   "Auto": "Bixweber",
   "Auto accept files from this friend": "Pelên ji vê têkiliyê bixweber qebûl bikin",
+  "Auto-delete messages": "Jêbirina xweber a peyaman",
+  "Auto-delete my messages": "Jêbirina xweber a peyamên min",
+  "Auto-delete: {1}": "Jêbirina xweber: {1}",
   "Automated client": "Klientekî bixweber",
   "Automatic microphone level": "Asta mîkrofonê ya bixweber",
   "Available": "Heye",
@@ -599,6 +607,7 @@
   },
   "Deleted contact": "Têkiliya jêbirî",
   "Deleted message": "Peyama jêbirî",
+  "Deletes in {1}": "Heta jêbirinê: {1}",
   "Desktop": "Sermase",
   "Details": "Hûrgilî",
   "Diagnostics copied": "Teşhîs hate kopîkirin",
@@ -1345,6 +1354,7 @@
   "Ok": "Baş e",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Girêdanên kevn, kodên QR û ID-ya we ya kevn dê êdî daxwazên nû negirin. Têkiliyên we dimînin.",
   "Old password": "Şîfreya kevn",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Guhertoyên kevn ên Khandaq û sepanên din ên Tox peyaman diparêzin.",
   "On": "Vekirî",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Li ser vê telefonê profîl bê şîfre, bi kilîleke ku li vir tê hilanîn, vedibe. Şîfre dikare paşê di «Profîl, Şîfre û PIN» de were danîn.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Dema kilît çalak be vekirî ye: li ser vê guhertoya Android, dûrxistina sohbetan ji sepanên dawî wan ji wêneyên ekranê jî dûr dixe.",
@@ -1421,6 +1431,7 @@
   "Originally “{1}”": "Di destpêkê de «{1}»",
   "Other colour": "Rengekî din",
   "Other group messages are counted without a sound or a notification.": "Peyamên din ên komê bê deng û agahdarî tên hejmartin.",
+  "Other period": "Demeke din",
   "Outgoing call": "Banga derketî",
   "Outgoing file:": "Pelê derketî:",
   "Owner and developer: Isa Dagestani": "Xwedî û pêşdebir: Isa Dagestani",
@@ -2437,7 +2448,10 @@
   "You joined the group": "Hûn tevlî komê bûn",
   "You left this group.": "Hûn ji vê komê derketin.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "We Khandaq bê PIN vekir. Yeke nû hilbijêrin; hûn ê kilîleke nû ya vegerandinê jî bistînin.",
+  "You set messages to auto-delete after {1}.": "We jêbirina xweber a peyaman vekir: {1}.",
   "You stopped the download.": "We daxistin rawestand.",
+  "You turned off auto-delete for your messages in this group.": "We jêbirina xweber a peyamên xwe di vê komê de girt.",
+  "You turned off auto-delete.": "We jêbirina xweber girt.",
   "You were added to your contact list": "Hûn li lîsteya têkiliyên xwe hatin zêdekirin",
   "You were logged out": "Hûn ji profîlê derketin",
   "You were mentioned": "Behsa we hate kirin",
@@ -2448,9 +2462,12 @@
   "Your camera": "Kameraya we",
   "Your colours": "Rengên we",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profîl, sohbet û daneyên we yên herêmî yên niha dê werin guhertin. Tenê ID-ya Tox û têkiliyên ji pelê .tox dê bimînin. Dîroka sohbetê nayê veguhestin.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Li vir demjimêra we ya jixweber derbas dibe: {1}. Peyamên nû piştî şandinê bi qasî vê demê têne jêbirin.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Li vir demjimêra we ya jixweber derbas dibe: {1}. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Şopa tiliya we an rûyê we, wek ku telefon wê nas dike, Khandaq vedike. Khandaq qet wê nabîne û nagire.",
   "Your messages": "Peyamên we",
   "Your messages are not stored on servers. Enjoy full decentralization": "Peyamên we li ser serveran nayên hilanîn. Nenavendîbûna temam.",
+  "Your messages in this group are deleted {1} after they are sent.": "Peyamên we di vê komê de piştî şandinê têne jêbirin. Dem: {1}.",
   "Your messages look like theirs": "Peyamên we dişibin yên wan",
   "Your name": "Navê we",
   "Your name contains characters that are not allowed": "Di navê we de tîpên ku destûr nayê dayîn hene",
@@ -2694,12 +2711,17 @@
    "one": "{1} roj berê",
    "other": "{1} roj berê"
   },
+  "{1} days": {
+   "one": "{1} roj",
+   "other": "{1} roj"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ew dîsa neşand. Dibe ku êdî li ser amûra wan nebe.",
   "{1} digits": "{1} reqem",
   "{1} files": {
    "one": "{1} pel",
    "other": "{1} pel"
   },
+  "{1} gets this when they are online.": "{1} dema serhêl be dê vê guhertinê bistîne.",
   "{1} h": {
    "one": "{1} saet",
    "other": "{1} saet"
@@ -2708,8 +2730,13 @@
    "one": "{1} saet berê",
    "other": "{1} saet berê"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} jêbirina xweber ji bo sohbetên nû vekiriye: {2}. Peyamên nû li vir piştî şandinê bi qasî vê demê têne jêbirin.",
   "{1} has joined the group": "{1} tevlî komê bû",
   "{1} has left the group": "{1} ji komê derket",
+  "{1} hours": {
+   "one": "{1} saet",
+   "other": "{1} saet"
+  },
   "{1} in the group {2}": "{1} di koma {2} de",
   "{1} in transit": "{1} di rê de",
   "{1} invitations sent": {
@@ -2772,6 +2799,14 @@
    "one": "{1} deq berê",
    "other": "{1} deq berê"
   },
+  "{1} minutes": {
+   "one": "{1} deqîqe",
+   "other": "{1} deqîqe"
+  },
+  "{1} months": {
+   "one": "{1} meh",
+   "other": "{1} meh"
+  },
   "{1} moved to {2} so messages stand out": "{1} bû {2}, da ku peyam berçav bin",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} bû {2}, da ku peyam di tema tarî de berçav bin",
   "{1} moved to {2} so messages stand out in the light theme": "{1} bû {2}, da ku peyam di tema ronî de berçav bin",
@@ -2790,6 +2825,8 @@
    "other": "{1} nexwendiyên taybet"
   },
   "{1} renamed the group to {2}": "{1} navê komê kir {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} jêbirina xweber a peyaman vekir: {2}.",
+  "{1} turned off auto-delete.": "{1} jêbirina xweber girt.",
   "{1} unmuted": "Agahdariyên {1} dîsa vekirî ne",
   "{1} unread PM": {
    "one": "{1} nexwendiya taybet",
@@ -2800,8 +2837,13 @@
    "other": "{1} vîdyo"
   },
   "{1} was removed from the group": "{1} ji komê hate derxistin",
+  "{1} weeks": {
+   "one": "{1} hefte",
+   "other": "{1} hefte"
+  },
   "{1} wrote to you privately": "{1} bi taybetî ji we re nivîsî",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Sepana {1} jêbirina xweber piştgirî nake: peyam li ser cîhaza wan dimînin.",
   "{1}, from a group you are both in": "{1}, ji komeke ku hûn herdu tê de ne",
   "{1}, from the group {2}": "{1}, ji koma {2}",
   "{1}, from the group «{2}»": "{1}, ji koma «{2}»",

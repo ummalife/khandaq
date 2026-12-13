@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): auto-delete of messages. A period's name (%1$s or %2$s)
+         is a whole phrase in the nominative, "ساعتان", "6 أيام": the lines take it after a colon. -->
+    <string name="air_autodelete_title">الحذف التلقائي للرسائل</string>
+    <string name="air_autodelete_off">متوقف</string>
+    <string name="air_autodelete_other">مدة أخرى</string>
+    <plurals name="air_autodelete_minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة واحدة</item>
+        <item quantity="two">دقيقتان</item>
+        <item quantity="few">%1$d دقائق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
+    <plurals name="air_autodelete_hours">
+        <item quantity="zero">%1$d ساعة</item>
+        <item quantity="one">ساعة واحدة</item>
+        <item quantity="two">ساعتان</item>
+        <item quantity="few">%1$d ساعات</item>
+        <item quantity="many">%1$d ساعة</item>
+        <item quantity="other">%1$d ساعة</item>
+    </plurals>
+    <plurals name="air_autodelete_days">
+        <item quantity="zero">%1$d يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="air_autodelete_weeks">
+        <item quantity="zero">%1$d أسبوع</item>
+        <item quantity="one">أسبوع واحد</item>
+        <item quantity="two">أسبوعان</item>
+        <item quantity="few">%1$d أسابيع</item>
+        <item quantity="many">%1$d أسبوعًا</item>
+        <item quantity="other">%1$d أسبوع</item>
+    </plurals>
+    <plurals name="air_autodelete_months">
+        <item quantity="zero">%1$d شهر</item>
+        <item quantity="one">شهر واحد</item>
+        <item quantity="two">شهران</item>
+        <item quantity="few">%1$d أشهر</item>
+        <item quantity="many">%1$d شهرًا</item>
+        <item quantity="other">%1$d شهر</item>
+    </plurals>
+    <string name="air_autodelete_year">سنة واحدة</string>
+    <string name="air_autodelete_remaining">المتبقي حتى الحذف: %1$s</string>
+    <string name="air_autodelete_note_person">ينطبق على الرسائل الجديدة في هذه المحادثة لديكما كليكما. تبقى الرسائل المرسلة سابقًا.</string>
+    <string name="air_autodelete_note_old">الإصدارات القديمة من Khandaq وتطبيقات Tox الأخرى تحتفظ بالرسائل.</string>
+    <string name="air_autodelete_waiting">سيصل هذا التغيير إلى %1$s عندما يكون متصلًا.</string>
+    <string name="air_autodelete_unsupported">تطبيق %1$s لا يدعم الحذف التلقائي: تبقى الرسائل على جهازه.</string>
+    <string name="air_autodelete_default_note">ينطبق على المحادثات الجديدة مع شخص وعلى رسائلك في المجموعات التي تنشئها أو تنضم إليها. تبقى محادثاتك الحالية كما هي.</string>
+    <string name="air_autodelete_line_our_set">فعّلتَ الحذف التلقائي للرسائل: %1$s.</string>
+    <string name="air_autodelete_line_our_off">أوقفتَ الحذف التلقائي.</string>
+    <string name="air_autodelete_line_our_default">يُطبَّق هنا مؤقتك الافتراضي: %1$s. تُحذف الرسائل الجديدة بعد هذه المدة من إرسالها.</string>
+    <string name="air_autodelete_line_their_set">فعّل %1$s الحذف التلقائي للرسائل: %2$s.</string>
+    <string name="air_autodelete_line_their_off">أوقف %1$s الحذف التلقائي.</string>
+    <string name="air_autodelete_line_their_default">فعّل %1$s الحذف التلقائي للمحادثات الجديدة: %2$s. تُحذف الرسائل الجديدة هنا بعد هذه المدة من إرسالها.</string>
+</resources>

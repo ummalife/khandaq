@@ -110,6 +110,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Tijaabo !!\ntani waxay badbaadinaysaa batteri yar oo dheeraad ah, laakiin fariimuhu waqti dheer ayay qaadanayaan in la diro oo la helo.\nWaxaa laga yaabaa inay jiraan saameyn kale oo xun!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(CINWAAN):(PORT)",
   "/me sent a request: \"{1}\"": "/me wuxuu diray codsi: “{1}”",
+  "1 year": "1 sano",
   "15 frames per second": "15 sawir ilbiriqsigii",
   "64 characters, as many as a group key has": "64 xaraf, inta furaha kooxdu leeyahay",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN dib looma soo celin karo. Haddii aad illowdo, Khandaq wuxuu mar kale furmayaa oo keliya marka xogtiisa laga tirtiro dejinta taleefanka, taasina waxay profile-ka ka tirtiraysaa taleefankan.",
@@ -231,8 +232,12 @@
   "Appearance": "Qaabka muuqaalka",
   "Appearance exported": "Qaabka muuqaalka waa la dhoofiyay",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Habaynta codka ee Apple waxay makarafoonkaaga ka saartaa codka sameecadda iyo buuqa joogtada ah. Waxay dhaqan gelaysaa wicitaanka xiga.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Waxay khusaysaa wada-sheekaysiyada cusub ee qof iyo fariimahaaga kooxaha aad abuurto ama ku biirto. Wada-sheekaysiyada aad hadda haysato sidooda ayay ahaanayaan.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Waxay khusaysaa fariimaha cusub ee wada-sheekaysigan, labadiinaba. Fariimaha hore loo diray way sii jiraan.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Waxay khusaysaa fariimaha aad kooxdan ku dirto hadda wixii ka dambeeya, xubin kasta. Fariimaha hore loo diray way sii jiraan.",
   "Apply": "Dhaqan geli",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Dhaqan geli” wuxuu beddelayaa muuqaalkaaga, midabbadaada, sawirka gadaashaada iyo dejinta qoraalka. Sawirrada gadaasha ee wada-sheekaysi kasta oo gaar ah isma beddelayaan.",
+  "Apply to chats": "Ku dabaq wada-sheekaysiyada",
   "Arabic": "Carabi",
   "Arcs": "Qaansooyin",
   "Are you sure you want to remove {1} from your contacts list?": "Ma hubtaa inaad rabto inaad {1} ka saarto liiska xiriirradaada?",
@@ -259,6 +264,9 @@
   "Author not confirmed": "Qoraaga lama xaqiijin",
   "Auto": "Otomaatig",
   "Auto accept files from this friend": "Si otomaatig ah u aqbal faylasha xiriirkan",
+  "Auto-delete messages": "Si toos ah u tirtir fariimaha",
+  "Auto-delete my messages": "Si toos ah u tirtir fariimahayga",
+  "Auto-delete: {1}": "Tirtir toos ah: {1}",
   "Automated client": "Macmiil otomaatig ah",
   "Automatic microphone level": "Heerka makarafoonka oo otomaatig ah",
   "Available": "Waa jiraa",
@@ -611,6 +619,7 @@
   },
   "Deleted contact": "Xiriir la tirtiray",
   "Deleted message": "Fariin la tirtiray",
+  "Deletes in {1}": "Waa la tirtirayaa {1} kadib",
   "Desktop": "Shaashadda",
   "Details": "Faahfaahin",
   "Diagnostics copied": "Baaritaanka waa la koobiyeeyay",
@@ -1359,6 +1368,7 @@
   "Ok": "Hagaag",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Xiriiriyeyaashii hore, koodhadhka QR iyo ID-gaagii hore way joojin doonaan aqbalidda codsiyada cusub. Xiriirradaadu way sii jiri doonaan.",
   "Old password": "Erayga sirta ah ee hore",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Noocyada hore ee Khandaq iyo apps-ka kale ee Tox way hayaan fariimaha.",
   "On": "Shidan",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Taleefankan profile-ku wuxuu ku furmaa eray sir ah la'aan, iyadoo la isticmaalayo fure halkan lagu hayo. Eray sir ah mar dambe waxaa laga dejin karaa “Profile, Erayga sirta ah iyo PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Shidan inta qufulku shidan yahay: nooca Android-kan, ka qarinta wada-sheekaysiyada app-yada dhawaan la furay waxay sidoo kale ka qarisaa sawir-qaadista shaashadda.",
@@ -1435,6 +1445,7 @@
   "Originally “{1}”": "Asal ahaan “{1}”",
   "Other colour": "Midab kale",
   "Other group messages are counted without a sound or a notification.": "Fariimaha kale ee kooxaha waa la tiriyaa iyadoo aan cod ama ogeysiis lahayn.",
+  "Other period": "Muddo kale",
   "Outgoing call": "Wicitaan baxaya",
   "Outgoing file:": "Fayl baxaya:",
   "Owner and developer: Isa Dagestani": "Milkiilaha iyo horumariyaha: Isa Dagestani",
@@ -2450,7 +2461,10 @@
   "You joined the group": "Waxaad ku biirtay kooxda",
   "You left this group.": "Waad ka baxday kooxdan.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Waxaad furtay Khandaq PIN la'aan. Dooro mid cusub; sidoo kale waxaad helaysaa furaha soo celinta ee cusub.",
+  "You set messages to auto-delete after {1}.": "Waxaad dejisay in fariimaha si toos ah loo tirtiro {1} kadib.",
   "You stopped the download.": "Adiga ayaa joojiyay soo dejinta.",
+  "You turned off auto-delete for your messages in this group.": "Waxaad damisay tirtirka tooska ah ee fariimahaaga kooxdan.",
+  "You turned off auto-delete.": "Waxaad damisay tirtirka tooska ah.",
   "You were added to your contact list": "Waxaa lagugu daray liiska xiriirradaada",
   "You were logged out": "Waa lagaa saaray profile-ka",
   "You were mentioned": "Waa lagu xusay",
@@ -2461,9 +2475,12 @@
   "Your camera": "Kamaradaada",
   "Your colours": "Midabbadaada",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profile-kaaga hadda, wada-sheekaysiyadaada iyo xogta qalabka waa la beddeli doonaa. Waxaa hari doona oo keliya ID-ga Tox iyo xiriirrada faylka .tox. Taariikhda wada-sheekaysiga lama wareejiyo.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimaha cusub waxaa la tirtiraa {1} kadib marka la diro.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa {1} kadib marka la diro.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Raadka fartaada ama wejigaaga, sida taleefanku u yaqaan, ayaa furaya Khandaq. Khandaq marnaba ma arko mana kaydiyo.",
   "Your messages": "Fariimahaaga",
   "Your messages are not stored on servers. Enjoy full decentralization": "Fariimahaaga laguma keydiyo server-yo. Ku raaxayso nidaam aan lahayn xarun dhexe",
+  "Your messages in this group are deleted {1} after they are sent.": "Fariimahaaga kooxdan waxaa la tirtiraa {1} kadib marka la diro.",
   "Your messages look like theirs": "Fariimahaagu waxay u eg yihiin kuwa kale",
   "Your name": "Magacaaga",
   "Your name contains characters that are not allowed": "Magacaaga waxaa ku jira xarfo aan la oggolayn",
@@ -2701,12 +2718,17 @@
    "one": "{1} maalin ka hor",
    "other": "{1} maalmood ka hor"
   },
+  "{1} days": {
+   "one": "{1} maalin",
+   "other": "{1} maalmood"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.",
   "{1} digits": "{1} tiro",
   "{1} files": {
    "one": "{1} fayl",
    "other": "{1} fayl"
   },
+  "{1} gets this when they are online.": "{1} wuxuu helayaa isbeddelkan marka uu khadka ku jiro.",
   "{1} h": {
    "one": "{1} saacad",
    "other": "{1} saacadood"
@@ -2715,8 +2737,13 @@
    "one": "{1} saacad ka hor",
    "other": "{1} saacadood ka hor"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} wuxuu shiday tirtirka tooska ah ee wada-sheekaysiyada cusub: fariimaha cusub ee halkan waxaa la tirtiraa {2} kadib marka la diro.",
   "{1} has joined the group": "{1} ayaa ku biiray kooxda",
   "{1} has left the group": "{1} ayaa ka baxay kooxda",
+  "{1} hours": {
+   "one": "{1} saac",
+   "other": "{1} saacadood"
+  },
   "{1} in the group {2}": "{1} ee kooxda {2}",
   "{1} in transit": "{1} jidka ku jira",
   "{1} invitations sent": {
@@ -2779,6 +2806,14 @@
    "one": "{1} daqiiqo ka hor",
    "other": "{1} daqiiqo ka hor"
   },
+  "{1} minutes": {
+   "one": "{1} daqiiqo",
+   "other": "{1} daqiiqo"
+  },
+  "{1} months": {
+   "one": "{1} bil",
+   "other": "{1} bilood"
+  },
   "{1} moved to {2} so messages stand out": "{1} waxaa loo beddelay {2} si fariimuhu u muuqdaan",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} waxaa loo beddelay {2} si fariimuhu ugu muuqdaan muuqaalka mugdiga",
   "{1} moved to {2} so messages stand out in the light theme": "{1} waxaa loo beddelay {2} si fariimuhu ugu muuqdaan muuqaalka iftiinka",
@@ -2797,6 +2832,8 @@
    "other": "{1} gaar ah oo aan la akhrin"
   },
   "{1} renamed the group to {2}": "{1} ayaa kooxda u beddelay magaca {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} wuxuu dejiyay in fariimaha si toos ah loo tirtiro {2} kadib.",
+  "{1} turned off auto-delete.": "{1} wuxuu damiyay tirtirka tooska ah.",
   "{1} unmuted": "Ogeysiisyada {1} waa la shiday",
   "{1} unread PM": {
    "one": "{1} fariin gaar ah oo aan la akhrin",
@@ -2807,7 +2844,12 @@
    "other": "{1} fiidiyow"
   },
   "{1} was removed from the group": "{1} waa laga saaray kooxda",
+  "{1} weeks": {
+   "one": "{1} toddobaad",
+   "other": "{1} toddobaad"
+  },
   "{1} wrote to you privately": "{1} ayaa si gaar ah kuugu qoray",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "App-ka {1} ma taageero tirtirka tooska ah: fariimuhu waxay ku hadhayaan qalabkiisa.",
   "{1}, from a group you are both in": "{1}, ka yimid koox aad labadiinuba ku jirtaan",
   "{1}, from the group {2}": "{1}, ka yimid kooxda {2}",
   "{1}, from the group «{2}»": "{1}, ka yimid kooxda “{2}”",

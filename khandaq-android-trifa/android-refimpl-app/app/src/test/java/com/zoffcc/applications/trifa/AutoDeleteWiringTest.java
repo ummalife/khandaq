@@ -123,7 +123,7 @@ public class AutoDeleteWiringTest
         has("MessageListFragment.java", "return AirTranscript.withoutTrayRows(AutoDeleteFriend.shown(ml));");
         has("AirRepository.java", "if (!bySent.isEmpty() && AutoDeleteFriend.hidden(bySent.get(0)))");
         has("AirRepository.java", "if (!byReceived.isEmpty() && AutoDeleteFriend.hidden(byReceived.get(0)))");
-        has("AirRepository.java", "|| AutoDeleteFriend.hidden(message))");
+        has("AirRepository.java", "|| AutoDeleteFriend.hidden(message) || AutoDeleteFriend.isLine(message))");
         has("ChatListUiHelper.java", "count = AutoDeleteFriend.unread(friendPubkey, count);");
         has("ChatListFilterHelper.java", "final int unread = AutoDeleteFriend.unread(friend.tox_public_key_string,");
         has("FriendListFragment.java", "int new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,");
@@ -134,6 +134,33 @@ public class AutoDeleteWiringTest
         final String notify = bare("if (AutoDeleteFriend.hidden(m)) { do_notification = false; } if (do_notification)");
         assertTrue("both files of theirs are no notification past their end",
                    main.indexOf(notify) >= 0 && main.indexOf(notify, main.indexOf(notify) + 1) > 0);
+    }
+
+    @Test
+    public void the_person_sees_the_timer_its_choices_and_the_time_left()
+    {
+        has("AirDossier.java", "autoDeleteRow.setOnClickListener(v -> listener.onDossierAutoDelete());");
+        has("AirChatPanel.java", "AutoDeleteWords.choose(activity, activity.getString(R.string.air_autodelete_title),");
+        has("AirChatPanel.java", "AutoDeleteFriend.change(key, period, false);");
+        has("AirMessagePopup.java", "held.autoDeleteEnd = AutoDeleteFriend.expiresOf(m);");
+        has("AirMessagePopup.java", "card.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd,"
+                                    + " now)),");
+        has("SettingsTabFragment.java", "AutoDeleteFriend.setDefaultPeriod(period);");
+        has("HelperFriend.java", "AutoDeleteFriend.beginsWithDefault(friend_public_key);");
+    }
+
+    @Test
+    public void a_service_line_is_drawn_as_one_and_is_no_message()
+    {
+        has("AirTranscript.java", "look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE,"
+                                  + " AirBubbleFill.SERVICE);");
+        has("AirTranscript.java", "serviceLine(views, line);");
+        has("AirMessagePopup.java",
+            "final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m);");
+        has("AirRepository.java", "if (message.direction != 1 || HelperMessageEdit.isLocalCallLogRow(message) ||"
+                                  + " AutoDeleteFriend.isLine(message))");
+        has("AndroidBackupSource.java", "if (AutoDeleteFriend.isLine(m)) { continue; }");
+        has("AirForwardSend.java", "&& !AutoDeleteFriend.isLine(m))");
     }
 
     @Test

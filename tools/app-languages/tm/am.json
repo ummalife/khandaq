@@ -96,6 +96,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! የሙከራ !!\nይህ ትንሽ ተጨማሪ ባትሪ ይቆጥባል፣ ነገር ግን መልእክት ለመላክ እና ለመቀበል ረዘም ያለ ጊዜ ይወስዳል።\nምናልባት ሌሎች መጥፎ ውጤቶችም ሊኖሩ ይችላሉ!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(አድራሻ):(ፖርት)",
   "/me sent a request: \"{1}\"": "/me ጥያቄ ልከዋል፦ «{1}»",
+  "1 year": "1 ዓመት",
   "15 frames per second": "በሰከንድ 15 ፍሬሞች",
   "64 characters, as many as a group key has": "64 ቁምፊዎች፣ የቡድን ቁልፍ ያህል",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN መልሶ ማግኘት አይቻልም። ከረሱት Khandaq እንደገና የሚከፈተው ውሂቡ በስልኩ ቅንብሮች ውስጥ ከጸዳ በኋላ ብቻ ነው፤ ይህም መገለጫውን ከዚህ ስልክ ይሰርዛል።",
@@ -217,8 +218,12 @@
   "Appearance": "መልክ",
   "Appearance exported": "መልኩ ወደ ውጭ ተልኳል",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "የApple የድምፅ ሂደት የድምፅ ማጉያውን ድምፅ እና የማያቋርጥ ጫጫታ ከማይክሮፎንዎ ያስወግዳል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "ከአንድ ሰው ጋር ለሚጀመሩ አዲስ ውይይቶች እና በሚፈጥሯቸው ወይም በሚቀላቀሏቸው ቡድኖች ውስጥ ላሉ መልእክቶችዎ ይሠራል። አሁን ያሉዎት ውይይቶች እንዳሉ ይቀራሉ።",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "በዚህ ውይይት ውስጥ ላሉ አዲስ መልእክቶች ለሁለታችሁም ይሠራል። ቀደም ብለው የተላኩ መልእክቶች ይቀራሉ።",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "ከአሁን ጀምሮ በዚህ ቡድን ውስጥ ለሚልኳቸው መልእክቶች ለሁሉም አባላት ይሠራል። ቀደም ብለው የተላኩ መልእክቶች ይቀራሉ።",
   "Apply": "ተግብር",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«ተግብር» ገጽታዎን፣ ቀለሞችዎን፣ ልጣፍዎን እና የጽሑፍ ቅንብሮችዎን ይተካል። የነጠላ ውይይቶች ልጣፎች እንዳሉ ይቆያሉ።",
+  "Apply to chats": "በውይይቶች ላይ ተግብር",
   "Arabic": "ዐረብኛ",
   "Arcs": "ቅስቶች",
   "Are you sure you want to remove {1} from your contacts list?": "{1}ን ከእውቂያ ዝርዝርዎ ማስወገድ እንደሚፈልጉ እርግጠኛ ነዎት?",
@@ -245,6 +250,9 @@
   "Author not confirmed": "ጸሐፊው አልተረጋገጠም",
   "Auto": "ራስ-ሰር",
   "Auto accept files from this friend": "ከዚህ እውቂያ ፋይሎችን በራስ-ሰር ተቀበል",
+  "Auto-delete messages": "መልእክቶችን በራስ-ሰር መሰረዝ",
+  "Auto-delete my messages": "የእኔን መልእክቶች በራስ-ሰር መሰረዝ",
+  "Auto-delete: {1}": "በራስ-ሰር መሰረዝ፦ {1}",
   "Automated client": "አውቶማቲክ ደንበኛ",
   "Automatic microphone level": "ራስ-ሰር የማይክሮፎን ደረጃ",
   "Available": "ይገኛል",
@@ -597,6 +605,7 @@
   },
   "Deleted contact": "የተሰረዘ እውቂያ",
   "Deleted message": "የተሰረዘ መልእክት",
+  "Deletes in {1}": "ከ{1} በኋላ ይሰረዛል",
   "Desktop": "ዴስክቶፕ",
   "Details": "ዝርዝሮች",
   "Diagnostics copied": "የምርመራ መረጃው ተቀድቷል",
@@ -1343,6 +1352,7 @@
   "Ok": "እሺ",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "የድሮ አገናኞች፣ QR ኮዶች እና የድሮው IDዎ አዲስ ጥያቄዎችን መቀበል ያቆማሉ። እውቂያዎችዎ ይቆያሉ።",
   "Old password": "የድሮ የይለፍ ቃል",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "የቆዩ የKhandaq ስሪቶች እና ሌሎች የTox መተግበሪያዎች መልእክቶቹን ያስቀምጣሉ።",
   "On": "በርቷል",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "በዚህ ስልክ ላይ መገለጫው ያለ የይለፍ ቃል ይከፈታል፣ እዚህ በተቀመጠ ቁልፍ። የይለፍ ቃል በኋላ በ«መገለጫ»፣ «የይለፍ ቃል እና PIN» ውስጥ ሊዘጋጅ ይችላል።",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "መቆለፊያው ሲበራ በርቷል፦ በዚህ የAndroid ስሪት ላይ ውይይቶችን ከቅርብ ጊዜ መተግበሪያዎች ማራቅ ከቅጽበታዊ ገጽ እይታዎችም ያርቃቸዋል።",
@@ -1419,6 +1429,7 @@
   "Originally “{1}”": "በመጀመሪያ «{1}»",
   "Other colour": "ሌላ ቀለም",
   "Other group messages are counted without a sound or a notification.": "ሌሎች የቡድን መልእክቶች ያለ ድምፅ እና ያለ ማሳወቂያ ይቆጠራሉ።",
+  "Other period": "ሌላ ጊዜ",
   "Outgoing call": "ወጪ ጥሪ",
   "Outgoing file:": "የሚላክ ፋይል፦",
   "Owner and developer: Isa Dagestani": "ባለቤት እና ገንቢ፦ Isa Dagestani",
@@ -2434,7 +2445,10 @@
   "You joined the group": "እርስዎ ቡድኑን ተቀላቅለዋል",
   "You left this group.": "ከዚህ ቡድን ወጥተዋል።",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Khandaqን ያለ PIN ከፍተዋል። አዲስ PIN ይምረጡ፤ አዲስ የመልሶ ማግኛ ቁልፍም ያገኛሉ።",
+  "You set messages to auto-delete after {1}.": "መልእክቶች ከ{1} በኋላ በራስ-ሰር እንዲሰረዙ አዘጋጅተዋል።",
   "You stopped the download.": "ማውረዱን አቁመዋል።",
+  "You turned off auto-delete for your messages in this group.": "በዚህ ቡድን ውስጥ ላሉ መልእክቶችዎ በራስ-ሰር መሰረዝን አጥፍተዋል።",
+  "You turned off auto-delete.": "በራስ-ሰር መሰረዝን አጥፍተዋል።",
   "You were added to your contact list": "ራስዎ ወደ እውቂያ ዝርዝርዎ ታክለዋል",
   "You were logged out": "ከመገለጫው ወጥተዋል",
   "You were mentioned": "እርስዎ ተጠቅሰዋል",
@@ -2445,9 +2459,12 @@
   "Your camera": "የእርስዎ ካሜራ",
   "Your colours": "የእርስዎ ቀለሞች",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "የአሁኑ መገለጫዎ፣ ውይይቶችዎ እና በመሣሪያው ላይ ያለ ውሂብ ይተካሉ። ከ.tox ፋይሉ የሚቀሩት Tox ID እና እውቂያዎች ብቻ ናቸው። የውይይት ታሪክ አይዛወርም።",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ አዲስ መልእክቶች ከተላኩ ከ{1} በኋላ ይሰረዛሉ።",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ{1} በኋላ ይሰረዛሉ።",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "ስልኩ የሚያውቀው የጣት አሻራዎ ወይም ፊትዎ Khandaqን ይከፍታል። Khandaq በፍጹም አያየውም አያስቀምጠውም።",
   "Your messages": "የእርስዎ መልእክቶች",
   "Your messages are not stored on servers. Enjoy full decentralization": "መልእክቶችዎ በሰርቨሮች ላይ አይቀመጡም። ሙሉ በሙሉ ያልተማከለ ስርዓት ነው",
+  "Your messages in this group are deleted {1} after they are sent.": "በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ{1} በኋላ ይሰረዛሉ።",
   "Your messages look like theirs": "የእርስዎ መልእክቶች የሌሎችን ይመስላሉ",
   "Your name": "የእርስዎ ስም",
   "Your name contains characters that are not allowed": "ስምዎ ያልተፈቀዱ ቁምፊዎችን ይዟል",
@@ -2690,12 +2707,17 @@
    "one": "ከ{1} ቀን በፊት",
    "other": "ከ{1} ቀን በፊት"
   },
+  "{1} days": {
+   "one": "{1} ቀን",
+   "other": "{1} ቀናት"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።",
   "{1} digits": "{1} አሃዞች",
   "{1} files": {
    "one": "{1} ፋይል",
    "other": "{1} ፋይሎች"
   },
+  "{1} gets this when they are online.": "{1} መስመር ላይ ሲሆኑ ይህን ለውጥ ያገኛሉ።",
   "{1} h": {
    "one": "{1} ሰዓት",
    "other": "{1} ሰዓት"
@@ -2704,8 +2726,13 @@
    "one": "ከ{1} ሰዓት በፊት",
    "other": "ከ{1} ሰዓት በፊት"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ለአዲስ ውይይቶች በራስ-ሰር መሰረዝን አብርተዋል፦ እዚህ ያሉ አዲስ መልእክቶች ከተላኩ ከ{2} በኋላ ይሰረዛሉ።",
   "{1} has joined the group": "{1} ቡድኑን ተቀላቅለዋል",
   "{1} has left the group": "{1} ከቡድኑ ወጥተዋል",
+  "{1} hours": {
+   "one": "{1} ሰዓት",
+   "other": "{1} ሰዓታት"
+  },
   "{1} in the group {2}": "{1} በ{2} ቡድን ውስጥ",
   "{1} in transit": "{1} በመንገድ ላይ",
   "{1} invitations sent": {
@@ -2768,6 +2795,14 @@
    "one": "ከ{1} ደቂቃ በፊት",
    "other": "ከ{1} ደቂቃ በፊት"
   },
+  "{1} minutes": {
+   "one": "{1} ደቂቃ",
+   "other": "{1} ደቂቃ"
+  },
+  "{1} months": {
+   "one": "{1} ወር",
+   "other": "{1} ወራት"
+  },
   "{1} moved to {2} so messages stand out": "መልእክቶች ጎልተው እንዲታዩ {1} ወደ {2} ተቀይሯል",
   "{1} moved to {2} so messages stand out in the dark theme": "በጨለማ ገጽታ መልእክቶች ጎልተው እንዲታዩ {1} ወደ {2} ተቀይሯል",
   "{1} moved to {2} so messages stand out in the light theme": "በብሩህ ገጽታ መልእክቶች ጎልተው እንዲታዩ {1} ወደ {2} ተቀይሯል",
@@ -2787,6 +2822,8 @@
   },
   "{1} px": "{1} ፒክሰል",
   "{1} renamed the group to {2}": "{1} የቡድኑን ስም ወደ {2} ቀይረዋል",
+  "{1} set messages to auto-delete after {2}.": "{1} መልእክቶች ከ{2} በኋላ በራስ-ሰር እንዲሰረዙ አዘጋጅተዋል።",
+  "{1} turned off auto-delete.": "{1} በራስ-ሰር መሰረዝን አጥፍተዋል።",
   "{1} unmuted": "የ{1} ማሳወቂያዎች በርተዋል",
   "{1} unread PM": {
    "one": "{1} ያልተነበበ የግል መልእክት",
@@ -2797,7 +2834,12 @@
    "other": "{1} ቪዲዮዎች"
   },
   "{1} was removed from the group": "{1} ከቡድኑ ተወግደዋል",
+  "{1} weeks": {
+   "one": "{1} ሳምንት",
+   "other": "{1} ሳምንታት"
+  },
   "{1} wrote to you privately": "{1} በግል ጽፈውልዎታል",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "የ{1} መተግበሪያ በራስ-ሰር መሰረዝን አይደግፍም፦ መልእክቶቹ በመሣሪያቸው ላይ ይቀራሉ።",
   "{1}, from a group you are both in": "{1}፣ ሁለታችሁም ካላችሁበት ቡድን",
   "{1}, from the group {2}": "{1}፣ ከ{2} ቡድን",
   "{1}, from the group «{2}»": "{1}፣ ከ«{2}» ቡድን",

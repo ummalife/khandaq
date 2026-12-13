@@ -93,6 +93,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Deneysel !!\nBiraz daha fazla pil tasarrufu sağlar, ancak mesajların gönderilmesi ve alınması daha uzun sürer.\nMuhtemelen başka olumsuz etkileri de vardır!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ADRES):(PORT)",
   "/me sent a request: \"{1}\"": "/me bir istek gönderdi: “{1}”",
+  "1 year": "1 yıl",
   "15 frames per second": "Saniyede 15 kare",
   "64 characters, as many as a group key has": "64 karakter, bir grup anahtarı kadar",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN kurtarılamaz. Unutursanız Khandaq ancak telefonun ayarlarında verileri temizlendikten sonra yeniden açılır ve bu, profili bu telefondan siler.",
@@ -214,8 +215,12 @@
   "Appearance": "Görünüm",
   "Appearance exported": "Görünüm dışa aktarıldı",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple’ın ses işleme özelliği, hoparlörün sesini ve sürekli gürültüyü mikrofonunuzdan temizler. Bir sonraki aramadan itibaren geçerli olur.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Bir kişiyle yeni sohbetler ve oluşturduğunuz ya da katıldığınız gruplardaki mesajlarınız için geçerlidir. Mevcut sohbetler olduğu gibi kalır.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Bu sohbetteki yeni mesajlar için, ikiniz için de geçerlidir. Daha önce gönderilen mesajlar kalır.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Bu gruba bundan sonra gönderdiğiniz mesajlar için, tüm üyelerde geçerlidir. Daha önce gönderilen mesajlar kalır.",
   "Apply": "Uygula",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Uygula” temanızı, renklerinizi, duvar kâğıdınızı ve metin ayarlarınızı değiştirir. Tek tek sohbetlerin duvar kâğıtları olduğu gibi kalır.",
+  "Apply to chats": "Sohbetlere uygula",
   "Arabic": "Arap",
   "Arcs": "Yaylar",
   "Are you sure you want to remove {1} from your contacts list?": "{1} kişisini kişi listenizden kaldırmak istediğinizden emin misiniz?",
@@ -242,6 +247,9 @@
   "Author not confirmed": "Yazar doğrulanmadı",
   "Auto": "Otomatik",
   "Auto accept files from this friend": "Bu kişiden gelen dosyaları otomatik kabul et",
+  "Auto-delete messages": "Mesajları otomatik silme",
+  "Auto-delete my messages": "Mesajlarımı otomatik silme",
+  "Auto-delete: {1}": "Otomatik silme: {1}",
   "Automated client": "Otomatik istemci",
   "Automatic microphone level": "Otomatik mikrofon seviyesi",
   "Available": "Var",
@@ -594,6 +602,7 @@
   },
   "Deleted contact": "Silinmiş kişi",
   "Deleted message": "Silinmiş mesaj",
+  "Deletes in {1}": "{1} sonra silinecek",
   "Desktop": "Masaüstü",
   "Details": "Ayrıntılar",
   "Diagnostics copied": "Tanılama bilgileri kopyalandı",
@@ -1341,6 +1350,7 @@
   "Ok": "Tamam",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Eski bağlantılar, QR kodları ve eski ID’niz yeni istek kabul etmez. Kişileriniz kalır.",
   "Old password": "Eski parola",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq’ın eski sürümleri ve diğer Tox uygulamaları mesajları saklar.",
   "On": "Açık",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Bu telefonda profil, burada tutulan bir anahtarla parolasız açılır. Parola daha sonra “Profil”, “Parola ve PIN” bölümünden belirlenebilir.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Kilit etkinken açık: Android’in bu sürümünde sohbetleri son uygulamalar ekranından gizlemek, onları ekran görüntülerinden de gizler.",
@@ -1417,6 +1427,7 @@
   "Originally “{1}”": "Asıl adı “{1}”",
   "Other colour": "Başka renk",
   "Other group messages are counted without a sound or a notification.": "Diğer grup mesajları ses ya da bildirim olmadan sayılır.",
+  "Other period": "Başka süre",
   "Outgoing call": "Giden arama",
   "Outgoing file:": "Giden dosya:",
   "Owner and developer: Isa Dagestani": "Sahibi ve geliştiricisi: Isa Dagestani",
@@ -2432,7 +2443,10 @@
   "You joined the group": "Gruba katıldınız",
   "You left this group.": "Bu gruptan ayrıldınız.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Khandaq’ı PIN olmadan açtınız. Yeni bir PIN seçin; ayrıca yeni bir kurtarma anahtarı alacaksınız.",
+  "You set messages to auto-delete after {1}.": "Mesajları {1} sonra otomatik silinecek şekilde ayarladınız.",
   "You stopped the download.": "İndirmeyi siz durdurdunuz.",
+  "You turned off auto-delete for your messages in this group.": "Bu gruptaki mesajlarınız için otomatik silmeyi kapattınız.",
+  "You turned off auto-delete.": "Otomatik silmeyi kapattınız.",
   "You were added to your contact list": "Kendi kişi listenize eklendiniz",
   "You were logged out": "Oturumunuz kapatıldı",
   "You were mentioned": "Sizden bahsedildi",
@@ -2443,9 +2457,12 @@
   "Your camera": "Kameranız",
   "Your colours": "Renkleriniz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Mevcut profiliniz, sohbetleriniz ve yerel verileriniz değiştirilecek. Yalnızca .tox dosyasındaki Tox ID ve kişiler kalacak. Sohbet geçmişi aktarılmaz.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Varsayılan zamanlayıcınız burada geçerli: yeni mesajlar gönderildikten {1} sonra silinir.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Varsayılan zamanlayıcınız burada geçerli: bu gruptaki mesajlarınız gönderildikten {1} sonra silinir.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Telefonun tanıdığı parmak iziniz ya da yüzünüz Khandaq’ı açar. Khandaq bunları hiçbir zaman görmez ve saklamaz.",
   "Your messages": "Mesajlarınız",
   "Your messages are not stored on servers. Enjoy full decentralization": "Mesajlarınız sunucularda saklanmaz. Tamamen merkeziyetsiz iletişimin keyfini çıkarın",
+  "Your messages in this group are deleted {1} after they are sent.": "Bu gruptaki mesajlarınız gönderildikten {1} sonra silinir.",
   "Your messages look like theirs": "Mesajlarınız karşı tarafınkilere benziyor",
   "Your name": "Adınız",
   "Your name contains characters that are not allowed": "Adınızda izin verilmeyen karakterler var",
@@ -2691,12 +2708,17 @@
    "one": "{1} gün önce",
    "other": "{1} gün önce"
   },
+  "{1} days": {
+   "one": "{1} gün",
+   "other": "{1} gün"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} dosyayı yeniden göndermedi. Dosya artık onun cihazında olmayabilir.",
   "{1} digits": "{1} haneli",
   "{1} files": {
    "one": "{1} dosya",
    "other": "{1} dosya"
   },
+  "{1} gets this when they are online.": "{1} çevrimiçi olduğunda bu değişikliği alır.",
   "{1} h": {
    "one": "{1} sa",
    "other": "{1} sa"
@@ -2705,8 +2727,13 @@
    "one": "{1} sa önce",
    "other": "{1} sa önce"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} yeni sohbetler için otomatik silmeyi açtı: buradaki yeni mesajlar gönderildikten {2} sonra silinir.",
   "{1} has joined the group": "{1} gruba katıldı",
   "{1} has left the group": "{1} gruptan ayrıldı",
+  "{1} hours": {
+   "one": "{1} saat",
+   "other": "{1} saat"
+  },
   "{1} in the group {2}": "“{2}” grubundaki {1}",
   "{1} in transit": "{1} mesaj yolda",
   "{1} invitations sent": {
@@ -2769,6 +2796,14 @@
    "one": "{1} dk önce",
    "other": "{1} dk önce"
   },
+  "{1} minutes": {
+   "one": "{1} dakika",
+   "other": "{1} dakika"
+  },
+  "{1} months": {
+   "one": "{1} ay",
+   "other": "{1} ay"
+  },
   "{1} moved to {2} so messages stand out": "Mesajlar öne çıksın diye {1} {2} olarak ayarlandı",
   "{1} moved to {2} so messages stand out in the dark theme": "Koyu temada mesajlar öne çıksın diye {1} {2} olarak ayarlandı",
   "{1} moved to {2} so messages stand out in the light theme": "Açık temada mesajlar öne çıksın diye {1} {2} olarak ayarlandı",
@@ -2788,6 +2823,8 @@
   },
   "{1} px": "{1} piksel",
   "{1} renamed the group to {2}": "{1} grubun adını {2} olarak değiştirdi",
+  "{1} set messages to auto-delete after {2}.": "{1}, mesajları {2} sonra otomatik silinecek şekilde ayarladı.",
+  "{1} turned off auto-delete.": "{1} otomatik silmeyi kapattı.",
   "{1} unmuted": "{1} için bildirimler açıldı",
   "{1} unread PM": {
    "one": "{1} okunmamış özel mesaj",
@@ -2798,8 +2835,13 @@
    "other": "{1} video"
   },
   "{1} was removed from the group": "{1} gruptan çıkarıldı",
+  "{1} weeks": {
+   "one": "{1} hafta",
+   "other": "{1} hafta"
+  },
   "{1} wrote to you privately": "{1} size özel mesaj yazdı",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} adlı kişinin uygulaması otomatik silmeyi desteklemiyor: mesajlar onun cihazında kalır.",
   "{1}, from a group you are both in": "{1}, ikinizin de bulunduğu bir gruptan",
   "{1}, from the group {2}": "{1}, “{2}” grubundan",
   "{1}, from the group «{2}»": "{1}, “{2}” grubundan",

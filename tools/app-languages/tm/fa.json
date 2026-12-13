@@ -89,6 +89,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! آزمایشی !!\nاین کمی بیشتر در مصرف باتری صرفه‌جویی می‌کند، اما ارسال و دریافت پیام بیشتر طول می‌کشد.\nاحتمالاً اثرات بد دیگری هم دارد!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(نشانی):(پورت)",
   "/me sent a request: \"{1}\"": "/me درخواستی فرستاد: «{1}»",
+  "1 year": "1 سال",
   "15 frames per second": "15 فریم در ثانیه",
   "16000 Hz": "16000 هرتز",
   "48000 Hz": "48000 هرتز",
@@ -213,8 +214,12 @@
   "Appearance": "ظاهر",
   "Appearance exported": "از ظاهر خروجی گرفته شد",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "پردازش صدای Apple صدای بلندگو و نویز ثابت را از میکروفون شما حذف می‌کند. از تماس بعدی اعمال می‌شود.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "برای گفت‌وگوهای جدید با یک شخص و برای پیام‌های شما در گروه‌هایی که می‌سازید یا به آن‌ها می‌پیوندید اعمال می‌شود. گفت‌وگوهای فعلی همان‌طور که هستند می‌مانند.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "برای پیام‌های جدید این گفت‌وگو و برای هر دوی شما اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "از این پس برای پیام‌هایی که در این گروه ارسال می‌کنید و برای همهٔ اعضا اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.",
   "Apply": "اعمال",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«اعمال» تم، رنگ‌ها، تصویر زمینه و تنظیمات متن شما را جایگزین می‌کند. تصویر زمینهٔ گفت‌وگوهای جداگانه تغییر نمی‌کند.",
+  "Apply to chats": "اعمال روی گفت‌وگوها",
   "Arabic": "خط عربی",
   "Arcs": "کمان‌ها",
   "Are you sure you want to remove {1} from your contacts list?": "مطمئن هستید که می‌خواهید {1} را از فهرست مخاطبان حذف کنید؟",
@@ -241,6 +246,9 @@
   "Author not confirmed": "نویسنده تأیید نشده است",
   "Auto": "خودکار",
   "Auto accept files from this friend": "پذیرش خودکار فایل‌های این دوست",
+  "Auto-delete messages": "حذف خودکار پیام‌ها",
+  "Auto-delete my messages": "حذف خودکار پیام‌های من",
+  "Auto-delete: {1}": "حذف خودکار: {1}",
   "Automated client": "کلاینت خودکار",
   "Automatic microphone level": "تنظیم خودکار سطح میکروفون",
   "Available": "در دسترس",
@@ -593,6 +601,7 @@
   },
   "Deleted contact": "مخاطب حذف‌شده",
   "Deleted message": "پیام حذف‌شده",
+  "Deletes in {1}": "{1} دیگر حذف می‌شود",
   "Desktop": "دسکتاپ",
   "Details": "جزئیات",
   "Diagnostics copied": "اطلاعات عیب‌یابی کپی شد",
@@ -1342,6 +1351,7 @@
   "Ok": "تأیید",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "لینک‌ها و کدهای QR قدیمی و ID قبلی شما دیگر درخواست جدید نمی‌پذیرند. مخاطبانتان می‌مانند.",
   "Old password": "رمز عبور فعلی",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "نسخه‌های قدیمی Khandaq و دیگر برنامه‌های Tox پیام‌ها را نگه می‌دارند.",
   "On": "روشن",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "روی این گوشی پروفایل بدون رمز عبور و با کلیدی که اینجا نگه داشته می‌شود باز می‌شود. بعداً می‌توان در «پروفایل»، «رمز عبور و PIN» یک رمز عبور تنظیم کرد.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "تا وقتی قفل فعال است روشن می‌ماند: در این نسخهٔ Android، پنهان کردن گفت‌وگوها از برنامه‌های اخیر، آن‌ها را از اسکرین‌شات‌ها هم پنهان می‌کند.",
@@ -1418,6 +1428,7 @@
   "Originally “{1}”": "در اصل «{1}»",
   "Other colour": "رنگ دیگر",
   "Other group messages are counted without a sound or a notification.": "پیام‌های دیگر گروه بدون صدا یا اعلان شمرده می‌شوند.",
+  "Other period": "مدت دیگر",
   "Outgoing call": "تماس خروجی",
   "Outgoing file:": "فایل ارسالی:",
   "Owner and developer: Isa Dagestani": "مالک و توسعه‌دهنده: Isa Dagestani",
@@ -2434,7 +2445,10 @@
   "You joined the group": "شما به گروه پیوستید",
   "You left this group.": "شما این گروه را ترک کردید.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "شما Khandaq را بدون PIN باز کردید. یک PIN جدید انتخاب کنید؛ یک کلید بازیابی جدید هم می‌گیرید.",
+  "You set messages to auto-delete after {1}.": "شما حذف خودکار پیام‌ها را پس از {1} تنظیم کردید.",
   "You stopped the download.": "شما دانلود را متوقف کردید.",
+  "You turned off auto-delete for your messages in this group.": "شما حذف خودکار پیام‌های خود را در این گروه خاموش کردید.",
+  "You turned off auto-delete.": "شما حذف خودکار را خاموش کردید.",
   "You were added to your contact list": "شما به فهرست مخاطبانتان اضافه شدید",
   "You were logged out": "از پروفایل خارج شدید",
   "You were mentioned": "به شما اشاره شد",
@@ -2445,9 +2459,12 @@
   "Your camera": "دوربین شما",
   "Your colours": "رنگ‌های شما",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "پروفایل، گفت‌وگوها و داده‌های محلی فعلی شما جایگزین می‌شوند. فقط Tox ID و مخاطبان فایل tox باقی می‌مانند. تاریخچهٔ گفت‌وگوها منتقل نمی‌شود.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های جدید {1} پس از ارسال حذف می‌شوند.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه {1} پس از ارسال حذف می‌شوند.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "اثر انگشت یا چهرهٔ شما، همان‌طور که گوشی آن را می‌شناسد، Khandaq را باز می‌کند. Khandaq هرگز آن را نمی‌بیند و نگه نمی‌دارد.",
   "Your messages": "پیام‌های شما",
   "Your messages are not stored on servers. Enjoy full decentralization": "پیام‌های شما روی هیچ سروری ذخیره نمی‌شوند. از ساختار کاملاً غیرمتمرکز لذت ببرید",
+  "Your messages in this group are deleted {1} after they are sent.": "پیام‌های شما در این گروه {1} پس از ارسال حذف می‌شوند.",
   "Your messages look like theirs": "پیام‌های شما شبیه پیام‌های دیگران است",
   "Your name": "نام شما",
   "Your name contains characters that are not allowed": "نام شما شامل کاراکترهای غیرمجاز است",
@@ -2693,12 +2710,17 @@
    "one": "{1} روز پیش",
    "other": "{1} روز پیش"
   },
+  "{1} days": {
+   "one": "{1} روز",
+   "other": "{1} روز"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} آن را دوباره ارسال نکرد. شاید دیگر روی دستگاهش نباشد.",
   "{1} digits": "{1} رقم",
   "{1} files": {
    "one": "{1} فایل",
    "other": "{1} فایل"
   },
+  "{1} gets this when they are online.": "{1} وقتی آنلاین شود این تغییر را دریافت می‌کند.",
   "{1} h": {
    "one": "{1} ساعت",
    "other": "{1} ساعت"
@@ -2707,8 +2729,13 @@
    "one": "{1} ساعت پیش",
    "other": "{1} ساعت پیش"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} حذف خودکار را برای گفت‌وگوهای جدید روشن کرده است: پیام‌های جدید اینجا {2} پس از ارسال حذف می‌شوند.",
   "{1} has joined the group": "{1} به گروه پیوست",
   "{1} has left the group": "{1} گروه را ترک کرد",
+  "{1} hours": {
+   "one": "{1} ساعت",
+   "other": "{1} ساعت"
+  },
   "{1} in the group {2}": "{1} در گروه {2}",
   "{1} in transit": "{1} در راه",
   "{1} invitations sent": {
@@ -2771,6 +2798,14 @@
    "one": "{1} دقیقه پیش",
    "other": "{1} دقیقه پیش"
   },
+  "{1} minutes": {
+   "one": "{1} دقیقه",
+   "other": "{1} دقیقه"
+  },
+  "{1} months": {
+   "one": "{1} ماه",
+   "other": "{1} ماه"
+  },
   "{1} moved to {2} so messages stand out": "{1} به {2} تغییر کرد تا پیام‌ها بهتر دیده شوند",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} به {2} تغییر کرد تا پیام‌ها در تم تیره بهتر دیده شوند",
   "{1} moved to {2} so messages stand out in the light theme": "{1} به {2} تغییر کرد تا پیام‌ها در تم روشن بهتر دیده شوند",
@@ -2790,6 +2825,8 @@
   },
   "{1} px": "{1} پیکسل",
   "{1} renamed the group to {2}": "{1} نام گروه را به {2} تغییر داد",
+  "{1} set messages to auto-delete after {2}.": "{1} حذف خودکار پیام‌ها را پس از {2} تنظیم کرد.",
+  "{1} turned off auto-delete.": "{1} حذف خودکار را خاموش کرد.",
   "{1} unmuted": "اعلان‌های {1} دیگر بی‌صدا نیست",
   "{1} unread PM": {
    "one": "{1} پیام خصوصی خوانده‌نشده",
@@ -2800,8 +2837,13 @@
    "other": "{1} ویدیو"
   },
   "{1} was removed from the group": "{1} از گروه حذف شد",
+  "{1} weeks": {
+   "one": "{1} هفته",
+   "other": "{1} هفته"
+  },
   "{1} wrote to you privately": "{1} به شما پیام خصوصی داد",
   "{1} {2}": "{1} و {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "برنامهٔ {1} از حذف خودکار پشتیبانی نمی‌کند: پیام‌ها روی دستگاه او می‌مانند.",
   "{1}, from a group you are both in": "{1}، از گروهی که هر دو عضو آن هستید",
   "{1}, from the group {2}": "{1}، از گروه {2}",
   "{1}, from the group «{2}»": "{1}، از گروه «{2}»",

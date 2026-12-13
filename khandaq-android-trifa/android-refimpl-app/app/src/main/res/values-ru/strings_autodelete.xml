@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): auto-delete of messages. A period's name (%1$s or %2$s)
+         is a whole phrase in the nominative, "1 неделя", "6 дней": the lines take it after a colon. -->
+    <string name="air_autodelete_title">Автоудаление сообщений</string>
+    <string name="air_autodelete_off">Выкл.</string>
+    <string name="air_autodelete_other">Другой срок</string>
+    <plurals name="air_autodelete_minutes">
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
+    </plurals>
+    <plurals name="air_autodelete_hours">
+        <item quantity="one">%1$d час</item>
+        <item quantity="few">%1$d часа</item>
+        <item quantity="many">%1$d часов</item>
+        <item quantity="other">%1$d часа</item>
+    </plurals>
+    <plurals name="air_autodelete_days">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <plurals name="air_autodelete_weeks">
+        <item quantity="one">%1$d неделя</item>
+        <item quantity="few">%1$d недели</item>
+        <item quantity="many">%1$d недель</item>
+        <item quantity="other">%1$d недели</item>
+    </plurals>
+    <plurals name="air_autodelete_months">
+        <item quantity="one">%1$d месяц</item>
+        <item quantity="few">%1$d месяца</item>
+        <item quantity="many">%1$d месяцев</item>
+        <item quantity="other">%1$d месяца</item>
+    </plurals>
+    <string name="air_autodelete_year">1 год</string>
+    <string name="air_autodelete_remaining">До удаления: %1$s</string>
+    <string name="air_autodelete_note_person">Действует для новых сообщений в этом чате, у вас обоих. Отправленные раньше сообщения останутся.</string>
+    <string name="air_autodelete_note_old">Старые версии Khandaq и другие Tox-приложения сохраняют сообщения.</string>
+    <string name="air_autodelete_waiting">%1$s получит изменение, когда появится в сети.</string>
+    <string name="air_autodelete_unsupported">%1$s: приложение собеседника не поддерживает автоудаление, сообщения останутся на его устройстве.</string>
+    <string name="air_autodelete_default_note">Действует для новых чатов с человеком и для ваших сообщений в группах, которые вы создадите или в которые вступите. Текущие чаты останутся как есть.</string>
+    <string name="air_autodelete_line_our_set">Вы включили автоудаление сообщений: %1$s.</string>
+    <string name="air_autodelete_line_our_off">Вы выключили автоудаление.</string>
+    <string name="air_autodelete_line_our_default">Здесь действует ваш таймер по умолчанию: %1$s. Новые сообщения удаляются через это время после отправки.</string>
+    <string name="air_autodelete_line_their_set">%1$s включил(а) автоудаление сообщений: %2$s.</string>
+    <string name="air_autodelete_line_their_off">%1$s выключил(а) автоудаление.</string>
+    <string name="air_autodelete_line_their_default">%1$s включил(а) автоудаление для новых чатов: %2$s. Новые сообщения здесь удаляются через это время после отправки.</string>
+</resources>

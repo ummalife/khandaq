@@ -325,6 +325,11 @@ final class AndroidBackupSource implements BackupExport.Source
                 line.put("t", t);
                 line.put("from", ours || saved ? "me" : key);
                 BackupExport.FileBytes bytes = null;
+                // KHANDAQ (task 31): a service line of the timer is no message of the backup (PROFILE-BACKUP.md 5).
+                if (AutoDeleteFriend.isLine(m))
+                {
+                    continue;
+                }
                 if (!saved && HelperMessageEdit.isLocalCallLogRow(m))
                 {
                     final HelperCall.StoredCall call = HelperCall.storedCall(context, m);

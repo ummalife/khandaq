@@ -1,0 +1,173 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.res.Resources;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.LongConsumer;
+
+import org.khandaq.messenger.R;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md sections 1 and 9): the words of auto-delete on Android: a period's name by the
+ * largest unit that measures it (AutoDelete.name), in the plural forms and digits of the app's language; the time left
+ * for the line under the menu; and the choices of a timer, Off, 1 hour, 1 day, 1 week, 1 month and Other period, with
+ * the notes under the title.
+ */
+final class AutoDeleteWords
+{
+    private AutoDeleteWords()
+    {
+    }
+
+    /** "Off", "1 hour", "6 hours", "2 days", "1 week", "2 months", "1 year", in the app's digits. */
+    static String name(final Context context, final long seconds)
+    {
+        return words(context, AutoDelete.name(seconds));
+    }
+
+    /** The time left until an end, for the line under the menu: "Deletes in 6 days". */
+    static String remaining(final Context context, final long expiresMs, final long nowMs)
+    {
+        return AirUi.localDigits(context, context.getString(R.string.air_autodelete_remaining,
+                                                            words(context, AutoDelete.remaining(expiresMs, nowMs))));
+    }
+
+    static String words(final Context context, final AutoDelete.Name n)
+    {
+        final Resources res = context.getResources();
+        final int count = (int) Math.min(Integer.MAX_VALUE, n.count);
+        final String text;
+        switch (n.unit)
+        {
+            case AutoDelete.Name.OFF:
+                text = context.getString(R.string.air_autodelete_off);
+                break;
+            case AutoDelete.Name.YEAR:
+                text = context.getString(R.string.air_autodelete_year);
+                break;
+            case AutoDelete.Name.MONTH:
+                text = res.getQuantityString(R.plurals.air_autodelete_months, count, count);
+                break;
+            case AutoDelete.Name.WEEK:
+                text = res.getQuantityString(R.plurals.air_autodelete_weeks, count, count);
+                break;
+            case AutoDelete.Name.DAY:
+                text = res.getQuantityString(R.plurals.air_autodelete_days, count, count);
+                break;
+            case AutoDelete.Name.HOUR:
+                text = res.getQuantityString(R.plurals.air_autodelete_hours, count, count);
+                break;
+            default:
+                text = res.getQuantityString(R.plurals.air_autodelete_minutes, count, count);
+                break;
+        }
+        return AirUi.localDigits(context, text);
+    }
+
+    /**
+     * The choices of a timer (section 9, rule 2): the first page, the one held checked, and Other period, which opens
+     * the longer list; a period held that no list has stands checked at the top of it. The notes stand under the
+     * title. chosen hears the period picked, Off as 0; a pick of the period held changes nothing.
+     */
+    static void choose(final Context context, final String title, final CharSequence notes, final long held,
+                       final LongConsumer chosen)
+    {
+        final List<Long> first = new ArrayList<>();
+        for (final long p : AutoDelete.OFFERED)
+        {
+            first.add(p);
+        }
+        final List<String> labels = new ArrayList<>();
+        for (final long p : first)
+        {
+            labels.add(name(context, p));
+        }
+        labels.add(context.getString(R.string.air_autodelete_other));
+        final int checked = first.contains(held) ? first.indexOf(held) : first.size();
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
+                .setCustomTitle(head(context, title, notes))
+                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, which) -> {
+                    d.dismiss();
+                    if (which < first.size())
+                    {
+                        if (first.get(which) != held)
+                        {
+                            chosen.accept(first.get(which));
+                        }
+                    }
+                    else
+                    {
+                        other(context, title, held, chosen);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        AirUi.showDialog(context, dialog, false);
+    }
+
+    private static void other(final Context context, final String title, final long held, final LongConsumer chosen)
+    {
+        final List<Long> periods = new ArrayList<>();
+        boolean listed = false;
+        for (final long p : AutoDelete.OFFERED)
+        {
+            listed |= p == held;
+        }
+        for (final long p : AutoDelete.OTHER)
+        {
+            listed |= p == held;
+        }
+        if (!listed)
+        {
+            periods.add(held);
+        }
+        for (final long p : AutoDelete.OTHER)
+        {
+            periods.add(p);
+        }
+        final String[] labels = new String[periods.size()];
+        for (int i = 0; i < labels.length; i++)
+        {
+            labels[i] = name(context, periods.get(i));
+        }
+        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
+                .setTitle(title)
+                .setSingleChoiceItems(labels, periods.indexOf(held), (d, which) -> {
+                    d.dismiss();
+                    if (periods.get(which) != held)
+                    {
+                        chosen.accept(periods.get(which));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        AirUi.showDialog(context, dialog, false);
+    }
+
+    private static View head(final Context context, final String title, final CharSequence notes)
+    {
+        final android.widget.LinearLayout box = new android.widget.LinearLayout(context);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final Resources res = context.getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        final int top = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        box.setPaddingRelative(side, top, side, res.getDimensionPixelSize(R.dimen.kq_space_8));
+        final TextView t = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        t.setText(title);
+        box.addView(t);
+        if (notes != null && notes.length() > 0)
+        {
+            final TextView n = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+            n.setText(notes);
+            n.setPaddingRelative(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
+            box.addView(n);
+        }
+        return box;
+    }
+}

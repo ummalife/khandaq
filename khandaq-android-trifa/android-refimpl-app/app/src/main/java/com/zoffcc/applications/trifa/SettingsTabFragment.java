@@ -745,7 +745,19 @@ public class SettingsTabFragment extends Fragment
                                 (button, checked) -> PrivacyPreference.setSeenReceipts(prefs, checked));
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, readReceipts, typing));
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): the default timer of new chats, after Show that I'm
+        // typing.
+        final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true);
+        autoDelete.detail(getString(R.string.air_autodelete_default_note));
+        autoDelete.setValue(AutoDeleteWords.name(context, AutoDeleteFriend.defaultPeriod()));
+        autoDelete.setOnClickListener(v -> AutoDeleteWords.choose(
+                context, getString(R.string.air_autodelete_title), getString(R.string.air_autodelete_default_note),
+                AutoDeleteFriend.defaultPeriod(), period -> {
+                    AutoDeleteFriend.setDefaultPeriod(period);
+                    autoDelete.setValue(AutoDeleteWords.name(context, period));
+                }));
+        AirScreenKit.addSection(sectionTop, null, null,
+                                AirScreenKit.plateOf(context, readReceipts, typing, autoDelete));
         // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);

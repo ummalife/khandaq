@@ -143,6 +143,150 @@ final class AutoDeleteFriend
         return o;
     }
 
+    /** The mark of a service line of the timer: a local row of ours that never goes and never ends. */
+    static final int LINE_RESEND_COUNT = 97;
+
+    /** Whether a row is a service line of the timer (section 5.1 rule 8), drawn on the service plate. */
+    static boolean isLine(@Nullable final Message m)
+    {
+        return m != null && m.direction == 1 && m.message_id == -1 && m.resend_count == LINE_RESEND_COUNT
+               && m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+    }
+
+    /** The words of a service line, in the app's language now: our or their change, on, off or by a default. */
+    static String lineWords(final android.content.Context context, final String key, final String name,
+                            final long period)
+    {
+        final String p = AutoDeleteWords.name(context, period);
+        final String n = NameRules.isolate(name == null ? "" : name);
+        switch (key)
+        {
+            case AutoDelete.OUR_OFF:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_our_off);
+            case AutoDelete.OUR_DEFAULT:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_our_default, p);
+            case AutoDelete.THEIR_SET:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_their_set, n, p);
+            case AutoDelete.THEIR_OFF:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_their_off, n);
+            case AutoDelete.THEIR_DEFAULT:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_their_default, n, p);
+            case AutoDelete.OUR_SET:
+            default:
+                return context.getString(org.khandaq.messenger.R.string.air_autodelete_line_our_set, p);
+        }
+    }
+
+    /** Puts the service line of a change taken into the chat, at the time this device took it. */
+    private static void line(final String pubkey, final AutoDelete.Outcome o)
+    {
+        try
+        {
+            final android.content.Context context = MainActivity.context_s;
+            if (context == null || o.line == null)
+            {
+                return;
+            }
+            final long now = System.currentTimeMillis();
+            final Message m = new Message();
+            m.tox_friendpubkey = pubkey;
+            m.direction = 1;
+            m.TOX_MESSAGE_TYPE = 0;
+            m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+            m.message_id = -1;
+            m.resend_count = LINE_RESEND_COUNT;
+            m.sent_timestamp = now;
+            m.sent_timestamp_ms = now;
+            m.rcvd_timestamp = now;
+            m.read = true;
+            m.is_new = false;
+            m.sent_push = 0;
+            m.text = lineWords(context, o.line, HelperFriend.friend_shown_name(HelperFriend.main_get_friend(pubkey)),
+                               o.held.period);
+            HelperMessage.insert_into_message_db(m, true);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "line:EE:" + e.getMessage());
+        }
+    }
+
+    /** The g_opts key of the default timer of this profile (section 10), in seconds. */
+    static final String DEFAULT_KEY = "kqad_default";
+
+    static long defaultPeriod()
+    {
+        try
+        {
+            final String v = HelperGeneric.get_g_opts(DEFAULT_KEY);
+            final long p = v == null || v.isEmpty() ? 0L : Long.parseLong(v);
+            return AutoDelete.validPeriod(p) ? p : 0L;
+        }
+        catch (Exception e)
+        {
+            return 0L;
+        }
+    }
+
+    static void setDefaultPeriod(final long seconds)
+    {
+        HelperGeneric.set_g_opts(DEFAULT_KEY, Long.toString(seconds == 0 || AutoDelete.validPeriod(seconds) ? seconds
+                                                                                                         : 0L));
+    }
+
+    /** A contact added here begins with the default timer: a change of ours, made by the default (section 10). */
+    static void beginsWithDefault(final String pubkey)
+    {
+        try
+        {
+            if (noTimer(pubkey))
+            {
+                return;
+            }
+            final long period = defaultPeriod();
+            final AutoDeleteBook.Held held = held(pubkey);
+            if (AutoDelete.defaultTimer(AutoDelete.BEGINS_CONTACT, period, System.currentTimeMillis()) == null
+                || held.timer.version > 0)
+            {
+                return;
+            }
+            change(pubkey, period, true);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "beginsWithDefault:EE:" + e.getMessage());
+        }
+    }
+
+    static final int CONFIRMED = 0;
+    static final int WAITING = 1;
+    static final int UNSUPPORTED = 2;
+
+    /** person key -> when our timer last went to them in this run (0: not yet). */
+    private static final Map<String, Long> sentAt = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static long sentAt(final String pubkey)
+    {
+        final Long at = sentAt.get(pubkey.toUpperCase(Locale.ROOT));
+        return at == null ? 0L : at;
+    }
+
+    /**
+     * What the choices say of our change (section 11, rule 3): confirmed (or not ours, or none); waiting while it has
+     * not gone to the person yet in this run, or went less than a minute ago; unsupported once they are online a minute
+     * after it went and nothing came back. personOnline: toxcore has a link to them now.
+     */
+    static int unconfirmed(final AutoDeleteBook.Held held, final boolean personOnline, final long sentAtMs,
+                           final long nowMs)
+    {
+        if (held.timer.changer != AutoDelete.Timer.ME || !Boolean.FALSE.equals(held.confirmed))
+        {
+            return CONFIRMED;
+        }
+        return personOnline && sentAtMs > 0 && nowMs - sentAtMs >= AutoDelete.UNCONFIRMED_AFTER_MS ? UNSUPPORTED
+                                                                                                  : WAITING;
+    }
+
     /** A change of the timer made on this device (the row of the chat; the debug hook). Sends it when it goes. */
     static AutoDelete.Outcome change(final String pubkey, final long period, final boolean byDefault)
     {
@@ -159,6 +303,7 @@ final class AutoDeleteFriend
         if (o.sends)
         {
             send(pubkey, AutoDelete.timerPacket(o.held));
+            line(pubkey, o);
             rejudge(pubkey);
         }
         return o;
@@ -177,7 +322,7 @@ final class AutoDeleteFriend
             }
             if (o.line != null)
             {
-                Log.i(TAG, "timer taken: " + o.line + " " + o.held.period);
+                line(pubkey, o);
             }
             if (o.sends)
             {
@@ -208,6 +353,7 @@ final class AutoDeleteFriend
             {
                 MainActivity.tox_friend_send_lossless_packet(friendNumber, AutoDelete.timerPacket(held.timer),
                                                              AutoDelete.TIMER_LENGTH);
+                sentAt.put(pubkey.toUpperCase(Locale.ROOT), System.currentTimeMillis());
             }
         }
         catch (Exception e)
@@ -241,6 +387,10 @@ final class AutoDeleteFriend
         try
         {
             sender.send(pubkey, packet);
+            if (packet.length == AutoDelete.TIMER_LENGTH)
+            {
+                sentAt.put(pubkey.toUpperCase(Locale.ROOT), System.currentTimeMillis());
+            }
         }
         catch (Exception e)
         {
@@ -334,7 +484,7 @@ final class AutoDeleteFriend
     {
         try
         {
-            if (m == null || rowId < 0 || noTimer(m.tox_friendpubkey))
+            if (m == null || rowId < 0 || noTimer(m.tox_friendpubkey) || isLine(m))
             {
                 return;
             }
@@ -502,6 +652,10 @@ final class AutoDeleteFriend
             long earliest = 0L;
             for (final Message m : rows)
             {
+                if (isLine(m))
+                {
+                    continue;
+                }
                 synchronized (LOCK)
                 {
                     final long[] kept = store.end(chat, m.id);
@@ -555,6 +709,27 @@ final class AutoDeleteFriend
         catch (Exception e)
         {
             return false;
+        }
+    }
+
+    /** The end of a message of a chat with a person (Unix ms), or 0 when it has none. */
+    static long expiresOf(@Nullable final Message m)
+    {
+        if (m == null || m.tox_friendpubkey == null || noTimer(m.tox_friendpubkey))
+        {
+            return 0L;
+        }
+        try
+        {
+            synchronized (LOCK)
+            {
+                final long[] end = store.end(AutoDeleteBook.personChat(m.tox_friendpubkey), m.id);
+                return end == null ? 0L : end[0];
+            }
+        }
+        catch (Exception e)
+        {
+            return 0L;
         }
     }
 

@@ -914,6 +914,9 @@ public class HelperFriend
                 else
                 {
                     update_single_friend_in_friendlist_view(f);
+                    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): a contact added here, by our request or by
+                    // accepting theirs, begins with the default timer of this profile.
+                    AutoDeleteFriend.beginsWithDefault(friend_public_key);
                 }
 
                 // ---- auto add all friends ----

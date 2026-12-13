@@ -105,6 +105,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Tajribaviy !!\nbu batareyani biroz koʻproq tejaydi, lekin xabarlarni yuborish va qabul qilish uzoqroq davom etadi.\nEhtimol, boshqa salbiy ta’sirlari ham bor!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(MANZIL):(PORT)",
   "/me sent a request: \"{1}\"": "/me soʻrov yubordi: «{1}»",
+  "1 year": "1 yil",
   "15 frames per second": "Soniyasiga 15 kadr",
   "16000 Hz": "16000 Gs",
   "48000 Hz": "48000 Gs",
@@ -228,8 +229,12 @@
   "Appearance": "Koʻrinish",
   "Appearance exported": "Koʻrinish eksport qilindi",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple’ning ovozga ishlov berish funksiyasi mikrofoningizdan dinamik ovozini va doimiy shovqinni olib tashlaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Biror kishi bilan yangi chatlarga va siz yaratgan yoki qoʻshilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar oʻz holicha qoladi.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Bu chatdagi yangi xabarlarga, ikkalangiz uchun ham amal qiladi. Avval yuborilgan xabarlar qoladi.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Bundan buyon bu guruhda yuboradigan xabarlaringizga, barcha a’zolarda amal qiladi. Avval yuborilgan xabarlar qoladi.",
   "Apply": "Qoʻllash",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Qoʻllash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari oʻzgarmaydi.",
+  "Apply to chats": "Chatlarga qoʻllash",
   "Arabic": "Arab yozuvi",
   "Arcs": "Yoylar",
   "Are you sure you want to remove {1} from your contacts list?": "{1} kontaktlar roʻyxatingizdan oʻchirilsinmi?",
@@ -255,6 +260,9 @@
   "Author not confirmed": "Muallif tasdiqlanmagan",
   "Auto": "Avto",
   "Auto accept files from this friend": "Bu kontaktdan fayllarni avtomatik qabul qilish",
+  "Auto-delete messages": "Xabarlarni avtomatik oʻchirish",
+  "Auto-delete my messages": "Xabarlarimni avtomatik oʻchirish",
+  "Auto-delete: {1}": "Avtomatik oʻchirish: {1}",
   "Automated client": "Avtomatik mijoz",
   "Automatic microphone level": "Mikrofon darajasini avtomatik sozlash",
   "Available": "Bor",
@@ -606,6 +614,7 @@
   },
   "Deleted contact": "Oʻchirilgan kontakt",
   "Deleted message": "Oʻchirilgan xabar",
+  "Deletes in {1}": "Oʻchirilishiga qoldi: {1}",
   "Desktop": "Ish stoli",
   "Details": "Batafsil",
   "Diagnostics copied": "Diagnostika nusxalandi",
@@ -1352,6 +1361,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Eski havolalar, QR-kodlar va eski ID’ingiz yangi soʻrovlarni qabul qilmay qoʻyadi. Kontaktlaringiz saqlanib qoladi.",
   "Old password": "Eski parol",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq’ning eski versiyalari va boshqa Tox ilovalari xabarlarni saqlab qoladi.",
   "On": "Yoqilgan",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Bu telefonda profil shu yerda saqlanadigan kalit bilan parolsiz ochiladi. Parolni keyinroq Profil, «Parol va PIN-kod» boʻlimida oʻrnatish mumkin.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Qulf yoqilgan paytda bu sozlama ham yoqilgan: Android’ning bu versiyasida chatlarni soʻnggi ilovalardan yashirish ularni skrinshotlardan ham yashiradi.",
@@ -1428,6 +1438,7 @@
   "Originally “{1}”": "Dastlab «{1}»",
   "Other colour": "Boshqa rang",
   "Other group messages are counted without a sound or a notification.": "Guruhdagi boshqa xabarlar tovushsiz va bildirishnomasiz sanaladi.",
+  "Other period": "Boshqa muddat",
   "Outgoing call": "Chiquvchi qoʻngʻiroq",
   "Outgoing file:": "Chiquvchi fayl:",
   "Owner and developer: Isa Dagestani": "Egasi va ishlab chiquvchisi: Isa Dagestani",
@@ -2442,7 +2453,10 @@
   "You joined the group": "Siz guruhga qoʻshildingiz",
   "You left this group.": "Siz bu guruhni tark etdingiz.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Siz Khandaq’ni PIN-kodsiz ochdingiz. Yangisini tanlang; siz yangi tiklash kalitini ham olasiz.",
+  "You set messages to auto-delete after {1}.": "Siz xabarlarni {1} oʻtgach avtomatik oʻchiriladigan qilib sozladingiz.",
   "You stopped the download.": "Siz yuklab olishni toʻxtatdingiz.",
+  "You turned off auto-delete for your messages in this group.": "Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.",
+  "You turned off auto-delete.": "Siz avtomatik oʻchirishni bekor qildingiz.",
   "You were added to your contact list": "Siz kontaktlar roʻyxatingizga qoʻshildingiz",
   "You were logged out": "Siz profildan chiqarildingiz",
   "You were mentioned": "Sizni eslatib oʻtishdi",
@@ -2453,9 +2467,12 @@
   "Your camera": "Sizning kamerangiz",
   "Your colours": "Ranglaringiz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Joriy profilingiz, chatlaringiz va qurilmadagi ma’lumotlar almashtiriladi. Faqat .tox faylidagi Tox ID va kontaktlar qoladi. Yozishmalar tarixi koʻchirilmaydi.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan {1} oʻtgach oʻchiriladi.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan {1} oʻtgach oʻchiriladi.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Telefon taniydigan barmoq izingiz yoki yuzingiz Khandaq’ni ochadi. Khandaq ularni hech qachon koʻrmaydi va saqlamaydi.",
   "Your messages": "Sizning xabarlaringiz",
   "Your messages are not stored on servers. Enjoy full decentralization": "Xabarlaringiz serverlarda saqlanmaydi. Toʻliq markazlashmagan tizimdan foydalaning",
+  "Your messages in this group are deleted {1} after they are sent.": "Bu guruhdagi xabarlaringiz yuborilganidan {1} oʻtgach oʻchiriladi.",
   "Your messages look like theirs": "Xabarlaringiz suhbatdoshnikiga oʻxshaydi",
   "Your name": "Ismingiz",
   "Your name contains characters that are not allowed": "Ismingizda ruxsat etilmagan belgilar bor",
@@ -2700,12 +2717,17 @@
    "one": "{1} kun oldin",
    "other": "{1} kun oldin"
   },
+  "{1} days": {
+   "one": "{1} kun",
+   "other": "{1} kun"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yoʻq.",
   "{1} digits": "{1} ta raqam",
   "{1} files": {
    "one": "{1} ta fayl",
    "other": "{1} ta fayl"
   },
+  "{1} gets this when they are online.": "{1} onlayn boʻlganda bu oʻzgarishni oladi.",
   "{1} h": {
    "one": "{1} soat",
    "other": "{1} soat"
@@ -2714,8 +2736,13 @@
    "one": "{1} soat oldin",
    "other": "{1} soat oldin"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} yangi chatlar uchun avtomatik oʻchirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan {2} oʻtgach oʻchiriladi.",
   "{1} has joined the group": "{1} guruhga qoʻshildi",
   "{1} has left the group": "{1} guruhni tark etdi",
+  "{1} hours": {
+   "one": "{1} soat",
+   "other": "{1} soat"
+  },
   "{1} in the group {2}": "«{2}» guruhidagi {1}",
   "{1} in transit": "{1} ta yoʻlda",
   "{1} invitations sent": {
@@ -2778,6 +2805,14 @@
    "one": "{1} daq. oldin",
    "other": "{1} daq. oldin"
   },
+  "{1} minutes": {
+   "one": "{1} daqiqa",
+   "other": "{1} daqiqa"
+  },
+  "{1} months": {
+   "one": "{1} oy",
+   "other": "{1} oy"
+  },
   "{1} moved to {2} so messages stand out": "{1} endi {2}: xabarlar ajralib turishi uchun",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} endi {2}: qorongʻi mavzuda xabarlar ajralib turishi uchun",
   "{1} moved to {2} so messages stand out in the light theme": "{1} endi {2}: yorugʻ mavzuda xabarlar ajralib turishi uchun",
@@ -2797,6 +2832,8 @@
   },
   "{1} px": "{1} piksel",
   "{1} renamed the group to {2}": "{1} guruh nomini «{2}» deb oʻzgartirdi",
+  "{1} set messages to auto-delete after {2}.": "{1} xabarlarni {2} oʻtgach avtomatik oʻchiriladigan qilib sozladi.",
+  "{1} turned off auto-delete.": "{1} avtomatik oʻchirishni bekor qildi.",
   "{1} unmuted": "{1} uchun bildirishnomalar yoqildi",
   "{1} unread PM": {
    "one": "{1} ta oʻqilmagan shaxsiy xabar",
@@ -2807,8 +2844,13 @@
    "other": "{1} ta video"
   },
   "{1} was removed from the group": "{1} guruhdan chiqarildi",
+  "{1} weeks": {
+   "one": "{1} hafta",
+   "other": "{1} hafta"
+  },
   "{1} wrote to you privately": "{1} sizga shaxsan yozdi",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} ilovasi avtomatik oʻchirishni qoʻllab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.",
   "{1}, from a group you are both in": "{1}, ikkalangiz a’zo boʻlgan guruhdan",
   "{1}, from the group {2}": "{1}, «{2}» guruhidan",
   "{1}, from the group «{2}»": "{1}, «{2}» guruhidan",

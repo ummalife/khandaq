@@ -43,6 +43,9 @@ final class AirDossier
         /** KHANDAQ (task 16, stage 3, part 2): the row Wallpaper was tapped: the screen of this chat's own. */
         void onDossierWallpaper();
 
+        /** KHANDAQ (task 31): the row Auto-delete messages was tapped: the choices of the chat's timer. */
+        void onDossierAutoDelete();
+
         void onDossierVerify();
 
         void onDossierUnverify();
@@ -148,6 +151,9 @@ final class AirDossier
     /** KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper, and its row. */
     private final TextView wallpaper;
     private final View wallpaperRow;
+    /** KHANDAQ (task 31): the value of the row Auto-delete messages, and its row. */
+    private final TextView autoDelete;
+    private final View autoDeleteRow;
     /** The muted_until the row shows, read again when the time passes. */
     private long shownMutedUntil = 0L;
     private String shownChatSound = ChatSound.DEFAULT;
@@ -199,6 +205,8 @@ final class AirDossier
         muteRow = activity.findViewById(R.id.air_dossier_mute_row);
         wallpaper = activity.findViewById(R.id.air_dossier_wallpaper);
         wallpaperRow = activity.findViewById(R.id.air_dossier_wallpaper_row);
+        autoDelete = activity.findViewById(R.id.air_dossier_autodelete);
+        autoDeleteRow = activity.findViewById(R.id.air_dossier_autodelete_row);
         verifyText = activity.findViewById(R.id.air_dossier_verify_text);
         verify = activity.findViewById(R.id.air_dossier_verify);
         unverify = activity.findViewById(R.id.air_dossier_unverify);
@@ -233,6 +241,8 @@ final class AirDossier
         muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));
         // KHANDAQ (task 16, stage 3, part 2): the row Wallpaper says this chat's wallpaper and opens its screen.
         wallpaperRow.setOnClickListener(v -> listener.onDossierWallpaper());
+        // KHANDAQ (task 31): the row Auto-delete messages says the chat's timer and opens its choices.
+        autoDeleteRow.setOnClickListener(v -> listener.onDossierAutoDelete());
 
         scrim.setOnClickListener(v -> listener.onDossierCloseRequested());
         scroll.setOnSwipeUpAtEnd(listener::onDossierCloseRequested);
@@ -651,6 +661,14 @@ final class AirDossier
             gripTracker.recycle();
             gripTracker = null;
         }
+    }
+
+    /** KHANDAQ (task 31): the value of the row Auto-delete messages: "Off", "1 week". */
+    void showAutoDelete(final String value)
+    {
+        autoDelete.setText(value);
+        autoDeleteRow.setContentDescription(autoDelete.getContext().getString(R.string.air_autodelete_title) + ", "
+                                            + value);
     }
 
     /**

@@ -109,6 +109,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Synag !!\nbu batareýany biraz köpräk tygşytlar, ýöne habarlary ibermek we almak has uzaga çeker.\nBelki, başga erbet täsirleri hem bolar!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(SALGY):(PORT)",
   "/me sent a request: \"{1}\"": "/me haýyş iberdi: “{1}”",
+  "1 year": "1 ýyl",
   "15 frames per second": "Sekuntda 15 kadr",
   "64 characters, as many as a group key has": "64 nyşan, toparyň açaryndaky ýaly",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN kody dikeldip bolmaýar. Ony unutsaňyz, Khandaq diňe telefonyň sazlamalarynda onuň maglumatlary arassalanandan soň açylar, bu bolsa profili bu telefondan pozar.",
@@ -229,8 +230,12 @@
   "Appearance": "Daşky görnüş",
   "Appearance exported": "Daşky görnüş eksport edildi",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple ses işleýji ulgamy dinamigiň sesini we hemişelik galmagaly mikrofonyňyzdan aýyrýar. Indiki jaňdan güýje girýär.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Bir adam bilen täze çatlara we özüňiz döreden ýa-da goşulan toparlaryňyzdaky habarlaryňyza degişlidir. Häzirki çatlar şol durşuna galýar.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Bu çatdaky täze habarlara, ikiňiz üçin hem degişlidir. Öň iberilen habarlar galýar.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Mundan beýläk bu topara iberjek habarlaryňyza, ähli agzalarda degişlidir. Öň iberilen habarlar galýar.",
   "Apply": "Ulan",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Ulan” temaňyzy, reňkleriňizi, bezegiňizi we tekst sazlamalaryňyzy çalyşýar. Aýratyn çatlaryň bezegleri üýtgemeýär.",
+  "Apply to chats": "Çatlara ulan",
   "Arabic": "Arap ýazuwy",
   "Arcs": "Ýaýlar",
   "Are you sure you want to remove {1} from your contacts list?": "{1} kontakt sanawyňyzdan aýrylsynmy?",
@@ -257,6 +262,9 @@
   "Author not confirmed": "Awtor tassyklanmady",
   "Auto": "Awtomatik",
   "Auto accept files from this friend": "Bu kontaktdan faýllary awtomatik kabul et",
+  "Auto-delete messages": "Habarlary awtomatik pozmak",
+  "Auto-delete my messages": "Habarlarymy awtomatik pozmak",
+  "Auto-delete: {1}": "Awtomatik pozmak: {1}",
   "Automated client": "Awtomatik programma",
   "Automatic microphone level": "Mikrofonyň awtomatik derejesi",
   "Available": "Elýeterli",
@@ -609,6 +617,7 @@
   },
   "Deleted contact": "Pozulan kontakt",
   "Deleted message": "Pozulan habar",
+  "Deletes in {1}": "Pozulmagyna galdy: {1}",
   "Desktop": "Iş stoly",
   "Details": "Jikme-jiklikler",
   "Diagnostics copied": "Diagnostika göçürildi",
@@ -1354,6 +1363,7 @@
   "Ok": "Bolýar",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Köne salgylar, QR kodlar we köne ID-ňiz täze haýyşlary kabul etmegini bes eder. Kontaktlaryňyz galýar.",
   "Old password": "Köne parol",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq-yň köne wersiýalary we beýleki Tox programmalary habarlary saklaýar.",
   "On": "Açyk",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Bu telefonda profil şu ýerde saklanýan açar bilen parolsyz açylýar. Paroly soňra “Profil, Parol we PIN kod” bölüminde goýup bolýar.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Gulp işleýän wagty bu sazlama hem açyk: bu Android wersiýasynda çatlary soňky programmalaryň sanawyndan gizlemek olary ekran suratlaryndan hem gizleýär.",
@@ -1430,6 +1440,7 @@
   "Originally “{1}”": "Ilkibaşdaky ady “{1}”",
   "Other colour": "Başga reňk",
   "Other group messages are counted without a sound or a notification.": "Beýleki topar habarlary sessiz we bildirişsiz sanalýar.",
+  "Other period": "Başga möhlet",
   "Outgoing call": "Çykýan jaň",
   "Outgoing file:": "Iberilýän faýl:",
   "Owner and developer: Isa Dagestani": "Eýesi we işläp düzüji: Isa Dagestani",
@@ -2446,7 +2457,10 @@
   "You joined the group": "Siz topara goşuldyňyz",
   "You left this group.": "Siz bu topardan çykdyňyz.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Siz Khandaq-y PIN kodsyz açdyňyz. Täzesini saýlaň; täze dikeldiş açaryny hem alarsyňyz.",
+  "You set messages to auto-delete after {1}.": "Siz habarlary {1} geçenden soň awtomatik pozular ýaly sazladyňyz.",
   "You stopped the download.": "Siz ýükläp almagy togtatdyňyz.",
+  "You turned off auto-delete for your messages in this group.": "Siz bu topardaky habarlaryňyz üçin awtomatik pozmagy öçürdiňiz.",
+  "You turned off auto-delete.": "Siz awtomatik pozmagy öçürdiňiz.",
   "You were added to your contact list": "Siz öz kontakt sanawyňyza goşuldyňyz",
   "You were logged out": "Siz profilden çykaryldyňyz",
   "You were mentioned": "Siz agzaldyňyz",
@@ -2457,9 +2471,12 @@
   "Your camera": "Siziň kameraňyz",
   "Your colours": "Siziň reňkleriňiz",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Häzirki profiliňiz, çatlaryňyz we enjamdaky maglumatlar çalşylar. Diňe .tox faýlyndaky Tox ID we kontaktlar galar. Çatlaryň taryhy geçirilmeýär.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Bu ýerde deslapky taýmeriňiz işleýär: täze habarlar iberilenden {1} geçende pozulýar.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Bu ýerde deslapky taýmeriňiz işleýär: bu topardaky habarlaryňyz iberilenden {1} geçende pozulýar.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Telefonyň tanaýan barmak yzyňyz ýa-da ýüzüňiz Khandaq-y açýar. Khandaq olary hiç haçan görmeýär we saklamaýar.",
   "Your messages": "Siziň habarlaryňyz",
   "Your messages are not stored on servers. Enjoy full decentralization": "Habarlaryňyz serwerlerde saklanmaýar. Doly merkezsiz ulgamdan peýdalanyň",
+  "Your messages in this group are deleted {1} after they are sent.": "Bu topardaky habarlaryňyz iberilenden {1} geçende pozulýar.",
   "Your messages look like theirs": "Siziň habarlaryňyz gürrüňdeşiňiziňki ýaly görünýär",
   "Your name": "Siziň adyňyz",
   "Your name contains characters that are not allowed": "Adyňyzda rugsat berilmeýän nyşanlar bar",
@@ -2698,12 +2715,17 @@
    "one": "{1} gün öň",
    "other": "{1} gün öň"
   },
+  "{1} days": {
+   "one": "{1} gün",
+   "other": "{1} gün"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ony täzeden ibermedi. Ol indi onuň enjamynda bolmazlygy mümkin.",
   "{1} digits": "{1} sifrli",
   "{1} files": {
    "one": "{1} faýl",
    "other": "{1} faýl"
   },
+  "{1} gets this when they are online.": "{1} onlaýn bolanda bu üýtgetmäni alar.",
   "{1} h": {
    "one": "{1} sag",
    "other": "{1} sag"
@@ -2712,8 +2734,13 @@
    "one": "{1} sag öň",
    "other": "{1} sag öň"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} täze çatlar üçin awtomatik pozmagy açdy: bu ýerdäki täze habarlar iberilenden {2} geçende pozulýar.",
   "{1} has joined the group": "{1} topara goşuldy",
   "{1} has left the group": "{1} topardan çykdy",
+  "{1} hours": {
+   "one": "{1} sagat",
+   "other": "{1} sagat"
+  },
   "{1} in the group {2}": "“{2}” toparyndaky {1}",
   "{1} in transit": "{1} sany ýolda",
   "{1} invitations sent": {
@@ -2776,6 +2803,14 @@
    "one": "{1} min öň",
    "other": "{1} min öň"
   },
+  "{1} minutes": {
+   "one": "{1} minut",
+   "other": "{1} minut"
+  },
+  "{1} months": {
+   "one": "{1} aý",
+   "other": "{1} aý"
+  },
   "{1} moved to {2} so messages stand out": "Habarlar aýdyň görüner ýaly {1} üýtgedildi: {2}",
   "{1} moved to {2} so messages stand out in the dark theme": "Garaňky temada habarlar aýdyň görüner ýaly {1} üýtgedildi: {2}",
   "{1} moved to {2} so messages stand out in the light theme": "Ýagty temada habarlar aýdyň görüner ýaly {1} üýtgedildi: {2}",
@@ -2794,6 +2829,8 @@
    "other": "{1} okalmadyk şahsy habar"
   },
   "{1} renamed the group to {2}": "{1} toparyň adyny üýtgetdi: {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} habarlary {2} geçenden soň awtomatik pozular ýaly sazlady.",
+  "{1} turned off auto-delete.": "{1} awtomatik pozmagy öçürdi.",
   "{1} unmuted": "{1}: bildirişleri açyldy",
   "{1} unread PM": {
    "one": "{1} okalmadyk şahsy habar",
@@ -2804,7 +2841,12 @@
    "other": "{1} wideo"
   },
   "{1} was removed from the group": "{1} topardan aýryldy",
+  "{1} weeks": {
+   "one": "{1} hepde",
+   "other": "{1} hepde"
+  },
   "{1} wrote to you privately": "{1} size şahsy ýazdy",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} atly adamyň programmasy awtomatik pozmagy goldamaýar: habarlar onuň enjamynda galýar.",
   "{1}, from a group you are both in": "{1}, ikiňiziň hem agza bolan toparyňyzdan",
   "{1}, from the group {2}": "{1}, “{2}” toparyndan",
   "{1}, from the group «{2}»": "{1}, “{2}” toparyndan",

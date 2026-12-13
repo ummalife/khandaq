@@ -744,7 +744,8 @@ static BOOL OCTADIsKey(NSString *key)
         }
         return hex;
     }
-    if (message.messageText && message.messageText.messageId > 0) {
+    // toxcore's ids are 32 random bits, which the row keeps as an int: half of them read below 0.
+    if (message.messageText && message.messageText.messageId != 0) {
         if (kind) {
             *kind = OCTAutoDeleteKindText;
         }
@@ -837,7 +838,7 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
         const uint8_t *b = end.anchor.bytes;
         const uint32_t messageId = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) | (uint32_t)b[3];
         predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.messageId == %@ AND groupSystemMessage == NO",
-                     chat.uniqueIdentifier, @(messageId)];
+                     chat.uniqueIdentifier, @((OCTToxMessageId)messageId)];
     }
     RLMResults *found = [self.realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
     for (OCTMessageAbstract *message in found) {

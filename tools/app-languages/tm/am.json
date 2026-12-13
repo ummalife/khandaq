@@ -1021,6 +1021,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "አካባቢዎን ሲያጋሩ Khandaq ያሉበትን ትክክለኛ ቦታ ወደ ውይይቱ ይልካል።",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq ይቆማል፣ ከፋይሉ ያለውን መገለጫ በዚህኛው ቦታ ያስቀምጣል እና በእሱ እንደገና ይከፈታል።",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq ከPIN ማስገባት ይልቅ መተግበሪያውን ለመክፈት Face ID ወይም Touch ID ይጠቀማል።",
+  "Khandaq wants to update to version {1}.": "Khandaq ወደ ስሪት {1} ማዘመን ይፈልጋል።",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq ያለ PIN ይከፈታል፣ የመልሶ ማግኛ ቁልፉም ምንም አይከፍትም።",
   "Khandaq {1} is available": "Khandaq {1} ወጥቷል",
   "Khandaq {1} is downloaded": "Khandaq {1} ወርዷል",

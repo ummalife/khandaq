@@ -1028,6 +1028,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "کله چې خپل موقعیت شریکوئ، Khandaq هغه دقیق ځای چې تاسو پکې یاست، چټ ته لېږي.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq درېږي، د دې پروفایل پر ځای د فایل پروفایل ږدي او له هغه سره بیا پرانیستل کېږي.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq د PIN لیکلو پر ځای د اپلیکېشن د خلاصولو لپاره Face ID یا Touch ID کاروي.",
+  "Khandaq wants to update to version {1}.": "اپلیکیشن Khandaq غواړي {1} نسخې ته تازه شي.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq به له PIN پرته پرانیستل کېږي، او د بېرته راګرځولو کیلي به هېڅ نه پرانیزي.",
   "Khandaq {1} is available": "Khandaq {1} شته",
   "Khandaq {1} is downloaded": "Khandaq {1} ډاونلوډ شو",

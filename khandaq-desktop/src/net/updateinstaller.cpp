@@ -30,7 +30,6 @@
 #include <QFileInfo>
 #include <QNetworkReply>
 #include <QProcess>
-#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -43,17 +42,6 @@
 #endif
 
 namespace {
-QString shellQuoted(const QString& text)
-{
-    static const QRegularExpression plain(QStringLiteral("\\A[A-Za-z0-9_./+-]+\\z"));
-    if (plain.match(text).hasMatch()) {
-        return text;
-    }
-    QString quoted = text;
-    quoted.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
-    return QLatin1Char('\'') + quoted + QLatin1Char('\'');
-}
-
 /** The file is there with the size and SHA-256 the signed manifest gives. */
 bool matches(const QString& path, const UpdateManifest::Entry& entry)
 {
@@ -65,7 +53,7 @@ bool matches(const QString& path, const UpdateManifest::Entry& entry)
     return sum.addData(&candidate) && sum.result() == entry.sha256;
 }
 
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+#if defined(Q_OS_WIN)
 bool writeFile(const QString& path, const QByteArray& bytes)
 {
     QSaveFile file(path);
@@ -78,23 +66,6 @@ bool writeFile(const QString& path, const QByteArray& bytes)
 bool writeScript(const QString& path, const QString& script)
 {
     return writeFile(path, script.toLatin1());
-}
-#endif
-
-#if defined(Q_OS_WIN)
-/** A folder under Program Files belongs to an installer and is not ours to swap. */
-bool underProgramFiles(const QString& path)
-{
-    const QString cleaned = QDir::cleanPath(path);
-    for (const char* variable : {"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"}) {
-        const QString base = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable(variable)));
-        if (!base.isEmpty()
-            && (cleaned.compare(base, Qt::CaseInsensitive) == 0
-                || cleaned.startsWith(base + QLatin1Char('/'), Qt::CaseInsensitive))) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /** The bytes behind an open handle are the ones the manifest describes. */
@@ -119,6 +90,19 @@ bool sameBytes(HANDLE file, const UpdateManifest::Entry& entry)
     return sum.result() == entry.sha256;
 }
 #endif
+
+/** Where a portable copy keeps the person's entries: the folder itself, or Contents/MacOS of a
+ * bundle. */
+QString ownEntries(UpdatePlatform::Kind kind, const QString& copy)
+{
+    return kind == UpdatePlatform::Kind::MacZip ? copy + QStringLiteral("/Contents/MacOS") : copy;
+}
+
+/** The program of the running copy, by its name in Contents/MacOS. */
+QString programName()
+{
+    return QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+}
 } // namespace
 
 UpdateInstaller::UpdateInstaller(IUpdateSettings& settings_, Setup setup_, QObject* parent)
@@ -149,6 +133,10 @@ UpdateInstaller::~UpdateInstaller()
     }
     if (unpacker) {
         unpacker->disconnect(this);
+    }
+    if (QProcess* const asking = asker.data()) {
+        // Quitting while the system asks closes the question: nothing was swapped.
+        asking->disconnect(this);
     }
     if (QProcess* const installing = packageManager.data()) {
         // Stopping the package manager halfway would leave dpkg with a package half installed: the
@@ -205,7 +193,7 @@ QString UpdateInstaller::command() const
     if (!byHand || setup.layout.kind != UpdatePlatform::Kind::LinuxDeb) {
         return {};
     }
-    return QStringLiteral("sudo apt install ") + shellQuoted(path);
+    return QStringLiteral("sudo apt install ") + UpdatePlatform::shellQuoted(path);
 }
 
 void UpdateInstaller::setStage(Stage next)
@@ -383,12 +371,31 @@ void UpdateInstaller::apply()
         return;
     case UpdatePlatform::Kind::WindowsZip:
     case UpdatePlatform::Kind::MacZip:
-        if (canSwap()) {
+    case UpdatePlatform::Kind::LinuxPortable: {
+        // KHANDAQ (13.12.2026, UPDATES.md 9.1): by the person's own rights when the copy is theirs,
+        // else as root after the system's question; the file is left to the person only when
+        // neither can be.
+        const UpdatePlatform::Place place = UpdatePlatform::inspect(setup.layout.root);
+        const bool elevation = canElevate();
+        const UpdatePlatform::Route route =
+            UpdatePlatform::route(setup.layout.kind, place, elevation);
+        qInfo() << "Update: the copy" << setup.layout.root << "found" << place.found
+                << "parent writable" << place.parentWritable << "owned" << place.owned << "writable"
+                << place.writable << "read-only" << place.readOnly << "reserved" << place.reserved
+                << "portable" << setup.portable << "can ask" << elevation << "route"
+                << static_cast<int>(route);
+        switch (route) {
+        case UpdatePlatform::Route::Own:
             unpack();
-        } else {
-            manual();
+            return;
+        case UpdatePlatform::Route::Elevated:
+            handOver(&UpdateInstaller::runElevated);
+            return;
+        case UpdatePlatform::Route::Manual:
+            break;
         }
-        return;
+        break;
+    }
     case UpdatePlatform::Kind::LinuxDeb:
         // KHANDAQ (task 15): the package manager, where the system has a way to ask for it.
         if (!setup.pkexec.isEmpty() && QFileInfo(setup.pkexec).isExecutable()) {
@@ -396,7 +403,6 @@ void UpdateInstaller::apply()
             return;
         }
         break;
-    case UpdatePlatform::Kind::LinuxPortable:
     case UpdatePlatform::Kind::None:
         break;
     }
@@ -544,29 +550,33 @@ void UpdateInstaller::runInstaller()
 #endif
 }
 
-bool UpdateInstaller::canSwap() const
+bool UpdateInstaller::canElevate() const
 {
-    const QFileInfo root(setup.layout.root);
-    const QFileInfo parent(root.absolutePath());
-    if (!root.isDir() || !parent.isDir() || !parent.isWritable()) {
-        return false;
-    }
-#if defined(Q_OS_WIN)
-    if (underProgramFiles(root.absoluteFilePath())) {
-        return false;
-    }
-#endif
-    // A portable macOS copy keeps its settings and profiles inside the bundle.
-    return !(setup.layout.kind == UpdatePlatform::Kind::MacZip && setup.portable);
+    const QString asks =
+        setup.layout.kind == UpdatePlatform::Kind::MacZip ? setup.osascript : setup.pkexec;
+    return !asks.isEmpty() && QFileInfo(asks).isExecutable();
 }
 
-void UpdateInstaller::unpack()
+qint64 UpdateInstaller::helperPid() const
+{
+    return setup.pid ? setup.pid : QCoreApplication::applicationPid();
+}
+
+void UpdateInstaller::planSwap()
 {
     qint64 stamp = QDateTime::currentSecsSinceEpoch();
     swap = UpdatePlatform::plan(setup.layout.kind, setup.layout.root, stamp);
     while (QFileInfo::exists(swap.staging) || QFileInfo::exists(swap.old)) {
         swap = UpdatePlatform::plan(setup.layout.kind, setup.layout.root, ++stamp);
     }
+    if (setup.layout.kind == UpdatePlatform::Kind::MacZip) {
+        swap.executable = programName();
+    }
+}
+
+void UpdateInstaller::unpack()
+{
+    planSwap();
     // Creating it is the test that counts: a folder Khandaq cannot write beside is left to the person.
     if (!QDir().mkdir(swap.staging)) {
         qInfo() << "Update: cannot unpack beside" << setup.layout.root;
@@ -583,8 +593,18 @@ void UpdateInstaller::unpack()
     const QStringList arguments{QStringLiteral("-xf"), QDir::toNativeSeparators(path),
                                 QStringLiteral("-C"), QDir::toNativeSeparators(swap.staging)};
 #else
-    const QString program = QStringLiteral("/usr/bin/ditto");
-    const QStringList arguments{QStringLiteral("-x"), QStringLiteral("-k"), path, swap.staging};
+    QString program = QStringLiteral("/usr/bin/ditto");
+    QStringList arguments{QStringLiteral("-x"), QStringLiteral("-k"), path, swap.staging};
+    if (setup.layout.kind == UpdatePlatform::Kind::LinuxPortable) {
+        // KHANDAQ (13.12.2026, UPDATES.md 9.1): the portable Linux folder is a .tar.gz of the
+        // folder's entries.
+        program = QStringLiteral("/usr/bin/tar");
+        if (!QFileInfo(program).isExecutable()) {
+            program = QStringLiteral("/bin/tar");
+        }
+        arguments = QStringList{QStringLiteral("-xzf"), path, QStringLiteral("-C"), swap.staging,
+                                QStringLiteral("--no-same-owner")};
+    }
 #endif
     auto* const process = new QProcess(this);
     unpacker = process;
@@ -612,10 +632,11 @@ void UpdateInstaller::unpacked(int exitCode, bool crashed)
         failWith(Failure::Unpack, QStringLiteral("unpacking ended with %1").arg(exitCode));
         return;
     }
-    if (setup.layout.kind == UpdatePlatform::Kind::WindowsZip) {
+    if (setup.layout.kind == UpdatePlatform::Kind::WindowsZip
+        || setup.layout.kind == UpdatePlatform::Kind::LinuxPortable) {
         if (!QFileInfo(QDir(swap.staging).filePath(swap.executable)).isFile()) {
             dropStaging();
-            failWith(Failure::Unpack, QStringLiteral("the zip has no ") + swap.executable);
+            failWith(Failure::Unpack, QStringLiteral("the archive has no ") + swap.executable);
             return;
         }
         swap.carried = UpdatePlatform::carriedNames(swap.root, swap.staged);
@@ -631,13 +652,22 @@ void UpdateInstaller::unpacked(int exitCode, bool crashed)
             return;
         }
         swap.staged = bundles.first().absoluteFilePath();
+        // KHANDAQ (13.12.2026, UPDATES.md 9.1): a portable bundle keeps the person's settings and
+        // profiles beside its program; they go into the new bundle by name.
+        if (setup.portable) {
+            swap.carried =
+                UpdatePlatform::carriedNames(ownEntries(setup.layout.kind, swap.root),
+                                             ownEntries(setup.layout.kind, swap.staged));
+            qInfo() << "Update: the bundle's own entries carried into the new one:"
+                    << swap.carried.size();
+        }
     }
     handOver(&UpdateInstaller::startHelper);
 }
 
 void UpdateInstaller::startHelper()
 {
-    const qint64 pid = QCoreApplication::applicationPid();
+    const qint64 pid = helperPid();
     const QString temp = QDir::tempPath();
     bool started = false;
 #if defined(Q_OS_WIN)
@@ -674,18 +704,14 @@ void UpdateInstaller::startHelper()
         });
         started = helper.startDetached();
     }
-#elif defined(Q_OS_MACOS)
-    const QString script = QDir(temp).filePath(QStringLiteral("khandaq-update.sh"));
-    if (writeScript(script, UpdatePlatform::macScript())) {
-        const QString program = QFileInfo(QCoreApplication::applicationFilePath()).fileName();
-        started = QProcess::startDetached(
-            QStringLiteral("/bin/sh"),
-            UpdatePlatform::macArguments(script, swap, pid, program, QStringLiteral("/usr/bin/open")),
-            temp);
-    }
 #else
-    std::ignore = pid;
-    std::ignore = temp;
+    // KHANDAQ (13.12.2026, UPDATES.md 9.1): the script itself is an argument of /bin/sh -c: no file
+    // of it to change.
+    started = QProcess::startDetached(
+        QStringLiteral("/bin/sh"),
+        UpdatePlatform::unixArguments(UpdatePlatform::Step::Swap, setup.layout.kind, swap, pid,
+                                      setup.opener, swap.carried),
+        temp);
 #endif
     if (!started) {
         dropStaging();
@@ -695,6 +721,111 @@ void UpdateInstaller::startHelper()
     qInfo() << "Update: the helper waits for Khandaq to quit";
     setStage(Stage::Restarting);
     emit quitRequested();
+}
+
+void UpdateInstaller::runElevated()
+{
+    // Checked again here, and root copies the file where only it writes and checks that copy once
+    // more before it unpacks: what root puts in place is the file the signed manifest names.
+    if (!matches(path, target)) {
+        QFile::remove(path);
+        failWith(Failure::Integrity, QStringLiteral("the archive changed after it was checked"));
+        return;
+    }
+    planSwap();
+    // Unpacked later, as root: the helper leaves out the names the new copy has.
+    if (setup.layout.kind == UpdatePlatform::Kind::LinuxPortable || setup.portable) {
+        swap.carried =
+            UpdatePlatform::carriedNames(ownEntries(setup.layout.kind, swap.root), QString());
+    }
+    const QStringList arguments = UpdatePlatform::unixArguments(
+        UpdatePlatform::Step::Elevated, setup.layout.kind, swap, helperPid(), setup.opener,
+        QStringList{path, QString::fromLatin1(target.sha256.toHex())} + swap.carried);
+
+    auto* const process = new QProcess(this);
+    asker = process;
+    connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [this, process](int exitCode, QProcess::ExitStatus status) {
+                process->deleteLater();
+                elevated(exitCode, status == QProcess::CrashExit, process->readAllStandardOutput(),
+                         process->readAllStandardError());
+            });
+    connect(process, &QProcess::errorOccurred, this, [this, process](QProcess::ProcessError error) {
+        if (error != QProcess::FailedToStart) {
+            return;
+        }
+        process->deleteLater();
+        qWarning() << "Update: cannot run" << process->program();
+        swap = UpdatePlatform::Swap{};
+        manual();
+    });
+    setStage(Stage::Installing);
+    if (setup.layout.kind == UpdatePlatform::Kind::MacZip) {
+        qInfo() << "Update: the bundle is not the person's to replace; macOS asks for permission";
+        const QString prompt = setup.adminPrompt.contains(QLatin1String("%1"))
+                                   ? setup.adminPrompt.arg(UpdateManifest::toString(target.version))
+                                   : setup.adminPrompt;
+        const QString line = UpdatePlatform::shellLine(QStringLiteral("/bin/sh"), arguments);
+        process->start(setup.osascript, UpdatePlatform::osascriptArguments(line, prompt));
+    } else {
+        qInfo() << "Update: the folder is not the person's to replace; pkexec asks for permission";
+        process->start(setup.pkexec, QStringList{QStringLiteral("/bin/sh")} + arguments);
+    }
+}
+
+void UpdateInstaller::elevated(int exitCode, bool crashed, const QByteArray& output,
+                               const QByteArray& errors)
+{
+    // Root's step removed the folder it made when anything failed: nothing here is the person's to
+    // remove.
+    const UpdatePlatform::Swap planned = swap;
+    swap = UpdatePlatform::Swap{};
+    if (crashed) {
+        failWith(Failure::Start, QStringLiteral("the question for permission crashed"));
+        return;
+    }
+    switch (UpdatePlatform::elevatedAnswer(setup.layout.kind, exitCode, errors)) {
+    case UpdatePlatform::Answer::Started: {
+        const qint64 swapper = UpdatePlatform::swapProcess(output);
+        // The swap gives up by itself and removes what it unpacked when Khandaq does not quit.
+        if (!swapper) {
+            failWith(Failure::Start, QStringLiteral("the swap did not say its process"));
+            return;
+        }
+        const bool started = QProcess::startDetached(
+            QStringLiteral("/bin/sh"),
+            UpdatePlatform::unixArguments(UpdatePlatform::Step::Reopen, setup.layout.kind, planned,
+                                          helperPid(), setup.opener, {QString::number(swapper)}),
+            QDir::tempPath());
+        if (!started) {
+            failWith(Failure::Start, QStringLiteral("the helper to reopen Khandaq did not start"));
+            return;
+        }
+        qInfo() << "Update: the swap as root waits for Khandaq to quit";
+        setStage(Stage::Restarting);
+        emit quitRequested();
+        return;
+    }
+    case UpdatePlatform::Answer::Declined:
+        failWith(Failure::Declined, QStringLiteral("permission to update was not given"));
+        return;
+    case UpdatePlatform::Answer::NoAgent:
+        qInfo() << "Update: the system could not ask for permission";
+        manual();
+        return;
+    case UpdatePlatform::Answer::Integrity:
+        QFile::remove(path);
+        failWith(Failure::Integrity, QStringLiteral("the archive changed before root checked it"));
+        return;
+    case UpdatePlatform::Answer::Unpack:
+        failWith(Failure::Unpack, QStringLiteral("the archive holds no copy of Khandaq"));
+        return;
+    case UpdatePlatform::Answer::Failed:
+        break;
+    }
+    failWith(Failure::Start, QStringLiteral("the swap as root ended with %1: %2")
+                                 .arg(exitCode)
+                                 .arg(QString::fromUtf8(errors).trimmed()));
 }
 
 void UpdateInstaller::dropStaging()

@@ -7551,6 +7551,11 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>in place of the field of a group we left and kept the history of; the line under its name</comment>
         <translation>Dolët nga ky grup.</translation>
     </message>
+    <message>
+        <source>Khandaq wants to update to version %1.</source>
+        <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
+        <translation>Khandaq dëshiron të përditësohet në versionin %1.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

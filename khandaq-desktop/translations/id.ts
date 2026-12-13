@@ -7516,6 +7516,11 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>in place of the field of a group we left and kept the history of; the line under its name</comment>
         <translation>Anda telah keluar dari grup ini.</translation>
     </message>
+    <message>
+        <source>Khandaq wants to update to version %1.</source>
+        <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
+        <translation>Khandaq ingin memperbarui ke versi %1.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

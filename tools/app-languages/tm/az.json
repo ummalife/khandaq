@@ -1040,6 +1040,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Məkanınızı paylaşanda Khandaq olduğunuz dəqiq yeri çata göndərir.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq dayanır, fayldakı profili bu profilin yerinə qoyur və onunla yenidən açılır.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq tətbiqin kilidini PIN daxil etmək əvəzinə Face ID və ya Touch ID ilə açır.",
+  "Khandaq wants to update to version {1}.": "Khandaq {1} versiyasına yenilənmək istəyir.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq PIN-siz açılacaq, bərpa açarı isə heç nəyi açmayacaq.",
   "Khandaq {1} is available": "Khandaq {1} mövcuddur",
   "Khandaq {1} is downloaded": "Khandaq {1} yükləndi",

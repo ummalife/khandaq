@@ -1013,6 +1013,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Khandaq menghantar lokasi tepat anda ke sembang apabila anda berkongsi lokasi.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq berhenti, meletakkan profil daripada fail sebagai ganti profil ini dan dibuka semula dengannya.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq menggunakan Face ID atau Touch ID untuk membuka kunci aplikasi sebagai ganti memasukkan PIN anda.",
+  "Khandaq wants to update to version {1}.": "Khandaq mahu dikemas kini ke versi {1}.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq akan dibuka tanpa PIN, dan kunci pemulihan tidak akan membuka apa-apa.",
   "Khandaq {1} is available": "Khandaq {1} tersedia",
   "Khandaq {1} is downloaded": "Khandaq {1} telah dimuat turun",

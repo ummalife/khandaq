@@ -20,6 +20,7 @@
 #include "src/net/updatemanifest.h"
 #include "src/net/updateplatform.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QProcess>
@@ -27,11 +28,22 @@
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#if defined(Q_OS_UNIX)
+#include <signal.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 /**
  * KHANDAQ (0.2.66): how a copy of Khandaq is found and replaced. The helper scripts are checked for
  * what makes them safe with any folder name (paths only from the environment or the arguments, and
  * only ever quoted) and for their rollback; on a Unix system the macOS helper is also run on bundles
  * in a folder whose name has spaces, quotes and letters of other languages.
+ *
+ * KHANDAQ (13.12.2026, UPDATES.md 9.1): the helper of macOS and Linux in its three steps on copies
+ * in such a folder: the person's entries carried and put back, the step as root checking, unpacking
+ * and swapping by itself (run here as the person, who owns everything it touches), the way a copy
+ * is replaced, and what the system's question answered.
  */
 class TestUpdatePlatform : public QObject
 {
@@ -46,20 +58,42 @@ private slots:
     void windowsScriptKeepsWhatItCannotPutBack();
     void windowsEnvironmentKeepsNamesAsTheyAre();
     void windowsNoteNamesTheFolders();
-    void macScriptTakesPathsOnlyAsQuotedArguments();
+    void unixScriptTakesPathsOnlyAsQuotedArguments();
+    void shellLinesKeepEveryWord();
+    void osascriptGetsTheLineAsAnArgument();
+    void elevatedAnswersAreWhatTheSystemSaid();
+    void routesTheCopyByWhoseItIs();
+    void inspectsTheCopy();
     void carriesWhatTheNewFolderDoesNotHave();
     void leftoversAreOnlyWhatTheHelperIsDoneWith();
     void macHelperSwapsTheBundle();
+    void macHelperWaitsInASandbox();
     void macHelperRollsBack();
     void macHelperLeavesAnOldCopyAloneWhenItsNameIsTaken();
+    void macHelperCarriesAPortableBundle();
+    void linuxHelperSwapsAndCarries();
+    void helperPutsEverythingBackWhenACarryFails();
+    void elevatedStepChecksUnpacksAndSwaps();
+    void elevatedStepRefusesWhatItDidNotCheck();
+    void reopenWaitsForTheSwap();
 
 private:
     static bool write(const QString& path, const QByteArray& content);
     static QByteArray read(const QString& path);
     /** A bundle at path whose program says words. */
     static bool makeBundle(const QString& path, const QByteArray& words);
-    /** Runs the macOS helper until it ends; false when it did not. opened gets what it opened. */
-    static bool runMacHelper(const QString& folder, const UpdatePlatform::Swap& swap, QString& opened);
+    /** A portable Linux folder at path whose launcher writes words into record when it starts. */
+    static bool makeFolder(const QString& path, const QByteArray& words, const QString& record);
+    /** Runs the swap step of the helper until it ends; false when it did not. opened gets what the
+     * opener was given (macOS) or what the launcher that started wrote (Linux). */
+    static bool runHelper(const QString& folder, UpdatePlatform::Kind kind,
+                          const UpdatePlatform::Swap& swap, const QStringList& names,
+                          QString& opened, bool sandboxed = false);
+    /** The archive of a copy as a release has it: a zip of the bundle (macOS), a .tar.gz of the
+     * folder's entries (Linux). */
+    static bool archive(UpdatePlatform::Kind kind, const QString& copy, const QString& file);
+    /** A program at path that writes its first argument into record. */
+    static bool recorder(const QString& path, const QString& record);
 };
 
 namespace {
@@ -89,16 +123,45 @@ bool TestUpdatePlatform::makeBundle(const QString& path, const QByteArray& words
            && write(path + QStringLiteral("/Contents/MacOS/khandaq"), words);
 }
 
-bool TestUpdatePlatform::runMacHelper(const QString& folder, const UpdatePlatform::Swap& swap,
-                                      QString& opened)
+bool TestUpdatePlatform::makeFolder(const QString& path, const QByteArray& words, const QString& record)
 {
-    const QString script = QDir(folder).filePath(QStringLiteral("khandaq-update.sh"));
+    const QByteArray launcher = "#!/bin/sh\nprintf '%s' '" + words + "' > '" + record.toUtf8() + "'\n";
+    return write(path + QStringLiteral("/khandaq"), launcher)
+           && QFile::setPermissions(path + QStringLiteral("/khandaq"),
+                                    QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner)
+           && write(path + QStringLiteral("/khandaq.bin"), "bin " + words)
+           && write(path + QStringLiteral("/lib/libkhandaq.so"), "lib " + words);
+}
+
+bool TestUpdatePlatform::recorder(const QString& path, const QString& record)
+{
+    const QByteArray text = "#!/bin/sh\nprintf '%s' \"$1\" > '" + record.toUtf8() + "'\n";
+    return write(path, text)
+           && QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+}
+
+bool TestUpdatePlatform::archive(UpdatePlatform::Kind kind, const QString& copy, const QString& file)
+{
+    if (kind == UpdatePlatform::Kind::MacZip) {
+        return QProcess::execute(QStringLiteral("/usr/bin/ditto"),
+                                 {QStringLiteral("-c"), QStringLiteral("-k"), QStringLiteral("--keepParent"),
+                                  copy, file})
+               == 0;
+    }
+    return QProcess::execute(QStringLiteral("tar"),
+                             {QStringLiteral("-czf"), file, QStringLiteral("-C"), copy,
+                              QStringLiteral("khandaq"), QStringLiteral("khandaq.bin"), QStringLiteral("lib")})
+           == 0;
+}
+
+bool TestUpdatePlatform::runHelper(const QString& folder, UpdatePlatform::Kind kind,
+                                   const UpdatePlatform::Swap& swap, const QStringList& names,
+                                   QString& opened, bool sandboxed)
+{
     const QString opener = QDir(folder).filePath(QStringLiteral("opener.sh"));
     const QString record = QDir(folder).filePath(QStringLiteral("opened.txt"));
     // In place of /usr/bin/open, which would start what it is given.
-    const QByteArray recorder = "#!/bin/sh\nprintf '%s' \"$1\" > '" + record.toUtf8() + "'\n";
-    if (!write(script, UpdatePlatform::macScript().toUtf8()) || !write(opener, recorder)
-        || !QFile::setPermissions(opener, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner)) {
+    if (!recorder(opener, record)) {
         return false;
     }
     // A process of our own stands for Khandaq: the helper waits until it has ended.
@@ -108,9 +171,17 @@ bool TestUpdatePlatform::runMacHelper(const QString& folder, const UpdatePlatfor
         return false;
     }
     QProcess helper;
-    helper.start(QStringLiteral("/bin/sh"),
-                 UpdatePlatform::macArguments(script, swap, khandaq.processId(),
-                                              QStringLiteral("khandaq"), opener));
+    const QStringList arguments = UpdatePlatform::unixArguments(
+        UpdatePlatform::Step::Swap, kind, swap, khandaq.processId(), opener, names);
+    if (sandboxed) {
+        // A sandbox of macOS, in which ps cannot be run.
+        helper.start(QStringLiteral("/usr/bin/sandbox-exec"),
+                     QStringList{QStringLiteral("-p"), QStringLiteral("(version 1)(allow default)"),
+                                 QStringLiteral("/bin/sh")}
+                         + arguments);
+    } else {
+        helper.start(QStringLiteral("/bin/sh"), arguments);
+    }
     if (!helper.waitForStarted()) {
         return false;
     }
@@ -119,7 +190,7 @@ bool TestUpdatePlatform::runMacHelper(const QString& folder, const UpdatePlatfor
         // It went on while Khandaq was still running.
         return false;
     }
-    // Ended and reaped, so it is gone for kill -0.
+    // Ended and reaped, so it is gone for the helper.
     if (!khandaq.waitForFinished(10000) || !helper.waitForFinished(20000)) {
         return false;
     }
@@ -173,6 +244,15 @@ void TestUpdatePlatform::plansEverythingBesideTheCopy()
     QCOMPARE(mac.staging, parent + QStringLiteral("/.khandaq.app.update-7"));
     QCOMPARE(mac.staged, mac.staging + QStringLiteral("/khandaq.app"));
     QCOMPARE(mac.old, parent + QStringLiteral("/.khandaq.app.old-7"));
+
+    // KHANDAQ (13.12.2026, UPDATES.md 9.1): a portable Linux folder as a Windows one, started by
+    // its launcher.
+    const UpdatePlatform::Swap folderCopy =
+        UpdatePlatform::plan(Kind::LinuxPortable, parent + QStringLiteral("/khandaq"), 8);
+    QCOMPARE(folderCopy.staging, parent + QStringLiteral("/khandaq.update-8"));
+    QCOMPARE(folderCopy.staged, folderCopy.staging);
+    QCOMPARE(folderCopy.old, parent + QStringLiteral("/khandaq.old-8"));
+    QCOMPARE(folderCopy.executable, QStringLiteral("khandaq"));
 }
 
 void TestUpdatePlatform::windowsScriptTakesPathsOnlyFromTheEnvironment()
@@ -319,9 +399,9 @@ void TestUpdatePlatform::windowsNoteNamesTheFolders()
                           QString(), action, QString()}));
 }
 
-void TestUpdatePlatform::macScriptTakesPathsOnlyAsQuotedArguments()
+void TestUpdatePlatform::unixScriptTakesPathsOnlyAsQuotedArguments()
 {
-    const QString script = UpdatePlatform::macScript();
+    const QString script = UpdatePlatform::unixScript();
     QVERIFY(script.startsWith(QStringLiteral("#!/bin/sh\n")));
     for (const QChar c : script) {
         QVERIFY(c.unicode() < 0x80);
@@ -346,18 +426,209 @@ void TestUpdatePlatform::macScriptTakesPathsOnlyAsQuotedArguments()
     QVERIFY(script.contains(QStringLiteral("PATH=/usr/bin:/bin:/usr/sbin:/sbin")));
     // The rollback.
     QVERIFY(script.contains(QStringLiteral("mv \"$old\" \"$app\"")));
+    // Root checks its own copy of the archive, in a folder of its own, before it unpacks it.
+    const int copied = script.indexOf(QStringLiteral("cp \"$archive\" \"$work/archive\""));
+    const int checked = script.indexOf(QStringLiteral("if [ \"$got\" != \"$sum\" ]; then"));
+    QVERIFY(copied > 0 && checked > copied);
+    QVERIFY(script.indexOf(QStringLiteral("ditto -x -k \"$work/archive\"")) > checked);
+    QVERIFY(script.indexOf(QStringLiteral("tar -xzf \"$work/archive\"")) > checked);
+    // The folder root unpacks into is made by root, never taken as found.
+    QVERIFY(script.contains(QStringLiteral("mkdir \"$staging\" || exit 5\n")));
+    QVERIFY(!script.contains(QStringLiteral("mkdir -p")));
+
     // The folder from the root of this system, which a plan keeps as it is (on Windows with its drive).
     const QString folder = QDir::rootPath() + QStringLiteral("A b");
-    const QStringList arguments = UpdatePlatform::macArguments(
-        QStringLiteral("/tmp/s.sh"), UpdatePlatform::plan(UpdatePlatform::Kind::MacZip,
-                                                          folder + QStringLiteral("/khandaq.app"), 3),
-        77, QStringLiteral("khandaq"), QStringLiteral("/usr/bin/open"));
+    UpdatePlatform::Swap swap =
+        UpdatePlatform::plan(UpdatePlatform::Kind::MacZip, folder + QStringLiteral("/khandaq.app"), 3);
+    swap.executable = QStringLiteral("khandaq");
+    const QStringList arguments =
+        UpdatePlatform::unixArguments(UpdatePlatform::Step::Swap, UpdatePlatform::Kind::MacZip, swap,
+                                      77, QStringLiteral("/usr/bin/open"), {QStringLiteral("a 'b'")});
     QCOMPARE(arguments,
-             (QStringList{QStringLiteral("/tmp/s.sh"), QStringLiteral("77"), folder + QStringLiteral("/khandaq.app"),
+             (QStringList{QStringLiteral("-c"), script, QStringLiteral("khandaq-update"),
+                          QStringLiteral("swap"), QStringLiteral("mac"), QStringLiteral("77"),
+                          folder + QStringLiteral("/khandaq.app"),
                           folder + QStringLiteral("/.khandaq.app.update-3/khandaq.app"),
                           folder + QStringLiteral("/.khandaq.app.old-3"),
-                          folder + QStringLiteral("/.khandaq.app.update-3"),
-                          QStringLiteral("khandaq"), QStringLiteral("/usr/bin/open")}));
+                          folder + QStringLiteral("/.khandaq.app.update-3"), QStringLiteral("khandaq"),
+                          QStringLiteral("/usr/bin/open"), QStringLiteral("a 'b'")}));
+    const UpdatePlatform::Swap folderCopy =
+        UpdatePlatform::plan(UpdatePlatform::Kind::LinuxPortable, folder + QStringLiteral("/kq"), 4);
+    const QStringList reopen = UpdatePlatform::unixArguments(
+        UpdatePlatform::Step::Reopen, UpdatePlatform::Kind::LinuxPortable, folderCopy, 5, QString(),
+        {QStringLiteral("6")});
+    QCOMPARE(reopen.mid(3), (QStringList{QStringLiteral("reopen"), QStringLiteral("linux"),
+                                         QStringLiteral("5"), folderCopy.root, folderCopy.staged, folderCopy.old,
+                                         folderCopy.staging, QStringLiteral("khandaq"), QString(),
+                                         QStringLiteral("6")}));
+    QCOMPARE(UpdatePlatform::unixArguments(UpdatePlatform::Step::Elevated,
+                                           UpdatePlatform::Kind::LinuxPortable, folderCopy, 5, QString(), {})
+                 .at(3),
+             QStringLiteral("elevated"));
+}
+
+void TestUpdatePlatform::shellLinesKeepEveryWord()
+{
+    QCOMPARE(UpdatePlatform::shellQuoted(QStringLiteral("/bin/sh")), QStringLiteral("/bin/sh"));
+    QCOMPARE(UpdatePlatform::shellQuoted(QStringLiteral("a'b")), QStringLiteral("'a'\\''b'"));
+    QCOMPARE(UpdatePlatform::shellQuoted(QString()), QStringLiteral("''"));
+#if defined(Q_OS_UNIX)
+    // Read back by the shell, each word is what it was: quotes, $, `, ;, a line break, -n, nothing.
+    const QStringList words{QStringLiteral("%s|\n"), awkwardName, QStringLiteral("x'y\"z"),
+                            QStringLiteral("$(touch /tmp/no) `id`; exit 9"), QStringLiteral("a\nb"),
+                            QStringLiteral("-n"), QString()};
+    QProcess shell;
+    shell.start(QStringLiteral("/bin/sh"),
+                {QStringLiteral("-c"), UpdatePlatform::shellLine(QStringLiteral("printf"), words)});
+    QVERIFY(shell.waitForFinished(10000));
+    QCOMPARE(shell.exitCode(), 0);
+    QString expected;
+    for (const QString& word : words.mid(1)) {
+        expected += word + QStringLiteral("|\n");
+    }
+    QCOMPARE(QString::fromUtf8(shell.readAllStandardOutput()), expected);
+#endif
+}
+
+void TestUpdatePlatform::osascriptGetsTheLineAsAnArgument()
+{
+    const QString line = QStringLiteral("/bin/sh -c 'echo \"x\"'");
+    const QString prompt = QStringLiteral("Khandaq \"wants\" \\ to update");
+    const QStringList arguments = UpdatePlatform::osascriptArguments(line, prompt);
+    // The line and the words are the script's arguments, after the end of osascript's options: no
+    // part of them is ever read as AppleScript.
+    QCOMPARE(arguments.mid(arguments.size() - 3), (QStringList{QStringLiteral("--"), line, prompt}));
+    QCOMPARE(arguments.at(3), QStringLiteral("do shell script (item 1 of argv) with prompt (item 2 of "
+                                             "argv) with administrator privileges"));
+#if defined(Q_OS_MACOS)
+    // The same script but for the administrator's question, which no test answers: the line reaches
+    // the shell as it is, an awkward folder name and all.
+    QStringList asked = arguments;
+    asked[3].remove(QStringLiteral(" with administrator privileges"));
+    asked[asked.size() - 2] =
+        UpdatePlatform::shellLine(QStringLiteral("printf"), {QStringLiteral("%s"), awkwardName});
+    QProcess osascript;
+    osascript.start(QStringLiteral("/usr/bin/osascript"), asked);
+    QVERIFY(osascript.waitForFinished(20000));
+    QCOMPARE(osascript.exitCode(), 0);
+    QCOMPARE(QString::fromUtf8(osascript.readAllStandardOutput()).trimmed(), awkwardName);
+#endif
+}
+
+void TestUpdatePlatform::elevatedAnswersAreWhatTheSystemSaid()
+{
+    using UpdatePlatform::Answer;
+    using UpdatePlatform::Kind;
+    const struct
+    {
+        Kind kind;
+        int code;
+        const char* errors;
+        Answer answer;
+    } cases[] = {
+        {Kind::MacZip, 0, "", Answer::Started},
+        {Kind::MacZip, 1, "0:120: execution error: User canceled. (-128)\n", Answer::Declined},
+        {Kind::MacZip, 1, "0:120: execution error: \xd0\x9e\xd1\x82\xd0\xbc\xd0\xb5\xd0\xbd\xd0\xb5\xd0\xbd\xd0\xbe. (-128)\n", Answer::Declined},
+        {Kind::MacZip, 1, "execution error: The administrator user name or password was incorrect. (-60005)", Answer::Declined},
+        {Kind::MacZip, 1, "execution error: (-60006)", Answer::Declined},
+        {Kind::MacZip, 1, "execution error: no user interaction (-60007)", Answer::NoAgent},
+        {Kind::MacZip, 1, "execution error:  (3)\n", Answer::Integrity},
+        {Kind::MacZip, 1, "execution error: ditto: bad zip (4)", Answer::Unpack},
+        {Kind::MacZip, 1, "execution error: mkdir: File exists (5)", Answer::Failed},
+        {Kind::MacZip, 1, "(-128) and then some", Answer::Failed},
+        {Kind::MacZip, 1, "", Answer::Failed},
+        {Kind::LinuxPortable, 0, "", Answer::Started},
+        {Kind::LinuxPortable, 126, "", Answer::Declined},
+        {Kind::LinuxPortable, 127, "", Answer::NoAgent},
+        {Kind::LinuxPortable, 3, "", Answer::Integrity},
+        {Kind::LinuxPortable, 4, "", Answer::Unpack},
+        {Kind::LinuxPortable, 5, "", Answer::Failed},
+        {Kind::LinuxPortable, 1, "(-128)", Answer::Failed},
+    };
+    for (const auto& one : cases) {
+        QCOMPARE(UpdatePlatform::elevatedAnswer(one.kind, one.code, QByteArray(one.errors)), one.answer);
+    }
+    QCOMPARE(UpdatePlatform::swapProcess("4242\n"), qint64(4242));
+    QCOMPARE(UpdatePlatform::swapProcess(" 77 "), qint64(77));
+    for (const char* none : {"", "\n", "x", "12 13", "-5", "0", "1"}) {
+        QCOMPARE(UpdatePlatform::swapProcess(none), qint64(0));
+    }
+}
+
+void TestUpdatePlatform::routesTheCopyByWhoseItIs()
+{
+    using UpdatePlatform::Kind;
+    using UpdatePlatform::Route;
+    UpdatePlatform::Place own;
+    own.found = own.parentWritable = own.owned = own.writable = true;
+    for (const Kind kind : {Kind::MacZip, Kind::LinuxPortable}) {
+        QCOMPARE(UpdatePlatform::route(kind, own, false), Route::Own);
+        QCOMPARE(UpdatePlatform::route(kind, own, true), Route::Own);
+        // Any one of them not the person's: the system asks, or the file is theirs to put in place.
+        for (int lacking = 0; lacking < 3; ++lacking) {
+            UpdatePlatform::Place other = own;
+            (lacking == 0 ? other.parentWritable : lacking == 1 ? other.owned : other.writable) = false;
+            QCOMPARE(UpdatePlatform::route(kind, other, true), Route::Elevated);
+            QCOMPARE(UpdatePlatform::route(kind, other, false), Route::Manual);
+        }
+        UpdatePlatform::Place image = own;
+        image.readOnly = true;
+        QCOMPARE(UpdatePlatform::route(kind, image, true), Route::Manual);
+        UpdatePlatform::Place gone = own;
+        gone.found = false;
+        QCOMPARE(UpdatePlatform::route(kind, gone, true), Route::Manual);
+    }
+    // A Windows folder never by elevation, and never under Program Files.
+    UpdatePlatform::Place windows = own;
+    QCOMPARE(UpdatePlatform::route(Kind::WindowsZip, windows, true), Route::Own);
+    windows.owned = windows.writable = false;
+    QCOMPARE(UpdatePlatform::route(Kind::WindowsZip, windows, true), Route::Own);
+    windows.reserved = true;
+    QCOMPARE(UpdatePlatform::route(Kind::WindowsZip, windows, true), Route::Manual);
+    windows.reserved = false;
+    windows.parentWritable = false;
+    QCOMPARE(UpdatePlatform::route(Kind::WindowsZip, windows, true), Route::Manual);
+    // The installer and the package have their own ways.
+    for (const Kind kind : {Kind::WindowsInstaller, Kind::LinuxDeb, Kind::None}) {
+        QCOMPARE(UpdatePlatform::route(kind, own, true), Route::Manual);
+    }
+}
+
+void TestUpdatePlatform::inspectsTheCopy()
+{
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString parent = temp.filePath(awkwardName);
+    const QString app = parent + QStringLiteral("/khandaq.app");
+    QVERIFY(makeBundle(app, "here"));
+    UpdatePlatform::Place place = UpdatePlatform::inspect(app);
+    QVERIFY(place.found);
+    QVERIFY(place.parentWritable);
+    QVERIFY(place.owned);
+    QVERIFY(place.writable);
+    QVERIFY(!place.readOnly);
+    QVERIFY(!place.reserved);
+    QVERIFY(!UpdatePlatform::inspect(parent + QStringLiteral("/none.app")).found);
+    // A file is no copy.
+    QVERIFY(!UpdatePlatform::inspect(app + QStringLiteral("/Contents/Info.plist")).found);
+    // macOS runs a quarantined download from a read-only image under this name.
+    const QString translocated =
+        temp.filePath(QStringLiteral("AppTranslocation/1F2E/d/khandaq.app"));
+    QVERIFY(makeBundle(translocated, "here"));
+    QVERIFY(UpdatePlatform::inspect(translocated).readOnly);
+#if defined(Q_OS_UNIX)
+    if (::geteuid() != 0) {
+        // Root may write anywhere: the folder of the copy and the copy as other people see them.
+        QVERIFY(QFile::setPermissions(parent, QFile::ReadOwner | QFile::ExeOwner));
+        place = UpdatePlatform::inspect(app);
+        QVERIFY(QFile::setPermissions(parent, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        QVERIFY(place.found && !place.parentWritable && place.owned && place.writable);
+        QVERIFY(QFile::setPermissions(app, QFile::ReadOwner | QFile::ExeOwner));
+        place = UpdatePlatform::inspect(app);
+        QVERIFY(QFile::setPermissions(app, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        QVERIFY(place.found && place.parentWritable && !place.writable);
+    }
+#endif
 }
 
 void TestUpdatePlatform::carriesWhatTheNewFolderDoesNotHave()
@@ -381,6 +652,17 @@ void TestUpdatePlatform::carriesWhatTheNewFolderDoesNotHave()
     QCOMPARE(carried, (QStringList{QStringLiteral(".hidden"), QStringLiteral("khandaq.ini"),
                                    QStringLiteral("me.tox"), QStringLiteral("notes.txt"),
                                    QStringLiteral("profiles"), QStringLiteral("updates")}));
+    // KHANDAQ (13.12.2026, UPDATES.md 9.1): no new copy yet (root unpacks it later): every name but
+    // programs and locks, whatever this process's folder holds.
+    const QString current = QDir::currentPath();
+    QVERIFY(QDir::setCurrent(staged));
+    carried = UpdatePlatform::carriedNames(root, QString());
+    QVERIFY(QDir::setCurrent(current));
+    carried.sort();
+    QCOMPARE(carried, (QStringList{QStringLiteral(".hidden"), QStringLiteral("khandaq.ini"),
+                                   QStringLiteral("me.tox"), QStringLiteral("notes.txt"),
+                                   QStringLiteral("platforms"), QStringLiteral("profiles"),
+                                   QStringLiteral("updates")}));
 }
 
 void TestUpdatePlatform::leftoversAreOnlyWhatTheHelperIsDoneWith()
@@ -433,7 +715,7 @@ void TestUpdatePlatform::leftoversAreOnlyWhatTheHelperIsDoneWith()
                  .contains(parent + QStringLiteral("/Khandaq.update-10")));
 #endif
     QVERIFY(UpdatePlatform::leftovers(Kind::WindowsInstaller, root).isEmpty());
-    QVERIFY(UpdatePlatform::leftovers(Kind::LinuxPortable, root).isEmpty());
+    QVERIFY(UpdatePlatform::leftovers(Kind::LinuxDeb, root).isEmpty());
 
     const QString bundle = parent + QStringLiteral("/khandaq.app");
     QVERIFY(makeBundle(bundle, "new"));
@@ -441,10 +723,30 @@ void TestUpdatePlatform::leftoversAreOnlyWhatTheHelperIsDoneWith()
     QVERIFY(write(parent + QStringLiteral("/.khandaq.app.old-6/khandaq-update-old"), ""));
     QVERIFY(makeBundle(parent + QStringLiteral("/.khandaq.app.old-7"), "old"));
     QVERIFY(makeBundle(parent + QStringLiteral("/.khandaq.app.update-8/khandaq.app"), "new"));
+    // KHANDAQ (13.12.2026, UPDATES.md 9.1): a rollback left something of the person's in the bundle
+    // it unpacked.
+    QVERIFY(makeBundle(parent + QStringLiteral("/.khandaq.app.update-9/khandaq.app"), "new"));
+    QVERIFY(write(parent + QStringLiteral("/.khandaq.app.update-9/khandaq.app/Contents/MacOS/me.tox"), "key"));
+    QVERIFY(write(parent + QStringLiteral("/.khandaq.app.update-9/khandaq-update-kept"), ""));
     found = UpdatePlatform::leftovers(Kind::MacZip, bundle);
     found.sort();
     QCOMPARE(found, (QStringList{parent + QStringLiteral("/.khandaq.app.old-6"),
                                  parent + QStringLiteral("/.khandaq.app.update-8")}));
+
+    // KHANDAQ (13.12.2026, UPDATES.md 9.1): a portable Linux folder, as a bundle.
+    const QString folderCopy = parent + QStringLiteral("/kq");
+    QVERIFY(write(folderCopy + QStringLiteral("/khandaq.bin"), "new"));
+    QVERIFY(write(parent + QStringLiteral("/kq.old-1/khandaq.bin"), "old"));
+    QVERIFY(write(parent + QStringLiteral("/kq.old-1/khandaq-update-old"), ""));
+    QVERIFY(write(parent + QStringLiteral("/kq.old-2/khandaq.bin"), "old"));
+    QVERIFY(write(parent + QStringLiteral("/kq.update-3/khandaq.bin"), "new"));
+    QVERIFY(write(parent + QStringLiteral("/kq.update-4/khandaq.ini"), "settings"));
+    QVERIFY(write(parent + QStringLiteral("/kq.update-4/khandaq-update-kept"), ""));
+    QVERIFY(write(parent + QStringLiteral("/Kq.update-5/khandaq.bin"), "not ours: another name"));
+    found = UpdatePlatform::leftovers(Kind::LinuxPortable, folderCopy);
+    found.sort();
+    QCOMPARE(found, (QStringList{parent + QStringLiteral("/kq.old-1"),
+                                 parent + QStringLiteral("/kq.update-3")}));
 }
 
 void TestUpdatePlatform::macHelperSwapsTheBundle()
@@ -458,7 +760,7 @@ void TestUpdatePlatform::macHelperSwapsTheBundle()
     const UpdatePlatform::Swap swap = UpdatePlatform::plan(UpdatePlatform::Kind::MacZip, app, 1);
     QVERIFY(makeBundle(swap.staged, "new"));
     QString opened;
-    QVERIFY(runMacHelper(temp.path(), swap, opened));
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::MacZip, swap, {}, opened));
     QCOMPARE(opened, app);
     QCOMPARE(read(app + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("new"));
     QCOMPARE(read(swap.old + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("old"));
@@ -467,7 +769,28 @@ void TestUpdatePlatform::macHelperSwapsTheBundle()
     // On the next start the old bundle goes.
     QCOMPARE(UpdatePlatform::leftovers(UpdatePlatform::Kind::MacZip, app), QStringList{swap.old});
 #else
-    QSKIP("The macOS helper runs on Unix systems only");
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::macHelperWaitsInASandbox()
+{
+#if defined(Q_OS_MACOS)
+    // Seen by hand (13.12.2026): a copy run in a sandbox, where ps cannot be run, was swapped while it
+    // still saved its profile. The helper waits for Khandaq by kill -0.
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString parent = temp.filePath(awkwardName);
+    const QString app = parent + QStringLiteral("/khandaq.app");
+    QVERIFY(makeBundle(app, "old"));
+    const UpdatePlatform::Swap swap = UpdatePlatform::plan(UpdatePlatform::Kind::MacZip, app, 5);
+    QVERIFY(makeBundle(swap.staged, "new"));
+    QString opened;
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::MacZip, swap, {}, opened, true));
+    QCOMPARE(opened, app);
+    QCOMPARE(read(app + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("new"));
+#else
+    QSKIP("A sandbox of macOS");
 #endif
 }
 
@@ -483,13 +806,13 @@ void TestUpdatePlatform::macHelperRollsBack()
     // The new bundle cannot be moved in: it is not where it should be.
     QVERIFY(QDir().mkpath(swap.staging));
     QString opened;
-    QVERIFY(runMacHelper(temp.path(), swap, opened));
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::MacZip, swap, {}, opened));
     QCOMPARE(opened, app);
     QCOMPARE(read(app + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("old"));
     QVERIFY(!QFileInfo::exists(swap.old));
     QVERIFY(!QFileInfo::exists(swap.staging));
 #else
-    QSKIP("The macOS helper runs on Unix systems only");
+    QSKIP("The helper runs on Unix systems only");
 #endif
 }
 
@@ -506,13 +829,340 @@ void TestUpdatePlatform::macHelperLeavesAnOldCopyAloneWhenItsNameIsTaken()
     // mv would put the bundle inside a folder of that name rather than rename it.
     QVERIFY(QDir().mkpath(swap.old));
     QString opened;
-    QVERIFY(runMacHelper(temp.path(), swap, opened));
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::MacZip, swap, {}, opened));
     QCOMPARE(opened, app);
     QCOMPARE(read(app + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("old"));
     QVERIFY(QDir(swap.old).isEmpty());
     QVERIFY(!QFileInfo::exists(swap.staging));
 #else
-    QSKIP("The macOS helper runs on Unix systems only");
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::macHelperCarriesAPortableBundle()
+{
+#if defined(Q_OS_UNIX)
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString parent = temp.filePath(awkwardName);
+    const QString app = parent + QStringLiteral("/Khandaq Desktop.app");
+    const QString own = app + QStringLiteral("/Contents/MacOS/");
+    QVERIFY(makeBundle(app, "old"));
+    // A portable copy as one is: settings and a profile beside the program.
+    const QString profile = QStringLiteral("My profile 2");
+    for (const QString& name : {QStringLiteral("khandaq.ini"), profile + QStringLiteral(".tox"),
+                                profile + QStringLiteral(".db"), QStringLiteral("avatars/a.png"),
+                                QStringLiteral(".hidden"), awkwardName}) {
+        QVERIFY(write(own + name, "mine " + name.toUtf8()));
+    }
+    // The lock Khandaq removes as it quits: listed while it runs, gone by the time of the swap.
+    QVERIFY(write(own + profile + QStringLiteral(".lock"), "4242"));
+    UpdatePlatform::Swap swap = UpdatePlatform::plan(UpdatePlatform::Kind::MacZip, app, 1);
+    swap.staged = swap.staging + QStringLiteral("/khandaq.app");
+    QVERIFY(makeBundle(swap.staged, "new"));
+    QVERIFY(write(swap.staged + QStringLiteral("/Contents/MacOS/bootstrapNodes.example.json"), "new"));
+    const QStringList names = UpdatePlatform::carriedNames(
+        own, swap.staged + QStringLiteral("/Contents/MacOS"));
+    QVERIFY(!names.contains(QStringLiteral("khandaq")));
+    QVERIFY(QFile::remove(own + profile + QStringLiteral(".lock")));
+#if defined(Q_OS_MACOS)
+    QCOMPARE(QProcess::execute(QStringLiteral("/usr/bin/xattr"),
+                               {QStringLiteral("-w"), QStringLiteral("com.apple.quarantine"),
+                                QStringLiteral("0081;00000000;Test;"), swap.staged}),
+             0);
+#endif
+    QString opened;
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::MacZip, swap, names, opened));
+    QCOMPARE(opened, app);
+    QCOMPARE(read(own + QStringLiteral("khandaq")), QByteArray("new"));
+    for (const QString& name : {QStringLiteral("khandaq.ini"), profile + QStringLiteral(".tox"),
+                                profile + QStringLiteral(".db"), QStringLiteral("avatars/a.png"),
+                                QStringLiteral(".hidden"), awkwardName}) {
+        QCOMPARE(read(own + name), "mine " + name.toUtf8());
+        QVERIFY2(!QFileInfo::exists(swap.old + QStringLiteral("/Contents/MacOS/") + name), qPrintable(name));
+    }
+    QCOMPARE(read(swap.old + QStringLiteral("/Contents/MacOS/khandaq")), QByteArray("old"));
+    QVERIFY(QFileInfo::exists(swap.old + QStringLiteral("/khandaq-update-old")));
+    QVERIFY(!QFileInfo::exists(swap.staging));
+#if defined(Q_OS_MACOS)
+    QProcess xattr;
+    xattr.start(QStringLiteral("/usr/bin/xattr"), {app});
+    QVERIFY(xattr.waitForFinished(10000));
+    QVERIFY(!xattr.readAllStandardOutput().contains("com.apple.quarantine"));
+#endif
+    // On the next start the old bundle goes: nothing of the person's is left in it.
+    QCOMPARE(UpdatePlatform::leftovers(UpdatePlatform::Kind::MacZip, app), QStringList{swap.old});
+#else
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::linuxHelperSwapsAndCarries()
+{
+#if defined(Q_OS_UNIX)
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    // Where runHelper reads what started.
+    const QString record = temp.filePath(QStringLiteral("opened.txt"));
+    const QString parent = temp.filePath(awkwardName);
+    const QString root = parent + QStringLiteral("/khandaq");
+    QVERIFY(makeFolder(root, "old", record));
+    QVERIFY(write(root + QStringLiteral("/khandaq.ini"), "settings"));
+    QVERIFY(write(root + QStringLiteral("/me.tox"), "key"));
+    QVERIFY(write(root + QStringLiteral("/profiles/other.tox"), "other key"));
+    const UpdatePlatform::Swap swap = UpdatePlatform::plan(UpdatePlatform::Kind::LinuxPortable, root, 2);
+    QVERIFY(makeFolder(swap.staged, "new", record));
+    const QStringList names = UpdatePlatform::carriedNames(root, swap.staged);
+    QString started;
+    QVERIFY(runHelper(temp.path(), UpdatePlatform::Kind::LinuxPortable, swap, names, started));
+    // The new launcher started, in the folder of the copy.
+    QCOMPARE(started, QStringLiteral("new"));
+    QCOMPARE(read(root + QStringLiteral("/khandaq.bin")), QByteArray("bin new"));
+    QCOMPARE(read(root + QStringLiteral("/lib/libkhandaq.so")), QByteArray("lib new"));
+    QCOMPARE(read(root + QStringLiteral("/khandaq.ini")), QByteArray("settings"));
+    QCOMPARE(read(root + QStringLiteral("/me.tox")), QByteArray("key"));
+    QCOMPARE(read(root + QStringLiteral("/profiles/other.tox")), QByteArray("other key"));
+    QCOMPARE(read(swap.old + QStringLiteral("/khandaq.bin")), QByteArray("bin old"));
+    QVERIFY(QFileInfo::exists(swap.old + QStringLiteral("/khandaq-update-old")));
+    QVERIFY(!QFileInfo::exists(swap.staging));
+    QCOMPARE(UpdatePlatform::leftovers(UpdatePlatform::Kind::LinuxPortable, root), QStringList{swap.old});
+#else
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::helperPutsEverythingBackWhenACarryFails()
+{
+#if defined(Q_OS_UNIX)
+    using UpdatePlatform::Kind;
+    for (const Kind kind : {Kind::MacZip, Kind::LinuxPortable}) {
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        // Where runHelper reads what started.
+        const QString record = temp.filePath(QStringLiteral("opened.txt"));
+        const QString parent = temp.filePath(awkwardName);
+        const bool mac = kind == Kind::MacZip;
+        const QString root = parent + (mac ? QStringLiteral("/khandaq.app") : QStringLiteral("/khandaq"));
+        const QString inner = mac ? QStringLiteral("/Contents/MacOS") : QString();
+        QVERIFY(mac ? makeBundle(root, "old") : makeFolder(root, "old", record));
+        QVERIFY(write(root + inner + QStringLiteral("/khandaq.ini"), "settings"));
+        QVERIFY(write(root + inner + QStringLiteral("/profiles/me.tox"), "key"));
+        const UpdatePlatform::Swap swap = UpdatePlatform::plan(kind, root, 3);
+        QVERIFY(mac ? makeBundle(swap.staged, "new") : makeFolder(swap.staged, "new", record));
+        // khandaq.ini goes across; then a name whose folder the new copy lacks cannot.
+        QString opened;
+        QVERIFY(runHelper(temp.path(), kind, swap,
+                          {QStringLiteral("khandaq.ini"), QStringLiteral("profiles/me.tox")}, opened));
+        QCOMPARE(opened, mac ? root : QStringLiteral("old"));
+        QCOMPARE(read(root + inner + QStringLiteral("/khandaq.ini")), QByteArray("settings"));
+        QCOMPARE(read(root + inner + QStringLiteral("/profiles/me.tox")), QByteArray("key"));
+        QCOMPARE(read(root + (mac ? QStringLiteral("/Contents/MacOS/khandaq") : QStringLiteral("/khandaq.bin"))),
+                 mac ? QByteArray("old") : QByteArray("bin old"));
+        // Everything of the person's back: the unpacked copy goes, and the old copy is not marked.
+        QVERIFY(!QFileInfo::exists(swap.staging));
+        QVERIFY(!QFileInfo::exists(swap.old));
+        QVERIFY(!QFileInfo::exists(root + QStringLiteral("/khandaq-update-old")));
+    }
+#else
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::elevatedStepChecksUnpacksAndSwaps()
+{
+#if defined(Q_OS_UNIX)
+    using UpdatePlatform::Kind;
+    QList<Kind> kinds{Kind::LinuxPortable};
+#if defined(Q_OS_MACOS)
+    kinds.append(Kind::MacZip);
+#endif
+    for (const Kind kind : kinds) {
+        const bool mac = kind == Kind::MacZip;
+        QTemporaryDir temp;
+        QVERIFY(temp.isValid());
+        const QString record = temp.filePath(QStringLiteral("started.txt"));
+        const QString parent = temp.filePath(awkwardName);
+        // The bundle under the owner's name; the release's zip holds khandaq.app.
+        const QString root = parent + (mac ? QStringLiteral("/Khandaq Desktop.app") : QStringLiteral("/khandaq"));
+        const QString inner = mac ? QStringLiteral("/Contents/MacOS") : QString();
+        QVERIFY(mac ? makeBundle(root, "old") : makeFolder(root, "old", record));
+        QVERIFY(write(root + inner + QStringLiteral("/khandaq.ini"), "settings"));
+        QVERIFY(write(root + inner + QStringLiteral("/me.tox"), "key"));
+        const QString release = temp.filePath(QStringLiteral("release"));
+        const QString made = release + (mac ? QStringLiteral("/khandaq.app") : QStringLiteral("/khandaq"));
+        QVERIFY(mac ? makeBundle(made, "new") : makeFolder(made, "new", record));
+        const QString file = temp.filePath(QStringLiteral("My 'downloads'/khandaq archive"));
+        QVERIFY(QDir().mkpath(QFileInfo(file).absolutePath()));
+        QVERIFY(archive(kind, made, file));
+        QFile bytes(file);
+        QVERIFY(bytes.open(QIODevice::ReadOnly));
+        const QString sum = QString::fromLatin1(
+            QCryptographicHash::hash(bytes.readAll(), QCryptographicHash::Sha256).toHex());
+        bytes.close();
+
+        // Run as root (in a container), the step gives the new copy the owner of the old one.
+        const bool asRoot = ::geteuid() == 0;
+        if (asRoot) {
+            QVERIFY(::chown(QFile::encodeName(root).constData(), 4242, 4343) == 0);
+        }
+        UpdatePlatform::Swap swap = UpdatePlatform::plan(kind, root, 4);
+        swap.executable = mac ? QStringLiteral("khandaq") : swap.executable;
+        const QStringList names = UpdatePlatform::carriedNames(root + inner, QString());
+        const QString opener = temp.filePath(QStringLiteral("opener.sh"));
+        QVERIFY(recorder(opener, record));
+        QProcess khandaq;
+        khandaq.start(QStringLiteral("/bin/sleep"), {QStringLiteral("30")});
+        QVERIFY(khandaq.waitForStarted());
+        QProcess elevated;
+        elevated.start(QStringLiteral("/bin/sh"),
+                       UpdatePlatform::unixArguments(UpdatePlatform::Step::Elevated, kind, swap,
+                                                     khandaq.processId(), opener,
+                                                     QStringList{file, sum} + names));
+        QVERIFY(elevated.waitForFinished(30000));
+        QCOMPARE(elevated.exitCode(), 0);
+        const qint64 swapper = UpdatePlatform::swapProcess(elevated.readAllStandardOutput());
+        QVERIFY(swapper > 0);
+        // Unpacked and waiting; nothing moved while Khandaq runs.
+        const QString staged = mac ? swap.staging + QStringLiteral("/khandaq.app") : swap.staging;
+        QCOMPARE(read(staged + (mac ? QStringLiteral("/Contents/MacOS/khandaq") : QStringLiteral("/khandaq.bin"))),
+                 mac ? QByteArray("new") : QByteArray("bin new"));
+        QCOMPARE(read(root + inner + QStringLiteral("/khandaq.ini")), QByteArray("settings"));
+        QVERIFY(::kill(static_cast<pid_t>(swapper), 0) == 0);
+        QProcess reopen;
+        reopen.start(QStringLiteral("/bin/sh"),
+                     UpdatePlatform::unixArguments(UpdatePlatform::Step::Reopen, kind, swap,
+                                                   khandaq.processId(), opener,
+                                                   {QString::number(swapper)}));
+        QVERIFY(reopen.waitForStarted());
+        QTest::qWait(500);
+        QCOMPARE(reopen.state(), QProcess::Running);
+        khandaq.kill();
+        QVERIFY(khandaq.waitForFinished(10000));
+        QVERIFY(reopen.waitForFinished(30000));
+        QVERIFY(QTest::qWaitFor([swapper] { return ::kill(static_cast<pid_t>(swapper), 0) != 0; }, 10000));
+        QCOMPARE(QString::fromUtf8(read(record)), mac ? root : QStringLiteral("new"));
+        QCOMPARE(read(root + (mac ? QStringLiteral("/Contents/MacOS/khandaq") : QStringLiteral("/khandaq.bin"))),
+                 mac ? QByteArray("new") : QByteArray("bin new"));
+        QCOMPARE(read(root + inner + QStringLiteral("/khandaq.ini")), QByteArray("settings"));
+        QCOMPARE(read(root + inner + QStringLiteral("/me.tox")), QByteArray("key"));
+        // The owner of the copy; root removed the old copy and its own folder.
+        const QString program = root + (mac ? QStringLiteral("/Contents/MacOS/khandaq") : QStringLiteral("/khandaq.bin"));
+        QCOMPARE(QFileInfo(root).ownerId(), asRoot ? 4242u : QFileInfo(parent).ownerId());
+        QCOMPARE(QFileInfo(program).ownerId(), asRoot ? 4242u : QFileInfo(parent).ownerId());
+        QCOMPARE(QFileInfo(program).groupId(), asRoot ? 4343u : QFileInfo(parent).groupId());
+        QVERIFY(!QFileInfo::exists(swap.old));
+        QVERIFY(!QFileInfo::exists(swap.staging));
+        QCOMPARE(QDir(parent).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot).size(), 1);
+    }
+#else
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::elevatedStepRefusesWhatItDidNotCheck()
+{
+#if defined(Q_OS_UNIX)
+    using UpdatePlatform::Kind;
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString record = temp.filePath(QStringLiteral("started.txt"));
+    const QString parent = temp.filePath(awkwardName);
+    const QString root = parent + QStringLiteral("/khandaq");
+    QVERIFY(makeFolder(root, "old", record));
+    QVERIFY(makeFolder(temp.filePath(QStringLiteral("release")), "new", record));
+    const QString file = temp.filePath(QStringLiteral("archive.tar.gz"));
+    QVERIFY(archive(Kind::LinuxPortable, temp.filePath(QStringLiteral("release")), file));
+    QFile bytes(file);
+    QVERIFY(bytes.open(QIODevice::ReadOnly));
+    const QString sum =
+        QString::fromLatin1(QCryptographicHash::hash(bytes.readAll(), QCryptographicHash::Sha256).toHex());
+    bytes.close();
+    // Not a copy of Khandaq: no launcher in it.
+    QVERIFY(write(temp.filePath(QStringLiteral("empty/readme")), "nothing"));
+    const QString empty = temp.filePath(QStringLiteral("empty.tar.gz"));
+    QCOMPARE(QProcess::execute(QStringLiteral("tar"), {QStringLiteral("-czf"), empty, QStringLiteral("-C"),
+                                                       temp.filePath(QStringLiteral("empty")),
+                                                       QStringLiteral("readme")}),
+             0);
+    QFile emptyBytes(empty);
+    QVERIFY(emptyBytes.open(QIODevice::ReadOnly));
+    const QString emptySum = QString::fromLatin1(
+        QCryptographicHash::hash(emptyBytes.readAll(), QCryptographicHash::Sha256).toHex());
+
+    const UpdatePlatform::Swap swap = UpdatePlatform::plan(Kind::LinuxPortable, root, 5);
+    const auto run = [&](const QString& what, const QString& itsSum) {
+        QProcess elevated;
+        elevated.start(QStringLiteral("/bin/sh"),
+                       UpdatePlatform::unixArguments(UpdatePlatform::Step::Elevated, Kind::LinuxPortable,
+                                                     swap, 999999, QString(), {what, itsSum}));
+        return elevated.waitForFinished(30000) ? elevated.exitCode() : -1;
+    };
+    // Another archive than the one checked: 3, as if it had changed after Khandaq checked it.
+    QCOMPARE(run(file, QString(sum).replace(0, 1, sum.at(0) == QLatin1Char('0') ? QStringLiteral("1") : QStringLiteral("0"))), 3);
+    QVERIFY(!QFileInfo::exists(swap.staging));
+    // An archive with no copy of Khandaq in it: 4.
+    QCOMPARE(run(empty, emptySum), 4);
+    QVERIFY(!QFileInfo::exists(swap.staging));
+    // The name of the folder taken: 5, and what is there stays as it is.
+    QVERIFY(write(swap.staging + QStringLiteral("/someone's"), "theirs"));
+    QCOMPARE(run(file, sum), 5);
+    QCOMPARE(read(swap.staging + QStringLiteral("/someone's")), QByteArray("theirs"));
+    // The copy was never touched.
+    QCOMPARE(read(root + QStringLiteral("/khandaq.bin")), QByteArray("bin old"));
+    QVERIFY(!QFileInfo::exists(swap.old));
+    QVERIFY(!QFileInfo::exists(record));
+#else
+    QSKIP("The helper runs on Unix systems only");
+#endif
+}
+
+void TestUpdatePlatform::reopenWaitsForTheSwap()
+{
+#if defined(Q_OS_UNIX)
+    using UpdatePlatform::Kind;
+    QTemporaryDir temp;
+    QVERIFY(temp.isValid());
+    const QString record = temp.filePath(QStringLiteral("started.txt"));
+    const QString root = temp.filePath(awkwardName + QStringLiteral("/khandaq"));
+    QVERIFY(makeFolder(root, "a copy", record));
+    const UpdatePlatform::Swap swap = UpdatePlatform::plan(Kind::LinuxPortable, root, 6);
+    // Khandaq has quit.
+    QProcess quit;
+    quit.start(QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exit 0")});
+    QVERIFY(quit.waitForStarted());
+    const qint64 gone = quit.processId();
+    QVERIFY(quit.waitForFinished(10000));
+    const auto reopen = [&](qint64 swapper, QProcess& step) {
+        step.start(QStringLiteral("/bin/sh"),
+                   UpdatePlatform::unixArguments(UpdatePlatform::Step::Reopen, Kind::LinuxPortable, swap,
+                                                 gone, QString(), {QString::number(swapper)}));
+        return step.waitForStarted();
+    };
+    // The swap still runs, its folder already gone: the copy is not started until the swap ends.
+    QProcess swapper;
+    swapper.start(QStringLiteral("/bin/sleep"), {QStringLiteral("30")});
+    QVERIFY(swapper.waitForStarted());
+    QProcess first;
+    QVERIFY(reopen(swapper.processId(), first));
+    QTest::qWait(1500);
+    QVERIFY(!QFileInfo::exists(record));
+    swapper.kill();
+    QVERIFY(swapper.waitForFinished(10000));
+    QVERIFY(first.waitForFinished(10000));
+    QCOMPARE(read(record), QByteArray("a copy"));
+    // The swap's process not to be seen (ps cannot run in a sandbox), the folder it unpacked into still
+    // there: the copy is not started until root removes it.
+    QVERIFY(QFile::remove(record));
+    QVERIFY(QDir().mkpath(swap.staging));
+    QProcess second;
+    QVERIFY(reopen(gone, second));
+    QTest::qWait(1500);
+    QVERIFY(!QFileInfo::exists(record));
+    QVERIFY(QDir(swap.staging).removeRecursively());
+    QVERIFY(second.waitForFinished(10000));
+    QCOMPARE(read(record), QByteArray("a copy"));
+#else
+    QSKIP("The helper runs on Unix systems only");
 #endif
 }
 

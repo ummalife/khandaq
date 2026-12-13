@@ -52,6 +52,12 @@ class QProcess;
  * then Khandaq starts again; without pkexec or a polkit agent, the command to copy as before. The
  * hand-over (the installer, the helper, pkexec) waits while the copy is busy: a call, a voice
  * recording or a file transfer is never cut by an update (docs/UPDATES.md section 9).
+ *
+ * KHANDAQ (13.12.2026, UPDATES.md 9.1): a portable macOS bundle and a portable Linux folder are
+ * swapped as well, the person's settings and profiles carried into the new copy. A copy that is not
+ * the person's to replace is swapped by the same helper run once as root after the system's own
+ * question (osascript on macOS, pkexec on Linux); a no there is Declined, as on Windows. The
+ * verified file is left to the person only when neither way is there (UpdatePlatform::route).
  */
 class UpdateInstaller : public QObject
 {
@@ -84,7 +90,7 @@ public:
         Integrity,
         /** The file could not be unpacked. */
         Unpack,
-        /** Windows asked for permission to install and it was not given. */
+        /** The system asked for permission to install and it was not given. */
         Declined,
         /** The installer or the helper could not be started. */
         Start,
@@ -112,9 +118,21 @@ public:
         /** KHANDAQ (task 15): a call, a voice recording or a file transfer; none never waits. */
         std::function<bool()> busy;
         /** KHANDAQ (task 15): what installs a Linux package after the person's yes, when it is
-         * there: /usr/bin/pkexec on Linux, nothing elsewhere; and the program it runs. */
+         * there: /usr/bin/pkexec on Linux, nothing elsewhere; and the program it runs. KHANDAQ
+         * (13.12.2026, UPDATES.md 9.1): it also swaps a portable Linux folder that is not the
+         * person's to replace. */
         QString pkexec;
         QString aptGet = QStringLiteral("/usr/bin/apt-get");
+        /** KHANDAQ (13.12.2026, UPDATES.md 9.1): what asks for an administrator's permission to
+         * swap a macOS bundle that is not the person's to replace: /usr/bin/osascript on macOS,
+         * nothing elsewhere; and the words of its question, %1 the new version, in the language of
+         * the interface. */
+        QString osascript;
+        QString adminPrompt;
+        /** What opens the new macOS bundle once it is in place; tests give one that notes it. */
+        QString opener = QStringLiteral("/usr/bin/open");
+        /** The process the helper waits for before it swaps: 0 for this one; tests give another. */
+        qint64 pid = 0;
     };
 
     UpdateInstaller(IUpdateSettings& settings, Setup setup, QObject* parent = nullptr);
@@ -159,7 +177,12 @@ private:
     void apply();
     void manual();
     void runInstaller();
-    bool canSwap() const;
+    /** KHANDAQ (13.12.2026, UPDATES.md 9.1): the system can ask for permission to swap this copy as
+     * root. */
+    bool canElevate() const;
+    qint64 helperPid() const;
+    /** Plans the swap of the copy beside it, under names no earlier swap left. */
+    void planSwap();
     void unpack();
     void unpacked(int exitCode, bool crashed);
     void startHelper();
@@ -168,6 +191,9 @@ private:
     void handOver(void (UpdateInstaller::*step)());
     void runPackageManager();
     void installed(int exitCode, bool crashed);
+    /** KHANDAQ (13.12.2026, UPDATES.md 9.1): the swap as root, after the system's question. */
+    void runElevated();
+    void elevated(int exitCode, bool crashed, const QByteArray& output, const QByteArray& errors);
 
     IUpdateSettings& settings;
     const Setup setup;
@@ -191,4 +217,6 @@ private:
     /** What a waiting update does once the copy is no longer busy. */
     void (UpdateInstaller::*waiting)() = nullptr;
     QPointer<QProcess> packageManager;
+    /** osascript or pkexec, while the system asks. */
+    QPointer<QProcess> asker;
 };

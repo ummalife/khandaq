@@ -1006,6 +1006,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Вақте ки шумо ҷойгиршавии худро мубодила мекунед, Khandaq ҷои дақиқи шуморо ба чат мефиристад.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq қатъ мешавад, профилро аз файл ба ҷои ин мегузорад ва бо он боз кушода мешавад.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq барои кушодани қулфи барнома ба ҷои ворид кардани PIN аз Face ID ё Touch ID истифода мебарад.",
+  "Khandaq wants to update to version {1}.": "Khandaq мехоҳад то версияи {1} навсозӣ шавад.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq бе PIN кушода мешавад ва калиди барқарорсозӣ ҳеҷ чизро намекушояд.",
   "Khandaq {1} is available": "Khandaq {1} дастрас аст",
   "Khandaq {1} is downloaded": "Khandaq {1} боргирӣ шуд",

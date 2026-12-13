@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ҷой кифоя нест: нусхаи эҳтиётӣ %1$@ талаб мекунад, %2$@ холӣ аст.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Нест кардани худкори паёмҳо";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Нест кардани худкори паёмҳои ман";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Хомӯш";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Муддати дигар";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 сол";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Пас аз %@ нест мешавад";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Нест кардани худкор: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Ба паёмҳои нави ин чат, барои ҳар дуи шумо татбиқ мешавад. Паёмҳое, ки пештар фиристода шудаанд, мемонанд.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Ба паёмҳое, ки аз ҳоло дар ин гурӯҳ мефиристед, барои ҳамаи аъзоён татбиқ мешавад. Паёмҳое, ки пештар фиристода шудаанд, мемонанд.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Версияҳои кӯҳнаи Khandaq ва дигар барномаҳои Tox паёмҳоро нигоҳ медоранд.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ ин тағйиротро вақте мегирад, ки дар шабака бошад.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Барномаи %@ нест кардани худкорро дастгирӣ намекунад: паёмҳо дар дастгоҳи ӯ мемонанд.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Ба чатҳои нав бо шахс ва ба паёмҳои шумо дар гурӯҳҳое, ки месозед ё ба онҳо ҳамроҳ мешавед, татбиқ мешавад. Чатҳои ҳозира ҳамон тавр мемонанд.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Ба чатҳо татбиқ кардан";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Шумо паёмҳоро барои нест шудани худкор пас аз %@ танзим кардед.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Шумо нест кардани худкорро хомӯш кардед.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои нав %@ пас аз фиристодан нест мешаванд.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ паёмҳоро барои нест шудани худкор пас аз %2$@ танзим кард.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ нест кардани худкорро хомӯш кард.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ нест кардани худкорро барои чатҳои нав фаъол кардааст: паёмҳои нав дар ин ҷо %2$@ пас аз фиристодан нест мешаванд.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Паёмҳои шумо дар ин гурӯҳ %@ пас аз фиристодан нест мешаванд.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Шумо нест кардани худкори паёмҳои худро дар ин гурӯҳ хомӯш кардед.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ %@ пас аз фиристодан нест мешаванд.";
+
+"air_autodelete_days" = "%d рӯз";
+
+"air_autodelete_hours" = "%d соат";
+
+"air_autodelete_minutes" = "%d дақиқа";
+
+"air_autodelete_months" = "%d моҳ";
+
+"air_autodelete_weeks" = "%d ҳафта";

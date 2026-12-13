@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "تھاں کافی نہیں: بیک اپ نوں %1$@ لوڑیندی اے، %2$@ خالی اے۔";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "سنیہے آپوں آپ مٹاؤ";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "میرے سنیہے آپوں آپ مٹاؤ";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "بند";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "ہور مدت";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 سال";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "مٹݨ وچ باقی: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "آپوں آپ مٹاؤ: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "ایس چیٹ دے نویں سنیہیاں اُتے، تہاڈے دوواں لئی لاگو ہوندا اے۔ پہلاں گھلے سنیہے رہندے نیں۔";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "ہُݨ توں ایس گروپ وچ تہاڈے گھلے سنیہیاں اُتے، سارے ممبراں لئی لاگو ہوندا اے۔ پہلاں گھلے سنیہے رہندے نیں۔";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq دے پرانے ورژن تے ہور Tox ایپاں سنیہے رکھدیاں نیں۔";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ نوں ایہہ تبدیلی آن لائن آوݨ اُتے ملے گی۔";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ دی ایپ آپوں آپ مٹاؤݨ نوں سپورٹ نہیں کردی: سنیہے اوہناں دے ڈیوائس اُتے رہݨ گے۔";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "کسے بندے نال نویاں چیٹاں اُتے تے تہاڈے بݨائے یا جوائن کیتے گروپاں وچ تہاڈے سنیہیاں اُتے لاگو ہوندا اے۔ ہُݨ والیاں چیٹاں اوویں ای رہݨ گیاں۔";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "چیٹاں اُتے لاگو کرو";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "تسیں سنیہیاں دا آپوں آپ مٹاؤ چالو کیتا: %@۔";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "تسیں آپوں آپ مٹاؤ بند کر دتا۔";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "ایتھے تہاڈا اصل ٹائمر لاگو اے: %@۔ نویں سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ نے سنیہیاں دا آپوں آپ مٹاؤ چالو کیتا: %2$@۔";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ نے آپوں آپ مٹاؤ بند کر دتا۔";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ نے نویاں چیٹاں لئی آپوں آپ مٹاؤ چالو رکھیا اے: %2$@۔ ایتھے نویں سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "ایس گروپ وچ تہاڈے سنیہے گھلݨ توں بعد مٹ جاندے نیں۔ مدت: %@۔";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "تسیں ایس گروپ وچ اپݨے سنیہیاں دا آپوں آپ مٹاؤ بند کر دتا۔";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "ایتھے تہاڈا اصل ٹائمر لاگو اے: %@۔ ایس گروپ وچ تہاڈے سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔";
+
+"air_autodelete_days" = "%d دن";
+
+"air_autodelete_hours" = "%d گھنٹے";
+
+"air_autodelete_minutes" = "%d منٹ";
+
+"air_autodelete_months" = "%d مہینے";
+
+"air_autodelete_weeks" = "%d ہفتے";

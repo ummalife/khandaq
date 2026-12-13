@@ -1564,6 +1564,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
                      keepingAbove bottomLimit: CGFloat? = nil,
                      showsReactions: Bool = true,
                      footer: ChatMessageMenuFooter? = nil,
+                     deletesIn: String? = nil,
                      onPick: @escaping (String) -> Void,
                      onDismiss: (() -> Void)? = nil) {
         dismiss(animated: false)
@@ -1617,7 +1618,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         self.bar = bar
 
         // --- action menu card (below) ---
-        let card = buildMenuCard(actions: actions, dark: dark, footer: footer)
+        let card = buildMenuCard(actions: actions, dark: dark, footer: footer, deletesIn: deletesIn)
         backdrop.addSubview(card)
         self.menuCard = card
         menuCardSize = card.bounds.size
@@ -1821,11 +1822,15 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     /// KHANDAQ (wave 1, 30.11.2026): as Telegram draws it: the icon before the words, the card at the sheet radius of
     /// the tokens with the lift of the tokens under it, Delete in the danger colour, and under the rows, past a rule,
     /// the footer of your own message (ChatMessageMenuFooter).
-    private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil) -> UIView {
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 4): `deletesIn`, the time left of a message with an end ("Deletes in
+    /// 6 days"), a line of its own under the line of delivery, or alone where that has none.
+    private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil,
+                               deletesIn: String? = nil) -> UIView {
         let cardW: CGFloat = 250
         let rowH = ChatReactionPopup.menuRowHeight
         let footerH: CGFloat = footer == nil ? 0 : ChatReactionPopup.menuFooterHeight
-        let contentH = rowH * CGFloat(actions.count) + footerH
+        let deletesH: CGFloat = deletesIn == nil ? 0 : ChatReactionPopup.menuFooterHeight
+        let contentH = rowH * CGFloat(actions.count) + footerH + deletesH
         let container = UIView()
         container.accessibilityIdentifier = "chat.menu.card"
         container.backgroundColor = ChatReactionPopup.cardFill(dark: dark)
@@ -1913,13 +1918,66 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         }
         if let footer = footer {
             let rule = UIView()
-            rule.backgroundColor = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.16)
+            rule.backgroundColor = ChatReactionPopup.footerRuleColor(dark: dark)
             rows.addSubview(rule)
             rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
             stack.addArrangedSubview(ChatReactionPopup.footerRow(footer, dark: dark, height: footerH))
         }
+        if let deletesIn = deletesIn {
+            if footer == nil {
+                let rule = UIView()
+                rule.backgroundColor = ChatReactionPopup.footerRuleColor(dark: dark)
+                rows.addSubview(rule)
+                rule.frame = CGRect(x: 0, y: rowH * CGFloat(actions.count), width: cardW, height: 1)
+            }
+            stack.addArrangedSubview(ChatReactionPopup.deletesInRow(deletesIn, dark: dark, height: deletesH))
+        }
         container.frame = CGRect(x: 0, y: 0, width: cardW, height: contentH)
         return container
+    }
+
+    /// The rule over the lines under the menu.
+    private static func footerRuleColor(dark: Bool) -> UIColor {
+        return (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.16)
+    }
+
+    /// The quiet ink of the lines under the menu.
+    private static func footerTint(dark: Bool) -> UIColor {
+        return (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
+    }
+
+    /// KHANDAQ (task 31): the line of the time left of a message, a timer and its words, quiet as the line of delivery.
+    private static func deletesInRow(_ text: String, dark: Bool, height: CGFloat) -> UIView {
+        let row = UIView()
+        row.isAccessibilityElement = true
+        row.accessibilityLabel = text
+        row.accessibilityIdentifier = "chat.menu.autodelete"
+        let tint = footerTint(dark: dark)
+        let mark = UIImageView(image: AirIcon.image("clock"))
+        mark.tintColor = tint
+        mark.contentMode = .scaleAspectFit
+        let label = UILabel()
+        label.text = text
+        label.font = KQFont.unscaled(.caption)
+        label.textColor = tint
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.8
+        row.addSubview(mark)
+        row.addSubview(label)
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        label.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            mark.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: KQSpace.x16),
+            mark.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+            mark.widthAnchor.constraint(equalToConstant: 16),
+            mark.heightAnchor.constraint(equalToConstant: 16),
+            label.leadingAnchor.constraint(equalTo: mark.trailingAnchor, constant: KQSpace.x8),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -KQSpace.x16),
+            label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
+        ])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.heightAnchor.constraint(equalToConstant: height).isActive = true
+        return row
     }
 
     /// The footer of the card: the conversation's mark of the message and when it was read or delivered, quiet.
@@ -1928,7 +1986,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         row.isAccessibilityElement = true
         row.accessibilityLabel = [footer.status.spokenText, footer.text].compactMap { $0 }.joined(separator: ", ")
         row.accessibilityIdentifier = "chat.menu.footer"
-        let tint = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
+        let tint = footerTint(dark: dark)
         let mark = UIImageView(image: footer.status.iconName.flatMap { AirIcon.image($0) })
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 3.2): the mark in the colour the log gives it: the checks of a read
         // message, the amber clock of one that waits for the person.

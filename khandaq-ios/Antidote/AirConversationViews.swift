@@ -1239,6 +1239,11 @@ struct AirDossierContent {
     var address: String? = nil
     /// KHANDAQ (task 16, stage 3, part 2): the value of the row Wallpaper (ChatWallpaperTarget.rowValue); nil: no row.
     var wallpaper: String? = nil
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): the value of the row Auto-delete messages ("Off", "1 week");
+    /// nil: no row (Saved Messages, a blocked contact).
+    var autoDelete: String? = nil
+    /// The note under it while our change is not confirmed (section 11 rule 3): waiting, or not supported.
+    var autoDeleteNote: String? = nil
 
     /// What Copy puts: the ID once it is known, else the key with the line that says the ID is to come.
     var copy: AirContactCopy {
@@ -1259,6 +1264,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     var onAttachments: (() -> Void)?
     /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, which opens the chat's screen.
     var onWallpaper: (() -> Void)?
+    /// KHANDAQ (task 31): the row Auto-delete messages, which opens its choices.
+    var onAutoDelete: (() -> Void)?
     /// KHANDAQ (task 19C, CNT-12): Clear history, which asks first.
     var onClearHistory: (() -> Void)?
     var onRemove: (() -> Void)?
@@ -1277,6 +1284,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper right under Notifications (design/DESIGN.md, "Where
     /// Wallpaper is"): the chat's own wallpaper by its name, or "Same as all chats".
     let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"), inset: 0)
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): the row Auto-delete messages, after the rows of notifications.
+    let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"), inset: 0)
     private var isOpen = false
 
     override init(frame: CGRect) {
@@ -1355,6 +1364,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         notifyRow.accessibilityIdentifier = "air.chat.dossier.notify"
         wallpaperRow.accessibilityIdentifier = "air.chat.dossier.wallpaper"
         wallpaperRow.addTarget(self, action: #selector(wallpaperTapped), for: .touchUpInside)
+        autoDeleteRow.accessibilityIdentifier = "air.chat.dossier.autodelete"
+        autoDeleteRow.addTarget(self, action: #selector(autoDeleteTapped), for: .touchUpInside)
 
         panel.layer.mask = reveal
     }
@@ -1398,6 +1409,11 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         if let wallpaper = model.wallpaper {
             wallpaperRow.setValue(wallpaper)
             notificationViews.append(wallpaperRow)
+        }
+        if let autoDelete = model.autoDelete {
+            autoDeleteRow.setValue(autoDelete)
+            autoDeleteRow.setDetail(model.autoDeleteNote)
+            notificationViews.append(autoDeleteRow)
         }
         content.addArrangedSubview(section(title: String(localized: "air_dossier_notifications_title"),
                                            views: notificationViews))
@@ -1709,6 +1725,10 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
     @objc private func wallpaperTapped() {
         onWallpaper?()
+    }
+
+    @objc private func autoDeleteTapped() {
+        onAutoDelete?()
     }
 
     @objc private func clearHistoryTapped() {

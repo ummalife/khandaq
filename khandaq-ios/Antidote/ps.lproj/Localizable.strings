@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "کافي ځای نشته: بېک اپ ته %1$@ پکار دي، %2$@ خالي دي.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "پیغامونه په اتومات ډول ړنګول";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "زما پیغامونه په اتومات ډول ړنګول";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "بند";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "بله موده";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 کال";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "تر ړنګېدو پاتې: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "اتومات ړنګول: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "په دې چټ کې په نویو پیغامونو، ستاسو دواړو لپاره پلي کېږي. مخکې لېږل شوي پیغامونه پاتې کېږي.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "له اوس وروسته په دې ګروپ کې ستاسو په لېږل شویو پیغامونو، د ټولو غړو لپاره پلي کېږي. مخکې لېږل شوي پیغامونه پاتې کېږي.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "د Khandaq زړې نسخې او نور Tox اپلیکېشنونه پیغامونه ساتي.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ به دا بدلون هغه وخت ترلاسه کړي چې آنلاین شي.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "د %@ اپلیکېشن اتومات ړنګول نه ملاتړ کوي: پیغامونه د هغوی په وسیله پاتې کېږي.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "له یو کس سره په نویو چټونو او په هغو ګروپونو کې ستاسو په پیغامونو پلي کېږي چې تاسو یې جوړوئ یا ورسره یوځای کېږئ. اوسني چټونه لکه څنګه چې دي پاتې کېږي.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "په چټونو پلي کول";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "تاسو د پیغامونو اتومات ړنګول فعال کړل: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "تاسو اتومات ړنګول بند کړل.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "دلته ستاسو اصلي ټایمر پلي کېږي: %@. نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ د پیغامونو اتومات ړنګول فعال کړل: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ اتومات ړنګول بند کړل.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ د نویو چټونو لپاره اتومات ړنګول فعال کړي دي: %2$@. دلته نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "په دې ګروپ کې ستاسو پیغامونه له لېږلو وروسته ړنګېږي. موده: %@.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "تاسو په دې ګروپ کې د خپلو پیغامونو اتومات ړنګول بند کړل.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "دلته ستاسو اصلي ټایمر پلي کېږي: %@. په دې ګروپ کې ستاسو پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.";
+
+"air_autodelete_days" = "%d ورځې";
+
+"air_autodelete_hours" = "%d ساعته";
+
+"air_autodelete_minutes" = "%d دقیقې";
+
+"air_autodelete_months" = "%d میاشتې";
+
+"air_autodelete_weeks" = "%d اونۍ";

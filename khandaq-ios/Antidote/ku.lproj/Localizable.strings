@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Cih têr nake: paşkopî %1$@ dixwaze, %2$@ vala ye.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Jêbirina xweber a peyaman";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Jêbirina xweber a peyamên min";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Girtî";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Demeke din";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 sal";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Heta jêbirinê: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Jêbirina xweber: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Ji bo peyamên nû yên vê sohbetê, ji bo we herduyan derbas dibe. Peyamên berê hatine şandin dimînin.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Ji niha û pê ve ji bo peyamên ku hûn di vê komê de dişînin, li cem hemû endaman derbas dibe. Peyamên berê hatine şandin dimînin.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Guhertoyên kevn ên Khandaq û sepanên din ên Tox peyaman diparêzin.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ dema serhêl be dê vê guhertinê bistîne.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Sepana %@ jêbirina xweber piştgirî nake: peyam li ser cîhaza wan dimînin.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Ji bo sohbetên nû bi kesekî re û ji bo peyamên we di komên ku hûn çêdikin an tevlî dibin de derbas dibe. Sohbetên we yên niha wekî xwe dimînin.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Li ser sohbetan bisepînin";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "We jêbirina xweber a peyaman vekir: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "We jêbirina xweber girt.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Li vir demjimêra we ya jixweber derbas dibe: %@. Peyamên nû piştî şandinê bi qasî vê demê têne jêbirin.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ jêbirina xweber a peyaman vekir: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ jêbirina xweber girt.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ jêbirina xweber ji bo sohbetên nû vekiriye: %2$@. Peyamên nû li vir piştî şandinê bi qasî vê demê têne jêbirin.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Peyamên we di vê komê de piştî şandinê têne jêbirin. Dem: %@.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "We jêbirina xweber a peyamên xwe di vê komê de girt.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Li vir demjimêra we ya jixweber derbas dibe: %@. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.";
+
+"air_autodelete_days" = "%d roj";
+
+"air_autodelete_hours" = "%d saet";
+
+"air_autodelete_minutes" = "%d deqîqe";
+
+"air_autodelete_months" = "%d meh";
+
+"air_autodelete_weeks" = "%d hefte";

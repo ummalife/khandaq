@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "جگہ ناکافی: بیک اپ کو %1$@ چاہیے، %2$@ خالی ہے۔";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "پیغامات کا خودکار حذف";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "میرے پیغامات کا خودکار حذف";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "آف";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "دوسری مدت";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 سال";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "حذف ہونے میں باقی: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "خودکار حذف: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "اس چیٹ کے نئے پیغامات پر، آپ دونوں کے لیے لاگو ہوتا ہے۔ پہلے بھیجے گئے پیغامات رہتے ہیں۔";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "اب سے اس گروپ میں آپ کے بھیجے گئے پیغامات پر، تمام اراکین کے لیے لاگو ہوتا ہے۔ پہلے بھیجے گئے پیغامات رہتے ہیں۔";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq کے پرانے ورژن اور دوسری Tox ایپس پیغامات رکھتی ہیں۔";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ کو یہ تبدیلی آن لائن آنے پر ملے گی۔";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ کی ایپ خودکار حذف کو سپورٹ نہیں کرتی: پیغامات ان کے ڈیوائس پر رہیں گے۔";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "کسی شخص کے ساتھ نئی چیٹس پر اور آپ کے بنائے یا جوائن کیے گئے گروپس میں آپ کے پیغامات پر لاگو ہوتا ہے۔ موجودہ چیٹس ویسی ہی رہیں گی۔";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "چیٹس پر لاگو کریں";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "آپ نے پیغامات کا خودکار حذف آن کیا: %@۔";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "آپ نے خودکار حذف بند کر دیا۔";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "یہاں آپ کا ڈیفالٹ ٹائمر لاگو ہے: %@۔ نئے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ نے پیغامات کا خودکار حذف آن کیا: %2$@۔";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ نے خودکار حذف بند کر دیا۔";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ نے نئی چیٹس کے لیے خودکار حذف آن کیا ہے: %2$@۔ یہاں نئے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "اس گروپ میں آپ کے پیغامات بھیجنے کے بعد حذف ہو جاتے ہیں۔ مدت: %@۔";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "آپ نے اس گروپ میں اپنے پیغامات کا خودکار حذف بند کر دیا۔";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "یہاں آپ کا ڈیفالٹ ٹائمر لاگو ہے: %@۔ اس گروپ میں آپ کے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔";
+
+"air_autodelete_days" = "%d دن";
+
+"air_autodelete_hours" = "%d گھنٹے";
+
+"air_autodelete_minutes" = "%d منٹ";
+
+"air_autodelete_months" = "%d مہینے";
+
+"air_autodelete_weeks" = "%d ہفتے";

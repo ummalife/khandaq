@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "بوشلۇق يېتىشمەيدۇ: زاپاس نۇسخىغا %1$@ كېرەك، %2$@ بوش.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "ئۇچۇرلارنى ئاپتوماتىك ئۆچۈرۈش";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "ئۇچۇرلىرىمنى ئاپتوماتىك ئۆچۈرۈش";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "تاقاق";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "باشقا مۇددەت";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 يىل";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "ئۆچۈرۈلۈشكە قالدى: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "ئاپتوماتىك ئۆچۈرۈش: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "بۇ سۆھبەتتىكى يېڭى ئۇچۇرلارغا، ھەر ئىككى تەرەپ ئۈچۈن ئىناۋەتلىك. ئىلگىرى يوللانغان ئۇچۇرلار قالىدۇ.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "بۇندىن كېيىن بۇ گۇرۇپپىدا يوللىغان ئۇچۇرلىرىڭىزغا، بارلىق ئەزالاردا ئىناۋەتلىك. ئىلگىرى يوللانغان ئۇچۇرلار قالىدۇ.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq نىڭ كونا نەشرلىرى ۋە باشقا Tox ئەپلىرى ئۇچۇرلارنى ساقلاپ قالىدۇ.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ تورغا چىققاندا بۇ ئۆزگىرىشنى تاپشۇرۇۋالىدۇ.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ نىڭ ئەپى ئاپتوماتىك ئۆچۈرۈشنى قوللىمايدۇ: ئۇچۇرلار ئۇنىڭ ئۈسكۈنىسىدە قالىدۇ.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "بىرەيلەن بىلەن بولغان يېڭى سۆھبەتلەرگە ۋە سىز قۇرغان ياكى قوشۇلغان گۇرۇپپىلاردىكى ئۇچۇرلىرىڭىزغا ئىناۋەتلىك. ھازىرقى سۆھبەتلەر ئەسلىدىكىدەك قالىدۇ.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "سۆھبەتلەرگە قوللىنىش";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "سىز ئۇچۇرلارنى %@ ئۆتكەندىن كېيىن ئاپتوماتىك ئۆچۈرۈلىدىغان قىلىپ تەڭشىدىڭىز.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "سىز ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: يېڭى ئۇچۇرلار يوللانغاندىن %@ ئۆتكەندە ئۆچۈرۈلىدۇ.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ئۇچۇرلارنى %2$@ ئۆتكەندىن كېيىن ئاپتوماتىك ئۆچۈرۈلىدىغان قىلىپ تەڭشىدى.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ ئاپتوماتىك ئۆچۈرۈشنى تاقىدى.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ يېڭى سۆھبەتلەر ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى ئاچقان: بۇ يەردىكى يېڭى ئۇچۇرلار يوللانغاندىن %2$@ ئۆتكەندە ئۆچۈرۈلىدۇ.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %@ ئۆتكەندە ئۆچۈرۈلىدۇ.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "سىز بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %@ ئۆتكەندە ئۆچۈرۈلىدۇ.";
+
+"air_autodelete_days" = "%d كۈن";
+
+"air_autodelete_hours" = "%d سائەت";
+
+"air_autodelete_minutes" = "%d مىنۇت";
+
+"air_autodelete_months" = "%d ئاي";
+
+"air_autodelete_weeks" = "%d ھەپتە";

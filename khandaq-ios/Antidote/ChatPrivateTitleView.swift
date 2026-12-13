@@ -57,6 +57,11 @@ final class ChatPrivateTitleView: UIControl {
     private(set) var name = ""
 
     private let tile = AirTileView(side: KQSize.tileDesk)
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the small timer at the picture while the chat's timer is on.
+    private let autoDeleteMark = UIView()
+    private let autoDeleteIcon = UIImageView(image: AirIcon.image("clock"))
+    /// The chat's timer, seconds; 0 is off.
+    private(set) var autoDeletePeriod: Int64 = 0
     private let nameLabel = UILabel()
     private let presenceLabel = UILabel()
     private let texts = UIStackView()
@@ -130,6 +135,25 @@ final class ChatPrivateTitleView: UIControl {
         }
         tile.snp.makeConstraints {
             $0.size.equalTo(KQSize.tileDesk)
+        }
+        // A plate of the bar's ground with the timer on it, over the bottom end corner of the picture.
+        let markSide = KQSize.iconSmall
+        autoDeleteMark.backgroundColor = KQColor.surface
+        autoDeleteMark.layer.cornerRadius = markSide / 2
+        autoDeleteMark.isUserInteractionEnabled = false
+        autoDeleteMark.isHidden = true
+        autoDeleteMark.accessibilityIdentifier = "air.chat.title.autodelete"
+        autoDeleteIcon.tintColor = KQColor.ink2
+        autoDeleteIcon.contentMode = .scaleAspectFit
+        autoDeleteMark.addSubview(autoDeleteIcon)
+        addSubview(autoDeleteMark)
+        autoDeleteMark.snp.makeConstraints {
+            $0.size.equalTo(markSide)
+            $0.trailing.equalTo(tile.snp.trailing).offset(KQSpace.x4)
+            $0.bottom.equalTo(tile.snp.bottom).offset(KQSpace.x2)
+        }
+        autoDeleteIcon.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x2)
         }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
@@ -385,9 +409,22 @@ final class ChatPrivateTitleView: UIControl {
         return font.pointSize > 13 ? font.withSize(13) : font
     }
 
+    /// KHANDAQ (task 31): the timer of the chat: the small timer shows while it is on, and a screen reader says it.
+    func setAutoDelete(period: Int64) {
+        guard period != autoDeletePeriod else {
+            return
+        }
+        autoDeletePeriod = period
+        autoDeleteMark.isHidden = period <= 0
+        updateAccessibility()
+    }
+
     private func updateAccessibility() {
         accessibilityLabel = name
-        accessibilityValue = presence.isEmpty ? nil : presence
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): "Auto-delete: 1 week" after the presence.
+        let spoken = autoDeletePeriod > 0 ? AutoDeleteWords.spoken(autoDeletePeriod) : ""
+        let value = [presence, spoken].filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityValue = value.isEmpty ? nil : value
         accessibilityTraits = opensDossier ? UIAccessibilityTraitButton : UIAccessibilityTraitHeader
         if opensDossier {
             accessibilityHint = String(localized: isExpanded ? "air_dossier_close_hint" : "air_chat_dossier_hint")

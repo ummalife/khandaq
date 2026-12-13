@@ -63,6 +63,9 @@ final class ForwardPicker: UIViewController {
     private let tiles: [String: (style: AirTileView.Style, photo: UIImage?)]
     private let chosenHandler: Chosen
     private let leftHandler: (() -> Void)?
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rule 3): the verb of the button when the picker chooses chats for
+    /// something other than a forward (Apply to chats); nil for Send. With one, nothing is written with the choice.
+    private let actionTitle: String?
     private var answered = false
 
     private let tableView = UITableView(frame: .zero, style: .plain)
@@ -84,10 +87,12 @@ final class ForwardPicker: UIViewController {
          tiles: [String: (style: AirTileView.Style, photo: UIImage?)],
          privateOf: String?,
          oneChat: Bool = false,
+         actionTitle: String? = nil,
          chosen: @escaping Chosen,
          left: (() -> Void)? = nil) {
         choice = Choice(chats: chats, privateOf: privateOf, oneChat: oneChat)
         titleText = title
+        self.actionTitle = actionTitle
         self.summary = summary
         self.tiles = tiles
         chosenHandler = chosen
@@ -218,8 +223,8 @@ final class ForwardPicker: UIViewController {
         }
 
         counterLabel.isHidden = true
-        // KHANDAQ (task 14, part 2): one chat takes no comment.
-        commentView.isHidden = choice.oneChat
+        // KHANDAQ (task 14, part 2): one chat takes no comment, nor does a choice for something else (task 31).
+        commentView.isHidden = choice.oneChat || actionTitle != nil
         sendButton.backgroundColor = KQColor.ink
         sendButton.setTitleColor(KQColor.onInk, for: .normal)
         sendButton.titleLabel?.font = KQFont.font(.label, weight: 600)
@@ -259,8 +264,8 @@ final class ForwardPicker: UIViewController {
         let marked = choice.marked
         bar.isHidden = marked.isEmpty
         namesLabel.text = Self.names(of: marked)
-        sendButton.setTitle(Self.sendTitle(count: marked.count), for: .normal)
-        sendButton.accessibilityLabel = Self.sendSpoken(count: marked.count)
+        sendButton.setTitle(actionTitle ?? Self.sendTitle(count: marked.count), for: .normal)
+        sendButton.accessibilityLabel = actionTitle ?? Self.sendSpoken(count: marked.count)
     }
 
     /// The titles of the chosen, isolated, joined by the list separator of the app's language (NAMES.md 6.2).

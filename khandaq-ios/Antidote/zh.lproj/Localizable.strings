@@ -1893,3 +1893,87 @@
 "air_restore_chats" = "%d 个聊天";
 "air_restore_files" = "%d 个文件";
 "air_restore_newer_messages" = "略过了 %d 条新类型的消息。";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "自动删除消息";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "自动删除我的消息";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "关闭";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "其他时长";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 年";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "%@后删除";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "自动删除：%@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "适用于此聊天中的新消息，对你们双方都生效。之前发送的消息会保留。";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "适用于你从现在起在此群组中发送的消息，对所有成员都生效。之前发送的消息会保留。";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "旧版 Khandaq 和其他 Tox 应用会保留这些消息。";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ 上线后会收到此更改。";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ 的应用不支持自动删除：消息会保留在对方的设备上。";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "适用于与他人的新聊天，以及你在自己创建或加入的群组中发送的消息。现有聊天保持不变。";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "应用到聊天";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "你将消息设置为 %@后自动删除。";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "你关闭了自动删除。";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "此处使用你的默认计时器：新消息会在发送 %@后删除。";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ 将消息设置为 %2$@后自动删除。";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ 关闭了自动删除。";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ 为新聊天开启了自动删除：此处的新消息会在发送 %2$@后删除。";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "你在此群组中的消息会在发送 %@后删除。";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "你关闭了自己在此群组中消息的自动删除。";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "此处使用你的默认计时器：你在此群组中的消息会在发送 %@后删除。";
+
+/* auto-delete: a period of %d minutes (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_minutes" = "%d 分钟";
+
+/* auto-delete: a period of %d hours (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_hours" = "%d 小时";
+
+/* auto-delete: a period of %d days (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_days" = "%d 天";
+
+/* auto-delete: a period of %d weeks (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_weeks" = "%d 周";
+
+/* auto-delete: a period of %d months (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_months" = "%d 个月";

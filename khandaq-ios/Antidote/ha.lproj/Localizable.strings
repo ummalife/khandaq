@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Babu isasshen wuri: kwafin ajiyar yana buƙatar %1$@, akwai %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Goge saƙonni da kansu";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Goge saƙonnina da kansu";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "A kashe";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Wani tsawon lokaci";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "shekara 1";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Za a goge bayan %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Gogewa da kanta: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Yana aiki ga sababbin saƙonni a wannan hira, ga ku biyu. Saƙonnin da aka aika a baya suna nan.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Yana aiki ga saƙonnin da kuke aikawa a wannan rukuni daga yanzu, ga kowane memba. Saƙonnin da aka aika a baya suna nan.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Tsofaffin sigogin Khandaq da sauran manhajojin Tox suna ajiye saƙonnin.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ zai samu wannan canji idan yana kan layi.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Manhajar %@ ba ta goyon bayan gogewa da kanta: saƙonnin suna nan a naʼurarsa.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Yana aiki ga sababbin hirarraki da mutum da kuma saƙonninku a rukunonin da kuka ƙirƙira ko kuka shiga. Hirarrakin da kuke da su yanzu za su kasance yadda suke.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Aiwatar ga hirarraki";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Kun saita saƙonni su goge kansu bayan %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Kun kashe gogewa da kanta.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge sababbin saƙonni %@ bayan an aika su.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ya saita saƙonni su goge kansu bayan %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ ya kashe gogewa da kanta.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ya kunna gogewa da kanta don sababbin hirarraki: ana goge sababbin saƙonni a nan %2$@ bayan an aika su.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Ana goge saƙonninku a wannan rukuni %@ bayan an aika su.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Kun kashe gogewa da kanta don saƙonninku a wannan rukuni.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %@ bayan an aika su.";
+
+"air_autodelete_days" = "kwana %d";
+
+"air_autodelete_hours" = "awa %d";
+
+"air_autodelete_minutes" = "minti %d";
+
+"air_autodelete_months" = "wata %d";
+
+"air_autodelete_weeks" = "mako %d";

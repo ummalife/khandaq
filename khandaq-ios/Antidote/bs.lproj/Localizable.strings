@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Nema dovoljno prostora: rezervnoj kopiji je potrebno %1$@, slobodno je %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Automatsko brisanje poruka";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Automatsko brisanje mojih poruka";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Isključeno";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Drugi period";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 godina";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Do brisanja: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Automatsko brisanje: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Važi za nove poruke u ovom razgovoru, za oboje. Ranije poslane poruke ostaju.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Važi za poruke koje od sada šaljete u ovoj grupi, kod svih članova. Ranije poslane poruke ostaju.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Starije verzije Khandaqa i druge Tox aplikacije zadržavaju poruke.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ će dobiti ovu promjenu kad bude na mreži.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@: aplikacija ove osobe ne podržava automatsko brisanje, poruke ostaju na njenom uređaju.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Važi za nove razgovore s osobom i za vaše poruke u grupama koje kreirate ili kojima se pridružite. Postojeći razgovori ostaju kakvi jesu.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Primijeni na razgovore";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Uključili ste automatsko brisanje poruka: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Isključili ste automatsko brisanje.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Ovdje važi vaš zadani tajmer: %@. Nove poruke se brišu nakon tog vremena od slanja.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@: automatsko brisanje poruka je uključeno (%2$@).";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@: automatsko brisanje je isključeno.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@: automatsko brisanje za nove razgovore je uključeno (%2$@). Nove poruke se ovdje brišu nakon tog vremena od slanja.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Automatsko brisanje vaših poruka u ovoj grupi: %@ nakon slanja.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Isključili ste automatsko brisanje svojih poruka u ovoj grupi.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Ovdje važi vaš zadani tajmer: %@. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.";
+
+"air_autodelete_days" = "%d dana";
+
+"air_autodelete_hours" = "%d sati";
+
+"air_autodelete_minutes" = "%d minuta";
+
+"air_autodelete_months" = "%d mjeseci";
+
+"air_autodelete_weeks" = "%d sedmica";

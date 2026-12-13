@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Hakuna nafasi ya kutosha: nakala rudufu inahitaji %1$@, %2$@ zimebaki wazi.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Futa jumbe kiotomatiki";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Futa jumbe zangu kiotomatiki";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Imezimwa";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Muda mwingine";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "mwaka 1";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Itafutwa baada ya %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Kufuta kiotomatiki: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Inatumika kwa jumbe mpya katika gumzo hili, kwa nyinyi wawili. Jumbe zilizotumwa awali zinabaki.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Inatumika kwa jumbe utakazotuma katika kikundi hiki kuanzia sasa, kwa kila mwanachama. Jumbe zilizotumwa awali zinabaki.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Matoleo ya zamani ya Khandaq na programu nyingine za Tox huhifadhi jumbe.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ atapata mabadiliko haya akiwa mtandaoni.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Programu ya %@ haitumii kufuta kiotomatiki: jumbe zinabaki kwenye kifaa chake.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Inatumika kwa gumzo mpya na mtu na kwa jumbe zako katika vikundi unavyounda au kujiunga. Gumzo ulizonazo sasa zinabaki kama zilivyo.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Tumia kwa gumzo";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Umeweka jumbe zifutwe kiotomatiki baada ya %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Umezima kufuta kiotomatiki.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Kipima muda chako chaguomsingi kinatumika hapa: jumbe mpya zinafutwa %@ baada ya kutumwa.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ameweka jumbe zifutwe kiotomatiki baada ya %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ amezima kufuta kiotomatiki.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ amewasha kufuta kiotomatiki kwa gumzo mpya: jumbe mpya hapa zinafutwa %2$@ baada ya kutumwa.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Jumbe zako katika kikundi hiki zinafutwa %@ baada ya kutumwa.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Umezima kufuta kiotomatiki kwa jumbe zako katika kikundi hiki.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa %@ baada ya kutumwa.";
+
+"air_autodelete_days" = "siku %d";
+
+"air_autodelete_hours" = "saa %d";
+
+"air_autodelete_minutes" = "dakika %d";
+
+"air_autodelete_months" = "miezi %d";
+
+"air_autodelete_weeks" = "wiki %d";

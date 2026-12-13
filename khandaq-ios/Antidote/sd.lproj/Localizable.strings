@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "ڪافي جاءِ ناهي: بيڪ اپ کي %1$@ گھرجي، %2$@ خالي آهي.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "پيغامن کي خودڪار ميٽڻ";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "منهنجن پيغامن کي خودڪار ميٽڻ";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "بند";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "ٻي مدت";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 سال";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "ميٽجڻ ۾ باقي: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "خودڪار ميٽڻ: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "هن چيٽ جي نون پيغامن تي، اوهان ٻنهي لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "هاڻي کان هن گروپ ۾ اوهان جي موڪليل پيغامن تي، سڀني ميمبرن لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپون پيغام رکن ٿيون.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ کي هي تبديلي آن لائين ٿيڻ تي ملندي.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ جي ايپ خودڪار ميٽڻ کي سپورٽ نٿي ڪري: پيغام سندن ڊوائيس تي رهندا.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "ڪنهن ماڻهوءَ سان نين چيٽن تي ۽ اوهان جي ٺاهيل يا شامل ٿيل گروپن ۾ اوهان جي پيغامن تي لاڳو ٿئي ٿو. موجوده چيٽون جيئن آهن تيئن رهنديون.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "چيٽن تي لاڳو ڪريو";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "اوهان پيغامن جو خودڪار ميٽڻ چالو ڪيو: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "اوهان خودڪار ميٽڻ بند ڪيو.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %@. نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ پيغامن جو خودڪار ميٽڻ چالو ڪيو: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ خودڪار ميٽڻ بند ڪيو.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ نين چيٽن لاءِ خودڪار ميٽڻ چالو رکيو آهي: %2$@. هتي نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "هن گروپ ۾ اوهان جا پيغام موڪلڻ کان پوءِ ميٽجي وڃن ٿا. مدت: %@.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "اوهان هن گروپ ۾ پنهنجن پيغامن جو خودڪار ميٽڻ بند ڪيو.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %@. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.";
+
+"air_autodelete_days" = "%d ڏينهن";
+
+"air_autodelete_hours" = "%d ڪلاڪ";
+
+"air_autodelete_minutes" = "%d منٽ";
+
+"air_autodelete_months" = "%d مهينا";
+
+"air_autodelete_weeks" = "%d هفتا";

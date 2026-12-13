@@ -55,6 +55,10 @@ struct AirSystemLine: Equatable {
 
     /// The line of a system row of a group.
     static func of(_ message: OCTMessageAbstract, bundle: Bundle = .main) -> AirSystemLine {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 5.1 rule 8, 5.2 rule 3): a line of a timer, in the app's words now.
+        if let line = AutoDeleteWords.systemLine(of: message) {
+            return line
+        }
         return make(text: message.messageText?.text ?? "", payload: message.messageText?.groupSystemPayload, bundle: bundle)
     }
 

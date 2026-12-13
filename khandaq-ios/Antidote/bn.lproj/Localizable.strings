@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "যথেষ্ট জায়গা নেই: ব্যাকআপের জন্য %1$@ দরকার, খালি আছে %2$@।";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "মেসেজ স্বয়ংক্রিয়ভাবে মোছা";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "আমার মেসেজ স্বয়ংক্রিয়ভাবে মোছা";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "বন্ধ";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "অন্য সময়কাল";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 বছর";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "%@ পরে মুছে যাবে";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "স্বয়ংক্রিয়ভাবে মোছা: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "এই চ্যাটের নতুন মেসেজে, আপনাদের দুজনের জন্যই প্রযোজ্য। আগে পাঠানো মেসেজ থেকে যাবে।";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "এখন থেকে এই গ্রুপে আপনার পাঠানো মেসেজে, সব সদস্যের জন্য প্রযোজ্য। আগে পাঠানো মেসেজ থেকে যাবে।";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq-এর পুরোনো সংস্করণ এবং অন্যান্য Tox অ্যাপ মেসেজ রেখে দেয়।";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ অনলাইনে এলে এই পরিবর্তন পাবেন।";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@-এর অ্যাপ স্বয়ংক্রিয়ভাবে মোছা সমর্থন করে না: মেসেজ তাঁর ডিভাইসে থেকে যাবে।";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "কারও সঙ্গে নতুন চ্যাটে এবং আপনার তৈরি করা বা যোগ দেওয়া গ্রুপে আপনার মেসেজে প্রযোজ্য। এখনকার চ্যাটগুলো যেমন আছে তেমনই থাকবে।";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "চ্যাটে প্রয়োগ করুন";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "আপনি মেসেজ %@ পরে স্বয়ংক্রিয়ভাবে মুছে যাওয়ার জন্য সেট করেছেন।";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "আপনি স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: নতুন মেসেজ পাঠানোর %@ পরে মুছে যায়।";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ মেসেজ %2$@ পরে স্বয়ংক্রিয়ভাবে মুছে যাওয়ার জন্য সেট করেছেন।";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ নতুন চ্যাটের জন্য স্বয়ংক্রিয়ভাবে মোছা চালু রেখেছেন: এখানে নতুন মেসেজ পাঠানোর %2$@ পরে মুছে যায়।";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "এই গ্রুপে আপনার মেসেজ পাঠানোর %@ পরে মুছে যায়।";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "আপনি এই গ্রুপে আপনার মেসেজের জন্য স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: এই গ্রুপে আপনার মেসেজ পাঠানোর %@ পরে মুছে যায়।";
+
+"air_autodelete_days" = "%d দিন";
+
+"air_autodelete_hours" = "%d ঘণ্টা";
+
+"air_autodelete_minutes" = "%d মিনিট";
+
+"air_autodelete_months" = "%d মাস";
+
+"air_autodelete_weeks" = "%d সপ্তাহ";

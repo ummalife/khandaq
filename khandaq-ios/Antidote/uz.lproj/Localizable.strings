@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Joy yetarli emas: zaxira nusxaga %1$@ kerak, %2$@ boʻsh.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Xabarlarni avtomatik oʻchirish";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Xabarlarimni avtomatik oʻchirish";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Oʻchiq";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Boshqa muddat";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 yil";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Oʻchirilishiga qoldi: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Avtomatik oʻchirish: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Bu chatdagi yangi xabarlarga, ikkalangiz uchun ham amal qiladi. Avval yuborilgan xabarlar qoladi.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Bundan buyon bu guruhda yuboradigan xabarlaringizga, barcha a’zolarda amal qiladi. Avval yuborilgan xabarlar qoladi.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq’ning eski versiyalari va boshqa Tox ilovalari xabarlarni saqlab qoladi.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ onlayn boʻlganda bu oʻzgarishni oladi.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ ilovasi avtomatik oʻchirishni qoʻllab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Biror kishi bilan yangi chatlarga va siz yaratgan yoki qoʻshilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar oʻz holicha qoladi.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Chatlarga qoʻllash";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Siz xabarlarni %@ oʻtgach avtomatik oʻchiriladigan qilib sozladingiz.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Siz avtomatik oʻchirishni bekor qildingiz.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan %@ oʻtgach oʻchiriladi.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ xabarlarni %2$@ oʻtgach avtomatik oʻchiriladigan qilib sozladi.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ avtomatik oʻchirishni bekor qildi.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ yangi chatlar uchun avtomatik oʻchirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2$@ oʻtgach oʻchiriladi.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Bu guruhdagi xabarlaringiz yuborilganidan %@ oʻtgach oʻchiriladi.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %@ oʻtgach oʻchiriladi.";
+
+"air_autodelete_days" = "%d kun";
+
+"air_autodelete_hours" = "%d soat";
+
+"air_autodelete_minutes" = "%d daqiqa";
+
+"air_autodelete_months" = "%d oy";
+
+"air_autodelete_weeks" = "%d hafta";

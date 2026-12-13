@@ -1979,3 +1979,72 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Not enough space: the backup needs %1$@, %2$@ free.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Auto-delete messages";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Auto-delete my messages";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Off";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Other period";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 year";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Deletes in %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Auto-delete: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Applies to new messages in this chat, for both of you. Messages sent before stay.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Older versions of Khandaq and other Tox apps keep the messages.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ gets this when they are online.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@'s app does not support auto-delete: messages stay on their device.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Apply to chats";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "You set messages to auto-delete after %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "You turned off auto-delete.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Your default timer applies here: new messages are deleted %@ after they are sent.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ set messages to auto-delete after %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ turned off auto-delete.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ has auto-delete on for new chats: new messages here are deleted %2$@ after they are sent.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Your messages in this group are deleted %@ after they are sent.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "You turned off auto-delete for your messages in this group.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Your default timer applies here: your messages in this group are deleted %@ after they are sent.";

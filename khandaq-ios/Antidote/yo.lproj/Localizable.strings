@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Kò sí àyè tó tó: ẹ̀dà ìpamọ́ náà nílò %1$@, %2$@ ló ṣófo.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Pa àwọn ìfiránṣẹ́ rẹ́ láìfọwọ́yí";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Pa àwọn ìfiránṣẹ́ mi rẹ́ láìfọwọ́yí";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Pípa";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Àkókò mìíràn";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "ọdún 1";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Yóò pa rẹ́ lẹ́yìn %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Píparẹ́ láìfọwọ́yí: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Ó kan àwọn ìfiránṣẹ́ tuntun nínú ìjíròrò yìí, fún ẹ̀yin méjèèjì. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Ó kan àwọn ìfiránṣẹ́ tí ẹ bá fi ránṣẹ́ nínú ẹgbẹ́ yìí láti ìsinsìnyí lọ, fún gbogbo ọmọ ẹgbẹ́. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn máa ń pa àwọn ìfiránṣẹ́ mọ́.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ yóò gba àyípadà yìí nígbà tí wọ́n bá wà lórí ayélujára.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Áàpù %@ kò ṣe àtìlẹ́yìn fún píparẹ́ láìfọwọ́yí: àwọn ìfiránṣẹ́ yóò wà lórí ẹ̀rọ wọn.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Ó kan àwọn ìjíròrò tuntun pẹ̀lú ènìyàn àti àwọn ìfiránṣẹ́ yín nínú àwọn ẹgbẹ́ tí ẹ dá tàbí tí ẹ darapọ̀ mọ́. Àwọn ìjíròrò tí ẹ ní báyìí yóò wà bí wọ́n ṣe wà.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Lò ó fún àwọn ìjíròrò";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Ẹ ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Ẹ ti dá píparẹ́ láìfọwọ́yí dúró.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ tuntun rẹ́ ní %@ lẹ́yìn tí a fi wọ́n ránṣẹ́.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ ti dá píparẹ́ láìfọwọ́yí dúró.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní %2$@ lẹ́yìn tí a fi wọ́n ránṣẹ́.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "A máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %@ lẹ́yìn tí a fi wọ́n ránṣẹ́.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Ẹ ti dá píparẹ́ láìfọwọ́yí dúró fún àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %@ lẹ́yìn tí a fi wọ́n ránṣẹ́.";
+
+"air_autodelete_days" = "ọjọ́ %d";
+
+"air_autodelete_hours" = "wákàtí %d";
+
+"air_autodelete_minutes" = "ìṣẹ́jú %d";
+
+"air_autodelete_months" = "oṣù %d";
+
+"air_autodelete_weeks" = "ọ̀sẹ̀ %d";

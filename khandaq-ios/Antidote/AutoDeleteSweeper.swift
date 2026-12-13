@@ -78,3 +78,10 @@ final class AutoDeleteSweeper {
         ])
     }
 }
+
+extension OCTSubmanagerChats {
+    /// KHANDAQ (task 31): the chats submanager's auto-delete (an optional member of the protocol), nil without one.
+    var autoDelete: OCTAutoDeleteBook? {
+        return autoDeleteBook ?? nil
+    }
+}

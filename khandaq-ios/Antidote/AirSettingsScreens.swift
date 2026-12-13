@@ -945,8 +945,14 @@ final class AirPrivacyController: AirScrollController {
     /// KHANDAQ (ideas 1): the running session applies a new receipts choice at once (objcTox drops a
     /// receipt that waited for a friend who was offline).
     var onReadReceiptsChange: ((Bool) -> Void)?
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 10): the default timer of new chats is kept by objcTox with the profile.
+    var autoDeleteBook: OCTAutoDeleteBook?
+    /// KHANDAQ (task 31, section 10 rule 3): Apply to chats, the picker of forwards for the chats to take the default.
+    var onApplyAutoDelete: (() -> Void)?
 
     private let userDefaults = UserDefaultsManager()
+    private let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"))
+    private let applyAutoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_apply"))
     private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"))
     private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"))
     private var observer: NSObjectProtocol?
@@ -968,6 +974,15 @@ final class AirPrivacyController: AirScrollController {
             self?.userDefaults.sendTypingIndicator = on
         }
         addSection(nil, rows: [receipts, typing])
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rules 1 and 3): the default timer of new chats, after "Show that I'm
+        // typing", and Apply to chats under it.
+        if autoDeleteBook != nil {
+            autoDeleteRow.accessibilityIdentifier = "air.settings.privacy.autodelete"
+            autoDeleteRow.addTarget(self, action: #selector(autoDeleteTapped), for: .touchUpInside)
+            applyAutoDeleteRow.accessibilityIdentifier = "air.settings.privacy.autodelete.apply"
+            applyAutoDeleteRow.addTarget(self, action: #selector(applyAutoDeleteTapped), for: .touchUpInside)
+            addSection(nil, rows: [autoDeleteRow, applyAutoDeleteRow], note: String(localized: "air_autodelete_default_note"))
+        }
         let lockRow = AirSettingRow(title: String(localized: "air_security_lock"))
         lockRow.accessibilityIdentifier = "air.settings.privacy.lock"
         lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
@@ -992,6 +1007,7 @@ final class AirPrivacyController: AirScrollController {
     }
 
     private func refresh() {
+        autoDeleteRow.setValue(AutoDeleteWords.name(autoDeleteBook?.defaultPeriod ?? 0))
         let count = AirLocalStore.shared.blockedKeys.count
         blockedRow.setValue(count == 0 ? String(localized: "air_blocked_none") : String(localized: "air_blocked_count_format", count))
         let hidden = AirLocalStore.shared.hiddenMemberKeys.count
@@ -1008,6 +1024,24 @@ final class AirPrivacyController: AirScrollController {
 
     @objc private func lockTapped() {
         onShowLock?()
+    }
+
+    @objc private func autoDeleteTapped() {
+        guard let book = autoDeleteBook else {
+            return
+        }
+        let choices = AutoDeleteChoicesController(title: String(localized: "air_autodelete_title"), held: book.defaultPeriod,
+                                                  notes: [String(localized: "air_autodelete_default_note"),
+                                                          String(localized: "air_autodelete_note_old")])
+        choices.onChoose = { [weak self] period in
+            self?.autoDeleteBook?.defaultPeriod = period
+            self?.refresh()
+        }
+        choices.show(from: self)
+    }
+
+    @objc private func applyAutoDeleteTapped() {
+        onApplyAutoDelete?()
     }
 }
 

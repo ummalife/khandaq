@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Орын жеткіліксіз: сақтық көшірмеге %1$@ керек, бос орын %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Хабарларды автоматты жою";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Хабарларымды автоматты жою";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Өшірулі";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Басқа мерзім";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 жыл";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Жойылуына қалды: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Автоматты жою: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Осы чаттағы жаңа хабарларға, екеуіңізге де қолданылады. Бұрын жіберілген хабарлар қалады.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Осы топқа бұдан былай жіберетін хабарларыңызға, барлық қатысушыда қолданылады. Бұрын жіберілген хабарлар қалады.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq-тың ескі нұсқалары мен басқа Tox қолданбалары хабарларды сақтап қалады.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ желіге қосылғанда бұл өзгерісті алады.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ қолданбасы автоматты жоюды қолдамайды: хабарлар оның құрылғысында қалады.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Біреумен жаңа чаттарға және сіз құрған не қосылған топтардағы хабарларыңызға қолданылады. Қазіргі чаттар сол күйінде қалады.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Чаттарға қолдану";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Сіз хабарларды %@ өткен соң автоматты жойылатын етіп қойдыңыз.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Сіз автоматты жоюды өшірдіңіз.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Мұнда әдепкі таймеріңіз қолданылады: жаңа хабарлар жіберілгеннен кейін %@ өткен соң жойылады.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ хабарларды %2$@ өткен соң автоматты жойылатын етіп қойды.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ автоматты жоюды өшірді.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ жаңа чаттар үшін автоматты жоюды қосқан: мұндағы жаңа хабарлар жіберілгеннен кейін %2$@ өткен соң жойылады.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Осы топтағы хабарларыңыз жіберілгеннен кейін %@ өткен соң жойылады.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Сіз осы топтағы хабарларыңыз үшін автоматты жоюды өшірдіңіз.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Мұнда әдепкі таймеріңіз қолданылады: осы топтағы хабарларыңыз жіберілгеннен кейін %@ өткен соң жойылады.";
+
+"air_autodelete_days" = "%d күн";
+
+"air_autodelete_hours" = "%d сағат";
+
+"air_autodelete_minutes" = "%d минут";
+
+"air_autodelete_months" = "%d ай";
+
+"air_autodelete_weeks" = "%d апта";

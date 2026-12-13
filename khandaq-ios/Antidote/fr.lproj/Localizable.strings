@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Espace insuffisant : la sauvegarde nécessite %1$@, %2$@ libres.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Suppression automatique des messages";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Suppression automatique de mes messages";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Désactivé";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Autre durée";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 an";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Suppression dans %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Suppression automatique : %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "S’applique aux nouveaux messages de cette conversation, pour vous deux. Les messages envoyés avant restent.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "S’applique aux messages que vous envoyez dans ce groupe à partir de maintenant, pour tous les membres. Les messages envoyés avant restent.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Les anciennes versions de Khandaq et les autres applications Tox conservent les messages.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ recevra ce changement à sa prochaine connexion.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ utilise une application sans suppression automatique : les messages restent sur son appareil.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "S’applique aux nouvelles conversations avec une personne et à vos messages dans les groupes que vous créez ou rejoignez. Les conversations actuelles restent telles quelles.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Appliquer aux conversations";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Vous avez activé la suppression automatique des messages après %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Vous avez désactivé la suppression automatique.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Votre minuteur par défaut s’applique ici : les nouveaux messages sont supprimés %@ après leur envoi.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ a activé la suppression automatique des messages après %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ a désactivé la suppression automatique.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ a activé la suppression automatique pour les nouvelles conversations : ici, les nouveaux messages sont supprimés %2$@ après leur envoi.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Vos messages dans ce groupe sont supprimés %@ après leur envoi.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Vous avez désactivé la suppression automatique de vos messages dans ce groupe.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Votre minuteur par défaut s’applique ici : vos messages dans ce groupe sont supprimés %@ après leur envoi.";
+
+"air_autodelete_days" = "%d jours";
+
+"air_autodelete_hours" = "%d heures";
+
+"air_autodelete_minutes" = "%d minutes";
+
+"air_autodelete_months" = "%d mois";
+
+"air_autodelete_weeks" = "%d semaines";

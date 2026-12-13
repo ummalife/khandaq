@@ -1909,3 +1909,72 @@
 "air_restore_newer" = "Эта копия создана более новой версией Khandaq. Сначала обновите приложение.";
 "air_restore_damaged" = "Копия повреждена, восстановить её нельзя.";
 "air_restore_no_room_format" = "Не хватает места: копии нужно %1$@, свободно %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Автоудаление сообщений";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Автоудаление моих сообщений";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Выкл.";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Другой срок";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 год";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "До удаления: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Автоудаление: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Действует для новых сообщений в этом чате, у вас обоих. Отправленные раньше сообщения останутся.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Действует для сообщений, которые вы отправите в эту группу с этого момента, у всех участников. Отправленные раньше сообщения останутся.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Старые версии Khandaq и другие Tox-приложения сохраняют сообщения.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ получит изменение, когда появится в сети.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@: приложение собеседника не поддерживает автоудаление, сообщения останутся на его устройстве.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Действует для новых чатов с человеком и для ваших сообщений в группах, которые вы создадите или в которые вступите. Текущие чаты останутся как есть.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Применить к чатам";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Вы включили автоудаление сообщений: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Вы выключили автоудаление.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Здесь действует ваш таймер по умолчанию: %@. Новые сообщения удаляются через это время после отправки.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ включил(а) автоудаление сообщений: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ выключил(а) автоудаление.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ включил(а) автоудаление для новых чатов: %2$@. Новые сообщения здесь удаляются через это время после отправки.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Автоудаление ваших сообщений в этой группе: %@ после отправки.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Вы выключили автоудаление своих сообщений в этой группе.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Здесь действует ваш таймер по умолчанию: %@. Ваши сообщения в этой группе удаляются через это время после отправки.";

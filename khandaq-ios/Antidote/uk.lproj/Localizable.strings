@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Недостатньо місця: для резервної копії потрібно %1$@, вільно %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Автовидалення повідомлень";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Автовидалення моїх повідомлень";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Вимкнено";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Інший термін";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 рік";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "До видалення: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Автовидалення: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Діє для нових повідомлень у цьому чаті, для вас обох. Надіслані раніше повідомлення залишаться.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Діє для повідомлень, які ви надсилатимете в цю групу відтепер, у всіх учасників. Надіслані раніше повідомлення залишаться.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Старі версії Khandaq та інші Tox-застосунки зберігають повідомлення.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ отримає зміну, коли з’явиться в мережі.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@: застосунок співрозмовника не підтримує автовидалення, повідомлення залишаться на його пристрої.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Діє для нових чатів з людиною та для ваших повідомлень у групах, які ви створите або до яких приєднаєтеся. Наявні чати залишаться як є.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Застосувати до чатів";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Ви ввімкнули автовидалення повідомлень: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Ви вимкнули автовидалення.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Тут діє ваш типовий таймер: %@. Нові повідомлення видаляються через цей час після надсилання.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ вмикає автовидалення повідомлень: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ вимикає автовидалення.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ має автовидалення для нових чатів: %2$@. Нові повідомлення тут видаляються через цей час після надсилання.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Автовидалення ваших повідомлень у цій групі: %@ після надсилання.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Ви вимкнули автовидалення своїх повідомлень у цій групі.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Тут діє ваш типовий таймер: %@. Ваші повідомлення в цій групі видаляються через цей час після надсилання.";
+
+"air_autodelete_days" = "%d дня";
+
+"air_autodelete_hours" = "%d години";
+
+"air_autodelete_minutes" = "%d хвилини";
+
+"air_autodelete_months" = "%d місяця";
+
+"air_autodelete_weeks" = "%d тижня";

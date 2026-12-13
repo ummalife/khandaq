@@ -397,6 +397,7 @@ void TestChatQuotePreview::anEditOfAPlaceShowsItByItsName()
 /**
  * KHANDAQ (inbox #84): a reply to a file quotes it as Android does: a voice note, a video or a
  * photo by its kind, any other file by its name. The bar showed "voice_E4954286.file.m4a".
+ * KHANDAQ (MSG-02): a sound by its kind too.
  */
 void TestChatQuotePreview::aReplyToAFileQuotesItByItsKind()
 {
@@ -410,9 +411,11 @@ void TestChatQuotePreview::aReplyToAFileQuotesItByItsKind()
     QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("clip.mp4")),
              AirStrings::text(Text::NotifyVideo));
     QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("plan.pdf")), QStringLiteral("plan.pdf"));
-    // Audio that is no voice note, and a name that is nothing but the voice mark, keep their names.
-    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("song.m4a")), QStringLiteral("song.m4a"));
-    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral(".file.m4a")), QStringLiteral(".file.m4a"));
+    // KHANDAQ (MSG-02, tools/replies `labelsOnTheWire`): audio that is no voice note, and a name that
+    // is nothing but the voice mark, are sounds by their kind, as the phones quote them; they kept
+    // their names.
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("song.m4a")), QStringLiteral("Audio"));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral(".file.m4a")), QStringLiteral("Audio"));
 
     // The bar shows the words the reply goes out with, and a screen reader says them.
     Column column(480);

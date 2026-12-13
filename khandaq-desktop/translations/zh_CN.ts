@@ -7461,6 +7461,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>once a backup is restored: what did not come</comment>
         <translation>部分文件不在备份中；它们会显示为不在这台设备上。</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>音频</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

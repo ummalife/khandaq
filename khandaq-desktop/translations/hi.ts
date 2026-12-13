@@ -7496,6 +7496,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>once a backup is restored: what did not come</comment>
         <translation>कुछ फ़ाइलें बैकअप में नहीं थीं; वे इस डिवाइस पर मौजूद नहीं दिखेंगी।</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>ऑडियो</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

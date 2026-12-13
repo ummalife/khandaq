@@ -7496,6 +7496,11 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>once a backup is restored: what did not come</comment>
         <translation>Faylal qaar ah kuma jirin nuqulka kaydka; waxay u muuqdaan sidii aan ku jirin qalabkan.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Maqal</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

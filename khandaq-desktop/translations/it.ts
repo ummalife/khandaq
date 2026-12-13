@@ -7496,6 +7496,11 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>once a backup is restored: what did not come</comment>
         <translation>Alcuni file non erano nel backup; appaiono come non presenti su questo dispositivo.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -7496,6 +7496,11 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>once a backup is restored: what did not come</comment>
         <translation>Alguns arquivos não estavam no backup; eles aparecem como não disponíveis neste aparelho.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Áudio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

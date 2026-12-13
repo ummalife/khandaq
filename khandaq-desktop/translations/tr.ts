@@ -7461,6 +7461,11 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>once a backup is restored: what did not come</comment>
         <translation>Bazı dosyalar yedekte yoktu; bu cihazda yokmuş gibi gösterilirler.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Ses</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

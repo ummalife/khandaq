@@ -695,6 +695,7 @@ enum class Text
     CircleAccess,
     CircleFailed,
     VoiceNote,
+    QuotedAudio,
     FileWithoutName,
     VoiceTooShort,
     VoiceNoMicrophone,
@@ -1864,7 +1865,8 @@ QString quotedWords(const QString& raw);
  * KHANDAQ (inbox #84): the words a reply to a file quotes, as Android quotes them
  * (ChatMediaHelper.messageMediaDisplayLabel): a voice note, a video or a photo by its kind
  * (fileKindWords), "Voice message" rather than "voice_E4954286.file.m4a", any other file by its
- * name. They go out as they are, as Android's do.
+ * name. They go out as they are, as Android's do. KHANDAQ (MSG-02): an audio file as "Audio"
+ * (Air::isAudioFileName) and a file without a name as "File" (Text::FileWithoutName).
  */
 QString quotedFileWords(const QString& fileName);
 /**

@@ -262,4 +262,16 @@ public class AutoDeleteWiringTest
                                 + " !AutoDeleteGroup.isLine(m))");
         has("AutoDeleteGroup.java", "m.message_id_tox = LINE_MARK;");
     }
+
+    @Test
+    public void the_header_of_a_chat_with_a_person_shows_the_timer_and_says_it()
+    {
+        has("AirChatPanel.java", "autoDeleteMark = activity.findViewById(R.id.air_chat_autodelete);");
+        has("AirChatPanel.java", "autoDeleteMark.setVisibility(autoDelete > 0 ? View.VISIBLE : View.GONE);");
+        has("AirChatPanel.java", "activity.getString(R.string.air_autodelete_spoken,"
+                                 + " AutoDeleteWords.name(activity, autoDelete))");
+        has("AirChatPanel.java", "for (final String part : new String[]{spokenPresence, spokenTimer})");
+        // the header follows a change made in the row
+        has("AirChatPanel.java", "if (shown != null) { bindHeader(shown); }");
+    }
 }

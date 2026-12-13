@@ -43,4 +43,5 @@
     <string name="air_autodelete_line_own_off">Siz bu topardaky habarlaryňyz üçin awtomatik pozmagy öçürdiňiz.</string>
     <string name="air_autodelete_line_own_default">Bu ýerde deslapky taýmeriňiz işleýär: bu topardaky habarlaryňyz iberilenden %1$s geçende pozulýar.</string>
     <string name="air_autodelete_apply">Çatlara ulan</string>
+    <string name="air_autodelete_spoken">Awtomatik pozmak: %1$s</string>
 </resources>

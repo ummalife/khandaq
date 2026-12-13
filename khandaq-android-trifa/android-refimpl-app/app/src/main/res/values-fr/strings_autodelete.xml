@@ -48,4 +48,5 @@
     <string name="air_autodelete_line_own_off">Vous avez désactivé la suppression automatique de vos messages dans ce groupe.</string>
     <string name="air_autodelete_line_own_default">Votre minuteur par défaut s’applique ici : vos messages dans ce groupe sont supprimés %1$s après leur envoi.</string>
     <string name="air_autodelete_apply">Appliquer aux conversations</string>
+    <string name="air_autodelete_spoken">Suppression automatique : %1$s</string>
 </resources>

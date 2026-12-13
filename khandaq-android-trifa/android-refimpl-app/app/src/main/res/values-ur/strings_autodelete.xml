@@ -43,4 +43,5 @@
     <string name="air_autodelete_line_own_off">آپ نے اس گروپ میں اپنے پیغامات کا خودکار حذف بند کر دیا۔</string>
     <string name="air_autodelete_line_own_default">یہاں آپ کا ڈیفالٹ ٹائمر لاگو ہے: %1$s۔ اس گروپ میں آپ کے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔</string>
     <string name="air_autodelete_apply">چیٹس پر لاگو کریں</string>
+    <string name="air_autodelete_spoken">خودکار حذف: %1$s</string>
 </resources>

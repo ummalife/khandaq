@@ -48,4 +48,5 @@
     <string name="air_autodelete_line_own_off">Você desativou a exclusão automática das suas mensagens neste grupo.</string>
     <string name="air_autodelete_line_own_default">Seu temporizador padrão vale aqui: suas mensagens neste grupo são excluídas %1$s após o envio.</string>
     <string name="air_autodelete_apply">Aplicar às conversas</string>
+    <string name="air_autodelete_spoken">Exclusão automática: %1$s</string>
 </resources>

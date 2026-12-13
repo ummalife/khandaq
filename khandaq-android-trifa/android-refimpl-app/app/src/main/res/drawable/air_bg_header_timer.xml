@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 31): the round plate of the small timer at the picture of a chat's header, a ring of the bar's
+     colour around it so that it stands off any picture. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="?attr/kqSurface" />
+    <stroke
+        android:width="@dimen/kq_space_2"
+        android:color="?attr/kqBg" />
+</shape>

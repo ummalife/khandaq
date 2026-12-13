@@ -67,11 +67,29 @@
                     android:layout_height="0dp"
                     android:visibility="gone" />
 
-                <com.zoffcc.applications.trifa.AirTileView
-                    android:id="@+id/air_chat_tile"
-                    android:layout_width="@dimen/air_header_tile"
-                    android:layout_height="@dimen/air_header_tile"
-                    android:layout_gravity="center_vertical" />
+                <FrameLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical">
+
+                    <com.zoffcc.applications.trifa.AirTileView
+                        android:id="@+id/air_chat_tile"
+                        android:layout_width="@dimen/air_header_tile"
+                        android:layout_height="@dimen/air_header_tile" />
+
+                    <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): the chat's auto-delete timer is on.
+                         What a screen reader says of it goes with the name (AirChatPanel.bindHeader). -->
+                    <ImageView
+                        android:id="@+id/air_chat_autodelete"
+                        android:layout_width="@dimen/kq_size_icon_small"
+                        android:layout_height="@dimen/kq_size_icon_small"
+                        android:layout_gravity="bottom|end"
+                        android:background="@drawable/air_bg_header_timer"
+                        android:importantForAccessibility="no"
+                        android:padding="@dimen/kq_space_2"
+                        android:src="@drawable/kq_ic_clock"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"

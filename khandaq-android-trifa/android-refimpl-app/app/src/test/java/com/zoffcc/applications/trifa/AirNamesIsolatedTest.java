@@ -237,8 +237,11 @@ public class AirNamesIsolatedTest
         assertTrue(dossier.contains(
                 "row.setContentDescription((member.self?title:NameRules.isolate(member.name))+\",\"+status);"));
         final String chat = source("AirChatPanel.java");
-        assertTrue(chat.contains("setDescription(profileTap,spokenPresence.isEmpty()?s.name:"
-                                 + "NameRules.isolate(s.name)+\".\"+spokenPresence);"));
+        // KHANDAQ (task 31): the name, isolated before our words of presence and of the auto-delete timer.
+        assertTrue(chat.contains("finalStringBuilderspoken=newStringBuilder(spokenPresence.isEmpty()&&"
+                                 + "spokenTimer.isEmpty()?s.name:NameRules.isolate(s.name));"));
+        assertTrue(chat.contains("spoken.append(\".\").append(part);"));
+        assertTrue(chat.contains("setDescription(profileTap,spoken.toString());"));
         final String group = source("AirGroupPanel.java");
         assertTrue(group.contains("finalStringBuildertitle=newStringBuilder(NameRules.isolate(s.title));"));
         assertTrue(group.contains("items[i]=askLine(activity,moderators.get(i),now);"));

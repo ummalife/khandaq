@@ -30,15 +30,19 @@
 
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airphoto.h"
+#include "src/model/air/airyou.h"
 #include "src/model/links/linkrouter.h"
 #include "src/model/profile/iprofileinfo.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
+#include "src/platform/mediaaccess.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airqrbutton.h"
+#include "src/widget/air/airqrcamera.h"
 #include "src/widget/air/airsettingspage.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
@@ -46,6 +50,7 @@
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
+#include "test/widget/picturecamerakit.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -57,6 +62,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -64,6 +70,7 @@
 #include <QtTest/QtTest>
 
 #include <algorithm>
+#include <functional>
 #include <memory>
 
 #ifndef KHANDAQ_EXCHANGE_VECTORS
@@ -297,6 +304,7 @@ private slots:
     void aPastedLinkOfAnAppearanceOpensThePreview();
     void aPastedLinkOfAPersonGoesToTheRouter();
     void textWithoutALinkSaysSo();
+    void aCodeOfTheCameraIsReadAsALinkPasted();
     void cancelBackAndLeavingWriteNothing();
     void theRouterGivesKindAToItsReaderNowOrLater();
     void nothingIsLoggedWithAPathANameOrALink();
@@ -938,6 +946,90 @@ void TestAirAppearanceExchange::textWithoutALinkSaysSo()
     QCOMPARE(opened.count(), 0);
     QCOMPARE(importing->refusalText(), QStringLiteral("This is not a Khandaq link."));
     QVERIFY(label(importing, "importRefusal")->isVisible());
+}
+
+void TestAirAppearanceExchange::aCodeOfTheCameraIsReadAsALinkPasted()
+{
+    // KHANDAQ (APP-07): Scan QR under Paste a link, the menu of New contact's; Camera with a camera of
+    // the test.
+    PictureCameraKit::PictureCamera camera;
+    AirQrCamera::Camera given;
+    given.source = &camera;
+    given.present = [] { return true; };
+    AirQrCamera::setCamera(given);
+    MediaAccess::setSystemForTests([](MediaAccess::Device) { return MediaAccess::State::Granted; },
+                                   [](MediaAccess::Device) { return true; });
+    const auto restore = qScopeGuard([] {
+        AirQrCamera::setCamera(AirQrCamera::Camera());
+        MediaAccess::setSystemForTests(nullptr, nullptr);
+    });
+    // A code as a camera sees it: on a grey ground.
+    const auto pictureOf = [](const QString& text) {
+        const QImage code = Air::qrImage(Air::qrModules(text), 3);
+        QImage frame(code.width() + 96, code.height() + 64, QImage::Format_RGB888);
+        frame.fill(QColor(0x80, 0x80, 0x80));
+        QPainter painter(&frame);
+        painter.drawImage(48, 32, code);
+        return frame;
+    };
+    QImage nothing(640, 480, QImage::Format_RGB888);
+    nothing.fill(QColor(0x5a, 0x7d, 0x9a));
+    // As a camera does: the same picture ten times a second, until what it shows was read (or 8 s).
+    const auto film = [&camera](const QImage& picture, const std::function<bool()>& seen) {
+        QElapsedTimer clock;
+        clock.start();
+        while (!seen() && clock.elapsed() < 8000) {
+            camera.push(picture);
+            QTest::qWait(100);
+        }
+        return seen();
+    };
+
+    const QString link = Exchange::linkOf(phoneLook());
+    QVERIFY(Exchange::qrOffered(link));
+    AirImportPage* const importing = openImport();
+    auto* const qr = importing->findChild<AirQrButton*>(QStringLiteral("importQr"));
+    QVERIFY(qr);
+    QVERIFY(qr->isVisible());
+    QSignalSpy opened(page.get(), &AirSettingsPage::linkOpened);
+    const QByteArray before = settings->getAppearanceDocument();
+    const QStringList texts = PictureCameraKit::chooseCamera(qr);
+    QCOMPARE(texts.value(0), AirStrings::text(AirStrings::Text::QrFromCamera));
+    QCOMPARE(camera.subscribers, 1);
+    // A picture without a code reads on; the code of a look opens its preview, as the link pasted
+    // does, and the camera closes. Nothing is written until Apply.
+    for (int i = 0; i < 5; ++i) {
+        camera.push(nothing);
+        QTest::qWait(100);
+    }
+    QCOMPARE(camera.subscribers, 1);
+    QVERIFY(film(pictureOf(link), [importing] { return importing->isPreviewing(); }));
+    QCOMPARE(camera.subscribers, 0);
+    QCOMPARE(importing->look(), Exchange::readLink(link).look);
+    QCOMPARE(opened.count(), 0);
+    QCOMPARE(settings->getAppearanceDocument(), before);
+
+    // A person's code goes to the router, as a person's link pasted does.
+    const QString id = QStringLiteral(
+        "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A");
+    const QString person =
+        QStringLiteral("https://khandaq.org/u#1.") + id + QStringLiteral(".0JjRgdCw.03F8C1");
+    importing->cancel();
+    PictureCameraKit::chooseCamera(qr);
+    QVERIFY(film(pictureOf(person), [&opened] { return opened.count() > 0; }));
+    QCOMPARE(opened.count(), 1);
+    QCOMPARE(opened.first().first().toString(), person);
+    QVERIFY(!importing->isPreviewing());
+    QCOMPARE(camera.subscribers, 0);
+
+    // A bare ID is no link of ours: said under the ways, and nothing opens.
+    importing->cancel();
+    PictureCameraKit::chooseCamera(qr);
+    QVERIFY(film(pictureOf(id), [importing] { return !importing->refusalText().isEmpty(); }));
+    QCOMPARE(importing->refusalText(), QStringLiteral("This is not a Khandaq link."));
+    QCOMPARE(opened.count(), 1);
+    QVERIFY(!importing->isPreviewing());
+    QVERIFY(importing->linkField()->text().isEmpty());
 }
 
 void TestAirAppearanceExchange::cancelBackAndLeavingWriteNothing()

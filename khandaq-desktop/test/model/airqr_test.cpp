@@ -158,6 +158,7 @@ private slots:
     void init();
     void theCodesOfAPictureGiveWhatEveryClientGives();
     void theLimitsAreThoseOfTheContract();
+    void theLinkOfACodeIsKeptAndNothingElse();
     void aPassOverTheSlowestPictureIsShort();
     void aFileOpensByWhatItIs();
     void aPictureThatIsTooLargeIsNotDecoded();
@@ -229,6 +230,38 @@ void TestAirQr::theCodesOfAPictureGiveWhatEveryClientGives()
                             + QString::fromUtf8(
                                 QJsonDocument(got).toJson(QJsonDocument::Compact))));
     }
+}
+
+void TestAirQr::theLinkOfACodeIsKeptAndNothingElse()
+{
+    // KHANDAQ (APP-07): the word of a link of ours, for a form that reads links itself; what a code
+    // not ours says (a Wi-Fi password) is never kept.
+    const QJsonArray cases = vectors().value(QStringLiteral("cases")).toArray();
+    for (const QJsonValue& value : cases) {
+        const QJsonObject vector = value.toObject();
+        QStringList texts;
+        for (const QJsonValue& text : vector.value(QStringLiteral("texts")).toArray()) {
+            texts.append(text.toString());
+        }
+        const Air::QrOutcome outcome = Air::readCodes(texts);
+        const QString id = vector.value(QStringLiteral("id")).toString();
+        const bool ours = outcome.kind == Kind::Link || outcome.kind == Kind::Damaged
+                          || outcome.kind == Kind::Update;
+        QVERIFY2(outcome.text.isEmpty() != ours, qPrintable(id));
+        if (outcome.kind == Kind::Link) {
+            QVERIFY2(texts.join(QLatin1Char('\n')).contains(outcome.text), qPrintable(id));
+            QCOMPARE(Links::findLink(outcome.text).canonical, outcome.link.canonical);
+        }
+    }
+    // A link of an appearance, whose kind this parser stops at: Update, and its word kept whole.
+    const QString body = QStringLiteral("1.eyJ0aGVtZSI6InNhbmQifQ");
+    const QString look = QStringLiteral("https://khandaq.org/a#") + body + QLatin1Char('.')
+                         + Links::linkCheck(QStringLiteral("a"), body);
+    const Air::QrOutcome appearance =
+        Air::readCodes({QStringLiteral("My look: ") + look, QStringLiteral("WIFI:S:home;P:x;;")});
+    QCOMPARE(appearance.kind, Kind::Update);
+    QCOMPARE(appearance.text, look);
+    QVERIFY(Air::readCodes({QStringLiteral("WIFI:S:home;T:WPA;P:secret;;")}).text.isEmpty());
 }
 
 void TestAirQr::theLimitsAreThoseOfTheContract()

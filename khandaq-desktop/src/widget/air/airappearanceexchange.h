@@ -32,6 +32,7 @@
 
 class AirButton;
 class AirColourWarnings;
+class AirQrButton;
 class AirSwitch;
 class AirTextField;
 class QLabel;
@@ -39,6 +40,10 @@ class QScrollArea;
 class QVariantAnimation;
 class QVBoxLayout;
 class Settings;
+
+namespace Air {
+struct QrOutcome;
+}
 
 /**
  * KHANDAQ (task 16, stage 5): an imported appearance drawn before it is applied (design/DESIGN.md, "Export and
@@ -175,7 +180,8 @@ private:
 
 /**
  * KHANDAQ (task 16, stage 5): Import appearance, a page of Settings in place of Appearance: Back, Choose a file, and
- * Paste a link with its field and Import (the desktop has no scanner). A file is read off the main thread with a
+ * Paste a link with its field, Import and Scan QR (APP-07: the menu of New contact's, the camera first; the link a code
+ * holds is read as one pasted). A file is read off the main thread with a
  * ring meanwhile; a refused one says its words under the ways. What comes in is shown in the preview, with the
  * warnings of its colours and their Fix and Keep, what Apply replaces and, when its photo did not travel, that the
  * wallpaper stays; Apply waits for an unreadable colour. Nothing is written until Apply; Cancel, Back and leaving put
@@ -200,6 +206,11 @@ public:
      * a group's or one of ours refused goes to the router (linkOpened); text with no link of ours says so here.
      */
     void importPasted();
+    /**
+     * What Scan QR read (AirQrButton::done): a link of ours goes into the field and is imported as one pasted; an ID,
+     * a key or a code not ours is no link of ours, and what read nothing says so in the words of Scan QR.
+     */
+    void takeCode(const Air::QrOutcome& outcome);
     /** A look read from a link: its preview; the device's own wallpaper is drawn where its photo is kept. */
     void previewLook(const Air::Exchange::Look& look);
     /**
@@ -287,6 +298,7 @@ private:
     QLabel* pasteLabel = nullptr;
     AirTextField* field = nullptr;
     AirButton* importButton = nullptr;
+    AirQrButton* qrButton = nullptr;
     AirBusyRing* ring = nullptr;
     QLabel* refusalLabel = nullptr;
     QWidget* shownPart = nullptr;

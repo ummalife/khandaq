@@ -322,6 +322,11 @@ one that has not asked yet asks first. A camera that does not open, or gives no 
 camera of their own (an ID, a person's and a group's link, a damaged link, a code not ours, noise, none, turned and
 small), never the computer's.
 
+Import appearance on the desktop (APP-07) has the same menu, Scan QR under Paste a link. The link of ours a code holds
+(a look's, at which `parse_link` stops as `unsupported_kind`, a person's, a group's, or one refused) goes into the field
+and is imported as one pasted: a look's opens the preview, the others go to the router. An ID, a key or a code not ours
+is "This is not a Khandaq link."; what a code not ours says (a Wi-Fi password) is never put in the field or kept.
+
 Contact card (the relation the client knows, first that holds: own key — compared on the 64-hex
 public key, so any nospam — then blocked, friend, request sent, request received, none):
 

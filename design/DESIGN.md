@@ -3231,7 +3231,8 @@ What works:
 3. **A QR code or a link:** the same document without photos and without the per-chat map, compact JSON in
    base64url in a Khandaq link of the kind `a` (`docs/LINKS.md`). One device shows it, the other scans it with the
    scanner it has for IDs (iOS `QRScannerController`, Android `QrScanActivity`; the desktop shows codes with
-   `AirQrCard`, as My QR code, and takes a link pasted). Stage 5 in detail: "Export and import, in detail" below.
+   `AirQrCard`, as My QR code, and takes a link pasted or a code read with Scan QR). Stage 5 in detail: "Export and
+   import, in detail" below.
 4. **The profile backup:** a section "appearance" in the encrypted backup once every client has one (PRF-02, one
    format for all; today Android's `.kbk` only). The per-chat map travels only there, because its keys are the
    people you talk to.
@@ -3354,9 +3355,10 @@ appearance, on every client.
   of the profile does.
 - **Import appearance** offers **Choose a file** (iOS `UIDocumentPickerViewController` for any data, Android
   `Intent.ACTION_OPEN_DOCUMENT` with `*/*`, the desktop `QFileDialog`; any name, the content decides), **Scan a
-  code** on the phones (the scanner they have for IDs, whose result goes through the router), and on the desktop,
-  whose camera reads codes only where an ID or a group's key is entered (`AirQrButton`, `docs/LINKS.md` §7), **Paste
-  a link**: a field and Import, read with `find_link` of `docs/LINKS.md` §6. Every way ends in the preview above.
+  code** on the phones (the scanner they have for IDs, whose result goes through the router), and on the desktop
+  **Paste a link**: a field and Import, read with `find_link` of `docs/LINKS.md` §6, with **Scan QR** under the field
+  (`AirQrButton`, the menu of New contact's: the camera, a picture, the clipboard, the screen; `docs/LINKS.md` §7),
+  whose code is read as a link pasted. Every way ends in the preview above.
 - A file opened with the app from elsewhere (Files, a messenger) is not routed in this stage: the person imports it
   through Import appearance.
 - The invitation page (`docs/LINKS.md` §11) does not show a look: an `a` link opened in a browser gets what a kind it

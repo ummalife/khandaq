@@ -1549,6 +1549,20 @@ bool GenericChatForm::canSendNow() const
     return true;
 }
 
+bool GenericChatForm::canSendCircleNow() const
+{
+    return canSendNow();
+}
+
+void GenericChatForm::circlePreviewChanged()
+{
+}
+
+bool GenericChatForm::showsCirclePreview() const
+{
+    return circleInPreview;
+}
+
 bool GenericChatForm::canEdit(ChatLogIdx idx) const
 {
     std::ignore = idx;

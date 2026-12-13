@@ -544,7 +544,7 @@ private slots:
     void theCircleOverTheConversation();
     void aClickSwitchesAndIsKeptAndSaidOnce();
     void aHeldCircleGoesWhenLetGoWithItsTag();
-    void aHeldCircleThatCannotGoNowWaitsWithSend();
+    void aCircleIntoAGroupWhereNobodyIsGoesIntoItsQueue();
     void underASecondNothingGoes();
     void aLockedCircleIsStoppedShownAndSent();
     void deleteAndSlideToCancelSendNothing();
@@ -1046,24 +1046,42 @@ void TestCircleRecording::aHeldCircleGoesWhenLetGoWithItsTag()
     removeSent(path);
 }
 
-void TestCircleRecording::aHeldCircleThatCannotGoNowWaitsWithSend()
+void TestCircleRecording::aCircleIntoAGroupWhereNobodyIsGoesIntoItsQueue()
 {
-    // A group where nobody would get it: let go, the circle shows itself and Send waits.
+    // KHANDAQ (MED-19, 13.12.2026): a group where nobody would get it yet (form->sendable false:
+    // Send of a text waits) takes the circle into its queue, to go once someone can, as iOS and
+    // the group's files do. It waited in its preview with Send, in memory only, and a quit lost it.
     form->sendable = false;
+    // Held and let go: it goes at once.
     holdACircle();
     say(1200);
     letGo(button());
     QCOMPARE(camera.subscribers, 0);
-    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::Preview);
-    QTRY_COMPARE_WITH_TIMEOUT(overlay()->stage(), AirCircleRecording::Stage::Preview, 20000);
-    emit composer()->voiceSendRequested();
-    QVERIFY(form->sent.isEmpty());
-    // Someone is back: Send sends it.
-    form->sendable = true;
-    emit composer()->voiceSendRequested();
-    QCOMPARE(form->sent.size(), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(form->sent.size(), 1, 20000);
     QVERIFY(readTag(form->sent.first().second).circle);
-    removeSent(form->sent.first().first);
+    QTRY_VERIFY(!overlay());
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+
+    // Locked, stopped and shown: Send of its preview goes, where Send of a text waits.
+    holdACircle();
+    moveBy(button(), QPoint(0, -AirRecordGesture::lockDistance - 4));
+    letGo(button());
+    say(1500);
+    composer()->findChild<QAbstractButton*>(QStringLiteral("composerCircleStop"))->click();
+    QTRY_COMPARE_WITH_TIMEOUT(overlay()->stage(), AirCircleRecording::Stage::Preview, 20000);
+    auto* const send = composer()->findChild<QAbstractButton*>(QStringLiteral("composerSend"));
+    QVERIFY(send);
+    QVERIFY(send->isVisible());
+    QVERIFY(send->isEnabled());
+    send->click();
+    QCOMPARE(form->sent.size(), 2);
+    QVERIFY(readTag(form->sent.at(1).second).circle);
+    QVERIFY(form->sent.at(1).second != form->sent.first().second);
+    QTRY_VERIFY(!overlay());
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+    for (const auto& sent : form->sent) {
+        removeSent(sent.first);
+    }
 }
 
 void TestCircleRecording::underASecondNothingGoes()

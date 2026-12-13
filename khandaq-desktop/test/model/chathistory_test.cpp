@@ -43,6 +43,7 @@
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/history.h"
 #include "src/model/air/airresumelog.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/persistence/settings.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
@@ -461,6 +462,7 @@ private slots:
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart();
     void ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart();
+    void ourCircleQueuedForAGroupStillWaitsAfterARestart();
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
@@ -3138,6 +3140,59 @@ void TestChatHistory::ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart()
         ids.append(one.fileId);
     }
     QCOMPARE(ids, (QVector<QByteArray>{underway.resumeFileId, failed.resumeFileId}));
+}
+
+/**
+ * KHANDAQ (MED-19, 13.12.2026): a circle of ours into a group where nobody could get it yet waits
+ * in the group's queue (GroupChatForm::canSendCircleNow), and still waits after a start: its row
+ * reads as one that waits, under its tag and its name, still a circle, and the history lists it to
+ * go again under that tag (Widget::resumeWaitingGroupFiles, Core::queueWaitingGroupFile), as iOS
+ * keeps its circle since task 30. One that went whole is not listed.
+ */
+void TestChatHistory::ourCircleQueuedForAGroupStillWaitsAfterARestart()
+{
+    const ChatId& chatId = group->getPersistentId();
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const size_t before = chatHistory->getNextIdx().get();
+    const QByteArray tag = Air::VideoMessage::writeTag(
+        2000, Air::VideoMessage::sidePx, QByteArray(Air::VideoMessage::randomBytes, '\x5e'));
+    const QByteArray wentTag = Air::VideoMessage::writeTag(
+        3000, Air::VideoMessage::sidePx, QByteArray(Air::VideoMessage::randomBytes, '\x5f'));
+    QCOMPARE(tag.size(), 32);
+    ToxFile circle =
+        offeredFile(1, tag, QStringLiteral("circle_0a0b0c0d.mp4"), ToxFile::SENDING);
+    ToxFile went =
+        offeredFile(2, wentTag, QStringLiteral("circle_1a1b1c1d.mp4"), ToxFile::SENDING);
+    chatHistory->onFileUpdated(self, circle);
+    chatHistory->onFileUpdated(self, went);
+    // Nobody in the group to send it to (Widget::onGroupFileSendWaiting); the other went.
+    circle.status = ToxFile::PAUSED;
+    chatHistory->onFileUpdated(self, circle);
+    went.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(self, went);
+
+    // The app closes and starts again.
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 2);
+    const ToxFile& shown = chatHistory->at(ChatLogIdx(before)).getContentAsFile().file;
+    QCOMPARE(shown.status, ToxFile::PAUSED);
+    QCOMPARE(shown.direction, ToxFile::SENDING);
+    QCOMPARE(shown.resumeFileId, tag);
+    QCOMPARE(shown.fileName, QStringLiteral("circle_0a0b0c0d.mp4"));
+    QVERIFY(Air::VideoMessage::kindOf(shown.fileName,
+                                      static_cast<qint64>(shown.progress.getFileSize()),
+                                      shown.resumeFileId)
+                .isCircle());
+    QCOMPARE(chatHistory->at(ChatLogIdx(before + 1)).getContentAsFile().file.status,
+             ToxFile::FINISHED);
+    const QVector<History::SentFile> waiting = history->waitingSentFiles(chatId);
+    QCOMPARE(waiting.size(), 1);
+    QCOMPARE(waiting.at(0).fileId, tag);
+    QCOMPARE(waiting.at(0).fileName, QStringLiteral("circle_0a0b0c0d.mp4"));
+    QCOMPARE(waiting.at(0).filePath, QStringLiteral("/files/circle_0a0b0c0d.mp4"));
+    QCOMPARE(waiting.at(0).size, qint64{1234});
 }
 
 /** KHANDAQ (parity GRP-06): also those the conversation has not loaded. */

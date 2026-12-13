@@ -237,6 +237,15 @@ protected:
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
     bool canSendNow() const override;
+    /**
+     * KHANDAQ (MED-19, 13.12.2026): a circle goes whenever we may write in the group, also while
+     * nobody in it would get it yet: it waits in the group's queue, as a file does, keeps its row
+     * across a start (Widget::resumeWaitingGroupFiles) and goes with its tag once someone can get
+     * it. It waited in its preview with Send, in memory only, and a quit lost it.
+     */
+    bool canSendCircleNow() const override;
+    /** Send of a circle's preview goes while it does not for a text (canSendCircleNow). */
+    void circlePreviewChanged() override;
     /** Report shows on a message or a file someone else sent (SPEC-community, item 5). */
     void prepareChatMenu(QPoint globalPos) override;
     /**

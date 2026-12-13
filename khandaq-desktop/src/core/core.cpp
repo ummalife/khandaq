@@ -33,6 +33,7 @@
 #include "src/core/toxstring.h"
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/aircommunity.h"
@@ -6265,6 +6266,19 @@ bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QStri
     }
     return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, data, nullptr,
                           fileId);
+}
+
+bool Core::queueWaitingGroupFile(int groupId, const QString& fileName, const QString& localPath,
+                                 qint64 size, qint64 sentMs, const QString& replyHeader,
+                                 const QByteArray& fileId)
+{
+    const QFileInfo kept(localPath);
+    if (localPath.isEmpty()
+        || !Air::sentFileServable(kept.isFile(), kept.size(),
+                                  kept.lastModified().toMSecsSinceEpoch(), size, sentMs)) {
+        return false;
+    }
+    return queueGroupAlbumItem(groupId, fileName, localPath, replyHeader, fileId);
 }
 
 /**

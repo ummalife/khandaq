@@ -153,6 +153,12 @@ public:
      * computer with no camera.
      */
     void sendCircleForShots(const QString& source, qint64 durationMs);
+    /**
+     * KHANDAQ (MED-19, 13.12.2026), test builds only: a copy of the MP4 at source shows as a
+     * circle of ours in its preview, as a recording stopped there, with Send and the cross; what
+     * Send does then is the form's (sendCirclePreview, canSendCircleNow).
+     */
+    void showCirclePreviewForShots(const QString& source, qint64 durationMs);
 #endif
     /**
      * KHANDAQ (task 24): as startEdit, of the caption at captionIdx, from the menu of the photo, the
@@ -415,6 +421,19 @@ protected:
     bool reactionAnchorOf(ChatLogIdx idx, Air::MessageEffect::Anchor* anchor, QByteArray* id) const;
     /** Whether Send may hand the text over now; a form that limits it says why under the field. */
     virtual bool canSendNow() const;
+    /**
+     * KHANDAQ (MED-19, 13.12.2026): whether a circle goes now, held and let go or by Send of its
+     * preview: as a text by default (canSendNow). A group's queue takes one while nobody in it
+     * would get it yet (GroupChatForm).
+     */
+    virtual bool canSendCircleNow() const;
+    /**
+     * KHANDAQ (MED-19, 13.12.2026): a circle shows in its preview, or its preview went: Send may
+     * go where it does not for a text (canSendCircleNow).
+     */
+    virtual void circlePreviewChanged();
+    /** KHANDAQ (MED-19, 13.12.2026): a circle shows in its preview, written or being written. */
+    bool showsCirclePreview() const;
     /**
      * KHANDAQ (28.11.2026): whether Edit shows in the menu on the entry at idx; a form that sends
      * edits says so (editWayOf). Nowhere by default.

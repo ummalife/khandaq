@@ -1,5 +1,5 @@
 {
- "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n",
+ "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n- \"uprights\": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise\n  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are\n  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.\n",
  "limits": {
   "min-ms": 1000,
   "max-ms": 60000,
@@ -444,6 +444,192 @@
   {
    "duration_ms": 61000,
    "text": "1:01"
+  }
+ ],
+ "uprights": [
+  {
+   "case": "the back camera, a turn of 90",
+   "camera": "back",
+   "turn": 90,
+   "sensor": {
+    "top_left": "green",
+    "top_right": "white",
+    "bottom_left": "red",
+    "bottom_right": "blue"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   }
+  },
+  {
+   "case": "the back camera, a turn of 0",
+   "camera": "back",
+   "turn": 0,
+   "sensor": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   }
+  },
+  {
+   "case": "the back camera, a turn of 180",
+   "camera": "back",
+   "turn": 180,
+   "sensor": {
+    "top_left": "white",
+    "top_right": "blue",
+    "bottom_left": "green",
+    "bottom_right": "red"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   }
+  },
+  {
+   "case": "the back camera, a turn of 270",
+   "camera": "back",
+   "turn": 270,
+   "sensor": {
+    "top_left": "blue",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "green"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   }
+  },
+  {
+   "case": "the front camera, a turn of 90",
+   "camera": "front",
+   "turn": 90,
+   "sensor": {
+    "top_left": "green",
+    "top_right": "white",
+    "bottom_left": "red",
+    "bottom_right": "blue"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "green",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "blue"
+   }
+  },
+  {
+   "case": "the front camera, a turn of 0",
+   "camera": "front",
+   "turn": 0,
+   "sensor": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "green",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "blue"
+   }
+  },
+  {
+   "case": "the front camera, a turn of 180",
+   "camera": "front",
+   "turn": 180,
+   "sensor": {
+    "top_left": "white",
+    "top_right": "blue",
+    "bottom_left": "green",
+    "bottom_right": "red"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "green",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "blue"
+   }
+  },
+  {
+   "case": "the front camera, a turn of 270",
+   "camera": "front",
+   "turn": 270,
+   "sensor": {
+    "top_left": "blue",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "green"
+   },
+   "file": {
+    "top_left": "red",
+    "top_right": "green",
+    "bottom_left": "blue",
+    "bottom_right": "white"
+   },
+   "live": {
+    "top_left": "green",
+    "top_right": "red",
+    "bottom_left": "white",
+    "bottom_right": "blue"
+   }
   }
  ]
 }

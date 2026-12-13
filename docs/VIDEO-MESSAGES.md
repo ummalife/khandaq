@@ -3,6 +3,11 @@
 Version 1, 6 December 2026 (task 26). The owner, 06.12.2026: «Сделай возможность записывать кружки как в телеграм в
 мессенджере» ("Make it possible to record circles in the messenger, as in Telegram").
 
+Version 1.1, 13 December 2026 (task 30). The owner, 13.12.2026, on a real iPhone: a circle he sent stood turned a
+quarter to the side, in a group he could not send one, and circles are to work everywhere: with a person, in a group
+and in Saved Messages, on iOS, Android and the desktop. What changed: how the picture is stood upright (section 2,
+vectors `uprights`), and Saved Messages (sections 0, 1, 3, 4 and 7).
+
 A video message, a "circle", is a short square video recorded in the conversation and shown round. This is the contract
 the three clients follow for it: recording, the file, how it travels, how it plays, and the words. What the clients share
 and can test is in `tools/video-messages/video_messages.py`, with its vectors in `video_message_vectors.json`
@@ -23,6 +28,9 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
 - **H.264 and AAC-LC in MP4**: the one pair every platform can encode with its own system codecs (iOS AVFoundation,
   Android MediaCodec) and every client can decode (the phones' players; the desktop's FFmpeg has the H.264 and AAC
   decoders and the MOV/MP4 demuxer). Opus in MP4 is out: the desktop's FFmpeg has no Opus decoder.
+- **Saved Messages keeps circles too** (decided 13.12.2026, task 30): the button records a circle there as in any
+  conversation, and the circle is kept as a saved file is, its tag the id it is kept under; nothing is sent (section
+  4). Until then iOS and the desktop kept the button the microphone in Saved Messages.
 - **The desktop records circles too** (decided 07.12.2026, after playback): the pictures coded by x264 itself, the
   library every desktop build already ships for the H.264 of calls, the sound by FFmpeg's own AAC encoder, the MP4
   written by the app's own box writer, as its voice notes are (section 7). The FFmpeg the desktop ships does not
@@ -31,7 +39,7 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
 ## 1. Recording on the phones
 
 **The button.** The microphone at the end of the field (where a voice note is recorded today) becomes a two-way
-button, as in Telegram:
+button, as in Telegram, in every conversation: with a person, in a group and in Saved Messages:
 - a short tap (released within 250 ms, without moving) switches it between the microphone and the camera (the
   `video` glyph), with a light haptic tick; the choice stays on this device until it is switched again;
 - the button records what it shows, with the gesture the voice note has on that phone: hold to record, slide up to lock,
@@ -65,7 +73,7 @@ the next hold records, as for the voice note (DESIGN.md "Files, voice and calls 
 camera that another app holds, or one that fails, says **The video message could not be recorded.**
 
 **To a person who is offline** a circle is recorded and queued as any file is (it waits in the tray and goes when they
-are back); in a group it goes as any group file.
+are back); in a group it goes as any group file; in Saved Messages it is kept at once (section 4).
 
 **With a screen reader** the gestures have plain ways: the button's label says what it records ("Record a video
 message" or "Record a voice message"), a custom action switches it ("Switch to voice messages", "Switch to video
@@ -75,7 +83,7 @@ messages"), and a double tap starts a locked recording at once, with Stop, Switc
 
 - **Video:** H.264 (Baseline or Main profile, level 3.1 at most), square, `side-px` 480 by 480, `fps` 30 frames a
   second, the centre square of the camera's picture, upright (the turn applied to the pixels, not left in a rotation
-  flag), at a target of `video-kbps` 1000 kbit/s and a peak of `video-max-kbps` 1200.
+  flag; see "Upright" below), at a target of `video-kbps` 1000 kbit/s and a peak of `video-max-kbps` 1200.
 - **Audio:** AAC-LC, one channel, 48 kHz (44.1 where the phone records only that), `audio-kbps` 64 kbit/s.
 - **Container:** MP4. The metadata of the camera is not written: no place, no date beyond the container's own, no
   device name.
@@ -85,6 +93,27 @@ messages"), and a double tap starts a locked recording at once, with Stop, Switc
   shown as an ordinary video.
 - **The name:** `circle_` and 8 lower-case hex digits of 4 random bytes, `.mp4` (`file_name`): what a client without
   circles shows on the video.
+**Upright** (task 30, 13.12.2026; `upright`, `preview`, vectors `uprights`). The file stands as the phone is held:
+level with the horizon, the person's head up, whether the phone stands upright, lies on its side or stands upside
+down; a phone lying flat keeps the turn it had. Each picture is taken as the camera's sensor gives it, neither turned
+nor mirrored, and turned clockwise by the turn the system gives for a picture level with the horizon; then its centre
+square is cut. Nothing of that turn is assumed:
+- **iOS**: the turn is `AVCaptureDevice.RotationCoordinator`'s `videoRotationAngleForHorizonLevelCapture` for the
+  camera in use, less what the video data output's connection already turns (`videoRotationAngle`, set to 0 so that
+  the system turns nothing and every camera comes the same way); the live circle's layer takes the coordinator's
+  `videoRotationAngleForHorizonLevelPreview`. Both follow the coordinator as the phone turns. Before 13.12.2026 both
+  were a fixed quarter turn from the sensor: right for most iPhone cameras held upright, a quarter to the side for a
+  camera mounted otherwise (Apple: the Center Stage front camera of the iPhone 17 line) and for a phone held on its
+  side. Before iOS 17, which has no coordinator, the connection turns the picture upright for a phone held upright,
+  as before.
+- **Android**: the turn is CameraX's `rotationDegrees` for the target rotation of how the phone is held (an
+  orientation listener sets it while the camera records), applied to the picture as the sensor gives it. A
+  SurfaceTexture fed by the camera carries the camera's own turn in its transform (and, for the front camera, a mirror,
+  as a SurfaceView shows a preview): that part of the transform is taken out first, so the turn is applied once and
+  nothing is mirrored.
+- **The desktop**: a computer's camera gives its pictures upright; they are taken as they come, never turned.
+- The front camera's picture is shown mirrored in the live circle and never in the file (section 1).
+
 - Encoding uses the system's codecs only: iOS AVFoundation (`AVCaptureSession`, `AVAssetWriter`), Android Camera2 or
   the CameraX already in the app for the picture, `MediaCodec` for H.264 and AAC and `MediaMuxer` for the MP4, the
   square cut by OpenGL ES on the encoder's input surface. CameraX's `camera-video` would be a new dependency and is not
@@ -114,13 +143,19 @@ what the name says (a voice note, a video, a photo, a file), exactly as today. A
 2^32 at most, and only on an `.mp4`: then a video is shown round.
 
 **Where the tag goes:** where the album tag goes (`DESIGN-media-albums.md` 2.2): the Tox file id of `tox_file_send` to a
-person, the 32 bytes at `[8..39]` of the group file packets, copied into history sync. The sender passes it as the
+person, the 32 bytes at `[8..39]` of the group file packets, copied into history sync; in Saved Messages the id the
+saved file is kept under (task 30). The sender passes it as the
 album sender does; Send again and every resend pass the same id. Forwarding a circle (the phones) sends a new circle:
 a new tag with the same length and side.
 
 ## 4. How it travels
 
 - **To a person:** a Tox file transfer as any file (`docs/LARGE-FILES.md`).
+- **In Saved Messages** (task 30): nothing travels. The file is kept on this device as any saved file is
+  (`docs/LARGE-FILES.md` section 4: moved or copied into the saved files, a copy over a second says it saves), with the
+  tag as its id, and it stands as one of ours: round, its first picture, autoplayed and played with sound as in a
+  conversation, with no transfer ring, no delivery marks and no unread dot. Forward of a circle into Saved Messages
+  keeps a new circle there, as into any conversation (section 6).
 - **In a group:** a v1 group file. A circle is at most 10 MiB, under the 200 MiB of v1, so `LargeFileRules.GROUP_V2_SEND`
   (off) never comes into it, and every member gets it. When it goes in chunks its BEGIN carries the tail of
   `docs/LARGE-FILES.md` section 11.3 with the tag's length and its side as width and height, and a poster of its first
@@ -180,7 +215,7 @@ in its viewer with the same libraries since MED-04 (10.12.2026); a circle keeps 
 ## 6. The rest
 
 - **Save to the phone's gallery:** as a video (the phones). **Forward:** a new circle (section 3; the desktop forwards
-  nothing). **Delete:** as any file.
+  nothing), into Saved Messages too. **Delete:** as any file, a saved one as any saved file.
 - **Hide emoji of living beings** (SET-03) is about emoji only. A circle is the person's own camera: no setting hides
   it, and none is added.
 - **Accessibility:** a circle is one element: "Video message, 0:12, from Amina" (theirs), "Video message, 0:12" (ours),
@@ -231,7 +266,8 @@ voice note on the desktop before, so the first switch says so once ("Hold to rec
 video messages.") and the button lights up a moment at every switch. While held, a lock stands above the button and
 the row says "Slide to cancel"; locked, a voice note keeps the bar it had (the cross, the pause, Send), a circle has the
 trash, its red dot and time, and Stop; Stop shows the preview (it plays with sound, looping) with the trash (Delete)
-and Send. To a person offline no recording starts, as for a voice note.
+and Send. To a person offline no recording starts, as for a voice note. In Saved Messages the button is the same
+(task 30, 13.12.2026; it stayed the microphone there before) and a circle is kept as a saved file, with its tag.
 
 ## 8. Words
 
@@ -258,13 +294,18 @@ Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the
 ## 9. Tests every client adds
 
 - `video_message_vectors.json` whole: `tags_written` (exactly), `tags_read`, `kinds`, `names`, `recordings`,
-  `budgets`, `lengths`, against the client's port.
+  `budgets`, `lengths`, against the client's port; `uprights` through the client's own turning step: a picture with the
+  vector's four corners as the sensor gives it, turned by its turn, makes a file with the vector's corners for both
+  cameras and every turn, and the live circle of the front camera is mirrored (the phones; the desktop: the turn 0).
+  Mutants the tests catch: no turn, a fixed quarter turn, the file mirrored, and on Android the surface's own turn
+  applied with CameraX's on top.
 - On the client's own path: a circle it writes is H.264 and AAC in MP4, square at 480, at most the cap, its id a tag
   whose length is within 100 ms of the file's own and whose side is the file's; a circle under a second sends nothing;
   the minute stops a recording; a circle of theirs before and after download (the length from the tag, then the first
   picture); autoplay off with reduced motion and in the power savers; one autoplay at a time; a tap with sound and the
   ring; the unread dot until played to the end; the chat list's and the reply's words; an `.mp4` with an ordinary id
-  stays a video; a circle sent to a client without circles is a video there (the old client's behaviour, by reading).
+  stays a video; a circle sent to a client without circles is a video there (the old client's behaviour, by reading); a
+  circle recorded in Saved Messages is kept with its tag, nothing sent, and stands round as ours.
 - Red on the old code or on mutants, then green, with numbers.
 
 A circle's file and the id it is sent with can be checked against section 2 and the tag rule above with

@@ -7726,6 +7726,31 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 ya kunna gogewa da kanta don sababbin hirarraki: ana goge sababbin saƙonni a nan %2 bayan an aika su.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Goge saƙonnina da kansu</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Yana aiki ga saƙonnin da kuke aikawa a wannan rukuni daga yanzu, ga kowane memba. Saƙonnin da aka aika a baya suna nan.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Ana goge saƙonninku a wannan rukuni %1 bayan an aika su.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Kun kashe gogewa da kanta don saƙonninku a wannan rukuni.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %1 bayan an aika su.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

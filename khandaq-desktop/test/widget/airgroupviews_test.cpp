@@ -445,6 +445,7 @@ private slots:
     void aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsTheFocus();
     void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
     void historyForNewMembersIsTheFoundersChoiceWithItsNote();
+    void autoDeleteMyMessagesStandsAfterTheHistoryForEveryWriter();
 };
 
 void TestAirGroupViews::initTestCase()
@@ -2088,6 +2089,40 @@ void TestAirGroupViews::aGroupThatNeverSyncedSharesNoKey()
  * shows at once and is told with the chat id of the group, once; Hidden over a value never heard
  * is a choice too. Nobody but the founder sees it, and nobody at all in Khandaq Community.
  */
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): Auto-delete my messages, after History for
+ * new members, for every member who may write (not only the founder): its value, and the choices it
+ * asks for under it.
+ */
+void TestAirGroupViews::autoDeleteMyMessagesStandsAfterTheHistoryForEveryWriter()
+{
+    QWidget host;
+    host.resize(600, 900);
+    auto* const column = new QVBoxLayout(&host);
+    auto* const setup = new AirGroupSetup(&host);
+    column->addWidget(setup);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupSetupInfo info;
+    info.connected = true;
+    info.groupChatId = QByteArray::fromHex(groupKey.toLatin1());
+    setup->setInfo(info);
+    auto* const row = part<AirButton>(setup, "groupAutoDelete");
+    QVERIFY(!row->isVisibleTo(&host));
+    info.offersAutoDelete = true;
+    setup->setInfo(info);
+    QVERIFY(row->isVisibleTo(&host));
+    QVERIFY(showsText(setup, AirStrings::text(Text::AutoDeleteTitleOwn)));
+    QCOMPARE(row->text(), AirStrings::text(Text::AutoDeleteOff));
+    info.autoDeleteOwn = 7 * 24 * 3600;
+    setup->setInfo(info);
+    QCOMPARE(row->text(), AirStrings::autoDeletePeriod(7 * 24 * 3600));
+    QCOMPARE(row->accessibleName(), AirStrings::text(Text::AutoDeleteTitleOwn));
+    QSignalSpy asked(setup, &AirGroupSetup::autoDeleteMenuRequested);
+    row->click();
+    QCOMPARE(asked.count(), 1);
+}
+
 void TestAirGroupViews::historyForNewMembersIsTheFoundersChoiceWithItsNote()
 {
     namespace Setting = Air::NewMemberHistorySetting;

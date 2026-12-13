@@ -7726,6 +7726,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 жаңы маектер үчүн автоматтык өчүрүүнү күйгүзгөн: бул жердеги жаңы билдирүүлөр жөнөтүлгөндөн %2 өткөндө өчүрүлөт.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Билдирүүлөрүмдү автоматтык өчүрүү</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Мындан ары бул топко жөнөткөн билдирүүлөрүңүзгө, бардык мүчөлөрдө колдонулат. Мурда жөнөтүлгөн билдирүүлөр калат.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1 өткөндө өчүрүлөт.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Сиз бул топтогу билдирүүлөрүңүз үчүн автоматтык өчүрүүнү токтоттуңуз.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Бул жерде демейки таймериңиз колдонулат: бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1 өткөндө өчүрүлөт.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

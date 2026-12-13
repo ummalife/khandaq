@@ -1650,6 +1650,11 @@ enum class Text
     AutoDeleteLineTheirSet,
     AutoDeleteLineTheirOff,
     AutoDeleteLineTheirDefault,
+    AutoDeleteTitleOwn,
+    AutoDeleteNoteOwn,
+    AutoDeleteLineOwnSet,
+    AutoDeleteLineOwnOff,
+    AutoDeleteLineOwnDefault,
 };
 
 /** The translation context of every Air string. */

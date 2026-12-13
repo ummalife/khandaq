@@ -7726,6 +7726,31 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 jêbirina xweber ji bo sohbetên nû vekiriye: %2. Peyamên nû li vir piştî şandinê bi qasî vê demê têne jêbirin.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Jêbirina xweber a peyamên min</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Ji niha û pê ve ji bo peyamên ku hûn di vê komê de dişînin, li cem hemû endaman derbas dibe. Peyamên berê hatine şandin dimînin.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Peyamên we di vê komê de piştî şandinê têne jêbirin. Dem: %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>We jêbirina xweber a peyamên xwe di vê komê de girt.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Li vir demjimêra we ya jixweber derbas dibe: %1. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

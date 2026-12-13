@@ -20,6 +20,7 @@
 #include "airautodelete.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace {
 constexpr char magic1 = 'K';
@@ -260,6 +261,12 @@ QByteArray groupEndPacket(int kind, const QByteArray& anchor, const QByteArray& 
     putU64(made, static_cast<quint64>(sentSeconds));
     putU32(made, static_cast<quint32>(period));
     return made;
+}
+
+bool isGroupEnd(const char* data, size_t length)
+{
+    return length >= sizeof(ngcMagic) + 2 && std::memcmp(data, ngcMagic, sizeof(ngcMagic)) == 0
+           && data[6] == groupVersion && static_cast<quint8>(data[7]) == groupEndPacketId;
 }
 
 bool readGroupEnd(const QByteArray& data, EndPacket& read)

@@ -95,9 +95,9 @@ public:
      */
     int unreadOf(const ToxPk& member, int unread) const;
     /**
-     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 4): of a chat with a person, whether
-     * the entry at gone, which its author deleted or whose end came, is one of the newest unread
-     * entries of the person the count of the chat stands for.
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 4): whether the entry at gone, which
+     * its author deleted or whose end came, is one of the newest unread entries of the others the
+     * count of the chat stands for (in a group, not of a member hidden here).
      */
     bool countedUnread(ChatLogIdx gone, int unread) const;
     /**
@@ -293,10 +293,21 @@ public:
     void setBadgeBook(ChatBadgeBook* book, std::function<ToxPk()> groupSelfKey,
                       std::function<bool(qint64)> unseenAt);
     /**
-     * KHANDAQ (task 31, docs/AUTO-DELETE.md): the auto-delete of a chat with a person; null: none.
-     * The ends of the messages kept from now on are kept with it.
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md): the auto-delete of a chat with a person or of a
+     * group (never Khandaq Community, which the window leaves without); null: none. The ends of
+     * the messages kept from now on are kept with it.
      */
     void setAutoDelete(Air::AutoDelete::People* people);
+    /**
+     * KHANDAQ (task 31): a message of this chat as auto-delete names it: of a group under the key
+     * "G:" and its id (People::groupChat), a text by its id followed by 28 zero bytes
+     * (Air::AutoDelete::textAnchor); ours when author is our key here. arrivedMs: when it came.
+     */
+    Air::AutoDelete::Message autoDeleteOf(const ToxPk& author, int kind, qint64 timeMs, qint64 arrivedMs,
+                                          const QByteArray& anchor) const;
+    /** KHANDAQ (task 31): of a group, the message of that author named so on the wire, here. */
+    bool autoDeleteFindInGroup(const ToxPk& author, int kind, const QByteArray& anchor,
+                               Air::AutoDelete::Message& found) const;
     /** KHANDAQ (task 31): a message of this chat named so on the wire, here (People::Hooks::find). */
     bool autoDeleteFind(int kind, const QByteArray& anchor, Air::AutoDelete::Message& found) const;
     /** KHANDAQ (task 31): the messages of this chat here at or after a time (People::Hooks::since). */

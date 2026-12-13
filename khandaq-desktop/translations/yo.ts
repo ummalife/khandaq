@@ -7686,6 +7686,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní %2 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Pa àwọn ìfiránṣẹ́ mi rẹ́ láìfọwọ́yí</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Ó kan àwọn ìfiránṣẹ́ tí ẹ bá fi ránṣẹ́ nínú ẹgbẹ́ yìí láti ìsinsìnyí lọ, fún gbogbo ọmọ ẹgbẹ́. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>A máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Ẹ ti dá píparẹ́ láìfọwọ́yí dúró fún àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -71,6 +71,11 @@ public:
         QString fileName;
         QString filePath;
         qint64 fileSize = 0;
+        /**
+         * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 1): the end of the row (02 68),
+         * which goes privately right before it, as it came; empty for a row without one.
+         */
+        QByteArray endBefore;
     };
     /**
      * The first-hand rows of a group from fromMs (inclusive) to untilMs (exclusive), the newest

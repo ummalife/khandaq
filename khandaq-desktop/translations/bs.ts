@@ -7766,6 +7766,31 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1: automatsko brisanje za nove razgovore je uključeno (%2). Nove poruke se ovdje brišu nakon tog vremena od slanja.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Automatsko brisanje mojih poruka</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Važi za poruke koje od sada šaljete u ovoj grupi, kod svih članova. Ranije poslane poruke ostaju.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Automatsko brisanje vaših poruka u ovoj grupi: %1 nakon slanja.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Isključili ste automatsko brisanje svojih poruka u ovoj grupi.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Ovdje važi vaš zadani tajmer: %1. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

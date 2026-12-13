@@ -384,6 +384,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
             &AirGroupDossier::peerLimitChangeRequested);
     connect(setup, &AirGroupSetup::newMemberHistoryChosen, this,
             &AirGroupDossier::newMemberHistoryChosen);
+    connect(setup, &AirGroupSetup::autoDeleteMenuRequested, this, &AirGroupDossier::autoDeleteMenuRequested);
     connect(setup, &AirGroupSetup::passwordAsked, this, [this] {
         close();
         emit passwordAsked();

@@ -7726,6 +7726,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 нест кардани худкорро барои чатҳои нав фаъол кардааст: паёмҳои нав дар ин ҷо %2 пас аз фиристодан нест мешаванд.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Нест кардани худкори паёмҳои ман</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Ба паёмҳое, ки аз ҳоло дар ин гурӯҳ мефиристед, барои ҳамаи аъзоён татбиқ мешавад. Паёмҳое, ки пештар фиристода шудаанд, мемонанд.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Паёмҳои шумо дар ин гурӯҳ %1 пас аз фиристодан нест мешаванд.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Шумо нест кардани худкори паёмҳои худро дар ин гурӯҳ хомӯш кардед.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ %1 пас аз фиристодан нест мешаванд.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

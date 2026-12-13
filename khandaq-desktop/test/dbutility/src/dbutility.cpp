@@ -357,7 +357,8 @@ withAutoDelete(std::vector<DbUtility::SqliteMasterEntry> schema)
                       "NULL, kind INTEGER NOT NULL DEFAULT 1, author TEXT NOT NULL DEFAULT '', time "
                       "INTEGER NOT NULL DEFAULT 0, anchor BLOB, expires INTEGER NOT NULL, final INTEGER "
                       "NOT NULL DEFAULT 0, path BLOB, bytes INTEGER NOT NULL DEFAULT -1, modified "
-                      "INTEGER NOT NULL DEFAULT -1)"});
+                      "INTEGER NOT NULL DEFAULT -1, sent INTEGER NOT NULL DEFAULT 0, period INTEGER NOT "
+                      "NULL DEFAULT 0)"});
     schema.push_back({"auto_delete_end_expires",
                       "CREATE INDEX auto_delete_end_expires ON auto_delete_end (expires)"});
     schema.push_back({"auto_delete_end_anchor",

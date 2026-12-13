@@ -18,7 +18,9 @@
 */
 
 #include "src/core/toxencrypt.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/persistence/appearancedocument.h"
+#include "src/persistence/autodeletebook.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/profilebackupexport.h"
 #include "src/persistence/profilebackuprestore.h"
@@ -355,6 +357,7 @@ private slots:
     void aBackupMadeHereRestoresHere();
     void theNameOfABackupIsItsDate();
     void aBackupForTheOtherClients();
+    void autoDeleteComesBackAndWhatEndedDoesNot();
 };
 
 void TestProfileBackupExport::aBackupHoldsTheProfileAndEachFileOnce()
@@ -507,6 +510,107 @@ void TestProfileBackupExport::aBackupForTheOtherClients()
     QCOMPARE(collected.files.size(), 2);
     QCOMPARE(collected.files.value(sha(fixture.photoBytes)), static_cast<qint64>(fixture.photoBytes.size()));
     QCOMPARE(collected.files.value(sha(fixture.keptBytes)), static_cast<qint64>(fixture.keptBytes.size()));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer, a person's kept changes
+ * and our own timer in a group go with a backup and come back as they were, with the end of each
+ * message; one whose end has passed by the restore is written nowhere and counted; a value that does
+ * not read is left out, as an older reader leaves the key.
+ */
+void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
+{
+    Fixture fixture;
+    const QString bilal = person("bilal");
+    const QString groupKey = person("group");
+    const qint64 later = QDateTime::currentMSecsSinceEpoch() + 86400000;
+    fixture.snapshot.profile.insert(QStringLiteral("autoDeleteDefault"), 604800.0);
+    QJsonObject& withBilal = fixture.snapshot.chats[0].header;
+    withBilal.insert(QStringLiteral("autoDelete"),
+                     QJsonArray{QJsonObject{{QStringLiteral("period"), 3600.0},
+                                            {QStringLiteral("version"), 1.0},
+                                            {QStringLiteral("at"), double(t0 - 5000)},
+                                            {QStringLiteral("by"), QStringLiteral("me")},
+                                            {QStringLiteral("default"), false}},
+                                QJsonObject{{QStringLiteral("period"), 86400.0},
+                                            {QStringLiteral("version"), 2.0},
+                                            {QStringLiteral("at"), double(t0 - 1000)},
+                                            {QStringLiteral("by"), bilal},
+                                            {QStringLiteral("default"), false}}});
+    // Ours, its end ahead; and one whose end passed.
+    QJsonObject& kept = fixture.snapshot.chats[0].lines[0];
+    kept.insert(QStringLiteral("expires"), double(later));
+    fixture.snapshot.chats[0].lines[3].insert(QStringLiteral("expires"), double(t0 + 4000));
+    QJsonObject& group = fixture.snapshot.chats[1].header;
+    group.insert(QStringLiteral("autoDeleteOwn"), 86400.0);
+    fixture.snapshot.chats[1].lines[0].insert(QStringLiteral("expires"), double(later + 1000));
+    // A value that does not read: left out, the rest comes (a period of 7 s, of another group).
+    ExportChat other;
+    other.header = QJsonObject{{QStringLiteral("chat"), QStringLiteral("group")},
+                               {QStringLiteral("key"), person("member")},
+                               {QStringLiteral("name"), QStringLiteral("Second circle")},
+                               {QStringLiteral("autoDeleteOwn"), 7.0}};
+    fixture.snapshot.chats.append(other);
+
+    QBuffer out;
+    QVERIFY(!fixture.write(&out, Choice()).refusal.refused());
+    Collected collected;
+    QVERIFY(!readBack(out.data(), &collected).refused());
+    QCOMPARE(collected.headers.at(0).value(QStringLiteral("autoDelete")).toArray().size(), 2);
+    QCOMPARE(collected.headers.at(1).value(QStringLiteral("autoDeleteOwn")).toDouble(), 86400.0);
+    QVERIFY(!collected.headers.at(3).contains(QStringLiteral("autoDeleteOwn")));
+    QCOMPARE(collected.messages.at(0).value(QStringLiteral("expires")).toDouble(), double(later));
+
+    QTemporaryDir computer;
+    const QString backup = computer.path() + QStringLiteral("/backup.kbk");
+    writeBytes(backup, out.data());
+    Place place;
+    place.profilesDir = computer.path() + QStringLiteral("/profiles/");
+    place.photosRoot = computer.path() + QStringLiteral("/wallpapers");
+    place.filesFolder = computer.path() + QStringLiteral("/Downloads");
+    place.screenLongest = 1920;
+    QDir().mkpath(place.profilesDir);
+    Request request;
+    request.path = backup;
+    request.backupPassword = password;
+    request.profileName = QStringLiteral("Amina");
+    const Outcome outcome = ProfileBackup::restore(place, request, nullptr);
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    QCOMPARE(outcome.autoDeleted, 1);
+
+    auto db = std::make_shared<RawDatabase>(place.profilesDir + QStringLiteral("Amina.db"), QString(), QByteArray());
+    AutoDeleteBook book(db);
+    const QHash<QString, Air::AutoDelete::Held> timers = book.timers();
+    const Air::AutoDelete::Held held = timers.value(bilal.toUpper());
+    QCOMPARE(held.timer.version, qint64{2});
+    QCOMPARE(held.timer.period, Air::AutoDelete::day);
+    QVERIFY(held.timer.changer == Air::AutoDelete::Changer::Them);
+    QCOMPARE(held.changes.size(), 2);
+    QVERIFY(held.changes.first().changer == Air::AutoDelete::Changer::Me);
+    QCOMPARE(timers.value(Air::AutoDelete::People::groupChat(groupKey)).ownPeriod, Air::AutoDelete::day);
+    qint64 personEnd = 0;
+    qint64 groupEnd = 0;
+    for (const Air::AutoDelete::End& end : book.ends()) {
+        if (end.chat == bilal.toUpper()) {
+            personEnd = end.expiresMs;
+        } else if (end.chat == Air::AutoDelete::People::groupChat(groupKey)) {
+            groupEnd = end.expiresMs;
+            QCOMPARE(end.anchor, QByteArray::fromHex("0A1B2C3D") + QByteArray(28, '\0'));
+        }
+    }
+    QCOMPARE(personEnd, later);
+    QCOMPARE(groupEnd, later + 1000);
+    // The file whose end passed is not in the history; the others are.
+    int gone = -1;
+    int others = -1;
+    db->execNow(RawDatabase::Query(QStringLiteral("SELECT COUNT(*) FROM file_transfers WHERE file_name = ?;"),
+                                   {QByteArray("gone.pdf")},
+                                   [&gone](const QVector<QVariant>& row) { gone = row[0].toInt(); }));
+    db->execNow(RawDatabase::Query(QStringLiteral("SELECT COUNT(*) FROM file_transfers WHERE file_name = ?;"),
+                                   {QByteArray("again.jpg")},
+                                   [&others](const QVector<QVariant>& row) { others = row[0].toInt(); }));
+    QCOMPARE(gone, 0);
+    QCOMPARE(others, 1);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupExport)

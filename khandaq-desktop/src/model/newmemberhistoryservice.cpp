@@ -414,6 +414,10 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
 {
     const quint32 time = static_cast<quint32>(std::max<qint64>(0, row.timeMs / 1000));
     QVector<QByteArray> out;
+    // KHANDAQ (task 31): its end first, in the same order, private as the row.
+    if (!row.endBefore.isEmpty()) {
+        out.append(row.endBefore);
+    }
     switch (form) {
     case NMH::formText: {
         // The desktop does not sign: its own texts go as 01 02 only (rule 37).

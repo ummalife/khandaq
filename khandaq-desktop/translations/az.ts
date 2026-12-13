@@ -7726,6 +7726,31 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 yeni çatlar üçün avtomatik silməni yandırıb: %2. Buradakı yeni mesajlar göndərildikdən bu qədər vaxt sonra silinir.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Mesajlarımın avtomatik silinməsi</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Bundan sonra bu qrupda göndərdiyiniz mesajlara, bütün üzvlərdə tətbiq olunur. Əvvəl göndərilən mesajlar qalır.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Bu qrupdakı mesajlarınız göndərildikdən sonra silinir, müddət: %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Siz bu qrupdakı mesajlarınız üçün avtomatik silməni söndürdünüz.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Burada standart taymeriniz tətbiq olunur: %1. Bu qrupdakı mesajlarınız göndərildikdən bu qədər vaxt sonra silinir.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

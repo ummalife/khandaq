@@ -54,7 +54,14 @@ QString AutoDeleteBook::changesText(const QVector<AD::Change>& changes)
 {
     QStringList parts;
     for (const AD::Change& change : changes) {
-        parts.append(QStringLiteral("%1:%2:%3").arg(change.version).arg(change.period).arg(change.atMs));
+        // version:period:at:changer:default; changer 1 this device, 2 the person, 0 not known.
+        const int changer = change.changer == AD::Changer::Me ? 1 : change.changer == AD::Changer::Them ? 2 : 0;
+        parts.append(QStringLiteral("%1:%2:%3:%4:%5")
+                         .arg(change.version)
+                         .arg(change.period)
+                         .arg(change.atMs)
+                         .arg(changer)
+                         .arg(change.byDefault ? 1 : 0));
     }
     return parts.join(QLatin1Char(' '));
 }
@@ -68,7 +75,7 @@ QVector<AD::Change> AutoDeleteBook::changesOf(const QString& text)
             continue;
         }
         const QStringList fields = part.split(QLatin1Char(':'));
-        if (fields.size() != 3) {
+        if (fields.size() != 3 && fields.size() != 5) {
             continue;
         }
         bool okVersion = false;
@@ -78,6 +85,11 @@ QVector<AD::Change> AutoDeleteBook::changesOf(const QString& text)
         change.version = fields.at(0).toLongLong(&okVersion);
         change.period = fields.at(1).toLongLong(&okPeriod);
         change.atMs = fields.at(2).toLongLong(&okAt);
+        if (fields.size() == 5) {
+            const int changer = fields.at(3).toInt();
+            change.changer = changer == 1 ? AD::Changer::Me : changer == 2 ? AD::Changer::Them : AD::Changer::Nobody;
+            change.byDefault = fields.at(4) == QLatin1String("1");
+        }
         if (okVersion && okPeriod && okAt) {
             changes.append(change);
         }
@@ -138,7 +150,7 @@ QVector<AD::End> AutoDeleteBook::ends()
     }
     db->execNow(RawDatabase::Query(
         QStringLiteral("SELECT entry, chat, kind, author, time, anchor, expires, final, path, "
-                       "bytes, modified FROM auto_delete_end ORDER BY expires;"),
+                       "bytes, modified, sent, period FROM auto_delete_end ORDER BY expires;"),
         [&ends](const QVector<QVariant>& row) {
             AD::End end;
             end.entry = row[0].toString();
@@ -152,6 +164,8 @@ QVector<AD::End> AutoDeleteBook::ends()
             end.filePath = QString::fromUtf8(row[8].toByteArray());
             end.fileBytes = row[9].toLongLong();
             end.fileModifiedMs = row[10].toLongLong();
+            end.sentSeconds = row[11].toLongLong();
+            end.period = row[12].toLongLong();
             ends.append(end);
         }));
     return ends;
@@ -164,14 +178,16 @@ void AutoDeleteBook::putEnd(const AD::End& end)
     }
     db->execLater(RawDatabase::Query(
         QStringLiteral("INSERT OR REPLACE INTO auto_delete_end (entry, chat, kind, author, time, "
-                       "anchor, expires, final, path, bytes, modified) "
-                       "VALUES (?, ?, %1, ?, %2, ?, %3, %4, ?, %5, %6);")
+                       "anchor, expires, final, path, bytes, modified, sent, period) "
+                       "VALUES (?, ?, %1, ?, %2, ?, %3, %4, ?, %5, %6, %7, %8);")
             .arg(end.kind)
             .arg(end.timeMs)
             .arg(end.expiresMs)
             .arg(end.isFinal ? 1 : 0)
             .arg(end.fileBytes)
-            .arg(end.fileModifiedMs),
+            .arg(end.fileModifiedMs)
+            .arg(end.sentSeconds)
+            .arg(end.period),
         {end.entry.toUtf8(), end.chat.toUtf8(), end.author.toUtf8(), end.anchor,
          end.filePath.toUtf8()}));
 }

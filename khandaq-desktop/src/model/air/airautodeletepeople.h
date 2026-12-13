@@ -68,6 +68,13 @@ struct End
     QString filePath;
     qint64 fileBytes = -1;
     qint64 fileModifiedMs = -1;
+    /**
+     * Of a message of a group: the sending, Unix seconds, and the period of the end it came with
+     * (or ours went with), which a member serving the row relays as they are (section 8, rule 1);
+     * 0 for none.
+     */
+    qint64 sentSeconds = 0;
+    qint64 period = 0;
 };
 
 /** What a device holds of a chat (section 5). */
@@ -131,6 +138,9 @@ class People : public QObject
 public:
     /** Ends of theirs that wait for their message: at most this many a contact (section 6, rule 3). */
     static constexpr int pendingMost = 64;
+    /** In a group: at most this many, for at most this long (section 6, rule 3). */
+    static constexpr int groupPendingMost = 256;
+    static constexpr qint64 groupPendingMs = 10 * 60 * 1000;
 
     struct Hooks
     {
@@ -138,6 +148,13 @@ public:
         std::function<bool(const QString& chat, const QByteArray& packet)> send;
         /** The message of the person named so on the wire, here; false when there is none yet. */
         std::function<bool(const QString& chat, int kind, const QByteArray& anchor, Message& found)> find;
+        /**
+         * Of a group (section 6, rule 3): the message of that author named so, here; false when
+         * there is none yet. A text's id is the author's own, so it names nothing without them.
+         */
+        std::function<bool(const QString& chat, const QString& author, int kind, const QByteArray& anchor,
+                           Message& found)>
+            findInGroup;
         /** The messages of the chat here at or after a time, for a change taken (section 6, rule 6). */
         std::function<QVector<Message>(const QString& chat, qint64 fromMs)> since;
         /** Deletes the entry from this device as a delete for everyone goes (section 7). */
@@ -187,6 +204,49 @@ public:
     /** Every message whose end came goes; then the next end is planned. */
     void sweep();
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2, 6 and 8): groups.
+
+    /** The key a group's own timer and its ends are kept under: "G:" and its chat id in upper case. */
+    static QString groupChat(const QString& groupId);
+    static bool isGroupChat(const QString& chat);
+    /** Our own period in a group, in seconds; 0, off. */
+    qint64 ownPeriod(const QString& groupId) const;
+    /**
+     * A change of our own timer in a group made here (its row, the default, Apply to chats): it
+     * takes effect for the messages we send from now on. The line it shows on this device only,
+     * None when it changes nothing (section 5.2).
+     */
+    Line setOwn(const QString& groupId, qint64 period, bool byDefault);
+    /**
+     * A packet 02 68 that came from a member, senderKey their key in the group: the author's own
+     * (first hand) from anyone; a relayed one only privately, from a member serving the history
+     * (section 8, rule 1). Kept for its message, or until it comes for 10 minutes. ourGroupKey: our
+     * key in the group; an end naming a message of ours is dropped.
+     *
+     * Our own messages are kept under the key of the profile, as the log of a group keeps them;
+     * their packets name us by ourGroupKey, the key the members know.
+     */
+    void takeGroupEnd(const QString& groupId, const QString& senderKey, const QByteArray& packet,
+                      bool privately, const QString& ourGroupKey);
+    /** The packet 02 68 of a message of ours of a group, to send right after it; empty for none. */
+    QByteArray groupEndAfter(const Message& ours, const QString& ourGroupKey) const;
+    /**
+     * A text of ours of a group went and has its id now (one that waited was kept without it): its
+     * end keeps the anchor, and its 02 68 is what goes right after it.
+     */
+    QByteArray ownGroupTextWent(const Message& ours, const QString& ourGroupKey);
+    /**
+     * The ends of our own messages of a group sent again to a member who joins (section 6, rule 2):
+     * of the last 7 days, with more than 60 s left, the newest 32, oldest first.
+     */
+    QVector<QByteArray> resendTo(const QString& groupId, const QString& ourGroupKey) const;
+    /**
+     * Whether a member serves the row of entry to a member asking for the group's history: not with
+     * 60 s or less left (section 8, rule 1). before: the 02 68 that goes privately right before it,
+     * the end held as it came; empty for a row without an end.
+     */
+    bool serves(const QString& entry, const QString& ourGroupKey, QByteArray* before) const;
+
 signals:
     /** A change taken here or from the person, with the service line it shows (section 5.1, rule 8). */
     void timerTaken(const QString& chat, Air::AutoDelete::Line line, qint64 period);
@@ -208,6 +268,19 @@ private:
     QHash<QString, End> endsByEntry;
     /** chat -> (kind and anchor, end), oldest first. */
     QHash<QString, QList<QPair<QByteArray, EndPacket>>> pending;
+    /** An end of a group that came before its message. */
+    struct GroupWaiting
+    {
+        QByteArray key;
+        EndPacket end;
+        bool firstHand = false;
+        qint64 cameMs = 0;
+    };
+    /** group chat -> ends that wait, oldest first. */
+    QHash<QString, QList<GroupWaiting>> groupPending;
+    /** The end of a group that waits for message, taken out of the list; null for none. */
+    bool takeGroupWaiting(const Message& message, GroupWaiting* found);
+    void storedInGroup(const Message& message);
     QTimer sweeper;
     qint64 plannedAt = 0;
     /** Held while timers and endsByEntry change, and while endBefore reads them. */

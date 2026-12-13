@@ -37,4 +37,5 @@
     <string name="air_autodelete_line_own_set">Pesan Anda di grup ini dihapus %1$s setelah dikirim.</string>
     <string name="air_autodelete_line_own_off">Anda menonaktifkan hapus otomatis untuk pesan Anda di grup ini.</string>
     <string name="air_autodelete_line_own_default">Timer default Anda berlaku di sini: pesan Anda di grup ini dihapus %1$s setelah dikirim.</string>
+    <string name="air_autodelete_apply">Terapkan ke chat</string>
 </resources>

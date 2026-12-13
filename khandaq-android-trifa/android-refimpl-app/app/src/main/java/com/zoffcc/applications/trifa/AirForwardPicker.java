@@ -235,6 +235,27 @@ final class AirForwardPicker
     static void pick(final Context context, final CharSequence title, @Nullable final String privateOf,
                      final Chosen then, @Nullable final Runnable left)
     {
+        pick(context, title, privateOf, null, null, null, then, left);
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 3): the same picker for another verb than Send: only the
+     * chats {@code kind} takes, the groups left not at all, a group dimmed with the words {@code refusal} gives for its
+     * id, no comment, and {@code verb} on the button. {@code then} gets the chats marked (the comment empty). Main
+     * thread.
+     */
+    static void pickFor(final Context context, final CharSequence title, final Predicate<AirModel.Entry> kind,
+                        final Function<String, String> refusal, final String verb, final Chosen then,
+                        @Nullable final Runnable left)
+    {
+        pick(context, title, null, kind, refusal, verb, then, left);
+    }
+
+    private static void pick(final Context context, final CharSequence title, @Nullable final String privateOf,
+                             @Nullable final Predicate<AirModel.Entry> kind,
+                             @Nullable final Function<String, String> refusal, @Nullable final String verb,
+                             final Chosen then, @Nullable final Runnable left)
+    {
         final AirSheet sheet = AirSheet.create(context, title, null);
         if (sheet == null)
         {
@@ -271,19 +292,22 @@ final class AirForwardPicker
         final EditText comment = commentField(themed);
         final LinearLayout.LayoutParams commentParams = AirScreenKit.matchWidth();
         commentParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        bar.addView(comment, commentParams);
+        if (verb == null)
+        {
+            bar.addView(comment, commentParams);
+        }
         final TextView counter = AirScreenKit.text(themed, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
         counter.setVisibility(View.GONE);
         bar.addView(counter, AirScreenKit.matchWidth());
         sheet.add(bar, R.dimen.kq_space_8);
 
-        final TextView send = sheet.verb(sendLabel(themed, 0), false, v -> {
+        final TextView send = sheet.verb(verb != null ? verb : sendLabel(themed, 0), false, v -> {
             final List<AirForwardTargets.Chat> chats = choice.marked();
             if (chats.isEmpty())
             {
                 return;
             }
-            final String words = String.valueOf(comment.getText());
+            final String words = verb != null ? "" : String.valueOf(comment.getText());
             sheet.dismissThen(() -> then.send(chats, words));
         });
         send.setVisibility(View.GONE);
@@ -302,8 +326,11 @@ final class AirForwardPicker
             bar.setVisibility(marked.isEmpty() ? View.GONE : View.VISIBLE);
             send.setVisibility(marked.isEmpty() ? View.GONE : View.VISIBLE);
             names.setText(namesOf(themed, marked));
-            send.setText(sendLabel(themed, marked.size()));
-            send.setContentDescription(sendSpoken(themed, marked.size()));
+            if (verb == null)
+            {
+                send.setText(sendLabel(themed, marked.size()));
+                send.setContentDescription(sendSpoken(themed, marked.size()));
+            }
         };
         rows.onTap = chat -> {
             switch (choice.tap(chat))
@@ -329,7 +356,23 @@ final class AirForwardPicker
         final AirRepository.Data[] data = {AirRepository.snapshot()};
         final Runnable fill = () -> {
             rows.photos = data[0].photos;
-            choice.fill(chatsOf(data[0].entries, leftGroups(data[0].sources), id -> groupRefusal(themed, id)));
+            if (kind == null)
+            {
+                choice.fill(chatsOf(data[0].entries, leftGroups(data[0].sources), id -> groupRefusal(themed, id)));
+            }
+            else
+            {
+                final Set<String> gone = leftGroups(data[0].sources);
+                final List<AirModel.Entry> taken = new ArrayList<>();
+                for (final AirModel.Entry entry : data[0].entries)
+                {
+                    if (entry != null && entry.id != null && !gone.contains(entry.id) && kind.test(entry))
+                    {
+                        taken.add(entry);
+                    }
+                }
+                choice.fill(chatsOf(taken, gone, refusal == null ? id -> "" : refusal));
+            }
             loaded[0] = true;
             refresh.run();
         };

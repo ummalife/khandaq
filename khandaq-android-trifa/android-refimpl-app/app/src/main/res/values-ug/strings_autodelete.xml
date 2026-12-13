@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %1$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
     <string name="air_autodelete_line_own_off">سىز بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.</string>
     <string name="air_autodelete_line_own_default">بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %1$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
+    <string name="air_autodelete_apply">سۆھبەتلەرگە قوللىنىش</string>
 </resources>

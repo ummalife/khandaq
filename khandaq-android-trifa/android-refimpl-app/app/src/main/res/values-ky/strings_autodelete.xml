@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1$s өткөндө өчүрүлөт.</string>
     <string name="air_autodelete_line_own_off">Сиз бул топтогу билдирүүлөрүңүз үчүн автоматтык өчүрүүнү токтоттуңуз.</string>
     <string name="air_autodelete_line_own_default">Бул жерде демейки таймериңиз колдонулат: бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1$s өткөндө өчүрүлөт.</string>
+    <string name="air_autodelete_apply">Маектерге колдонуу</string>
 </resources>

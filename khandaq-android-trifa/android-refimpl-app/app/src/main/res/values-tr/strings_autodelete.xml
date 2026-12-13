@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Bu gruptaki mesajlarınız gönderildikten %1$s sonra silinir.</string>
     <string name="air_autodelete_line_own_off">Bu gruptaki mesajlarınız için otomatik silmeyi kapattınız.</string>
     <string name="air_autodelete_line_own_default">Varsayılan zamanlayıcınız burada geçerli: bu gruptaki mesajlarınız gönderildikten %1$s sonra silinir.</string>
+    <string name="air_autodelete_apply">Sohbetlere uygula</string>
 </resources>

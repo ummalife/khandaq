@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">هن گروپ ۾ اوهان جا پيغام موڪلڻ کان پوءِ ميٽجي وڃن ٿا. مدت: %1$s.</string>
     <string name="air_autodelete_line_own_off">اوهان هن گروپ ۾ پنهنجن پيغامن جو خودڪار ميٽڻ بند ڪيو.</string>
     <string name="air_autodelete_line_own_default">هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %1$s. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</string>
+    <string name="air_autodelete_apply">چيٽن تي لاڳو ڪريو</string>
 </resources>

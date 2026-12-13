@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Осы топтағы хабарларыңыз жіберілгеннен кейін %1$s өткен соң жойылады.</string>
     <string name="air_autodelete_line_own_off">Сіз осы топтағы хабарларыңыз үшін автоматты жоюды өшірдіңіз.</string>
     <string name="air_autodelete_line_own_default">Мұнда әдепкі таймеріңіз қолданылады: осы топтағы хабарларыңыз жіберілгеннен кейін %1$s өткен соң жойылады.</string>
+    <string name="air_autodelete_apply">Чаттарға қолдану</string>
 </resources>

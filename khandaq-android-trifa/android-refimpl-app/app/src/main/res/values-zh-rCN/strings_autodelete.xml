@@ -38,4 +38,5 @@
     <string name="air_autodelete_line_own_set">你在此群组中的消息会在发送 %1$s后删除。</string>
     <string name="air_autodelete_line_own_off">你关闭了自己在此群组中消息的自动删除。</string>
     <string name="air_autodelete_line_own_default">此处使用你的默认计时器：你在此群组中的消息会在发送 %1$s后删除。</string>
+    <string name="air_autodelete_apply">应用到聊天</string>
 </resources>

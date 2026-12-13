@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">এই গ্রুপে আপনার মেসেজ পাঠানোর %1$s পরে মুছে যায়।</string>
     <string name="air_autodelete_line_own_off">আপনি এই গ্রুপে আপনার মেসেজের জন্য স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।</string>
     <string name="air_autodelete_line_own_default">এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: এই গ্রুপে আপনার মেসেজ পাঠানোর %1$s পরে মুছে যায়।</string>
+    <string name="air_autodelete_apply">চ্যাটে প্রয়োগ করুন</string>
 </resources>

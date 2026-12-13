@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Bu guruhdagi xabarlaringiz yuborilganidan %1$s oʻtgach oʻchiriladi.</string>
     <string name="air_autodelete_line_own_off">Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.</string>
     <string name="air_autodelete_line_own_default">Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %1$s oʻtgach oʻchiriladi.</string>
+    <string name="air_autodelete_apply">Chatlarga qoʻllash</string>
 </resources>

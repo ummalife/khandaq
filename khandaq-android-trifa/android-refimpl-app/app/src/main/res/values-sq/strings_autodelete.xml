@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Fshirja automatike e mesazheve tuaja në këtë grup: %1$s pas dërgimit.</string>
     <string name="air_autodelete_line_own_off">Çaktivizuat fshirjen automatike për mesazhet tuaja në këtë grup.</string>
     <string name="air_autodelete_line_own_default">Këtu vlen kohëmatësi juaj i parazgjedhur: %1$s. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.</string>
+    <string name="air_autodelete_apply">Zbato te bisedat</string>
 </resources>

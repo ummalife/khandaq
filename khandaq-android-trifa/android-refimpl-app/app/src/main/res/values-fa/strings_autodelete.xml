@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">پیام‌های شما در این گروه %1$s پس از ارسال حذف می‌شوند.</string>
     <string name="air_autodelete_line_own_off">شما حذف خودکار پیام‌های خود را در این گروه خاموش کردید.</string>
     <string name="air_autodelete_line_own_default">زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %1$s پس از ارسال حذف می‌شوند.</string>
+    <string name="air_autodelete_apply">اعمال روی گفت‌وگوها</string>
 </resources>

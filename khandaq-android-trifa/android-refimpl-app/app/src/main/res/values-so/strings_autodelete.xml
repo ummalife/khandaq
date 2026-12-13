@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Fariimahaaga kooxdan waxaa la tirtiraa %1$s kadib marka la diro.</string>
     <string name="air_autodelete_line_own_off">Waxaad damisay tirtirka tooska ah ee fariimahaaga kooxdan.</string>
     <string name="air_autodelete_line_own_default">Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa %1$s kadib marka la diro.</string>
+    <string name="air_autodelete_apply">Ku dabaq wada-sheekaysiyada</string>
 </resources>

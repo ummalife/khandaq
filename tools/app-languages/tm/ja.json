@@ -2875,6 +2875,9 @@
   "{n} message(s) from {1}": {
    "other": "{1}からのメッセージ{n}件"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "other": "{n}件のメッセージはすでに自動削除されていました。"
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "まだ送信されていない{n}件のメッセージは送信されません。"
   },

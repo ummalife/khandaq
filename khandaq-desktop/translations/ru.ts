@@ -7501,6 +7501,15 @@ Opening it can run a program on your computer. Links in messages come from other
             <numerusform>Пропущено %n сообщений нового вида.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n сообщение уже было удалено автоудалением.</numerusform>
+            <numerusform>%n сообщения уже были удалены автоудалением.</numerusform>
+            <numerusform>%n сообщений уже были удалены автоудалением.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

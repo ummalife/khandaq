@@ -2938,6 +2938,10 @@
    "one": "{1}: {n} mesaj",
    "other": "{1}: {n} mesaj"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} mesaj artıq avtomatik silinmişdi.",
+   "other": "{n} mesaj artıq avtomatik silinmişdi."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Hələ göndərilməmiş {n} mesaj göndərilməyəcək.",
    "other": "Hələ göndərilməmiş {n} mesaj göndərilməyəcək."

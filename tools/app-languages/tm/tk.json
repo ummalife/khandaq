@@ -2938,6 +2938,10 @@
    "one": "{1}: {n} habar",
    "other": "{1}: {n} habar"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} hat eýýäm awtomatik pozulypdy.",
+   "other": "{n} hat eýýäm awtomatik pozulypdy."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Entek iberilmedik {n} habar iberilmez.",
    "other": "Entek iberilmedik {n} habar iberilmez."

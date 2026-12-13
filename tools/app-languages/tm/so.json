@@ -2940,6 +2940,10 @@
    "one": "{n} fariin oo ka timid {1}",
    "other": "{n} fariimood oo ka yimid {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} fariin ayaa horay si toos ah loo tirtiray.",
+   "other": "{n} fariimood ayaa horay si toos ah loo tirtiray."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} fariin oo aan weli la dirin lama diri doono.",
    "other": "{n} fariimood oo aan weli la dirin lama diri doono."

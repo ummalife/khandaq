@@ -1880,6 +1880,10 @@ void LoginScreen::restored(const ProfileBackup::Outcome& outcome, const QString&
     if (outcome.newerMessages > 0) {
         left.append(AirStrings::text(Text::RestoreNewerMessages, outcome.newerMessages));
     }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): how many had ended by the restore.
+    if (outcome.autoDeleted > 0) {
+        left.append(AirStrings::text(Text::RestoreAutoDeleted, outcome.autoDeleted));
+    }
     endRestore();
     // A password goes into the system credential store only when the person asked (RR3-09).
     if (!password.isEmpty() && settings.getAutoLogin()) {

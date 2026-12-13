@@ -1622,6 +1622,7 @@ enum class Text
     RestoreLookNewer,
     RestoreNoFiles,
     RestoreNewerMessages,
+    RestoreAutoDeleted,
     RestoreAndroidV1,
     RestoreNewer,
     RestoreDamaged,

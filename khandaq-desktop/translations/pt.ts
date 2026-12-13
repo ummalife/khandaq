@@ -7466,6 +7466,14 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
             <numerusform>%n mensagens de um tipo mais novo foram deixadas de fora.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n mensagem já tinha sido excluída automaticamente.</numerusform>
+            <numerusform>%n mensagens já tinham sido excluídas automaticamente.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

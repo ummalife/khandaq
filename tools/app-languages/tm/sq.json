@@ -2946,6 +2946,10 @@
    "one": "{n} mesazh nga {1}",
    "other": "{n} mesazhe nga {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} mesazh ishte fshirë tashmë automatikisht.",
+   "other": "{n} mesazhe ishin fshirë tashmë automatikisht."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} mesazh që ende nuk është dërguar nuk do të dërgohet.",
    "other": "{n} mesazhe që ende nuk janë dërguar nuk do të dërgohen."

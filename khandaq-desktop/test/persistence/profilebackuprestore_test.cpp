@@ -44,6 +44,8 @@
 #include <QtEndian>
 #include <QtTest/QtTest>
 
+#include <algorithm>
+
 /**
  * KHANDAQ (PRF-02): a backup restored into the profiles of this computer (docs/PROFILE-BACKUP.md sections 6 and
  * 10.2): the backups of tools/profile-backup/profile_backup_vectors.json staged and swapped in, and what the desktop
@@ -134,8 +136,12 @@ struct Computer
         request.profileName = name;
         request.profilePassword = profilePassword;
         request.replace = replace;
+        request.nowMs = nowMs;
         return ProfileBackup::restore(place, request, progress);
     }
+
+    /** The moment the restore judges the ends of messages at; 0 for the clock. */
+    qint64 nowMs = 0;
 
     /** Every file and folder under the temporary folder but the backup, by its path there. */
     QStringList everything() const
@@ -337,6 +343,7 @@ private slots:
     void notEnoughSpaceIsSaidBeforeAnythingIsRead();
     void aStagingAnEndOfTheAppLeftGoesAtTheNextRestore();
     void aBackupAnotherClientMadeComesBack();
+    void aRestoreWritesWhatHadNotEndedAsTheVectorsSay();
 };
 
 void TestProfileBackupRestore::theSummaryNamesWhatTheBackupHolds()
@@ -778,6 +785,72 @@ void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
     QCOMPARE(clients, (QSet<QString>{QStringLiteral("ios"), QStringLiteral("android"), QStringLiteral("desktop")}));
     QCOMPARE(others, 3);
     QCOMPARE(unsent, 2);
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the auto-delete backup of the vectors restored at their
+ * moment: no message whose end had passed by then (a call too, one ending at that very millisecond too), counted;
+ * the others written, each with its end kept; Saved Messages with all of theirs.
+ */
+void TestProfileBackupRestore::aRestoreWritesWhatHadNotEndedAsTheVectorsSay()
+{
+    const QJsonObject whole =
+        vectors().value(QStringLiteral("autoDelete")).toObject().value(QStringLiteral("backup")).toObject();
+    Computer computer;
+    computer.write(hex(whole.value(QStringLiteral("file"))));
+    computer.nowMs = static_cast<qint64>(whole.value(QStringLiteral("now")).toDouble());
+    const QString name = QStringLiteral("Amina");
+    const Outcome outcome = computer.restore(name, whole.value(QStringLiteral("password")).toString());
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    QCOMPARE(outcome.autoDeleted, whole.value(QStringLiteral("autoDeleted")).toInt());
+    QCOMPARE(outcome.autoDeleted, 3);
+
+    const QString db = computer.place.profilesDir + name + QStringLiteral(".db");
+    const QJsonArray written = whole.value(QStringLiteral("written")).toArray();
+    const QJsonArray chats = whole.value(QStringLiteral("reads")).toObject().value(QStringLiteral("chats")).toArray();
+    QCOMPARE(written.size(), 3);
+    QList<qint64> wantEnds;
+    for (int index = 0; index < 2; ++index) {
+        const QString key = chats.at(index).toObject().value(QStringLiteral("header")).toObject().value(
+            QStringLiteral("key")).toString();
+        QList<qint64> times;
+        for (const Row& row : rows(db)) {
+            if (row.chat == key && row.system < 0) {
+                times.append(row.time);
+            }
+        }
+        QList<qint64> want;
+        for (const QJsonValue& time : written.at(index).toArray()) {
+            want.append(static_cast<qint64>(time.toDouble()));
+        }
+        QCOMPARE(times, want);
+        for (const QJsonValue& message : chats.at(index).toObject().value(QStringLiteral("messages")).toArray()) {
+            const qint64 expires = static_cast<qint64>(message.toObject().value(QStringLiteral("expires")).toDouble());
+            if (expires > computer.nowMs) {
+                wantEnds.append(expires);
+            }
+        }
+    }
+    QList<qint64> notes;
+    for (const Note& note : notesOf(db)) {
+        notes.append(note.time);
+    }
+    QList<qint64> wantNotes;
+    for (const QJsonValue& time : written.at(2).toArray()) {
+        wantNotes.append(static_cast<qint64>(time.toDouble()));
+    }
+    QCOMPARE(notes, wantNotes);
+
+    // Each message written with an end keeps it.
+    const ToxPk self(QByteArray::fromHex(person("me").toLatin1()));
+    RawDatabase database(db, profilePassword, self.getByteArray());
+    QVERIFY(database.isOpen());
+    QList<qint64> ends;
+    database.execNow(RawDatabase::Query(QStringLiteral("SELECT expires FROM auto_delete_end ORDER BY expires;"),
+                                        [&ends](const QVector<QVariant>& row) { ends.append(row[0].toLongLong()); }));
+    std::sort(wantEnds.begin(), wantEnds.end());
+    QCOMPARE(ends, wantEnds);
+    QCOMPARE(ends.size(), 4);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupRestore)

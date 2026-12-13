@@ -2956,6 +2956,9 @@
   "{n} message(s) from {1}": {
    "other": "{1} 发来 {n} 条消息"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "other": "{n} 条消息已被自动删除。"
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "{n} 条尚未发送的消息将不会发送。"
   },

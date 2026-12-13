@@ -2945,6 +2945,10 @@
    "one": "Ujumbe {n} kutoka {1}",
    "other": "Jumbe {n} kutoka {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "Ujumbe {n} ulikuwa umeshafutwa kiotomatiki.",
+   "other": "Jumbe {n} zilikuwa zimeshafutwa kiotomatiki."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Ujumbe {n} ambao bado haujatumwa hautatumwa.",
    "other": "Jumbe {n} ambazo bado hazijatumwa hazitatumwa."

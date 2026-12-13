@@ -7466,6 +7466,14 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
             <numerusform>%n Nachrichten einer neueren Art wurden ausgelassen.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n Nachricht war bereits automatisch gelöscht.</numerusform>
+            <numerusform>%n Nachrichten waren bereits automatisch gelöscht.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

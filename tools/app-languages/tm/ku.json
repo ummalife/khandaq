@@ -2940,6 +2940,10 @@
    "one": "{n} peyam ji {1}",
    "other": "{n} peyam ji {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} peyam berê bi xweber hatibû jêbirin.",
+   "other": "{n} peyam berê bi xweber hatibûn jêbirin."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} peyama ku hîn nehatiye şandin dê neyê şandin.",
    "other": "{n} peyamên ku hîn nehatine şandin dê neyên şandin."

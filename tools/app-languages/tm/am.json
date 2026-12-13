@@ -2935,6 +2935,10 @@
    "one": "ከ{1} {n} መልእክት",
    "other": "ከ{1} {n} መልእክቶች"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} መልእክት በራስ-ሰር ተሰርዞ ነበር።",
+   "other": "{n} መልእክቶች በራስ-ሰር ተሰርዘው ነበር።"
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "ገና ያልተላከ {n} መልእክት አይላክም።",
    "other": "ገና ያልተላኩ {n} መልእክቶች አይላኩም።"

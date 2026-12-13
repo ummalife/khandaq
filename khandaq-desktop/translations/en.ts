@@ -59,6 +59,14 @@
         </translation>
     </message>
     <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n message had been auto-deleted.</numerusform>
+            <numerusform>%n messages had been auto-deleted.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n min ago</source>
         <comment>contact last seen</comment>
         <translation>

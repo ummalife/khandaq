@@ -25,6 +25,7 @@ extension ProfileBackupExport {
         snapshot.name = String(name.utf8.prefix(ProfileBackup.nameMaxBytes)) ?? ""
         snapshot.avatar = manager.user.userAvatar()
         snapshot.blocked = store.blockedKeys.map { $0.uppercased() }.filter(ProfileBackup.isKey)
+        snapshot.autoDeleteDefault = manager.chats.autoDelete?.defaultPeriod ?? 0
         gatherAppearance(into: &snapshot, choice: choice)
 
         let pins = ChatPinsStore.current
@@ -166,6 +167,19 @@ extension ProfileBackupExport {
         if let draft = chat.enteredText, !draft.isEmpty, draft.utf8.count <= ProfileBackup.textMaxBytes {
             header["draft"] = .string(draft)
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the chat's timer with the changes kept, our own in a group.
+        if let book = manager.chats.autoDelete {
+            if kind == .person, let key = header["key"]?.string,
+               let line = ProfileBackup.autoDeleteLine(of: book.held(friendKey: key), friendKey: key) {
+                header["autoDelete"] = line
+            }
+            if kind == .group {
+                let own = book.ownPeriod(in: chat)
+                if own > 0 {
+                    header["autoDeleteOwn"] = ProfileBackup.integer(own)
+                }
+            }
+        }
         var made = Chat(header: header, kind: kind, rows: [])
         let pinned = Set(ChatPinStore.pins(forChat: chat.uniqueIdentifier))
         let predicate = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
@@ -173,7 +187,9 @@ extension ProfileBackupExport {
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
         var last: Int64 = 0
         for message in messages.allObjects() where !message.isInvalidated {
-            guard var row = row(of: message, chat: chat, kind: kind, friend: friend, manager: manager) else {
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): a backup never holds a message that has ended.
+            guard let plain = ProfileBackupExport.row(of: message, chat: chat, kind: kind, friend: friend, manager: manager),
+                  var row = withAutoDeleteEnd(plain, expiresMs: message.autoDeleteExpires, kind: kind, now: now) else {
                 continue
             }
             // The lines go in the order of their time: a row Realm sorts before an earlier one keeps the later time.
@@ -190,6 +206,20 @@ extension ProfileBackupExport {
             appendNotSent(store.failedSends(chatId: chat.uniqueIdentifier), to: &made)
         }
         return made
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the row with the end of its message, `expiresMs` (0: none; never in
+    /// Saved Messages); nil when that end has passed by `now`, as a backup never holds a message that has ended.
+    static func withAutoDeleteEnd(_ row: ProfileBackupRow, expiresMs: Int64, kind: ProfileBackup.ChatKind,
+                                  now: Date) -> ProfileBackupRow? {
+        guard OCTAutoDelete.keeps(expiresMs: expiresMs, nowMs: Int64(now.timeIntervalSince1970 * 1000)) else {
+            return nil
+        }
+        var row = row
+        if kind != .saved, expiresMs > 0 {
+            row.expiresMs = expiresMs
+        }
+        return row
     }
 
     /// The texts the network refused, which wait in air-local.json with Send again: lines of ours that were not sent

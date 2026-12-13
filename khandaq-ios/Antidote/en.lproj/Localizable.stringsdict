@@ -466,5 +466,21 @@
 			<string>%d months</string>
 		</dict>
 	</dict>
+	<key>air_autodelete_restored</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d message had been auto-deleted.</string>
+			<key>other</key>
+			<string>%d messages had been auto-deleted.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

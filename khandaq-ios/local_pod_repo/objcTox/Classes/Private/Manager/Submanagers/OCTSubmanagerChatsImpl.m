@@ -460,10 +460,20 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
     }
 }
 
-/// The event of a message of a chat with a person, as a push preview names it in `khq_ev` (docs/PUSH_PREVIEWS.md): a text
-/// "t:" and its msgV3 id, a file "f:" and its Tox file id.
-static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message)
+/// The event of a message, as a push preview names it in `khq_ev` (docs/PUSH_PREVIEWS.md): to a person a text "t:" and
+/// its msgV3 id, a file "f:" and its Tox file id; in a group as the wakes of a group name them (OCTPushPreview).
+static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
 {
+    if (inGroup) {
+        if (message.groupPrivateMessage || message.groupHistorySync) {
+            return nil;
+        }
+        if (message.messageText) {
+            return [OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)message.messageText.messageId
+                                                 senderPeerKeyHex:message.messageText.groupSenderPubkey];
+        }
+        return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex];
+    }
     if (message.messageFile) {
         NSString *fileId = message.messageFile.fileIdHex;
         return fileId.length == 64 ? [@"f:" stringByAppendingString:fileId.uppercaseString] : nil;
@@ -485,16 +495,23 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message)
         NSMutableArray<NSString *> *eventKeys = [NSMutableArray new];
         NSMutableSet<NSString *> *chats = [NSMutableSet new];
         NSMutableArray<OCTMessageAbstract *> *gone = [NSMutableArray new];
+        // The rows of each group go as a delete for this device goes there (OCTAutoDeleteBook removeGroupMessages).
+        NSMutableDictionary<NSString *, NSMutableArray<OCTMessageAbstract *> *> *ofGroups = [NSMutableDictionary new];
+        NSMutableDictionary<NSString *, OCTChat *> *groupChats = [NSMutableDictionary new];
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
         id<OCTSubmanagerFiles> files = [self.dataSource managerGetFiles];
         for (OCTMessageAbstract *message in due) {
             if (message.isInvalidated) {
                 continue;
             }
-            // A part of a file still coming, or a file of ours still going, is called off first (section 7, rules 2
-            // and 8).
+            NSString *chatId = message.chatUniqueIdentifier;
+            OCTChat *chat = groupChats[chatId] ?: [realmManager objectWithUniqueIdentifier:chatId class:[OCTChat class]];
+            const BOOL inGroup = chat.isGroup;
+            // A part of a file still coming, or a file of ours still going, to a person is called off first (section 7,
+            // rules 2 and 8); a group's go with the delete of the group (removeGroupMessages).
             OCTMessageFile *file = message.messageFile;
-            if (file && (file.fileType == OCTMessageFileTypeLoading || file.fileType == OCTMessageFileTypePaused
-                         || file.fileType == OCTMessageFileTypeWaitingConfirmation)) {
+            if (! inGroup && file && (file.fileType == OCTMessageFileTypeLoading || file.fileType == OCTMessageFileTypePaused
+                                      || file.fileType == OCTMessageFileTypeWaitingConfirmation)) {
                 [files cancelFileTransfer:message error:nil];
             }
             if (message.isInvalidated) {
@@ -503,16 +520,27 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message)
             if (message.uniqueIdentifier) {
                 [identifiers addObject:message.uniqueIdentifier];
             }
-            NSString *eventKey = KQAutoDeleteEventKey(message);
+            NSString *eventKey = KQAutoDeleteEventKey(message, inGroup);
             if (eventKey) {
                 [eventKeys addObject:eventKey];
             }
-            [chats addObject:message.chatUniqueIdentifier];
-            [gone addObject:message];
+            [chats addObject:chatId];
+            if (inGroup && book.removeGroupMessages) {
+                groupChats[chatId] = chat;
+                NSMutableArray *rows = ofGroups[chatId] ?: [NSMutableArray new];
+                [rows addObject:message];
+                ofGroups[chatId] = rows;
+            }
+            else {
+                [gone addObject:message];
+            }
         }
-        OCTLogInfo(@"auto-delete: %lu messages went at their end", (unsigned long)gone.count);
+        OCTLogInfo(@"auto-delete: %lu messages went at their end", (unsigned long)identifiers.count);
         if (gone.count > 0) {
             [self removeMessages:gone];
+        }
+        for (NSString *chatId in ofGroups) {
+            book.removeGroupMessages(ofGroups[chatId], groupChats[chatId]);
         }
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification
                                                                       object:nil

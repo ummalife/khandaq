@@ -132,11 +132,22 @@ enum AutoDeleteNotes {
 
 /// KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rule 3): Apply to chats, under the default timer of Settings > Privacy: the
 /// picker of forwards (MSG-24) with several chosen at once, of the chats where this device may have a timer; Apply makes
-/// the default the timer of each chat with a person chosen, as a change made in its row (not marked default).
+/// the default the timer of each chat with a person chosen and our own timer in each group chosen, as a change made in
+/// its row (not marked default).
 enum AutoDeleteApply {
-    /// The chats the picker lists: the chats with a person, a blocked contact dimmed by the picker as for a forward.
+    /// The chats the picker lists: the chats with a person (a blocked contact dimmed by the picker as for a forward) and
+    /// the groups but Khandaq Community (one where we may only read dimmed, "Read only", as for a forward).
     static func targets(_ all: [MessageForwarder.Target]) -> [MessageForwarder.Target] {
-        return all.filter { $0.chat.kind == .person }
+        return all.filter { target in
+            switch target.chat.kind {
+                case .person:
+                    return true
+                case .group:
+                    return !KhandaqCommunity.isCommunity(target.octChat)
+                default:
+                    return false
+            }
+        }
     }
 
     static func present(manager: OCTManager, from controller: UIViewController) {
@@ -162,7 +173,12 @@ enum AutoDeleteApply {
                                                  let chat = MessageForwarder.resolve(target, manager: manager) else {
                                                continue
                                            }
-                                           _ = book.change(period: period, in: chat, byDefault: false)
+                                           if chat.isGroup {
+                                               _ = book.setOwn(period: period, in: chat, byDefault: false)
+                                           }
+                                           else {
+                                               _ = book.change(period: period, in: chat, byDefault: false)
+                                           }
                                        }
                                    })
         controller.present(picker, animated: true, completion: nil)

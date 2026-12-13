@@ -169,6 +169,8 @@
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
 		KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */; };
+		KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */; };
+		KQV6DDFEB16E8BF9D1B00000 /* AutoDeleteGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */; };
 		KQVCEA79D216AE0508B00000 /* AutoDeleteWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVCEA79D216AE0508R00000 /* AutoDeleteWordsTests.swift */; };
 		KQV75ADB85C2B25413B00000 /* AutoDeleteEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */; };
 		KQV574E941BC3466CEB00000 /* AutoDeleteVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */; };
@@ -624,6 +626,7 @@
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
 		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
+		KQVBC63668288DDB4AB00000 /* ProfileBackupAutoDelete.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */; };
 		KQVEF96A5626181962B00000 /* AutoDeleteChoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */; };
 		KQVE44BAC8FC49FAA9B00000 /* AutoDeleteWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */; };
 		KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */; };
@@ -989,6 +992,8 @@
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumTests.swift; sourceTree = "<group>"; };
+		KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteBackupTests.swift; sourceTree = "<group>"; };
+		KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteGroupTests.swift; sourceTree = "<group>"; };
 		KQVCEA79D216AE0508R00000 /* AutoDeleteWordsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteWordsTests.swift; sourceTree = "<group>"; };
 		KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteEngineTests.swift; sourceTree = "<group>"; };
 		KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteVectorsTests.swift; sourceTree = "<group>"; };
@@ -1451,6 +1456,7 @@
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
 		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
+		KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileBackupAutoDelete.swift; sourceTree = "<group>"; };
 		KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteChoices.swift; sourceTree = "<group>"; };
 		KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteWords.swift; sourceTree = "<group>"; };
 		KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteSweeper.swift; sourceTree = "<group>"; };
@@ -1994,6 +2000,8 @@
 				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
 				KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */,
 				KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */,
+				KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */,
+				KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */,
 				KQVCEA79D216AE0508R00000 /* AutoDeleteWordsTests.swift */,
 				KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */,
 				KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */,
@@ -2061,6 +2069,7 @@
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
 				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
+				KQVBC63668288DDB4AR00000 /* ProfileBackupAutoDelete.swift */,
 				KQVEF96A5626181962R00000 /* AutoDeleteChoices.swift */,
 				KQVE44BAC8FC49FAA9R00000 /* AutoDeleteWords.swift */,
 				KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */,
@@ -3134,6 +3143,7 @@
 				B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */,
 				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
 				KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */,
+				KQVBC63668288DDB4AB00000 /* ProfileBackupAutoDelete.swift in Sources */,
 				KQVEF96A5626181962B00000 /* AutoDeleteChoices.swift in Sources */,
 				KQVE44BAC8FC49FAA9B00000 /* AutoDeleteWords.swift in Sources */,
 				KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */,
@@ -3489,6 +3499,8 @@
 				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
 				KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */,
 				KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */,
+				KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */,
+				KQV6DDFEB16E8BF9D1B00000 /* AutoDeleteGroupTests.swift in Sources */,
 				KQVCEA79D216AE0508B00000 /* AutoDeleteWordsTests.swift in Sources */,
 				KQV75ADB85C2B25413B00000 /* AutoDeleteEngineTests.swift in Sources */,
 				KQV574E941BC3466CEB00000 /* AutoDeleteVectorsTests.swift in Sources */,

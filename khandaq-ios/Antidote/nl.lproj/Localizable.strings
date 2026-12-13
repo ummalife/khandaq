@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d maanden";
 
+"air_autodelete_restored" = "%d berichten waren al automatisch verwijderd.";
+
 "air_autodelete_weeks" = "%d weken";

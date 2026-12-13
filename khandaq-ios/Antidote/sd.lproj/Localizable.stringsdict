@@ -66,6 +66,22 @@
 			<string>%d مهينا</string>
 		</dict>
 	</dict>
+	<key>air_autodelete_restored</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d پيغام اڳ ۾ ئي خودڪار طور ميٽجي چڪو هو.</string>
+			<key>other</key>
+			<string>%d پيغام اڳ ۾ ئي خودڪار طور ميٽجي چڪا هئا.</string>
+		</dict>
+	</dict>
 	<key>air_autodelete_weeks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

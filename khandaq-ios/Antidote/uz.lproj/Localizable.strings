@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d oy";
 
+"air_autodelete_restored" = "%d ta xabar allaqachon avtomatik oʻchirilgan edi.";
+
 "air_autodelete_weeks" = "%d hafta";

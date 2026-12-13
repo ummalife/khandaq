@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d muaj";
 
+"air_autodelete_restored" = "%d mesazhe ishin fshirë tashmë automatikisht.";
+
 "air_autodelete_weeks" = "%d javë";

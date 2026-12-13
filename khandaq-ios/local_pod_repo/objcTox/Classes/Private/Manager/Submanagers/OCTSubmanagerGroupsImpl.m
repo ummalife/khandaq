@@ -43,6 +43,7 @@
 #import "OCTSubmanagerFriendsImpl.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTFileReplyPacket.h"
+#import "OCTAutoDeleteBook.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -411,6 +412,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         return;
     }
 
+    // KHANDAQ (task 31): the book of auto-delete takes how the packets and the rows of groups go, before any sweep.
+    [self autoDeleteBook];
+
     self.pendingFriendAssistedJoins = [NSMutableDictionary dictionary];
     self.groupInviteAcceptedMs = [NSMutableDictionary dictionary];
     self.groupAloneSinceMs = [NSMutableDictionary dictionary];
@@ -642,6 +646,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
                                                             groupName:nil
                                                          privacyState:privacyState];
     [self memberHistoryJoinedChatIdHex:normalizedChatIdHex newMember:newMember];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 10.2): a group joined here that this device did not hold begins with the
+    // default as our own timer.
+    if (newMember) {
+        [[self autoDeleteBook] beginGroupWithDefaultInChat:chat];
+    }
     if (password.length > 0) {
         [realmManager updateGroupPassword:password forChat:chat];
     }
@@ -1598,6 +1607,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                             groupName:groupName
                                                          privacyState:privacyState];
     [self memberHistoryJoinedChatIdHex:resolvedChatIdHex newMember:newMember];
+    if (newMember) {
+        [[self autoDeleteBook] beginGroupWithDefaultInChat:chat];
+    }
 
     if (password.length > 0) {
         [realmManager updateGroupPassword:password forChat:chat];
@@ -1787,6 +1799,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
             OCTMessageAbstract *pendingMessage = [realmManager addGroupPendingMessageWithText:text
                                                                                          type:type
                                                                                          chat:chat];
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 3.3): a text that waits keeps counting from when it was written.
+            [self autoDeleteOwnGroupMessage:pendingMessage inChat:chat sendEnd:NO];
             OCTLogInfo(@"NGC group message queued until the group is connected chat=%@", chat.uniqueIdentifier);
             // KHANDAQ (0.2.69, group message wakes): the usual case of a small group whose members are away. Its wake
             // goes as it begins to wait, not when it finally goes (-flushPendingGroupTextMessage:...).
@@ -1814,6 +1828,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                  peerId:0
                                                                peerName:nil
                                                               messageId:messageId];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer its end goes right after it.
+    [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:YES];
 
     [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
     [self wakeAwayContactsForGroupTextWithMessageId:messageId text:text groupNumber:groupNumber];
@@ -1969,6 +1985,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                    fileUTI:fileUTI
                                                         groupMsgIdHashHex:msgIdHex
                                                      groupTransferProgress:0.0f];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer it keeps its end; it goes after each BEGIN.
+    [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:NO];
 
     // KHANDAQ (28.11.2026): a file sent as a reply keeps the reply on its row, before its first packet goes: each
     // offer of it tells the group the reply (0x45, offerSentBlock), a file that waits for the group too.
@@ -2150,6 +2168,7 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         if (row.uniqueIdentifier.length == 0) {
             break;
         }
+        [self autoDeleteOwnGroupMessage:row inChat:chat sendEnd:NO];
         // Held as it is written: a flush that comes before the next line still leaves it.
         @synchronized (self.heldGroupMessageIds) {
             [self.heldGroupMessageIds addObject:row.uniqueIdentifier];
@@ -3646,6 +3665,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                                         counterpartyPubkey:recipientKey
                                                                                                  messageId:0
                                                                                                 isOutgoing:YES];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): a private message has no id here, as on Android: under our own timer it
+    // goes from this device at its end, and no end goes with it (the member keeps it).
+    [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:NO];
 
     if (successBlock) {
         successBlock(message);
@@ -4332,6 +4354,16 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         alreadyStored = YES;
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.4): a member's text that came after its end is never kept (its receipt
+    // still goes, below).
+    if (! alreadyStored && messageId > 0
+        && [[self autoDeleteBook] refusesGroupMessageInChat:chat
+                                                  authorKey:senderPubkeyHex
+                                                       kind:OCTAutoDeleteKindText
+                                                  anchorHex:[OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:messageId]]]) {
+        alreadyStored = YES;
+    }
+
     if (! alreadyStored) {
         OCTMessageAbstract *stored = [realmManager addGroupMessageWithText:message
                                                                       type:type
@@ -4351,6 +4383,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                               chat:chat];
         // KHANDAQ (task 19 B): an unread mention of us, by our key (docs/DESIGN-chatlist-badges.md §2.2).
         [self noteChatBadgeMentionInMessage:stored text:message authorHex:senderPubkeyHex chat:chat];
+        // KHANDAQ (task 31): the end its author sent before it, if one waits.
+        [[self autoDeleteBook] judgeGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -4474,6 +4508,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // confirmed us (its peer info comes after its confirmation of us does), and until it has,
         // toxcore on its side drops what we broadcast.
         [self schedulePendingGroupMessagesFlushForChatUniqueIdentifier:chat.uniqueIdentifier];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): the ends of our own messages go again to a member who joins.
+        if (peerId != selfPeerId) {
+            [self scheduleAutoDeleteEndsForJoinedPeerKey:joinPubkey chat:chat];
+        }
 
         // KHANDAQ (inbox #74, spec B4): a key we had in the group before is no member who joins.
         if ((selfPeerId == 0 || peerId != selfPeerId) && ! [self isPreviousOwnGroupKeyHex:joinPubkey groupNumber:groupNumber inChat:chat]) {
@@ -6980,6 +7018,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 4 and 6.1): an end of a member's message (02 68), first hand from its author.
+    if ([OCTSubmanagerGroupsImpl isAutoDeleteEndPacket:data]) {
+        [self takeAutoDeleteEndPacket:data groupNumber:groupNumber peerId:peerId privately:NO];
+        return;
+    }
+
     // KHANDAQ (audit #2 finding 1, step 3): history-signing-key announcement, protocol version
     // 0x02. Checked before everything else because it is an exact-length packet whose test is three
     // fields deep (magic, version, pktid), so it cannot be confused with any of the 0x01 traffic —
@@ -7045,6 +7089,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
+        return;
+    }
+
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.1 and 8.1): an end to us alone: its author's, or one a server relays
+    // before the row of history it serves.
+    if ([OCTSubmanagerGroupsImpl isAutoDeleteEndPacket:data]) {
+        [self takeAutoDeleteEndPacket:data groupNumber:groupNumber peerId:peerId privately:YES];
         return;
     }
 
@@ -7535,6 +7586,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     if (systemMessageKey.length > 0) {
         [self addGroupSystemMessageWithFormatKey:systemMessageKey argument:nil toChat:chat];
     }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 10.2): a group made here begins with the default as our own timer.
+    [[self autoDeleteBook] beginGroupWithDefaultInChat:chat];
 }
 
 - (NSString *)defaultGroupPeerName
@@ -7912,17 +7965,20 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         rowType = OCTMessageFileTypeWaitingConfirmation;
     }
 
-    return [realmManager addGroupSyncedMessageWithFileName:fileName
-                                                  fileSize:fileSize
-                                                  filePath:rowPath
-                                                  fileType:rowType
-                                                      chat:chat
-                                                    peerId:peerId
-                                                  peerName:frozenPeerName
-                                           senderPubkeyHex:senderPubkeyHex
-                                                   fileUTI:fileUTI
-                                        groupMsgIdHashHex:msgIdHashHex
-                                              dateInterval:dateInterval];
+    OCTMessageAbstract *synced = [realmManager addGroupSyncedMessageWithFileName:fileName
+                                                                        fileSize:fileSize
+                                                                        filePath:rowPath
+                                                                        fileType:rowType
+                                                                            chat:chat
+                                                                          peerId:peerId
+                                                                        peerName:frozenPeerName
+                                                                 senderPubkeyHex:senderPubkeyHex
+                                                                         fileUTI:fileUTI
+                                                              groupMsgIdHashHex:msgIdHashHex
+                                                                    dateInterval:dateInterval];
+    // KHANDAQ (task 31): the end that waited for it (one its server relayed comes right before it).
+    [[self autoDeleteBook] judgeGroupMessage:synced inChat:chat authorKey:senderPubkeyHex];
+    return synced;
 }
 
 /// KHANDAQ (0.2.60): where the file this device sent the group with `msgIdHex` is, while it may go again to a member
@@ -8255,6 +8311,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         dispatch_async(dispatch_get_main_queue(), ^{
             // KHANDAQ (28.11.2026): the reply of a file sent as one follows each start of the file (0x45).
             [weakSelf sendGroupFileReplyForMsgIdHex:msgIdHex groupNumber:groupNumber privatelyTo:nil];
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): its end right after each BEGIN, as its reply goes.
+            [weakSelf sendAutoDeleteEndOfOwnGroupFile:msgIdHex groupNumber:groupNumber privatelyTo:nil];
             [weakSelf wakeAwayContactsForGroupFileWithMsgIdHex:msgIdHex fileName:fileName groupNumber:groupNumber];
         });
     };
@@ -8263,6 +8321,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     self.fileTransfer.privateOfferSentBlock = ^(uint32_t groupNumber, uint32_t peerId, NSString *msgIdHex) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [weakSelf sendGroupFileReplyForMsgIdHex:msgIdHex groupNumber:groupNumber privatelyTo:@(peerId)];
+            [weakSelf sendAutoDeleteEndOfOwnGroupFile:msgIdHex groupNumber:groupNumber privatelyTo:@(peerId)];
         });
     };
 }
@@ -8623,8 +8682,25 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             if (! packet) {
                 return @[];
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): a row past its end, or 60 s from it, is not served; one with an
+            // end goes right after its 02 68.
+            OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+            if (! [OCTAutoDelete servesExpires:message.autoDeleteExpires nowMs:[autoDelete nowMs]]) {
+                return @[];
+            }
+            OCTChat *servedChat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.chatUniqueIdentifier
+                                                                                                class:[OCTChat class]];
+            NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
+            NSMutableArray<NSData *> *sent = [NSMutableArray new];
+            if (end) {
+                [sent addObject:end];
+            }
             // The signed copy first, as the serve of 01 01 sends it.
-            return signedTwin ? @[signedTwin, packet] : @[packet];
+            if (signedTwin) {
+                [sent addObject:signedTwin];
+            }
+            [sent addObject:packet];
+            return sent;
         }];
     };
     server.sendBlock = ^BOOL(NSString *chatIdHex, NSString *key, NSData *packet) {
@@ -9270,6 +9346,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                        == OCTLargeFileNoticeFateHide) {
                 return nil;
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.2): a row of history that came after its end is never stored.
+            if (messageId > 0 && [[self autoDeleteBook] refusesGroupMessageInChat:chat
+                                                                         authorKey:senderPubkeyHex
+                                                                              kind:OCTAutoDeleteKindText
+                                                                         anchorHex:[OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:messageId]]]) {
+                return nil;
+            }
             NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
             OCTMessageAbstract *stored = [realmManager addGroupSyncedMessageWithText:text
                                                                                 type:type
@@ -9281,6 +9364,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                         dateInterval:dateInterval];
             // KHANDAQ (task 19 B): a mention of us the group's history brings is unread here as well (§2.2.4).
             [self noteChatBadgeMentionInMessage:stored text:text authorHex:senderPubkeyHex chat:chat];
+            [[self autoDeleteBook] judgeGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
             return stored;
         }
         insertSyncedFileBlock:^OCTMessageAbstract *(OCTChat *chat,
@@ -9464,6 +9548,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // Filled from inside the per-message block below, which Realm runs serially on its own queue,
         // so no locking is needed and every twin belongs to the row built immediately before it.
         NSMutableArray<NSData *> *signedPackets = [NSMutableArray new];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): each row that has an end goes right after its 02 68.
+        NSMutableArray<NSData *> *withEnds = [NSMutableArray new];
+        OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+        OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
 
         NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
                                                                        packetFromMessage:^NSData *(OCTMessageAbstract *message) {
@@ -9478,9 +9566,17 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             if (packet && signedTwin) {
                 [signedPackets addObject:signedTwin];
             }
+            if (packet) {
+                NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
+                if (end) {
+                    [withEnds addObject:end];
+                }
+                [withEnds addObject:packet];
+            }
 
             return packet;
         }];
+        packets = withEnds;
 
         if (signedPackets.count == 0) {
             return packets;
@@ -9689,6 +9785,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
     [self takeWaitingGroupFileReplyForMessage:beginMessage];
+    // KHANDAQ (task 31): the end its author sent with its BEGIN, if one waits.
+    [[self autoDeleteBook] judgeGroupMessage:beginMessage inChat:chat authorKey:nil];
 }
 
 /**
@@ -10021,6 +10119,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                       senderPublicKeyHex:senderPublicKeyHex
                                     chat:chat];
     [self takeWaitingGroupFileReplyForMessage:completeMessage];
+    [[self autoDeleteBook] judgeGroupMessage:completeMessage inChat:chat authorKey:nil];
 }
 
 - (void)handleIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber
@@ -10483,6 +10582,11 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return YES;
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.8): a text that ended while it waited is never sent; the sweep takes it.
+    if ([OCTAutoDeleteBook isMessage:pendingMessage hiddenAtMs:[[self autoDeleteBook] nowMs]]) {
+        return YES;
+    }
+
     __block BOOL ready = NO;
     __block BOOL sent = NO;
     __block uint32_t messageId = 0;
@@ -10526,6 +10630,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
     [realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): a waiting text's end goes once it went with its id.
+    [self autoDeleteOwnGroupMessage:pendingMessage inChat:chat sendEnd:YES];
     [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
     // KHANDAQ (0.2.69, group message wakes): nobody is woken now. The text woke the away contacts when it began to
     // wait (-sendMessageToChat:...), and one queued before 0.2.69 wakes nobody.
@@ -12349,6 +12455,171 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         ? @"group_system_privacy_private"
         : @"group_system_privacy_public";
     return [[NSBundle mainBundle] localizedStringForKey:key value:key table:nil];
+}
+
+#pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)
+
+/// An end of a message of a group: 66 77 88 11 34 35 02 68, of any length (the book drops a wrong one).
++ (BOOL)isAutoDeleteEndPacket:(NSData *)data
+{
+    static const uint8_t head[8] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x68};
+    return data.length >= sizeof(head) && memcmp(data.bytes, head, sizeof(head)) == 0;
+}
+
+/// The chats submanager's book, with how the packets and the rows of groups go put in once; nil without one (a test's
+/// manager that has no chats submanager).
+- (nullable OCTAutoDeleteBook *)autoDeleteBook
+{
+    id dataSource = self.dataSource;
+    if (! [dataSource respondsToSelector:@selector(managerGetChats)]) {
+        return nil;
+    }
+    id<OCTSubmanagerChats> chats = [dataSource managerGetChats];
+    OCTAutoDeleteBook *book = [chats respondsToSelector:@selector(autoDeleteBook)] ? chats.autoDeleteBook : nil;
+    if (book && ! book.sendGroupPacket) {
+        __weak typeof(self) weakSelf = self;
+        book.sendGroupPacket = ^BOOL (OCTChat *chat, NSString *peerKey, NSData *packet) {
+            return [weakSelf sendAutoDeletePacket:packet groupNumber:chat.groupNumber peerKey:peerKey peerId:nil];
+        };
+        book.ourGroupKey = ^NSString *(OCTChat *chat) {
+            __block NSString *key = nil;
+            if (chat.groupNumber >= 0) {
+                [weakSelf performSyncOnToxQueue:^(OCTTox *tox) {
+                    key = [tox groupSelfPublicKeyHexForGroupNumber:(OCTToxGroupNumber)chat.groupNumber error:nil];
+                }];
+            }
+            return key.uppercaseString;
+        };
+        book.removeGroupMessages = ^(NSArray<OCTMessageAbstract *> *messages, OCTChat *chat) {
+            [weakSelf removeGroupMessagesAtTheirEnd:messages inChat:chat];
+        };
+    }
+    return book;
+}
+
+/// A custom packet of auto-delete, lossless: to the group, or privately to the member of `peerKey` (or `peerId`).
+- (BOOL)sendAutoDeletePacket:(NSData *)packet
+                 groupNumber:(int32_t)groupNumber
+                     peerKey:(nullable NSString *)peerKey
+                      peerId:(nullable NSNumber *)peerId
+{
+    if (groupNumber < 0 || packet.length == 0) {
+        return NO;
+    }
+    __block BOOL sent = NO;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        if (! peerKey && ! peerId) {
+            sent = [tox groupSendCustomPacket:packet groupNumber:(OCTToxGroupNumber)groupNumber lossless:YES error:nil];
+            return;
+        }
+        NSError *error = nil;
+        const uint32_t peer = peerId ? peerId.unsignedIntValue
+                                     : [tox groupPeerIdForPublicKeyHex:peerKey groupNumber:(OCTToxGroupNumber)groupNumber error:&error];
+        if (error) {
+            return;
+        }
+        sent = [tox groupSendCustomPrivatePacket:packet groupNumber:(OCTToxGroupNumber)groupNumber peerId:peer lossless:YES error:nil];
+    }];
+    return sent;
+}
+
+/// A message of ours in a group: under our own timer it keeps its end, and with `sendEnd` (a text that went with its
+/// id) the end goes to the group right after it (section 6, rule 2). A private message has no id here: no end goes.
+- (void)autoDeleteOwnGroupMessage:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat sendEnd:(BOOL)sendEnd
+{
+    OCTAutoDeleteBook *book = [self autoDeleteBook];
+    if (! book || ! message || message.isInvalidated || ! chat || chat.isInvalidated) {
+        return;
+    }
+    [book markOurGroupMessage:message inChat:chat];
+    if (! sendEnd || message.groupPrivateMessage) {
+        return;
+    }
+    NSData *packet = [book groupEndPacketOfMessage:message inChat:chat];
+    if (packet) {
+        [self sendAutoDeletePacket:packet groupNumber:chat.groupNumber peerKey:nil peerId:nil];
+    }
+}
+
+/// Right after each BEGIN of a file of ours: its end, to the group or to the member the BEGIN went to. Main thread.
+- (void)sendAutoDeleteEndOfOwnGroupFile:(NSString *)msgIdHex groupNumber:(uint32_t)groupNumber privatelyTo:(nullable NSNumber *)peerId
+{
+    OCTAutoDeleteBook *book = [self autoDeleteBook];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupNumber:groupNumber];
+    if (! book || ! chat || msgIdHex.length != 64) {
+        return;
+    }
+    RLMResults *rows = [realmManager objectsWithClass:[OCTMessageAbstract class]
+                                            predicate:[NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
+                                                       chat.uniqueIdentifier, msgIdHex]];
+    for (OCTMessageAbstract *row in rows) {
+        if (! row.isOutgoing) {
+            continue;
+        }
+        NSData *packet = [book groupEndPacketOfMessage:row inChat:chat];
+        if (packet) {
+            [self sendAutoDeletePacket:packet groupNumber:chat.groupNumber peerKey:nil peerId:peerId];
+        }
+        return;
+    }
+}
+
+/// A 02 68 from a member of the group.
+- (void)takeAutoDeleteEndPacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId privately:(BOOL)privately
+{
+    OCTAutoDeleteBook *book = [self autoDeleteBook];
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! book || ! chat) {
+        return;
+    }
+    __block NSString *senderKey = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        senderKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+    }];
+    [book takeGroupEndPacket:data inChat:chat senderKey:senderKey privately:privately];
+}
+
+/// A member joined: the ends of our own messages go to them 5 + random(0..6) s on (section 6, rule 2).
+- (void)scheduleAutoDeleteEndsForJoinedPeerKey:(nullable NSString *)peerKey chat:(OCTChat *)chat
+{
+    if (peerKey.length != 64 || ! [[self autoDeleteBook] groupKeyOfChat:chat]) {
+        return;
+    }
+    NSString *chatId = chat.uniqueIdentifier;
+    const double delay = 5.0 + (double)arc4random_uniform(7);
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTChat *now = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:chatId class:[OCTChat class]];
+        OCTAutoDeleteBook *book = [self autoDeleteBook];
+        if (! self || ! now || now.isInvalidated || ! book) {
+            return;
+        }
+        NSUInteger sent = 0;
+        for (NSData *packet in [book groupEndPacketsToResendInChat:now]) {
+            if ([self sendAutoDeletePacket:packet groupNumber:now.groupNumber peerKey:peerKey peerId:nil]) {
+                sent++;
+            }
+        }
+        if (sent > 0) {
+            OCTLogInfo(@"auto-delete: ends sent again to a member who joined: %lu", (unsigned long)sent);
+        }
+    });
+}
+
+/// The rows of a group at their end, as a delete for this device goes there: the files the app holds for them, then
+/// the rows, with the mark that keeps them deleted against a serve (section 7).
+- (void)removeGroupMessagesAtTheirEnd:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat
+{
+    NSString *home = NSHomeDirectory();
+    for (OCTMessageAbstract *message in messages) {
+        NSString *path = message.isInvalidated ? nil : [message.messageFile filePath];
+        if (path.length > 0 && [path hasPrefix:home]) {
+            [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+        }
+    }
+    [self removeGroupMessages:messages inChat:chat];
 }
 
 @end

@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d میاشتې";
 
+"air_autodelete_restored" = "%d پیغامونه مخکې په اتومات ډول ړنګ شوي وو.";
+
 "air_autodelete_weeks" = "%d اونۍ";

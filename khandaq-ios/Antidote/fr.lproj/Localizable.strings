@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d mois";
 
+"air_autodelete_restored" = "%d messages avaient déjà été supprimés automatiquement.";
+
 "air_autodelete_weeks" = "%d semaines";

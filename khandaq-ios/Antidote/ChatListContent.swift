@@ -306,7 +306,7 @@ enum ChatListContent {
         let showsNotices = !chat.isGroup || UserDefaultsManager().groupShowSystemMessages
         let format = showsNotices
             ? "chatUniqueIdentifier == %@"
-            : "chatUniqueIdentifier == %@ AND groupSystemMessage == NO"
+            : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
         // KHANDAQ (GRP-09): and not the messages of the members hidden here.
         let allMessages = submanagerObjects.messages(predicate: AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier)))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))

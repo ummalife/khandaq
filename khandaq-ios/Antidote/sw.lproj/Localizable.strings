@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "miezi %d";
 
+"air_autodelete_restored" = "Jumbe %d zilikuwa zimeshafutwa kiotomatiki.";
+
 "air_autodelete_weeks" = "wiki %d";

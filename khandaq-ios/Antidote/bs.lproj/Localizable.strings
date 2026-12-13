@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d mjeseci";
 
+"air_autodelete_restored" = "%d poruka je već bilo automatski izbrisano.";
+
 "air_autodelete_weeks" = "%d sedmica";

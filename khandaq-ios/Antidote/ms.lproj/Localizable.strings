@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d bulan";
 
+"air_autodelete_restored" = "%d mesej telah pun dipadam secara automatik.";
+
 "air_autodelete_weeks" = "%d minggu";

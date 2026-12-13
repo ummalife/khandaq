@@ -1977,3 +1977,6 @@
 
 /* auto-delete: a period of %d months (Localizable.stringsdict in languages with plural forms) */
 "air_autodelete_months" = "%d 个月";
+
+/* auto-delete: after a restore, how many messages of the backup were not restored because their end had passed (Localizable.stringsdict in languages with plural forms) */
+"air_autodelete_restored" = "%d 条消息已被自动删除。";

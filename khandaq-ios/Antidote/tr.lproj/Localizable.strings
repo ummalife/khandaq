@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d ay";
 
+"air_autodelete_restored" = "%d mesaj zaten otomatik olarak silinmişti.";
+
 "air_autodelete_weeks" = "%d hafta";

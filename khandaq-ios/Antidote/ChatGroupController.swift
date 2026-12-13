@@ -2917,9 +2917,11 @@ private extension ChatGroupController {
         // its place among the others, for the two who have it: toxcore gives it to nobody else.
         let predicateFormat = showSystemMessages
             ? "chatUniqueIdentifier == %@"
-            : "chatUniqueIdentifier == %@ AND groupSystemMessage == NO"
-        // KHANDAQ (GRP-09): without the rows of the members hidden here.
-        let predicate = AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier), keys: hiddenKeys)
+            : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
+        // KHANDAQ (GRP-09): without the rows of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): nor
+        // those past their end, whether they went yet or not; the lines of our own timer show with the notices hidden.
+        let predicate = AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: predicateFormat, chat.uniqueIdentifier),
+                                                                       keys: hiddenKeys))
         // KHANDAQ (#H5): sort by sortTimestamp (group live == arrival, sync == clamped original) for a
         // stable order that matches displayed times. (Group LIVE cross-device order still depends on
         // per-device arrival — no sender wire ts on the NGC live path — but 1:1 + sync are now stable.)

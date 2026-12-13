@@ -8,6 +8,10 @@ import Foundation
 /// largest unit that measures it (OCTAutoDelete.name), in the plural forms and digits of the app's language; the time
 /// left for the line under the menu; the service lines of a change; what a screen reader says of the header's timer.
 enum AutoDeleteWords {
+    /// A predicate's words for a service line of a timer (OCTAutoDeleteBook: its payload begins with the key of the
+    /// line): such a line shows in a group whose notices of members are hidden, as it is not one of them.
+    static let lineFormat = "messageText.groupSystemPayload BEGINSWITH '{\"autoDelete\"'"
+
     /// "Off", "1 hour", "6 hours", "2 days", "1 week", "2 months", "1 year".
     static func name(_ seconds: Int64) -> String {
         return words(OCTAutoDelete.name(period: seconds))

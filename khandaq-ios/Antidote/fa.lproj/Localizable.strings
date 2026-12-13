@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d ماه";
 
+"air_autodelete_restored" = "%d پیام پیش‌تر به‌طور خودکار حذف شده بود.";
+
 "air_autodelete_weeks" = "%d هفته";

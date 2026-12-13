@@ -54,6 +54,8 @@ enum ProfileBackupRestore {
         var lookNewer = false
         var filesLeftOut = false
         var newerMessages = 0
+        /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the messages of the backup not written, their end past.
+        var autoDeleted = 0
     }
 
     // MARK: - Before the password
@@ -215,6 +217,9 @@ enum ProfileBackupRestore {
         }
         if outcome.newerMessages > 0 {
             lines.append(String(localized: "air_restore_newer_messages", outcome.newerMessages))
+        }
+        if outcome.autoDeleted > 0 {
+            lines.append(String(localized: "air_autodelete_restored", outcome.autoDeleted))
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
@@ -411,12 +416,18 @@ enum ProfileBackupRestore {
         private var fileHash: String?
         /// A key by its hash, for the actors of reactions: every key the backup named so far.
         private var keyOfHash: [String: String] = [:]
+        /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timers of the backup, by their key-value key, written at the end.
+        private var autoDeleteTimers: [String: String] = [:]
+        private let nowMs: () -> Int64
         private(set) var marks = Marks()
         private(set) var outcome = Outcome()
 
         init(staging: URL, target: URL, secret: String, screenLongest: Int, total: Int64,
-             sealing: AirSealing = AirKeychainSealing(), progress: @escaping (Double) -> Bool) {
+             sealing: AirSealing = AirKeychainSealing(),
+             nowMs: @escaping () -> Int64 = { Int64((Date().timeIntervalSince1970 * 1000).rounded(.down)) },
+             progress: @escaping (Double) -> Bool) {
             self.local = AirLocalStore(sealing: sealing)
+            self.nowMs = nowMs
             self.staging = staging
             self.target = target
             self.secret = secret
@@ -464,6 +475,10 @@ enum ProfileBackupRestore {
                     local.block(publicKey: key)
                     note(key)
                 }
+            }
+            let period = ProfileBackup.autoDeletePeriod(from: profile["autoDeleteDefault"])
+            if period > 0 {
+                autoDeleteTimers[kOCTAutoDeleteDefaultKey] = String(period)
             }
         }
 
@@ -573,6 +588,15 @@ enum ProfileBackupRestore {
                     if let verified = ProfileBackup.numberOf(header["verified"]) {
                         local.setVerified(Date(timeIntervalSince1970: verified / 1000), publicKey: key)
                     }
+                    if let held = ProfileBackup.autoDeleteHeld(from: header["autoDelete"], friendKey: key) {
+                        autoDeleteTimers[kOCTAutoDeletePersonKeyPrefix + key.uppercased()] = held.jsonString()
+                    }
+            }
+            if chatKind == .group, let key = header["key"]?.string {
+                let own = ProfileBackup.autoDeletePeriod(from: header["autoDeleteOwn"])
+                if own > 0 {
+                    autoDeleteTimers[kOCTAutoDeleteGroupKeyPrefix + key.uppercased()] = String(own)
+                }
             }
             if let draft = header["draft"]?.string {
                 made.enteredText = draft
@@ -614,6 +638,11 @@ enum ProfileBackupRestore {
             }
             if let author = row.author {
                 note(author)
+            }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): a message whose end has passed is not written, only counted.
+            if let expires = row.expiresMs, !OCTAutoDelete.keeps(expiresMs: expires, nowMs: nowMs()) {
+                outcome.autoDeleted += 1
+                return
             }
             let realm = try begin()
             if case .text(let words, _) = row.content, row.ours, row.state == "unsent", chatKind != .saved {
@@ -734,6 +763,21 @@ enum ProfileBackupRestore {
             guard let realm = realm else {
                 throw ProfileBackup.Refusal(.damaged, "no identity")
             }
+            if !autoDeleteTimers.isEmpty {
+                let opened = !realm.inWriteTransaction
+                if opened {
+                    realm.beginWriteTransaction()
+                }
+                OCTAutoDeleteBook.restore(timers: autoDeleteTimers, in: realm)
+                if opened {
+                    do {
+                        try realm.commitWriteTransaction()
+                    }
+                    catch {
+                        throw ProfileBackup.Refusal(.notWritten, "auto-delete")
+                    }
+                }
+            }
             if !looks.isEmpty {
                 document["chats"] = looks
             }
@@ -791,6 +835,11 @@ enum ProfileBackupRestore {
         made.chatUniqueIdentifier = chat.uniqueIdentifier
         // Never first-hand: the history of a group never serves a restored row (4.7), ours or theirs.
         made.restoredFromBackup = true
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): its end as it was, its author's (never judged again).
+        if kind != .saved, let expires = row.expiresMs {
+            made.autoDeleteExpires = expires
+            made.autoDeleteSource = OCTAutoDeleteSource.author.rawValue
+        }
         let ours = row.ours || kind == .saved
         if !ours {
             switch kind {

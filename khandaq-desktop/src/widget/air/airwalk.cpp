@@ -22,6 +22,10 @@
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 
 #include "audio/iaudiosource.h"
+#include "src/video/videoframe.h"
+#include "src/video/videosource.h"
+#include "src/widget/air/airstyle.h"
+#include "src/widget/air/airtokens.h"
 
 #include <QAbstractButton>
 #include <QAbstractScrollArea>
@@ -36,17 +40,30 @@
 #include <QLayout>
 #include <QMap>
 #include <QPixmap>
+#include <QPainter>
 #include <QPair>
 #include <QPointer>
 #include <QScrollArea>
+#include <QStringList>
 #include <QTimer>
+#include <QVector>
 #include <QWidget>
 #include <QtEndian>
 
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <cstring>
 #include <memory>
+
+extern "C"
+{
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wold-style-cast"
+#include <libavutil/frame.h>
+#include <libavutil/imgutils.h>
+#pragma GCC diagnostic pop
+}
 
 namespace {
 
@@ -480,6 +497,92 @@ void least(QWidget* root, int depth, const QString& label)
         }
     };
     walk(root, 0);
+}
+
+namespace {
+/** The made-up camera of pictureCamera. */
+class PictureCamera final : public VideoSource
+{
+public:
+    explicit PictureCamera(QVector<QImage> pictures_)
+        : pictures{std::move(pictures_)}
+    {
+        ticker.setInterval(100);
+        QObject::connect(&ticker, &QTimer::timeout, &ticker, [this] { push(); });
+    }
+
+    void subscribe() override
+    {
+        if (subscribers++ == 0) {
+            // Each opening shows the pictures from the first, as the walk wrote them.
+            tick = 0;
+            ticker.start();
+        }
+    }
+
+    void unsubscribe() override
+    {
+        if (subscribers > 0 && --subscribers == 0) {
+            ticker.stop();
+        }
+    }
+
+private:
+    void push()
+    {
+        QImage canvas(640, 480, QImage::Format_RGB888);
+        // A room behind the code: a ground of the dark scheme, not white, so that the code's
+        // quiet zone stands out.
+        canvas.fill(AirStyle::darkColor(AirTokens::Color::LineStrong));
+        const QImage& shown = pictures.at((tick / 15) % pictures.size());
+        const QImage fitted = shown.scaled(300, 300, Qt::KeepAspectRatio, Qt::FastTransformation);
+        const int drift = static_cast<int>((tick % 20) < 10 ? tick % 10 : 10 - tick % 10);
+        {
+            QPainter painter(&canvas);
+            painter.drawImage(QPoint((640 - fitted.width()) / 2 + drift,
+                                     (480 - fitted.height()) / 2 - drift),
+                              fitted);
+        }
+        ++tick;
+        AVFrame* frame = av_frame_alloc();
+        frame->width = canvas.width();
+        frame->height = canvas.height();
+        frame->format = AV_PIX_FMT_RGB24;
+        if (av_image_alloc(frame->data, frame->linesize, canvas.width(), canvas.height(),
+                           AV_PIX_FMT_RGB24, VideoFrame::dataAlignment)
+            < 0) {
+            av_frame_free(&frame);
+            return;
+        }
+        for (int y = 0; y < canvas.height(); ++y) {
+            std::memcpy(frame->data[0] + y * frame->linesize[0], canvas.constScanLine(y),
+                        static_cast<size_t>(canvas.width()) * 3);
+        }
+        emit frameAvailable(std::make_shared<VideoFrame>(id, frame, true));
+    }
+
+    QVector<QImage> pictures;
+    QTimer ticker;
+    int subscribers = 0;
+    quint64 tick = 0;
+};
+} // namespace
+
+std::unique_ptr<VideoSource> pictureCamera(const QStringList& paths)
+{
+    QVector<QImage> pictures;
+    for (const QString& path : paths) {
+        QImage picture(path);
+        if (picture.isNull()) {
+            qWarning() << "Walk camera: no picture in" << path;
+            continue;
+        }
+        pictures.append(picture.convertToFormat(QImage::Format_RGB888));
+    }
+    if (pictures.isEmpty()) {
+        return nullptr;
+    }
+    return std::unique_ptr<VideoSource>(new PictureCamera(std::move(pictures)));
 }
 
 std::unique_ptr<IAudioSource> fileMicrophone(const QString& path)

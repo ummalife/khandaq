@@ -330,6 +330,14 @@ void AirDialog::setTitle(const QString& title)
     place();
 }
 
+void AirDialog::setMessage(const QString& message)
+{
+    messageLabel->setText(message);
+    messageLabel->setVisible(!message.isEmpty());
+    setAccessibleDescription(message);
+    place();
+}
+
 void AirDialog::contentChanged()
 {
     place();

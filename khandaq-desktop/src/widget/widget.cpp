@@ -157,9 +157,11 @@
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/aircirclerecorder.h"
+#include "src/widget/air/airqrcamera.h"
 #include "src/video/callvideomode.h"
 #include "src/video/cameradevice.h"
 #include "src/video/camerasource.h"
+#include "src/video/videosource.h"
 #include "src/widget/air/airmediaparts.h"
 #include "src/widget/air/airmutemenu.h"
 #include "src/widget/air/airnetworkband.h"
@@ -527,6 +529,20 @@ void Widget::init()
         circles.setCamera(camera);
         connect(&cameraSource, &CameraSource::openFailed, &circles,
                 &AirCircleRecorder::cameraFailed, Qt::QueuedConnection);
+
+        // KHANDAQ (parity CNT-03, wave 3): Camera of the QR menu reads with the same camera, the
+        // one of Settings; a computer with no camera but the screen has none to offer.
+        AirQrCamera::Camera reader;
+        reader.source = &cameraSource;
+        reader.present = [cameras] { return !cameras().isEmpty(); };
+        reader.prepare = [this] {
+            if (cameraSource.isNone()) {
+                cameraSource.setupDefault();
+            }
+        };
+        AirQrCamera::setCamera(reader);
+        connect(&cameraSource, &CameraSource::openFailed, this, [] { AirQrCamera::cameraFailed(); },
+                Qt::QueuedConnection);
     }
     // KHANDAQ (media speed, 30.11.2026): the speed of the notes is the app's, kept for the next
     // start.
@@ -1302,6 +1318,8 @@ Widget::~Widget()
     AirVideoPlayer::instance().setAudio(nullptr);
     AirCircleRecorder::instance().setAudio(nullptr);
     AirCircleRecorder::instance().setCamera(AirCircleRecorder::Camera());
+    // The camera of calls goes with the window.
+    AirQrCamera::setCamera(AirQrCamera::Camera());
     AirCirclePlayer::instance().setPlayedMarks(AirCirclePlayer::PlayedMarks());
     AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
@@ -9273,6 +9291,27 @@ void Widget::runShotScript(const QString& path)
                                               : what == QStringLiteral("undecided")
                                                   ? MediaAccess::State::Undecided
                                                   : MediaAccess::State::Granted);
+            } else if (command == QStringLiteral("qrcamera")) {
+                // KHANDAQ (parity CNT-03, wave 3): qrcamera <picture>[|<picture>...]|none: Camera
+                // of the QR menu reads made-up pictures of the walk (AirWalk::pictureCamera), or the
+                // computer has no camera; its own camera stays off either way.
+                static QPointer<VideoSource> walkCamera;
+                delete walkCamera.data();
+                AirQrCamera::Camera camera;
+                if (rest != QStringLiteral("none")) {
+                    // split() and removeAll(): Qt::SkipEmptyParts came in Qt 5.14, after Windows' 5.12.
+                    QStringList paths = rest.split(QLatin1Char('|'));
+                    paths.removeAll(QString());
+                    std::unique_ptr<VideoSource> made = AirWalk::pictureCamera(paths);
+                    if (made) {
+                        made->setParent(this);
+                        walkCamera = made.release();
+                        camera.source = walkCamera.data();
+                    }
+                }
+                const bool present = camera.source != nullptr;
+                camera.present = [present] { return present; };
+                AirQrCamera::setCamera(camera);
             } else if (command == QStringLiteral("circlefile")) {
                 // KHANDAQ (MED-19): circlefile <chat title>|<mp4>|<ms>: a circle of ours from that
                 // file, sent the way a recording sends one (GenericChatForm::sendCircleForShots).

@@ -307,6 +307,21 @@ no code is Khandaq's, or that there is none. An ID inside other words, another s
 link that was refused is not taken out of it. A bare ID or key goes into the field of the open form,
 as if pasted, and is not routed.
 
+A camera gives pictures, and each is such a picture. The desktop's camera (Camera, first in the QR menu of New
+contact and of joining a group, before a picture file, the clipboard and the screen; parity CNT-03, wave 3) is the
+camera of calls, the device of Settings, opened only while its dialog is up ("Scan a code"); its picture is shown
+mirrored, as a person sees themself, with the square a code goes in drawn over it, and read as the camera gives it,
+never mirrored. The pictures are read with the app's own quirc off the main thread, one at a time and at most four a
+second, the latest that came, each for at most a second. The first that gives what a form takes (a link, an ID, a key,
+or a link of ours refused: damaged, or of a newer version) closes the camera and goes to the form as a picture's code
+does; one whose codes are none of ours is said under the picture ("There is no ID in this QR code.") and the reading
+goes on, as it does with no code. A computer with no camera but a screen says "No camera is available on this
+device." when Camera is chosen; a system that refuses the camera, its words with Open Settings, as for a circle, and
+one that has not asked yet asks first. A camera that does not open, or gives no picture for 8 seconds, says
+"Couldn't turn on the camera". The tests put the codes of `qr_vectors.json`, drawn by the app, in the pictures of a
+camera of their own (an ID, a person's and a group's link, a damaged link, a code not ours, noise, none, turned and
+small), never the computer's.
+
 Contact card (the relation the client knows, first that holds: own key — compared on the 64-hex
 public key, so any nospam — then blocked, friend, request sent, request received, none):
 

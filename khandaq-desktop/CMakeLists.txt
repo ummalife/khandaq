@@ -759,6 +759,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airpanels.h
   src/widget/air/airqrbutton.cpp
   src/widget/air/airqrbutton.h
+  src/widget/air/airqrcamera.cpp
+  src/widget/air/airqrcamera.h
   src/widget/air/airpinnedbar.cpp
   src/widget/air/airpinnedbar.h
   src/widget/air/airsettings.cpp

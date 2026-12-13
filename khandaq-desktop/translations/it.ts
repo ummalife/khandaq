@@ -7556,6 +7556,46 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
         <translation>Khandaq vuole aggiornarsi alla versione %1.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>QR menu: the code is read with the camera of calls</comment>
+        <translation>Fotocamera</translation>
+    </message>
+    <message>
+        <source>Scan a code</source>
+        <comment>title of the camera&apos;s picture while it reads a QR code</comment>
+        <translation>Scansiona un QR code</translation>
+    </message>
+    <message>
+        <source>Point the camera at a QR code</source>
+        <comment>under the camera&apos;s picture while it reads a QR code</comment>
+        <translation>Inquadra un QR code con la fotocamera</translation>
+    </message>
+    <message>
+        <source>No camera available</source>
+        <comment>title: Camera of the QR menu on a computer with no camera</comment>
+        <translation>Nessuna fotocamera disponibile</translation>
+    </message>
+    <message>
+        <source>No camera is available on this device.</source>
+        <comment>Camera of the QR menu on a computer with no camera</comment>
+        <translation>Nessuna fotocamera disponibile su questo dispositivo.</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title: the system refuses the camera for reading a QR code</comment>
+        <translation>Nessun accesso alla fotocamera</translation>
+    </message>
+    <message>
+        <source>Scanning needs the camera: allow it for Khandaq, or choose a photo of the code</source>
+        <comment>the system refuses the camera for reading a QR code; Open Settings follows</comment>
+        <translation>Per scansionare serve la fotocamera: consentila a Khandaq, oppure scegli una foto del codice</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t turn on the camera</source>
+        <comment>the camera gave no picture while a QR code was to be read</comment>
+        <translation>Impossibile attivare la fotocamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -487,6 +487,15 @@ enum class Text
     QrNoPicture,
     QrUnreadable,
     QrTooLarge,
+    // KHANDAQ (parity CNT-03, wave 3): a QR code read with the camera (docs/LINKS.md section 7).
+    QrFromCamera,
+    QrCameraTitle,
+    QrCameraPoint,
+    QrNoCameraTitle,
+    QrNoCamera,
+    QrCameraDeniedTitle,
+    QrCameraDenied,
+    QrCameraFailed,
     // KHANDAQ (parity GRP-06): the history of a group on this device.
     GroupHistory,
     GroupRemoveSystem,

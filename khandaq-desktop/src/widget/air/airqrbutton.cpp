@@ -20,6 +20,7 @@
 #include "airqrbutton.h"
 
 #include "src/model/air/airfilesteps.h"
+#include "src/widget/air/airqrcamera.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/tool/screenshotgrabber.h"
@@ -153,6 +154,9 @@ bool AirQrButton::isReading() const
 void AirQrButton::openMenu()
 {
     QMenu menu(this);
+    // KHANDAQ (parity CNT-03, wave 3): the camera of calls first, as on the phones; on a computer
+    // with none it says so.
+    QAction* const camera = menu.addAction(AirStrings::text(Text::QrFromCamera));
     QAction* const file = menu.addAction(AirStrings::text(Text::QrFromPicture));
     QAction* const clipboard = menu.addAction(AirStrings::text(Text::QrFromClipboard));
     QAction* const screen =
@@ -165,13 +169,26 @@ void AirQrButton::openMenu()
     if (!self || !chosen) {
         return;
     }
-    if (chosen == file) {
+    if (chosen == camera) {
+        readCamera();
+    } else if (chosen == file) {
         chooseFile();
     } else if (chosen == clipboard) {
         readData(QApplication::clipboard()->mimeData());
     } else if (chosen == screen) {
         grabScreen();
     }
+}
+
+void AirQrButton::readCamera()
+{
+    cancel();
+    const QPointer<AirQrButton> self(this);
+    AirQrCamera::open(this, decode, [self](const Air::QrOutcome& outcome) {
+        if (self) {
+            emit self->done(outcome);
+        }
+    });
 }
 
 void AirQrButton::chooseFile()

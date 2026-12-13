@@ -28,8 +28,9 @@
 class QMimeData;
 
 /**
- * KHANDAQ (parity CNT-03): "QR code" of New contact and of joining a group: a picture file, the
- * picture in the clipboard or a part of the screen, each only when asked. The picture is read off
+ * KHANDAQ (parity CNT-03): "QR code" of New contact and of joining a group: the camera of calls
+ * (wave 3, AirQrCamera), a picture file, the picture in the clipboard or a part of the screen, each
+ * only when asked. The picture is read off
  * the main thread; one asked for later, or the panel folded (cancel), lets go of the one before,
  * and one that takes longer than waitMs does not read. Hidden without a decoder, and the screen on
  * Wayland, which shows it to no program.
@@ -67,6 +68,8 @@ signals:
 
 private:
     void openMenu();
+    /** Camera: the camera of calls reads until a code gives something (AirQrCamera::open). */
+    void readCamera();
     void chooseFile();
     void grabScreen();
     void retranslate();

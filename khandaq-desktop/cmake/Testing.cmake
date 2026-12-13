@@ -551,6 +551,10 @@ auto_test(widget netcamview "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces,
 auto_test(widget airvoicerecorder "" "")
 # KHANDAQ (task 26, desktop recording): a circle recorded from a camera and a microphone of the test.
 auto_test(widget aircirclerecorder "" "")
+# KHANDAQ (parity CNT-03, wave 3): a QR code read with the camera, from made-up pictures.
+auto_test(widget airqrcamera "" "")
+target_compile_definitions(test_airqrcamera PRIVATE
+  KHANDAQ_QR_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors.json")
 # KHANDAQ (task 26, desktop recording): the button's gesture, the row, the circle over the
 # conversation and the whole way in a group's form, to the file and its tag.
 # KHANDAQ (MED-19): with the test circle, which a voice note recording pauses.

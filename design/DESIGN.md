@@ -3355,8 +3355,8 @@ appearance, on every client.
 - **Import appearance** offers **Choose a file** (iOS `UIDocumentPickerViewController` for any data, Android
   `Intent.ACTION_OPEN_DOCUMENT` with `*/*`, the desktop `QFileDialog`; any name, the content decides), **Scan a
   code** on the phones (the scanner they have for IDs, whose result goes through the router), and on the desktop,
-  which has no scanner, **Paste a link**: a field and Import, read with `find_link` of `docs/LINKS.md` §6. Every way
-  ends in the preview above.
+  whose camera reads codes only where an ID or a group's key is entered (`AirQrButton`, `docs/LINKS.md` §7), **Paste
+  a link**: a field and Import, read with `find_link` of `docs/LINKS.md` §6. Every way ends in the preview above.
 - A file opened with the app from elsewhere (Files, a messenger) is not routed in this stage: the person imports it
   through Import appearance.
 - The invitation page (`docs/LINKS.md` §11) does not show a look: an `a` link opened in a browser gets what a kind it

@@ -1068,24 +1068,34 @@ void TestAirMediaParts::aNoteThatStopsLetsGoOfItsFileAndPlaysAgain()
     player.stop();
     QTRY_VERIFY_WITH_TIMEOUT(!openHere(path), letGoMs);
 
-    // Stopped at once after a play, while its read is under way: let go as that read ends.
+    QVERIFY(QFile::remove(path));
+
+    // Stopped while its read is under way: let go as that read ends. KHANDAQ (13.12.2026): a note
+    // of two minutes, whose read lasts, and the read seen to hold the file before the stop: right
+    // after a play it may not have opened it yet, and "let go" was seen before it held it (the
+    // Linux image under load).
+    const QString longer = dir.filePath(QStringLiteral("voice_5c0ffee2.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(toneOf(120), 48000, longer));
     for (int round = 0; round < 5; ++round) {
-        player.toggle(path);
+        const QString said = QStringLiteral("round %1").arg(round);
+        player.toggle(longer);
+        QTRY_VERIFY2_WITH_TIMEOUT(openHere(longer), qPrintable(said), letGoMs);
         player.stop();
-        QTRY_VERIFY2_WITH_TIMEOUT(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)),
-                                  letGoMs);
+        QTRY_VERIFY2_WITH_TIMEOUT(!openHere(longer), qPrintable(said), letGoMs);
     }
 
-    // Released at once after a play, while its read is under way: when release returns nothing
-    // holds the file.
+    // Released after a play, while its read is under way: when release returns nothing holds the
+    // file.
     for (int round = 0; round < 5; ++round) {
-        player.toggle(path);
-        QVERIFY(player.isPlaying(path));
-        player.release(path);
-        QVERIFY(!player.isPlaying(path));
-        QVERIFY2(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)));
+        const QString said = QStringLiteral("round %1").arg(round);
+        player.toggle(longer);
+        QVERIFY(player.isPlaying(longer));
+        QTRY_VERIFY2_WITH_TIMEOUT(openHere(longer), qPrintable(said), letGoMs);
+        player.release(longer);
+        QVERIFY(!player.isPlaying(longer));
+        QVERIFY2(!openHere(longer), qPrintable(said));
     }
-    QVERIFY(QFile::remove(path));
+    QVERIFY(QFile::remove(longer));
 }
 
 /**

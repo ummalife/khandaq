@@ -16,10 +16,11 @@ protocol VideoMessageSource: AnyObject {
     var isLive: Bool { get }
     /// The rate of its sound: 48 kHz, or 44.1 where the phone records only that.
     var soundSampleRate: Double { get }
-    /// Starts, handing every picture (upright, not mirrored) and every piece of sound to the blocks on `queue`; `failed`
+    /// Starts, handing every picture (never mirrored) with the clockwise turn it still needs to stand as the phone is held
+    /// (0, 90, 180 or 270; 0 for pictures that stand already), and every piece of sound, to the blocks on `queue`; `failed`
     /// on the main queue when it cannot start or stops by itself (another app took the camera).
     func start(on queue: DispatchQueue,
-               picture: @escaping (CVPixelBuffer, CMTime) -> Void,
+               picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void,
                failed: @escaping () -> Void)
     /// Front to back and back; the recording goes on.
@@ -82,11 +83,12 @@ final class VideoMessageRecorder {
 
     func start() {
         let live = source.isLive
-        source.start(on: queue, picture: { [weak self] buffer, time in
+        source.start(on: queue, picture: { [weak self] buffer, time, turn in
             guard let self = self, !self.stopped else {
                 return
             }
-            let written = live ? self.writer.appendPicture(buffer, at: time) : self.writer.appendPictureWaiting(buffer, at: time)
+            let written = live ? self.writer.appendPicture(buffer, at: time, turn: turn)
+                : self.writer.appendPictureWaiting(buffer, at: time, turn: turn)
             guard written else {
                 return
             }
@@ -184,6 +186,13 @@ struct VideoMessageOutgoing: Equatable {
 /// first, 640 by 480 at 30 frames a second, the pictures turned upright and not mirrored on their way to the file (the
 /// preview is mirrored, as a mirror is), and the microphone's sound. Read by the tests through `plan`; it never runs in
 /// them.
+///
+/// KHANDAQ (task 30, section 2 "Upright"): on iOS 17 and later the connection turns nothing and each picture goes with
+/// the turn the rotation coordinator of the camera in use gives for a capture level with the horizon, less what the
+/// connection still turns (VideoMessageUpright); the writer turns its pixels. The live circle takes the coordinator's
+/// angle for the preview. Both follow the phone as it turns. The connection used to be turned a fixed quarter from the
+/// sensor, which stood the owner's circle on its side (13.12.2026): a camera mounted otherwise (Apple: the Center Stage
+/// front camera of the iPhone 17 line, whose connection turns by default) and a phone held on its side need another.
 final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoDataOutputSampleBufferDelegate,
                                 AVCaptureAudioDataOutputSampleBufferDelegate {
     /// How the session is made, in one place, so that it can be read without a camera.
@@ -192,8 +201,13 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         var preset = AVCaptureSession.Preset.vga640x480
         var pixelFormat = kCVPixelFormatType_32BGRA
         var fps = VideoMessage.Limits.fps
-        /// The pictures to the file: upright (90 degrees from the sensor), not mirrored.
-        var fileRotationAngle: CGFloat = 90
+        /// iOS 17 and later: the video data output's connection turns nothing; the writer turns each picture by
+        /// VideoMessageUpright.turn of the coordinator's angle.
+        var dataOutputRotationAngle: CGFloat = 0
+        /// Before iOS 17 (no coordinator): the connections turn the pictures upright for a phone held upright, a quarter
+        /// from the sensor, as every iPhone camera of those systems needs.
+        var legacyRotationAngle: CGFloat = 90
+        /// The pictures to the file: not mirrored.
         var fileMirrored = false
         /// The live picture of the front camera: mirrored.
         var previewMirroredForFront = true
@@ -207,11 +221,18 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
     private let audioOutput = AVCaptureAudioDataOutput()
     private let preview: AVCaptureVideoPreviewLayer
     private var position = VideoMessageCamera.plan.firstPosition
-    private var picture: ((CVPixelBuffer, CMTime) -> Void)?
+    private var picture: ((CVPixelBuffer, CMTime, Int) -> Void)?
     private var sound: ((CMSampleBuffer) -> Void)?
     private var failed: (() -> Void)?
     private var observers: [NSObjectProtocol] = []
     private let sessionQueue = DispatchQueue(label: "khandaq.videomessage.session")
+    /// The rotation coordinator of the camera in use (iOS 17 and later), made anew with each camera, and what watches it;
+    /// on the session queue.
+    private var coordinator: AnyObject?
+    private var coordinatorObservers: [NSKeyValueObservation] = []
+    /// The coordinator's angle for a capture level with the horizon; read on the capture queue.
+    private let angleLock = NSLock()
+    private var horizonLevelCaptureAngle: CGFloat?
 
     override init() {
         preview = AVCaptureVideoPreviewLayer(session: session)
@@ -236,7 +257,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         return AVAudioSession.sharedInstance().sampleRate >= 47_000 ? 48_000 : 44_100
     }
 
-    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime) -> Void,
+    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void, failed: @escaping () -> Void) {
         self.picture = picture
         self.sound = sound
@@ -308,6 +329,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
             return false
         }
         session.addInput(input)
+        follow(camera)
         if (try? camera.lockForConfiguration()) != nil {
             let frame = CMTime(value: 1, timescale: CMTimeScale(plan.fps))
             if camera.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.maxFrameRate >= Double(plan.fps) }) {
@@ -319,18 +341,29 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         return true
     }
 
-    /// The file's pictures upright and not mirrored; the preview of the front camera mirrored.
+    /// The file's pictures not mirrored and, on iOS 17 and later, not turned by the connection (the writer turns them);
+    /// the preview of the front camera mirrored and turned by the coordinator.
     private func turnConnections() {
         let plan = VideoMessageCamera.plan
         if let connection = videoOutput.connection(with: .video) {
-            VideoMessageCamera.turn(connection, by: plan.fileRotationAngle)
+            if #available(iOS 17.0, *) {
+                VideoMessageCamera.turn(connection, by: plan.dataOutputRotationAngle)
+            }
+            else {
+                VideoMessageCamera.turn(connection, by: plan.legacyRotationAngle)
+            }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = plan.fileMirrored
             }
         }
         if let connection = preview.connection {
-            VideoMessageCamera.turn(connection, by: plan.fileRotationAngle)
+            if #available(iOS 17.0, *), let coordinator = coordinator as? AVCaptureDevice.RotationCoordinator {
+                VideoMessageCamera.turn(connection, by: coordinator.videoRotationAngleForHorizonLevelPreview)
+            }
+            else {
+                VideoMessageCamera.turn(connection, by: plan.legacyRotationAngle)
+            }
             if connection.isVideoMirroringSupported {
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = plan.previewMirroredForFront && position == .front
@@ -338,7 +371,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         }
     }
 
-    /// Upright: 90 degrees from the sensor (portrait), by the angle where the system has it.
+    /// Turns `connection` by `angle` where it takes it: the angle on iOS 17 and later, the orientation before.
     private static func turn(_ connection: AVCaptureConnection, by angle: CGFloat) {
         if #available(iOS 17.0, *) {
             if connection.isVideoRotationAngleSupported(angle) {
@@ -348,6 +381,51 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         else if connection.isVideoOrientationSupported {
             connection.videoOrientation = AirCallCamera.videoOrientation(forRotationAngle: angle)
         }
+    }
+
+    /// iOS 17 and later: a rotation coordinator for `camera`, whose angle for a capture level with the horizon each
+    /// picture takes and whose angle for the preview the live circle takes, now and whenever the phone turns. On the
+    /// session queue.
+    private func follow(_ camera: AVCaptureDevice) {
+        coordinatorObservers.forEach { $0.invalidate() }
+        coordinatorObservers = []
+        coordinator = nil
+        guard #available(iOS 17.0, *) else {
+            return
+        }
+        let made = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: preview)
+        coordinator = made
+        setHorizonLevelCaptureAngle(made.videoRotationAngleForHorizonLevelCapture)
+        let preview = self.preview
+        // The coordinator tells its changes on the main queue.
+        coordinatorObservers = [
+            made.observe(\.videoRotationAngleForHorizonLevelCapture, options: [.new]) { [weak self] coordinator, _ in
+                self?.setHorizonLevelCaptureAngle(coordinator.videoRotationAngleForHorizonLevelCapture)
+            },
+            made.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { coordinator, _ in
+                if let connection = preview.connection {
+                    VideoMessageCamera.turn(connection, by: coordinator.videoRotationAngleForHorizonLevelPreview)
+                }
+            },
+        ]
+    }
+
+    private func setHorizonLevelCaptureAngle(_ angle: CGFloat) {
+        angleLock.lock()
+        horizonLevelCaptureAngle = angle
+        angleLock.unlock()
+    }
+
+    /// The clockwise turn a picture that came through `connection` still needs: the coordinator's angle less the
+    /// connection's (iOS 17 and later); none before, where the connection turns it.
+    private func turn(ofPictureFrom connection: AVCaptureConnection) -> Int {
+        guard #available(iOS 17.0, *) else {
+            return 0
+        }
+        angleLock.lock()
+        let angle = horizonLevelCaptureAngle ?? VideoMessageCamera.plan.legacyRotationAngle
+        angleLock.unlock()
+        return VideoMessageUpright.turn(horizonLevelAngle: angle, connectionAngle: connection.videoRotationAngle)
     }
 
     func switchCamera() {
@@ -377,7 +455,10 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         videoOutput.setSampleBufferDelegate(nil, queue: nil)
         audioOutput.setSampleBufferDelegate(nil, queue: nil)
         let session = self.session
-        sessionQueue.async {
+        sessionQueue.async { [weak self] in
+            self?.coordinatorObservers.forEach { $0.invalidate() }
+            self?.coordinatorObservers = []
+            self?.coordinator = nil
             if session.isRunning {
                 session.stopRunning()
             }
@@ -392,7 +473,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
             guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
                 return
             }
-            picture?(buffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+            picture?(buffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), turn(ofPictureFrom: connection))
         }
         else {
             sound?(sampleBuffer)

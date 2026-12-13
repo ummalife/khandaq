@@ -49,7 +49,7 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
         previewLayer.masksToBounds = true
     }
 
-    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime) -> Void,
+    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void, failed: @escaping () -> Void) {
         lock.lock()
         running = true
@@ -69,7 +69,8 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
                     break
                 }
                 queue.sync {
-                    picture(buffer, time)
+                    // Upright already: no turn.
+                    picture(buffer, time, 0)
                     sound(tone)
                 }
                 if live {

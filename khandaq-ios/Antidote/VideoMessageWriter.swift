@@ -10,9 +10,10 @@ import UIKit
 /// level 3.1) and AAC-LC in MP4, square at 480 by 480, 30 frames a second, the centre square of each picture it is
 /// given, at the bit rates of the contract, made for the network (the index first), with no metadata of its own.
 ///
-/// The pictures come upright and not mirrored (the camera's connection turns and unmirrors them, VideoMessageCamera), so
-/// nothing is left in a rotation flag and writing behind the person reads right. The writer knows nothing of where its
-/// pictures and its sound come from: the camera in the app, a source made of generated frames and a tone in the tests.
+/// The pictures come not mirrored, each with the clockwise turn it still needs to stand as the phone is held (task 30,
+/// VideoMessageUpright): the writer turns its pixels before it cuts the square, so nothing is left in a rotation flag
+/// and writing behind the person reads right. The writer knows nothing of where its pictures and its sound come from:
+/// the camera in the app, a source made of generated frames and a tone in the tests.
 ///
 /// Not thread-safe: append and finish on one serial queue (the capture's).
 final class VideoMessageWriter {
@@ -53,7 +54,7 @@ final class VideoMessageWriter {
     private var lastTime: CMTime?
     private var ended = false
     /// What a source that is not live gave and an input was not ready for yet (appendPictureWaiting).
-    private var waitingPictures: [(buffer: CVPixelBuffer, time: CMTime)] = []
+    private var waitingPictures: [(buffer: CVPixelBuffer, time: CMTime, turn: Int)] = []
     private var waitingSounds: [CMSampleBuffer] = []
     /// How much may wait before the source is held back.
     private static let mostWaiting = 30
@@ -185,15 +186,15 @@ final class VideoMessageWriter {
         return VideoMessageWriter.milliseconds(CMTimeSubtract(time, first)) < VideoMessage.Limits.maxMs
     }
 
-    /// A picture taken at `time` (a live source): its centre square, scaled to the side, written as the next frame when
-    /// the encoder is ready for it. False when it was not written.
+    /// A picture taken at `time` (a live source), turned clockwise by `turn` to stand: its centre square, scaled to the
+    /// side, written as the next frame when the encoder is ready for it. False when it was not written.
     @discardableResult
-    func appendPicture(_ buffer: CVPixelBuffer, at time: CMTime) -> Bool {
+    func appendPicture(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0) -> Bool {
         guard videoInput.isReadyForMoreMediaData, takes(pictureAt: time) else {
             return false
         }
         lastTime = time
-        return write(picture: buffer, at: time)
+        return write(picture: buffer, at: time, turn: turn)
     }
 
     /// Sound taken at the time it carries (a live source); what comes before the first picture is passed over.
@@ -209,12 +210,12 @@ final class VideoMessageWriter {
     /// input is not ready for waits here, and each call writes what the inputs take. Neither input is waited for alone:
     /// AVAssetWriter holds one back until the other catches up, and a source blocked on one never gave the other.
     @discardableResult
-    func appendPictureWaiting(_ buffer: CVPixelBuffer, at time: CMTime) -> Bool {
+    func appendPictureWaiting(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0) -> Bool {
         guard takes(pictureAt: time) else {
             return false
         }
         lastTime = time
-        waitingPictures.append((buffer, time))
+        waitingPictures.append((buffer, time, turn))
         writeWaiting(until: VideoMessageWriter.mostWaiting)
         return true
     }
@@ -238,7 +239,7 @@ final class VideoMessageWriter {
                 wrote = false
                 if let picture = waitingPictures.first, videoInput.isReadyForMoreMediaData {
                     waitingPictures.removeFirst()
-                    _ = write(picture: picture.buffer, at: picture.time)
+                    _ = write(picture: picture.buffer, at: picture.time, turn: picture.turn)
                     wrote = true
                 }
                 if let sound = waitingSounds.first, let input = audioInput, input.isReadyForMoreMediaData {
@@ -254,8 +255,8 @@ final class VideoMessageWriter {
         } while Date() < until
     }
 
-    private func write(picture buffer: CVPixelBuffer, at time: CMTime) -> Bool {
-        guard let square = squarePicture(of: buffer) else {
+    private func write(picture buffer: CVPixelBuffer, at time: CMTime, turn: Int) -> Bool {
+        guard let square = squarePicture(of: buffer, turn: turn) else {
             return false
         }
         return adaptor.append(square, withPresentationTime: time)
@@ -310,8 +311,8 @@ final class VideoMessageWriter {
         try? FileManager.default.removeItem(at: url)
     }
 
-    /// The centre square of `buffer`, scaled to the side, in a buffer of the writer's pool.
-    private func squarePicture(of buffer: CVPixelBuffer) -> CVPixelBuffer? {
+    /// The centre square of `buffer` turned clockwise by `turn`, scaled to the side, in a buffer of the writer's pool.
+    private func squarePicture(of buffer: CVPixelBuffer, turn: Int) -> CVPixelBuffer? {
         guard let pool = adaptor.pixelBufferPool else {
             return nil
         }
@@ -320,7 +321,7 @@ final class VideoMessageWriter {
             return nil
         }
         let side = CGFloat(settings.side)
-        let image = CIImage(cvPixelBuffer: buffer)
+        let image = VideoMessageUpright.turned(CIImage(cvPixelBuffer: buffer), by: turn)
         let crop = VideoMessageWriter.centreSquare(of: image.extent.size)
         guard crop.width > 0 else {
             return nil
@@ -345,6 +346,37 @@ final class VideoMessageWriter {
             return 0
         }
         return Int((Double(time.value) * 1_000 / Double(time.timescale)).rounded())
+    }
+}
+
+/// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2 "Upright", vectors `uprights`): a picture as the camera's sensor
+/// gives it stands as the phone is held once it is turned clockwise by the turn the system gives for a capture level with
+/// the horizon; it is never mirrored. The one place the turn is reckoned and made, for the camera and the tests alike.
+enum VideoMessageUpright {
+    /// The clockwise quarter turn, 0, 90, 180 or 270, a picture still needs: the rotation coordinator's angle for a
+    /// capture level with the horizon, less what the connection that gave the picture turned already (Apple: a
+    /// connection may turn by default, the Center Stage front camera's does).
+    static func turn(horizonLevelAngle: CGFloat, connectionAngle: CGFloat) -> Int {
+        let quarters = Int(((horizonLevelAngle - connectionAngle) / 90).rounded())
+        return (((quarters % 4) + 4) % 4) * 90
+    }
+
+    /// `image` turned clockwise by `turn` degrees (a multiple of 90; anything else is no turn), its extent from the
+    /// origin. Nothing is mirrored.
+    static func turned(_ image: CIImage, by turn: Int) -> CIImage {
+        let orientation: CGImagePropertyOrientation
+        switch ((turn % 360) + 360) % 360 {
+            case 90:
+                orientation = .right
+            case 180:
+                orientation = .down
+            case 270:
+                orientation = .left
+            default:
+                return image
+        }
+        let standing = image.oriented(orientation)
+        return standing.transformed(by: CGAffineTransform(translationX: -standing.extent.minX, y: -standing.extent.minY))
     }
 }
 

@@ -326,7 +326,9 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertEqual(plan.preset, .vga640x480, "480 across, so the centre square is 480 without scaling")
         XCTAssertEqual(plan.pixelFormat, kCVPixelFormatType_32BGRA)
         XCTAssertEqual(plan.fps, 30)
-        XCTAssertEqual(plan.fileRotationAngle, 90, "upright in the pixels")
+        // Task 30: the connection turns nothing on iOS 17 and later; the writer turns by the coordinator's angle.
+        XCTAssertEqual(plan.dataOutputRotationAngle, 0, "the system turns nothing: every camera comes the same way")
+        XCTAssertEqual(plan.legacyRotationAngle, 90, "before iOS 17, upright for a phone held upright")
         XCTAssertFalse(plan.fileMirrored, "the file is not mirrored")
         XCTAssertTrue(plan.previewMirroredForFront, "the front camera's picture is shown as a mirror")
         // The words iOS asks with.
@@ -334,6 +336,65 @@ final class VideoMessageRecordingTests: XCTestCase {
             let words = Bundle.main.object(forInfoDictionaryKey: key) as? String
             XCTAssertFalse((words ?? "").isEmpty, key)
         }
+    }
+
+    // MARK: - Upright (task 30, section 2, vectors `uprights`)
+
+    /// A picture as the sensor gives it, for each case of the vectors (the back camera and the front, each turn), through
+    /// the turn the camera reckons (VideoMessageUpright.turn of the coordinator's angle and the connection's) and the
+    /// writer: the file stands as the scene and is not mirrored. The connection either turns nothing (as the camera sets
+    /// it) or kept a turn of its own (as the Center Stage front camera's does by default): its picture then comes turned
+    /// by it, and the coordinator's angle less the connection's still stands it up.
+    func testEveryUprightOfTheVectorsIsWrittenStandingAndNotMirrored() throws {
+        let cases = try circleVectorCases("uprights")
+        XCTAssertEqual(cases.count, 8, "both cameras, four turns")
+        var checked = 0
+        for item in cases {
+            let name = try XCTUnwrap(item["case"] as? String)
+            let turn = try XCTUnwrap((item["turn"] as? NSNumber)?.intValue)
+            let sensor = try UprightCorners(item["sensor"])
+            let file = try UprightCorners(item["file"])
+            for connectionAngle in [0, 90, 270] {
+                // What the connection gives: the sensor's picture, turned by the connection's own angle.
+                let given = sensor.turned(by: connectionAngle)
+                let buffer = try XCTUnwrap(UprightCorners.picture(given, landscape: connectionAngle % 180 == 0))
+                // The coordinator's angle for a capture level with the horizon, from the sensor.
+                let coordinatorAngle = CGFloat((turn + 360) % 360)
+                let reckoned = VideoMessageUpright.turn(horizonLevelAngle: coordinatorAngle,
+                                                        connectionAngle: CGFloat(connectionAngle))
+                let frame = try firstFrame(writing: buffer, turn: reckoned)
+                XCTAssertEqual(frame.width, 480, name)
+                XCTAssertEqual(frame.height, 480, name)
+                let pixels = try XCTUnwrap(CirclePixels(frame))
+                let seen = UprightCorners(topLeft: UprightCorners.colour(pixels.at(60, 60)),
+                                          topRight: UprightCorners.colour(pixels.at(420, 60)),
+                                          bottomLeft: UprightCorners.colour(pixels.at(60, 420)),
+                                          bottomRight: UprightCorners.colour(pixels.at(420, 420)))
+                XCTAssertEqual(seen, file, "\(name), the connection turning \(connectionAngle): the file stands as the scene, not mirrored")
+                checked += 1
+            }
+        }
+        XCTAssertEqual(checked, 24)
+    }
+
+    /// The turn of the cases a phone meets: what the coordinator says for a capture level with the horizon, less what
+    /// the connection turns. The fixed quarter turn of before stood a camera that needs none on its side.
+    func testTheTurnIsTheCoordinatorsAngleLessTheConnections() {
+        // A back camera, or a front camera of the iPhones before 17, held upright: a quarter.
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 90, connectionAngle: 0), 90)
+        // The Center Stage front camera held upright, or a back camera held on its side with its top to the left
+        // (landscape right): the coordinator says 0 (Apple, forums 825928 and 813548): no turn.
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 0, connectionAngle: 0), 0)
+        // Held on its side the other way, and upside down.
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 180, connectionAngle: 0), 180)
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 270, connectionAngle: 0), 270)
+        // A connection that kept a turn of its own: what is left of the coordinator's.
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 0, connectionAngle: 90), 270)
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 90, connectionAngle: 90), 0)
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 270, connectionAngle: 90), 180)
+        // Angles as the system gives them: floats, whole turns.
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 450, connectionAngle: 0), 90)
+        XCTAssertEqual(VideoMessageUpright.turn(horizonLevelAngle: 89.999, connectionAngle: 0), 90)
     }
 
     func testTheWriterSettingsAreThoseOfTheContract() {
@@ -538,6 +599,44 @@ final class VideoMessageRecordingTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The first picture of a file the writer made of `buffer` given a few times with `turn`, with no sound.
+    private func firstFrame(writing buffer: CVPixelBuffer, turn: Int) throws -> CGImage {
+        let url = try folder().appendingPathComponent("\(UUID().uuidString).mp4")
+        let writer = try VideoMessageWriter(url: url, withAudio: false, realTime: false)
+        for index in 0..<6 {
+            XCTAssertTrue(writer.appendPictureWaiting(buffer, at: CMTime(value: CMTimeValue(index), timescale: 30), turn: turn))
+        }
+        let done = expectation(description: "written")
+        var result: Result<VideoMessageWriter.Written, VideoMessageWriter.Failure>?
+        writer.finish {
+            result = $0
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 30)
+        guard case .success(let written)? = result else {
+            throw NSError(domain: "VideoMessageRecordingTests", code: 2, userInfo: [NSLocalizedDescriptionKey: "\(String(describing: result))"])
+        }
+        let asset = AVURLAsset(url: written.url)
+        XCTAssertEqual(asset.tracks(withMediaType: .video).first?.preferredTransform, .identity, "the turn is in the pixels")
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.requestedTimeToleranceBefore = kCMTimeZero
+        generator.requestedTimeToleranceAfter = kCMTimeZero
+        return try generator.copyCGImage(at: kCMTimeZero, actualTime: nil)
+    }
+
+    /// The cases of `name` in tools/video-messages/video_message_vectors.json, read from the checkout.
+    private func circleVectorCases(_ name: String) throws -> [[String: Any]] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/video-messages/video_message_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        let all = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try XCTUnwrap(all[name] as? [[String: Any]], name)
+    }
 
     /// A recording of `seconds` of the test's source, written whole.
     private func record(seconds: Double, noise: Bool = false,
@@ -786,6 +885,87 @@ struct CirclePixels {
             return (0, 0, 0)
         }
         return (Int(data[offset]), Int(data[offset + 1]), Int(data[offset + 2]))
+    }
+}
+
+/// KHANDAQ (task 30): the four corners of a picture of the vectors `uprights` (left and right as its pixels are stored),
+/// each a colour by name, and a picture of them for the writer.
+struct UprightCorners: Equatable {
+    var topLeft: String
+    var topRight: String
+    var bottomLeft: String
+    var bottomRight: String
+
+    init(topLeft: String, topRight: String, bottomLeft: String, bottomRight: String) {
+        self.topLeft = topLeft
+        self.topRight = topRight
+        self.bottomLeft = bottomLeft
+        self.bottomRight = bottomRight
+    }
+
+    init(_ value: Any?) throws {
+        let corners = try XCTUnwrap(value as? [String: String])
+        self.init(topLeft: try XCTUnwrap(corners["top_left"]), topRight: try XCTUnwrap(corners["top_right"]),
+                  bottomLeft: try XCTUnwrap(corners["bottom_left"]), bottomRight: try XCTUnwrap(corners["bottom_right"]))
+    }
+
+    /// Turned clockwise by `turn` (video_messages.turned).
+    func turned(by turn: Int) -> UprightCorners {
+        var corners = self
+        for _ in 0..<(((turn / 90) % 4 + 4) % 4) {
+            corners = UprightCorners(topLeft: corners.bottomLeft, topRight: corners.topLeft,
+                                     bottomLeft: corners.bottomRight, bottomRight: corners.topRight)
+        }
+        return corners
+    }
+
+    static let colours: [String: (r: UInt8, g: UInt8, b: UInt8)] = [
+        "red": (230, 30, 30), "green": (30, 200, 40), "blue": (30, 40, 230), "white": (250, 250, 250),
+    ]
+
+    /// The name of the colour nearest `pixel`.
+    static func colour(_ pixel: (r: Int, g: Int, b: Int)) -> String {
+        return colours.min { first, second in
+            distance(pixel, first.value) < distance(pixel, second.value)
+        }?.key ?? "?"
+    }
+
+    private static func distance(_ pixel: (r: Int, g: Int, b: Int), _ colour: (r: UInt8, g: UInt8, b: UInt8)) -> Int {
+        let r = pixel.r - Int(colour.r), g = pixel.g - Int(colour.g), b = pixel.b - Int(colour.b)
+        return r * r + g * g + b * b
+    }
+
+    /// A camera's picture of 640 by 480 (`landscape`) or 480 by 640, BGRA, a quarter of it in the colour of each corner.
+    static func picture(_ corners: UprightCorners, landscape: Bool) -> CVPixelBuffer? {
+        let width = landscape ? 640 : 480, height = landscape ? 480 : 640
+        var made: CVPixelBuffer?
+        let attributes = [kCVPixelBufferIOSurfacePropertiesKey as String: [:] as [String: Any]] as CFDictionary
+        guard CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA, attributes, &made) == kCVReturnSuccess,
+              let buffer = made else {
+            return nil
+        }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer {
+            CVPixelBufferUnlockBaseAddress(buffer, [])
+        }
+        guard let base = CVPixelBufferGetBaseAddress(buffer) else {
+            return nil
+        }
+        let row = CVPixelBufferGetBytesPerRow(buffer)
+        let pixels = base.assumingMemoryBound(to: UInt8.self)
+        for y in 0..<height {
+            for x in 0..<width {
+                let top = y < height / 2, left = x < width / 2
+                let name = top ? (left ? corners.topLeft : corners.topRight) : (left ? corners.bottomLeft : corners.bottomRight)
+                let colour = colours[name] ?? (0, 0, 0)
+                let offset = y * row + x * 4
+                pixels[offset] = colour.b
+                pixels[offset + 1] = colour.g
+                pixels[offset + 2] = colour.r
+                pixels[offset + 3] = 255
+            }
+        }
+        return buffer
     }
 }
 

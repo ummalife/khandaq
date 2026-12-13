@@ -278,9 +278,11 @@ void TestAirLockScreen::theRightPinOpensTheMainSpaceNoSoonerThan600ms()
     QCOMPARE(screen.geometry(), window->rect());
     QSignalSpy unlocked(&screen, &AirLockScreen::unlocked);
     QTest::keyClicks(&screen, mainPin.left(5));
+    // From before the last key: the lock counts its 600 ms from the key, which comes within the click, so a clock
+    // started after the click undercounts by the click's own time (some 50 ms in a loaded, emulated Linux image).
     QElapsedTimer sinceLastKey;
-    QTest::keyClicks(&screen, mainPin.right(1));
     sinceLastKey.start();
+    QTest::keyClicks(&screen, mainPin.right(1));
     QVERIFY(waitFor(unlocked));
     QVERIFY2(sinceLastKey.elapsed() >= LockSession::minimumAnswerMs - 20, qPrintable(QString::number(sinceLastKey.elapsed())));
     QCOMPARE(unlocked.first().at(0).toInt(), 0);

@@ -5679,6 +5679,58 @@ void Widget::sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry)
     }
 }
 
+void Widget::resumeWaitingGroupFiles(const GroupId& groupId)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    History* const history = profile.getHistory();
+    const auto chatLog = groupChatLogs.value(groupId);
+    if (group == nullptr || history == nullptr || !chatLog || !core
+        || groupFilesResumed.contains(groupId)) {
+        return;
+    }
+    groupFilesResumed.insert(groupId);
+    const auto chatHistory = std::static_pointer_cast<ChatHistory>(chatLog);
+    const int number = static_cast<int>(group->getId());
+    for (const History::SentFile& waiting : history->waitingSentFiles(groupId)) {
+        // One this run sends already, or a second pass, is not queued twice.
+        if (groupFileSends.contains(waiting.fileId) || resentGroupFiles.contains(waiting.fileId)) {
+            continue;
+        }
+        // Its entry of before, to go on in, also when the conversation has not loaded it.
+        chatHistory->holdsSentFileEntry(waiting.fileId, waiting.sentMs);
+        // The file it was, by the rule a member's request for it again follows: where it went from,
+        // as long, and not changed since.
+        const QFileInfo file(waiting.filePath);
+        bool queued = false;
+        if (!waiting.filePath.isEmpty()
+            && Air::sentFileServable(file.isFile(), file.size(),
+                                     file.lastModified().toMSecsSinceEpoch(), waiting.size,
+                                     waiting.sentMs)) {
+            const QString replyHeader = airLocal ? Air::keptFileReply(*airLocal, groupId.toString(),
+                                                                      waiting.fileId, QString())
+                                                 : QString();
+            resentGroupFiles.insert(waiting.fileId);
+            queued = core->queueGroupAlbumItem(number, waiting.fileName, waiting.filePath,
+                                               replyHeader, waiting.fileId);
+            if (!queued) {
+                resentGroupFiles.remove(waiting.fileId);
+            }
+        }
+        if (queued) {
+            qDebug() << "A file of ours a run before did not send whole goes again into group"
+                     << number;
+            continue;
+        }
+        // It cannot go on its own: "Not sent", with Send again where its file is still there.
+        history->setGroupFileState(groupId, waiting.fileId, ToxFile::BROKEN, ToxFile::SENDING);
+        ToxFile entry;
+        if (chatHistory->findFileEntry(waiting.fileId, ToxFile::SENDING, &entry)) {
+            entry.status = ToxFile::BROKEN;
+            updateGroupFileInChatLog(groupId, core->getSelfPublicKey(), entry);
+        }
+    }
+}
+
 void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
                                     const QString& localPath, qint64 fileSize,
                                     const QByteArray& fileId, const QString& replyHeader)
@@ -6403,6 +6455,9 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             [newgroup, selfNameIn] { newgroup->setSelfName(selfNameIn(newgroup->getId())); });
     // KHANDAQ (names, 30.11.2026): our name in it may be one from before the name rules.
     checkOwnNames();
+    // KHANDAQ (docs/LARGE-FILES.md section 5, 13.12.2026): our files that a run before did not
+    // send whole go on, once the group stands with its form and its log.
+    QTimer::singleShot(0, this, [this, groupId] { resumeWaitingGroupFiles(groupId); });
 
     return newgroup;
 }

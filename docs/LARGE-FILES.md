@@ -66,7 +66,9 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
 - **Desktop**
   - A finished group file is read whole with `readAll` and passed on as a `QByteArray`. Qt 5 cannot hold 2 GiB there.
   - Parts are deleted after 60 to 120 s of silence.
-  - Nothing resumes after a restart.
+  - Nothing of a member's file resumes after a restart (section 11.2). Since 13.12.2026 a file of ours that did not
+    go whole goes again from its start once the group can take it, as on Android, and its entry waits in transit
+    until then: it said "Not sent" after a start, though it had said it would go on its own.
   - Write results go unchecked (`corefile.cpp`).
   - A group without the right to write drops a paste or a drop without a word.
 - **iOS**
@@ -295,7 +297,10 @@ from zero while the part is there.
   - The desktop checks its writes.
 - **Groups**
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
-    desktop and iOS gain it).
+    desktop and iOS gain it). What each keeps now: Android the mark `kqngcsend_` until a file went whole; iOS the
+    row's `groupPendingSend` while a file waits for the group; the desktop its row in the history, PAUSED from its
+    entry until it went whole, was cancelled or failed (13.12.2026). None keeps the chunks sent yet: a file goes
+    again from its start.
   - It serves REQUESTs for 24 h, not 10 min, and serves each one by seeking to the offset.
   - The receiver keeps its part and its bitmap, and asks for what is missing when the sender is back.
   - Requests are limited per receiver per file: at most 24 in a window of 10 minutes that starts again at every

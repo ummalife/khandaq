@@ -1574,7 +1574,7 @@ void History::setFileUnderway(const ChatId& chatId, const QByteArray& fileId,
 }
 
 void History::setGroupFileState(const ChatId& chatId, const QByteArray& fileId,
-                                ToxFile::FileStatus state)
+                                ToxFile::FileStatus state, ToxFile::FileDirection direction)
 {
     if (historyAccessBlocked() || erasedFiles.contains(fileId)) {
         return;
@@ -1588,10 +1588,47 @@ void History::setGroupFileState(const ChatId& chatId, const QByteArray& fileId,
                        "WHERE file_transfers.file_restart_id = ? "
                        "AND file_transfers.direction = %2 AND history.chat_id = ")
             .arg(static_cast<int>(state))
-            .arg(static_cast<int>(ToxFile::RECEIVING));
+            .arg(static_cast<int>(direction));
     addChatIdSubQuery(queryString, boundParams, chatId);
     queryString += QStringLiteral(");");
     db->execLater(RawDatabase::Query(queryString, boundParams));
+}
+
+QVector<History::SentFile> History::waitingSentFiles(const ChatId& chatId)
+{
+    QVector<SentFile> waiting;
+    if (historyAccessBlocked()) {
+        return waiting;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString =
+        QStringLiteral("SELECT file_transfers.file_restart_id, file_transfers.file_name, "
+                       "file_transfers.file_path, file_transfers.file_size, history.timestamp "
+                       "FROM file_transfers JOIN history ON history.id = file_transfers.id "
+                       "WHERE file_transfers.direction = %1 AND file_transfers.file_state = %2 "
+                       "AND history.chat_id = ")
+            .arg(static_cast<int>(ToxFile::SENDING))
+            .arg(static_cast<int>(ToxFile::PAUSED));
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY file_transfers.id;");
+    db->execNow({queryString, boundParams, [&waiting](const QVector<QVariant>& row) {
+                     SentFile sent;
+                     sent.fileId = row[0].toByteArray();
+                     sent.fileName = QString::fromUtf8(row[1].toByteArray().replace('\0', ""));
+                     sent.filePath = QString::fromUtf8(row[2].toByteArray().replace('\0', ""));
+                     sent.size = row[3].toLongLong();
+                     sent.sentMs = row[4].toLongLong();
+                     waiting.append(sent);
+                 }});
+    // One its sender deleted, or whose conversation was cleared, in this run is not there to go.
+    waiting.erase(std::remove_if(waiting.begin(), waiting.end(),
+                                 [this](const SentFile& sent) {
+                                     return sent.fileId.isEmpty()
+                                            || erasedFiles.contains(sent.fileId)
+                                            || clearedFiles.contains(sent.fileId);
+                                 }),
+                  waiting.end());
+    return waiting;
 }
 
 bool History::laterFileGoesTo(const ChatId& chatId, const QByteArray& fileId,

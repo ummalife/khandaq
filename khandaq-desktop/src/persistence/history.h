@@ -431,10 +431,14 @@ public:
      * still waits for one; a row starts as CANCELED (generateNewFileTransferQueries), which said
      * "You stopped the download" of a file nobody stopped. Its path and its hash stay as they
      * are: nothing of it is kept across a start, and the hash keeps the mark of an author nothing
-     * proved.
+     * proved. KHANDAQ (LARGE-FILES section 5, 13.12.2026): with direction SENDING, a file of ours
+     * the same way: PAUSED from its entry on, until it went whole, was cancelled or failed: read
+     * after a start, it is ours to send still (waitingSentFiles), where a row of ours that started
+     * as CANCELED said "Not sent" of a file that had promised to go on its own.
      */
     void setGroupFileState(const ChatId& chatId, const QByteArray& fileId,
-                           ToxFile::FileStatus state);
+                           ToxFile::FileStatus state,
+                           ToxFile::FileDirection direction = ToxFile::RECEIVING);
     /**
      * KHANDAQ (0.2.57): whether a file of a person that came after the newest one of chatId with
      * fileId, in any chat, goes to filePath too.
@@ -449,12 +453,20 @@ public:
         qint64 size = -1;
         /** When it went, in ms since the epoch. */
         qint64 sentMs = -1;
+        /** Its id (waitingSentFiles; sentFile knows it already). */
+        QByteArray fileId;
     };
     /**
      * KHANDAQ (0.2.60): the newest file we sent chatId with fileId: what answers a member of a
      * group that asks for chunks of it again once the app no longer holds it (a restart).
      */
     SentFile sentFile(const ChatId& chatId, const QByteArray& fileId);
+    /**
+     * KHANDAQ (LARGE-FILES section 5, 13.12.2026): the files we sent chatId, a group, that a run
+     * before this one did not send whole and nobody cancelled (setGroupFileState, PAUSED), oldest
+     * first: they go again, as on the phones (Widget::resumeWaitingGroupFiles).
+     */
+    QVector<SentFile> waitingSentFiles(const ChatId& chatId);
     size_t getNumMessagesForChat(const ChatId& chatId);
     size_t getNumMessagesForChatBeforeDate(const ChatId& chatId, const QDateTime& date);
     QList<HistMessage> getMessagesForChat(const ChatId& chatId, size_t firstIdx, size_t lastIdx);

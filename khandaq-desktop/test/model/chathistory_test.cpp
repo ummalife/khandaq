@@ -460,6 +460,7 @@ private slots:
     void whatAMemberCouldRelayStaysCleared();
     void aFileUnderWayStaysWhenTheConversationIsCleared();
     void aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart();
+    void ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart();
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
@@ -3036,6 +3037,107 @@ void TestChatHistory::aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart()
     QCOMPARE(chatHistory->getNextIdx().get(), before + 6);
     QCOMPARE(shown(0).status, ToxFile::FINISHED);
     QVERIFY(!shown(0).stoppedAtClose);
+}
+
+/**
+ * KHANDAQ (docs/LARGE-FILES.md section 5, 13.12.2026): a file of ours in a group that did not go
+ * whole, one that waited in transit for our node and one under way at the close, is still ours to
+ * send after a start: its row reads as one that waits, not "Not sent", and the history lists it to
+ * go again (Widget::resumeWaitingGroupFiles), as the phones keep theirs. One that went whole, one
+ * we cancelled and one that failed are not. One that failed and was sent again in its entry is ours
+ * to send again until it ends. Gone in its entry, its end writes the row as for any file.
+ */
+void TestChatHistory::ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart()
+{
+    const ChatId& chatId = group->getPersistentId();
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const size_t before = chatHistory->getNextIdx().get();
+    ToxFile waits =
+        offeredFile(1, QByteArray(32, '\x61'), QStringLiteral("waits.pdf"), ToxFile::SENDING);
+    ToxFile underway =
+        offeredFile(2, QByteArray(32, '\x62'), QStringLiteral("underway.mp4"), ToxFile::SENDING);
+    ToxFile went =
+        offeredFile(3, QByteArray(32, '\x63'), QStringLiteral("went.jpg"), ToxFile::SENDING);
+    ToxFile cancelled =
+        offeredFile(4, QByteArray(32, '\x64'), QStringLiteral("cancelled.pdf"), ToxFile::SENDING);
+    ToxFile failed =
+        offeredFile(5, QByteArray(32, '\x65'), QStringLiteral("failed.pdf"), ToxFile::SENDING);
+    for (ToxFile* const each : {&waits, &underway, &went, &cancelled, &failed}) {
+        chatHistory->onFileUpdated(self, *each);
+    }
+    // It waits for our node (Widget::onGroupFileSendWaiting), and the other goes.
+    waits.status = ToxFile::PAUSED;
+    chatHistory->onFileUpdated(self, waits);
+    underway.status = ToxFile::TRANSMITTING;
+    underway.progress.addSample(underway.progress.getFileSize() / 2, QTime::currentTime());
+    chatHistory->onFileUpdated(self, underway);
+    went.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(self, went);
+    cancelled.status = ToxFile::CANCELED;
+    chatHistory->onFileUpdated(self, cancelled);
+    failed.status = ToxFile::BROKEN;
+    chatHistory->onFileUpdated(self, failed);
+
+    // The app closes and starts again.
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 5);
+    const auto shown = [this, before](size_t offset) -> const ToxFile& {
+        return chatHistory->at(ChatLogIdx(before + offset)).getContentAsFile().file;
+    };
+    QCOMPARE(shown(0).status, ToxFile::PAUSED);
+    QCOMPARE(shown(1).status, ToxFile::PAUSED);
+    QCOMPARE(shown(2).status, ToxFile::FINISHED);
+    QCOMPARE(shown(3).status, ToxFile::CANCELED);
+    QCOMPARE(shown(4).status, ToxFile::CANCELED);
+    {
+        // Its entry says that it waits in transit while our node connects, with Cancel.
+        Air::FileFacts facts;
+        facts.status = shown(0).status;
+        facts.incoming = false;
+        facts.group = true;
+        facts.network = Air::NetworkState::Connecting;
+        facts.size = static_cast<qint64>(shown(0).progress.getFileSize());
+        const Air::FileEntryState state = Air::fileEntryState(facts);
+        QCOMPARE(state.note, Air::FileNote::WaitsOwnNode);
+        QCOMPARE(state.actions, (QVector<Air::FileAction>{Air::FileAction::Cancel}));
+    }
+    const QVector<History::SentFile> waiting = history->waitingSentFiles(chatId);
+    QCOMPARE(waiting.size(), 2);
+    QCOMPARE(waiting.at(0).fileId, waits.resumeFileId);
+    QCOMPARE(waiting.at(0).fileName, QStringLiteral("waits.pdf"));
+    QCOMPARE(waiting.at(0).filePath, QStringLiteral("/files/waits.pdf"));
+    QCOMPARE(waiting.at(0).size, qint64{1234});
+    QVERIFY(waiting.at(0).sentMs > 0);
+    QCOMPARE(waiting.at(1).fileId, underway.resumeFileId);
+
+    // The one that waited goes in its entry, whole; the one that failed is sent again in its entry
+    // (Send again) and the app closes before it went.
+    ToxFile again = shown(0);
+    again.continued = true;
+    again.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(self, again);
+    again.continued = false;
+    again.status = ToxFile::TRANSMITTING;
+    chatHistory->onFileUpdated(self, again);
+    again.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(self, again);
+    ToxFile sentAgain = shown(4);
+    sentAgain.continued = true;
+    sentAgain.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(self, sentAgain);
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 5);
+    QCOMPARE(shown(0).status, ToxFile::FINISHED);
+    QCOMPARE(shown(4).status, ToxFile::PAUSED);
+    QVector<QByteArray> ids;
+    for (const History::SentFile& one : history->waitingSentFiles(chatId)) {
+        ids.append(one.fileId);
+    }
+    QCOMPARE(ids, (QVector<QByteArray>{underway.resumeFileId, failed.resumeFileId}));
 }
 
 /** KHANDAQ (parity GRP-06): also those the conversation has not loaded. */

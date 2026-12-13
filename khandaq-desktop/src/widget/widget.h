@@ -832,6 +832,15 @@ private:
      */
     void sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry);
     /**
+     * KHANDAQ (docs/LARGE-FILES.md section 5, 13.12.2026): the files of ours a run before this one
+     * did not send whole into the group and nobody cancelled (History::waitingSentFiles) are
+     * queued again in their entries of before, under their ids, once in a run: they wait for our
+     * node and a member as they did, and go on their own from their start, as on the phones; their
+     * entries said "Not sent" after a start. One that is no longer the file it was, or that the
+     * group does not take now, says "Not sent" and offers Send again where it can.
+     */
+    void resumeWaitingGroupFiles(const GroupId& groupId);
+    /**
      * KHANDAQ (task 14): where an earlier version held the files of Khandaq Community for Show: the
      * profile's folder of the cache, emptied as the window starts (X-5: nothing is held any more).
      */
@@ -1110,6 +1119,8 @@ private:
      * yet: their entry of before goes on (onGroupFileSendStarted).
      */
     QSet<QByteArray> resentGroupFiles;
+    /** KHANDAQ (13.12.2026): the groups whose waiting files of ours this run queued again. */
+    QSet<GroupId> groupFilesResumed;
     /**
      * 0.2.57: a file that comes into a group while its chunks come (Core::groupFileArrivalStarted),
      * by the id of the file in its packets. It ends in onGroupFileReceived or as not come.

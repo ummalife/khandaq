@@ -264,6 +264,14 @@ public class AutoDeleteWiringTest
     }
 
     @Test
+    public void the_backup_writes_the_default_timer_of_the_profile()
+    {
+        has("AndroidBackupSource.java", "public long autoDeleteDefault() { return AutoDeleteFriend.defaultPeriod(); }");
+        has("BackupExport.java", "if (autoDeleteDefault > 0) { profile.put(\"autoDeleteDefault\", autoDeleteDefault); }");
+        has("BackupContent.java", "sink.autoDeleteDefault(checkAutoDeleteDefault(profile));");
+    }
+
+    @Test
     public void the_header_of_a_chat_with_a_person_shows_the_timer_and_says_it()
     {
         has("AirChatPanel.java", "autoDeleteMark = activity.findViewById(R.id.air_chat_autodelete);");

@@ -35,6 +35,17 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var connectingGroups: Set<Int32> = []
     /// The offers that wait for their member, "<chat>|<member key in upper case>" (DESIGN-contact-ids.md §3).
     private(set) var waitingContactOffers: Set<String> = []
+    /// KHANDAQ (13.12.2026, MSG-03): whether a text sent to a group is kept, as objcTox keeps it: sent at once while a
+    /// member besides you is online, otherwise waiting on this device (groupPendingSend, message id 0) until one is.
+    /// Only the demo world (OCTManagerMock, which exists under UI_TESTING alone) turns it on; the unit tests' mock
+    /// sends nothing, as before.
+    var keepsSentTexts = false
+    /// The members of a demo group who are away, by group number. With DEMO_RETURN they come back four seconds after
+    /// a second text begins to wait for them, and what waited goes.
+    var awayPeers: [Int32: Set<Int32>] = [:]
+    private let demoReturn = ProcessInfo.processInfo.arguments.contains("DEMO_RETURN")
+    private var nextMessageId: OCTToxMessageId = 500
+    private var returnsScheduled: Set<Int32> = []
     private var reconnectObserver: NSObjectProtocol?
 
     /// With DEMO_CONNECTING, Bilal invites you to a group 16 seconds after "Connect again" (ten after
@@ -402,8 +413,42 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// Nothing unless keepsSentTexts: then the text is stored as objcTox's sendMessageToChat stores it. What waits goes
+    /// first; while something still waits, or nobody besides you is online, the new text waits behind it.
     func sendMessage(to chat: OCTChat!, text: String!, type: OCTToxMessageType, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
-        // nop
+        guard keepsSentTexts, let realm = realm, let chat = chat, !chat.isInvalidated, let text = text else {
+            return
+        }
+        let goes = sendWaitingTexts(in: chat)
+        let now = Date().timeIntervalSince1970
+
+        let messageText = OCTMessageText()
+        messageText.text = text
+        messageText.type = type
+        messageText.isDelivered = goes
+        messageText.messageId = goes ? takeMessageId() : 0
+
+        let message = OCTMessageAbstract()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = now
+        message.sortTimestamp = now
+        message.groupPendingSend = !goes
+        if goes {
+            message.groupSyncDedupTimestamp = now
+        }
+        message.messageText = messageText
+
+        realm.beginWriteTransaction()
+        realm.add(message)
+        chat.lastMessage = message
+        chat.lastActivityDateInterval = now
+        try? realm.commitWriteTransaction()
+
+        successBlock?(message)
+
+        if !goes && demoReturn && waitingTexts(in: chat).count > 1 {
+            scheduleReturn(to: chat)
+        }
     }
 
     func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
@@ -949,6 +994,72 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     private func postPeersUpdated(_ chat: OCTChat) {
         NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
                                         userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier])
+    }
+
+    private func takeMessageId() -> OCTToxMessageId {
+        nextMessageId += 1
+        return nextMessageId
+    }
+
+    /// The texts waiting in `chat` go, in their order, once a member besides you is online and the group is connected,
+    /// as objcTox's flushPendingGroupMessagesForChat sends them (markGroupPendingMessageSent); true when nothing waits.
+    @discardableResult
+    private func sendWaitingTexts(in chat: OCTChat) -> Bool {
+        guard let realm = realm, onlineGroupPeerCount(for: chat) > 0, isGroupConnected(for: chat) else {
+            return false
+        }
+        let messages = waitingTexts(in: chat)
+        guard !messages.isEmpty else {
+            return true
+        }
+        realm.beginWriteTransaction()
+        for message in messages {
+            message.groupPendingSend = false
+            message.messageText?.isDelivered = true
+            message.messageText?.messageId = takeMessageId()
+        }
+        try? realm.commitWriteTransaction()
+        return true
+    }
+
+    /// Our texts waiting in `chat`, oldest first.
+    private func waitingTexts(in chat: OCTChat) -> [OCTMessageAbstract] {
+        guard let realm = realm else {
+            return []
+        }
+        let waiting = OCTMessageAbstract.objects(in: realm, with: NSPredicate(
+                format: "chatUniqueIdentifier == %@ AND groupPendingSend == YES AND messageText != nil", chat.uniqueIdentifier))
+            .sortedResults(usingKeyPath: "dateInterval", ascending: true)
+        var messages: [OCTMessageAbstract] = []
+        for index in 0..<waiting.count {
+            if let message = waiting.object(at: index) as? OCTMessageAbstract {
+                messages.append(message)
+            }
+        }
+        return messages
+    }
+
+    /// DEMO_RETURN: the members away from `chat` (awayPeers) come back four seconds after a second text begins to wait
+    /// for them (the first alone leaves time to change it where it waits), and what waited goes, as objcTox sends it
+    /// when a member joins.
+    private func scheduleReturn(to chat: OCTChat) {
+        let number = chat.groupNumber
+        guard let away = awayPeers[number], !away.isEmpty, !returnsScheduled.contains(number) else {
+            return
+        }
+        returnsScheduled.insert(number)
+        let chatId: String = chat.uniqueIdentifier
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self = self, let realm = self.realm,
+                  let chat = OCTChat.object(in: realm, forPrimaryKey: chatId), !chat.isInvalidated else {
+                return
+            }
+            self.returnsScheduled.remove(number)
+            self.onlinePeers[number, default: []].formUnion(self.awayPeers[number] ?? [])
+            self.awayPeers[number] = nil
+            self.postPeersUpdated(chat)
+            self.sendWaitingTexts(in: chat)
+        }
     }
 
     /// A group created on this phone: you are its founder and its only member.

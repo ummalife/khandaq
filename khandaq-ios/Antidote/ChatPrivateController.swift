@@ -4762,7 +4762,8 @@ extension ChatPrivateController {
         return message
     }
 
-    /// Same rule as in the log (ChatMessageEditRules): a text with a msgV3 hash, not a location; a reply too.
+    /// Same rule as in the log (ChatMessageEditRules, docs/MESSAGE-TIME-AND-EDITS.md §3.1): a text of ours, a reply too,
+    /// not a location; one still waiting is changed where it waits, one that left without its receipt has no Edit.
     fileprivate func canEditTrayMessage(_ message: OCTMessageAbstract) -> Bool {
         return ChatMessageEditRules.canEdit(message, inSavedMessages: chat.isSavedMessages)
     }

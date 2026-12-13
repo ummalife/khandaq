@@ -1037,3 +1037,93 @@ private final class SavedFilesObjects: OCTSubmanagerObjectsMock {
         enteredTexts.append(enteredText)
     }
 }
+
+/// KHANDAQ (13.12.2026, MSG-03): the demo world's group keeps a text as objcTox does, so a walk sees one wait for the
+/// group, change where it waits and go with its new words once a member is back. The unit tests' mock sends nothing.
+final class DemoGroupQueueTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+
+    override func tearDown() {
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        kept = []
+        super.tearDown()
+    }
+
+    func testATextWaitsForTheMembersChangesWhereItWaitsAndGoesWithItsNewWords() throws {
+        let (groups, chat) = try demoGroup(online: [])
+        let first = try send("Salam all", to: chat, through: groups)
+        XCTAssertTrue(first.groupPendingSend, "the text did not wait for the group")
+        XCTAssertEqual(first.messageText?.messageId, 0)
+        XCTAssertEqual(first.messageText?.isDelivered, false)
+        XCTAssertEqual(ChatMessageEditRules.howInGroup(of: first), .inPlace)
+
+        XCTAssertTrue(groups.changeQueuedGroupMessage(first, toText: "Salam everyone"))
+        let second = try send("Who brings the tea?", to: chat, through: groups)
+        XCTAssertTrue(second.groupPendingSend, "the text did not wait behind the one ahead of it")
+
+        groups.onlinePeers[chat.groupNumber, default: []].insert(3)
+        let third = try send("I do", to: chat, through: groups)
+
+        var ids: [OCTToxMessageId] = []
+        for message in [first, second, third] {
+            XCTAssertFalse(message.groupPendingSend, "\(message.messageText?.text ?? "") still waits")
+            XCTAssertEqual(message.messageText?.isDelivered, true)
+            ids.append(try XCTUnwrap(message.messageText).messageId)
+        }
+        XCTAssertFalse(ids.contains(0), "a text went without the group's id")
+        XCTAssertEqual(ids, ids.sorted(), "the texts went out of their order")
+        XCTAssertEqual(first.messageText?.text, "Salam everyone", "the text went with its old words")
+        XCTAssertEqual(ChatMessageEditRules.howInGroup(of: first), .packet)
+        XCTAssertFalse(groups.changeQueuedGroupMessage(first, toText: "Too late"), "a text that went changed where it waited")
+    }
+
+    func testWithAMemberOnlineATextGoesAtOnce() throws {
+        let (groups, chat) = try demoGroup(online: [3])
+        let message = try send("Salam", to: chat, through: groups)
+        XCTAssertFalse(message.groupPendingSend)
+        XCTAssertEqual(message.messageText?.isDelivered, true)
+        XCTAssertNotEqual(message.messageText?.messageId, 0)
+        XCTAssertEqual(chat.lastMessage?.uniqueIdentifier, message.uniqueIdentifier)
+    }
+
+    func testTheUnitTestsMockSendsNothing() throws {
+        let (groups, chat) = try demoGroup(online: [3], keepsSentTexts: false)
+        var answered = false
+        groups.sendMessage(to: chat, text: "Salam", type: .normal, successBlock: { _ in answered = true },
+                           failureBlock: { _ in answered = true })
+        XCTAssertFalse(answered)
+        XCTAssertNil(chat.lastMessage, "the mock of the unit tests kept a text")
+    }
+
+    private func send(_ text: String, to chat: OCTChat, through groups: OCTSubmanagerGroupsMock) throws -> OCTMessageAbstract {
+        var sent: OCTMessageAbstract?
+        groups.sendMessage(to: chat, text: text, type: .normal, successBlock: { sent = $0 }, failureBlock: { error in
+            XCTFail("the group refused \(text): \(String(describing: error))")
+        })
+        return try XCTUnwrap(sent, "the group kept no text")
+    }
+
+    /// The group you founded in the demo world, with these members online besides you.
+    private func demoGroup(online: Set<Int32>, keepsSentTexts: Bool = true) throws -> (OCTSubmanagerGroupsMock, OCTChat) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("demo-group-queue-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = OCTManagerMock.demoFounderGroupNumber
+        chat.groupName = "Hiking club"
+        realmManager.add(chat)
+        kept.append(realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realmManager.realm
+        groups.keepsSentTexts = keepsSentTexts
+        groups.onlinePeers[chat.groupNumber] = online.union([Int32(OCTSubmanagerGroupsMock.selfPeerId)])
+        return (groups, chat)
+    }
+}

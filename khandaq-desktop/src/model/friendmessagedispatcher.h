@@ -30,6 +30,7 @@
 #include <QString>
 
 #include <cstdint>
+#include <functional>
 
 /**
  * @brief How long a sent message waits for its delivery receipt, and how many times it is sent
@@ -78,10 +79,16 @@ public:
      * online, what waits goes, in order.
      */
     void setSelfOnline(bool online);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): what goes to the person right before
+     * each send of a text, on the same connection: the end of a text written under the timer.
+     */
+    void setBeforeSend(std::function<void(const Message& message)> before);
 private slots:
     void onFriendOnlineOfflineChanged(const ToxPk& friendPk, bool isOnline);
 
 private:
+    std::function<void(const Message& message)> beforeSend;
     void sendProcessedMessage(Message const& message,
                               OfflineMsgEngine::CompletionFn onOfflineMsgComplete, uint64_t tag,
                               int attempt = 0);

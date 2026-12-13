@@ -40,6 +40,7 @@
 #include "src/model/air/airbegintail.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airautodelete.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/groupinvite.h"
@@ -1837,6 +1838,14 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
     if (Air::isSeenPacket(data, length)) {
         emit core->friendSeenReceived(friendId, QByteArray(reinterpret_cast<const char*>(data),
                                                            static_cast<int>(length)));
+        return;
+    }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): auto-delete, the timer (165) and the end
+    // of a message (166), of any shape: the window reads them, and drops one it cannot.
+    if (length > 0 && (data[0] == Air::AutoDelete::timerPacketId || data[0] == Air::AutoDelete::endPacketId)) {
+        emit core->friendAutoDeleteReceived(friendId,
+                                            QByteArray(reinterpret_cast<const char*>(data),
+                                                       static_cast<int>(length)));
         return;
     }
     // KHANDAQ (29.11.2026): a friend's whole ID (161), of any shape, stops here too.

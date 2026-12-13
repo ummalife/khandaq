@@ -75,6 +75,11 @@ class FileSteps;
 struct OfferPlan;
 class SeenReceipts;
 struct PrivateEntry;
+namespace AutoDelete {
+class People;
+class Store;
+struct End;
+}
 }
 
 namespace Links {
@@ -1310,6 +1315,13 @@ private:
      * of us of every chat (docs/DESIGN-chatlist-badges.md).
      */
     ChatBadgeBook* badgeBook = nullptr;
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete in the chats with a person. */
+    Air::AutoDelete::People* autoDelete = nullptr;
+    /** Where it keeps its timers and ends when there is no history: memory, for this run. */
+    std::unique_ptr<Air::AutoDelete::Store> autoDeleteMemory;
+    void setupAutoDelete();
+    /** KHANDAQ (task 31, section 7, rule 2): the transfer and the file of an entry at its end. */
+    void autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& end);
     /** KHANDAQ (GRP-09): the members hidden when onHiddenMembersChanged last ran. */
     QStringList hiddenMembersKnown;
     /** KHANDAQ (inbox #137, 04.12.2026): the history for new members, served and asked for. */

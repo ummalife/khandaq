@@ -300,6 +300,7 @@ History::History(std::shared_ptr<RawDatabase> db_, Settings& settings_, IMessage
     dropErasedSystemMessages();
 
     outbox.reset(new Outbox(db));
+    autoDeleteBook.reset(new AutoDeleteBook(db));
     savedNotes.reset(new SavedNotes(db));
 
     connect(this, &History::fileInserted, this, &History::onFileInserted);
@@ -932,6 +933,11 @@ void History::addNewOutgoingMessage(const ChatId& chatId, const QString& message
 Outbox* History::getOutbox()
 {
     return isValid() ? outbox.get() : nullptr;
+}
+
+AutoDeleteBook* History::getAutoDeleteBook()
+{
+    return isValid() ? autoDeleteBook.get() : nullptr;
 }
 
 /**
@@ -1753,6 +1759,67 @@ void History::eraseFileEntry(const ChatId& chatId, const QByteArray& fileId, con
         "JOIN history ON history.id = file_transfers.id "
         "WHERE file_transfers.file_restart_id = ? AND LENGTH(file_transfers.file_name) = 0 "
         "AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(");");
+    queries += RawDatabase::Query(queryString, boundParams);
+    db->execLater(queries);
+}
+
+QVector<History::AnchoredItem> History::anchoredSince(const ChatId& chatId, qint64 sinceMs)
+{
+    QVector<AnchoredItem> items;
+    if (historyAccessBlocked()) {
+        return items;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral(
+        "SELECT authors.public_key, history.timestamp, text_messages.msgv3_id, "
+        "file_transfers.file_restart_id, text_messages.id IS NOT NULL FROM history "
+        "LEFT JOIN text_messages ON text_messages.id = history.id "
+        "LEFT JOIN file_transfers ON file_transfers.id = history.id "
+        "JOIN aliases ON aliases.id = "
+        "COALESCE(text_messages.sender_alias, file_transfers.sender_alias) "
+        "JOIN authors ON authors.id = aliases.owner "
+        "WHERE history.timestamp >= %1 "
+        "AND ((text_messages.id IS NOT NULL AND length(text_messages.message) > 0) "
+        "OR (file_transfers.id IS NOT NULL AND length(file_transfers.file_name) > 0)) "
+        "AND history.chat_id = ")
+                              .arg(sinceMs > 0 ? sinceMs : qint64{0});
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY history.id;");
+    db->execNow({queryString, boundParams, [&items](const QVector<QVariant>& row) {
+                     AnchoredItem item;
+                     item.author = ToxPk(row[0].toByteArray());
+                     item.timeMs = row[1].toLongLong();
+                     const bool text = row[4].toBool();
+                     item.kind = text ? 1 : 2;
+                     item.anchor = text ? row[2].toByteArray() : row[3].toByteArray();
+                     items.append(item);
+                 }});
+    return items;
+}
+
+void History::eraseTextAt(const ChatId& chatId, const ToxPk& author, const QDateTime& time)
+{
+    if (historyAccessBlocked()) {
+        return;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("UPDATE text_messages SET message = X'' WHERE id IN ("
+                                         "SELECT history.id FROM history "
+                                         "JOIN text_messages ON text_messages.id = history.id "
+                                         "JOIN aliases ON text_messages.sender_alias = aliases.id "
+                                         "WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND aliases.owner = ");
+    addAuthorIdSubQuery(queryString, boundParams, author);
+    queryString += QStringLiteral(" AND history.timestamp = %1);").arg(time.toMSecsSinceEpoch());
+    QVector<RawDatabase::Query> queries{RawDatabase::Query(queryString, boundParams)};
+    boundParams.clear();
+    queryString = QStringLiteral(
+        "DELETE FROM first_hand_marks WHERE id IN (SELECT text_messages.id FROM text_messages "
+        "JOIN history ON history.id = text_messages.id "
+        "WHERE LENGTH(text_messages.message) = 0 AND history.chat_id = ");
     addChatIdSubQuery(queryString, boundParams, chatId);
     queryString += QStringLiteral(");");
     queries += RawDatabase::Query(queryString, boundParams);

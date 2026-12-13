@@ -341,6 +341,34 @@ withNotesFiles(std::vector<DbUtility::SqliteMasterEntry> schema)
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema19 =
     withNotesFiles(DbUtility::schema18);
 
+namespace {
+/** KHANDAQ (task 31, docs/AUTO-DELETE.md): the timers and the ends of auto-delete, schema 20. */
+std::vector<DbUtility::SqliteMasterEntry>
+withAutoDelete(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    schema.push_back({"auto_delete_timer",
+                      "CREATE TABLE auto_delete_timer (chat TEXT PRIMARY KEY NOT NULL, period INTEGER "
+                      "NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 0, changer INTEGER NOT NULL "
+                      "DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, by_default INTEGER NOT NULL DEFAULT 0, "
+                      "confirmed INTEGER NOT NULL DEFAULT 1, sent_at INTEGER NOT NULL DEFAULT 0, "
+                      "changes TEXT NOT NULL DEFAULT '', own_period INTEGER NOT NULL DEFAULT 0)"});
+    schema.push_back({"auto_delete_end",
+                      "CREATE TABLE auto_delete_end (entry TEXT PRIMARY KEY NOT NULL, chat TEXT NOT "
+                      "NULL, kind INTEGER NOT NULL DEFAULT 1, author TEXT NOT NULL DEFAULT '', time "
+                      "INTEGER NOT NULL DEFAULT 0, anchor BLOB, expires INTEGER NOT NULL, final INTEGER "
+                      "NOT NULL DEFAULT 0, path BLOB, bytes INTEGER NOT NULL DEFAULT -1, modified "
+                      "INTEGER NOT NULL DEFAULT -1)"});
+    schema.push_back({"auto_delete_end_expires",
+                      "CREATE INDEX auto_delete_end_expires ON auto_delete_end (expires)"});
+    schema.push_back({"auto_delete_end_anchor",
+                      "CREATE INDEX auto_delete_end_anchor ON auto_delete_end (chat, anchor)"});
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema20 =
+    withAutoDelete(DbUtility::schema19);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

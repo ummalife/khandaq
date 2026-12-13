@@ -124,6 +124,7 @@
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airseenreceipts.h"
 #include "src/model/groupinvite.h"
 #include "src/model/notes.h"
@@ -2722,6 +2723,21 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
             return airSource && airSource->unreadAt(friendEntry, timeMs);
         });
     friendForm->setBadges(badgeBook, friendPk.toString());
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md): the ends of the messages of this chat, and the end of
+    // a text of ours right before each send of it, on the same connection (section 6, rule 2).
+    chatHistory->setAutoDelete(autoDelete);
+    if (autoDelete) {
+        friendMessageDispatcher->setBeforeSend([this, friendPk](const Message& message) {
+            const Air::AutoDelete::Message ours = ChatHistory::autoDeleteMessage(
+                friendPk.toString(), core->getSelfPublicKey(), core->getSelfPublicKey(),
+                Air::AutoDelete::kindText, message.timestamp.toMSecsSinceEpoch(), message.wireId);
+            const QByteArray packet = autoDelete->endBefore(ours);
+            const Friend* const f = friendList->findFriend(friendPk);
+            if (!packet.isEmpty() && f) {
+                core->sendFriendLosslessPacket(f->getId(), packet);
+            }
+        });
+    }
     // KHANDAQ (0.2.57): the form coming into view may start the reading (eventFilter).
     friendForm->installEventFilter(this);
 
@@ -2790,6 +2806,10 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(newfriend, &Friend::onlineOfflineChanged, this, [this](const ToxPk& onlinePk, bool online) {
         if (online && seenReceipts) {
             seenReceipts->friendOnline(onlinePk);
+        }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.1, rule 6): the timer held goes again.
+        if (online && autoDelete) {
+            autoDelete->friendOnline(onlinePk.toString());
         }
     });
     connect(newfriend, &Friend::aliasChanged, this, &Widget::onFriendAliasChanged);
@@ -3167,6 +3187,18 @@ void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& messa
     }
     // KHANDAQ (sounds, 29.11.2026): a text that waited in their queue while we were apart comes
     // without a sound (docs/SOUNDS.md, rule 1), and counts and notifies as any other.
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 4): a text that came after its end is
+    // never kept, shown, notified or counted; its receipt went with toxcore's.
+    if (autoDelete) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const Air::AutoDelete::Message theirs = ChatHistory::autoDeleteMessage(
+            friendId.toString(), core->getSelfPublicKey(), friendId, Air::AutoDelete::kindText, now,
+            msgV3Id);
+        if (autoDelete->refuses(theirs)) {
+            qInfo() << "Widget: a text of friend" << friendnumber << "came after its end; dropped";
+            return;
+        }
+    }
     const QScopedValueRollback<bool> queued(
         friendTextQueued,
         Air::Sounds::waitedInQueue(static_cast<qint64>(msgV3Time) * 1000,
@@ -7352,6 +7384,152 @@ void Widget::setupLinkCard()
     });
 }
 
+namespace {
+/** KHANDAQ (task 31): the timers and ends of auto-delete for a run without a history. */
+class AutoDeleteMemory : public Air::AutoDelete::Store
+{
+public:
+    QHash<QString, Air::AutoDelete::Held> timers() override
+    {
+        return held;
+    }
+    void saveTimer(const QString& chat, const Air::AutoDelete::Held& made) override
+    {
+        held.insert(chat, made);
+    }
+    QVector<Air::AutoDelete::End> ends() override
+    {
+        return kept.values().toVector();
+    }
+    void putEnd(const Air::AutoDelete::End& end) override
+    {
+        kept.insert(end.entry, end);
+    }
+    void dropEnd(const QString& entry) override
+    {
+        kept.remove(entry);
+    }
+
+private:
+    QHash<QString, Air::AutoDelete::Held> held;
+    QHash<QString, Air::AutoDelete::End> kept;
+};
+} // namespace
+
+void Widget::setupAutoDelete()
+{
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete in the chats with a person. Its timers
+    // and ends are kept beside the history; without one, for this run.
+    History* const history = profile.getHistory();
+    Air::AutoDelete::Store* store = history ? history->getAutoDeleteBook() : nullptr;
+    if (!store) {
+        autoDeleteMemory.reset(new AutoDeleteMemory);
+        store = autoDeleteMemory.get();
+    }
+    Air::AutoDelete::People::Hooks hooks;
+    hooks.send = [this](const QString& chat, const QByteArray& packet) {
+        const Friend* const f = friendList->findFriend(ToxPk(chat));
+        return f != nullptr && core->sendFriendLosslessPacket(f->getId(), packet);
+    };
+    hooks.find = [this](const QString& chat, int kind, const QByteArray& anchor,
+                        Air::AutoDelete::Message& found) {
+        const auto chatLog = friendChatLogs.value(ToxPk(chat));
+        return chatLog && chatLog->autoDeleteFind(kind, anchor, found);
+    };
+    hooks.since = [this](const QString& chat, qint64 fromMs) {
+        const auto chatLog = friendChatLogs.value(ToxPk(chat));
+        return chatLog ? chatLog->autoDeleteSince(fromMs) : QVector<Air::AutoDelete::Message>();
+    };
+    hooks.goes = [this](const Air::AutoDelete::End& end) {
+        const ToxPk friendPk(end.chat);
+        const auto chatLog = friendChatLogs.value(friendPk);
+        if (end.kind == Air::AutoDelete::kindFile) {
+            autoDeleteFile(friendPk, end);
+        }
+        if (chatLog) {
+            chatLog->autoDeleteEntry(end);
+        } else if (History* const kept = profile.getHistory()) {
+            ChatHistory::autoDeleteKept(*kept, friendPk, end);
+        }
+    };
+    hooks.now = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    autoDelete = new Air::AutoDelete::People(*store, core->getSelfPublicKey().toString(), hooks, this);
+    connect(core, &Core::friendAutoDeleteReceived, this, [this](uint32_t friendId, const QByteArray& packet) {
+        const ToxPk friendPk = friendList->id2Key(friendId);
+        if (friendPk.isEmpty() || packet.isEmpty()) {
+            return;
+        }
+        if (static_cast<quint8>(packet.at(0)) == Air::AutoDelete::timerPacketId) {
+            autoDelete->takeTimer(friendPk.toString(), packet);
+        } else {
+            autoDelete->takeEnd(friendPk.toString(), packet);
+        }
+    });
+    // The end of a file of ours before each offer of it (section 6, rule 2); also from the thread
+    // of the core, when an offer goes again.
+    Air::AutoDelete::People* const people = autoDelete;
+    const ToxPk self = core->getSelfPublicKey();
+    core->getCoreFile()->setBeforeOffer(
+        [people, self](const ToxPk& friendPk, const QByteArray& fileId, qint64 offeredMs) {
+            return people->endBefore(ChatHistory::autoDeleteMessage(
+                friendPk.toString(), self, self, Air::AutoDelete::kindFile, offeredMs, fileId));
+        });
+    // A file of theirs that came whole: where the app left it, to take it at its end only while it
+    // is still so (section 7, rule 2).
+    connect(core->getCoreFile(), &CoreFile::fileTransferFinished, this,
+            [this](const ToxFile& file) {
+                if (file.direction != ToxFile::RECEIVING) {
+                    return;
+                }
+                const ToxPk friendPk = friendList->id2Key(file.friendId);
+                if (friendPk.isEmpty()) {
+                    return;
+                }
+                const ToxFile::Stamp stamp = Air::fileStampAt(file.filePath);
+                autoDelete->fileKept(Air::fileEntryKey(friendPk.toString(), file.resumeFileId),
+                                     file.filePath, stamp.bytes, stamp.modifiedMs);
+            },
+            Qt::QueuedConnection);
+    // At the start, before the chat list or a notification shows: what ended goes (section 6, rule 8).
+    autoDelete->start();
+}
+
+void Widget::autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& end)
+{
+    // A transfer still going is cancelled first (section 7, rule 2).
+    const auto chatLog = friendChatLogs.value(friendPk);
+    const Friend* const f = friendList->findFriend(friendPk);
+    CoreFile* const coreFile = core->getCoreFile();
+    for (const ToxFile::FileDirection direction : {ToxFile::SENDING, ToxFile::RECEIVING}) {
+        ToxFile file;
+        if (!chatLog || !f || !chatLog->findFileEntry(end.anchor, direction, &file)) {
+            continue;
+        }
+        const bool going = file.status == ToxFile::INITIALIZING || file.status == ToxFile::PAUSED
+                           || file.status == ToxFile::TRANSMITTING;
+        if (!going) {
+            continue;
+        }
+        if (direction == ToxFile::SENDING) {
+            coreFile->cancelFileSend(f->getId(), file.fileNum);
+        } else {
+            coreFile->cancelFileRecv(f->getId(), file.fileNum);
+        }
+    }
+    // A file of theirs the app left in the download folder goes while it is still as the app left
+    // it: the same place, the same length and the same last change (the owner, 13.12.2026). A file
+    // the person moved, renamed or changed is theirs; one never recorded stays.
+    if (end.filePath.isEmpty() || end.fileBytes < 0 || end.fileModifiedMs < 0) {
+        return;
+    }
+    const ToxFile::Stamp now = Air::fileStampAt(end.filePath);
+    if (now.bytes == end.fileBytes && now.modifiedMs == end.fileModifiedMs) {
+        if (!QFile::remove(end.filePath)) {
+            qWarning() << "Auto-delete: a file of an ended message could not be removed";
+        }
+    }
+}
+
 void Widget::setupAir()
 {
     AirStyle::instance().follow(settings, style, this);
@@ -7414,6 +7592,7 @@ void Widget::setupAir()
     // with the history of this device, which the rows read from memory.
     badgeBook = new ChatBadgeBook(profile.getHistory(), this);
     airSource->setBadges(badgeBook);
+    setupAutoDelete();
     // KHANDAQ (GRP-09, 10.12.2026): a member hidden here takes back what they brought.
     hiddenMembersKnown = settings.getHiddenMembers();
     connect(&settings, &Settings::hiddenMembersChanged, this, &Widget::onHiddenMembersChanged);

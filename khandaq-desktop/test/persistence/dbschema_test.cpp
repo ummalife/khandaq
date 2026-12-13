@@ -149,6 +149,7 @@ private slots:
     void test17to18();
     void aDatabaseOfSchema16IsUpgradedTo18();
     void test18to19();
+    void test19to20();
     // test suite
 
 private:
@@ -175,12 +176,12 @@ void TestDbSchema::testCreation()
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
     const qint64 before = QDateTime::currentSecsSinceEpoch();
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema19);
+    DbUtility::verifyDb(db, DbUtility::schema20);
     size_t entries = 0;
     QVERIFY(db->execNow(
         RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
                            [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
-    QCOMPARE(entries, DbUtility::schema19.size());
+    QCOMPARE(entries, DbUtility::schema20.size());
     // KHANDAQ (inbox #137, 04.12.2026): a new profile keeps first-hand marks from its first run.
     QVector<qint64> starts;
     QVERIFY(db->execNow(RawDatabase::Query(
@@ -784,12 +785,12 @@ void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
     // KHANDAQ (task 19 B, 03.12.2026): and on to the schema the build has now.
-    verifyDb(db, DbUtility::schema19);
+    verifyDb(db, DbUtility::schema20);
     verifyKeptFrom15(*db);
-    QCOMPARE(userVersion(*db), 19);
+    QCOMPARE(userVersion(*db), 20);
     // Opened again, nothing more to do.
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 19);
+    QCOMPARE(userVersion(*db), 20);
 }
 
 /**
@@ -923,15 +924,15 @@ void TestDbSchema::aDatabaseOfSchema16IsUpgradedTo18()
     MockMessageBoxManager messageBoxManager;
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
-    verifyDb(db, DbUtility::schema19);
+    verifyDb(db, DbUtility::schema20);
     verifyKeptFrom15(*db);
     QCOMPARE(firstHandMarks(*db), 0);
-    QCOMPARE(userVersion(*db), 19);
+    QCOMPARE(userVersion(*db), 20);
     // Opened again, nothing more to do: the start stays.
     QVERIFY(db->execNow(
         RawDatabase::Query("UPDATE first_hand_start SET started_at = 1795867200 WHERE id = 1;")));
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 19);
+    QCOMPARE(userVersion(*db), 20);
     QCOMPARE(firstHandStart(*db), qint64{1795867200});
 }
 
@@ -965,6 +966,39 @@ void TestDbSchema::test18to19()
         "SELECT file_size FROM notes WHERE id = 2;",
         [&](const QVector<QVariant>& row) { size = row[0].toLongLong(); })));
     QCOMPARE(size, qint64{4000});
+}
+
+/**
+ * @brief KHANDAQ (task 31, docs/AUTO-DELETE.md): a database of schema 19 gets the tables of
+ * auto-delete; what it held stays, and a timer and an end are kept in them.
+ */
+void TestDbSchema::test19to20()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema19);
+    fillSchema15(*db);
+
+    QVERIFY(DbUpgrader::dbSchema19to20(*db));
+    verifyDb(db, DbUtility::schema20);
+    verifyKeptFrom15(*db);
+    QCOMPARE(userVersion(*db), 20);
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "INSERT INTO auto_delete_timer (chat, period, version, changer, at) "
+        "VALUES ('AB', 604800, 1, 1, 1797156000000);")));
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "INSERT INTO auto_delete_end (entry, chat, anchor, expires, final) "
+        "VALUES ('AB/t/1', 'AB', ?, 1797760800000, 1);",
+        {QByteArray(32, 'a')})));
+    qint64 expires = 0;
+    qint64 confirmed = -1;
+    QVERIFY(db->execNow(QVector<RawDatabase::Query>{
+        RawDatabase::Query("SELECT expires FROM auto_delete_end WHERE chat = 'AB';",
+                           [&](const QVector<QVariant>& row) { expires = row[0].toLongLong(); }),
+        RawDatabase::Query("SELECT confirmed FROM auto_delete_timer WHERE chat = 'AB';",
+                           [&](const QVector<QVariant>& row) { confirmed = row[0].toLongLong(); })}));
+    QCOMPARE(expires, qint64{1797760800000});
+    // A timer stays confirmed until a change of ours waits for its answer.
+    QCOMPARE(confirmed, qint64{1});
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

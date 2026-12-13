@@ -21,6 +21,7 @@
 
 #include "ichatlog.h"
 #include "sessionchatlog.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/brokenmessagereason.h"
@@ -285,6 +286,26 @@ public:
      */
     void setBadgeBook(ChatBadgeBook* book, std::function<ToxPk()> groupSelfKey,
                       std::function<bool(qint64)> unseenAt);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md): the auto-delete of a chat with a person; null: none.
+     * The ends of the messages kept from now on are kept with it.
+     */
+    void setAutoDelete(Air::AutoDelete::People* people);
+    /** KHANDAQ (task 31): a message of this chat named so on the wire, here (People::Hooks::find). */
+    bool autoDeleteFind(int kind, const QByteArray& anchor, Air::AutoDelete::Message& found) const;
+    /** KHANDAQ (task 31): the messages of this chat here at or after a time (People::Hooks::since). */
+    QVector<Air::AutoDelete::Message> autoDeleteSince(qint64 fromMs) const;
+    /**
+     * KHANDAQ (task 31, section 7): the entry at its end goes from this device as a delete for
+     * everyone goes here; one of ours that waits leaves the queue and never goes.
+     */
+    void autoDeleteEntry(const Air::AutoDelete::End& end);
+    /** KHANDAQ (task 31): the same from the history alone, for a chat this run did not load. */
+    static void autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end);
+    /** KHANDAQ (task 31): the message as auto-delete names it. */
+    static Air::AutoDelete::Message autoDeleteMessage(const QString& chatKey, const ToxPk& self,
+                                                      const ToxPk& author, int kind, qint64 timeMs,
+                                                      const QByteArray& anchor);
 
 signals:
     /** A message joined the queue, left it, or failed. */
@@ -380,6 +401,8 @@ private:
     void completeMessage(DispatchedMessageId id);
     void breakMessage(DispatchedMessageId id, BrokenMessageReason reason);
     bool canUseHistory() const;
+    /** KHANDAQ (task 31): keeps the end of a text of ours, if it has one. */
+    void keepOwnEnd(const Message& message);
     ChatLogIdx getInitialChatLogIdx() const;
     /** The key of this conversation, under which its entries keep their marks. */
     QString chatKey() const;
@@ -582,6 +605,7 @@ private:
     Air::EntryMarksStore* entryStore = nullptr;
     /** KHANDAQ (task 19 B, 03.12.2026): setBadgeBook. */
     ChatBadgeBook* badgeBook = nullptr;
+    Air::AutoDelete::People* autoDelete = nullptr;
     std::function<ToxPk()> badgeSelfKey;
     std::function<bool(qint64)> badgeUnseenAt;
     /** A conversation between two people, not a group. */

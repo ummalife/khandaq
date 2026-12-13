@@ -84,6 +84,11 @@ QColor onLock(Color role)
  * the keypad (the roomiest is the lock as it always was). The least window of the app is 420 px high (widget.cpp
  * leastSingleHeight); the tightest fits the wordmark, a PIN, a call, the longest wait of every language and Forgot PIN
  * in it, its keys still 32 px across.
+ *
+ * KHANDAQ (12.12.2026): the last step lets the status take the width of the window instead of its column of 280 px,
+ * so that the longest words wrap into fewer lines. Set in a wider face than the Mac's (DejaVu Sans, a Linux without
+ * other faces), the Kyrgyz wait with the tries left took five lines at 280 px and squeezed the cells of the PIN to
+ * nothing in a window of 720 x 420 during a call.
  */
 struct ColumnStep
 {
@@ -91,14 +96,18 @@ struct ColumnStep
     int gap;
     int keyGap;
     bool margins;
+    bool wideStatus;
 };
 constexpr ColumnStep columnSteps[] = {
-    {64, 16, 8, true},
-    {56, 10, 6, false},
-    {52, 8, 6, false},
-    {44, 6, 4, false},
-    {40, 4, 4, false},
+    {64, 16, 8, true, false},
+    {56, 10, 6, false, false},
+    {52, 8, 6, false, false},
+    {44, 6, 4, false, false},
+    {40, 4, 4, false, false},
+    {40, 4, 4, false, true},
 };
+/** The column of the status, but in the last step. */
+constexpr int statusColumn = 280;
 constexpr int columnStepCount = static_cast<int>(sizeof columnSteps / sizeof columnSteps[0]);
 
 /** The cells of a PIN: one ring per digit, filled for each one typed. */
@@ -471,7 +480,7 @@ void AirLockScreen::build()
     status->setFont(air().font(TextRole::Caption));
     status->setWordWrap(true);
     status->setAlignment(Qt::AlignCenter);
-    status->setMinimumWidth(280);
+    status->setMinimumWidth(statusColumn);
     for (QLabel* const label : {wordmark, prompt, status}) {
         label->setAlignment(Qt::AlignCenter);
     }
@@ -596,6 +605,8 @@ void AirLockScreen::takeColumnStep(int step)
     for (QAbstractButton* const key : keys) {
         key->setFixedSize(taken.key, taken.key);
     }
+    const int wide = width() - 2 * AirTokens::Space::s16;
+    status->setMinimumWidth(taken.wideStatus && wide > statusColumn ? wide : statusColumn);
 }
 
 void AirLockScreen::retranslate()

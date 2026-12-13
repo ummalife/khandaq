@@ -165,6 +165,7 @@ private slots:
     void ourOwnTimerInAGroupGivesOurMessagesTheirEnds();
     void inAGroupOnlyTheAuthorsEndCounts();
     void theEndsOfAGroupGoAgainAndWithTheHistory();
+    void aPrivateTextOfAGroupTakesItsEndByItsAuthorsId();
 };
 
 void TestAirAutoDeletePeople::initTestCase()
@@ -629,6 +630,95 @@ void TestAirAutoDeletePeople::theEndsOfAGroupGoAgainAndWithTheHistory()
     QVERIFY(!a.engine->serves(QStringLiteral("a1"), keyA, &before));
     QVERIFY(a.engine->serves(QStringLiteral("a2"), keyA, &before));
     QCOMPARE(a.engine->resendTo(groupId, keyA).size(), 1);
+}
+
+/**
+ * Section 6, rules 2 and 3a: a private text of a group. Ours under our own timer takes an id of its
+ * own and its end, whose 02 68 of kind 3 goes after it and never again at a join; one of a member
+ * takes the end of kind 3 its author sends it alone right after it, the newest without an anchor
+ * within 60 s; nothing else binds one, and its end binds nothing of the group.
+ */
+void TestAirAutoDeletePeople::aPrivateTextOfAGroupTakesItsEndByItsAuthorsId()
+{
+    Device a(keyA);
+    const QString chat = AD::People::groupChat(groupId);
+    const auto privateText = [&chat](const QString& author, bool ours, qint64 timeMs, const QString& entry) {
+        AD::Message made;
+        made.entry = entry;
+        made.chat = chat;
+        made.kind = AD::kindPrivate;
+        made.author = author;
+        made.ours = ours;
+        made.timeMs = timeMs;
+        made.arrivedMs = timeMs;
+        return made;
+    };
+    // Ours, while our own timer is off: no id, no end, no packet.
+    QVERIFY(a.engine->ownPrivateTextWent(privateText(keyA, true, t0, QStringLiteral("p0")), memberC).isEmpty());
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("p0")), qint64{0});
+    a.engine->setOwn(groupId, AD::hour, false);
+    const QByteArray went = a.engine->ownPrivateTextWent(privateText(keyA, true, t0 + 1500, QStringLiteral("p1")),
+                                                         memberC);
+    AD::EndPacket ours;
+    QVERIFY(AD::readGroupEnd(went, ours));
+    QCOMPARE(ours.kind, AD::kindPrivate);
+    QCOMPARE(ours.author, QByteArray::fromHex(memberC.toLatin1()));
+    QVERIFY(ours.anchor.left(4) != QByteArray(4, '\0'));
+    QCOMPARE(ours.sentSeconds, (t0 + 1500) / 1000);
+    QCOMPARE(ours.period, AD::hour);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("p1")), (t0 + 1000) + AD::hour * 1000);
+    // Once only; and its end never goes again to a member who joins.
+    QVERIFY(a.engine->ownPrivateTextWent(privateText(keyA, true, t0 + 1500, QStringLiteral("p1")), memberC).isEmpty());
+    QVERIFY(a.engine->resendTo(groupId, keyA).isEmpty());
+
+    const QByteArray authorB = QByteArray::fromHex(keyB.toLatin1());
+    const QByteArray id = AD::textAnchor(0x5EC2E7A1);
+    const QByteArray endB = AD::groupEndPacket(AD::kindPrivate, id, authorB, t0 / 1000, AD::day);
+    // Two of B's private texts came; the end binds the newer, from B, to us alone.
+    a.now = t0;
+    a.engine->privateTextCame(privateText(keyB, false, t0, QStringLiteral("b1")));
+    a.now = t0 + 2000;
+    a.engine->privateTextCame(privateText(keyB, false, t0 + 2000, QStringLiteral("b2")));
+    a.now = t0 + 3000;
+    // Not to us alone, or relayed by C: dropped.
+    a.engine->takeGroupEnd(groupId, keyB, endB, false, keyA);
+    a.engine->takeGroupEnd(groupId, memberC, endB, true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b2")), qint64{0});
+    a.engine->takeGroupEnd(groupId, keyB, endB, true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b2")), t0 + AD::day * 1000);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b1")), qint64{0});
+    // A second end of the same id changes nothing: the author's first is final.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindPrivate, id, authorB, t0 / 1000, AD::hour), true,
+                           keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b2")), t0 + AD::day * 1000);
+    // Another id binds the one left without an anchor, while it came 60 s before or less.
+    a.now = t0 + 60000;
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindPrivate, AD::textAnchor(7), authorB,
+                                                             t0 / 1000, AD::week),
+                           true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b1")), t0 + AD::week * 1000);
+    // A text that came 61 s before takes none, and the end does not wait for a later one.
+    a.now = t0 + 100000;
+    a.engine->privateTextCame(privateText(keyB, false, t0 + 100000, QStringLiteral("b3")));
+    a.now = t0 + 161000;
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindPrivate, AD::textAnchor(8), authorB,
+                                                             t0 / 1000, AD::week),
+                           true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b3")), qint64{0});
+    a.engine->privateTextCame(privateText(keyB, false, t0 + 161000, QStringLiteral("b4")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b4")), qint64{0});
+    // An end of kind 1 never binds a private text, nor kind 3 a text of the group.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(9), authorB, t0 / 1000,
+                                                             AD::week),
+                           true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b4")), qint64{0});
+    a.keep(groupMessage(keyB, false, 10, t0 + 161000, QStringLiteral("g10")));
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindPrivate, AD::textAnchor(10), authorB,
+                                                             t0 / 1000, AD::week),
+                           true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("g10")), qint64{0});
+    // The end of kind 3 bound b4 instead, the newest without an anchor.
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b4")), t0 + AD::week * 1000);
 }
 
 void TestAirAutoDeletePeople::theBookKeepsWhatTheEngineHolds()

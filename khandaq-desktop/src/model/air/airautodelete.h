@@ -58,6 +58,9 @@ constexpr int resendMost = 32;
 constexpr qint64 resendWindowMs = 7 * day * 1000;
 /** A contact online this long after our change went, without an answer, does not support auto-delete. */
 constexpr qint64 unconfirmedAfterMs = 60000;
+/** An end of a private message of a group names a private text of its author that came at most
+ * this long before it (section 6, rule 3a). */
+constexpr qint64 privateBindMs = 60000;
 
 /** Friend custom lossless packets (DESIGN-contact-ids.md, "Why 161"). */
 constexpr int timerPacketId = 165;
@@ -70,6 +73,8 @@ constexpr int groupEndLength = 85;
 constexpr int anchorLength = 32;
 constexpr int kindText = 1;
 constexpr int kindFile = 2;
+/** In 02 68 only: a private text of a group, named by the id its author gave it (section 6, rule 2). */
+constexpr int kindPrivate = 3;
 
 /** The first page of the choices, in order: Off, 1 hour, 1 day, 1 week, 1 month (section 1). */
 QVector<qint64> offered();
@@ -145,6 +150,35 @@ bool readGroupEnd(const QByteArray& data, EndPacket& read);
 bool isGroupEnd(const char* data, size_t length);
 /** A group text is named by its message id, big-endian, then 28 zero bytes (docs/PUSH_PREVIEWS.md). */
 QByteArray textAnchor(quint32 messageId);
+/** The id the author of a private text of a group gives it: 4 random bytes, never all zero, then
+ * 28 zero bytes, as a text's anchor (section 6, rule 2). */
+QByteArray privateAnchor();
+
+/** A private text an author sent us in a group, as the binding of an end sees it (section 6, rule 3a). */
+struct PrivateText
+{
+    /** When it came here, Unix ms on this device's clock. */
+    qint64 arrivedMs = 0;
+    /** The anchor it took from an end; empty for none yet. */
+    QByteArray anchor;
+};
+
+/** Which private text an end of kind 3 names. */
+struct PrivateBind
+{
+    /** The index in the texts given; -1: none, and the end is dropped (it never waits). */
+    int binds = -1;
+    /** The text takes the end's anchor as its id: it had none. */
+    bool takesAnchor = false;
+};
+
+/**
+ * Section 6, rule 3a: an end of kind 3 counts only privately and first hand; it is the end of the
+ * text its anchor names, else of the newest text without an anchor that came at most 60 s before
+ * it, which takes its anchor. texts: the author's private texts here, in the order they came.
+ */
+PrivateBind bindPrivate(const QVector<PrivateText>& texts, const QByteArray& anchor, qint64 arrivedMs,
+                        bool privately, bool firstHand);
 
 // Who may have a timer (section 2)
 
@@ -277,10 +311,12 @@ struct Own
     QString id;
     qint64 sentSeconds = 0;
     qint64 expiresMs = 0;
+    /** A private message: its end never goes again (section 6, rule 2). */
+    bool isPrivate = false;
 };
 
 /** The ends sent again to a member who joins: of the last 7 days, more than 60 s left, the newest
- * 32, oldest first. */
+ * 32, oldest first; none of a private message. */
 QVector<Own> resend(const QVector<Own>& own, qint64 nowMs);
 
 // A chat that begins (section 10)

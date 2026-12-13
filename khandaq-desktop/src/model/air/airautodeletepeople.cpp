@@ -662,6 +662,11 @@ void People::takeGroupEnd(const QString& groupId, const QString& senderKey, cons
     if ((!firstHand && !privately) || author == ourGroupKey.toUpper()) {
         return;
     }
+    // The end of a private text names only a private text, and nothing else names one (rule 3a).
+    if (end.kind == kindPrivate) {
+        takePrivateEnd(chat, author, end, privately, firstHand);
+        return;
+    }
     Message found;
     if (hooks.findInGroup && hooks.findInGroup(chat, author, end.kind, end.anchor, found)) {
         // An end that names a message of ours is dropped (section 6, rule 3).
@@ -759,6 +764,109 @@ QByteArray People::ownGroupTextWent(const Message& ours, const QString& ourGroup
     return groupEndAfter(ours, ourGroupKey);
 }
 
+QByteArray People::ownPrivateTextWent(const Message& ours, const QString& ourGroupKey)
+{
+    const QString chat = ours.chat.toUpper();
+    if (!isGroupChat(chat) || ours.entry.isEmpty() || endsByEntry.contains(ours.entry)) {
+        return {};
+    }
+    // A message sent while the timer is off carries no end and no packet (section 6, rule 2).
+    const qint64 period = held(chat).ownPeriod;
+    if (!validPeriod(period)) {
+        return {};
+    }
+    End end;
+    end.entry = ours.entry;
+    end.chat = chat;
+    end.kind = kindPrivate;
+    end.author = ours.author.toUpper();
+    end.timeMs = ours.timeMs;
+    end.anchor = privateAnchor();
+    end.sentSeconds = ours.timeMs / 1000;
+    end.period = period;
+    end.expiresMs = end.sentSeconds * 1000 + period * 1000;
+    end.isFinal = true;
+    keepEnd(end);
+    return groupEndPacket(kindPrivate, end.anchor, QByteArray::fromHex(ourGroupKey.toLatin1()), end.sentSeconds,
+                          period);
+}
+
+void People::privateTextCame(const Message& text)
+{
+    const QString chat = text.chat.toUpper();
+    if (!isGroupChat(chat) || text.ours || text.entry.isEmpty()) {
+        return;
+    }
+    QList<Message>& came = privateArrivals[chat];
+    const qint64 now = hooks.now();
+    // One older than the window takes no end any more.
+    for (int i = came.size() - 1; i >= 0; --i) {
+        if (now - came.at(i).arrivedMs > privateBindMs) {
+            came.removeAt(i);
+        }
+    }
+    Message kept = text;
+    kept.chat = chat;
+    kept.kind = kindPrivate;
+    kept.author = text.author.toUpper();
+    came.append(kept);
+    while (came.size() > privateArrivalsMost) {
+        came.removeFirst();
+    }
+}
+
+void People::takePrivateEnd(const QString& chat, const QString& author, const EndPacket& end, bool privately,
+                            bool firstHand)
+{
+    // The author's private texts here: those that took an anchor (their ends), then those that came
+    // without one, in the order they came.
+    QVector<PrivateText> texts;
+    QVector<const Message*> came;
+    for (const End& kept : endsByEntry) {
+        if (kept.chat == chat && kept.author == author && kept.kind == kindPrivate) {
+            PrivateText text;
+            text.arrivedMs = kept.timeMs;
+            text.anchor = kept.anchor;
+            texts.append(text);
+            came.append(nullptr);
+        }
+    }
+    const QList<Message>& arrivals = privateArrivals[chat];
+    for (const Message& text : arrivals) {
+        if (text.author == author && !endsByEntry.contains(text.entry)) {
+            PrivateText made;
+            made.arrivedMs = text.arrivedMs;
+            texts.append(made);
+            came.append(&text);
+        }
+    }
+    const PrivateBind bind = bindPrivate(texts, end.anchor, hooks.now(), privately, firstHand);
+    // None: dropped, it never waits. One that has its anchor has its end already: the author's first
+    // is final.
+    if (bind.binds < 0 || !bind.takesAnchor || !came.at(bind.binds)) {
+        return;
+    }
+    const Message text = *came.at(bind.binds);
+    End made;
+    made.entry = text.entry;
+    made.chat = chat;
+    made.kind = kindPrivate;
+    made.author = author;
+    made.timeMs = text.timeMs;
+    made.anchor = end.anchor;
+    made.expiresMs = groupEnd(false, text.arrivedMs, &end);
+    made.isFinal = true;
+    made.sentSeconds = end.sentSeconds;
+    made.period = end.period;
+    QList<Message>& left = privateArrivals[chat];
+    for (int i = left.size() - 1; i >= 0; --i) {
+        if (left.at(i).entry == text.entry) {
+            left.removeAt(i);
+        }
+    }
+    keepEnd(made);
+}
+
 QVector<QByteArray> People::resendTo(const QString& groupId, const QString& ourGroupKey) const
 {
     const QString chat = groupChat(groupId);
@@ -771,6 +879,7 @@ QVector<QByteArray> People::resendTo(const QString& groupId, const QString& ourG
             made.id = end.entry;
             made.sentSeconds = end.sentSeconds;
             made.expiresMs = end.expiresMs;
+            made.isPrivate = end.kind == kindPrivate;
             own.append(made);
         }
     }

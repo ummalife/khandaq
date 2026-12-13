@@ -141,6 +141,9 @@ public:
     /** In a group: at most this many, for at most this long (section 6, rule 3). */
     static constexpr int groupPendingMost = 256;
     static constexpr qint64 groupPendingMs = 10 * 60 * 1000;
+    /** The private texts of a group that came here without an anchor and may still take one: at
+     * most this many a group (section 6, rule 3a). */
+    static constexpr int privateArrivalsMost = 64;
 
     struct Hooks
     {
@@ -236,6 +239,17 @@ public:
      */
     QByteArray ownGroupTextWent(const Message& ours, const QString& ourGroupKey);
     /**
+     * KHANDAQ (section 6, rule 2): a private text of ours of a group went to one member. Under our
+     * own timer there it takes an id of its own (privateAnchor) and its end, kept here; the packet
+     * 02 68 of kind 3 is what goes right after it, to that member alone. Empty: no timer, no end.
+     */
+    QByteArray ownPrivateTextWent(const Message& ours, const QString& ourGroupKey);
+    /**
+     * KHANDAQ (section 6, rule 3a): a private text of a member came here. It may take the anchor of
+     * the end of kind 3 that its author sends right after it, for 60 s.
+     */
+    void privateTextCame(const Message& text);
+    /**
      * The ends of our own messages of a group sent again to a member who joins (section 6, rule 2):
      * of the last 7 days, with more than 60 s left, the newest 32, oldest first.
      */
@@ -278,6 +292,11 @@ private:
     };
     /** group chat -> ends that wait, oldest first. */
     QHash<QString, QList<GroupWaiting>> groupPending;
+    /** group chat -> the private texts that came without an anchor, oldest first (rule 3a). */
+    QHash<QString, QList<Message>> privateArrivals;
+    /** An end of kind 3: the private text of its author it names (section 6, rule 3a). */
+    void takePrivateEnd(const QString& chat, const QString& author, const EndPacket& end, bool privately,
+                        bool firstHand);
     /** The end of a group that waits for message, taken out of the list; null for none. */
     bool takeGroupWaiting(const Message& message, GroupWaiting* found);
     void storedInGroup(const Message& message);

@@ -4845,7 +4845,9 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
     Air::PrivateEntry entry;
     entry.peerKey = peerPk.toString();
     entry.peerName = group->resolveToxPk(peerPk);
-    addPrivateFeedEntry(groupId, peerPk, text, entry);
+    const QDateTime came = QDateTime::currentDateTime();
+    addPrivateFeedEntry(groupId, peerPk, text, entry, came);
+    privateTextAutoDelete(groupId, peerPk, came, peerPk.toString());
     // KHANDAQ (GRP-09, 10.12.2026): one of a member hidden here is kept, and not shown, read and
     // telling nobody (docs/DESIGN-group-mentions-hidden.md 3.3).
     Air::GroupAttention::Arrival privateArrival;
@@ -4920,15 +4922,38 @@ void Widget::onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk,
 }
 
 void Widget::addPrivateFeedEntry(const GroupId& groupId, const ToxPk& author, const QString& text,
-                                 const Air::PrivateEntry& entry)
+                                 const Air::PrivateEntry& entry, const QDateTime& time)
 {
     // Every log of a group is a ChatHistory (createGroup), as the files of a group find it too.
     const auto chatLog = groupChatLogs.find(groupId);
     if (chatLog == groupChatLogs.end() || !chatLog.value()) {
         return;
     }
-    std::static_pointer_cast<ChatHistory>(chatLog.value())
-        ->addPrivateEntry(author, text, QDateTime::currentDateTime(), entry);
+    std::static_pointer_cast<ChatHistory>(chatLog.value())->addPrivateEntry(author, text, time, entry);
+}
+
+void Widget::privateTextAutoDelete(const GroupId& groupId, const ToxPk& author, const QDateTime& time,
+                                   const QString& peerKey)
+{
+    const auto chatLog = groupChatLogs.find(groupId);
+    const Group* const group = groupList->findGroup(groupId);
+    if (!autoDelete || !group || chatLog == groupChatLogs.end() || !chatLog.value()
+        || Air::Community::isCommunity(groupId.getByteArray())) {
+        return;
+    }
+    const qint64 timeMs = time.toMSecsSinceEpoch();
+    const Air::AutoDelete::Message message = std::static_pointer_cast<ChatHistory>(chatLog.value())
+        ->autoDeleteOf(author, Air::AutoDelete::kindPrivate, timeMs, timeMs, QByteArray());
+    if (!message.ours) {
+        autoDelete->privateTextCame(message);
+        return;
+    }
+    const int number = static_cast<int>(group->getId());
+    const QByteArray packet = autoDelete->ownPrivateTextWent(message, core->getGroupSelfPublicKey(number).toString());
+    // Right after the text, to that member alone, lossless: it comes after its text (rule 2).
+    if (!packet.isEmpty() && !core->sendGroupCustomPrivatePacket(number, ToxPk(peerKey), packet)) {
+        qDebug() << "Auto-delete: the end of a private message did not go in group" << number;
+    }
 }
 
 void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool accept,
@@ -6689,7 +6714,9 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
                 entry.peerKey = peerKey;
                 entry.peerName = peerName;
                 entry.ours = true;
-                addPrivateFeedEntry(sentGroup, core->getSelfPublicKey(), text, entry);
+                const QDateTime went = QDateTime::currentDateTime();
+                addPrivateFeedEntry(sentGroup, core->getSelfPublicKey(), text, entry, went);
+                privateTextAutoDelete(sentGroup, core->getSelfPublicKey(), went, peerKey);
             });
     connect(form, &GenericChatForm::sentByPerson, this, &Widget::onSentByPerson);
     groupMessageDispatchers[groupId] = messageDispatcher;
@@ -7732,11 +7759,22 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
             qWarning() << "Auto-delete: a file of an ended message of a group could not be removed";
         }
     }
+    // A private message goes from its conversation with the member too, ours or theirs.
+    const Air::PrivateEntry privateLine =
+        end.kind == Air::AutoDelete::kindPrivate && airLocal ? airLocal->privateEntry(end.entry) : Air::PrivateEntry();
     ChatLogIdx gone{0};
-    if (chatLog && chatLog->autoDeleteEntry(end, &gone)) {
+    Message removed;
+    if (chatLog && chatLog->autoDeleteEntry(end, &gone, &removed)) {
         groupEntryGone(groupId, *chatLog, gone, end.entry);
     } else if (History* const kept = profile.getHistory()) {
         ChatHistory::autoDeleteKept(*kept, groupId, end);
+    }
+    if (!privateLine.isNull()) {
+        const QString text =
+            removed.content.isEmpty() ? QString()
+            : removed.isAction        ? ChatForm::ACTION_PREFIX + removed.content
+                                      : removed.content;
+        airLocal->removePrivateLine(groupId.toString(), privateLine.peerKey, privateLine.ours, text, end.timeMs);
     }
 }
 

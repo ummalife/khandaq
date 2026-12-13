@@ -49,6 +49,7 @@ private slots:
     void aDeviceKeepsTheNewestChanges();
     void theAuthorsEndIsFinal();
     void theEndsSentAgainToAMemberWhoJoins();
+    void theEndsOfPrivateMessagesAsTheVectorsSay();
     void theTimeLeftUnderTheMenu();
     void servesAndBackups();
     void theDefaultOfAChatThatBegins();
@@ -257,6 +258,8 @@ void TestAirAutoDelete::theConstantsAreTheContracts()
     QCOMPARE(number(constants.value(QStringLiteral("unconfirmedAfterMs"))), AD::unconfirmedAfterMs);
     QCOMPARE(constants.value(QStringLiteral("personSettingId")).toInt(), AD::timerPacketId);
     QCOMPARE(constants.value(QStringLiteral("personTagId")).toInt(), AD::endPacketId);
+    QCOMPARE(constants.value(QStringLiteral("kindPrivate")).toInt(), AD::kindPrivate);
+    QCOMPARE(number(constants.value(QStringLiteral("privateBindMs"))), AD::privateBindMs);
     QCOMPARE(constants.value(QStringLiteral("groupTagId")).toInt(), AD::groupEndPacketId);
     QStringList lines;
     for (const AD::Line line : {AD::Line::OurSet, AD::Line::OurOff, AD::Line::OurDefault, AD::Line::TheirSet,
@@ -586,6 +589,97 @@ void TestAirAutoDelete::theEndsSentAgainToAMemberWhoJoins()
             want.append(id.toString());
         }
         QVERIFY2(got == want, qPrintable(c.value(QStringLiteral("name")).toString()));
+    }
+}
+
+/**
+ * Section 6, rules 2 and 3a: the end of a private message of a group, kind 3, read and dropped as a
+ * packet; which private text of its author it names; and that it never goes again to a member who
+ * joins.
+ */
+void TestAirAutoDelete::theEndsOfPrivateMessagesAsTheVectorsSay()
+{
+    const QJsonArray all = family("privateEnds");
+    QCOMPARE(all.size(), 16);
+    int packets = 0;
+    int binds = 0;
+    int resends = 0;
+    for (const QJsonValue& value : all) {
+        const QJsonObject c = value.toObject();
+        const QString type = c.value(QStringLiteral("type")).toString();
+        const QString name = c.value(QStringLiteral("name")).toString();
+        if (type == QLatin1String("packet")) {
+            const QByteArray data = unhex(c.value(QStringLiteral("hex")));
+            AD::EndPacket read;
+            const bool group = c.value(QStringLiteral("kind")).toString() == QLatin1String("groupTag");
+            const bool taken = group ? AD::readGroupEnd(data, read) : AD::readEnd(data, read);
+            const QJsonValue want = c.value(QStringLiteral("read"));
+            QVERIFY2(taken == !want.isNull(), qPrintable(name));
+            if (taken) {
+                const QJsonObject r = want.toObject();
+                QCOMPARE(read.kind, AD::kindPrivate);
+                QCOMPARE(read.kind, r.value(QStringLiteral("kind")).toInt());
+                QCOMPARE(hex(read.anchor), r.value(QStringLiteral("anchor")).toString());
+                QCOMPARE(hex(read.author), r.value(QStringLiteral("author")).toString());
+                QCOMPARE(read.sentSeconds, number(r.value(QStringLiteral("sent"))));
+                QCOMPARE(read.period, number(r.value(QStringLiteral("period"))));
+                QCOMPARE(hex(AD::groupEndPacket(read.kind, read.anchor, read.author, read.sentSeconds, read.period)),
+                         c.value(QStringLiteral("hex")).toString());
+            }
+            ++packets;
+        } else if (type == QLatin1String("bind")) {
+            QVector<AD::PrivateText> texts;
+            for (const QJsonValue& one : c.value(QStringLiteral("texts")).toArray()) {
+                AD::PrivateText text;
+                text.arrivedMs = number(one.toObject().value(QStringLiteral("arrived")));
+                text.anchor = unhex(one.toObject().value(QStringLiteral("anchor")));
+                texts.append(text);
+            }
+            const QJsonObject end = c.value(QStringLiteral("end")).toObject();
+            const AD::PrivateBind got =
+                AD::bindPrivate(texts, unhex(end.value(QStringLiteral("anchor"))),
+                                number(end.value(QStringLiteral("arrived"))),
+                                end.value(QStringLiteral("privately")).toBool(),
+                                end.value(QStringLiteral("firstHand")).toBool());
+            const QJsonObject want = c.value(QStringLiteral("expect")).toObject();
+            const QJsonValue index = want.value(QStringLiteral("binds"));
+            QVERIFY2(got.binds == (index.isNull() ? -1 : index.toInt()), qPrintable(name));
+            QVERIFY2(got.takesAnchor == want.value(QStringLiteral("takesAnchor")).toBool(), qPrintable(name));
+            ++binds;
+        } else if (type == QLatin1String("resend")) {
+            QVector<AD::Own> own;
+            for (const QJsonValue& message : c.value(QStringLiteral("own")).toArray()) {
+                const QJsonObject o = message.toObject();
+                AD::Own made;
+                made.id = o.value(QStringLiteral("id")).toString();
+                made.sentSeconds = number(o.value(QStringLiteral("sent")));
+                made.expiresMs = number(o.value(QStringLiteral("expires")));
+                made.isPrivate = o.value(QStringLiteral("private")).toBool();
+                own.append(made);
+            }
+            QStringList got;
+            for (const AD::Own& message : AD::resend(own, number(c.value(QStringLiteral("now"))))) {
+                got.append(message.id);
+            }
+            QStringList want;
+            for (const QJsonValue& id : c.value(QStringLiteral("expect")).toArray()) {
+                want.append(id.toString());
+            }
+            QVERIFY2(got == want, qPrintable(name));
+            ++resends;
+        } else {
+            QFAIL(qPrintable(QStringLiteral("an unknown case: ") + name));
+        }
+    }
+    QCOMPARE(packets, 5);
+    QCOMPARE(binds, 10);
+    QCOMPARE(resends, 1);
+    // The id an author gives its private text: 4 bytes, never all zero, then 28 zero bytes.
+    for (int i = 0; i < 64; ++i) {
+        const QByteArray anchor = AD::privateAnchor();
+        QCOMPARE(anchor.size(), AD::anchorLength);
+        QVERIFY(anchor.left(4) != QByteArray(4, '\0'));
+        QCOMPARE(anchor.mid(4), QByteArray(AD::anchorLength - 4, '\0'));
     }
 }
 

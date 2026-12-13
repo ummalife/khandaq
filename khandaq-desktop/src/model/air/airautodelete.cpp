@@ -19,6 +19,8 @@
 
 #include "airautodelete.h"
 
+#include <QRandomGenerator>
+
 #include <algorithm>
 #include <cstring>
 
@@ -283,11 +285,12 @@ bool readGroupEnd(const QByteArray& data, EndPacket& read)
     const int at = authorAt + anchorLength;
     const qint64 sent = static_cast<qint64>(getBig(data, at, 8));
     const qint64 period = static_cast<qint64>(getBig(data, at + 8, 4));
-    if ((kind != kindText && kind != kindFile) || isZero(data, authorAt, anchorLength) || sent <= 0
-        || !validPeriod(period) || isZero(data, anchorAt, anchorLength)) {
+    if ((kind != kindText && kind != kindFile && kind != kindPrivate) || isZero(data, authorAt, anchorLength)
+        || sent <= 0 || !validPeriod(period) || isZero(data, anchorAt, anchorLength)) {
         return false;
     }
-    if (kind == kindText && !isZero(data, anchorAt + 4, anchorLength - 4)) {
+    // A text's anchor, of the group or private: its id, then 28 zero bytes.
+    if ((kind == kindText || kind == kindPrivate) && !isZero(data, anchorAt + 4, anchorLength - 4)) {
         return false;
     }
     read.kind = kind;
@@ -303,6 +306,39 @@ QByteArray textAnchor(quint32 messageId)
     QByteArray made;
     putU32(made, messageId);
     return anchor32(made);
+}
+
+QByteArray privateAnchor()
+{
+    quint32 id = 0;
+    while (id == 0) {
+        id = QRandomGenerator::system()->generate();
+    }
+    return textAnchor(id);
+}
+
+PrivateBind bindPrivate(const QVector<PrivateText>& texts, const QByteArray& anchor, qint64 arrivedMs,
+                        bool privately, bool firstHand)
+{
+    PrivateBind bind;
+    if (!privately || !firstHand) {
+        return bind;
+    }
+    for (int i = 0; i < texts.size(); ++i) {
+        if (texts.at(i).anchor == anchor) {
+            bind.binds = i;
+            return bind;
+        }
+    }
+    for (int i = 0; i < texts.size(); ++i) {
+        const PrivateText& text = texts.at(i);
+        if (text.anchor.isEmpty() && arrivedMs - privateBindMs <= text.arrivedMs && text.arrivedMs <= arrivedMs
+            && (bind.binds < 0 || text.arrivedMs >= texts.at(bind.binds).arrivedMs)) {
+            bind.binds = i;
+        }
+    }
+    bind.takesAnchor = bind.binds >= 0;
+    return bind;
 }
 
 bool offersTimer(bool person, bool saved, bool community, bool contact, bool blocked, bool member,
@@ -533,7 +569,7 @@ QVector<Own> resend(const QVector<Own>& own, qint64 nowMs)
 {
     QVector<Own> alive;
     for (const Own& message : own) {
-        if (message.sentSeconds * 1000 >= nowMs - resendWindowMs
+        if (!message.isPrivate && message.sentSeconds * 1000 >= nowMs - resendWindowMs
             && message.expiresMs - nowMs > serveMarginMs) {
             alive.append(message);
         }

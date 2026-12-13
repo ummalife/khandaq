@@ -544,6 +544,14 @@ void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
     QJsonObject& group = fixture.snapshot.chats[1].header;
     group.insert(QStringLiteral("autoDeleteOwn"), 86400.0);
     fixture.snapshot.chats[1].lines[0].insert(QStringLiteral("expires"), double(later + 1000));
+    // A private line of ours in the group, with its end: a private text (kind 3), whose end never goes
+    // again to a member who joins (docs/AUTO-DELETE.md section 6, rule 2).
+    fixture.snapshot.chats[1].lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 4500)},
+                                                       {QStringLiteral("from"), QStringLiteral("me")},
+                                                       {QStringLiteral("text"), QStringLiteral("Only to Hafsa")},
+                                                       {QStringLiteral("private"), person("member")},
+                                                       {QStringLiteral("state"), QStringLiteral("sent")},
+                                                       {QStringLiteral("expires"), double(later + 2000)}});
     // A value that does not read: left out, the rest comes (a period of 7 s, of another group).
     ExportChat other;
     other.header = QJsonObject{{QStringLiteral("chat"), QStringLiteral("group")},
@@ -590,9 +598,12 @@ void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
     QCOMPARE(timers.value(Air::AutoDelete::People::groupChat(groupKey)).ownPeriod, Air::AutoDelete::day);
     qint64 personEnd = 0;
     qint64 groupEnd = 0;
+    qint64 privateEnd = 0;
     for (const Air::AutoDelete::End& end : book.ends()) {
         if (end.chat == bilal.toUpper()) {
             personEnd = end.expiresMs;
+        } else if (end.chat == Air::AutoDelete::People::groupChat(groupKey) && end.kind == Air::AutoDelete::kindPrivate) {
+            privateEnd = end.expiresMs;
         } else if (end.chat == Air::AutoDelete::People::groupChat(groupKey)) {
             groupEnd = end.expiresMs;
             QCOMPARE(end.anchor, QByteArray::fromHex("0A1B2C3D") + QByteArray(28, '\0'));
@@ -600,6 +611,7 @@ void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
     }
     QCOMPARE(personEnd, later);
     QCOMPARE(groupEnd, later + 1000);
+    QCOMPARE(privateEnd, later + 2000);
     // The file whose end passed is not in the history; the others are.
     int gone = -1;
     int others = -1;

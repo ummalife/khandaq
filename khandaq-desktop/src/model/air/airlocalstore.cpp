@@ -32,6 +32,7 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace Air {
 
@@ -2578,6 +2579,35 @@ bool LocalStore::privateLineWent(const PrivateLine& line)
         }
     }
     return false;
+}
+
+bool LocalStore::removePrivateLine(const QString& groupKey, const QString& peerKey, bool ours,
+                                   const QString& text, qint64 nearMs)
+{
+    const QString group = normalizedKey(groupKey);
+    const QString peer = normalizedKey(peerKey);
+    constexpr qint64 nearWithoutText = 5000;
+    int found = -1;
+    qint64 nearest = 0;
+    for (int i = 0; i < privateMessages.size(); ++i) {
+        const PrivateLine& line = privateMessages.at(i);
+        if (line.groupKey != group || line.peerKey != peer || line.ours != ours) {
+            continue;
+        }
+        const qint64 off = std::abs(line.date - nearMs);
+        if (text.isEmpty() ? off > nearWithoutText : line.text != text) {
+            continue;
+        }
+        if (found < 0 || off < nearest) {
+            found = i;
+            nearest = off;
+        }
+    }
+    if (found < 0) {
+        return false;
+    }
+    privateMessages.removeAt(found);
+    return true;
 }
 
 bool LocalStore::LeftGroup::operator==(const LeftGroup& other) const

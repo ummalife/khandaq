@@ -100,6 +100,7 @@ private slots:
     void groupKeyIsCleanedLikeAnIdOfItsOwnLength();
     void privateMessagesStayOnThisDeviceUntilTheGroupIsLeft();
     void aPrivateMessageThatWaitsIsKeptUntilItGoes();
+    void aPrivateMessageGoneAtItsEndLeavesItsConversation();
     void membersKnownFromBeforeAreShownOfflineAfterAStart();
     void membersKnownInAGroupStayOnThisDeviceUntilTheyOrYouLeave();
     void aKnownMemberIsNamedByTheirKeyInTheirGroupOnly();
@@ -1641,6 +1642,48 @@ void TestAirGroup::groupKeyIsCleanedLikeAnIdOfItsOwnLength()
  * online waits on this device, after a restart too, and goes in the order written; one that went
  * waits no more. Only ours wait, and a build before this one reads the line as any other.
  */
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a private message that ends goes from the
+ * conversation with the member too: that member's line, ours or theirs, with its text, the one
+ * written nearest to it; without its text, only one written within 5 s.
+ */
+void TestAirGroup::aPrivateMessageGoneAtItsEndLeavesItsConversation()
+{
+    using Air::LocalStore;
+    const qint64 now = 1800000000000;
+    LocalStore store;
+    LocalStore::PrivateLine line;
+    line.groupKey = groupKey;
+    line.peerKey = peerKey;
+    line.ours = true;
+    line.text = QStringLiteral("Same words");
+    line.date = now;
+    QVERIFY(store.addPrivateLine(line));
+    line.date = now + 600000;
+    QVERIFY(store.addPrivateLine(line));
+    LocalStore::PrivateLine theirs = line;
+    theirs.ours = false;
+    theirs.date = now + 1000;
+    QVERIFY(store.addPrivateLine(theirs));
+    LocalStore::PrivateLine other = line;
+    other.peerKey = otherPeerKey;
+    QVERIFY(store.addPrivateLine(other));
+
+    // Of that member and side, the same words: the one written nearest goes.
+    QVERIFY(store.removePrivateLine(groupKey.toLower(), peerKey, true, line.text, now + 599000));
+    QVector<LocalStore::PrivateLine> left = store.privateLines(groupKey, peerKey);
+    QCOMPARE(left.size(), 2);
+    QCOMPARE(left.at(0).date, now);
+    QVERIFY(left.at(0).ours);
+    QVERIFY(!left.at(1).ours);
+    // Other words, or nothing near without them: nothing goes.
+    QVERIFY(!store.removePrivateLine(groupKey, peerKey, true, QStringLiteral("Other words"), now));
+    QVERIFY(!store.removePrivateLine(groupKey, peerKey, false, QString(), now + 7000));
+    QVERIFY(store.removePrivateLine(groupKey, peerKey, false, QString(), now + 4000));
+    QCOMPARE(store.privateLines(groupKey, peerKey).size(), 1);
+    QCOMPARE(store.privateLines(groupKey, otherPeerKey).size(), 1);
+}
+
 void TestAirGroup::aPrivateMessageThatWaitsIsKeptUntilItGoes()
 {
     using Air::LocalStore;

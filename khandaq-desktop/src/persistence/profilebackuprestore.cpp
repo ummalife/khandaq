@@ -526,7 +526,10 @@ public:
             Air::AutoDelete::End end;
             end.entry = entryKey;
             end.chat = chat.kind == ChatKind::Group ? Air::AutoDelete::People::groupChat(chat.key) : chat.key.toUpper();
-            end.kind = fileId.isEmpty() ? Air::AutoDelete::kindText : Air::AutoDelete::kindFile;
+            // A private line of a group is a private text (kind 3): its end never goes again at a join.
+            end.kind = !fileId.isEmpty()                             ? Air::AutoDelete::kindFile
+                       : message.contains(QStringLiteral("private")) ? Air::AutoDelete::kindPrivate
+                                                                      : Air::AutoDelete::kindText;
             end.author = authorKey.toUpper();
             end.timeMs = t;
             if (!fileId.isEmpty()) {

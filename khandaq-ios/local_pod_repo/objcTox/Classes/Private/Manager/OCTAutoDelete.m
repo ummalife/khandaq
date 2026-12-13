@@ -14,6 +14,7 @@ const int64_t kOCTAutoDeleteMinPeriod = 60;
 const int64_t kOCTAutoDeleteMaxPeriod = 365 * 24 * 60 * 60;
 
 const int64_t kOCTAutoDeleteServeMarginMs = 60000;
+const int64_t kOCTAutoDeletePrivateBindMs = 60000;
 const NSUInteger kOCTAutoDeleteKeptChanges = 16;
 const NSUInteger kOCTAutoDeleteResendMost = 32;
 const int64_t kOCTAutoDeleteResendWindowMs = 7LL * 24 * 60 * 60 * 1000;
@@ -318,11 +319,34 @@ static BOOL OCTADSameClass(id a, id b)
 
 - (instancetype)initWithIdentifier:(NSString *)identifier sentSeconds:(int64_t)sentSeconds expiresMs:(int64_t)expiresMs
 {
+    return [self initWithIdentifier:identifier sentSeconds:sentSeconds expiresMs:expiresMs isPrivate:NO];
+}
+
+- (instancetype)initWithIdentifier:(NSString *)identifier
+                       sentSeconds:(int64_t)sentSeconds
+                         expiresMs:(int64_t)expiresMs
+                         isPrivate:(BOOL)isPrivate
+{
     self = [super init];
     if (self) {
         _identifier = [identifier copy];
         _sentSeconds = sentSeconds;
         _expiresMs = expiresMs;
+        _isPrivate = isPrivate;
+    }
+    return self;
+}
+
+@end
+
+@implementation OCTAutoDeletePrivateText
+
+- (instancetype)initWithArrivedMs:(int64_t)arrivedMs anchorHex:(nullable NSString *)anchorHex
+{
+    self = [super init];
+    if (self) {
+        _arrivedMs = arrivedMs;
+        _anchorHex = [anchorHex.uppercaseString copy];
     }
     return self;
 }
@@ -515,11 +539,13 @@ static BOOL OCTADSameClass(id a, id b)
     const NSUInteger tailAt = authorAt + kAnchorLength;
     const int64_t sent = (int64_t)OCTADU64(b + tailAt);
     const int64_t period = OCTADU32(b + tailAt + 8);
-    if ((kind != OCTAutoDeleteKindText && kind != OCTAutoDeleteKindFile) || OCTADIsZero(b, authorAt, kAnchorLength)
-        || sent <= 0 || ! [self isValidPeriod:period] || OCTADIsZero(b, anchorAt, kAnchorLength)) {
+    if ((kind != OCTAutoDeleteKindText && kind != OCTAutoDeleteKindFile && kind != OCTAutoDeleteKindPrivate)
+        || OCTADIsZero(b, authorAt, kAnchorLength) || sent <= 0 || ! [self isValidPeriod:period]
+        || OCTADIsZero(b, anchorAt, kAnchorLength)) {
         return nil;
     }
-    if (kind == OCTAutoDeleteKindText && ! OCTADIsZero(b, anchorAt + 4, kAnchorLength - 4)) {
+    // A text's anchor, of the group or private: its 4-byte id, then 28 zero bytes.
+    if (kind != OCTAutoDeleteKindFile && ! OCTADIsZero(b, anchorAt + 4, kAnchorLength - 4)) {
         return nil;
     }
     return [[OCTAutoDeleteEndPacket alloc] initWithKind:(OCTAutoDeleteKind)kind
@@ -753,7 +779,8 @@ static BOOL OCTADSameClass(id a, id b)
 {
     NSMutableArray<OCTAutoDeleteOwn *> *alive = [NSMutableArray new];
     for (OCTAutoDeleteOwn *m in own) {
-        if (m.sentSeconds * 1000 >= nowMs - kOCTAutoDeleteResendWindowMs && m.expiresMs - nowMs > kOCTAutoDeleteServeMarginMs) {
+        if (! m.isPrivate && m.sentSeconds * 1000 >= nowMs - kOCTAutoDeleteResendWindowMs
+            && m.expiresMs - nowMs > kOCTAutoDeleteServeMarginMs) {
             [alive addObject:m];
         }
     }
@@ -765,6 +792,38 @@ static BOOL OCTADSameClass(id a, id b)
     }];
     const NSUInteger from = alive.count > kOCTAutoDeleteResendMost ? alive.count - kOCTAutoDeleteResendMost : 0;
     return [alive subarrayWithRange:NSMakeRange(from, alive.count - from)];
+}
+
++ (NSInteger)bindPrivateEndAnchor:(NSString *)anchorHex
+                        arrivedMs:(int64_t)arrivedMs
+                        privately:(BOOL)privately
+                        firstHand:(BOOL)firstHand
+                            texts:(NSArray<OCTAutoDeletePrivateText *> *)texts
+                      takesAnchor:(nullable BOOL *)takesAnchor
+{
+    if (takesAnchor) {
+        *takesAnchor = NO;
+    }
+    if (! privately || ! firstHand || anchorHex.length == 0) {
+        return -1;
+    }
+    NSString *anchor = anchorHex.uppercaseString;
+    for (NSInteger i = (NSInteger)texts.count - 1; i >= 0; i--) {
+        if ([texts[(NSUInteger)i].anchorHex isEqualToString:anchor]) {
+            return i;
+        }
+    }
+    for (NSInteger i = (NSInteger)texts.count - 1; i >= 0; i--) {
+        OCTAutoDeletePrivateText *text = texts[(NSUInteger)i];
+        const int64_t before = arrivedMs - text.arrivedMs;
+        if (text.anchorHex == nil && before >= 0 && before <= kOCTAutoDeletePrivateBindMs) {
+            if (takesAnchor) {
+                *takesAnchor = YES;
+            }
+            return i;
+        }
+    }
+    return -1;
 }
 
 #pragma mark A chat that begins

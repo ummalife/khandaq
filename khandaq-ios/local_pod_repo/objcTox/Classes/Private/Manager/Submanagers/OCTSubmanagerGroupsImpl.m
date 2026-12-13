@@ -3653,6 +3653,12 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): toxcore gives a private message no id, so it takes one of ours: 4
+    // random bytes, never all zero, the anchor of its end.
+    uint32_t privateId = 0;
+    while (privateId == 0) {
+        privateId = arc4random();
+    }
     // KHANDAQ (#55): counterparty of an OUTGOING private message is the RECIPIENT — freeze its stable
     // pubkey so the local copy threads under the right person across peer-id churn. KHANDAQ (29.11.2026): the key asked
     // for, which toxcore matched before the send; the number may be someone else's by the time it is read again.
@@ -3663,11 +3669,15 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                                                   peerName:nil
                                                                                             counterpartyId:peerId
                                                                                         counterpartyPubkey:recipientKey
-                                                                                                 messageId:0
+                                                                                                 messageId:(OCTToxMessageId)privateId
                                                                                                 isOutgoing:YES];
-    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): a private message has no id here, as on Android: under our own timer it
-    // goes from this device at its end, and no end goes with it (the member keeps it).
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2 and 6.3a): under our own timer its end, of kind 3, goes right after it to
+    // that member alone, private and lossless; toxcore hands it on after the text. It never goes again.
     [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:NO];
+    NSData *privateEnd = [[self autoDeleteBook] groupEndPacketOfMessage:message inChat:chat];
+    if (privateEnd) {
+        [self sendAutoDeletePacket:privateEnd groupNumber:groupNumber peerKey:recipientKey peerId:@(peerId)];
+    }
 
     if (successBlock) {
         successBlock(message);
@@ -4997,7 +5007,8 @@ partMessage:(NSString *)partMessage
             return YES;
         }
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                                  @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId != 0",
+                                  @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupSenderPeerId != 0"
+                                  @" AND groupPrivateMessage == NO",
                                   chat.uniqueIdentifier, (int32_t)messageId];
         found = [self groupTextRowForRetractionInResults:[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
                                              senderPubkey:senderPubkey
@@ -12524,7 +12535,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 }
 
 /// A message of ours in a group: under our own timer it keeps its end, and with `sendEnd` (a text that went with its
-/// id) the end goes to the group right after it (section 6, rule 2). A private message has no id here: no end goes.
+/// id) the end goes to the group right after it (section 6, rule 2). The end of a private one goes where it is sent,
+/// of kind 3, to its member alone.
 - (void)autoDeleteOwnGroupMessage:(nullable OCTMessageAbstract *)message inChat:(nullable OCTChat *)chat sendEnd:(BOOL)sendEnd
 {
     OCTAutoDeleteBook *book = [self autoDeleteBook];

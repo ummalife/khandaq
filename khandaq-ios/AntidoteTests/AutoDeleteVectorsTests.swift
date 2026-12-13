@@ -339,6 +339,63 @@ final class AutoDeleteVectorsTests: XCTestCase {
         }
     }
 
+    /// Section 6, rules 2 and 3a: the end of a private text of a group, of kind 3, by the id its author gave it.
+    func testTheEndsOfPrivateTexts() throws {
+        let c = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
+        XCTAssertEqual(int(c["kindPrivate"]), Int64(OCTAutoDeleteKind(rawValue: 3)?.rawValue ?? 0))
+        XCTAssertEqual(int(c["privateBindMs"]), kOCTAutoDeletePrivateBindMs)
+        var counts: [String: Int] = [:]
+        for item in try cases("privateEnds") {
+            let name = item["name"] as? String ?? ""
+            let type = item["type"] as? String ?? ""
+            counts[type, default: 0] += 1
+            switch type {
+                case "packet":
+                    let hex = try XCTUnwrap(item["hex"] as? String, name)
+                    let data = try XCTUnwrap(Self.unhex(hex), name)
+                    let read = (item["kind"] as? String) == "personTag" ? OCTAutoDelete.readEnd(data) : OCTAutoDelete.readGroupEnd(data)
+                    guard let r = item["read"] as? [String: Any] else {
+                        XCTAssertNil(read, "\(name): \(item["why"] as? String ?? "")")
+                        continue
+                    }
+                    let t = try XCTUnwrap(read, name)
+                    XCTAssertEqual(Int64(t.kind.rawValue), int(r["kind"]), name)
+                    XCTAssertEqual(t.anchorHex, r["anchor"] as? String, name)
+                    XCTAssertEqual(t.authorHex, r["author"] as? String, name)
+                    XCTAssertEqual(t.sentSeconds, int(r["sent"]), name)
+                    XCTAssertEqual(t.period, int(r["period"]), name)
+                    let built = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: t.kind, anchor: t.anchor,
+                                                                           author: try XCTUnwrap(t.author, name),
+                                                                           sentSeconds: t.sentSeconds, period: t.period), name)
+                    XCTAssertEqual(OCTAutoDelete.hex(built), hex, name)
+                case "bind":
+                    let texts = (item["texts"] as? [[String: Any]] ?? []).map {
+                        OCTAutoDeletePrivateText(arrivedMs: Self.int($0["arrived"]), anchorHex: $0["anchor"] as? String)
+                    }
+                    let end = try XCTUnwrap(item["end"] as? [String: Any], name)
+                    let expect = try XCTUnwrap(item["expect"] as? [String: Any], name)
+                    var takes: ObjCBool = false
+                    let index = OCTAutoDelete.bindPrivateEnd(anchor: end["anchor"] as? String ?? "", arrivedMs: int(end["arrived"]),
+                                                             privately: end["privately"] as? Bool ?? false,
+                                                             firstHand: end["firstHand"] as? Bool ?? false,
+                                                             texts: texts, takesAnchor: &takes)
+                    XCTAssertEqual(index, (expect["binds"] as? NSNumber)?.intValue ?? -1, name)
+                    XCTAssertEqual(takes.boolValue, expect["takesAnchor"] as? Bool ?? false, name)
+                case "resend":
+                    let own = (item["own"] as? [[String: Any]] ?? []).map {
+                        OCTAutoDeleteOwn(identifier: $0["id"] as? String ?? "", sentSeconds: Self.int($0["sent"]),
+                                         expiresMs: Self.int($0["expires"]), isPrivate: $0["private"] as? Bool ?? false)
+                    }
+                    XCTAssertEqual(OCTAutoDelete.resend(own, nowMs: Self.int(item["now"])).map {
+                        ($0 as AnyObject).value(forKey: "identifier") as? String ?? "?"
+                    }, item["expect"] as? [String] ?? ["?"], name)
+                default:
+                    XCTFail("an unknown case: \(name)")
+            }
+        }
+        XCTAssertEqual(counts, ["packet": 5, "bind": 10, "resend": 1])
+    }
+
     func testTheTimeLeftUnderTheMenu() throws {
         for item in try cases("remaining") {
             let x = try XCTUnwrap(item["expect"] as? [String: Any])

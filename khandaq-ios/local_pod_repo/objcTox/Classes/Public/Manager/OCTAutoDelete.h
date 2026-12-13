@@ -51,7 +51,12 @@ FOUNDATION_EXPORT const NSUInteger kOCTAutoDeleteGroupEndPacketLength;
 typedef NS_ENUM(uint8_t, OCTAutoDeleteKind) {
     OCTAutoDeleteKindText = 1,
     OCTAutoDeleteKindFile = 2,
+    /// A private text of a group, by the id its author gave it (02 68 only; section 6, rules 2 and 3a).
+    OCTAutoDeleteKindPrivate = 3,
 };
+
+/// How long before its end a private text without an id may have come to take the end's (section 6, rule 3a).
+FOUNDATION_EXPORT const int64_t kOCTAutoDeletePrivateBindMs;
 
 /// Who made the change a chat holds.
 typedef NS_ENUM(NSInteger, OCTAutoDeleteChanger) {
@@ -175,9 +180,23 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteBeginsGroupJoined;
 @property (nonatomic, copy, readonly) NSString *identifier;
 @property (nonatomic, assign, readonly) int64_t sentSeconds;
 @property (nonatomic, assign, readonly) int64_t expiresMs;
+/// A private message: its end never goes again (section 6, rule 2).
+@property (nonatomic, assign, readonly) BOOL isPrivate;
+- (instancetype)initWithIdentifier:(NSString *)identifier sentSeconds:(int64_t)sentSeconds expiresMs:(int64_t)expiresMs;
 - (instancetype)initWithIdentifier:(NSString *)identifier
                        sentSeconds:(int64_t)sentSeconds
-                         expiresMs:(int64_t)expiresMs NS_DESIGNATED_INITIALIZER;
+                         expiresMs:(int64_t)expiresMs
+                         isPrivate:(BOOL)isPrivate NS_DESIGNATED_INITIALIZER;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+/// A private text an author sent us, for the end of kind 3 that may name it (section 6, rule 3a).
+@interface OCTAutoDeletePrivateText : NSObject
+/// When it came here, by this device's clock.
+@property (nonatomic, assign, readonly) int64_t arrivedMs;
+/// Its anchor (64 hex) when it has an id; nil when it has none yet.
+@property (nonatomic, copy, readonly, nullable) NSString *anchorHex;
+- (instancetype)initWithArrivedMs:(int64_t)arrivedMs anchorHex:(nullable NSString *)anchorHex NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @end
 
@@ -297,9 +316,19 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteBeginsGroupJoined;
 /// Which end of a message a device keeps: the author's first is final, a relayed one stands until it comes.
 + (OCTAutoDeleteHeldEnd *)takeEndHeld:(nullable OCTAutoDeleteHeldEnd *)held incoming:(OCTAutoDeleteHeldEnd *)incoming
     NS_SWIFT_NAME(takeEnd(held:incoming:));
-/// The ends sent again to a member who joins: of the last 7 days, more than 60 s left, the newest 32, oldest first
-/// (OCTAutoDeleteOwn objects, untyped as keepChanges says).
+/// The ends sent again to a member who joins: of the last 7 days, more than 60 s left, never a private one, the newest
+/// 32, oldest first (OCTAutoDeleteOwn objects, untyped as keepChanges says).
 + (NSArray *)resendOwn:(NSArray<OCTAutoDeleteOwn *> *)own nowMs:(int64_t)nowMs NS_SWIFT_NAME(resend(_:nowMs:));
+/// The private text an end of kind 3 names (section 6, rule 3a), of `texts`, in the order they came: taken only
+/// privately and first hand; the text its anchor names, else the newest without an anchor that came at most 60 s
+/// before the end, which then takes the anchor (`takesAnchor`). -1: dropped (it never waits).
++ (NSInteger)bindPrivateEndAnchor:(NSString *)anchorHex
+                        arrivedMs:(int64_t)arrivedMs
+                        privately:(BOOL)privately
+                        firstHand:(BOOL)firstHand
+                            texts:(NSArray<OCTAutoDeletePrivateText *> *)texts
+                      takesAnchor:(nullable BOOL *)takesAnchor
+    NS_SWIFT_NAME(bindPrivateEnd(anchor:arrivedMs:privately:firstHand:texts:takesAnchor:));
 
 #pragma mark - A chat that begins (section 10)
 

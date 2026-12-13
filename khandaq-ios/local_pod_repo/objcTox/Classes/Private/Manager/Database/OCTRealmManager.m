@@ -2118,7 +2118,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // message never went ticked. groupHistorySync is @NO on every pre-existing row (migration 20).
     // KHANDAQ (0.2.63): the id as the row keeps it, an int (groupTextMessageExistsInChat:messageId:peerId:text:).
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupSenderPeerId == 0 AND groupHistorySync == NO AND messageText != nil AND messageText.messageId == %d",
+                              @"chatUniqueIdentifier == %@ AND groupSenderPeerId == 0 AND groupHistorySync == NO AND messageText != nil AND messageText.messageId == %d"
+                              @" AND groupPrivateMessage == NO",
                               chat.uniqueIdentifier, (OCTToxMessageId)messageId];
     // KHANDAQ (29.11.2026): in the profile. The class method looked in the default Realm, which holds no messages (see
     // init), so a receipt never counted on a text of ours.

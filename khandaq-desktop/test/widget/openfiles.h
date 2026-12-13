@@ -19,8 +19,8 @@
 
 #pragma once
 
+#include <QByteArray>
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QString>
 
@@ -29,6 +29,10 @@
 #elif defined(Q_OS_MACOS)
 #include <fcntl.h>
 #include <sys/param.h>
+#include <unistd.h>
+#else
+#include <dirent.h>
+#include <limits.h>
 #include <unistd.h>
 #endif
 
@@ -66,16 +70,34 @@ inline bool openHere(const QString& path)
     }
     return false;
 #else
-    // Linux names a file removed that is still open by its path and " (deleted)".
-    const QString removed = canonical + QStringLiteral(" (deleted)");
-    const QDir fds(QStringLiteral("/proc/self/fd"));
-    for (const QString& fd : fds.entryList(QDir::System | QDir::NoDotAndDotDot)) {
-        const QString target = QFile::symLinkTarget(fds.filePath(fd));
-        if (target == canonical || target == removed) {
-            return true;
+    // KHANDAQ (13.12.2026): every descriptor is a link in /proc/self/fd to what it holds, read
+    // as it is. QDir listed them with QDir::System only, which takes a link to a file that is
+    // there for a file and leaves it out: a file held open was never found. A file removed that
+    // is still open is named by its path and " (deleted)".
+    const QByteArray wanted = canonical.toUtf8();
+    const QByteArray removed = wanted + QByteArrayLiteral(" (deleted)");
+    DIR* const fds = opendir("/proc/self/fd");
+    if (fds == nullptr) {
+        return false;
+    }
+    bool held = false;
+    while (const dirent* const entry = readdir(fds)) {
+        if (entry->d_name[0] == '.') {
+            continue;
+        }
+        const QByteArray link = QByteArrayLiteral("/proc/self/fd/") + entry->d_name;
+        char target[PATH_MAX];
+        const ssize_t size = readlink(link.constData(), target, sizeof(target));
+        if (size > 0) {
+            const QByteArray seen(target, static_cast<int>(size));
+            if (seen == wanted || seen == removed) {
+                held = true;
+                break;
+            }
         }
     }
-    return false;
+    closedir(fds);
+    return held;
 #endif
 #endif
 }

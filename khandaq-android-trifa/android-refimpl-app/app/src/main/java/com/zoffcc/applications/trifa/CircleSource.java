@@ -6,8 +6,11 @@ import android.graphics.SurfaceTexture;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.hardware.display.DisplayManager;
 import android.util.Log;
 import android.util.Size;
+import android.view.Display;
+import android.view.OrientationEventListener;
 import android.view.Surface;
 
 import androidx.annotation.NonNull;
@@ -44,8 +47,17 @@ abstract class CircleSource
         @Nullable
         SurfaceTexture input(int width, int height, int rotationDegrees);
 
-        /** The turn of the picture changed. */
+        /** The turn of the picture for the screen as it stands changed. */
         void rotation(int width, int height, int rotationDegrees);
+
+        /**
+         * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2): the turn of the picture for how the phone is held, level
+         * with the horizon: the file's. Until it is said the file takes the screen's; a sink that writes no file (a
+         * device test of the picture alone) may pass it over.
+         */
+        default void held(final int rotationDegrees)
+        {
+        }
 
         /** Whether the view on screen shows the picture mirrored (the front camera, as a mirror). */
         void mirrored(boolean mirrored);
@@ -102,14 +114,79 @@ abstract class CircleSource
         @Nullable
         private Preview preview;
         @Nullable
+        private androidx.camera.core.Camera bound;
+        @Nullable
         private Sink sink;
         private boolean front = true;
         private boolean closed;
+        /**
+         * KHANDAQ (task 30): how the phone is held while it records, as a target rotation; -1 until the sensor says it
+         * (and kept while the phone lies flat).
+         */
+        private int heldRotation = -1;
+        @Nullable
+        private OrientationEventListener orientation;
 
         Camera(final Context context)
         {
             this.context = context.getApplicationContext();
             this.main = ContextCompat.getMainExecutor(this.context);
+        }
+
+        /** The rotation of the screen as it stands now, ROTATION_0 when it cannot be read. */
+        private int screenRotation()
+        {
+            final DisplayManager displays = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+            final Display display = (displays == null) ? null : displays.getDisplay(Display.DEFAULT_DISPLAY);
+            return (display == null) ? Surface.ROTATION_0 : display.getRotation();
+        }
+
+        /**
+         * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2): while it records, the file stands as the phone is held,
+         * level with the horizon (CameraX's turn of the camera for that target rotation), and the live circle as the
+         * screen stands (the Preview's target rotation follows the screen's).
+         */
+        private void followHowItIsHeld()
+        {
+            final OrientationEventListener listener = new OrientationEventListener(context)
+            {
+                @Override
+                public void onOrientationChanged(final int degrees)
+                {
+                    if (closed)
+                    {
+                        return;
+                    }
+                    final Preview shown = preview;
+                    final int screen = screenRotation();
+                    if ((shown != null) && (shown.getTargetRotation() != screen))
+                    {
+                        shown.setTargetRotation(screen);
+                    }
+                    final int held = CircleGeometry.heldRotation(degrees);
+                    if ((held >= 0) && (held != heldRotation))
+                    {
+                        heldRotation = held;
+                        tellHeld();
+                    }
+                }
+            };
+            if (listener.canDetectOrientation())
+            {
+                listener.enable();
+                orientation = listener;
+            }
+        }
+
+        /** The turn of the bound camera for how the phone is held, to the file. */
+        private void tellHeld()
+        {
+            final Sink to = sink;
+            final androidx.camera.core.Camera camera = bound;
+            if ((to != null) && (camera != null) && (heldRotation >= 0))
+            {
+                to.held(camera.getCameraInfo().getSensorRotationDegrees(heldRotation));
+            }
         }
 
         @NonNull
@@ -124,6 +201,7 @@ abstract class CircleSource
         {
             this.sink = sink;
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
+            followHowItIsHeld();
             final ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(context);
             future.addListener(() -> {
                 try
@@ -150,6 +228,7 @@ abstract class CircleSource
                 provider.unbind(preview);
             }
             final Preview made = new Preview.Builder()
+                    .setTargetRotation(screenRotation())
                     .setResolutionSelector(new ResolutionSelector.Builder()
                                                    .setResolutionStrategy(new ResolutionStrategy(
                                                            WANTED,
@@ -182,6 +261,9 @@ abstract class CircleSource
             {
                 final androidx.camera.core.Camera camera = provider.bindToLifecycle(
                         this, front ? CameraSelector.DEFAULT_FRONT_CAMERA : CameraSelector.DEFAULT_BACK_CAMERA, made);
+                bound = camera;
+                // The other camera turns another way for the same hold.
+                tellHeld();
                 camera.getCameraInfo().getCameraState().observe(this, state -> {
                     if (state.getError() != null
                         && state.getError().getType() == CameraState.ErrorType.CRITICAL)
@@ -229,6 +311,12 @@ abstract class CircleSource
         {
             closed = true;
             sink = null;
+            if (orientation != null)
+            {
+                orientation.disable();
+                orientation = null;
+            }
+            bound = null;
             if (provider != null && preview != null)
             {
                 provider.unbind(preview);

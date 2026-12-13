@@ -187,6 +187,16 @@ final class CircleRecorder implements CircleOverlay.Actions
             }
 
             @Override
+            public void held(final int rotationDegrees)
+            {
+                final CircleEncoder e = encoder;
+                if (e != null)
+                {
+                    e.setHeldRotation(rotationDegrees);
+                }
+            }
+
+            @Override
             public void mirrored(final boolean mirrored)
             {
                 if (overlay != null)

@@ -6,14 +6,133 @@ package com.zoffcc.applications.trifa;
  * mirrored. These are the texture matrices the GL renderer of the recorder (CircleGl) draws with, in plain Java so that
  * the JVM tests check them.
  *
- * <p>Coordinates are those of a texture after the SurfaceTexture's own transform: 0 to 1, the origin at the bottom
- * left of the buffer as it comes, y up. The camera says how far its buffer must turn clockwise to stand upright
- * (CameraX's rotation degrees); the square is cut from the picture after that turn.
+ * <p>Coordinates are those of the buffer as the sensor gives it: 0 to 1, the origin at its bottom left, y up. The camera
+ * says how far that buffer must turn clockwise to stand upright (CameraX's rotation degrees); the square is cut from
+ * the picture after that turn.
+ *
+ * <p>KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2 "Upright"): a SurfaceTexture the camera fills carries the
+ * camera's own turn in its transform matrix, and for the front camera a mirror (the camera service's buffer transform
+ * of every output, CameraUtils::getRotationTransform, mirror mode AUTO: what lets a SurfaceView show a preview upright
+ * and mirrored by itself). That turn and mirror are taken out of the matrix ({@link #rawBuffer}) before the square is
+ * cut, so CameraX's turn is applied once and the file is never mirrored. Until 13.12.2026 they stayed in, and a circle
+ * of a phone's camera came out turned and, from the front camera, mirrored.
  */
 final class CircleGeometry
 {
+    /** Under this a matrix entry counts as nought: entries of a buffer transform are 0 or plus or minus a scale. */
+    private static final float NOUGHT = 1e-6f;
+
     private CircleGeometry()
     {
+    }
+
+    /**
+     * The matrix to draw with: a SurfaceTexture's {@code st} without the turn and the mirror of its buffer transform
+     * ({@link #rawBuffer}), then {@code square} (a {@link #squareUpright} of the buffer), both column-major.
+     */
+    static float[] drawn(final float[] st, final float[] square)
+    {
+        return multiply(rawBuffer(st), square);
+    }
+
+    /**
+     * A SurfaceTexture's transform matrix without the turn and the mirror of the buffer's transform: what is left maps
+     * the buffer as it came (origin at its bottom left, y up) to where it is sampled, its crop kept.
+     *
+     * <p>GLConsumer::computeTransformMatrix makes {@code st = FlipV * Crop * T}: T the buffer's transform (FLIP_H, then
+     * FLIP_V, then ROT_90 of its flags, each mapping the unit square onto itself), Crop a scale of nought to one and a
+     * shift, and FlipV the fixed flip from GL's convention to the memory's. The 2 by 2 of {@code FlipV * st} is that of
+     * {@code Crop * T}, and a scale above nought keeps the signs and the noughts of T's: T is read from them and
+     * {@code st * T^-1 = FlipV * Crop} is given back. A buffer with no transform (a made-up source, a decoder) comes
+     * back as it was.
+     */
+    static float[] rawBuffer(final float[] st)
+    {
+        // The rows of FlipV * st: x as it is, y negated.
+        final float xu = st[0];
+        final float xv = st[4];
+        final float yu = -st[1];
+        final float yv = -st[5];
+        // T's 2 by 2: x' = a*u + b*v (+1 where it is negative), y' = c*u + d*v (+1 likewise).
+        final int a;
+        final int b;
+        final int c;
+        final int d;
+        if (Math.abs(xu) + Math.abs(yv) >= Math.abs(xv) + Math.abs(yu))
+        {
+            a = sign(xu);
+            b = 0;
+            c = 0;
+            d = sign(yv);
+        }
+        else
+        {
+            a = 0;
+            b = sign(xv);
+            c = sign(yu);
+            d = 0;
+        }
+        if ((a == 1) && (d == 1))
+        {
+            return st.clone();
+        }
+        // T^-1 of a signed permutation: its transpose, and the shift that keeps the unit square on itself.
+        final float tx = ((a < 0) || (b < 0)) ? 1f : 0f;
+        final float ty = ((c < 0) || (d < 0)) ? 1f : 0f;
+        // T^-1(p) = T'^t (p - t): x = a*(px - tx) + c*(py - ty), y = b*(px - tx) + d*(py - ty).
+        final float[] inverse = new float[16];
+        inverse[10] = 1f;
+        inverse[15] = 1f;
+        set(inverse, a, c, -(a * tx + c * ty), b, d, -(b * tx + d * ty));
+        return multiply(st, inverse);
+    }
+
+    /** -1, 0 or 1. */
+    private static int sign(final float value)
+    {
+        if (value > NOUGHT)
+        {
+            return 1;
+        }
+        return (value < -NOUGHT) ? -1 : 0;
+    }
+
+    /**
+     * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2): the turn of the file: the turn for how the phone is held
+     * ({@code held}, level with the horizon), or the screen's while nothing said how it is held (-1: a made-up source,
+     * a phone that lay flat from the start).
+     */
+    static int fileTurn(final int screen, final int held)
+    {
+        return (held < 0) ? normalized(screen) : normalized(held);
+    }
+
+    /**
+     * KHANDAQ (task 30): how the phone is held, as the target rotation of a picture level with the horizon
+     * ({@code Surface.ROTATION_0} to {@code ROTATION_270}), from an OrientationEventListener's degrees (0 upright, 90
+     * with its left side up, 180 upside down, 270 with its right side up), as CameraX's documentation maps them; -1
+     * for {@code ORIENTATION_UNKNOWN} (lying flat), which keeps the turn it had.
+     */
+    static int heldRotation(final int degrees)
+    {
+        if (degrees < 0)
+        {
+            return -1;
+        }
+        final int d = degrees % 360;
+        if ((d >= 45) && (d < 135))
+        {
+            return android.view.Surface.ROTATION_270;
+        }
+        if ((d >= 135) && (d < 225))
+        {
+            return android.view.Surface.ROTATION_180;
+        }
+        if ((d >= 225) && (d < 315))
+        {
+            return android.view.Surface.ROTATION_90;
+        }
+        return android.view.Surface.ROTATION_0;
     }
 
     /**

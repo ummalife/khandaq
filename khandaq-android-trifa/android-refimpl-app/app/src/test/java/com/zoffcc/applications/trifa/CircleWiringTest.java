@@ -77,6 +77,28 @@ public class CircleWiringTest
     }
 
     @Test
+    public void the_file_stands_as_the_phone_is_held_and_the_surfaces_own_turn_is_taken_out()
+    {
+        // KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2): CircleUprightTest checks the step; here, that the camera
+        // and the encoder take it. The encoder draws the file and the live circle from the buffer as the sensor gave
+        // it, each with its own square.
+        final String encoder = read(JAVA + "CircleEncoder.java");
+        assertTrue(encoder.contains("final float[] m = CircleGeometry.drawn(st, crop);"));
+        assertTrue(encoder.contains("CircleGeometry.drawn(st, shownCrop)"));
+        assertFalse("the surface's matrix is never used with its turn", encoder.contains("CircleGeometry.multiply(st,"));
+        assertTrue(encoder.contains("CircleGeometry.fileTurn(screen, heldTurn)"));
+        // The camera: the turn of the bound camera for how the phone is held, from an orientation listener, to the
+        // file; the Preview's target rotation follows the screen; the listener goes with the camera.
+        final String camera = read(JAVA + "CircleSource.java");
+        assertTrue(camera.contains("new OrientationEventListener(context)"));
+        assertTrue(camera.contains("CircleGeometry.heldRotation(degrees)"));
+        assertTrue(camera.contains("to.held(camera.getCameraInfo().getSensorRotationDegrees(heldRotation));"));
+        assertTrue(camera.contains("shown.setTargetRotation(screen);"));
+        assertTrue(camera.contains("orientation.disable();"));
+        assertTrue(read(JAVA + "CircleRecorder.java").contains("e.setHeldRotation(rotationDegrees);"));
+    }
+
+    @Test
     public void nothing_new_is_linked_and_the_test_source_stays_in_debug_builds() throws IOException
     {
         final String gradle = read("build.gradle");

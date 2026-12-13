@@ -90,7 +90,18 @@ final class CircleEncoder
     private int previewHeight;
     private SurfaceTexture input;
     private int texture;
+    /**
+     * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2): the square of the file, turned for how the phone is held,
+     * and the square of the live circle, turned for the screen as it stands; the same while nothing says how the phone
+     * is held (a made-up source, a phone lying flat from the start). On the drawing thread.
+     */
     private float[] crop = CircleGeometry.identity();
+    private float[] shownCrop = CircleGeometry.identity();
+    private int inputWidth;
+    private int inputHeight;
+    private int screenTurn;
+    /** The turn for how the phone is held; -1 while nothing said it. */
+    private int heldTurn = -1;
     private final float[] st = new float[16];
 
     private MediaCodec aac;
@@ -188,7 +199,7 @@ final class CircleEncoder
             final int beforeName = this.texture;
             input = texture;
             this.texture = name;
-            crop = CircleGeometry.squareUpright(width, height, rotationDegrees);
+            turns(width, height, rotationDegrees);
             texture.setOnFrameAvailableListener(t -> onFrame(t), gl);
             if (before != null)
             {
@@ -201,13 +212,39 @@ final class CircleEncoder
         return made.get();
     }
 
-    /** The turn of the source changed (CameraX told it again). */
+    /** The turn of the source for the screen changed (CameraX told it again). */
     void setRotation(final int width, final int height, final int rotationDegrees)
     {
         if (gl != null)
         {
-            gl.post(() -> crop = CircleGeometry.squareUpright(width, height, rotationDegrees));
+            gl.post(() -> turns(width, height, rotationDegrees));
         }
+    }
+
+    /**
+     * KHANDAQ (task 30): the turn of the source for how the phone is held, level with the horizon (CameraX's turn of
+     * the camera for that target rotation): the file's from now on.
+     */
+    void setHeldRotation(final int rotationDegrees)
+    {
+        if (gl != null)
+        {
+            gl.post(() -> {
+                heldTurn = CircleGeometry.normalized(rotationDegrees);
+                turns(inputWidth, inputHeight, screenTurn);
+            });
+        }
+    }
+
+    /** The squares of the file and of the live circle, on the drawing thread. */
+    private void turns(final int width, final int height, final int screen)
+    {
+        inputWidth = width;
+        inputHeight = height;
+        screenTurn = screen;
+        shownCrop = CircleGeometry.squareUpright(width, height, screen);
+        final int file = CircleGeometry.fileTurn(screen, heldTurn);
+        crop = (file == screen) ? shownCrop : CircleGeometry.squareUpright(width, height, file);
     }
 
     /** Draws every picture into {@code target} too (the SurfaceTexture of a view on screen); null stops it. */
@@ -317,7 +354,9 @@ final class CircleEncoder
                 return;
             }
             from.getTransformMatrix(st);
-            final float[] m = CircleGeometry.multiply(st, crop);
+            // KHANDAQ (task 30): the buffer as the sensor gave it, without the turn and the mirror the camera wrote into
+            // the surface's transform, then CameraX's turn, once.
+            final float[] m = CircleGeometry.drawn(st, crop);
             final long now = System.nanoTime();
             if (firstNanos < 0)
             {
@@ -335,7 +374,8 @@ final class CircleEncoder
             if (previewSurface != EGL14.EGL_NO_SURFACE)
             {
                 egl.makeCurrent(previewSurface);
-                egl.draw(texture, m, previewWidth, previewHeight);
+                egl.draw(texture, (shownCrop == crop) ? m : CircleGeometry.drawn(st, shownCrop), previewWidth,
+                         previewHeight);
                 egl.swap(previewSurface);
                 egl.makeCurrent(encoderSurface);
             }

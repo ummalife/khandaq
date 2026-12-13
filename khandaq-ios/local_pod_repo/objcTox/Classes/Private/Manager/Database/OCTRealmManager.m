@@ -553,6 +553,21 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
                                             fileUTI:(nullable NSString *)fileUTI
                                                toChat:(OCTChat *)chat
 {
+    return [self addSavedFileMessageWithPath:filePath
+                                    fileName:fileName
+                                    fileSize:fileSize
+                                     fileUTI:fileUTI
+                                   fileIdHex:nil
+                                      toChat:chat];
+}
+
+- (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
+                                           fileName:(NSString *)fileName
+                                           fileSize:(OCTToxFileSize)fileSize
+                                            fileUTI:(nullable NSString *)fileUTI
+                                          fileIdHex:(nullable NSString *)fileIdHex
+                                               toChat:(OCTChat *)chat
+{
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
 
@@ -563,6 +578,11 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     messageFile.fileName = fileName;
     [messageFile internalSetFilePath:filePath];
     messageFile.fileUTI = fileUTI;
+    // KHANDAQ (task 30): a circle kept in Saved Messages keeps its tag, as the id a file sent with it keeps.
+    if (fileIdHex.length == 64 && [fileIdHex rangeOfCharacterFromSet:[[NSCharacterSet
+            characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet]].location == NSNotFound) {
+        messageFile.fileIdHex = fileIdHex.uppercaseString;
+    }
 
     OCTMessageAbstract *message = [self addMessageAbstractWithChat:chat sender:nil messageText:nil messageFile:messageFile messageCall:nil tssent:0 tsrcvd:0];
     [self markSavedChatRead:chat upTo:message];

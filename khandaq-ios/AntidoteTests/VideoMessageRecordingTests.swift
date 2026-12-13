@@ -598,7 +598,76 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertNotNil((path as NSString).lastPathComponent.range(of: "^circle_[0-9a-f]{8}\\.mp4$", options: .regularExpression))
     }
 
+    // MARK: - Kept in Saved Messages (task 30, section 4)
+
+    /// The button records a circle in Saved Messages as in any conversation; Send on its preview keeps it as a saved file
+    /// whose id is its tag, nothing goes over Tox, and the row stands round as ours, its file here to play.
+    func testACircleRecordedInSavedMessagesIsKeptWithItsTagAndNothingIsSent() throws {
+        let source = SyntheticVideoMessageSource(seconds: 1.4)
+        VideoMessageRecorder.makeSource = { source }
+        let realmManager = try circleRealmManager()
+        let saved = try XCTUnwrap(realmManager.getOrCreateSavedMessagesChat())
+        XCTAssertTrue(saved.isSavedMessages)
+        let objects = SavedCircleObjects(realmManager: realmManager)
+        let files = KeptFilesMock()
+        let (input, screen) = try composerScreen()
+        let manager = ChatInputViewManager(inputView: input, theme: try circleTheme(), chat: saved,
+                                           submanagerChats: OCTSubmanagerChatsMock(realm: realmManager.realm),
+                                           submanagerFiles: files, submanagerObjects: objects, presentingViewController: screen)
+        kept += [manager, files, objects]
+        XCTAssertTrue(input.videoMessagesEnabled, "the button is two-way in Saved Messages too")
+        input.beginLockedRecording(video: true)
+        try waitUntil(source)
+        try XCTUnwrap(circleView(withIdentifier: "air.chat.recording.send", in: input) as? UIButton).sendActions(for: .touchUpInside)
+        let preview = try waitForView(VideoMessagePreviewView.self, in: screen.view)
+        XCTAssertTrue(objects.kept.isEmpty, "nothing is kept until Send")
+        preview.sendButton.sendActions(for: .touchUpInside)
+        let until = Date(timeIntervalSinceNow: 20)
+        while objects.kept.isEmpty && Date() < until {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        let row = try XCTUnwrap(objects.kept.first, "the circle is kept in Saved Messages")
+        XCTAssertTrue(files.keptSizes.isEmpty && files.sentFileIds.isEmpty, "nothing is sent")
+        let tag = try XCTUnwrap(VideoMessage.readTag(hex: try XCTUnwrap(row.messageFile?.fileIdHex)), "kept under its tag")
+        XCTAssertEqual(Double(tag.durationMs), 1_400, accuracy: 100)
+        XCTAssertEqual(tag.side, 480)
+        XCTAssertEqual(VideoMessage.circleMs(of: row, isGroup: false), tag.durationMs, "it stands round, as one sent")
+        XCTAssertNotNil(row.messageFile?.fileName?.range(of: "^circle_[0-9a-f]{8}\\.mp4$", options: .regularExpression))
+        XCTAssertTrue(row.isOutgoing(), "ours")
+        let path = try XCTUnwrap(VideoMessage.playablePath(of: row), "its file is here and plays")
+        XCTAssertGreaterThan(VideoMessageRetry.size(of: URL(fileURLWithPath: path)), 0)
+        try? FileManager.default.removeItem(atPath: path)
+    }
+
+    /// objcTox keeps the id a saved file is given only when it is one: 64 hex digits; the old call keeps none.
+    func testASavedFileKeepsAnIdOnlyWhenItIsOne() throws {
+        let realmManager = try circleRealmManager()
+        let saved = try XCTUnwrap(realmManager.getOrCreateSavedMessagesChat())
+        let tag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 3_000))
+        let circle = try XCTUnwrap(realmManager.addSavedFileMessage(withPath: "/nowhere/circle_00000000.mp4",
+                                                                    fileName: "circle_00000000.mp4", fileSize: 1_000,
+                                                                    fileUTI: nil, fileIdHex: tag.lowercased(), to: saved))
+        XCTAssertEqual(circle.messageFile?.fileIdHex, tag.uppercased())
+        XCTAssertEqual(VideoMessage.circleMs(of: circle, isGroup: false), 3_000)
+        let wrong = try XCTUnwrap(realmManager.addSavedFileMessage(withPath: "/nowhere/a.mp4", fileName: "a.mp4", fileSize: 1_000,
+                                                                   fileUTI: nil, fileIdHex: "not hex", to: saved))
+        XCTAssertNil(wrong.messageFile?.fileIdHex)
+        let plain = try XCTUnwrap(realmManager.addSavedFileMessage(withPath: "/nowhere/b.mp4", fileName: "b.mp4", fileSize: 1_000,
+                                                                   fileUTI: nil, to: saved))
+        XCTAssertNil(plain.messageFile?.fileIdHex)
+        XCTAssertNil(VideoMessage.circleMs(of: plain, isGroup: false), "a video without a tag stays a video")
+    }
+
     // MARK: - Helpers
+
+    /// A database of a profile of the test's own, its manager.
+    private func circleRealmManager() throws -> OCTRealmManager {
+        let managerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let manager = try XCTUnwrap(managerClass.init(databaseFileURL: try folder().appendingPathComponent("profile.realm"),
+                                                      encryptionKey: nil))
+        kept.append(manager)
+        return manager
+    }
 
     /// The first picture of a file the writer made of `buffer` given a few times with `turn`, with no sound.
     private func firstFrame(writing buffer: CVPixelBuffer, turn: Int) throws -> CGImage {
@@ -885,6 +954,33 @@ struct CirclePixels {
             return (0, 0, 0)
         }
         return (Int(data[offset]), Int(data[offset + 1]), Int(data[offset + 2]))
+    }
+}
+
+/// KHANDAQ (task 30): the files of Saved Messages kept in a database of the test's own, as objcTox keeps them.
+private final class SavedCircleObjects: OCTSubmanagerObjectsMock {
+    private let realmManager: OCTRealmManager
+    private(set) var kept: [OCTMessageAbstract] = []
+
+    init(realmManager: OCTRealmManager) {
+        self.realmManager = realmManager
+        super.init(realm: realmManager.realm)
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize, fileUTI: String?,
+                                      to chat: OCTChat!) -> OCTMessageAbstract! {
+        return addSavedFileMessage(withPath: filePath, fileName: fileName, fileSize: fileSize, fileUTI: fileUTI, fileIdHex: nil,
+                                   to: chat)
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize, fileUTI: String?,
+                                      fileIdHex: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        let row = realmManager.addSavedFileMessage(withPath: filePath, fileName: fileName, fileSize: fileSize, fileUTI: fileUTI,
+                                                   fileIdHex: fileIdHex, to: chat)
+        if let row = row {
+            kept.append(row)
+        }
+        return row
     }
 }
 

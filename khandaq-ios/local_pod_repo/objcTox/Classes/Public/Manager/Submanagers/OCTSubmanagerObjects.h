@@ -106,6 +106,18 @@
                                                toChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 4): as addSavedFileMessageWithPath:fileName:fileSize:fileUTI:toChat:,
+ * kept under the 32-byte id `fileIdHex` (64 hex digits): a circle kept in Saved Messages with its tag. Any other text
+ * keeps no id.
+ */
+- (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
+                                           fileName:(NSString *)fileName
+                                           fileSize:(OCTToxFileSize)fileSize
+                                            fileUTI:(nullable NSString *)fileUTI
+                                          fileIdHex:(nullable NSString *)fileIdHex
+                                               toChat:(OCTChat *)chat;
+
+/**
  * Flag a text message as the caption of the immediately-preceding file message (merged display).
  */
 - (void)markMessageAsCaption:(OCTMessageAbstract *)message;

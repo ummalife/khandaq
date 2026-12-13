@@ -131,6 +131,14 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                            fileSize:(OCTToxFileSize)fileSize
                                             fileUTI:(nullable NSString *)fileUTI
                                                toChat:(OCTChat *)chat;
+// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 4): as above, kept under the 32-byte id `fileIdHex` (64 hex, a circle's
+// tag), as a file sent with that id keeps it; any other text keeps no id.
+- (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
+                                           fileName:(NSString *)fileName
+                                           fileSize:(OCTToxFileSize)fileSize
+                                            fileUTI:(nullable NSString *)fileUTI
+                                          fileIdHex:(nullable NSString *)fileIdHex
+                                               toChat:(OCTChat *)chat;
 - (void)markMessageAsCaption:(OCTMessageAbstract *)message;
 - (nullable OCTChat *)chatWithGroupChatIdHex:(NSString *)chatIdHex;
 - (RLMResults *)groupChats;

@@ -986,11 +986,20 @@ enum MessageForwarder {
         let name = (file.fileName?.isEmpty == false) ? file.fileName! : (path as NSString).lastPathComponent
         let size = file.fileSize
         let uti = file.fileUTI
+        // KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 6): a circle forwarded into Saved Messages is a new circle
+        // there, a new tag of its length and side, as a forward to anyone else.
+        let circleTag = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
         return [.file(.path(path, move: false), named: name) { copy in
             guard let copy = copy, !chat.isInvalidated else {
                 return
             }
-            manager.objects.addSavedFileMessage(withPath: copy, fileName: name, fileSize: size, fileUTI: uti, to: chat)
+            if let tag = circleTag {
+                manager.objects.addSavedFileMessage(withPath: copy, fileName: name, fileSize: size, fileUTI: uti,
+                                                    fileIdHex: tag, to: chat)
+            }
+            else {
+                manager.objects.addSavedFileMessage(withPath: copy, fileName: name, fileSize: size, fileUTI: uti, to: chat)
+            }
         }]
     }
 

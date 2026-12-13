@@ -154,7 +154,7 @@ a new tag with the same length and side.
 - **In Saved Messages** (task 30): nothing travels. The file is kept on this device as any saved file is
   (`docs/LARGE-FILES.md` section 4: moved or copied into the saved files, a copy over a second says it saves), with the
   tag as its id, and it stands as one of ours: round, its first picture, autoplayed and played with sound as in a
-  conversation, with no transfer ring, no delivery marks and no unread dot. Forward of a circle into Saved Messages
+  conversation, with no transfer ring and no unread dot, its plate as any saved file's. Forward of a circle into Saved Messages
   keeps a new circle there, as into any conversation (section 6).
 - **In a group:** a v1 group file. A circle is at most 10 MiB, under the 200 MiB of v1, so `LargeFileRules.GROUP_V2_SEND`
   (off) never comes into it, and every member gets it. When it goes in chunks its BEGIN carries the tail of

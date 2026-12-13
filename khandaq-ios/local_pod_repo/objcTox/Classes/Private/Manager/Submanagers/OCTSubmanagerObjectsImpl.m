@@ -164,6 +164,21 @@
                                                                           toChat:chat];
 }
 
+- (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
+                                           fileName:(NSString *)fileName
+                                           fileSize:(OCTToxFileSize)fileSize
+                                            fileUTI:(nullable NSString *)fileUTI
+                                          fileIdHex:(nullable NSString *)fileIdHex
+                                               toChat:(OCTChat *)chat
+{
+    return [[self.dataSource managerGetRealmManager] addSavedFileMessageWithPath:filePath
+                                                                        fileName:fileName
+                                                                        fileSize:fileSize
+                                                                         fileUTI:fileUTI
+                                                                       fileIdHex:fileIdHex
+                                                                          toChat:chat];
+}
+
 - (void)markMessageAsCaption:(OCTMessageAbstract *)message
 {
     [[self.dataSource managerGetRealmManager] markMessageAsCaption:message];

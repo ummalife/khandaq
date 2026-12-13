@@ -141,6 +141,11 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
         return nil
     }
 
+    func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize, fileUTI: String?,
+                             fileIdHex: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        return nil
+    }
+
     func markMessage(asCaption message: OCTMessageAbstract!) {
         // nop
     }

@@ -79,11 +79,13 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QGraphicsScene>
 #include <QImage>
 #include <QPainter>
 #include <QPointer>
+#include <QRawFont>
 #include <QScrollBar>
 #include <QSet>
 #include <QStandardPaths>
@@ -136,6 +138,17 @@ const QDateTime fiveOClock(QDate(2026, 11, 28), QTime(17, 5));
 QString bubbleTime(const QTime& time)
 {
     return AirStrings::messageTimeText(time, Translator::locale());
+}
+
+/** KHANDAQ (13.12.2026): a face of the system has the character point: an emoji is drawn as one, not as a box. */
+bool aFaceOfTheSystemDraws(uint point)
+{
+    for (const QString& family : QFontDatabase().families()) {
+        if (QRawFont::fromFont(QFont(family)).supportsCharacter(point)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 ChatMessage::AirLook member(const QString& name, int tone)
@@ -1649,8 +1662,19 @@ void TestAirEntryLayout::aLargeEmojiStandsWithoutABubble()
     if (threePlate == nullptr) {
         QFAIL("Three emoji have no plate for their time");
     }
-    QVERIFY(threePlate->box().width() < threeParts.body.width());
-    QCOMPARE(threePlate->box().right(), threeParts.body.right());
+    // KHANDAQ (13.12.2026): the plate stands at the end of the emoji and starts no further to the start than they
+    // do. Drawn as emoji they are wider than the plate of their time; where no face of the system draws them (the
+    // Linux builder image, wine) each is a narrow box, and a time of 12 hours ("5:05 PM") may be wider.
+    QCOMPARE(threePlate->box().left(),
+             qMax(threeParts.body.left(), threeParts.body.right() - threePlate->box().width()));
+    if (aFaceOfTheSystemDraws(0x1F44D)) {
+        QVERIFY2(threePlate->box().width() < threeParts.body.width(),
+                 qPrintable(QStringLiteral("plate %1 (time \"%2\"), three emoji %3")
+                                .arg(threePlate->box().width())
+                                .arg(bubbleTime(fiveOClock.time()))
+                                .arg(threeParts.body.width())));
+        QCOMPARE(threePlate->box().right(), threeParts.body.right());
+    }
 
     // Ours end at the end edge, the plate with them.
     const ChatMessage::Ptr our = message(ours(Air::EntryStatus::Seen), thumb);

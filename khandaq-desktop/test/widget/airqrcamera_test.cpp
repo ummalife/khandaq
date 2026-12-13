@@ -32,6 +32,7 @@
 #include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airqrcamera.h"
 #include "src/widget/air/airstrings.h"
+#include "test/widget/picturecamerakit.h"
 
 #include <QAbstractButton>
 #include <QElapsedTimer>
@@ -40,7 +41,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
-#include <QMenu>
 #include <QPainter>
 #include <QSignalSpy>
 #include <QThread>
@@ -48,17 +48,8 @@
 #include <QtTest/QtTest>
 
 #include <atomic>
-#include <cstring>
 #include <memory>
 
-extern "C"
-{
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wold-style-cast"
-#include <libavutil/frame.h>
-#include <libavutil/imgutils.h>
-#pragma GCC diagnostic pop
-}
 
 #ifndef KHANDAQ_QR_VECTORS
 #error "KHANDAQ_QR_VECTORS names tools/links/qr_vectors.json (cmake/Testing.cmake)"
@@ -69,6 +60,7 @@ using Kind = QrOutcome::Kind;
 
 Q_DECLARE_METATYPE(Air::QrOutcome)
 
+using PictureCameraKit::PictureCamera;
 using Text = AirStrings::Text;
 
 namespace {
@@ -137,40 +129,6 @@ QImage noise()
     }
     return frame;
 }
-
-/** A camera of the test: it sends the pictures it is given and counts who listens. */
-class CardCamera : public VideoSource
-{
-public:
-    void subscribe() override
-    {
-        ++subscribers;
-    }
-    void unsubscribe() override
-    {
-        --subscribers;
-    }
-    void push(const QImage& picture)
-    {
-        const QImage rgb = picture.convertToFormat(QImage::Format_RGB888);
-        AVFrame* frame = av_frame_alloc();
-        frame->width = rgb.width();
-        frame->height = rgb.height();
-        frame->format = AV_PIX_FMT_RGB24;
-        if (av_image_alloc(frame->data, frame->linesize, rgb.width(), rgb.height(),
-                           AV_PIX_FMT_RGB24, VideoFrame::dataAlignment)
-            < 0) {
-            av_frame_free(&frame);
-            return;
-        }
-        for (int y = 0; y < rgb.height(); ++y) {
-            std::memcpy(frame->data[0] + y * frame->linesize[0], rgb.constScanLine(y),
-                        static_cast<size_t>(rgb.width()) * 3);
-        }
-        emit frameAvailable(std::make_shared<VideoFrame>(id, frame, true));
-    }
-    int subscribers = 0;
-};
 
 /**
  * The app's decoder, telling which threads it ran on and how many of its calls overlapped; each
@@ -267,7 +225,7 @@ private slots:
 
 private:
     std::unique_ptr<QWidget> window;
-    std::unique_ptr<CardCamera> camera;
+    std::unique_ptr<PictureCamera> camera;
     int prepared = 0;
     int restored = 0;
 };
@@ -279,7 +237,7 @@ void TestAirQrCamera::init()
     window->resize(800, 700);
     window->show();
     QVERIFY(QTest::qWaitForWindowExposed(window.get()));
-    camera.reset(new CardCamera());
+    camera.reset(new PictureCamera());
     prepared = 0;
     restored = 0;
     AirQrCamera::Camera given;
@@ -416,24 +374,8 @@ void TestAirQrCamera::theMenuOffersTheCameraFirstAndHandsOnItsCode()
     AirQrButton button(window.get(), Air::qrDecode());
     button.show();
     QSignalSpy done(&button, &AirQrButton::done);
-    QStringList texts;
-    QTimer poll;
-    poll.setInterval(10);
-    connect(&poll, &QTimer::timeout, &poll, [&texts, &poll] {
-        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
-        if (!menu) {
-            return;
-        }
-        poll.stop();
-        for (const QAction* const action : menu->actions()) {
-            texts.append(action->text());
-        }
-        QTest::keyClick(menu, Qt::Key_Down);
-        QTest::keyClick(menu, Qt::Key_Return);
-    });
-    poll.start();
     // The menu runs its own loop until the keys choose Camera.
-    button.click();
+    const QStringList texts = PictureCameraKit::chooseCamera(&button);
     QVERIFY(texts.size() >= 3);
     QCOMPARE(texts.first(), said(Text::QrFromCamera));
     QCOMPARE(texts.at(1), said(Text::QrFromPicture));

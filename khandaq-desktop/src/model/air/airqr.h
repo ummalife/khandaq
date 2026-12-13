@@ -89,6 +89,12 @@ struct QrOutcome
     Kind kind = Kind::NoCode;
     Links::Link link;
     QString value;
+    /**
+     * KHANDAQ (APP-07, the camera): the link of ours as the code holds it (Link, and the first refused, Damaged or
+     * Update), the word findLink took, for a form that reads links itself (Import appearance, whose kind a this
+     * parser stops at). Empty for any other kind: what a code not ours says (a Wi-Fi password) is never kept.
+     */
+    QString text;
 
     /** Whether a code said something a form or a card takes. */
     bool found() const;

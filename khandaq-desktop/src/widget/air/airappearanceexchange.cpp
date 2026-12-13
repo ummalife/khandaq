@@ -32,6 +32,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airqrbutton.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwallpaperlayer.h"
@@ -876,7 +877,7 @@ void AirImportPage::build()
     top->addWidget(title);
     rows->addLayout(top);
 
-    // The ways: Choose a file; Paste a link, its field and Import; the ring and the line of a refusal.
+    // The ways: Choose a file; Paste a link, its field, Import and Scan QR; the ring and the line of a refusal.
     ways = new QWidget(holder);
     ways->setObjectName(QStringLiteral("importWays"));
     auto* const wayRows = new QVBoxLayout(ways);
@@ -898,6 +899,10 @@ void AirImportPage::build()
     paste->setSpacing(Space::s8);
     paste->addWidget(pasteLabel);
     paste->addLayout(pasteRow);
+    // KHANDAQ (APP-07): under the field, as in joining a group by its key.
+    qrButton = new AirQrButton(ways);
+    qrButton->setObjectName(QStringLiteral("importQr"));
+    paste->addWidget(qrButton, 0, Qt::AlignTrailing);
     wayRows->addLayout(paste);
     ring = new AirBusyRing(ways);
     wayRows->addWidget(ring, 0, Qt::AlignLeading);
@@ -908,6 +913,11 @@ void AirImportPage::build()
     connect(fileButton, &AirButton::clicked, this, &AirImportPage::chooseFile);
     connect(importButton, &AirButton::clicked, this, &AirImportPage::importPasted);
     connect(field, &AirTextField::submitted, this, &AirImportPage::importPasted);
+    connect(qrButton, &AirQrButton::started, this, [this] {
+        refusal.clear();
+        showState();
+    });
+    connect(qrButton, &AirQrButton::done, this, &AirImportPage::takeCode);
 
     // The preview of what came in, its warnings, and what Apply replaces.
     shownPart = new QWidget(holder);
@@ -973,6 +983,7 @@ void AirImportPage::cancel()
     custom = false;
     warnings->clearKept();
     field->setText(QString());
+    qrButton->cancel();
     showState();
 }
 
@@ -1085,6 +1096,26 @@ void AirImportPage::importPasted()
     travelled = QImage();
     travelledSamples.clear();
     previewLook(read.look);
+}
+
+void AirImportPage::takeCode(const Air::QrOutcome& outcome)
+{
+    using Kind = Air::QrOutcome::Kind;
+    if (reading || writing || outcome.kind == Kind::Cancelled) {
+        showState();
+        return;
+    }
+    if (!outcome.text.isEmpty()) {
+        // A link of ours, as if pasted: an appearance's opens the preview, a person's or a group's goes to the
+        // router, a refused one to the link's error screen.
+        field->setText(outcome.text);
+        importPasted();
+        showState();
+        return;
+    }
+    const bool notALink = outcome.kind == Kind::Id || outcome.kind == Kind::Key || outcome.kind == Kind::NotKhandaq;
+    refusal = notALink ? AirStrings::text(Text::LinkNotKhandaq) : AirQrButton::wordsFor(outcome.kind);
+    showState();
 }
 
 void AirImportPage::previewLook(const Exchange::Look& look)
@@ -1281,9 +1312,10 @@ AirTextField* AirImportPage::linkField() const
 void AirImportPage::showState()
 {
     ways->setVisible(!previewing);
-    ring->setVisible(reading);
+    ring->setVisible(reading || qrButton->isReading());
     fileButton->setEnabled(!reading && !writing);
     importButton->setEnabled(!reading && !writing);
+    qrButton->setEnabled(!reading && !writing);
     refusalLabel->setText(refusal);
     refusalLabel->setVisible(!refusal.isEmpty() && !previewing);
     shownPart->setVisible(previewing);
@@ -1340,7 +1372,7 @@ void AirImportPage::changeEvent(QEvent* event)
 void AirImportPage::hideEvent(QHideEvent* event)
 {
     // Leaving puts nothing in place: what was read, or is being read, goes.
-    if (previewing || reading) {
+    if (previewing || reading || qrButton->isReading()) {
         cancel();
     }
     QWidget::hideEvent(event);

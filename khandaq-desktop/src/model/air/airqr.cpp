@@ -155,9 +155,11 @@ QrOutcome readCodes(const QStringList& texts)
     QrOutcome refused(texts.isEmpty() ? QrOutcome::Kind::NoCode : QrOutcome::Kind::NotKhandaq);
     for (const QString& text : texts) {
         QrOutcome outcome;
-        outcome.link = Links::findLink(text);
+        QString word;
+        outcome.link = Links::findLink(text, &word);
         if (outcome.link.ok) {
             outcome.kind = QrOutcome::Kind::Link;
+            outcome.text = word;
             return outcome;
         }
         if (Links::isOursRefused(outcome.link.code)) {
@@ -166,6 +168,7 @@ QrOutcome readCodes(const QStringList& texts)
                 refused.kind = Links::messageOf(outcome.link.code) == QLatin1String("update")
                                    ? QrOutcome::Kind::Update
                                    : QrOutcome::Kind::Damaged;
+                refused.text = word;
             }
             continue;
         }

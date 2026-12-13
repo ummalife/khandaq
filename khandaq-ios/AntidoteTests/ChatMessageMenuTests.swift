@@ -305,6 +305,18 @@ final class ChatMessageMenuTests: XCTestCase {
 
     // MARK: - The footer
 
+    /// KHANDAQ (13.12.2026, MSG-31): the line under the menu writes the bubble's time on the system's clock: on one of
+    /// 12 hours "today at 3:32" with the half of the day, never "15:32" ("jmm" took the clock of the app's language).
+    func testTheFooterWritesTheTimeOnTheSystemsClock() {
+        let now = date(2026, 11, 30, 18, 0)
+        let twelve = footer(.seen, seenAt: date(2026, 11, 30, 15, 32), now: now, twentyFourHours: false)?.text ?? ""
+        XCTAssertEqual(AppDigitsTests.numbers(in: twelve), [3, 32], twelve)
+        let morning = footer(.seen, seenAt: date(2026, 11, 30, 3, 32), now: now, twentyFourHours: false)?.text ?? ""
+        XCTAssertNotEqual(twelve, morning)
+        let twentyFour = footer(.seen, seenAt: date(2026, 11, 30, 15, 32), now: now, twentyFourHours: true)?.text ?? ""
+        XCTAssertEqual(AppDigitsTests.numbers(in: twentyFour), [15, 32], twentyFour)
+    }
+
     func testTheFooterOfAReadMessageSaysWhenItWasRead() {
         let now = date(2026, 11, 30, 18, 0)
 
@@ -415,9 +427,11 @@ final class ChatMessageMenuTests: XCTestCase {
                         seenAt: Date? = nil,
                         deliveredAt: Date? = nil,
                         now: Date = Date(),
-                        locale: Locale = Locale(identifier: "en_GB")) -> ChatMessageMenuFooter? {
+                        locale: Locale = Locale(identifier: "en_GB"),
+                        twentyFourHours: Bool = true) -> ChatMessageMenuFooter? {
         return ChatMessageMenuFooter.make(status: status, seenAt: seenAt, deliveredAt: deliveredAt, now: now,
-                                          calendar: ChatMessageMenuTests.calendar, locale: locale)
+                                          calendar: ChatMessageMenuTests.calendar, locale: locale,
+                                          twentyFourHours: twentyFourHours)
     }
 
     /// objcTox is linked into this bundle as well as into the app, and the two copies do not mix

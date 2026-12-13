@@ -1025,8 +1025,9 @@ private extension DateFormatter {
     static var galleryFormatter: DateFormatter {
         let f = DateFormatter()
         f.locale = AppLanguage.locale
-        f.dateStyle = .medium
-        f.timeStyle = .short
+        // KHANDAQ (13.12.2026, MSG-31): the time of the message on the system's clock (MessageClock).
+        let clock = MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours())
+        f.setLocalizedDateFormatFromTemplate("yMMMd" + clock)
         return f
     }
 }

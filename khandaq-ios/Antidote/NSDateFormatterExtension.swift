@@ -4,6 +4,48 @@
 
 import Foundation
 
+/// KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2, MSG-31): a time of day of a message, on the clock of
+/// the system and in the app's language: the hour and the minutes, never the seconds.
+enum MessageClock {
+    /// Whether the system's clock is of 24 hours: the template j of `system`, which carries the phone's 24-Hour Time
+    /// switch (Locale.current); not the app's language, which knows nothing of the switch.
+    static func twentyFourHours(system: Locale = Locale.current) -> Bool {
+        guard let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: system) else {
+            return true
+        }
+        return !writesTwelveHourClock(pattern)
+    }
+
+    /// Whether a date pattern writes the hour of a 12-hour clock (h or K) outside its quoted words: fr-CA writes
+    /// "HH 'h'", a clock of 24 hours.
+    static func writesTwelveHourClock(_ pattern: String) -> Bool {
+        var quoted = false
+        for character in pattern {
+            if character == "'" {
+                quoted.toggle()
+            }
+            else if !quoted && (character == "h" || character == "K") {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// The skeleton of the clock (section 2.2): the hour of 24 and the minutes, or the hour of 12 and the minutes.
+    static func skeleton(twentyFourHours: Bool) -> String {
+        return twentyFourHours ? "Hm" : "hm"
+    }
+
+    /// A formatter of a time of day in `language`, the app's, on the clock given, the system's by default.
+    static func formatter(language: Locale = AppLanguage.locale,
+                          twentyFourHours: Bool = MessageClock.twentyFourHours()) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = language
+        formatter.setLocalizedDateFormatFromTemplate(skeleton(twentyFourHours: twentyFourHours))
+        return formatter
+    }
+}
+
 extension DateFormatter {
     enum FormatterType {
         case time
@@ -21,7 +63,11 @@ extension DateFormatter {
 
         switch type {
             case .time:
-                dateFormat = "H:mm"
+                // KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2, MSG-31): the hour and the minutes on
+                // the system's clock, 12 or 24 hours, by the pattern of the app's language; it wrote "H:mm" on every
+                // phone, an American one set to 12 hours too.
+                let clock = MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours())
+                setLocalizedDateFormatFromTemplate(clock)
             case .dateAndTime:
                 dateStyle = .short
                 timeStyle = .short

@@ -248,6 +248,107 @@ final class AppDigitsTests: XCTestCase {
         XCTAssertEqual(AppDigits.number(6), "٦")
         XCTAssertEqual(DateFormatter(type: .time).string(from: evening), "١٨:٠٥")
     }
+
+    // MARK: - The time of a message (docs/MESSAGE-TIME-AND-EDITS.md section 2, MSG-31)
+
+    /// KHANDAQ (13.12.2026, MSG-31): the clock is the system's setting, else its region's default (the cycle cases of
+    /// tools/message-time-edit). A setting is the hour cycle of the locale (-u-hc-), as the 24-Hour Time switch makes
+    /// Locale.current one; the app's language is not asked. iOS wrote "H:mm" whatever the system said.
+    func testTheClockIsTheSystemsSettingElseItsRegionsDefault() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+        let cases = try XCTUnwrap((vectors["cases"] as? [String: Any])?["cycle"] as? [[String: Any]])
+        for item in cases {
+            let facts = try XCTUnwrap(item["facts"] as? [String: String])
+            let region = facts["regionDefault"] == "h12" ? "en-US" : "ru-RU"
+            let system: String
+            switch facts["setting"] {
+                case "24":
+                    system = region + "-u-hc-h23"
+                case "12":
+                    system = region + "-u-hc-h12"
+                default:
+                    system = region
+            }
+            XCTAssertEqual(MessageClock.twentyFourHours(system: Locale(identifier: system)) ? "h23" : "h12",
+                           item["expect"] as? String, (item["name"] as? String ?? "") + " " + system)
+        }
+        XCTAssertEqual(cases.count, 4)
+        // Words of a pattern are not its hour: fr-CA writes "HH 'h'", a clock of 24 hours.
+        XCTAssertFalse(MessageClock.writesTwelveHourClock("HH 'h' mm"))
+        XCTAssertFalse(MessageClock.writesTwelveHourClock("H:mm"))
+        XCTAssertTrue(MessageClock.writesTwelveHourClock("h:mm a"))
+        XCTAssertTrue(MessageClock.writesTwelveHourClock("K:mm a"))
+    }
+
+    /// KHANDAQ (13.12.2026, MSG-31): a time of day says its hour, its minutes and, on a clock of 12 hours, the half of
+    /// the day, never its seconds (the clock cases), in English, Russian, Arabic and Chinese, each by its own pattern.
+    func testATimeOfDaySaysItsHourMinuteAndHalfOfTheDayNeverItsSeconds() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+        let cases = try XCTUnwrap((vectors["cases"] as? [String: Any])?["clock"] as? [[String: Any]])
+        let zone = try XCTUnwrap(TimeZone(secondsFromGMT: 3 * 3600))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let at = { (hour: Int, minute: Int, second: Int) -> Date in
+            calendar.date(from: DateComponents(year: 2026, month: 12, day: 13, hour: hour, minute: minute,
+                                               second: second))!
+        }
+        let languages = ["en_US", "ru_RU", "ar_EG", "zh_CN"].map { Locale(identifier: $0) }
+        for item in cases {
+            let name = item["name"] as? String ?? ""
+            let facts = try XCTUnwrap(item["facts"] as? [String: Any])
+            let expect = try XCTUnwrap(item["expect"] as? [String: Any])
+            let twentyFour = facts["cycle"] as? String == "h23"
+            let hour = try XCTUnwrap(facts["hour"] as? Int)
+            let minute = try XCTUnwrap(facts["minute"] as? Int)
+            let second = try XCTUnwrap(facts["second"] as? Int)
+            for language in languages {
+                let formatter = MessageClock.formatter(language: language, twentyFourHours: twentyFour)
+                formatter.timeZone = zone
+                let words = formatter.string(from: at(hour, minute, second))
+                let place = "\(name) \(language.identifier) \"\(words)\" (\(formatter.dateFormat ?? ""))"
+                let wanted = [expect["hour"] as? Int, expect["minute"] as? Int].compactMap { $0 }
+                XCTAssertEqual(Self.numbers(in: words), wanted, place + ": the hour and the minutes, no third number")
+                if !twentyFour {
+                    // The same digits half a day apart read differently: the half of the day is written.
+                    XCTAssertNotEqual(words, formatter.string(from: at((hour + 12) % 24, minute, 0)), place)
+                }
+            }
+            XCTAssertEqual(expect["seconds"] as? Bool, false, name)
+        }
+        XCTAssertEqual(cases.count, 10)
+    }
+
+    /// KHANDAQ (13.12.2026, MSG-31): the time in a bubble, the chat list and In transit is on the system's clock.
+    func testTheTimeOfAMessageIsOnTheSystemsClock() {
+        use("en")
+        let system = MessageClock.twentyFourHours()
+        XCTAssertEqual(DateFormatter(type: .time).dateFormat,
+                       MessageClock.formatter(language: AppLanguage.locale, twentyFourHours: system).dateFormat)
+        XCTAssertEqual(MessageClock.formatter(language: Locale(identifier: "en_US"), twentyFourHours: true).dateFormat,
+                       "HH:mm")
+        let american = Locale(identifier: "en_US")
+        XCTAssertNotEqual(MessageClock.formatter(language: american, twentyFourHours: false).dateFormat, "HH:mm")
+    }
+
+    /// The numbers a text holds, by their values, in any script of digits.
+    static func numbers(in text: String) -> [Int] {
+        var result: [Int] = []
+        var current: Int?
+        for scalar in text.unicodeScalars {
+            if scalar.properties.numericType == .decimal, let value = scalar.properties.numericValue {
+                current = (current ?? 0) * 10 + Int(value)
+            }
+            else if let number = current {
+                result.append(number)
+                current = nil
+            }
+        }
+        if let number = current {
+            result.append(number)
+        }
+        return result
+    }
+
 }
 
 // MARK: - Fixtures

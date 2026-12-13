@@ -220,6 +220,11 @@ public:
     /** Whether the peer is reachable now: a direct path, or a relay of the groups (E13). */
     bool isGroupPeerOnline(int groupId, int peerId) const;
     /**
+     * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): how this computer reaches the peer
+     * now (Air::memberLinkOf), which the member's own page says; None for a peer the group does not list.
+     */
+    Air::MemberLink getGroupPeerLink(int groupId, int peerId) const;
+    /**
      * KHANDAQ (inbox #81): whether the member with this key in the group is reachable now
      * (isGroupPeerOnline); false for a key the group does not list.
      */

@@ -36,6 +36,9 @@
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airaccessible.h"
+#include "src/widget/air/airgroupdossier.h"
+#include "src/widget/air/airoverlay.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
@@ -177,6 +180,7 @@ private slots:
     void aNewNameShowsOnlyWhileGroupSystemMessagesAreOn();
     void theTickReadsTheMembersAgainOnlyOnceTheyChanged();
     void aHiddenConversationKeepsTheMembersAndReadsThemWhenItShows();
+    void anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -853,6 +857,47 @@ void TestGroupSystemRows::aHiddenConversationKeepsTheMembersAndReadsThemWhenItSh
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QTRY_VERIFY_WITH_TIMEOUT(lineUnderTheName() != mark, 3000);
     form->setAir(nullptr, nullptr);
+}
+
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 4): an item of a member's menu finds them
+ * again by their key as it runs; when toxcore does not list them then, nothing is done and a toast says
+ * "%1 is not in the group now". It said that the change failed, and Write privately opened a thread to
+ * nobody.
+ */
+void TestGroupSystemRows::anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing()
+{
+    auto* const dossier = form->findChild<AirGroupDossier*>();
+    QVERIFY(dossier);
+    Air::GroupMember gone;
+    gone.publicKey = QString(64, QLatin1Char('7'));
+    gone.name = QStringLiteral("Omar");
+    gone.role = Air::GroupRole::Member;
+    const QString notHere =
+        AirStrings::text(AirStrings::Text::GroupMemberNotHere).arg(QStringLiteral("\u2068Omar\u2069"));
+    const auto toastSays = [this](const QString& words) {
+        for (const AirToast* const toast : form->window()->findChildren<AirToast*>()) {
+            if (toast->text() == words) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto anyDialog = [this] {
+        for (const AirDialog* const dialog : form->window()->findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return true;
+            }
+        }
+        return false;
+    };
+    emit dossier->writePrivatelyRequested(gone);
+    QTRY_VERIFY(toastSays(notHere));
+    QVERIFY2(!anyDialog(), "a change said it failed");
+    qDeleteAll(form->window()->findChildren<AirToast*>());
+    emit dossier->memberActionRequested(gone, Air::MemberAction::MakeObserver);
+    QTRY_VERIFY(toastSays(notHere));
+    QVERIFY2(!anyDialog(), "a change said it failed");
 }
 
 int main(int argc, char* argv[])

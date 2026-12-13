@@ -323,6 +323,23 @@ private:
 bool groupPeerReachable(int peerConnection, int groupRelays);
 
 /**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): how this computer reaches a member now,
+ * which the member's own page says under Link in the words of a contact's dossier.
+ */
+enum class MemberLink
+{
+    /** Not reachable now (groupPeerReachable): the page shows no Link. */
+    None,
+    /** UDP: "Direct, with no relay." */
+    Direct,
+    /** TCP through a relay of the groups: "Via a relay. ..." */
+    Relay,
+};
+
+/** The link of a member, read as groupPeerReachable reads its arguments. */
+MemberLink memberLinkOf(int peerConnection, int groupRelays);
+
+/**
  * Who gets a message of a group sent now. KHANDAQ (task 19A, 03.12.2026, docs/MEMBERS.md): the
  * line under the field says only the kinds that keep it from going (Offline, Alone, Nobody) and our
  * own node away; the kinds that someone gets it (OneOther, All, Some, Open) are said in the dossier.
@@ -412,6 +429,64 @@ QVector<MemberAction> memberActions(GroupRole target, GroupRole actor);
 
 /** The role a role action gives; false for Remove. */
 bool actionRole(MemberAction action, GroupRole* role);
+
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 2): an item of the menu of a member, from
+ * their row in the group's dossier and from their name in the group's chat, in the order of the menu.
+ */
+enum class MemberItem
+{
+    Write,
+    Open,
+    Add,
+    CopyId,
+    Mute,
+    Unmute,
+    Hide,
+    Show,
+    Details,
+    BotInfo,
+    MakeModerator,
+    MakeMember,
+    MakeObserver,
+    Remove,
+};
+
+/** What the menu of a member reads of them: the `member` of a `menu` case of the vectors. */
+struct MemberFacts
+{
+    /** Our own row, or a key this device had in the group before (rule 1). */
+    bool self = false;
+    /** A row of a group we left (section 8, rule 1). */
+    bool groupLeft = false;
+    /** toxcore lists the member now, with a peer number. */
+    bool listed = false;
+    /** Their key is known. */
+    bool key = false;
+    /** The member is a contact (DESIGN-contact-ids.md). */
+    bool contact = false;
+    /** An ID of theirs is known (DESIGN-contact-ids.md section 2). */
+    bool id = false;
+    bool muted = false;
+    bool hidden = false;
+    /** The name they gave themselves, which isAutomatedTestName reads. */
+    QString name;
+    GroupRole role = GroupRole::Member;
+    GroupRole selfRole = GroupRole::Member;
+};
+
+/**
+ * The items of the menu of a member, by rule 2: Write privately while toxcore lists them and our role
+ * is not observer; Open the conversation for a contact, Add to contacts for anyone else whose key is
+ * known; Copy ID for a contact whose ID is known; Mute or Unmute, Hide or Show and Key and link
+ * while their key is known; What is this bot? for a test client who is not a contact; the role
+ * actions and Remove of rule 3 (memberActions) while toxcore lists them. Nothing for our own row and
+ * for every row of a group we left (rule 1): a menu with no item does not open.
+ */
+QVector<MemberItem> memberItems(const MemberFacts& member);
+
+/** The action of rule 3 an item takes; false for the other items. */
+bool memberItemAction(MemberItem item, MemberAction* action);
 
 /**
  * NGC carries at most 1372 bytes in one group message (TOX_GROUP_MAX_MESSAGE_LENGTH) and toxcore

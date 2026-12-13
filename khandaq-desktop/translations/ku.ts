@@ -7501,6 +7501,41 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
         <translation>Deng</translation>
     </message>
+    <message>
+        <source>Key and link</source>
+        <comment>member menu: opens the member&apos;s own page, with their key in the group and how this computer reaches them</comment>
+        <translation>Kilîl û pêwendî</translation>
+    </message>
+    <message>
+        <source>What is this bot?</source>
+        <comment>member menu of an automated test client: says what it is</comment>
+        <translation>Ev bot çi ye?</translation>
+    </message>
+    <message>
+        <source>Group member</source>
+        <comment>the title of a member&apos;s own page, which Key and link opens</comment>
+        <translation>Endamê komê</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <comment>a member&apos;s own page: joined to their role and presence, as in &quot;member, online, muted&quot;</comment>
+        <translation>bêdeng</translation>
+    </message>
+    <message>
+        <source>Automated client</source>
+        <comment>the title of What is this bot?</comment>
+        <translation>Klientekî bixweber</translation>
+    </message>
+    <message>
+        <source>Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1</source>
+        <comment>What is this bot?: %1 is the client&apos;s key in the group, 64 hexadecimal characters</comment>
+        <translation>Ne testkerekî mirov e: klientekî TRIfA/CI yê bê ekran di koma giştî de ye. Navên wek Cameron Willis ji RandomNameGenerator a TRIfA tên. Kilîl di vê komê de: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the group now</source>
+        <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
+        <translation>%1 niha ne di komê de ye</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

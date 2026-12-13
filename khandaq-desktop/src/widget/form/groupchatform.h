@@ -43,7 +43,9 @@
 namespace Ui {
 class MainWindow;
 }
+class AirDialog;
 class AirGroupDossier;
+class AirMemberPage;
 class AirLocal;
 class AirMentionList;
 class AirSource;
@@ -132,6 +134,12 @@ public:
     void askMemberActionForShots(const QString& name, Air::MemberAction action);
     /** Test builds only: the menu of the member with this key, as a click on their name opens it. */
     void memberMenuForShots(const QString& memberKey);
+    /**
+     * Test builds only: KHANDAQ (GRP-02) the item of the member's menu with this word of the vectors
+     * (details, botInfo, write, ...), as their menu runs it, offered or not; the member by their key,
+     * or by the name their row shows.
+     */
+    void memberItemForShots(const QString& memberKey, const QString& item);
     /** Test builds only: Hide their messages or Show their messages, as their menu does it. */
     void hideMemberForShots(const QString& memberKey, bool hidden);
 #endif
@@ -296,6 +304,29 @@ private:
     void showMemberMenu(const QString& memberKey, const QString& absentName,
                         const QPoint& globalPos);
     /**
+     * KHANDAQ (GRP-02): the member with this key as their menu and their own page read them: from the
+     * roster while it has them (returns true), else by their key alone, named absentName.
+     */
+    bool memberWithKey(const QString& memberKey, const QString& absentName,
+                       Air::GroupMember* member) const;
+    /**
+     * KHANDAQ (GRP-02): what the menu of this one member needs of the group (AirGroupDossier::memberFacts):
+     * our role and our node, and the marks this device keeps of them: muted, hidden, the contact they are.
+     */
+    AirGroupInfo memberInfo(const Air::GroupMember& member) const;
+    /**
+     * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): Key and link: the member's own page,
+     * in a window over the chat (AirMemberPage), which follows them while it is open
+     * (refreshMemberPage); an item chosen there closes it and acts as from their menu.
+     */
+    void openMemberPage(const Air::GroupMember& member);
+    void refreshMemberPage();
+    /**
+     * KHANDAQ (GRP-02, rule 4): an item found the member gone from the group as it ran: nothing was
+     * done, and a toast says "%1 is not in the group now".
+     */
+    void tellNotHere(const Air::GroupMember& member);
+    /**
      * KHANDAQ (26.11.2026): the contact a member is: kept so on this device and a contact still;
      * a null one otherwise.
      */
@@ -422,6 +453,9 @@ private:
     QPointer<AirSource> airSource;
     AirGroupDossier* dossier = nullptr;
     AirPrivateThread* privateThread = nullptr;
+    /** KHANDAQ (GRP-02, rule 5): the member's own page while it is open, and its window. */
+    QPointer<AirDialog> memberPageWindow;
+    QPointer<AirMemberPage> memberPage;
     /** The roster toxcore gave last, by role, online first. */
     QVector<Air::GroupMember> members;
     /**

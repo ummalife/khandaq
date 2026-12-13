@@ -7501,6 +7501,41 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
         <translation>Sauti</translation>
     </message>
+    <message>
+        <source>Key and link</source>
+        <comment>member menu: opens the member&apos;s own page, with their key in the group and how this computer reaches them</comment>
+        <translation>Maɓalli da haɗi</translation>
+    </message>
+    <message>
+        <source>What is this bot?</source>
+        <comment>member menu of an automated test client: says what it is</comment>
+        <translation>Menene wannan bot?</translation>
+    </message>
+    <message>
+        <source>Group member</source>
+        <comment>the title of a member&apos;s own page, which Key and link opens</comment>
+        <translation>Memban rukuni</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <comment>a member&apos;s own page: joined to their role and presence, as in &quot;member, online, muted&quot;</comment>
+        <translation>sanarwa a kashe</translation>
+    </message>
+    <message>
+        <source>Automated client</source>
+        <comment>the title of What is this bot?</comment>
+        <translation>Manhaja mai aiki da kanta</translation>
+    </message>
+    <message>
+        <source>Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1</source>
+        <comment>What is this bot?: %1 is the client&apos;s key in the group, 64 hexadecimal characters</comment>
+        <translation>Ba mutum mai gwaji ba ne: manhajar TRIfA/CI marar allo a cikin rukuni na jamaʼa. Sunaye kamar Cameron Willis suna fitowa daga RandomNameGenerator na TRIfA. Maɓalli a wannan rukuni: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the group now</source>
+        <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
+        <translation>%1 ba ya cikin rukunin yanzu</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

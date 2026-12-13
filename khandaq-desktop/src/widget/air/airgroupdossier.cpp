@@ -859,71 +859,105 @@ void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint
     // The menu runs its own loop: the rows and the info may be made afresh meanwhile, so only
     // copies are used after it.
     const Air::GroupMember member = shown;
+    const AirGroupInfo kept = groupInfo;
+    const QVector<Air::MemberItem> items = Air::memberItems(memberFacts(member, kept, present));
+    if (items.isEmpty()) {
+        return;
+    }
+    QMenu menu(this);
+    QHash<QAction*, Air::MemberItem> offered;
+    bool apart = false;
+    for (const Air::MemberItem item : items) {
+        Air::MemberAction action = Air::MemberAction::Remove;
+        // What a role may do to another stands apart, Remove last (QMenu draws no item in a colour
+        // of its own: the danger colour is the question's verb).
+        if (Air::memberItemAction(item, &action) && !apart) {
+            menu.addSeparator();
+            apart = true;
+        }
+        offered.insert(menu.addAction(AirStrings::memberItemText(item)), item);
+    }
+    QAction* const chosen = menu.exec(globalPos);
+    if (chosen && offered.contains(chosen)) {
+        runMemberItem(member, offered.value(chosen), kept);
+    }
+}
+
+Air::MemberFacts AirGroupDossier::memberFacts(const Air::GroupMember& member,
+                                              const AirGroupInfo& groupInfo, bool present)
+{
+    const Air::LocalStore::MemberContact contact = groupInfo.memberContacts.value(member.publicKey);
+    Air::MemberFacts facts;
+    facts.self = member.isSelf;
     // KHANDAQ (inbox #50): a member toxcore does not list now is offline, as one gone: nothing
     // reaches them by a peer number until they reconnect.
-    const bool here = present && member.listed;
-    QMenu menu(this);
-    QAction* const write =
-        here ? menu.addAction(AirStrings::text(Text::GroupWritePrivately)) : nullptr;
-    // KHANDAQ (26.11.2026): their key in the group adds nobody: the two of them trade IDs instead.
-    // KHANDAQ (29.11.2026): with one not in the group now too: the offer waits for them
-    // (DESIGN-contact-ids.md §3).
-    const Air::LocalStore::MemberContact contact = groupInfo.memberContacts.value(member.publicKey);
-    QAction* const addContact = contact.isNull() && !member.publicKey.isEmpty()
-                                    ? menu.addAction(AirStrings::text(Text::GroupContactAdd))
-                                    : nullptr;
-    QAction* const openContact =
-        contact.isNull() ? nullptr : menu.addAction(AirStrings::text(Text::GroupContactOpen));
-    QAction* const copy = contact.address.isEmpty()
-                              ? nullptr
-                              : menu.addAction(AirStrings::text(Text::YouCopyId));
-    const bool muted = groupInfo.mutedMembers.contains(member.publicKey);
-    QAction* const mute = member.publicKey.isEmpty()
-                              ? nullptr
-                              : menu.addAction(AirStrings::text(muted ? Text::GroupMemberUnmute
-                                                                      : Text::GroupMemberMute));
-    const bool hidden = groupInfo.hiddenMembers.contains(member.publicKey);
-    QAction* const hide =
-        member.publicKey.isEmpty()
-            ? nullptr
-            : menu.addAction(AirStrings::text(hidden ? Text::GroupMemberShow : Text::GroupMemberHide));
-    // A role is changed and a member removed only while they are in the group.
-    const QVector<Air::MemberAction> actions =
-        here ? Air::memberActions(member.role, groupInfo.selfRole) : QVector<Air::MemberAction>{};
-    QVector<QAction*> roleActions;
-    if (!actions.isEmpty()) {
-        menu.addSeparator();
-    }
-    for (const Air::MemberAction action : actions) {
-        roleActions.append(menu.addAction(AirStrings::memberActionText(action)));
-    }
-    if (menu.isEmpty()) {
-        return;
-    }
+    facts.listed = present && member.listed;
+    facts.key = !member.publicKey.isEmpty();
+    facts.contact = !contact.isNull();
+    facts.id = !contact.address.isEmpty();
+    facts.muted = groupInfo.mutedMembers.contains(member.publicKey);
+    facts.hidden = groupInfo.hiddenMembers.contains(member.publicKey);
+    // The name they gave themselves, not the one this device gives a contact.
+    facts.name = member.handleName.isEmpty() ? member.name : member.handleName;
+    facts.role = member.role;
+    facts.selfRole = groupInfo.selfRole;
+    return facts;
+}
 
-    QAction* const chosen = menu.exec(globalPos);
-    if (!chosen) {
+void AirGroupDossier::runMemberItem(const Air::GroupMember& member, Air::MemberItem item,
+                                    const AirGroupInfo& groupInfo)
+{
+    Air::MemberAction action = Air::MemberAction::Remove;
+    if (Air::memberItemAction(item, &action)) {
+        confirm(member, action);
         return;
     }
-    if (write && chosen == write) {
+    const Air::LocalStore::MemberContact contact = groupInfo.memberContacts.value(member.publicKey);
+    switch (item) {
+    case Air::MemberItem::Write:
         emit writePrivatelyRequested(member);
-    } else if (addContact && chosen == addContact) {
-        emit addContactRequested(member);
-    } else if (openContact && chosen == openContact) {
+        break;
+    case Air::MemberItem::Open:
         emit openContactRequested(contact.contactKey);
-    } else if (copy && chosen == copy) {
+        break;
+    case Air::MemberItem::Add:
+        emit addContactRequested(member);
+        break;
+    case Air::MemberItem::CopyId:
         QApplication::clipboard()->setText(contact.address);
         AirToast::post(this, AirStrings::text(Text::YouIdCopied));
-    } else if (mute && chosen == mute) {
-        emit memberMuteRequested(member, !muted);
-    } else if (hide && chosen == hide) {
-        emit memberHideRequested(member, !hidden);
-    } else {
-        const int index = roleActions.indexOf(chosen);
-        if (index >= 0) {
-            confirm(member, actions.at(index));
-        }
+        break;
+    case Air::MemberItem::Mute:
+    case Air::MemberItem::Unmute:
+        emit memberMuteRequested(member, item == Air::MemberItem::Mute);
+        break;
+    case Air::MemberItem::Hide:
+    case Air::MemberItem::Show:
+        emit memberHideRequested(member, item == Air::MemberItem::Hide);
+        break;
+    case Air::MemberItem::Details:
+        emit memberPageRequested(member);
+        break;
+    case Air::MemberItem::BotInfo:
+        showBotInfo(member);
+        break;
+    case Air::MemberItem::MakeModerator:
+    case Air::MemberItem::MakeMember:
+    case Air::MemberItem::MakeObserver:
+    case Air::MemberItem::Remove:
+        break;
     }
+}
+
+void AirGroupDossier::showBotInfo(const Air::GroupMember& member)
+{
+    const QString key = member.publicKey;
+    AirDialog::confirm(this, AirStrings::text(Text::GroupMemberBotTitle),
+                       AirStrings::text(Text::GroupMemberBotBody).arg(key),
+                       AirStrings::text(Text::DossierCopyKey), AirDialog::Verb::Ink, [this, key] {
+                           QApplication::clipboard()->setText(key);
+                           AirToast::post(this, AirStrings::text(Text::DossierKeyCopied));
+                       });
 }
 
 void AirGroupDossier::confirm(const Air::GroupMember& member, Air::MemberAction action)

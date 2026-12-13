@@ -350,6 +350,42 @@ QStringList cutShort(const QWidget* page)
     return cut;
 }
 
+/** The texts of the menu that opens next, a separator as "-"; the menu is closed unchosen. */
+QStringList popupTexts(const std::function<void()>& open)
+{
+    QStringList texts;
+    QTimer::singleShot(0, [&texts] {
+        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu) {
+            return;
+        }
+        for (const QAction* action : menu->actions()) {
+            texts.append(action->isSeparator() ? QStringLiteral("-") : action->text());
+        }
+        menu->close();
+    });
+    open();
+    return texts;
+}
+
+/** Chooses the item with these words in the menu that opens next, as a person does: then Return. */
+void choosePopup(const QString& words, const std::function<void()>& open)
+{
+    QTimer::singleShot(0, [words] {
+        auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget());
+        if (!menu) {
+            return;
+        }
+        for (QAction* const action : menu->actions()) {
+            if (action->text() == words) {
+                menu->setActiveAction(action);
+            }
+        }
+        QTest::keyClick(menu, Qt::Key_Return);
+    });
+    open();
+}
+
 } // namespace
 
 class TestAirGroupViews : public QObject
@@ -388,6 +424,8 @@ private slots:
     void aMemberIsToldWhoWritesInTheGroup();
     void theHistoryIsClearedAndItsServiceMessagesRemovedOnceAsked();
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
+    void theMemberMenuFollowsRuleTwoAndOpensThePageAndTheBot();
+    void theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void privateThreadSendsAtMost1371Bytes();
@@ -2362,11 +2400,13 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
         roleActions.append(AirStrings::memberActionText(action));
     }
     QVERIFY(!roleActions.isEmpty());
+    // KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 2): Key and link after Hide.
     const QStringList expected =
         QStringList{AirStrings::text(Text::GroupWritePrivately),
                     AirStrings::text(Text::GroupContactAdd),
                     AirStrings::text(Text::GroupMemberUnmute),
-                    AirStrings::text(Text::GroupMemberHide), QStringLiteral("-")}
+                    AirStrings::text(Text::GroupMemberHide),
+                    AirStrings::text(Text::GroupMemberDetails), QStringLiteral("-")}
         + roleActions;
 
     // From the row of the member.
@@ -2397,7 +2437,8 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
                           AirStrings::text(Text::GroupContactOpen),
                           AirStrings::text(Text::YouCopyId),
                           AirStrings::text(Text::GroupMemberUnmute),
-                          AirStrings::text(Text::GroupMemberHide), QStringLiteral("-")})
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::text(Text::GroupMemberDetails), QStringLiteral("-")})
                  + roleActions);
     QStringList opened;
     QObject::connect(dossier, &AirGroupDossier::openContactRequested, dossier,
@@ -2424,13 +2465,15 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
              (QStringList{AirStrings::text(Text::GroupContactOpen),
                           AirStrings::text(Text::YouCopyId),
                           AirStrings::text(Text::GroupMemberUnmute),
-                          AirStrings::text(Text::GroupMemberShow)}));
+                          AirStrings::text(Text::GroupMemberShow),
+                          AirStrings::text(Text::GroupMemberDetails)}));
     // KHANDAQ (29.11.2026): Add to contacts as well: the offer waits for them to be back.
     info.memberContacts.clear();
     QCOMPARE(menuOf([&] { dossier->showMemberMenu(liWei, underName, info, false); }),
              (QStringList{AirStrings::text(Text::GroupContactAdd),
                           AirStrings::text(Text::GroupMemberUnmute),
-                          AirStrings::text(Text::GroupMemberShow)}));
+                          AirStrings::text(Text::GroupMemberShow),
+                          AirStrings::text(Text::GroupMemberDetails)}));
 
     // Mute from the name asks for the same change as from the row.
     int mutes = 0;
@@ -2459,6 +2502,172 @@ void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
     QCOMPARE(mutes, 1);
     QCOMPARE(mutedKey, liWei.publicKey);
     QVERIFY(!mutedTo);
+}
+
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rules 2 and 6): an observer writes nobody
+ * privately; a test client who is not a contact has What is this bot?, which opens Automated client
+ * with their key and Copy key; Key and link asks for the member's own page.
+ */
+void TestAirGroupViews::theMemberMenuFollowsRuleTwoAndOpensThePageAndTheBot()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.selfRole = Air::GroupRole::Observer;
+    info.privacy = Air::GroupPrivacy::Open;
+    const Air::GroupMember amina = member(4, QStringLiteral("Amina"), Air::GroupRole::Member, true);
+    // The name a test client gave itself is read, not the one the roster shows (a key's end beside
+    // a name two members share).
+    Air::GroupMember bot = member(5, QStringLiteral("tt2 15 (5555)"), Air::GroupRole::Member, true);
+    bot.handleName = QStringLiteral("tt2 15");
+    info.members = Air::sortedRoster(
+        {member(1, QStringLiteral("Self"), Air::GroupRole::Moderator, true, true), amina, bot});
+    info.reach = Air::GroupReach::make(3, 3, 3, true);
+    dossier->setInfo(info);
+    const QPoint at = host.mapToGlobal(QPoint(200, 300));
+
+    // m14: an observer, whose private message toxcore refuses.
+    QCOMPARE(popupTexts([&] { dossier->showMemberMenu(amina, at, info); }),
+             (QStringList{AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::text(Text::GroupMemberDetails)}));
+
+    // m18: a test client, we a moderator.
+    info.selfRole = Air::GroupRole::Moderator;
+    QCOMPARE(popupTexts([&] { dossier->showMemberMenu(bot, at, info); }),
+             (QStringList{AirStrings::text(Text::GroupWritePrivately),
+                          AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::text(Text::GroupMemberDetails),
+                          AirStrings::text(Text::GroupMemberBotInfo), QStringLiteral("-"),
+                          AirStrings::memberActionText(Air::MemberAction::MakeObserver),
+                          AirStrings::memberActionText(Air::MemberAction::Remove)}));
+    // m16: in the roster but not listed by toxcore now (after a start): what their key allows.
+    Air::GroupMember away = member(6, QStringLiteral("Omar"), Air::GroupRole::Member, false);
+    away.listed = false;
+    QCOMPARE(popupTexts([&] { dossier->showMemberMenu(away, at, info); }),
+             (QStringList{AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::text(Text::GroupMemberDetails)}));
+    // m19: their name on a contact is no bot.
+    AirGroupInfo asContact = info;
+    Air::LocalStore::MemberContact contact;
+    contact.groupKey = groupKey;
+    contact.memberKey = bot.publicKey;
+    contact.contactKey = QString(64, QLatin1Char('C'));
+    asContact.memberContacts.insert(bot.publicKey, contact);
+    QVERIFY(!popupTexts([&] { dossier->showMemberMenu(bot, at, asContact); })
+                 .contains(AirStrings::text(Text::GroupMemberBotInfo)));
+
+    // What is this bot?: Automated client, their key in this group, and Copy key.
+    choosePopup(AirStrings::text(Text::GroupMemberBotInfo),
+                [&] { dossier->showMemberMenu(bot, at, info); });
+    AirDialog* botWindow = nullptr;
+    QTRY_VERIFY([&] {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->accessibleName() == AirStrings::text(Text::GroupMemberBotTitle)) {
+                botWindow = dialog;
+            }
+        }
+        return botWindow != nullptr;
+    }());
+    QStringList said;
+    for (const QLabel* const label : botWindow->findChildren<QLabel*>()) {
+        said.append(label->text());
+    }
+    QVERIFY2(said.contains(AirStrings::text(Text::GroupMemberBotBody).arg(bot.publicKey)),
+             qPrintable(said.join(QLatin1Char('|'))));
+    QStringList buttons;
+    for (const AirButton* const button : botWindow->findChildren<AirButton*>()) {
+        if (button->isVisibleTo(botWindow)) {
+            buttons.append(button->text());
+        }
+    }
+    QVERIFY2(buttons.contains(AirStrings::text(Text::DossierCopyKey)),
+             qPrintable(buttons.join(QLatin1Char('|'))));
+    botWindow->cancel();
+
+    // Key and link asks the chat for their own page.
+    QStringList pages;
+    QObject::connect(dossier, &AirGroupDossier::memberPageRequested, dossier,
+                     [&pages](const Air::GroupMember& asked) { pages.append(asked.publicKey); });
+    choosePopup(AirStrings::text(Text::GroupMemberDetails),
+                [&] { dossier->showMemberMenu(amina, at, info); });
+    QCOMPARE(pages, QStringList{amina.publicKey});
+
+    // m6: our own row opens nothing.
+    QVERIFY(popupTexts([&] { dossier->showMemberMenu(info.members.first(), at, info); }).isEmpty());
+}
+
+/**
+ * KHANDAQ (GRP-02, section 7, rule 5): the member's own page: their name; their role, presence and
+ * "muted"; Link while this computer reaches them, in the words of a contact's dossier; their key in
+ * this group in groups of four with Copy key; the items of their menu but Key and link. It follows
+ * them: offline, the Link goes.
+ */
+void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
+{
+    AirMemberPage page;
+    page.resize(520, 700);
+    Air::GroupMember amina = member(4, QStringLiteral("Amina"), Air::GroupRole::Member, true);
+    using Item = Air::MemberItem;
+    const QVector<Item> items{Item::Write, Item::Add,  Item::Unmute,       Item::Hide,
+                              Item::Details, Item::MakeObserver, Item::Remove};
+    page.setMember(amina, true, true, Air::MemberLink::Direct, items);
+    page.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&page));
+    const auto label = [&page](const char* name) {
+        return page.findChild<QLabel*>(QString::fromLatin1(name));
+    };
+    QCOMPARE(label("groupMemberPageName")->text(), QStringLiteral("Amina"));
+    QCOMPARE(label("groupMemberPageStatus")->text(),
+             AirStrings::groupMemberPageStatusText(amina, true, true));
+    QVERIFY(label("groupMemberPageStatus")->text().endsWith(AirStrings::text(Text::GroupMemberMutedWord)));
+    QVERIFY(label("groupMemberPageLink")->isVisibleTo(&page));
+    QCOMPARE(label("groupMemberPageLink")->text(), AirStrings::text(Text::DossierLinkDirect));
+    QCOMPARE(label("groupMemberPageKey")->text(), Air::keyLines(amina.publicKey));
+    QVERIFY(page.findChild<AirButton*>(QStringLiteral("groupMemberPageCopyKey"))->isVisibleTo(&page));
+    const auto itemTexts = [&page] {
+        QStringList texts;
+        for (const AirButton* const button :
+             page.findChildren<AirButton*>(QStringLiteral("groupMemberPageItem"))) {
+            texts.append(button->text());
+        }
+        return texts;
+    };
+    QCOMPARE(itemTexts(),
+             (QStringList{AirStrings::text(Text::GroupWritePrivately),
+                          AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberUnmute),
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::memberActionText(Air::MemberAction::MakeObserver),
+                          AirStrings::memberActionText(Air::MemberAction::Remove)}));
+    QVector<Item> chosen;
+    QObject::connect(&page, &AirMemberPage::itemChosen, &page,
+                     [&chosen](Item item) { chosen.append(item); });
+    page.findChildren<AirButton*>(QStringLiteral("groupMemberPageItem")).first()->click();
+    QCOMPARE(chosen, QVector<Item>{Item::Write});
+
+    // Through a relay, then offline: the Link says so, then goes; the items follow them.
+    page.setMember(amina, true, false, Air::MemberLink::Relay, items);
+    QCOMPARE(label("groupMemberPageLink")->text(), AirStrings::text(Text::DossierLinkRelay));
+    amina.online = false;
+    page.setMember(amina, true, false, Air::MemberLink::None, {Item::Add, Item::Mute, Item::Hide, Item::Details});
+    QVERIFY(!label("groupMemberPageLink")->isVisibleTo(&page));
+    QCOMPARE(label("groupMemberPageStatus")->text(), AirStrings::groupMemberStatusText(amina, true));
+    QCOMPARE(itemTexts(),
+             (QStringList{AirStrings::text(Text::GroupContactAdd),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide)}));
 }
 
 /**
@@ -3312,10 +3521,12 @@ void TestAirGroupViews::aMemberKnownFromBeforeIsOfferedWhatAKeyAllowsAndKeepsThe
     listedGoes(true);
     QVERIFY(search->edit()->hasFocus());
 
-    // Their menu, from their row and from their name, offers what a key allows.
+    // Their menu, from their row and from their name, offers what a key allows. KHANDAQ (GRP-02):
+    // Key and link too, their own page.
     const QStringList keyOnly{AirStrings::text(Text::GroupContactAdd),
                               AirStrings::text(Text::GroupMemberMute),
-                              AirStrings::text(Text::GroupMemberHide)};
+                              AirStrings::text(Text::GroupMemberHide),
+                              AirStrings::text(Text::GroupMemberDetails)};
     AirMemberRow* const unlistedRow = rowOf(crowded.dossier, unlisted.publicKey);
     QVERIFY(unlistedRow);
     QCOMPARE(menuTexts([unlistedRow] { unlistedRow->click(); }), keyOnly);

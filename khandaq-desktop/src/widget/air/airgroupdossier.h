@@ -144,16 +144,30 @@ public:
     AirAttachmentsPanel* attachments() const;
     /**
      * The menu of one member at globalPos: under their row here, and under their name in the
-     * transcript (KHANDAQ 0.2.58). Write privately; Add to contacts, or Open the conversation and
-     * Copy ID for a member who is a contact (KHANDAQ 26.11.2026: their key in the group adds
-     * nobody, so it is shown and copied in their private messages); Mute or Unmute, Hide or Show,
-     * then what your role may do to theirs, each asked once. groupInfo says your role, whom you
-     * muted or hid and who are contacts. A member who is not in the group now (present false), or
-     * whom toxcore does not list now (Air::GroupMember::listed false, KHANDAQ inbox #50), gets
-     * what a key still allows: Mute and Hide, and the conversation of a contact.
+     * transcript (KHANDAQ 0.2.58). KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 2): the
+     * items of Air::memberItems in their order, the role items and Remove after a separator and
+     * each asked once; a menu with no item does not open. groupInfo says your role, whom you muted
+     * or hid and who are contacts. A member who is not in the group now (present false), or whom
+     * toxcore does not list now (Air::GroupMember::listed false, KHANDAQ inbox #50), gets what a
+     * key still allows: never a private message, a role or Remove.
      */
     void showMemberMenu(const Air::GroupMember& member, const QPoint& globalPos,
                         const AirGroupInfo& groupInfo, bool present = true);
+    /**
+     * KHANDAQ (GRP-02): what the menu of a member reads of them (Air::MemberFacts): toxcore lists
+     * them while present and listed, their key, whether they are a contact (groupInfo.memberContacts)
+     * with an ID known, whether this device mutes or hides them, the name they gave themselves, their
+     * role and ours.
+     */
+    static Air::MemberFacts memberFacts(const Air::GroupMember& member, const AirGroupInfo& groupInfo,
+                                        bool present);
+    /**
+     * KHANDAQ (GRP-02): what an item of the member's menu does, from their menu or their own page:
+     * a role item or Remove asks once, Copy ID copies, What is this bot? opens its window, Key and
+     * link asks for the member's page (memberPageRequested), the others go by the signals below.
+     */
+    void runMemberItem(const Air::GroupMember& member, Air::MemberItem item,
+                       const AirGroupInfo& groupInfo);
     /**
      * KHANDAQ (names, 30.11.2026, NAMES.md §3.5): Fix of the name band for our name here, kept from
      * before the name rules: the field takes that name as the rules clean it, and the error of the
@@ -182,6 +196,8 @@ signals:
     /** KHANDAQ (26.11.2026): "Open the conversation" with the contact a member is. */
     void openContactRequested(const QString& contactKey);
     void memberMuteRequested(const Air::GroupMember& member, bool muted);
+    /** KHANDAQ (GRP-02, rule 5): Key and link: the chat opens the member's own page. */
+    void memberPageRequested(const Air::GroupMember& member);
     void memberHideRequested(const Air::GroupMember& member, bool hidden);
     void inviteRequested(const QVector<Air::InviteCandidate>& chosen);
     /** The founder chose who can join; the switch shows the change once setInfo brings it. */
@@ -240,6 +256,11 @@ private:
     void keepListPlace(const ListPlace& place);
     void refreshInvite();
     void confirm(const Air::GroupMember& member, Air::MemberAction action);
+    /**
+     * KHANDAQ (GRP-02, rule 6): What is this bot?: Automated client, what such a client is with its
+     * key in this group, and Copy key.
+     */
+    void showBotInfo(const Air::GroupMember& member);
     /** Keeps what is typed within the bytes toxcore takes for a name (Air::fitEdit). */
     void keepSelfNameWithin();
     void commitSelfName();

@@ -7501,6 +7501,41 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
         <translation>Maqal</translation>
     </message>
+    <message>
+        <source>Key and link</source>
+        <comment>member menu: opens the member&apos;s own page, with their key in the group and how this computer reaches them</comment>
+        <translation>Furaha iyo xiriirka</translation>
+    </message>
+    <message>
+        <source>What is this bot?</source>
+        <comment>member menu of an automated test client: says what it is</comment>
+        <translation>Waa maxay bot-kan?</translation>
+    </message>
+    <message>
+        <source>Group member</source>
+        <comment>the title of a member&apos;s own page, which Key and link opens</comment>
+        <translation>Xubinta kooxda</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <comment>a member&apos;s own page: joined to their role and presence, as in &quot;member, online, muted&quot;</comment>
+        <translation>la aamusiyay</translation>
+    </message>
+    <message>
+        <source>Automated client</source>
+        <comment>the title of What is this bot?</comment>
+        <translation>Macmiil otomaatig ah</translation>
+    </message>
+    <message>
+        <source>Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1</source>
+        <comment>What is this bot?: %1 is the client&apos;s key in the group, 64 hexadecimal characters</comment>
+        <translation>Ma aha tijaabiye bini&apos;aadam ah: waa macmiil TRIfA/CI ah oo aan shaashad lahayn oo ku jira kooxda guud. Magacyada sida Cameron Willis waxay ka yimaadaan RandomNameGenerator ee TRIfA. Furaha kooxdan: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the group now</source>
+        <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
+        <translation>%1 hadda kooxda kuma jiro</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

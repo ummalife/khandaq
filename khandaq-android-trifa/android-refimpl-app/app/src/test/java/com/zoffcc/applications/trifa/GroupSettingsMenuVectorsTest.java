@@ -119,7 +119,8 @@ public class GroupSettingsMenuVectorsTest
             }
             assertEquals(name, notes, view.notes);
         }
-        // Android cannot read Set or None yet: the row has no value then, but the refusal still says itself.
+        // While toxcore cannot say Set or None (GRP-05, AirGroupSettingsModel.passwordShown) the row has no value, but
+        // the refusal still says itself.
         assertNull(AirGroupSettingsModel.settingsView(false, true, null, 10, 2, false).rows.get(0).value);
         assertEquals(AirGroupSettingsModel.SettingsRow.REFUSED,
                      AirGroupSettingsModel.settingsView(false, false, null, 0, 1, true).rows.get(0).value);
@@ -250,8 +251,9 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(settings.contains("final AirGroupSettingsModel.SettingsView view = AirGroupSettingsModel.settingsView("));
         // No number before the group synced (section 6, rule 6, GroupUnsyncedViewTest).
         assertTrue(settings.contains("s.peerLimit = !s.unsynced && limit != null && limit > 0 ? limit : 0;"));
-        // The founder's Set or None as this device set it; the password set without its white space around.
-        assertTrue(settings.contains("s.founder(), s.connected, s.founder() ? s.passwordSetHere : null, s.peerLimit,"));
+        // Set or None as toxcore holds it, the founder's as this device set it while toxcore cannot say
+        // (GroupPasswordNativeTest); the password set without its white space around.
+        assertTrue(settings.contains("AirGroupSettingsModel.passwordShown(s.toxPassword, s.founder(), s.passwordSetHere), s.peerLimit,"));
         assertTrue(settings.contains("GroupPasswordJoin.noteSetHere(groupId, password != null);"));
         assertTrue(settings.contains("final String clean = GroupPasswordJoin.typed(text).clean;"));
         assertTrue(source("HelperGroup.java").contains("GroupPasswordJoin.noteSetHere(group_identifier, password_set);"));

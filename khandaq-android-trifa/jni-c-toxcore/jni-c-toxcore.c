@@ -287,6 +287,7 @@ jmethodID android_tox_callback_group_join_fail_cb_method = NULL;
 jmethodID android_tox_callback_group_self_join_cb_method = NULL;
 jmethodID android_tox_callback_group_topic_cb_method = NULL;
 jmethodID android_tox_callback_group_privacy_state_cb_method = NULL;
+jmethodID android_tox_callback_group_password_cb_method = NULL;
 jmethodID android_tox_callback_group_custom_packet_cb_method = NULL;
 jmethodID android_tox_callback_group_custom_private_packet_cb_method = NULL;
 // -------- _newGroup-callbacks_ -----
@@ -402,6 +403,8 @@ void group_topic_cb(Tox *tox, uint32_t group_number, uint32_t peer_id, const uin
 
 void group_privacy_state_cb(Tox *tox, uint32_t group_number, Tox_Group_Privacy_State privacy_state,
                             void *user_data);
+
+void group_password_cb(Tox *tox, uint32_t group_number, const uint8_t *password, size_t length, void *user_data);
 // ------- new Group Callback forward defintions -------
 
 
@@ -1256,6 +1259,8 @@ void init_tox_callbacks()
     tox_callback_group_connection_status(tox_global, group_connection_status_cb);
     tox_callback_group_topic(tox_global, group_topic_cb);
     tox_callback_group_privacy_state(tox_global, group_privacy_state_cb);
+    // KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): Set or None at once when the founder changes the password.
+    tox_callback_group_password(tox_global, group_password_cb);
     tox_callback_group_custom_packet(tox_global, group_custom_packet_cb);
     tox_callback_group_custom_private_packet(tox_global, group_custom_private_packet_cb);
 #endif
@@ -3131,6 +3136,8 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
             "android_tox_callback_group_topic_cb_method", "(JJLjava/lang/String;J)V");
     android_tox_callback_group_privacy_state_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_tox_callback_group_privacy_state_cb_method", "(JI)V");
+    android_tox_callback_group_password_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
+            "android_tox_callback_group_password_cb_method", "(JJ)V");
     android_tox_callback_group_custom_packet_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
             "android_tox_callback_group_custom_packet_cb_method", "(JJ[BJ)V");
     android_tox_callback_group_custom_private_packet_cb_method = (*env)->GetStaticMethodID(env, MainActivity,
@@ -8283,6 +8290,78 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1passwo
 #endif
 }
 
+/*
+ * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): Set or None, to everyone, as toxcore holds the group's password:
+ * its length in bytes (0: none); minus the Tox_Err_Group_State_Queries code when toxcore cannot say, -99 without a Tox.
+ */
+JNIEXPORT jlong JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password_1size(JNIEnv *env, jobject thiz, jlong group_number)
+{
+    TRACE_LOGGER();
+#ifndef HAVE_TOX_NGC
+    return (jlong)-99;
+#else
+    if(tox_global == NULL)
+    {
+        return (jlong)-99;
+    }
+
+    Tox_Err_Group_State_Queries error;
+    const size_t res = tox_group_get_password_size(tox_global, (uint32_t)group_number, &error);
+
+    if (error != TOX_ERR_GROUP_STATE_QUERIES_OK)
+    {
+        return (jlong)(-(error));
+    }
+    return (jlong)res;
+#endif
+}
+
+/*
+ * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rules 1 and 5): the group's password, for the founder who opened
+ * its place: the bytes toxcore keeps (UTF-8), an empty array for none, null when toxcore cannot say. The copy here is
+ * wiped before the function returns; nothing keeps it.
+ */
+JNIEXPORT jbyteArray JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1get_1password(JNIEnv *env, jobject thiz, jlong group_number)
+{
+    TRACE_LOGGER();
+#ifndef HAVE_TOX_NGC
+    return NULL;
+#else
+    if(tox_global == NULL)
+    {
+        return NULL;
+    }
+
+    Tox_Err_Group_State_Queries error;
+    const size_t size = tox_group_get_password_size(tox_global, (uint32_t)group_number, &error);
+
+    if ((error != TOX_ERR_GROUP_STATE_QUERIES_OK) || (size > TOX_GROUP_MAX_PASSWORD_SIZE))
+    {
+        return NULL;
+    }
+
+    uint8_t password[TOX_GROUP_MAX_PASSWORD_SIZE];
+    jbyteArray out = NULL;
+
+    if ((size == 0) || tox_group_get_password(tox_global, (uint32_t)group_number, password, &error))
+    {
+        if (error == TOX_ERR_GROUP_STATE_QUERIES_OK)
+        {
+            out = (*env)->NewByteArray(env, (jsize)size);
+            if ((out != NULL) && (size > 0))
+            {
+                (*env)->SetByteArrayRegion(env, out, 0, (jsize)size, (const jbyte *)password);
+            }
+        }
+    }
+
+    sodium_memzero(password, sizeof(password));
+    return out;
+#endif
+}
+
 JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1topic_1lock(JNIEnv *env, jobject thiz, jlong group_number,
         jint topic_lock)
@@ -9975,6 +10054,24 @@ void group_privacy_state_cb(Tox *tox, uint32_t group_number, Tox_Group_Privacy_S
                             void *user_data)
 {
     android_tox_callback_group_privacy_state_cb(group_number, privacy_state);
+}
+
+/*
+ * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6, rule 5): the group's password changed. Java is told its length
+ * alone, enough for Set or None; the password itself stays here and is read only for the founder who asks
+ * (tox_group_get_password).
+ */
+void group_password_cb(Tox *tox, uint32_t group_number, const uint8_t *password, size_t length, void *user_data)
+{
+    if (android_tox_callback_group_password_cb_method == NULL)
+    {
+        return;
+    }
+
+    JNIEnv *jnienv2;
+    jnienv2 = jni_getenv();
+    (*jnienv2)->CallStaticVoidMethod(jnienv2, MainActivity, android_tox_callback_group_password_cb_method,
+                                     (jlong)group_number, (jlong)length);
 }
 
 

@@ -53,8 +53,11 @@ ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # stale prebuilt library silently drops. Upstream toxcore natives come from the same library and are
 # covered by it being the right library at all. tox_khandaq_* are the project's own toxcore calls
 # (C2: the TCP relay stall count), declared before any Java calls them: a library without them must
-# fail here, not with UnsatisfiedLinkError at the first call.
-WATCHED = re.compile(r"^\s*public\s+static\s+native\s+\w[\w\[\]<>., ]*\s+((?:tox_)?khandaq_\w+)\s*\(", re.M)
+# fail here, not with UnsatisfiedLinkError at the first call. tox_group_get_password and _size (GRP-05) are bridges this
+# project added to jni-c-toxcore.c over toxcore calls that were always in the library: the pinned library before them
+# lacks them.
+WATCHED = re.compile(r"^\s*public\s+static\s+native\s+\w[\w\[\]<>., ]*\s+((?:tox_)?khandaq_\w+"
+                     r"|tox_group_get_password(?:_size)?)\s*\(", re.M)
 
 
 def die(msg):

@@ -259,6 +259,81 @@ final class GroupMentionsOnlyTests: XCTestCase {
         XCTAssertEqual(PushPreviewCrypto.decode(plaintext)?.mentionsYou, false)
     }
 
+    /// A push woken while the app is away, end to end as the extension takes it (NotificationService.didReceive): the
+    /// sender's `m` for the woken member, sealed for this device, opened by PushPreviewPresenter and decided by
+    /// PushSound on what it put into the notification. With the switch on, a text whose block lists our key alerts with
+    /// its sound; a text that mentions another member, and a file, come passive and silent, marked for the app; with the
+    /// switch off a plain text alerts. Nothing is read from the Keychain the extension shares with the app.
+    func testAWakeOpenedInTheExtensionAlertsOnlyForAMentionUnderTheSwitch() throws {
+        let masterKey = try XCTUnwrap(PushPreviewCrypto.data(fromHex: String(repeating: "0F1E", count: 16)))
+        let sender = String(repeating: "7E5A", count: 16)
+        let allowed = try XCTUnwrap(PushPreviewCrypto.data(fromHex: sender))
+        let sealingKey = try XCTUnwrap(OCTPushPreview.perContactKey(withMasterKey: masterKey, publicKeyHex: sender))
+        let groupId = String(repeating: "C3", count: 32)
+        let ourMember = String(repeating: "D5", count: 32)
+        let otherMember = String(repeating: "E6", count: 32)
+        let sentAt = now.addingTimeInterval(-60)
+
+        /// The wake the sender's device sends for `kind`: `m` as the sender sets it for our member in the group.
+        func wake(kind: String, mentioning key: String?) throws -> [AnyHashable: Any] {
+            let text = key.map { GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: $0, handle: "m0")]) + "Salam @m0" }
+                ?? "Salam"
+            let m = OCTPushPreview.mentionField(forKind: kind, mentionedKeys: OCTPushPreview.mentionedMemberKeys(inText: text),
+                                                memberKeyHex: ourMember)
+            var fields: [String: Any] = ["k": kind, "n": "Isa", "g": "Book club", "gid": groupId,
+                                         "ts": NSNumber(value: Int64(sentAt.timeIntervalSince1970))]
+            fields["b"] = kind == "text" ? "Salam" : nil
+            fields["h"] = kind == "text" ? "gt:00000001:" + GroupMentionsOnlyTests.author : "gf:" + String(repeating: "D4", count: 32)
+            fields["m"] = m
+            let plaintext = try XCTUnwrap(OCTPushPreview.plaintext(withFields: fields))
+            let sealed = try XCTUnwrap(OCTPushPreview.sealPlaintext(plaintext, key: sealingKey, nonce: nil))
+            return ["aps": ["alert": ["title": "Khandaq", "body": "New activity"], "mutable-content": 1, "sound": "default"],
+                    "khq_pv": sealed, "sender_pubkey": sender]
+        }
+
+        func deliver(_ userInfo: [AnyHashable: Any], switchOn: Bool) throws -> (ChatSoundDecision, UNMutableNotificationContent) {
+            let content = UNMutableNotificationContent()
+            content.title = "Khandaq"
+            content.body = "New activity"
+            content.sound = UNNotificationSound.default()
+            content.userInfo = userInfo
+            let opened = PushPreviewPresenter.apply(to: content, userInfo: userInfo, masterKey: masterKey,
+                                                    allowedSenders: allowed, level: .normal, language: "en", names: nil,
+                                                    hidesLivingBeings: false, second: nil, now: now)
+            XCTAssertTrue(opened, "the preview did not open")
+            XCTAssertEqual(content.title, "Book club")
+            let suite = "grp08-wake-\(UUID().uuidString)"
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer {
+                defaults.removePersistentDomain(forName: suite)
+            }
+            let decision = PushSound.apply(to: content, chatKey: PushSound.chatKey(of: content.userInfo, previewOpened: opened),
+                                           record: PushNotifyRecord(soundSet: "drops", chats: [:]), inCall: false, now: now,
+                                           defaults: defaults, busyQuiet: false, groupMentionsOnly: switchOn)
+            return (decision, content)
+        }
+
+        let (mentioned, mentionedContent) = try deliver(try wake(kind: "text", mentioning: ourMember.lowercased()), switchOn: true)
+        XCTAssertEqual(mentioned.presentation, .shown, "a mention of us did not alert")
+        XCTAssertNotNil(mentionedContent.sound, "a mention of us came without its sound")
+        XCTAssertNotEqual(mentionedContent.interruptionLevel, .passive)
+        XCTAssertNil(mentionedContent.userInfo[PushSound.mutedMarkKey])
+
+        for (name, userInfo) in [("a mention of another member", try wake(kind: "text", mentioning: otherMember)),
+                                 ("a plain text", try wake(kind: "text", mentioning: nil)),
+                                 ("a file", try wake(kind: "file", mentioning: ourMember))] {
+            let (decision, content) = try deliver(userInfo, switchOn: true)
+            XCTAssertNotEqual(decision.presentation, .shown, "\(name) alerted under the switch")
+            XCTAssertEqual(content.interruptionLevel, .passive, name)
+            XCTAssertNil(content.sound, name)
+            XCTAssertNotNil(content.userInfo[PushSound.mutedMarkKey], "\(name) was not marked for the app")
+        }
+
+        let (plain, plainContent) = try deliver(try wake(kind: "text", mentioning: nil), switchOn: false)
+        XCTAssertEqual(plain.presentation, .shown, "with the switch off a plain text did not alert")
+        XCTAssertNotNil(plainContent.sound)
+    }
+
     /// "sender": a wake carries `m` 1 for a text whose mention block lists the woken member, in any case, and nothing
     /// else does; the block is read from the text as the app writes it (GroupMentionHelper.block).
     func testEverySenderCaseSetsMAsTheVectorsSay() throws {

@@ -159,6 +159,8 @@ void TestAirGroupSettings::passwordVectors()
                  id.constData());
         QVERIFY2(Air::groupPasswordFits(typed) == expected.value(QStringLiteral("fits")).toBool(),
                  id.constData());
+        // KHANDAQ (batch 0.2.111): the bytes toxcore gets, the same on every client (Android read them with GetStringUTFChars before).
+        QVERIFY2(Air::groupPasswordBytes(typed).toHex() == field(expected, "utf8").toLatin1(), id.constData());
     }
 }
 

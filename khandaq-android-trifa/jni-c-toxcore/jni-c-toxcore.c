@@ -2002,6 +2002,73 @@ static void jni_release_java_utf8_bytes(JNIEnv *env, JavaUtf8Bytes *in)
     memset(in, 0, sizeof(*in));
 }
 
+/*
+ * KHANDAQ (batch 0.2.111): the bytes of a byte[] that Java made with getBytes(UTF_8), for the text of a group
+ * (a password, a message), so that toxcore gets standard UTF-8 and no modified UTF-8 of GetStringUTFChars: an emoji
+ * went out as 6 bytes of CESU, and a password with one never matched the one the desktop or iOS set. A null array
+ * gives no bytes. The copy is wiped and freed by jni_release_java_bytes.
+ * Returns 0 on success, -1 on failure.
+ */
+typedef struct
+{
+    uint8_t *bytes;
+    size_t length;
+} JavaBytes;
+
+static int jni_get_java_bytes(JNIEnv *env, jbyteArray array, JavaBytes *out)
+{
+    if (!env || !out)
+    {
+        return -1;
+    }
+
+    memset(out, 0, sizeof(*out));
+    if (array == NULL)
+    {
+        return 0;
+    }
+
+    const jsize length = (*env)->GetArrayLength(env, array);
+    if (length < 0)
+    {
+        return -1;
+    }
+
+    out->bytes = (uint8_t *)malloc((size_t)length + 1);
+    if (out->bytes == NULL)
+    {
+        return -1;
+    }
+
+    (*env)->GetByteArrayRegion(env, array, 0, length, (jbyte *)out->bytes);
+    if ((*env)->ExceptionCheck(env))
+    {
+        (*env)->ExceptionClear(env);
+        free(out->bytes);
+        memset(out, 0, sizeof(*out));
+        return -1;
+    }
+
+    out->length = (size_t)length;
+    return 0;
+}
+
+static void jni_release_java_bytes(JavaBytes *in)
+{
+    if (!in)
+    {
+        return;
+    }
+
+    if (in->bytes != NULL)
+    {
+        sodium_memzero(in->bytes, in->length);
+        free(in->bytes);
+    }
+
+    memset(in, 0, sizeof(*in));
+}
+
 void file_recv_cb(Tox *tox, uint32_t friend_number, uint32_t file_number, uint32_t kind, uint64_t file_size,
                   const uint8_t *filename, size_t filename_length, void *user_data)
 {
@@ -7662,41 +7729,6 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
     Tox_Err_Group_Join error;
     uint32_t res = 0;
 
-#ifdef JAVA_LINUX
-    const jclass stringClass = (*env)->GetObjectClass(env, (jstring)my_peer_name);
-    const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-    const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-
-    const jbyteArray stringJbytes = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)my_peer_name, getBytes, charsetName);
-    const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-    jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-
-    jbyte* pBytes2 = NULL;
-    jbyteArray stringJbytes2 = NULL;
-    jsize plength2 = 0;
-    if (password != NULL)
-    {
-        stringJbytes2 = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)password, getBytes, charsetName);
-        plength2 = (*env)->GetArrayLength(env, stringJbytes2);
-        pBytes2 = (*env)->GetByteArrayElements(env, stringJbytes2, NULL);
-    }
-
-    res = tox_group_join(tox_global,
-                         chat_id_buffer_c,
-                         (uint8_t *)pBytes, (size_t)plength,
-                         (uint8_t *)pBytes2, (size_t)plength2,
-                         &error);
-
-    (*env)->DeleteLocalRef(env, charsetName);
-
-    (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes);
-    if (password != NULL)
-    {
-        (*env)->ReleaseByteArrayElements(env, stringJbytes2, pBytes2, JNI_ABORT);
-        (*env)->DeleteLocalRef(env, stringJbytes2);
-    }
-#else
     // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it.
     // GetStringUTFChars gives modified UTF-8: a character outside the BMP became 6 bytes of CESU that
     // every peer decodes as two U+FFFD, and the 128-byte limit was checked on those wrong bytes.
@@ -7706,27 +7738,22 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
         return (jlong)-22;
     }
 
-    const char *password_str = NULL;
-    size_t password_str_len = 0;
-
-    if (password != NULL)
+    // KHANDAQ (batch 0.2.111): the password as the UTF-8 bytes Java made (jni_get_java_bytes), null for none.
+    JavaBytes password_bytes;
+    if (jni_get_java_bytes(env, (jbyteArray)password, &password_bytes) != 0)
     {
-        password_str = (*env)->GetStringUTFChars(env, password, NULL);
-        password_str_len = (size_t)strlen(password_str);
+        jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
+        return (jlong)-99;
     }
 
     res = tox_group_join(tox_global,
                          chat_id_buffer_c,
                          (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
-                         (uint8_t *)password_str, password_str_len,
+                         password_bytes.bytes, password_bytes.length,
                          &error);
 
     jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
-    if (password != NULL)
-    {
-        (*env)->ReleaseStringUTFChars(env, password, password_str);
-    }
-#endif
+    jni_release_java_bytes(&password_bytes);
 
 
     if(error != TOX_ERR_GROUP_JOIN_OK)
@@ -8268,7 +8295,7 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1peer_1
 
 JNIEXPORT jint JNICALL
 Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1password(JNIEnv *env, jobject thiz, jlong group_number,
-        jstring password)
+        jbyteArray password)
 {
     TRACE_LOGGER();
 #ifndef HAVE_TOX_NGC
@@ -8282,33 +8309,17 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1founder_1set_1passwo
     Tox_Err_Group_Founder_Set_Password error;
     bool res = false;
 
-    if (password == NULL)
+    // KHANDAQ (batch 0.2.111): the password as the UTF-8 bytes Java made (jni_get_java_bytes); null removes it.
+    JavaBytes password_bytes;
+    if (jni_get_java_bytes(env, password, &password_bytes) != 0)
     {
-        res = tox_group_founder_set_password(tox_global, (uint32_t)group_number, NULL, 0, &error);
+        return (jint)-99;
     }
-    else
-    {
-#ifdef JAVA_LINUX
-        const jclass stringClass = (*env)->GetObjectClass(env, password);
-        const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-        const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-        const jbyteArray stringJbytes = (jbyteArray)(*env)->CallObjectMethod(env, password, getBytes, charsetName);
-        const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-        jbyte *pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-        res = tox_group_founder_set_password(tox_global, (uint32_t)group_number, (uint8_t *)pBytes, (size_t)plength, &error);
-        (*env)->DeleteLocalRef(env, charsetName);
-        (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-        (*env)->DeleteLocalRef(env, stringJbytes);
-#else
-        const char *password_str = (*env)->GetStringUTFChars(env, password, NULL);
-        size_t password_len = password_str ? strlen(password_str) : 0;
-        res = tox_group_founder_set_password(tox_global, (uint32_t)group_number, (uint8_t *)password_str, password_len, &error);
-        if (password_str != NULL)
-        {
-            (*env)->ReleaseStringUTFChars(env, password, password_str);
-        }
-#endif
-    }
+
+    res = tox_group_founder_set_password(tox_global, (uint32_t)group_number,
+                                         (password == NULL) ? NULL : password_bytes.bytes,
+                                         (password == NULL) ? 0 : password_bytes.length, &error);
+    jni_release_java_bytes(&password_bytes);
 
     if (error != TOX_ERR_GROUP_FOUNDER_SET_PASSWORD_OK)
     {
@@ -9389,41 +9400,6 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
     Tox_Err_Group_Invite_Accept error;
     uint32_t res = 0;
 
-#ifdef JAVA_LINUX
-    const jclass stringClass = (*env)->GetObjectClass(env, (jstring)my_peer_name);
-    const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-    const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-
-    const jbyteArray stringJbytes = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)my_peer_name, getBytes, charsetName);
-    const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-    jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-
-    jbyte* pBytes2 = NULL;
-    jbyteArray stringJbytes2 = NULL;
-    jsize plength2 = 0;
-    if (password != NULL)
-    {
-        stringJbytes2 = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)password, getBytes, charsetName);
-        plength2 = (*env)->GetArrayLength(env, stringJbytes2);
-        pBytes2 = (*env)->GetByteArrayElements(env, stringJbytes2, NULL);
-    }
-
-    res = tox_group_invite_accept(tox_global, (uint32_t)friend_number,
-                                 invite_data_buffer_c, (size_t)invite_data_length,
-                                 (uint8_t *)pBytes, (size_t)plength,
-                                 (uint8_t *)pBytes2, (size_t)plength2,
-                                 &error);
-
-    (*env)->DeleteLocalRef(env, charsetName);
-
-    (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes);
-    if (password != NULL)
-    {
-        (*env)->ReleaseByteArrayElements(env, stringJbytes2, pBytes2, JNI_ABORT);
-        (*env)->DeleteLocalRef(env, stringJbytes2);
-    }
-#else
     // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it,
     // not as the modified UTF-8 of GetStringUTFChars.
     JavaUtf8Bytes my_peer_name_utf8 = {0};
@@ -9432,27 +9408,22 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1invite_1accept(JNIEn
         return (jlong)-22;
     }
 
-    const char *password_str = NULL;
-    size_t password_str_len = 0;
-
-    if (password != NULL)
+    // KHANDAQ (batch 0.2.111): the password as the UTF-8 bytes Java made (jni_get_java_bytes), null for none.
+    JavaBytes password_bytes;
+    if (jni_get_java_bytes(env, (jbyteArray)password, &password_bytes) != 0)
     {
-        password_str = (*env)->GetStringUTFChars(env, password, NULL);
-        password_str_len = (size_t)strlen(password_str);
+        jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
+        return (jlong)-99;
     }
 
     res = tox_group_invite_accept(tox_global, (uint32_t)friend_number,
                                  invite_data_buffer_c, (size_t)invite_data_length,
                                  (uint8_t *)my_peer_name_utf8.bytes, (size_t)my_peer_name_utf8.length,
-                                 (uint8_t *)password_str, password_str_len,
+                                 password_bytes.bytes, password_bytes.length,
                                  &error);
 
     jni_release_java_utf8_bytes(env, &my_peer_name_utf8);
-    if (password != NULL)
-    {
-        (*env)->ReleaseStringUTFChars(env, password, password_str);
-    }
-#endif
+    jni_release_java_bytes(&password_bytes);
 
     if (error != TOX_ERR_GROUP_INVITE_ACCEPT_OK)
     {
@@ -9491,33 +9462,16 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1message(JNIEnv
     bool res;
     Tox_Err_Group_Send_Message error;
 
-#ifdef JAVA_LINUX
-
-    const jclass stringClass = (*env)->GetObjectClass(env, (jstring)message);
-    const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-
-    const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-    const jbyteArray stringJbytes = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)message, getBytes, charsetName);
-    (*env)->DeleteLocalRef(env, charsetName);
-
-    const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-    jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-
-    res = tox_group_send_message(tox_global, (uint32_t)group_number, (int)type, (const uint8_t *)pBytes,
-                                           (size_t)plength, &message_id, &error);
-    (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes);
-
-#else
-
-    const char *message_str = NULL;
-    // TODO: UTF-8
-    message_str = (*env)->GetStringUTFChars(env, message, NULL);
-    res = tox_group_send_message(tox_global, (uint32_t)group_number, (int)type, (const uint8_t *)message_str,
-                                           (size_t)strlen(message_str), &message_id, &error);
-    (*env)->ReleaseStringUTFChars(env, message, message_str);
-
-#endif
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
+    // modified UTF-8, an emoji as 6 bytes of CESU.
+    JavaBytes message_bytes;
+    if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
+    {
+        return (jlong)-99;
+    }
+    res = tox_group_send_message(tox_global, (uint32_t)group_number, (int)type, message_bytes.bytes,
+                                 message_bytes.length, &message_id, &error);
+    jni_release_java_bytes(&message_bytes);
 
     if(res == false)
     {
@@ -9572,36 +9526,16 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
     bool res;
     Tox_Err_Group_Send_Private_Message error;
 
-#ifdef JAVA_LINUX
-
-    const jclass stringClass = (*env)->GetObjectClass(env, (jstring)message);
-    const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-
-    const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-    const jbyteArray stringJbytes = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)message, getBytes, charsetName);
-    (*env)->DeleteLocalRef(env, charsetName);
-
-    const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-    jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
+    // modified UTF-8, an emoji as 6 bytes of CESU.
+    JavaBytes message_bytes;
+    if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
+    {
+        return (jlong)-99;
+    }
     res = tox_group_send_private_message(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (int)type,
-                                           (const uint8_t *)pBytes,
-                                           (size_t)plength, &error);
-
-    (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes);
-
-#else
-
-    const char *message_str = NULL;
-    // TODO: UTF-8
-    message_str = (*env)->GetStringUTFChars(env, message, NULL);
-    res = tox_group_send_private_message(tox_global, (uint32_t)group_number, (uint32_t)peer_id, (int)type,
-                                           (const uint8_t *)message_str,
-                                           (size_t)strlen(message_str), &error);
-    (*env)->ReleaseStringUTFChars(env, message, message_str);
-
-#endif
+                                         message_bytes.bytes, message_bytes.length, &error);
+    jni_release_java_bytes(&message_bytes);
 
     if(res == false)
     {
@@ -9677,33 +9611,6 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
     Tox_Err_Group_Send_Private_Message error;
 
 
-#ifdef JAVA_LINUX
-
-    const jclass stringClass = (*env)->GetObjectClass(env, (jstring)peer_public_key_string);
-    const jmethodID getBytes = (*env)->GetMethodID(env, stringClass, "getBytes", "(Ljava/lang/String;)[B");
-    const jstring charsetName = (*env)->NewStringUTF(env, "UTF-8");
-
-    const jbyteArray stringJbytes1 = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)peer_public_key_string, getBytes, charsetName);
-    jbyte* pBytes1 = (*env)->GetByteArrayElements(env, stringJbytes1, NULL);
-
-    const jbyteArray stringJbytes = (jbyteArray) (*env)->CallObjectMethod(env, (jstring)message, getBytes, charsetName);
-    (*env)->DeleteLocalRef(env, charsetName);
-
-    const jsize plength = (*env)->GetArrayLength(env, stringJbytes);
-    jbyte* pBytes = (*env)->GetByteArrayElements(env, stringJbytes, NULL);
-
-    res = tox_group_send_private_message_by_peerpubkey(tox_global, (uint32_t)group_number, (const uint8_t *)pBytes1, (int)type,
-                                           (const uint8_t *)pBytes,
-                                           (size_t)plength, &error);
-
-    (*env)->ReleaseByteArrayElements(env, stringJbytes, pBytes, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes);
-
-    (*env)->ReleaseByteArrayElements(env, stringJbytes1, pBytes1, JNI_ABORT);
-    (*env)->DeleteLocalRef(env, stringJbytes1);
-
-#else
-
     unsigned char peer_public_key_bin[TOX_PUBLIC_KEY_SIZE];
     char *peer_public_key_string2 = NULL;
     const char *s = NULL;
@@ -9713,11 +9620,11 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
         return (jlong)-1;
     }
 
+    // The key is hex digits, ASCII, the same in modified UTF-8.
     s = (*env)->GetStringUTFChars(env, peer_public_key_string, NULL);
 
     if(s == NULL)
     {
-        (*env)->ReleaseStringUTFChars(env, peer_public_key_string, s);
         return (jlong)-1;
     }
 
@@ -9730,15 +9637,17 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
         free(peer_public_key_string2);
     }
 
-    const char *message_str = NULL;
-    // TODO: UTF-8
-    message_str = (*env)->GetStringUTFChars(env, message, NULL);
-    res = tox_group_send_private_message_by_peerpubkey(tox_global, (uint32_t)group_number, (const uint8_t *)peer_public_key_bin, (int)type,
-                                           (const uint8_t *)message_str,
-                                           (size_t)strlen(message_str), &error);
-    (*env)->ReleaseStringUTFChars(env, message, message_str);
-
-#endif
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
+    // modified UTF-8, an emoji as 6 bytes of CESU.
+    JavaBytes message_bytes;
+    if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
+    {
+        return (jlong)-99;
+    }
+    res = tox_group_send_private_message_by_peerpubkey(tox_global, (uint32_t)group_number,
+                                                       (const uint8_t *)peer_public_key_bin, (int)type,
+                                                       message_bytes.bytes, message_bytes.length, &error);
+    jni_release_java_bytes(&message_bytes);
 
     if(res == false)
     {

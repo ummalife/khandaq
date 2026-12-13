@@ -148,6 +148,13 @@ public class GroupSettingsVectorsTest
             final GroupPasswordJoin.Typed typed = GroupPasswordJoin.typed(text(c, "typed"));
             assertEquals(id, text(expect, "clean"), typed.clean);
             assertEquals(id, expect.get("bytes").getAsInt(), typed.clean.getBytes(StandardCharsets.UTF_8).length);
+            // KHANDAQ (batch 0.2.111): the bytes toxcore gets, those of the desktop and iOS (GroupTextBytes).
+            final StringBuilder hex = new StringBuilder();
+            for (final byte b : GroupTextBytes.of(typed.clean))
+            {
+                hex.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+            }
+            assertEquals(id, text(expect, "utf8"), hex.toString());
             assertEquals(id, expect.get("fits").getAsBoolean(), typed.fits);
         }
     }

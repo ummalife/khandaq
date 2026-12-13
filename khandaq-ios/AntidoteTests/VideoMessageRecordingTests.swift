@@ -326,9 +326,8 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertEqual(plan.preset, .vga640x480, "480 across, so the centre square is 480 without scaling")
         XCTAssertEqual(plan.pixelFormat, kCVPixelFormatType_32BGRA)
         XCTAssertEqual(plan.fps, 30)
-        // Task 30: the connection turns nothing on iOS 17 and later; the writer turns by the coordinator's angle.
-        XCTAssertEqual(plan.dataOutputRotationAngle, 0, "the system turns nothing: every camera comes the same way")
-        XCTAssertEqual(plan.legacyRotationAngle, 90, "before iOS 17, upright for a phone held upright")
+        // Task 30: the angle a phone held upright starts with, until the coordinator or the phone says another.
+        XCTAssertEqual(plan.uprightRotationAngle, 90, "upright for a phone held upright")
         XCTAssertFalse(plan.fileMirrored, "the file is not mirrored")
         XCTAssertTrue(plan.previewMirroredForFront, "the front camera's picture is shown as a mirror")
         // The words iOS asks with.
@@ -342,9 +341,9 @@ final class VideoMessageRecordingTests: XCTestCase {
 
     /// A picture as the sensor gives it, for each case of the vectors (the back camera and the front, each turn), through
     /// the turn the camera reckons (VideoMessageUpright.turn of the coordinator's angle and the connection's) and the
-    /// writer: the file stands as the scene and is not mirrored. The connection either turns nothing (as the camera sets
-    /// it) or kept a turn of its own (as the Center Stage front camera's does by default): its picture then comes turned
-    /// by it, and the coordinator's angle less the connection's still stands it up.
+    /// writer: the file stands as the scene and is not mirrored. The connection took the coordinator's angle (nothing is
+    /// left to turn), or it turns by another (one it could not change, or not yet: the Center Stage front camera's turns
+    /// by default): its picture then comes turned by it, and the coordinator's angle less the connection's stands it up.
     func testEveryUprightOfTheVectorsIsWrittenStandingAndNotMirrored() throws {
         let cases = try circleVectorCases("uprights")
         XCTAssertEqual(cases.count, 8, "both cameras, four turns")
@@ -375,6 +374,43 @@ final class VideoMessageRecordingTests: XCTestCase {
             }
         }
         XCTAssertEqual(checked, 24)
+    }
+
+    /// Before iOS 17 (no coordinator): how the phone is held gives the angle (VideoMessageUpright.horizonLevelAngle), the
+    /// connection takes it as its orientation, and the writer turns what the connection did not (one still at the
+    /// orientation of before while the phone turned): every case of `uprights` stands, not mirrored. Lying flat keeps the
+    /// last angle.
+    func testBeforeIOS17HowThePhoneIsHeldStandsEveryUprightOfTheVectors() throws {
+        let holding: [Int: UIDeviceOrientation] = [90: .portrait, 0: .landscapeLeft, 180: .landscapeRight, 270: .portraitUpsideDown]
+        var checked = 0
+        for item in try circleVectorCases("uprights") {
+            let name = try XCTUnwrap(item["case"] as? String)
+            let turn = try XCTUnwrap((item["turn"] as? NSNumber)?.intValue)
+            let sensor = try UprightCorners(item["sensor"])
+            let file = try UprightCorners(item["file"])
+            let held = try XCTUnwrap(holding[turn])
+            let angle = VideoMessageUpright.horizonLevelAngle(holding: held, last: 90)
+            XCTAssertEqual(Int(angle), turn, "\(name): the angle of a phone held \(held.rawValue)")
+            let took = AirCallCamera.videoOrientation(forRotationAngle: angle)
+            for orientation in [took, .portrait] {
+                let connectionAngle = Int(AirCallCamera.rotationAngle(of: orientation))
+                let given = sensor.turned(by: connectionAngle)
+                let buffer = try XCTUnwrap(UprightCorners.picture(given, landscape: connectionAngle % 180 == 0))
+                let reckoned = VideoMessageUpright.turn(horizonLevelAngle: angle, connectionAngle: CGFloat(connectionAngle))
+                let frame = try firstFrame(writing: buffer, turn: reckoned)
+                let pixels = try XCTUnwrap(CirclePixels(frame))
+                let seen = UprightCorners(topLeft: UprightCorners.colour(pixels.at(60, 60)),
+                                          topRight: UprightCorners.colour(pixels.at(420, 60)),
+                                          bottomLeft: UprightCorners.colour(pixels.at(60, 420)),
+                                          bottomRight: UprightCorners.colour(pixels.at(420, 420)))
+                XCTAssertEqual(seen, file, "\(name), held \(held.rawValue), the connection at \(connectionAngle): stands, not mirrored")
+                checked += 1
+            }
+        }
+        XCTAssertEqual(checked, 16)
+        for flat in [UIDeviceOrientation.faceUp, .faceDown, .unknown] {
+            XCTAssertEqual(VideoMessageUpright.horizonLevelAngle(holding: flat, last: 180), 180, "lying flat keeps the last angle")
+        }
     }
 
     /// The turn of the cases a phone meets: what the coordinator says for a capture level with the horizon, less what

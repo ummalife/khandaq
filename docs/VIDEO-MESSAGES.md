@@ -95,17 +95,20 @@ messages"), and a double tap starts a locked recording at once, with Stop, Switc
   circles shows on the video.
 **Upright** (task 30, 13.12.2026; `upright`, `preview`, vectors `uprights`). The file stands as the phone is held:
 level with the horizon, the person's head up, whether the phone stands upright, lies on its side or stands upside
-down; a phone lying flat keeps the turn it had. Each picture is taken as the camera's sensor gives it, neither turned
-nor mirrored, and turned clockwise by the turn the system gives for a picture level with the horizon; then its centre
-square is cut. Nothing of that turn is assumed:
-- **iOS**: the turn is `AVCaptureDevice.RotationCoordinator`'s `videoRotationAngleForHorizonLevelCapture` for the
-  camera in use, less what the video data output's connection already turns (`videoRotationAngle`, set to 0 so that
-  the system turns nothing and every camera comes the same way); the live circle's layer takes the coordinator's
-  `videoRotationAngleForHorizonLevelPreview`. Both follow the coordinator as the phone turns. Before 13.12.2026 both
-  were a fixed quarter turn from the sensor: right for most iPhone cameras held upright, a quarter to the side for a
-  camera mounted otherwise (Apple: the Center Stage front camera of the iPhone 17 line) and for a phone held on its
-  side. Before iOS 17, which has no coordinator, the connection turns the picture upright for a phone held upright,
-  as before.
+down; a phone lying flat keeps the turn it had. The picture as the camera's sensor gives it is turned clockwise by the
+turn the system gives for a picture level with the horizon, by the camera's own connection where the platform has
+one that takes it, else by the client, never mirrored; then its centre square is cut. Nothing of that turn is
+assumed:
+- **iOS**: the angle is `AVCaptureDevice.RotationCoordinator`'s `videoRotationAngleForHorizonLevelCapture` for the
+  camera in use, and the video data output's connection takes it (`videoRotationAngle`): the system turns the pixels
+  as each camera needs, front and back alike, and mirrors nothing; the live circle's layer takes the coordinator's
+  `videoRotationAngleForHorizonLevelPreview`. Both follow the coordinator as the phone turns. Whatever the connection
+  did not turn (an angle it does not take, or not yet) the writer turns: the angle less the connection's. Before iOS
+  17, which has no coordinator, the angle comes from how the phone is held (`UIDevice`: upright 90, upside down 270, on
+  its side 0 or 180, lying flat the last one) and the connection takes it as its `videoOrientation`; the live circle
+  follows the screen. Before 13.12.2026 the connection was turned a fixed quarter from the sensor: right for most
+  iPhone cameras held upright, a quarter to the side for a camera mounted otherwise (Apple: the Center Stage front
+  camera of the iPhone 17 line) and for a phone held on its side.
 - **Android**: the turn is CameraX's `rotationDegrees` for the target rotation of how the phone is held (an
   orientation listener sets it while the camera records), applied to the picture as the sensor gives it. A
   SurfaceTexture fed by the camera carries the camera's own turn in its transform (and, for the front camera, a mirror,

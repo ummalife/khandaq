@@ -39,4 +39,7 @@
     <string name="air_autodelete_line_own_default">Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %1$s selepas dihantar.</string>
     <string name="air_autodelete_apply">Guna pada sembang</string>
     <string name="air_autodelete_spoken">Padam automatik: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="other">%1$d mesej telah pun dipadam secara automatik.</item>
+    </plurals>
 </resources>

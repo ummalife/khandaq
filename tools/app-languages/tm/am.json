@@ -2783,6 +2783,10 @@
    "one": "{1} መልእክት",
    "other": "{1} መልእክቶች"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} መልእክት በራስ-ሰር ተሰርዞ ነበር።",
+   "other": "{1} መልእክቶች በራስ-ሰር ተሰርዘው ነበር።"
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "የአዲስ ዓይነት {1} መልእክት ቀርቷል።",
    "other": "የአዲስ ዓይነት {1} መልእክቶች ቀርተዋል።"

@@ -54,4 +54,10 @@
     <string name="air_autodelete_line_own_default">Тут діє ваш типовий таймер: %1$s. Ваші повідомлення в цій групі видаляються через цей час після надсилання.</string>
     <string name="air_autodelete_apply">Застосувати до чатів</string>
     <string name="air_autodelete_spoken">Автовидалення: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d повідомлення вже було видалено автовидаленням.</item>
+        <item quantity="few">%1$d повідомлення вже було видалено автовидаленням.</item>
+        <item quantity="many">%1$d повідомлень уже було видалено автовидаленням.</item>
+        <item quantity="other">%1$d повідомлення вже було видалено автовидаленням.</item>
+    </plurals>
 </resources>

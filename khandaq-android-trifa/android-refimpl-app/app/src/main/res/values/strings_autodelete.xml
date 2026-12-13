@@ -50,4 +50,10 @@
     <string name="air_autodelete_line_own_default">Your default timer applies here: your messages in this group are deleted %1$s after they are sent.</string>
     <string name="air_autodelete_apply">Apply to chats</string>
     <string name="air_autodelete_spoken">Auto-delete: %1$s</string>
+    <!-- After a restore (docs/AUTO-DELETE.md section 8.3): how many messages of the backup were not restored because
+         their auto-delete end had passed. -->
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d message had been auto-deleted.</item>
+        <item quantity="other">%1$d messages had been auto-deleted.</item>
+    </plurals>
 </resources>

@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">ایتھے تہاڈا اصل ٹائمر لاگو اے: %1$s۔ ایس گروپ وچ تہاڈے سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔</string>
     <string name="air_autodelete_apply">چیٹاں اُتے لاگو کرو</string>
     <string name="air_autodelete_spoken">آپوں آپ مٹاؤ: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d سنیہا پہلاں ای آپوں آپ مٹ چکیا سی۔</item>
+        <item quantity="other">%1$d سنیہے پہلاں ای آپوں آپ مٹ چکے سن۔</item>
+    </plurals>
 </resources>

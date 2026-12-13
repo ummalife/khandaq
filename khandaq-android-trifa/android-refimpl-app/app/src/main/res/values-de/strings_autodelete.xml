@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Hier gilt Ihr Standard-Timer: Ihre Nachrichten in dieser Gruppe werden %1$s nach dem Senden gelöscht.</string>
     <string name="air_autodelete_apply">Auf Chats anwenden</string>
     <string name="air_autodelete_spoken">Automatisches Löschen: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d Nachricht war bereits automatisch gelöscht.</item>
+        <item quantity="other">%1$d Nachrichten waren bereits automatisch gelöscht.</item>
+    </plurals>
 </resources>

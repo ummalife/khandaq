@@ -2787,6 +2787,10 @@
    "one": "{1} peyam",
    "other": "{1} peyam"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} peyam berê bi xweber hatibû jêbirin.",
+   "other": "{1} peyam berê bi xweber hatibûn jêbirin."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "{1} peyama cureyekî nûtir hate hiştin.",
    "other": "{1} peyamên cureyekî nûtir hatin hiştin."

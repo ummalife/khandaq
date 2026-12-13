@@ -2789,6 +2789,10 @@
    "one": "saƙo {1}",
    "other": "saƙonni {1}"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "An riga an goge saƙo {1} da kansa.",
+   "other": "An riga an goge saƙonni {1} da kansu."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "An bar saƙo {1} na sabon nau'i.",
    "other": "An bar saƙonni {1} na sabon nau'i."

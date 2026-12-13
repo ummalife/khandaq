@@ -2743,6 +2743,9 @@
   "{1} messages": {
    "other": "{1} mesej"
   },
+  "{1} messages had been auto-deleted.": {
+   "other": "{1} mesej telah pun dipadam secara automatik."
+  },
   "{1} messages of a newer kind were left out.": {
    "other": "{1} mesej jenis yang lebih baharu ditinggalkan."
   },

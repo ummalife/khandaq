@@ -264,6 +264,28 @@ public class AutoDeleteWiringTest
     }
 
     @Test
+    public void the_notes_after_a_restore_say_how_many_had_ended()
+    {
+        has("AndroidBackupImport.java", "notes.put(\"autoDeleted\", autoDeleted);");
+        has("StartMainActivityWrapper.java", "final int autoDeleted = notes.optInt(\"autoDeleted\"); if (autoDeleted > 0)"
+                                             + " { out.append(AirUi.localDigits(this, getResources().getQuantityString("
+                                             + "R.plurals.air_autodelete_restored, autoDeleted, autoDeleted)))");
+    }
+
+    @Test
+    public void a_contact_asked_here_or_accepted_here_begins_with_the_default()
+    {
+        has("HelperFriend.java", "if (persist_new_friend_contact(friend_public_key, friendnum)) {"
+                                 + " AutoDeleteFriend.beginsWithDefault(friend_public_key);");
+        has("HelperFriend.java", "update_single_friend_in_friendlist_view(f);"
+                                 + " AutoDeleteFriend.beginsWithDefault(friend_public_key);");
+        // New contact's request (send_friend_request), the path a person takes
+        has("HelperFriend.java", "return context_s.getString(R.string.add_friend_failed); }"
+                                 + " AutoDeleteFriend.beginsWithDefault(friend_public_key);"
+                                 + " AirBlockList.unblock(friend_public_key);");
+    }
+
+    @Test
     public void the_backup_writes_the_default_timer_of_the_profile()
     {
         has("AndroidBackupSource.java", "public long autoDeleteDefault() { return AutoDeleteFriend.defaultPeriod(); }");

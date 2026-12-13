@@ -39,4 +39,7 @@
     <string name="air_autodelete_line_own_default">Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ %1$s пас аз фиристодан нест мешаванд.</string>
     <string name="air_autodelete_apply">Ба чатҳо татбиқ кардан</string>
     <string name="air_autodelete_spoken">Нест кардани худкор: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="other">%1$d паём аллакай худкор нест карда шуда буд.</item>
+    </plurals>
 </resources>

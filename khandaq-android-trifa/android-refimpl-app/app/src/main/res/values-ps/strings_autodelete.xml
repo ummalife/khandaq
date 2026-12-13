@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">دلته ستاسو اصلي ټایمر پلي کېږي: %1$s. په دې ګروپ کې ستاسو پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.</string>
     <string name="air_autodelete_apply">په چټونو پلي کول</string>
     <string name="air_autodelete_spoken">اتومات ړنګول: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d پیغام مخکې په اتومات ډول ړنګ شوی و.</item>
+        <item quantity="other">%1$d پیغامونه مخکې په اتومات ډول ړنګ شوي وو.</item>
+    </plurals>
 </resources>

@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa %1$s baada ya kutumwa.</string>
     <string name="air_autodelete_apply">Tumia kwa gumzo</string>
     <string name="air_autodelete_spoken">Kufuta kiotomatiki: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">Ujumbe %1$d ulikuwa umeshafutwa kiotomatiki.</item>
+        <item quantity="other">Jumbe %1$d zilikuwa zimeshafutwa kiotomatiki.</item>
+    </plurals>
 </resources>

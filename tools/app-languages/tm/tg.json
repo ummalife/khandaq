@@ -2745,6 +2745,9 @@
   "{1} messages": {
    "other": "{1} паём"
   },
+  "{1} messages had been auto-deleted.": {
+   "other": "{1} паём аллакай худкор нест карда шуда буд."
+  },
   "{1} messages of a newer kind were left out.": {
    "other": "{1} паёми навъи навтар партофта шуд."
   },

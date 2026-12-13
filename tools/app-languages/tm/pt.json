@@ -2859,6 +2859,11 @@
    "one": "{1} mensagem",
    "other": "{1} mensagens"
   },
+  "{1} messages had been auto-deleted.": {
+   "many": "{1} mensagens já tinham sido excluídas automaticamente.",
+   "one": "{1} mensagem já tinha sido excluída automaticamente.",
+   "other": "{1} mensagens já tinham sido excluídas automaticamente."
+  },
   "{1} messages of a newer kind were left out.": {
    "many": "{1} mensagens de um tipo mais novo foram deixadas de fora.",
    "one": "{1} mensagem de um tipo mais novo foi deixada de fora.",

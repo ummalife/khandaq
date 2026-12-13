@@ -1669,6 +1669,9 @@ public class HelperFriend
             {
                 return context_s.getString(R.string.add_friend_failed);
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 2): the request of New contact begins the chat with
+            // the default timer, as add_friend_real does.
+            AutoDeleteFriend.beginsWithDefault(friend_public_key);
             AirBlockList.unblock(friend_public_key);
             // KHANDAQ (QA live, F2): this contact is ours to wait for now, not one whose request we accepted.
             AirRequestStore.forgetAccepted(friend_public_key);
@@ -1779,6 +1782,9 @@ public class HelperFriend
             AirRequestStore.forgetAccepted(friend_public_key);
             if (persist_new_friend_contact(friend_public_key, friendnum))
             {
+                // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 2): a chat we asked for begins with the default
+                // timer too; it goes to the person at their first connection, once they accepted.
+                AutoDeleteFriend.beginsWithDefault(friend_public_key);
                 display_toast(context_s.getString(R.string.add_friend_success), false, 300);
                 return true;
             }

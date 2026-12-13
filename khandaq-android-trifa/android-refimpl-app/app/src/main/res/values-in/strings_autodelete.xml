@@ -39,4 +39,7 @@
     <string name="air_autodelete_line_own_default">Timer default Anda berlaku di sini: pesan Anda di grup ini dihapus %1$s setelah dikirim.</string>
     <string name="air_autodelete_apply">Terapkan ke chat</string>
     <string name="air_autodelete_spoken">Hapus otomatis: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="other">%1$d pesan sudah terhapus otomatis.</item>
+    </plurals>
 </resources>

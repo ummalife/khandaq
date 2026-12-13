@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: এই গ্রুপে আপনার মেসেজ পাঠানোর %1$s পরে মুছে যায়।</string>
     <string name="air_autodelete_apply">চ্যাটে প্রয়োগ করুন</string>
     <string name="air_autodelete_spoken">স্বয়ংক্রিয়ভাবে মোছা: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$dটি মেসেজ আগেই স্বয়ংক্রিয়ভাবে মুছে গিয়েছিল।</item>
+        <item quantity="other">%1$dটি মেসেজ আগেই স্বয়ংক্রিয়ভাবে মুছে গিয়েছিল।</item>
+    </plurals>
 </resources>

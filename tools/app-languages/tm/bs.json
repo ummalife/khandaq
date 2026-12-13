@@ -2844,6 +2844,11 @@
    "one": "{1} poruka",
    "other": "{1} poruka"
   },
+  "{1} messages had been auto-deleted.": {
+   "few": "{1} poruke su već bile automatski izbrisane.",
+   "one": "{1} poruka je već bila automatski izbrisana.",
+   "other": "{1} poruka je već bilo automatski izbrisano."
+  },
   "{1} messages of a newer kind were left out.": {
    "few": "Izostavljene su {1} poruke novije vrste.",
    "one": "Izostavljena je {1} poruka novije vrste.",

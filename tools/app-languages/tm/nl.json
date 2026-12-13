@@ -2821,6 +2821,10 @@
    "one": "{1} bericht",
    "other": "{1} berichten"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} bericht was al automatisch verwijderd.",
+   "other": "{1} berichten waren al automatisch verwijderd."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "{1} bericht van een nieuwer soort is weggelaten.",
    "other": "{1} berichten van een nieuwer soort zijn weggelaten."

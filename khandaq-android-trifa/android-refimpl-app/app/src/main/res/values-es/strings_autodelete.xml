@@ -49,4 +49,9 @@
     <string name="air_autodelete_line_own_default">Aquí se aplica tu temporizador predeterminado: tus mensajes en este grupo se eliminan %1$s después de enviarse.</string>
     <string name="air_autodelete_apply">Aplicar a chats</string>
     <string name="air_autodelete_spoken">Eliminación automática: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d mensaje ya se había eliminado automáticamente.</item>
+        <item quantity="many">%1$d mensajes ya se habían eliminado automáticamente.</item>
+        <item quantity="other">%1$d mensajes ya se habían eliminado automáticamente.</item>
+    </plurals>
 </resources>

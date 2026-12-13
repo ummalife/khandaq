@@ -65,4 +65,12 @@
     <string name="air_autodelete_line_own_default">يُطبَّق هنا مؤقتك الافتراضي: %1$s. تُحذف رسائلك في هذه المجموعة بعد هذه المدة من إرسالها.</string>
     <string name="air_autodelete_apply">تطبيق على المحادثات</string>
     <string name="air_autodelete_spoken">الحذف التلقائي: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="zero">كانت قد حُذفت %1$d رسالة تلقائيًا.</item>
+        <item quantity="one">كانت قد حُذفت رسالة واحدة تلقائيًا.</item>
+        <item quantity="two">كانت قد حُذفت رسالتان تلقائيًا.</item>
+        <item quantity="few">كانت قد حُذفت %1$d رسائل تلقائيًا.</item>
+        <item quantity="many">كانت قد حُذفت %1$d رسالة تلقائيًا.</item>
+        <item quantity="other">كانت قد حُذفت %1$d رسالة تلقائيًا.</item>
+    </plurals>
 </resources>

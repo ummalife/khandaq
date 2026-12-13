@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Këtu vlen kohëmatësi juaj i parazgjedhur: %1$s. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.</string>
     <string name="air_autodelete_apply">Zbato te bisedat</string>
     <string name="air_autodelete_spoken">Fshirja automatike: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d mesazh ishte fshirë tashmë automatikisht.</item>
+        <item quantity="other">%1$d mesazhe ishin fshirë tashmë automatikisht.</item>
+    </plurals>
 </resources>

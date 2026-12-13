@@ -87,6 +87,18 @@ public:
         connect(&server, &QTcpServer::newConnection, this, &LocalServer::accept);
     }
 
+    /**
+     * A socket still open here (an answer held, as stopsWhenAsked holds one) goes with the server,
+     * after pending: its disconnected must not reach accept's slot then, which removes it from
+     * pending (a use after free AddressSanitizer saw, a crash on Linux).
+     */
+    ~LocalServer() override
+    {
+        for (QTcpSocket* const socket : server.findChildren<QTcpSocket*>()) {
+            socket->disconnect(this);
+        }
+    }
+
     QUrl url(const QString& path) const
     {
         return QUrl(QStringLiteral("http://127.0.0.1:%1%2").arg(server.serverPort()).arg(path));

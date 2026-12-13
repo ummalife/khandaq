@@ -1342,19 +1342,14 @@ void TestChatReplyCaption::aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel(
         QString carried;
         QString shown;
         const QString kind = one.value(QStringLiteral("kind")).toString();
-        if (kind == QLatin1String("audio") || kind == QLatin1String("file")) {
-            const QString name = kind == QLatin1String("audio") ? QStringLiteral("Adhan.mp3")
-                                                                : QStringLiteral("Notes.pdf");
-            QCOMPARE(AirStrings::wireQuotedFileWords(name), name);
-            QCOMPARE(AirStrings::quotedFileWords(name), name);
-            QCoreApplication::removeTranslator(&standIn);
-            ++cases;
-            continue;
-        }
         if (one.contains(QStringLiteral("kind"))) {
+            // KHANDAQ (MSG-02): a sound by its kind ("Audio", not "Adhan.mp3") and a file without a
+            // name as "File", as the phones quote them; another file goes by its name (below).
             const QString voice = QStringLiteral("voice_E4954286.file.m4a");
             const QString name = kind == QLatin1String("photo")   ? QStringLiteral("Garden.jpg")
                                  : kind == QLatin1String("video") ? QStringLiteral("Garden.mp4")
+                                 : kind == QLatin1String("audio") ? QStringLiteral("Adhan.mp3")
+                                 : kind == QLatin1String("file")  ? QString()
                                                                   : voice;
             carried = AirStrings::wireQuotedFileWords(name);
             shown = AirStrings::quotedFileWords(name);
@@ -1379,6 +1374,20 @@ void TestChatReplyCaption::aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel(
         ++cases;
     }
     QVERIFY(cases >= 11);
+    // A file with a name goes by it; one that is only an extension has none (NAMES.md section 8).
+    Translator::translate(QStringLiteral("en"));
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral("Notes.pdf")), QStringLiteral("Notes.pdf"));
+    QCOMPARE(AirStrings::quotedFileWords(QStringLiteral("Notes.pdf")), QStringLiteral("Notes.pdf"));
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral(".pdf")), QStringLiteral("File"));
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral("   ")), QStringLiteral("File"));
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral("Talk.FLAC")), QStringLiteral("Audio"));
+    // A voice note stays a voice note, and an audio file this build cannot play is still a sound.
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral("voice_E4954286.file.m4a")),
+             QStringLiteral("Voice message"));
+    QCOMPARE(AirStrings::wireQuotedFileWords(QStringLiteral("Lecture.wma")), QStringLiteral("Audio"));
+    // What GenericChatForm::canReplyTo asks of a file: a quote. A file without a name had none, so no
+    // reply was offered to it.
+    QVERIFY(!Air::replyQuote(AirStrings::quotedFileWords(QString())).isEmpty());
 
     // Through the form: a reply to a photo carries the English label, the bar says its own words.
     makeLog(1);

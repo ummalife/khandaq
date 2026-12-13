@@ -7496,6 +7496,11 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
         <comment>once a backup is restored: what did not come</comment>
         <translation>Algunos archivos no estaban en la copia de seguridad; aparecen como no disponibles en este dispositivo.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -7531,6 +7531,11 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>once a backup is restored: what did not come</comment>
         <translation>Neke datoteke nisu bile u rezervnoj kopiji; prikazuju se kao da nisu na ovom uređaju.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

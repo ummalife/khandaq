@@ -7461,6 +7461,11 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>once a backup is restored: what did not come</comment>
         <translation>Beberapa file tidak ada di cadangan; file itu ditampilkan sebagai tidak ada di perangkat ini.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

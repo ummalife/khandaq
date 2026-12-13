@@ -231,6 +231,21 @@ FileKind fileKindOf(const QString& fileName, qint64 size, const QByteArray& file
     return VideoMessage::kindOf(fileName, size, fileId).kind;
 }
 
+bool isAudioFileName(const QString& fileName)
+{
+    if (fileKindOf(fileName) != FileKind::File) {
+        return false;
+    }
+    static const QStringList audio{
+        QStringLiteral("m4a"),  QStringLiteral("m4b"), QStringLiteral("aac"),  QStringLiteral("mp3"),
+        QStringLiteral("wav"),  QStringLiteral("aif"), QStringLiteral("aiff"), QStringLiteral("aifc"),
+        QStringLiteral("caf"),  QStringLiteral("flac"), QStringLiteral("ogg"), QStringLiteral("oga"),
+        QStringLiteral("opus"), QStringLiteral("wma"), QStringLiteral("amr"),  QStringLiteral("mid"),
+        QStringLiteral("midi")};
+    const int dot = fileName.lastIndexOf(QLatin1Char('.'));
+    return dot > 0 && audio.contains(fileName.mid(dot + 1).toLower());
+}
+
 bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text, const QString& raw)
 {
     if (file.isText || !text.isText || file.author != text.author || !file.date.isValid()

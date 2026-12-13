@@ -7496,6 +7496,11 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>once a backup is restored: what did not come</comment>
         <translation>Einige Dateien waren nicht in der Sicherung; sie werden als nicht auf diesem Gerät angezeigt.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

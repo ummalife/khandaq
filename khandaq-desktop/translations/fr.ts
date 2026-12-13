@@ -7496,6 +7496,11 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>once a backup is restored: what did not come</comment>
         <translation>Certains fichiers ne figuraient pas dans la sauvegarde ; ils apparaissent comme absents de cet appareil.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

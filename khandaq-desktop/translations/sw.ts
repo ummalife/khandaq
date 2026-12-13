@@ -7496,6 +7496,11 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <comment>once a backup is restored: what did not come</comment>
         <translation>Baadhi ya faili hazikuwa kwenye nakala rudufu; zinaonekana kana kwamba hazipo kwenye kifaa hiki.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Sauti</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

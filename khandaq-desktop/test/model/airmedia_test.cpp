@@ -245,6 +245,16 @@ void TestAirMedia::aFileIsKnownByItsKindFromItsName()
     }
     QCOMPARE(Air::fileKindOf(QStringLiteral("Видео.mp4")), FileKind::Video);
     QCOMPARE(Air::fileKindOf(QStringLiteral("Фото.jpeg")), FileKind::Photo);
+    // KHANDAQ (MSG-02): a sound by its name, which a reply quotes as "Audio"; a voice note stays one,
+    // and a name that is only its extension is none.
+    for (const char* sound : {"song.m4a", "Adhan.mp3", "Talk.FLAC", "take.wav", "a.ogg", "a.opus",
+                              "Lecture.wma", "call.amr", "tune.mid", "book.m4b", "x.aiff"}) {
+        QVERIFY2(Air::isAudioFileName(QString::fromLatin1(sound)), sound);
+    }
+    for (const char* other : {"voice_3F9A2C71.file.m4a", ".mp3", "mp3", "plan.pdf", "clip.mp4",
+                              "song.mp3.zip", ""}) {
+        QVERIFY2(!Air::isAudioFileName(QString::fromLatin1(other)), other);
+    }
 }
 
 /**

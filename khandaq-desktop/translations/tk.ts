@@ -7496,6 +7496,11 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <comment>once a backup is restored: what did not come</comment>
         <translation>Käbir faýllar ätiýaçlyk nusgada ýokdy; olar bu enjamda ýok ýaly görkeziler.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Ses faýly</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

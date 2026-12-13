@@ -7496,6 +7496,11 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>once a backup is restored: what did not come</comment>
         <translation>Hin pel di paşkopiyê de tune bûn; ew wekî ne li ser vê cîhazê têne nîşandan.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Deng</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

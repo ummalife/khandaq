@@ -7496,6 +7496,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <comment>once a backup is restored: what did not come</comment>
         <translation>Ayrim fayllar zaxira nusxada boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

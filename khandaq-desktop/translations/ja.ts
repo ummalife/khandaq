@@ -7461,6 +7461,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>once a backup is restored: what did not come</comment>
         <translation>一部のファイルはバックアップに含まれていませんでした。それらはこのデバイスにないものとして表示されます。</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>オーディオ</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

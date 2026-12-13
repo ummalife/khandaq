@@ -127,6 +127,14 @@ FileKind fileKindOf(const QString& fileName);
  * is 1 byte to the cap of a circle (Air::VideoMessage::kindOf); else what the name says.
  */
 FileKind fileKindOf(const QString& fileName, qint64 size, const QByteArray& fileId);
+/**
+ * KHANDAQ (MSG-02, tools/replies `labelsOnTheWire`): whether a file is an audio file by its name
+ * alone, as the phones tell it by the type their system gives the name (iOS UTType audio, Android
+ * an audio MIME type): m4a, m4b, aac, mp3, wav, aif, aiff, aifc, caf, flac, ogg, oga, opus, wma, amr, mid or
+ * midi, in any case. A voice note is a voice note first (fileKindOf), and whether this build can play
+ * the file (AirVoiceDecoder::canReadAudioFile) does not count.
+ */
+bool isAudioFileName(const QString& fileName);
 
 /**
  * KHANDAQ (inbox #44): how long after a photo or a video a text of its author may come and still be

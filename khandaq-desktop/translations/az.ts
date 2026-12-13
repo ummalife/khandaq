@@ -7496,6 +7496,11 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>once a backup is restored: what did not come</comment>
         <translation>Bəzi fayllar ehtiyat surətində yox idi; onlar bu cihazda olmayan fayllar kimi görünür.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

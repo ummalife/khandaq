@@ -7461,6 +7461,11 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <comment>once a backup is restored: what did not come</comment>
         <translation>Sesetengah fail tiada dalam sandaran; ia ditunjukkan sebagai tiada pada peranti ini.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

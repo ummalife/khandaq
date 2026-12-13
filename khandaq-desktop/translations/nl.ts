@@ -7496,6 +7496,11 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <comment>once a backup is restored: what did not come</comment>
         <translation>Sommige bestanden zaten niet in de back-up; ze worden getoond als niet op dit apparaat.</translation>
     </message>
+    <message>
+        <source>Audio</source>
+        <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
+        <translation>Audio</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

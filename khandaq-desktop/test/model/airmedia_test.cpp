@@ -24,6 +24,7 @@
 #include "src/widget/air/airstrings.h"
 
 #include <QBuffer>
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
@@ -362,7 +363,8 @@ void TestAirMedia::aFileThatStartsAgainGetsAFreePartBeside()
 {
     QStringList there;
     const auto taken = [&there](const QString& path) { return there.contains(path); };
-    const QString folder = QStringLiteral("/home/me/Downloads");
+    // From the root of this system: on Windows a path from "/" takes the drive of the current one.
+    const QString folder = QDir::rootPath() + QStringLiteral("home/me/Downloads");
     const QString path = folder + QStringLiteral("/lecture.mkv");
     there << Air::partFilePath(path);
     QCOMPARE(Air::freePartPath(Air::partFilePath(path), taken),

@@ -1160,7 +1160,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "يُمسح من هذا الجهاز حسابها ومحادثاتها وجهات اتصالها وملفاتها وإعداداتها ورمز PIN الخاص بها ومفتاح استردادها. لا يمكن التراجع عن ذلك.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "تُمسح محادثاتها وجهات اتصالها وملفاتها وإعداداتها، ويعود Khandaq إلى مساحتك الأخرى مقفلًا.",
   "Its files on this device are damaged or missing.": "ملفاتها على هذا الجهاز تالفة أو مفقودة.",
-  "Its messages stop coming, and the history leaves this device.": "تتوقف رسائلها عن الوصول، ويُحذف السجل من هذا الجهاز.",
   "Its messages stop coming. You choose whether its history stays on this device.": "تتوقف رسائلها عن الوصول. أنت تختار هل يبقى سجلها على هذا الجهاز.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "محادثاتها وجهات اتصالها ومعرّف Khandaq الخاص بها، ويفتحها رمز PIN خاص بها على شاشة القفل نفسها.",
   "JNI commit": "commit الخاص بـ JNI",

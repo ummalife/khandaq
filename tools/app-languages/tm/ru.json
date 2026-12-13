@@ -1078,7 +1078,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Его аккаунт, чаты, контакты, файлы и настройки, его PIN-код и ключ восстановления будут стёрты с этого устройства. Это нельзя отменить.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Его чаты, контакты, файлы и настройки будут стёрты, а Khandaq вернётся в другое пространство и заблокируется.",
   "Its files on this device are damaged or missing.": "Его файлы на этом устройстве повреждены или отсутствуют.",
-  "Its messages stop coming, and the history leaves this device.": "Сообщения группы перестанут приходить, а история удалится с этого устройства.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Сообщения группы перестанут приходить. Вы сами выбираете, останется ли её история на этом устройстве.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Свои чаты, контакты и ID Khandaq, которые открывает свой PIN-код на том же экране блокировки.",
   "JNI commit": "Коммит JNI",

@@ -960,7 +960,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "የእሱ መለያ፣ ውይይቶች፣ እውቂያዎች፣ ፋይሎች እና ቅንብሮች፣ የእሱ PIN እና የመልሶ ማግኛ ቁልፉ ከዚህ መሣሪያ ይደመሰሳሉ። ይህ ሊቀለበስ አይችልም።",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "ውይይቶቹ፣ እውቂያዎቹ፣ ፋይሎቹ እና ቅንብሮቹ ይደመሰሳሉ፣ Khandaq ደግሞ ተቆልፎ ወደ ሌላኛው ቦታዎ ይመለሳል።",
   "Its files on this device are damaged or missing.": "በዚህ መሣሪያ ላይ ያሉት ፋይሎቹ ተበላሽተዋል ወይም የሉም።",
-  "Its messages stop coming, and the history leaves this device.": "መልእክቶቹ መምጣት ያቆማሉ፣ ታሪኩም ከዚህ መሣሪያ ይወገዳል።",
   "Its messages stop coming. You choose whether its history stays on this device.": "መልእክቶቹ መምጣት ያቆማሉ። ታሪኩ በዚህ መሣሪያ ላይ ይቆይ እንደሆነ እርስዎ ይመርጣሉ።",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "የራሱ ውይይቶች፣ እውቂያዎች እና Khandaq ID፣ በዚያው የመቆለፊያ ማያ ገጽ ላይ በራሱ PIN ይከፈታል።",
   "JNI commit": "የJNI ኮሚት",

@@ -1947,11 +1947,6 @@
         <translation>Fita daga rukunin</translation>
     </message>
     <message>
-        <source>Its messages stop coming, and the history leaves this device.</source>
-        <comment>group dossier, under Leave the group</comment>
-        <translation>Saƙonninsa za su daina zuwa, kuma tarihin zai bar wannan naʼura.</translation>
-    </message>
-    <message>
         <source>Leave %1?</source>
         <comment>question before leaving: %1 is the group</comment>
         <translation>A fita daga %1?</translation>
@@ -7535,6 +7530,26 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <source>%1 is not in the group now</source>
         <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
         <translation>%1 ba ya cikin rukunin yanzu</translation>
+    </message>
+    <message>
+        <source>Its messages stop coming. You choose whether its history stays on this device.</source>
+        <comment>group dossier, under Leave the group: the question that follows asks whether the history stays</comment>
+        <translation>Saƙonninsa za su daina zuwa. Ku ne za ku zaɓa ko tarihinsa zai kasance a wannan naʼura.</translation>
+    </message>
+    <message>
+        <source>Leave and keep the history</source>
+        <comment>question before leaving a group: the group stays in the list as one we left, its messages and files on this device</comment>
+        <translation>Fita ku ajiye tarihi</translation>
+    </message>
+    <message>
+        <source>Leave and delete the history</source>
+        <comment>question before leaving a group: the group, its messages and its files go from this device</comment>
+        <translation>Fita ku share tarihi</translation>
+    </message>
+    <message>
+        <source>You left this group.</source>
+        <comment>in place of the field of a group we left and kept the history of; the line under its name</comment>
+        <translation>Kun fita daga wannan rukuni.</translation>
     </message>
 </context>
 <context>

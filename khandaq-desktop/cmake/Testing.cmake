@@ -229,6 +229,9 @@ target_compile_definitions(test_airgroupcontact PRIVATE KHANDAQ_REPOSITORY="${CM
 auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")
 auto_test(model airgroupleave "" "")
+# KHANDAQ (GRP-19): and the `leave` cases of version 2 of docs/GROUP-SETTINGS.md.
+target_compile_definitions(test_airgroupleave PRIVATE
+  KHANDAQ_GROUP_SETTINGS_V2_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_v2_vectors.json")
 auto_test(model airgroupselfname "" "")
 # KHANDAQ (parity GRP-05): the settings of a group against the vectors of docs/GROUP-SETTINGS.md.
 auto_test(model airgroupsettings "" "")

@@ -996,7 +996,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Його обліковий запис, чати, контакти, файли й налаштування, його PIN-код і ключ відновлення буде стерто з цього пристрою. Цю дію неможливо скасувати.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Його чати, контакти, файли й налаштування буде стерто, а Khandaq повернеться до іншого простору й заблокується.",
   "Its files on this device are damaged or missing.": "Його файли на цьому пристрої пошкоджені або відсутні.",
-  "Its messages stop coming, and the history leaves this device.": "Її повідомлення перестануть надходити, а історію буде видалено з цього пристрою.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Її повідомлення перестануть надходити. Ви самі вибираєте, чи залишиться її історія на цьому пристрої.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Свої чати, контакти й ID Khandaq, які відкриває свій PIN-код на тому самому екрані блокування.",
   "JNI commit": "Коміт JNI",

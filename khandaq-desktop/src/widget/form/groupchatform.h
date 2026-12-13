@@ -145,8 +145,13 @@ public:
 #endif
 
 signals:
-    /** Leaving was confirmed in the dossier: the main window leaves the group. */
-    void leaveRequested(const GroupId& groupId);
+    /**
+     * Leaving was confirmed in the dossier: the main window leaves the group. KHANDAQ (GRP-19):
+     * keepHistory, it stays in the list as one we left (docs/GROUP-SETTINGS.md section 8).
+     */
+    void leaveRequested(const GroupId& groupId, bool keepHistory);
+    /** KHANDAQ (GRP-19, section 8, rule 5): Delete in the dossier of a group we left. */
+    void deleteRequested(const GroupId& groupId);
     /** KHANDAQ (parity GRP-06): clearing the history of the group on this device was confirmed. */
     void clearHistoryRequested(const GroupId& groupId);
     /** KHANDAQ (parity GRP-05): "Enter password" in the dossier of a group that refused ours. */
@@ -368,6 +373,12 @@ private:
      * until the conversation shows and toxcore is asked. Only our own keys are asked of toxcore.
      */
     void keepListedMembers();
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left and kept the history
+     * of, as refreshMembers shows a group we are in: the members this device saw last, none online;
+     * "You left this group." in place of the field and under its name; no call; nothing to send.
+     */
+    void refreshLeft();
     /**
      * KHANDAQ (task 19A, 03.12.2026): the tick: refreshMembers once Core::getGroupPresenceStamp
      * changed, or fullRefreshTicks went by.

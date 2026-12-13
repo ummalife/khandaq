@@ -45,6 +45,19 @@ public:
     bool isAvGroupchat() const;
     uint32_t getId() const override;
     void setToxGroupNum(int newGroupNum);
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): the number of a group we left: toxcore
+     * holds it no more, and may give its number to the next group joined.
+     */
+    static constexpr int leftNumber = -1;
+    /**
+     * KHANDAQ (GRP-19): a group we left and kept the history of, which stays in the list, read only. Left,
+     * it lets go of its toxcore number (leftNumber), so no event of toxcore reaches it, and of its members,
+     * without telling of each as gone, until a join again binds a number to it (setToxGroupNum) and
+     * setLeft(false).
+     */
+    void setLeft(bool left);
+    bool isLeft() const;
     const GroupId& getPersistentId() const override;
     int getPeersCount() const;
     void regeneratePeerList();
@@ -109,6 +122,8 @@ signals:
      * group, or the name one of them shows. A read that found it as it was says nothing here.
      */
     void peerListRefreshed();
+    /** KHANDAQ (GRP-19): the group was left with its history, or joined again (setLeft). */
+    void leftChanged(bool left);
     /**
      * The peer list was read again, changed or not: a member joined or left, the group connected,
      * or the core looks again, as it does every half minute. What waits for toxcore to take it
@@ -139,6 +154,7 @@ private:
     bool hasNewMessages;
     bool userWasMentioned;
     int toxGroupNum;
+    bool left = false;
     const GroupId groupId;
     bool avGroupchat;
     FriendList& friendList;

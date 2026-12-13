@@ -984,7 +984,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Njegov račun, razgovori, kontakti, datoteke i postavke, njegov PIN i ključ za oporavak brišu se s ovog uređaja. Ovo se ne može poništiti.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Njegovi razgovori, kontakti, datoteke i postavke se brišu, a Khandaq se vraća u vaš drugi prostor, zaključan.",
   "Its files on this device are damaged or missing.": "Njegove datoteke na ovom uređaju su oštećene ili nedostaju.",
-  "Its messages stop coming, and the history leaves this device.": "Poruke grupe prestaju stizati, a historija se briše s ovog uređaja.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Poruke grupe prestaju stizati. Vi birate hoće li njena historija ostati na ovom uređaju.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Vlastiti razgovori, kontakti i Khandaq ID, koje otvara vlastiti PIN na istom ekranu zaključavanja.",
   "JNI commit": "Commit JNI",

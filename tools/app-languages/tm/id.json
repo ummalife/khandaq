@@ -992,7 +992,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Akun, chat, kontak, file, dan pengaturannya, serta PIN dan kunci pemulihannya dihapus dari perangkat ini. Tindakan ini tidak dapat dibatalkan.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Chat, kontak, file, dan pengaturannya dihapus, dan Khandaq kembali ke ruang Anda yang lain dalam keadaan terkunci.",
   "Its files on this device are damaged or missing.": "File-nya di perangkat ini rusak atau hilang.",
-  "Its messages stop coming, and the history leaves this device.": "Pesannya berhenti masuk, dan riwayatnya dihapus dari perangkat ini.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Pesannya berhenti masuk. Anda memilih apakah riwayatnya tetap ada di perangkat ini.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Chat, kontak, dan ID Khandaq sendiri, dibuka dengan PIN-nya sendiri di layar kunci yang sama.",
   "JNI commit": "Commit JNI",

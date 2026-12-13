@@ -74,6 +74,12 @@ struct AirGroupInfo
     bool topicLocked = true;
     /** KHANDAQ (parity GRP-05): what the founder changes; the role and voice come from here. */
     AirGroupSetupInfo setup;
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left and kept the history
+     * of: the dossier shows its name, its key (privacy says whether it shared it) and the members this
+     * device saw last, whose rows open nothing, with Delete in place of Leave the group.
+     */
+    bool left = false;
     /** KHANDAQ (parity GRP-06): how many system messages the conversation has here. */
     int systemMessages = 0;
     /**
@@ -135,6 +141,18 @@ public:
     explicit AirGroupDossier(QWidget* parent);
     ~AirGroupDossier() override;
 
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 1): the question of Leave the group, over
+     * the window of anchor, from the dossier and from the menu of the group's row: "Leave %1?" with
+     * name, what leaving means for a group open to anyone with its key or by invitation only, then
+     * Leave and keep the history and Leave and delete the history in the danger colours, and Cancel,
+     * which Enter and Esc choose. onLeave runs with whether the history stays.
+     */
+    static AirDialog* askLeave(QWidget* anchor, const QString& name, bool open,
+                               std::function<void(bool keepHistory)> onLeave);
+    /** KHANDAQ (GRP-19, section 8, rule 5): "Delete %1?", what goes, Delete and Cancel. */
+    static AirDialog* askDelete(QWidget* anchor, const QString& name, std::function<void()> onDelete);
+
     void setInfo(const AirGroupInfo& info);
     const AirGroupInfo& groupInfo() const;
     /**
@@ -186,8 +204,13 @@ signals:
      * its menu, the one of the list and of the bell (AirMuteMenu), at globalPos.
      */
     void notificationsMenuRequested(const QPoint& globalPos);
-    /** Leaving was confirmed. */
-    void leaveRequested();
+    /**
+     * Leaving was confirmed. KHANDAQ (GRP-19): keepHistory, Leave and keep the history; else the group
+     * goes from this device with its history (section 8, rule 3).
+     */
+    void leaveRequested(bool keepHistory);
+    /** KHANDAQ (GRP-19, section 8, rule 5): Delete of a group we left was confirmed. */
+    void deleteRequested();
     /** A change of role or a removal was confirmed. */
     void memberActionRequested(const Air::GroupMember& member, Air::MemberAction action);
     void writePrivatelyRequested(const Air::GroupMember& member);
@@ -308,6 +331,8 @@ private:
     QVector<Air::GroupMember> shownMembers;
     /** KHANDAQ (UX-1, 03.12.2026): whether the rows shown say presence (AirGroupInfo::network). */
     bool shownPresence = true;
+    /** KHANDAQ (GRP-19): the rows shown are of a group we left, and open nothing. */
+    bool shownLeft = false;
 
     QLabel* keyTitle = nullptr;
     QLabel* keyText = nullptr;

@@ -945,7 +945,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Ҳисоб, чатҳо, мухотабон, файлҳо ва танзимоти он, PIN ва калиди барқарорсозии он аз ин дастгоҳ пок карда мешаванд. Инро бозпас гардондан мумкин нест.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Чатҳо, мухотабон, файлҳо ва танзимоти он пок мешаванд ва Khandaq дар ҳолати қулф ба фазои дигари шумо бармегардад.",
   "Its files on this device are damaged or missing.": "Файлҳои он дар ин дастгоҳ вайрон шудаанд ё вуҷуд надоранд.",
-  "Its messages stop coming, and the history leaves this device.": "Паёмҳои он дигар намеоянд ва таърих аз ин дастгоҳ хориҷ мешавад.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Паёмҳои он дигар намеоянд. Шумо интихоб мекунед, ки таърихи он дар ин дастгоҳ мемонад ё не.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Чатҳо, мухотабон ва ID-и Khandaq-и худ, ки дар ҳамон экрани қулф бо PIN-и худаш кушода мешавад.",
   "JNI commit": "Коммити JNI",

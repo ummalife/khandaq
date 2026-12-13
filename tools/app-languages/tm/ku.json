@@ -962,7 +962,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Hesab, sohbet, têkilî, pel û mîhengên wê, PIN û kilîla wê ya vegerandinê ji vê amûrê tên jêbirin. Ev nayê vegerandin.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Sohbet, têkilî, pel û mîhengên wê tên jêbirin, û Khandaq vedigere herêma we ya din, kilîtkirî.",
   "Its files on this device are damaged or missing.": "Pelên wê li ser vê amûrê xera bûne an winda ne.",
-  "Its messages stop coming, and the history leaves this device.": "Peyamên wê êdî nayên, û dîrok ji vê amûrê tê rakirin.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Peyamên wê êdî nayên. Hûn hilbijêrin ka dîroka wê li ser vê amûrê bimîne an na.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Sohbet, têkilî û ID-ya wê ya Khandaq bi xwe, ku bi PIN-a xwe li ser heman ekrana kilîtê vedibe.",
   "JNI commit": "Commit a JNI",

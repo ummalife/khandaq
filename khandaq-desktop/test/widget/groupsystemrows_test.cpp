@@ -181,6 +181,7 @@ private slots:
     void theTickReadsTheMembersAgainOnlyOnceTheyChanged();
     void aHiddenConversationKeepsTheMembersAndReadsThemWhenItShows();
     void anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing();
+    void aGroupWeLeftSaysSoInPlaceOfTheFieldAndTakesNothing();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -898,6 +899,61 @@ void TestGroupSystemRows::anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing()
     emit dossier->memberActionRequested(gone, Air::MemberAction::MakeObserver);
     QTRY_VERIFY(toastSays(notHere));
     QVERIFY2(!anyDialog(), "a change said it failed");
+}
+
+/**
+ * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left and kept the history of
+ * says "You left this group." in place of the field and under its name, and takes no forward; a join
+ * again gives the field back.
+ */
+void TestGroupSystemRows::aGroupWeLeftSaysSoInPlaceOfTheFieldAndTakesNothing()
+{
+    QWidget window;
+    window.resize(720, 560);
+    auto* const content = new ContentLayout(*settings, style, &window);
+    struct LeaveWindow
+    {
+        ContentLayout* const content;
+        ~LeaveWindow()
+        {
+            content->clear();
+        }
+    } leave{content};
+    struct MemberAgain
+    {
+        Group& group;
+        const int number;
+        ~MemberAgain()
+        {
+            group.setToxGroupNum(number);
+            group.setLeft(false);
+        }
+    } memberAgain{*group, groupNumber};
+    form->show(content);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QString leftWords = AirStrings::text(AirStrings::Text::GroupLeftBar);
+    const auto shownSaying = [&window](const QString& words) {
+        int shown = 0;
+        for (const QLabel* const label : window.findChildren<QLabel*>()) {
+            shown += label->isVisible() && label->text() == words;
+        }
+        return shown;
+    };
+    QCOMPARE(shownSaying(leftWords), 0);
+    // What the forward picker asks of every chat.
+    const GenericChatForm* const chat = form.get();
+    QVERIFY(chat->forwardRefusal(false) != leftWords);
+
+    group->setLeft(true);
+    QCOMPARE(group->getId(), static_cast<uint32_t>(Group::leftNumber));
+    // In place of the field, and under its name.
+    QTRY_COMPARE(shownSaying(leftWords), 2);
+    QCOMPARE(chat->forwardRefusal(false), leftWords);
+
+    group->setToxGroupNum(groupNumber);
+    group->setLeft(false);
+    QTRY_COMPARE(shownSaying(leftWords), 0);
 }
 
 int main(int argc, char* argv[])

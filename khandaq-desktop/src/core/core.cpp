@@ -3212,6 +3212,17 @@ QVector<ToxPk> Core::getGroupPreviousSelfKeys(int groupId) const
     return keys;
 }
 
+QVector<ToxPk> Core::getOwnGroupKeys(const QByteArray& chatId) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    QVector<ToxPk> keys;
+    for (const QByteArray& key : ownGroupKeys.previous(chatId, QByteArray())) {
+        keys.append(ToxPk(key));
+    }
+    return keys;
+}
+
 bool Core::isGroupPreviousSelfKey(int groupId, const ToxPk& key) const
 {
     QMutexLocker ml{&coreLoopLock};

@@ -312,6 +312,34 @@ const GroupId& Group::getPersistentId() const
     return groupId;
 }
 
+void Group::setLeft(bool left_)
+{
+    if (left == left_) {
+        return;
+    }
+    left = left_;
+    if (!left) {
+        regeneratePeerList();
+        emit leftChanged(false);
+        return;
+    }
+    toxGroupNum = leftNumber;
+    peerListLater.stop();
+    // Nobody is told of as gone: we left, they did not.
+    peerRawNames.clear();
+    peerKeys.clear();
+    peerPlainNames.clear();
+    peerDisplayNames.clear();
+    emit numPeersChanged(0);
+    emit peerListRefreshed();
+    emit leftChanged(true);
+}
+
+bool Group::isLeft() const
+{
+    return left;
+}
+
 int Group::getPeersCount() const
 {
     return peerDisplayNames.size();

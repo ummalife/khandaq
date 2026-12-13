@@ -426,6 +426,8 @@ private slots:
     void memberMenuIsTheSameFromTheRowAndFromTheirName();
     void theMemberMenuFollowsRuleTwoAndOpensThePageAndTheBot();
     void theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems();
+    void leavingAsksWhetherTheHistoryStays();
+    void aGroupWeLeftShowsItsKeyItsMembersAndDelete();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void privateThreadSendsAtMost1371Bytes();
@@ -1289,7 +1291,8 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QVERIFY(showsText(dossier, AirStrings::text(Text::GroupMembersSeen).arg(4)));
     QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupWhoGetsNowOpenNote).arg(2)));
 
-    // Leave asks once, over the window, and only the verb leaves.
+    // Leave asks once, over the window, and only the verb leaves. KHANDAQ (GRP-19): the verb keeps
+    // the history.
     QSignalSpy leaves(dossier, &AirGroupDossier::leaveRequested);
     part<AirButton>(dossier, "groupLeave")->click();
     QCOMPARE(leaves.count(), 0);
@@ -1297,6 +1300,7 @@ void TestAirGroupViews::dossierSaysTheRoleAndListsTheMembers()
     QVERIFY(dialog);
     part<AirButton>(dialog, "dialogConfirm")->click();
     QCOMPARE(leaves.count(), 1);
+    QCOMPARE(leaves.at(0).at(0).toBool(), true);
     QVERIFY(!dossier->isOpen());
 }
 
@@ -2356,6 +2360,176 @@ void TestAirGroupViews::theDossierSaysTheGroupsWallpaperAfterNotifications()
  * (26.11.2026): their key in the group adds nobody, so the menu has no Copy key: it offers Add to
  * contacts, or, for a member who is a contact, Open the conversation and Copy ID.
  */
+/**
+ * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rules 1 and 6): Leave the group asks once,
+ * "Leave %1?" with what leaving means, then Leave and keep the history and Leave and delete the
+ * history, both in the danger colours, and Cancel, which Enter and Esc choose; the line under Leave
+ * says that the person chooses.
+ */
+void TestAirGroupViews::leavingAsksWhetherTheHistoryStays()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    host.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&host));
+    const auto openDialog = [&host]() -> AirDialog* {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return dialog;
+            }
+        }
+        return nullptr;
+    };
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.members = {member(1, QStringLiteral("Amina"), Air::GroupRole::Member, true, true)};
+    info.reach = Air::GroupReach::make(1, 1, 0, true);
+    dossier->setInfo(info);
+    dossier->open();
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupLeaveNote)));
+    QSignalSpy leaves(dossier, &AirGroupDossier::leaveRequested);
+
+    part<AirButton>(dossier, "groupLeave")->click();
+    AirDialog* dialog = openDialog();
+    QVERIFY(dialog);
+    QCOMPARE(dialog->accessibleName(),
+             AirStrings::text(Text::GroupLeaveTitle).arg(QStringLiteral("\u2068Study circle\u2069")));
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupLeaveMessage)));
+    auto* const keep = part<AirButton>(dialog, "dialogConfirm");
+    auto* const remove = part<AirButton>(dialog, "dialogChoice0");
+    QCOMPARE(keep->text(), AirStrings::text(Text::GroupLeaveKeep));
+    QCOMPARE(remove->text(), AirStrings::text(Text::GroupLeaveDelete));
+    QCOMPARE(keep->currentKind(), AirButton::Kind::Danger);
+    QCOMPARE(remove->currentKind(), AirButton::Kind::Danger);
+    // Cancel has the focus: Enter takes it, and nothing leaves.
+    QCOMPARE(QApplication::focusWidget(), part<QWidget>(dialog, "dialogCancel"));
+    QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+    QTRY_VERIFY(!openDialog());
+    QCOMPARE(leaves.count(), 0);
+
+    // Leave and delete the history.
+    dossier->open();
+    part<AirButton>(dossier, "groupLeave")->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    part<AirButton>(dialog, "dialogChoice0")->click();
+    QCOMPARE(leaves.count(), 1);
+    QCOMPARE(leaves.at(0).at(0).toBool(), false);
+
+    // A group by invitation only: a new invitation brings you back.
+    info.privacy = Air::GroupPrivacy::InviteOnly;
+    dossier->setInfo(info);
+    dossier->open();
+    QTRY_VERIFY(!openDialog());
+    part<AirButton>(dossier, "groupLeave")->click();
+    dialog = openDialog();
+    QVERIFY(dialog);
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupLeavePrivateMessage)));
+    QTest::keyClick(dialog, Qt::Key_Escape);
+    QTRY_VERIFY(!openDialog());
+    QCOMPARE(leaves.count(), 1);
+}
+
+/**
+ * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2, and section 7, rule 1): the dossier of
+ * a group we left shows its name, its key as it shared it and the members this device saw last, whose
+ * rows open nothing, with Delete in place of Leave the group, asked as rule 5 asks it; nothing a member
+ * does (your name, your role, who can join, the settings, notifications, wallpaper, Invite).
+ */
+void TestAirGroupViews::aGroupWeLeftShowsItsKeyItsMembersAndDelete()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const auto openDialog = [&host]() -> AirDialog* {
+        for (AirDialog* const dialog : host.findChildren<AirDialog*>()) {
+            if (dialog->isVisible()) {
+                return dialog;
+            }
+        }
+        return nullptr;
+    };
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.privacy = Air::GroupPrivacy::Open;
+    info.left = true;
+    Air::GroupMember mariam = member(2, QStringLiteral("Mariam"), Air::GroupRole::Member, false);
+    mariam.listed = false;
+    info.members = {mariam};
+    info.reach = Air::GroupReach::make(0, 1, 0, false);
+    dossier->setInfo(info);
+    dossier->open();
+
+    QVERIFY(showsText(dossier, AirStrings::text(Text::GroupLeftBar)));
+    QVERIFY(part<QWidget>(dossier, "groupKey")->isVisibleTo(dossier));
+    QVERIFY(part<QWidget>(dossier, "groupCopyKey")->isVisibleTo(dossier));
+    for (const char* name : {"groupSelfName", "groupRole", "groupPrivacy", "groupPrivacySwitch",
+                             "groupInvite", "groupNotifications", "groupWallpaper", "groupRename"}) {
+        QVERIFY2(!part<QWidget>(dossier, name)->isVisibleTo(dossier), name);
+    }
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupLeaveNote)));
+    auto* const end = part<AirButton>(dossier, "groupLeave");
+    QCOMPARE(end->text(), AirStrings::text(Text::Delete));
+
+    // Their row says who they are and opens nothing.
+    const QList<QAbstractButton*> rows =
+        dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
+    QCOMPARE(rows.size(), 1);
+    QVERIFY(rows.first()->testAttribute(Qt::WA_TransparentForMouseEvents));
+    QCOMPARE(rows.first()->focusPolicy(), Qt::NoFocus);
+    bool menuOpened = false;
+    QTimer::singleShot(0, [&menuOpened] {
+        if (auto* const menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+            menuOpened = true;
+            menu->close();
+        }
+    });
+    dossier->showMemberMenu(mariam, host.mapToGlobal(QPoint(200, 300)), info, false);
+    QVERIFY(!menuOpened);
+
+    // Delete asks once: "Delete %1?", what goes, Delete.
+    QSignalSpy leaves(dossier, &AirGroupDossier::leaveRequested);
+    QSignalSpy deletes(dossier, &AirGroupDossier::deleteRequested);
+    end->click();
+    AirDialog* dialog = openDialog();
+    QVERIFY(dialog);
+    QCOMPARE(dialog->accessibleName(),
+             AirStrings::text(Text::GroupDeleteTitle).arg(QStringLiteral("\u2068Study circle\u2069")));
+    QVERIFY(showsText(dialog, AirStrings::text(Text::GroupDeleteMessage)));
+    part<AirButton>(dialog, "dialogConfirm")->click();
+    QCOMPARE(deletes.count(), 1);
+    QCOMPARE(leaves.count(), 0);
+
+    // A group left that knew nobody says no search found nobody.
+    info.members.clear();
+    dossier->setInfo(info);
+    QVERIFY(!showsText(dossier, AirStrings::text(Text::GroupNobodyFound)));
+    info.members = {mariam};
+    dossier->setInfo(info);
+
+    // Joined again: a member's dossier, the rows open their menus again.
+    info.left = false;
+    info.selfRole = Air::GroupRole::Member;
+    mariam.listed = true;
+    mariam.online = true;
+    info.members = {mariam};
+    dossier->setInfo(info);
+    QCOMPARE(end->text(), AirStrings::text(Text::GroupLeave));
+    QVERIFY(part<QWidget>(dossier, "groupSelfName")->isVisibleTo(dossier));
+    const QList<QAbstractButton*> back =
+        dossier->findChildren<QAbstractButton*>(QStringLiteral("groupMember"));
+    QCOMPARE(back.size(), 1);
+    QVERIFY(!back.first()->testAttribute(Qt::WA_TransparentForMouseEvents));
+}
+
 void TestAirGroupViews::memberMenuIsTheSameFromTheRowAndFromTheirName()
 {
     QWidget host;

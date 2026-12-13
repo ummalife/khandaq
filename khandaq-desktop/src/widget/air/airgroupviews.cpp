@@ -150,6 +150,16 @@ bool AirMemberRow::setMember(const Air::GroupMember& member, bool presenceKnown_
     return true;
 }
 
+void AirMemberRow::setInert(bool inert_)
+{
+    if (inert == inert_) {
+        return;
+    }
+    inert = inert_;
+    showMember();
+    update();
+}
+
 void AirMemberRow::retranslate()
 {
     showMember();
@@ -163,8 +173,8 @@ void AirMemberRow::showMember()
     // KHANDAQ (APP-08): your own row wears your tile in ink, as on the phones.
     tile->setKind(shown.isSelf ? AirTile::Kind::Own : AirTile::Kind::Person);
     dot->setVisible(presenceKnown && shown.online);
-    if (shown.isSelf) {
-        // Your own row only says who you are.
+    if (shown.isSelf || inert) {
+        // Your own row only says who you are; so does every row of a group you left.
         setFocusPolicy(Qt::NoFocus);
         setAttribute(Qt::WA_TransparentForMouseEvents);
         unsetCursor();

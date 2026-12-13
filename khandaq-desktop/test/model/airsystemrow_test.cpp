@@ -548,6 +548,19 @@ void TestAirSystemRow::aChangeOfAutoDeleteNamesThePersonAndThePeriod()
                                 withMemberKey({QStringLiteral("theirSet"), QString::number(3600), QStringLiteral("Bilal")}, bilal))
                                 .toString());
 
+    // Our own timer in a group: its lines on this device only.
+    QCOMPARE(systemRow(row(SystemMessageType::autoDeleteChanged, {QStringLiteral("ownSet"), week, QString(), QString()}))
+                 .plainText(),
+             QStringLiteral("Your messages in this group are deleted 1 week after they are sent."));
+    QCOMPARE(systemRow(row(SystemMessageType::autoDeleteChanged, {QStringLiteral("ownOff"), QStringLiteral("0"), QString(),
+                                                                  QString()}))
+                 .plainText(),
+             QStringLiteral("You turned off auto-delete for your messages in this group."));
+    QCOMPARE(systemRow(row(SystemMessageType::autoDeleteChanged, {QStringLiteral("ownDefault"), week, QString(),
+                                                                  QString()}))
+                 .plainText(),
+             QStringLiteral("Your default timer applies here: your messages in this group are deleted 1 week after they "
+                            "are sent."));
     QCoreApplication::removeTranslator(&english);
     // In Russian, the period in its plural form.
     QTranslator russian;

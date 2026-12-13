@@ -235,6 +235,16 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     body->addWidget(historyHiddenRow);
     body->addWidget(historyNote);
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): Auto-delete my messages, after
+    // History for new members: its button says our own timer here and opens the choices.
+    body = section(&autoDeleteBox, &autoDeleteTitle);
+    autoDeleteButton = new AirButton(AirButton::Kind::Plain, autoDeleteBox);
+    autoDeleteButton->setObjectName(QStringLiteral("groupAutoDelete"));
+    body->addWidget(autoDeleteButton, 0, Qt::AlignLeading);
+    connect(autoDeleteButton, &AirButton::clicked, this, [this] {
+        emit autoDeleteMenuRequested(autoDeleteButton->mapToGlobal(QPoint(0, autoDeleteButton->height())));
+    });
+
     footNote = makeLabel(TextRole::Caption, Color::Ink2, this);
     footNote->setObjectName(QStringLiteral("groupSetupNote"));
     sections->addWidget(footNote);
@@ -338,6 +348,7 @@ void AirGroupSetup::refresh()
     refreshPassword();
     refreshLimit();
     refreshNewMemberHistory();
+    refreshAutoDelete();
 
     const bool waits = info.founder && !info.connected;
     footNote->setText(
@@ -417,6 +428,18 @@ void AirGroupSetup::refreshLimit()
                           && Air::groupPeerLimit(limitField->text()) != info.peerLimit);
 }
 
+void AirGroupSetup::refreshAutoDelete()
+{
+    autoDeleteBox->setVisible(info.offersAutoDelete);
+    const QString value = info.autoDeleteOwn > 0 ? AirStrings::autoDeletePeriod(info.autoDeleteOwn)
+                                                 : AirStrings::text(Text::AutoDeleteOff);
+    autoDeleteButton->setText(value);
+    // A screen reader hears the row whole: its title, then its value.
+    autoDeleteButton->setAccessibleName(AirStrings::text(Text::AutoDeleteTitleOwn));
+    autoDeleteButton->setAccessibleDescription(value);
+    autoDeleteButton->updateGeometry();
+}
+
 void AirGroupSetup::refreshNewMemberHistory()
 {
     const bool offered = offersHistory(info);
@@ -442,10 +465,12 @@ void AirGroupSetup::chooseNewMemberHistory(bool visible)
     // members who hold Visible from before.
     if (!offersHistory(info) || !info.connected || value == info.newMemberHistory) {
         refreshNewMemberHistory();
+    refreshAutoDelete();
         return;
     }
     info.newMemberHistory = value;
     refreshNewMemberHistory();
+    refreshAutoDelete();
     emit newMemberHistoryChosen(info.groupChatId, visible);
 }
 
@@ -497,6 +522,7 @@ void AirGroupSetup::retranslate()
     limitSave->setText(AirStrings::text(Text::ComposeSave));
     limitSave->setAccessibleDescription(limitTitle->text());
     historyTitle->setText(AirStrings::text(Text::GroupNewMemberHistory));
+    autoDeleteTitle->setText(AirStrings::text(Text::AutoDeleteTitleOwn));
     historyVisibleRow->setText(AirStrings::text(Text::GroupNewMemberHistoryVisible));
     historyHiddenRow->setText(AirStrings::text(Text::GroupNewMemberHistoryHidden));
     // A screen reader hears whose choice a row is, as its title says it.
@@ -533,6 +559,7 @@ void AirGroupSetup::restyle()
         {limitNote, TextRole::Caption, Color::Ink2},
         {historyTitle, TextRole::Label, Color::Ink3},
         {historyNote, TextRole::Caption, Color::Ink2},
+        {autoDeleteTitle, TextRole::Label, Color::Ink3},
         {footNote, TextRole::Caption, Color::Ink2},
     };
     for (const auto& text : texts) {

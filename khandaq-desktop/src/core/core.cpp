@@ -1630,6 +1630,18 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
     if (core->ignoresGroup(groupId)) {
         return;
     }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): an end of a member's message (02 68), to
+    // the whole group: the window takes it (first hand only there).
+    if (Air::AutoDelete::isGroupEnd(reinterpret_cast<const char*>(data), length)) {
+        const ToxPk sender = core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
+        if (!sender.isEmpty() && length <= static_cast<size_t>(Air::AutoDelete::groupEndLength)) {
+            emit core->groupAutoDeleteReceived(static_cast<int>(groupId), sender,
+                                               QByteArray(reinterpret_cast<const char*>(data),
+                                                          static_cast<int>(length)),
+                                               false);
+        }
+        return;
+    }
     // QA live F11: a member says it is leaving, and it is gone from the member list at once. Over
     // a TCP relay the QUIT that follows is often lost: toxcore drops the member only when it times
     // out, about a minute later, and lists it until then (Air::GroupLeaveNotices).
@@ -1699,6 +1711,18 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
     std::ignore = tox;
     auto core = static_cast<Core*>(vCore);
     if (core->ignoresGroup(groupId)) {
+        return;
+    }
+    // KHANDAQ (task 31): an end to us alone: the author's own again for a member who joined, or one
+    // a member serving the history relays right before its row.
+    if (Air::AutoDelete::isGroupEnd(reinterpret_cast<const char*>(data), length)) {
+        const ToxPk sender = core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
+        if (!sender.isEmpty() && length <= static_cast<size_t>(Air::AutoDelete::groupEndLength)) {
+            emit core->groupAutoDeleteReceived(static_cast<int>(groupId), sender,
+                                               QByteArray(reinterpret_cast<const char*>(data),
+                                                          static_cast<int>(length)),
+                                               true);
+        }
         return;
     }
     // KHANDAQ (inbox #137, 04.12.2026): the packets of the history for new members (02 60 to
@@ -2272,6 +2296,35 @@ bool Core::sendGroupLeaveNotice(int groupId) const
                                                    static_cast<size_t>(notice.size()), &error);
     qDebug() << "Group" << groupId << "leave notice sent:" << sent << "error:" << static_cast<int>(error);
     return sent;
+}
+
+bool Core::sendGroupCustomPrivatePacket(int groupId, const ToxPk& member, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+    if (member.isEmpty() || packet.isEmpty()) {
+        return false;
+    }
+    const auto group = static_cast<uint32_t>(groupId);
+    Tox_Err_Group_Peer_Query queryError;
+    const uint32_t peerId = tox_group_peer_by_public_key(tox.get(), group, member.getData(), &queryError);
+    if (queryError != TOX_ERR_GROUP_PEER_QUERY_OK || !isGroupPeerOnline(groupId, static_cast<int>(peerId))) {
+        return false;
+    }
+    Tox_Err_Group_Send_Custom_Private_Packet error;
+    const bool sent = tox_group_send_custom_private_packet(
+        tox.get(), group, peerId, true, reinterpret_cast<const uint8_t*>(packet.constData()),
+        static_cast<size_t>(packet.size()), &error);
+    if (!sent) {
+        qDebug() << "Core: a private custom packet of" << packet.size() << "bytes did not go in group"
+                 << groupId << "error" << static_cast<int>(error);
+    }
+    return sent;
+}
+
+void Core::setGroupFileEnd(GroupFileEnd made)
+{
+    QMutexLocker ml{&coreLoopLock};
+    groupFileEnd = std::move(made);
 }
 
 bool Core::sendGroupCustomPacket(int groupId, const QByteArray& packet)
@@ -7150,6 +7203,14 @@ QByteArray groupFileReplyOf(const QByteArray& fileId, const QString& replyHeader
  */
 void Core::sendGroupFileReply(uint32_t groupId, const QByteArray& fileId, const QString& replyHeader)
 {
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): its end goes after each BEGIN too,
+    // whether it goes as a reply or not.
+    const QByteArray end = groupFileEnd ? groupFileEnd(static_cast<int>(groupId), fileId) : QByteArray();
+    if (!end.isEmpty()) {
+        Tox_Err_Group_Send_Custom_Packet endError;
+        tox_group_send_custom_packet(tox.get(), groupId, true, reinterpret_cast<const uint8_t*>(end.constData()),
+                                     static_cast<size_t>(end.size()), &endError);
+    }
     const QByteArray packet = groupFileReplyOf(fileId, replyHeader);
     if (packet.isEmpty()) {
         return;
@@ -7171,6 +7232,14 @@ void Core::sendGroupFileReply(uint32_t groupId, const QByteArray& fileId, const 
 void Core::sendGroupFileReplyTo(uint32_t groupId, uint32_t peerId, const QByteArray& fileId,
                                 const QString& replyHeader)
 {
+    // KHANDAQ (task 31): and its end, to that member alone.
+    const QByteArray end = groupFileEnd ? groupFileEnd(static_cast<int>(groupId), fileId) : QByteArray();
+    if (!end.isEmpty()) {
+        Tox_Err_Group_Send_Custom_Private_Packet endError;
+        tox_group_send_custom_private_packet(tox.get(), groupId, peerId, true,
+                                             reinterpret_cast<const uint8_t*>(end.constData()),
+                                             static_cast<size_t>(end.size()), &endError);
+    }
     const QByteArray packet = groupFileReplyOf(fileId, replyHeader);
     if (packet.isEmpty()) {
         return;

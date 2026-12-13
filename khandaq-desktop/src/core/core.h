@@ -92,6 +92,8 @@ class Core : public QObject,
 {
     Q_OBJECT
 public:
+    /** KHANDAQ (task 31): what goes right after each BEGIN of a file of ours in a group (setGroupFileEnd). */
+    using GroupFileEnd = std::function<QByteArray(int groupId, const QByteArray& fileId)>;
     /** KHANDAQ (26.11.2026): what became of an offer or an accept of a member to contacts. */
     enum class ContactPacketResult
     {
@@ -763,6 +765,18 @@ public slots:
      * connected, or we only observe there.
      */
     bool sendGroupCustomPacket(int groupId, const QByteArray& packet);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): a lossless custom packet to one
+     * member of a group alone, by their key there; false when they are not online or toxcore
+     * refused it.
+     */
+    bool sendGroupCustomPrivatePacket(int groupId, const ToxPk& member, const QByteArray& packet);
+    /**
+     * KHANDAQ (task 31, section 6, rule 2): what goes right after each BEGIN of a file of ours in a
+     * group, as the reply of a file does (the end of the file, 02 68); empty for nothing. Called
+     * on the thread of the node, under its lock: it must touch nothing of the window's.
+     */
+    void setGroupFileEnd(GroupFileEnd made);
 
     void setNospam(uint32_t nospam);
 
@@ -855,6 +869,12 @@ signals:
      * their request accepted, or ours sent (not a friend read at the start). After friendAdded.
      */
     void friendBegun(uint32_t friendId, const ToxPk& friendPk);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): an end of a message of a group (02 68) came
+     * from sender, to the whole group or to us alone (privately).
+     */
+    void groupAutoDeleteReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet,
+                                 bool privately);
 
     void friendStatusChanged(uint32_t friendId, Status::Status status);
     void friendStatusMessageChanged(uint32_t friendId, const QString& message);
@@ -1603,6 +1623,8 @@ private:
     // KHANDAQ (29.11.2026, P0): the private messages members sent us (notePrivateGroupText). Under
     // coreLoopLock.
     Air::PrivateTextLedger privateGroupTexts;
+    /** KHANDAQ (task 31): setGroupFileEnd. Under coreLoopLock. */
+    GroupFileEnd groupFileEnd;
     // KHANDAQ (inbox #74): the keys we had in each group (noteGroupSelfKey). Under coreLoopLock.
     Air::OwnGroupKeys ownGroupKeys;
     Air::HistoryRequestPace groupHistoryRequests;

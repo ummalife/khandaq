@@ -25,6 +25,7 @@
 #include "src/core/groupid.h"
 #include "src/core/toxencrypt.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airgroupselfname.h"
 #include "src/model/air/airhistorysync.h"
@@ -36,6 +37,7 @@
 #include "src/model/air/airwallpaper.h"
 #include "src/model/profile/profileinfo.h"
 #include "src/persistence/appearancedocument.h"
+#include "src/persistence/autodeletebook.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/db/upgrades/dbupgrader.h"
 #include "src/persistence/history.h"
@@ -233,6 +235,7 @@ public:
             return fail(Code::notWritten, QStringLiteral("database"));
         }
         notes.reset(new SavedNotes(database));
+        autoDeleteBook.reset(new AutoDeleteBook(database));
         return true;
     }
 
@@ -241,6 +244,8 @@ public:
         for (const QJsonValue& key : profile.value(QStringLiteral("blocked")).toArray()) {
             store.block(key.toString());
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer, as it was.
+        autoDeleteDefault = static_cast<qint64>(profile.value(QStringLiteral("autoDeleteDefault")).toDouble());
         return true;
     }
 
@@ -343,6 +348,9 @@ public:
                                       static_cast<qint64>(header.value(QStringLiteral("verified")).toDouble())),
                                   chat.key);
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the timer of the chat as it was,
+            // its kept changes, the last the timer; confirmed, nothing being said.
+            restoreTimer(header.value(QStringLiteral("autoDelete")).toArray());
             break;
         }
         case ChatKind::Group: {
@@ -361,6 +369,13 @@ public:
             const QString history = header.value(QStringLiteral("newMemberHistory")).toString();
             if (!history.isEmpty()) {
                 store.chooseNewMemberHistory(keyBytes, history == QLatin1String("visible"));
+            }
+            // KHANDAQ (task 31): our own timer there.
+            const qint64 ownPeriod = static_cast<qint64>(header.value(QStringLiteral("autoDeleteOwn")).toDouble());
+            if (ownPeriod > 0 && autoDeleteBook) {
+                Air::AutoDelete::Held held;
+                held.ownPeriod = ownPeriod;
+                autoDeleteBook->saveTimer(Air::AutoDelete::People::groupChat(chat.key), held);
             }
             break;
         }
@@ -409,6 +424,13 @@ public:
         }
         if (chat.kind == ChatKind::Saved) {
             return note(message, time);
+        }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): a message whose end has passed is
+        // written nowhere, and counted.
+        const qint64 expires = static_cast<qint64>(message.value(QStringLiteral("expires")).toDouble());
+        if (expires > 0 && !Air::AutoDelete::keeps(expires, QDateTime::currentMSecsSinceEpoch())) {
+            ++autoDeleted;
+            return true;
         }
         const QString dispName = chat.kind == ChatKind::Group ? (ours ? chat.selfName : memberName)
                                  : ours                        ? selfName
@@ -498,7 +520,58 @@ public:
         if (message.value(QStringLiteral("pinned")).toBool()) {
             chat.pins.append(Air::PinnedMessage(t, authorKey.toUpper()));
         }
+        // KHANDAQ (task 31): its end, as it was, the author's own.
+        if (expires > 0 && autoDeleteBook) {
+            Air::AutoDelete::End end;
+            end.entry = entryKey;
+            end.chat = chat.kind == ChatKind::Group ? Air::AutoDelete::People::groupChat(chat.key) : chat.key.toUpper();
+            end.kind = fileId.isEmpty() ? Air::AutoDelete::kindText : Air::AutoDelete::kindFile;
+            end.author = authorKey.toUpper();
+            end.timeMs = t;
+            if (!fileId.isEmpty()) {
+                end.anchor = fileId;
+            } else if (chat.kind == ChatKind::Group) {
+                const QByteArray gid = QByteArray::fromHex(message.value(QStringLiteral("gid")).toString().toLatin1());
+                end.anchor = gid.size() == 4 ? gid + QByteArray(Air::AutoDelete::anchorLength - 4, '\0') : QByteArray();
+            } else {
+                end.anchor = QByteArray::fromHex(message.value(QStringLiteral("v3")).toString().toLatin1());
+            }
+            end.expiresMs = expires;
+            end.isFinal = true;
+            end.sentSeconds = t / 1000;
+            end.period = (expires - end.sentSeconds * 1000) / 1000;
+            autoDeleteBook->putEnd(end);
+        }
         return pendingRows < rowsPerTransaction || flush();
+    }
+
+    /** KHANDAQ (task 31): a person's "autoDelete" of a backup into the timers of the history. */
+    void restoreTimer(const QJsonArray& changes)
+    {
+        if (changes.isEmpty() || !autoDeleteBook) {
+            return;
+        }
+        Air::AutoDelete::Held held;
+        for (const QJsonValue& value : changes) {
+            const QJsonObject one = value.toObject();
+            Air::AutoDelete::Change change;
+            change.period = static_cast<qint64>(one.value(QStringLiteral("period")).toDouble());
+            change.version = static_cast<qint64>(one.value(QStringLiteral("version")).toDouble());
+            change.atMs = static_cast<qint64>(one.value(QStringLiteral("at")).toDouble());
+            change.changer = one.value(QStringLiteral("by")).toString() == QLatin1String("me")
+                                 ? Air::AutoDelete::Changer::Me
+                                 : Air::AutoDelete::Changer::Them;
+            change.byDefault = one.value(QStringLiteral("default")).toBool();
+            held.changes.append(change);
+        }
+        const Air::AutoDelete::Change& last = held.changes.last();
+        held.timer.period = last.period;
+        held.timer.version = last.version;
+        held.timer.atMs = last.atMs;
+        held.timer.changer = last.changer;
+        held.timer.byDefault = last.byDefault;
+        held.confirmed = true;
+        autoDeleteBook->saveTimer(chat.key.toUpper(), held);
     }
 
     bool chatEnd(int skipped) override
@@ -600,11 +673,16 @@ public:
         if (!flush()) {
             return false;
         }
-        if (notes) {
+        if (notes || autoDeleteBook) {
             database->sync();
         }
         notes.reset();
+        autoDeleteBook.reset();
         closeDatabase();
+        if (autoDeleted > 0) {
+            // The words of section 9 ("restored") wait for their translations, as on Android.
+            qDebug() << "Restore:" << autoDeleted << "messages had been auto-deleted at their end";
+        }
         return writeSettings();
     }
 
@@ -682,6 +760,9 @@ public:
     bool lookNewer = false;
     bool filesLeftOut = false;
     int newerMessages = 0;
+    /** KHANDAQ (task 31): messages left out at their end, and the default timer of the profile. */
+    int autoDeleted = 0;
+    qint64 autoDeleteDefault = 0;
 
 private:
     enum class ChatKind
@@ -757,6 +838,7 @@ private:
     void closeDatabase()
     {
         notes.reset();
+        autoDeleteBook.reset();
         if (database) {
             database->sync();
             database.reset();
@@ -916,6 +998,9 @@ private:
         ps.endGroup();
         ps.beginGroup(QStringLiteral("Privacy"));
         ps.setValue(QStringLiteral("hiddenMembers"), hidden.join(QLatin1Char('\n')));
+        if (autoDeleteDefault > 0) {
+            ps.setValue(QStringLiteral("autoDeleteDefault"), autoDeleteDefault);
+        }
         ps.endGroup();
         ps.beginGroup(QStringLiteral("Version"));
         ps.setValue(QStringLiteral("settingsVersion"), Settings::writtenPersonalVersion());
@@ -958,6 +1043,8 @@ private:
     std::unique_ptr<ToxEncrypt> passkey;
     std::shared_ptr<RawDatabase> database;
     std::unique_ptr<SavedNotes> notes;
+    /** KHANDAQ (task 31): the timers and the ends written into the history restored. */
+    std::unique_ptr<AutoDeleteBook> autoDeleteBook;
     QVector<RawDatabase::Query> pending;
     int pendingRows = 0;
 
@@ -1131,6 +1218,7 @@ Outcome restore(const Place& place, const Request& request, const std::function<
         outcome.lookNewer = stager.lookNewer;
         outcome.filesLeftOut = stager.filesLeftOut;
         outcome.newerMessages = stager.newerMessages;
+        outcome.autoDeleted = stager.autoDeleted;
     }
     // Whatever came of it, the staging goes: what it held is in place, or the profile is as it was.
     staging.unlock();

@@ -29,6 +29,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QRandomGenerator>
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QHash>
@@ -1306,6 +1307,7 @@ Widget::~Widget()
     // KHANDAQ (task 31): the thread of the core asks the engine no more before an offer.
     if (core && autoDelete) {
         core->getCoreFile()->setBeforeOffer(CoreFile::BeforeOffer());
+        core->setGroupFileEnd(Core::GroupFileEnd());
     }
     // KHANDAQ (parity 28.11.2026): the unread counts kept for the next start are those the rows
     // show, while the conversations are all still here.
@@ -1526,12 +1528,18 @@ void Widget::onCoreChanged(Core& core_)
     // (docs/DESIGN-history-new-members.md).
     if (!newMemberHistory && airLocal) {
         History* const history = profile.getHistory();
-        const auto firstHandRows = [history](const QByteArray& chatId, qint64 fromMs,
-                                             qint64 untilMs, int newest) {
+        const auto firstHandRows = [this, history](const QByteArray& chatId, qint64 fromMs,
+                                                   qint64 untilMs, int newest) {
             QVector<NewMemberHistoryService::ServedRow> out;
             if (!history) {
                 return out;
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 1): no row with 60 s or less
+            // left, and the end of each other one right before it.
+            const QString groupKey = GroupId(chatId).toString();
+            const int groupNumber = core->historyGroupNumber(chatId);
+            const QString ourGroupKey =
+                groupNumber >= 0 ? core->getGroupSelfPublicKey(groupNumber).toString() : QString();
             for (const History::FirstHandRow& row :
                  history->firstHandRows(GroupId(chatId), fromMs, untilMs, newest)) {
                 NewMemberHistoryService::ServedRow served;
@@ -1553,6 +1561,15 @@ void Widget::onCoreChanged(Core& core_)
                     served.text = row.text;
                 } else {
                     continue;
+                }
+                if (autoDelete) {
+                    // Ours are kept under the key of the profile, as the log of the group keeps them.
+                    const QString author = row.own ? core->getSelfPublicKey().toString() : row.author.toString();
+                    const QString entry = row.file ? Air::fileEntryKey(groupKey, row.messageId)
+                                                   : Air::textEntryKey(groupKey, author, row.timeMs);
+                    if (!autoDelete->serves(entry, ourGroupKey, &served.endBefore)) {
+                        continue;
+                    }
                 }
                 out.append(served);
             }
@@ -4562,8 +4579,33 @@ void Widget::onGroupMessageReceived(int groupnumber, const ToxPk& author, const 
         qDebug() << "onGroupMessageReceived: a text its author deleted came; dropped";
         return;
     }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 4): one that came after its end is
+    // acknowledged and never kept.
+    if (groupTextEnded(groupId, author, messageId, QDateTime::currentMSecsSinceEpoch())) {
+        core->sendGroupDeliveryReceipt(groupnumber, author, messageId);
+        return;
+    }
 
     dispatcher->onMessageReceived(author, isAction, message, messageId);
+}
+
+bool Widget::groupTextEnded(const GroupId& groupId, const ToxPk& author, uint32_t messageId, qint64 timeMs)
+{
+    if (!autoDelete || messageId == 0 || Air::Community::isCommunity(groupId.getByteArray())) {
+        return false;
+    }
+    Air::AutoDelete::Message incoming;
+    incoming.chat = Air::AutoDelete::People::groupChat(groupId.toString());
+    incoming.kind = Air::AutoDelete::kindText;
+    incoming.author = author.toString();
+    incoming.timeMs = timeMs;
+    incoming.arrivedMs = QDateTime::currentMSecsSinceEpoch();
+    incoming.anchor = Air::AutoDelete::textAnchor(messageId);
+    if (!autoDelete->refuses(incoming)) {
+        return false;
+    }
+    qDebug() << "A text of a group came after its end; acknowledged, not kept";
+    return true;
 }
 
 void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
@@ -4580,6 +4622,11 @@ void Widget::onGroupSyncedMessageReceived(int groupnumber, const ToxPk& author,
     if (Air::LargeFiles::looksLikeNotice(message)
         && noticeBook.syncedTextCame(noticeKeyOf(groupId, author, message), message)
                == Air::LargeFiles::NoticeBook::Fate::Hide) {
+        return;
+    }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 2): a row of history that comes after its
+    // end is never stored, whatever path brings it.
+    if (sentAt.isValid() && groupTextEnded(groupId, author, messageId, sentAt.toMSecsSinceEpoch())) {
         return;
     }
 
@@ -6489,6 +6536,33 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
     auto chatHistory =
         std::make_shared<ChatHistory>(*newgroup, history, *core, settings, *messageDispatcher,
                                       *friendList, *groupList, airLocal);
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2 and 6): the ends of the group's messages,
+    // and the end of a text of ours right after it went; never in Khandaq Community.
+    if (autoDelete && !Air::Community::isCommunity(groupId.getByteArray())) {
+        chatHistory->setAutoDelete(autoDelete);
+        messageDispatcher->setAfterSend([this, groupId](const Message& message) {
+            const Group* const group = groupList->findGroup(groupId);
+            if (!autoDelete || !group || message.wireId.size() != 4) {
+                return;
+            }
+            const int number = static_cast<int>(group->getId());
+            const QString self = core->getSelfPublicKey().toString();
+            Air::AutoDelete::Message ours;
+            ours.chat = Air::AutoDelete::People::groupChat(groupId.toString());
+            ours.kind = Air::AutoDelete::kindText;
+            ours.author = self;
+            ours.ours = true;
+            ours.timeMs = message.timestamp.toMSecsSinceEpoch();
+            ours.arrivedMs = ours.timeMs;
+            ours.anchor = message.wireId + QByteArray(Air::AutoDelete::anchorLength - 4, '\0');
+            ours.entry = Air::textEntryKey(groupId.toString(), self, ours.timeMs);
+            const QByteArray packet =
+                autoDelete->ownGroupTextWent(ours, core->getGroupSelfPublicKey(number).toString());
+            if (!packet.isEmpty()) {
+                core->sendGroupCustomPacket(number, packet);
+            }
+        });
+    }
 
     // KHANDAQ (group notify parity, 2026-11-20): a text a member relayed from the history of the
     // group (synced) was written while this computer slept or was offline. It counts as unread,
@@ -6559,6 +6633,10 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
     connect(&settings, &Settings::nameColorsChanged, form, &GenericChatForm::setColorizedNames);
     form->setColorizedNames(settings.getEnableGroupChatsColor());
     form->setAir(airLocal, airSource);
+    // KHANDAQ (task 31): our own timer here and the line under the menu; none in Khandaq Community.
+    if (!Air::Community::isCommunity(groupId.getByteArray())) {
+        form->setAutoDelete(autoDelete);
+    }
     // KHANDAQ (task 19 B, 03.12.2026): the new reactions to our messages and the unread mentions
     // of us here, by the key the group knows us by now.
     const QString groupEntry = AirSource::groupEntryId(groupId);
@@ -7473,7 +7551,17 @@ void Widget::setupAutoDelete()
         const auto chatLog = friendChatLogs.value(ToxPk(chat));
         return chatLog ? chatLog->autoDeleteSince(fromMs) : QVector<Air::AutoDelete::Message>();
     };
+    hooks.findInGroup = [this](const QString& chat, const QString& author, int kind,
+                               const QByteArray& anchor, Air::AutoDelete::Message& found) {
+        const GroupId groupId(QByteArray::fromHex(chat.mid(2).toLatin1()));
+        const auto chatLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
+        return chatLog && chatLog->autoDeleteFindInGroup(ToxPk(author), kind, anchor, found);
+    };
     hooks.goes = [this](const Air::AutoDelete::End& end) {
+        if (Air::AutoDelete::People::isGroupChat(end.chat)) {
+            autoDeleteGroupEntry(end);
+            return;
+        }
         const ToxPk friendPk(end.chat);
         const auto chatLog = friendChatLogs.value(friendPk);
         if (end.kind == Air::AutoDelete::kindFile) {
@@ -7510,25 +7598,23 @@ void Widget::setupAutoDelete()
             return people->endBefore(ChatHistory::autoDeleteMessage(
                 friendPk.toString(), self, self, Air::AutoDelete::kindFile, offeredMs, fileId));
         });
-    // A file of theirs that came whole: where the app left it, to take it at its end only while it
-    // is still so (section 7, rule 2).
-    connect(core->getCoreFile(), &CoreFile::fileTransferFinished, this,
-            [this](const ToxFile& file) {
-                if (file.direction != ToxFile::RECEIVING) {
-                    return;
-                }
-                const ToxPk friendPk = friendList->id2Key(file.friendId);
-                if (friendPk.isEmpty()) {
-                    return;
-                }
-                const ToxFile::Stamp stamp = Air::fileStampAt(file.filePath);
-                autoDelete->fileKept(Air::fileEntryKey(friendPk.toString(), file.resumeFileId),
-                                     file.filePath, stamp.bytes, stamp.modifiedMs);
-            },
-            Qt::QueuedConnection);
     // The service line of each change taken, at the time this device took it (section 5.1, rule 8).
     connect(autoDelete, &Air::AutoDelete::People::timerTaken, this,
             [this](const QString& chat, Air::AutoDelete::Line line, qint64 period) {
+                // Our own timer in a group: its line on this device only (section 5.2, rule 3).
+                if (Air::AutoDelete::People::isGroupChat(chat)) {
+                    const GroupId groupId(QByteArray::fromHex(chat.mid(2).toLatin1()));
+                    const auto groupLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
+                    if (groupLog) {
+                        SystemMessage message;
+                        message.messageType = SystemMessageType::autoDeleteChanged;
+                        message.timestamp = QDateTime::currentDateTime();
+                        message.args = {Air::AutoDelete::lineKey(line), QString::number(period), QString(),
+                                        QString()};
+                        groupLog->addSystemMessage(message);
+                    }
+                    return;
+                }
                 const ToxPk friendPk(chat);
                 const auto chatLog = friendChatLogs.value(friendPk);
                 const Friend* const f = friendList->findFriend(friendPk);
@@ -7551,8 +7637,129 @@ void Widget::setupAutoDelete()
             autoDelete->change(chat, period, true);
         }
     });
+    setupGroupAutoDelete();
     // At the start, before the chat list or a notification shows: what ended goes (section 6, rule 8).
     autoDelete->start();
+}
+
+void Widget::setupGroupAutoDelete()
+{
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2, 6 and 8): groups. An end that came from
+    // a member: first hand to the group, or to us alone (again at a join, or before a served row).
+    connect(core, &Core::groupAutoDeleteReceived, this,
+            [this](int groupnumber, const ToxPk& sender, const QByteArray& packet, bool privately) {
+                const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+                if (!autoDelete || groupId.isEmpty() || Air::Community::isCommunity(groupId.getByteArray())) {
+                    return;
+                }
+                autoDelete->takeGroupEnd(groupId.toString(), sender.toString(), packet, privately,
+                                         core->getGroupSelfPublicKey(groupnumber).toString());
+            });
+    // The ends of our own messages go again to a member who joins, 5 + random(0..6) s later
+    // (section 6, rule 2), privately.
+    connect(core, &Core::groupPeerJoined, this, [this](int groupnumber, uint32_t, const ToxPk& peerPk) {
+        const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+        if (!autoDelete || groupId.isEmpty() || peerPk.isEmpty()
+            || Air::Community::isCommunity(groupId.getByteArray())) {
+            return;
+        }
+        const int waitMs = 5000 + static_cast<int>(QRandomGenerator::global()->bounded(6001));
+        QTimer::singleShot(waitMs, this, [this, groupId, peerPk] {
+            const Group* const group = groupList->findGroup(groupId);
+            if (!autoDelete || !group || group->isLeft()) {
+                return;
+            }
+            const int number = static_cast<int>(group->getId());
+            const QVector<QByteArray> again =
+                autoDelete->resendTo(groupId.toString(), core->getGroupSelfPublicKey(number).toString());
+            for (const QByteArray& packet : again) {
+                if (!core->sendGroupCustomPrivatePacket(number, peerPk, packet)) {
+                    break;
+                }
+            }
+            if (!again.isEmpty()) {
+                qDebug() << "Auto-delete: the ends of" << again.size() << "messages of ours went again to a member"
+                         << "who joined group" << number;
+            }
+        });
+    });
+    // The end of a file of ours after each BEGIN, from the thread of the node.
+    Air::AutoDelete::People* const people = autoDelete;
+    Core* const node = core;
+    const QString self = core->getSelfPublicKey().toString();
+    core->setGroupFileEnd([people, node, self](int groupnumber, const QByteArray& fileId) {
+        const QString groupId = node->getGroupPersistentId(static_cast<uint32_t>(groupnumber)).toString();
+        if (groupId.isEmpty() || Air::Community::isCommunity(QByteArray::fromHex(groupId.toLatin1()))) {
+            return QByteArray();
+        }
+        Air::AutoDelete::Message ours;
+        ours.chat = Air::AutoDelete::People::groupChat(groupId);
+        ours.kind = Air::AutoDelete::kindFile;
+        ours.author = self;
+        ours.ours = true;
+        ours.timeMs = QDateTime::currentMSecsSinceEpoch();
+        ours.arrivedMs = ours.timeMs;
+        ours.anchor = fileId;
+        ours.entry = Air::fileEntryKey(groupId, fileId);
+        return people->groupEndAfter(ours, node->getGroupSelfPublicKey(groupnumber).toString());
+    });
+    // A group this device creates or joins takes the default as our own timer (section 10, rule 2).
+    const auto begins = [this](int groupnumber, Air::AutoDelete::Begins how) {
+        const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+        const QString id = groupId.isEmpty() ? core->getGroupPersistentId(static_cast<uint32_t>(groupnumber)).toString()
+                                             : groupId.toString();
+        if (!autoDelete || id.isEmpty() || Air::Community::isCommunity(QByteArray::fromHex(id.toLatin1()))
+            || autoDelete->ownPeriod(id) != 0) {
+            return;
+        }
+        const qint64 period = Air::AutoDelete::defaultOwn(how, settings.getAutoDeleteDefault());
+        if (period > 0) {
+            autoDelete->setOwn(id, period, true);
+        }
+    };
+    connect(core, &Core::emptyGroupCreated, this, [begins](int groupnumber, const GroupId&, const QString&) {
+        begins(groupnumber, Air::AutoDelete::Begins::GroupCreated);
+    }, Qt::QueuedConnection);
+    connect(core, &Core::groupJoinedAsNewMember, this, [begins](int groupnumber, const QByteArray&) {
+        begins(groupnumber, Air::AutoDelete::Begins::GroupJoined);
+    }, Qt::QueuedConnection);
+}
+
+void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
+{
+    const GroupId groupId(QByteArray::fromHex(end.chat.mid(2).toLatin1()));
+    const auto chatLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
+    // A file of theirs the app left in the download folder goes while it is still so.
+    if (end.kind == Air::AutoDelete::kindFile && !end.filePath.isEmpty() && end.fileBytes >= 0
+        && end.fileModifiedMs >= 0) {
+        const ToxFile::Stamp now = Air::fileStampAt(end.filePath);
+        if (now.bytes == end.fileBytes && now.modifiedMs == end.fileModifiedMs && !QFile::remove(end.filePath)) {
+            qWarning() << "Auto-delete: a file of an ended message of a group could not be removed";
+        }
+    }
+    ChatLogIdx gone{0};
+    if (chatLog && chatLog->autoDeleteEntry(end, &gone)) {
+        groupEntryGone(groupId, *chatLog, gone, end.entry);
+    } else if (History* const kept = profile.getHistory()) {
+        ChatHistory::autoDeleteKept(*kept, groupId, end);
+    }
+}
+
+void Widget::groupEntryGone(const GroupId& groupId, const ChatHistory& chatLog, ChatLogIdx idx,
+                            const QString& entry)
+{
+    std::ignore = entry;
+    if (!airSource) {
+        return;
+    }
+    const QString entryId = AirSource::groupEntryId(groupId);
+    const int unread = airSource->unreadCount(entryId);
+    if (unread > 0 && chatLog.countedUnread(idx, unread)) {
+        airSource->dropUnread(entryId, 1);
+        if (!airSource->anyUnread()) {
+            resetIcon();
+        }
+    }
 }
 
 void Widget::friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QString& entry)
@@ -7600,13 +7807,20 @@ void Widget::applyAutoDeleteToChats(QWidget* anchor)
         return;
     }
     // The chats where this device may have a timer (section 2): a person's, not Saved Messages,
-    // a request or a key blocked, which the picker of forwards never lists.
+    // a request or a key blocked, which the picker of forwards never lists; a group but Khandaq
+    // Community, one where we only observe dimmed.
     const auto chats = [this] {
         QVector<Air::ForwardChat> made;
         for (const Air::ForwardChat& chat : forwardChats(false)) {
             // A person offline takes the change at their next connection, as a forward waits.
             if (chat.entry.kind == Air::EntryKind::Direct || chat.entry.kind == Air::EntryKind::Contact) {
                 made.append(chat);
+            } else if (chat.entry.kind == Air::EntryKind::Group) {
+                const Air::ForwardRoute route = Air::forwardRoute(chat.entry.id);
+                const QByteArray chatId = QByteArray::fromHex(route.key.toLatin1());
+                if (!Air::Community::isCommunity(chatId)) {
+                    made.append(chat);
+                }
             }
         }
         return made;
@@ -7626,6 +7840,9 @@ void Widget::applyAutoDeleteToChats(QWidget* anchor)
                 const Air::ForwardRoute route = Air::forwardRoute(id);
                 if (route.kind == Air::ForwardRoute::Kind::Friend) {
                     autoDelete->change(route.key, period, false);
+                } else if (route.kind == Air::ForwardRoute::Kind::Group) {
+                    // Our own timer there, as its row sets it.
+                    autoDelete->setOwn(route.key, period, false);
                 }
             }
         });
@@ -9094,11 +9311,15 @@ void Widget::runShotScript(const QString& path)
                 openAirEntry(entryByTitle(rest));
             } else if (command == QStringLiteral("autodelete")) {
                 // KHANDAQ (task 31): autodelete <title>|<seconds>: the timer of the chat with that
-                // person, as its row sets it, of any whole minutes, so that a walk need not wait an
-                // hour for the first end (as Android's debug hook AUTO_DELETE).
+                // person, or our own timer in that group, as its row sets it, of any whole minutes, so
+                // that a walk need not wait an hour for the first end (as Android's debug hook
+                // AUTO_DELETE).
                 const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
+                const qint64 seconds = rest.section('|', 1).trimmed().toLongLong();
                 if (autoDelete && entryId.startsWith(QStringLiteral("f:"))) {
-                    autoDelete->change(entryId.mid(2), rest.section('|', 1).trimmed().toLongLong(), false);
+                    autoDelete->change(entryId.mid(2), seconds, false);
+                } else if (autoDelete && entryId.startsWith(QStringLiteral("c:"))) {
+                    autoDelete->setOwn(entryId.mid(2), seconds, false);
                 } else {
                     qWarning() << "No chat with a person for auto-delete:" << rest;
                 }

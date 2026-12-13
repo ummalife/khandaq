@@ -7686,6 +7686,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 حذف خودکار را برای گفت‌وگوهای جدید روشن کرده است: پیام‌های جدید اینجا %2 پس از ارسال حذف می‌شوند.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>حذف خودکار پیام‌های من</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>از این پس برای پیام‌هایی که در این گروه ارسال می‌کنید و برای همهٔ اعضا اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>پیام‌های شما در این گروه %1 پس از ارسال حذف می‌شوند.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>شما حذف خودکار پیام‌های خود را در این گروه خاموش کردید.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %1 پس از ارسال حذف می‌شوند.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

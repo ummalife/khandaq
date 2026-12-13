@@ -1328,6 +1328,14 @@ private:
      * the picker of chats, several at once; Apply makes the default the timer of each one chosen.
      */
     void applyAutoDeleteToChats(QWidget* anchor);
+    /** KHANDAQ (task 31, sections 5.2, 6 and 8): the ends of groups, our own timers, the default. */
+    void setupGroupAutoDelete();
+    /** KHANDAQ (task 31, section 6, rule 4): a text of a member that came after its end. */
+    bool groupTextEnded(const GroupId& groupId, const ToxPk& author, uint32_t messageId, qint64 timeMs);
+    /** KHANDAQ (task 31): a message of a group at its end, with its file and its unread count. */
+    void autoDeleteGroupEntry(const Air::AutoDelete::End& end);
+    void groupEntryGone(const GroupId& groupId, const ChatHistory& chatLog, ChatLogIdx idx,
+                        const QString& entry);
     /**
      * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rules 3 and 4): an entry of a chat with a
      * person went, deleted by its author or at its end: it counts as unread no more, the tray's mark

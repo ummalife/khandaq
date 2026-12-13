@@ -85,6 +85,17 @@ struct Device
             }
             return false;
         };
+        hooks.findInGroup = [this](const QString& chat, const QString& author, int kind, const QByteArray& anchor,
+                                   AD::Message& found) {
+            for (const AD::Message& message : messages) {
+                if (message.chat == chat && message.author == author && message.kind == kind
+                    && message.anchor == anchor) {
+                    found = message;
+                    return true;
+                }
+            }
+            return false;
+        };
         hooks.since = [this](const QString& chat, qint64 fromMs) {
             QVector<AD::Message> found;
             for (const AD::Message& message : messages) {
@@ -151,6 +162,9 @@ private slots:
     void aFileOfOursCarriesOneEndAtEveryOffer();
     void theNoticeWaitsThenSaysUnsupported();
     void theBookKeepsWhatTheEngineHolds();
+    void ourOwnTimerInAGroupGivesOurMessagesTheirEnds();
+    void inAGroupOnlyTheAuthorsEndCounts();
+    void theEndsOfAGroupGoAgainAndWithTheHistory();
 };
 
 void TestAirAutoDeletePeople::initTestCase()
@@ -458,6 +472,163 @@ void TestAirAutoDeletePeople::theNoticeWaitsThenSaysUnsupported()
     QVERIFY(changed.size() >= 4);
     // A chat without a change of ours says nothing.
     QCOMPARE(AD::noticeOf(b.engine->held(keyA), t0 + 200000), AD::Notice::None);
+}
+
+namespace {
+const QString groupId = QStringLiteral("abababababababababababababababababababababababababababababababab");
+const QString memberC = QStringLiteral("3333333333333333333333333333333333333333333333333333333333333333");
+
+/** A message of a group: its author's key in the group, a text named by its message id. */
+AD::Message groupMessage(const QString& author, bool ours, quint32 id, qint64 timeMs, const QString& entry)
+{
+    AD::Message made;
+    made.entry = entry;
+    made.chat = AD::People::groupChat(groupId);
+    made.kind = AD::kindText;
+    made.author = author;
+    made.ours = ours;
+    made.timeMs = timeMs;
+    made.arrivedMs = timeMs;
+    made.anchor = AD::textAnchor(id);
+    return made;
+}
+} // namespace
+
+/**
+ * Section 5.2: our own timer in a group, on this device only, with its line; our messages sent
+ * under it end so, and their 02 68 goes right after them; Khandaq's messages without a timer none.
+ */
+void TestAirAutoDeletePeople::ourOwnTimerInAGroupGivesOurMessagesTheirEnds()
+{
+    Device a(keyA);
+    QSignalSpy taken(a.engine.get(), &AD::People::timerTaken);
+    const AD::Message before = groupMessage(keyA, true, 7, t0 - 1000, QStringLiteral("before"));
+    a.keep(before);
+    QCOMPARE(a.engine->setOwn(groupId, AD::day, false), AD::Line::OwnSet);
+    QCOMPARE(a.engine->setOwn(groupId, AD::day, false), AD::Line::None);
+    QCOMPARE(taken.size(), 1);
+    QCOMPARE(taken.first().at(0).toString(), AD::People::groupChat(groupId));
+    // Nothing goes to anyone: the timer has no packet.
+    QVERIFY(a.sent.isEmpty());
+    QCOMPARE(a.engine->ownPeriod(groupId), AD::day);
+    const AD::Message under = groupMessage(keyA, true, 8, t0 + 2500, QStringLiteral("under"));
+    const QByteArray after = a.engine->groupEndAfter(under, keyA);
+    a.keep(under);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("under")), t0 + 2000 + AD::day * 1000);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("before")), qint64{0});
+    AD::EndPacket read;
+    QVERIFY(AD::readGroupEnd(after, read));
+    QCOMPARE(read.anchor, AD::textAnchor(8));
+    QCOMPARE(read.author, QByteArray::fromHex(keyA.toLatin1()));
+    QCOMPARE(read.sentSeconds, (t0 + 2500) / 1000);
+    QCOMPARE(read.period, AD::day);
+    // Turned off: a message after it carries nothing, the one before keeps its end, and its packet.
+    QCOMPARE(a.engine->setOwn(groupId, 0, false), AD::Line::OwnOff);
+    const AD::Message later = groupMessage(keyA, true, 9, t0 + 5000, QStringLiteral("later"));
+    QVERIFY(a.engine->groupEndAfter(later, keyA).isEmpty());
+    a.keep(later);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("later")), qint64{0});
+    QCOMPARE(a.engine->groupEndAfter(under, keyA), after);
+    // The default of a group that begins.
+    QCOMPARE(a.engine->setOwn(QStringLiteral("cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"), AD::week, true),
+             AD::Line::OwnDefault);
+}
+
+/**
+ * Section 6, rules 3 and 5: a member's message goes only by the end its author sent, first hand,
+ * which waits 10 minutes for its message; a relayed one counts only privately, until the author's
+ * own comes; one naming a message of ours, or of another author, names nothing; without one it
+ * never goes, and a text that comes after its end is never kept.
+ */
+void TestAirAutoDeletePeople::inAGroupOnlyTheAuthorsEndCounts()
+{
+    Device a(keyA);
+    const QByteArray authorB = QByteArray::fromHex(keyB.toLatin1());
+    // B's end comes before B's text, from B: first hand.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(21), authorB, t0 / 1000, AD::hour), false, keyA);
+    // C relays one for B's next text to the whole group: dropped; privately, it stands.
+    a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(22), authorB, t0 / 1000, AD::day), false, keyA);
+    a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(23), authorB, t0 / 1000, AD::day), true, keyA);
+    a.now = t0 + 1000;
+    a.keep(groupMessage(keyB, false, 21, t0 + 1000, QStringLiteral("b21")));
+    a.keep(groupMessage(keyB, false, 22, t0 + 1000, QStringLiteral("b22")));
+    a.keep(groupMessage(keyB, false, 23, t0 + 1000, QStringLiteral("b23")));
+    // From min(sent, arrived).
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b21")), t0 + AD::hour * 1000);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b22")), qint64{0});
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b23")), t0 + AD::day * 1000);
+    // B's own end for 23 replaces the relayed one; then a relayed one changes nothing.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(23), authorB, t0 / 1000, AD::week), false, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b23")), t0 + AD::week * 1000);
+    a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(23), authorB, t0 / 1000, AD::hour), true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b23")), t0 + AD::week * 1000);
+    // B's own end that waits for its text stays over one C relays for it before the text comes.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(24), authorB, t0 / 1000, AD::hour), false, keyA);
+    a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(24), authorB, t0 / 1000, AD::week), true, keyA);
+    a.keep(groupMessage(keyB, false, 24, t0 + 1000, QStringLiteral("b24")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b24")), t0 + AD::hour * 1000);
+    // C's text of the same id is C's own: B's end names nothing of it.
+    a.keep(groupMessage(memberC, false, 21, t0 + 1000, QStringLiteral("c21")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("c21")), qint64{0});
+    // An end naming a message of ours is dropped.
+    a.keep(groupMessage(keyA, true, 30, t0 + 1000, QStringLiteral("a30")));
+    a.engine->takeGroupEnd(groupId, keyA, AD::groupEndPacket(AD::kindText, AD::textAnchor(30), QByteArray::fromHex(keyA.toLatin1()), t0 / 1000, AD::hour), false, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("a30")), qint64{0});
+    // An end waits 10 minutes, no longer.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(40), authorB, t0 / 1000, AD::hour), false, keyA);
+    a.now = t0 + AD::People::groupPendingMs + 2000;
+    a.keep(groupMessage(keyB, false, 40, a.now, QStringLiteral("b40")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b40")), qint64{0});
+    // A text past its end is refused.
+    a.engine->takeGroupEnd(groupId, keyB, AD::groupEndPacket(AD::kindText, AD::textAnchor(41), authorB, (t0 - AD::hour * 1000) / 1000, AD::minute), false, keyA);
+    QVERIFY(a.engine->refuses(groupMessage(keyB, false, 41, a.now, QStringLiteral("b41"))));
+    QVERIFY(!a.engine->refuses(groupMessage(keyB, false, 42, a.now, QStringLiteral("b42"))));
+    // At its end it goes, by the sweep.
+    a.now = t0 + AD::hour * 1000;
+    a.engine->sweep();
+    QVERIFY(a.gone.contains(QStringLiteral("b21")));
+    QVERIFY(!a.gone.contains(QStringLiteral("b23")));
+    QVERIFY(a.sent.isEmpty());
+}
+
+/**
+ * Section 6, rule 2 and section 8, rule 1: the ends of our own messages go again to a member who
+ * joins, those of the last 7 days with more than 60 s left; a member serves no row with 60 s or
+ * less left, and relays the end of each other row right before it, as it came.
+ */
+void TestAirAutoDeletePeople::theEndsOfAGroupGoAgainAndWithTheHistory()
+{
+    Device a(keyA);
+    a.engine->setOwn(groupId, AD::hour, false);
+    a.keep(groupMessage(keyA, true, 1, t0, QStringLiteral("a1")));
+    a.keep(groupMessage(keyA, true, 2, t0 + 3000, QStringLiteral("a2")));
+    const QByteArray authorB = QByteArray::fromHex(keyB.toLatin1());
+    const QByteArray endB = AD::groupEndPacket(AD::kindText, AD::textAnchor(5), authorB, t0 / 1000, AD::day);
+    a.engine->takeGroupEnd(groupId, keyB, endB, false, keyA);
+    a.keep(groupMessage(keyB, false, 5, t0 + 500, QStringLiteral("b5")));
+    a.keep(groupMessage(keyB, false, 6, t0 + 500, QStringLiteral("b6")));
+    a.now = t0 + 10000;
+    const QVector<QByteArray> again = a.engine->resendTo(groupId, keyA);
+    QCOMPARE(again.size(), 2);
+    AD::EndPacket first;
+    QVERIFY(AD::readGroupEnd(again.first(), first));
+    QCOMPARE(first.anchor, AD::textAnchor(1));
+    QCOMPARE(first.period, AD::hour);
+    // Ours go named by our key in the group.
+    AD::EndPacket named;
+    QVERIFY(AD::readGroupEnd(a.engine->resendTo(groupId, memberC).first(), named));
+    QCOMPARE(named.author, QByteArray::fromHex(memberC.toLatin1()));
+    // B's row is served with B's end before it, as it came; a row without an end, as it is.
+    QByteArray before;
+    QVERIFY(a.engine->serves(QStringLiteral("b5"), keyA, &before));
+    QCOMPARE(before, endB);
+    QVERIFY(a.engine->serves(QStringLiteral("b6"), keyA, &before));
+    QVERIFY(before.isEmpty());
+    // 60 s or less left: not served, not sent again.
+    a.now = t0 + AD::hour * 1000 - 60000;
+    QVERIFY(!a.engine->serves(QStringLiteral("a1"), keyA, &before));
+    QVERIFY(a.engine->serves(QStringLiteral("a2"), keyA, &before));
+    QCOMPARE(a.engine->resendTo(groupId, keyA).size(), 1);
 }
 
 void TestAirAutoDeletePeople::theBookKeepsWhatTheEngineHolds()

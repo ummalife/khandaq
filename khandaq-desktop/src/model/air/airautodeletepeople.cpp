@@ -40,6 +40,8 @@ namespace Air {
 namespace AutoDelete {
 
 constexpr int People::pendingMost;
+constexpr int People::groupPendingMost;
+constexpr qint64 People::groupPendingMs;
 
 Store::~Store() = default;
 
@@ -126,6 +128,8 @@ Outcome People::change(const QString& chatIn, qint64 period, bool byDefault)
     taken.version = outcome.held.version;
     taken.period = outcome.held.period;
     taken.atMs = outcome.held.atMs;
+    taken.changer = outcome.held.changer;
+    taken.byDefault = outcome.held.byDefault;
     made.changes = keep(made.changes, taken);
     made.confirmed = false;
     made.sentAtMs = 0;
@@ -154,6 +158,8 @@ Outcome People::takeTimer(const QString& chatIn, const QByteArray& packet)
         taken.version = outcome.held.version;
         taken.period = outcome.held.period;
         taken.atMs = outcome.held.atMs;
+        taken.changer = outcome.held.changer;
+        taken.byDefault = outcome.held.byDefault;
         made.changes = keep(made.changes, taken);
         made.confirmed = outcome.confirmed != Confirmed::No;
         if (made.confirmed) {
@@ -266,6 +272,26 @@ void People::takeEnd(const QString& chatIn, const QByteArray& packet)
 
 bool People::refuses(const Message& message)
 {
+    if (isGroupChat(message.chat)) {
+        // A message of a group goes only by the end its author gave it (section 6, rule 5).
+        if (message.ours || message.kind != kindText) {
+            return false;
+        }
+        const QString chat = message.chat.toUpper();
+        const QByteArray key = message.author.toUpper().toLatin1() + pendingKey(message.kind, message.anchor);
+        QList<GroupWaiting>& waiting = groupPending[chat];
+        for (int i = 0; i < waiting.size(); ++i) {
+            if (waiting.at(i).key != key) {
+                continue;
+            }
+            if (keeps(groupEnd(false, message.arrivedMs, &waiting.at(i).end), hooks.now())) {
+                return false;
+            }
+            waiting.removeAt(i);
+            return true;
+        }
+        return false;
+    }
     // A file of theirs is kept with its transfer, as the offer expects an entry, and goes at once
     // by the sweep.
     if (message.ours || message.kind != kindText || !personChat(message.chat)) {
@@ -295,6 +321,10 @@ bool People::refuses(const Message& message)
 
 void People::stored(const Message& message)
 {
+    if (isGroupChat(message.chat) && !message.entry.isEmpty()) {
+        storedInGroup(message);
+        return;
+    }
     if (!personChat(message.chat) || message.entry.isEmpty()) {
         return;
     }
@@ -517,6 +547,260 @@ void People::sweep()
     } else if (next != 0) {
         kick(next);
     }
+}
+
+QString People::groupChat(const QString& groupId)
+{
+    return QStringLiteral("G:") + groupId.toUpper();
+}
+
+bool People::isGroupChat(const QString& chat)
+{
+    return chat.size() == 66 && chat.startsWith(QStringLiteral("G:"), Qt::CaseInsensitive)
+           && personChat(chat.mid(2));
+}
+
+qint64 People::ownPeriod(const QString& groupId) const
+{
+    return held(groupChat(groupId)).ownPeriod;
+}
+
+Line People::setOwn(const QString& groupId, qint64 period, bool byDefault)
+{
+    const QString chat = groupChat(groupId);
+    if (!isGroupChat(chat) || (period != 0 && !validPeriod(period))) {
+        return Line::None;
+    }
+    Held made = held(chat);
+    const Line line = ownLine(made.ownPeriod, period, byDefault);
+    if (line == Line::None) {
+        return line;
+    }
+    made.ownPeriod = period;
+    save(chat, made);
+    emit timerTaken(chat, line, period);
+    return line;
+}
+
+bool People::takeGroupWaiting(const Message& message, GroupWaiting* found)
+{
+    const QString chat = message.chat.toUpper();
+    const auto list = groupPending.find(chat);
+    if (list == groupPending.end()) {
+        return false;
+    }
+    const qint64 now = hooks.now();
+    const QByteArray key = message.author.toUpper().toLatin1() + pendingKey(message.kind, message.anchor);
+    bool taken = false;
+    for (int i = list->size() - 1; i >= 0; --i) {
+        const GroupWaiting& waiting = list->at(i);
+        // An end waits 10 minutes for its message (section 6, rule 3).
+        if (now - waiting.cameMs > groupPendingMs) {
+            list->removeAt(i);
+        } else if (!taken && waiting.key == key) {
+            *found = waiting;
+            list->removeAt(i);
+            taken = true;
+        }
+    }
+    return taken;
+}
+
+void People::storedInGroup(const Message& message)
+{
+    const QString chat = message.chat.toUpper();
+    End end;
+    end.entry = message.entry;
+    end.chat = chat;
+    end.kind = message.kind;
+    end.author = message.author.toUpper();
+    end.timeMs = message.timeMs;
+    end.anchor = message.anchor;
+    if (message.ours) {
+        // Ours: our own period in force when it went, from its sending to the second; final.
+        if (endsByEntry.contains(message.entry)) {
+            return;
+        }
+        const qint64 period = held(chat).ownPeriod;
+        if (period == 0) {
+            return;
+        }
+        end.sentSeconds = message.timeMs / 1000;
+        end.period = period;
+        end.expiresMs = end.sentSeconds * 1000 + period * 1000;
+        end.isFinal = true;
+        keepEnd(end);
+        return;
+    }
+    // Theirs: only the end that came for it; without one it never goes (section 6, rule 5).
+    GroupWaiting waiting;
+    if (!takeGroupWaiting(message, &waiting)) {
+        return;
+    }
+    end.expiresMs = groupEnd(false, message.arrivedMs, &waiting.end);
+    if (end.expiresMs == 0) {
+        return;
+    }
+    end.isFinal = waiting.firstHand;
+    end.sentSeconds = waiting.end.sentSeconds;
+    end.period = waiting.end.period;
+    keepEnd(end);
+}
+
+void People::takeGroupEnd(const QString& groupId, const QString& senderKey, const QByteArray& packet,
+                          bool privately, const QString& ourGroupKey)
+{
+    const QString chat = groupChat(groupId);
+    EndPacket end;
+    if (!isGroupChat(chat) || !readGroupEnd(packet, end)) {
+        return;
+    }
+    const QString author = QString::fromLatin1(end.author.toHex().toUpper());
+    const bool firstHand = author == senderKey.toUpper();
+    // A relayed end comes privately from a member serving the history (section 8, rule 1); one
+    // that names a message of ours is dropped (section 6, rule 3).
+    if ((!firstHand && !privately) || author == ourGroupKey.toUpper()) {
+        return;
+    }
+    Message found;
+    if (hooks.findInGroup && hooks.findInGroup(chat, author, end.kind, end.anchor, found)) {
+        // An end that names a message of ours is dropped (section 6, rule 3).
+        if (found.ours) {
+            return;
+        }
+        HeldEnd incoming;
+        incoming.firstHand = firstHand;
+        incoming.expiresMs = groupEnd(false, found.arrivedMs, &end);
+        const auto kept = endsByEntry.constFind(found.entry);
+        HeldEnd heldEnd;
+        const HeldEnd* holds = nullptr;
+        if (kept != endsByEntry.cend()) {
+            heldEnd.firstHand = kept->isFinal;
+            heldEnd.expiresMs = kept->expiresMs;
+            holds = &heldEnd;
+        }
+        const HeldEnd taken = AutoDelete::takeEnd(holds, incoming);
+        if (holds && taken.firstHand == heldEnd.firstHand && taken.expiresMs == heldEnd.expiresMs) {
+            return;
+        }
+        End made;
+        made.entry = found.entry;
+        made.chat = chat;
+        made.kind = found.kind;
+        made.author = author;
+        made.timeMs = found.timeMs;
+        made.anchor = found.anchor;
+        made.expiresMs = taken.expiresMs;
+        made.isFinal = taken.firstHand;
+        made.sentSeconds = end.sentSeconds;
+        made.period = end.period;
+        keepEnd(made);
+        return;
+    }
+    QList<GroupWaiting>& waiting = groupPending[chat];
+    GroupWaiting made;
+    made.key = author.toLatin1() + pendingKey(end.kind, end.anchor);
+    made.end = end;
+    made.firstHand = firstHand;
+    made.cameMs = hooks.now();
+    for (int i = waiting.size() - 1; i >= 0; --i) {
+        // The author's own stays over a relayed one; a later one of the same hand replaces it.
+        if (waiting.at(i).key == made.key) {
+            if (waiting.at(i).firstHand && !firstHand) {
+                return;
+            }
+            waiting.removeAt(i);
+        }
+    }
+    waiting.append(made);
+    while (waiting.size() > groupPendingMost) {
+        waiting.removeFirst();
+    }
+}
+
+QByteArray People::groupEndAfter(const Message& ours, const QString& ourGroupKey) const
+{
+    if (!isGroupChat(ours.chat) || ours.anchor.size() != anchorLength
+        || ours.anchor.count('\0') == ours.anchor.size()) {
+        return {};
+    }
+    qint64 sentSeconds = ours.timeMs / 1000;
+    qint64 period = 0;
+    {
+        QMutexLocker locked(&lock);
+        const auto kept = endsByEntry.constFind(ours.entry);
+        if (kept != endsByEntry.cend() && kept->period > 0) {
+            // As it was kept, after each BEGIN of a file too.
+            sentSeconds = kept->sentSeconds;
+            period = kept->period;
+        } else {
+            period = timers.value(ours.chat.toUpper()).ownPeriod;
+        }
+    }
+    if (!validPeriod(period)) {
+        return {};
+    }
+    return groupEndPacket(ours.kind, ours.anchor, QByteArray::fromHex(ourGroupKey.toLatin1()), sentSeconds,
+                          period);
+}
+
+QByteArray People::ownGroupTextWent(const Message& ours, const QString& ourGroupKey)
+{
+    const auto kept = endsByEntry.constFind(ours.entry);
+    if (kept != endsByEntry.cend() && kept->anchor.isEmpty() && ours.anchor.size() == anchorLength) {
+        End named = *kept;
+        named.anchor = ours.anchor;
+        {
+            QMutexLocker locked(&lock);
+            endsByEntry.insert(named.entry, named);
+        }
+        store.putEnd(named);
+    }
+    return groupEndAfter(ours, ourGroupKey);
+}
+
+QVector<QByteArray> People::resendTo(const QString& groupId, const QString& ourGroupKey) const
+{
+    const QString chat = groupChat(groupId);
+    // Ours are kept under the key of the profile (storedInGroup).
+    const QString author = selfKey;
+    QVector<Own> own;
+    for (const End& end : endsByEntry) {
+        if (end.chat == chat && end.author == author && end.isFinal && end.period > 0) {
+            Own made;
+            made.id = end.entry;
+            made.sentSeconds = end.sentSeconds;
+            made.expiresMs = end.expiresMs;
+            own.append(made);
+        }
+    }
+    QVector<QByteArray> packets;
+    for (const Own& chosen : resend(own, hooks.now())) {
+        const End end = endsByEntry.value(chosen.id);
+        packets.append(groupEndPacket(end.kind, end.anchor, QByteArray::fromHex(ourGroupKey.toLatin1()),
+                                      end.sentSeconds, end.period));
+    }
+    return packets;
+}
+
+bool People::serves(const QString& entry, const QString& ourGroupKey, QByteArray* before) const
+{
+    if (before) {
+        before->clear();
+    }
+    const auto kept = endsByEntry.constFind(entry);
+    if (kept == endsByEntry.cend()) {
+        return true;
+    }
+    if (!AutoDelete::serves(kept->expiresMs, hooks.now())) {
+        return false;
+    }
+    if (before && kept->sentSeconds > 0 && validPeriod(kept->period)) {
+        const QString author = kept->author == selfKey ? ourGroupKey : kept->author;
+        *before = groupEndPacket(kept->kind, kept->anchor, QByteArray::fromHex(author.toLatin1()),
+                                 kept->sentSeconds, kept->period);
+    }
+    return true;
 }
 
 } // namespace AutoDelete

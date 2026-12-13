@@ -32,6 +32,7 @@
 #include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
@@ -43,6 +44,7 @@
 #include "src/model/air/airsystemrow.h"
 #include "src/model/groupmessagedispatcher.h"
 #include "src/widget/air/airattachmentspanel.h"
+#include "src/widget/air/airautodeletemenu.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
@@ -336,6 +338,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     // to the main window, which keeps it and tells the group (NewMemberHistoryService).
     connect(dossier, &AirGroupDossier::newMemberHistoryChosen, this,
             &GroupChatForm::newMemberHistoryChosen);
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 2): Auto-delete my messages opens its
+    // choices under the row.
+    connect(dossier, &AirGroupDossier::autoDeleteMenuRequested, this, &GroupChatForm::chooseAutoDelete);
     // KHANDAQ (parity GRP-06): the main window lets go of the texts that wait for the group first.
     connect(dossier, &AirGroupDossier::clearHistoryRequested, this,
             [this] { emit clearHistoryRequested(group->getPersistentId()); });
@@ -495,6 +500,52 @@ GroupChatForm::~GroupChatForm()
         addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::selfLeftGroup, {});
     }
     Translator::unregister(this);
+}
+
+void GroupChatForm::setAutoDelete(Air::AutoDelete::People* people)
+{
+    autoDelete = people;
+    if (people) {
+        // Our own timer changed (here, by the default, Apply to chats): the row says it at once.
+        connect(people, &Air::AutoDelete::People::heldChanged, this, [this](const QString& chat) {
+            if (chat == Air::AutoDelete::People::groupChat(group->getPersistentId().toString()) && dossier->isOpen()) {
+                dossier->setInfo(dossierInfo());
+            }
+        });
+    }
+}
+
+void GroupChatForm::chooseAutoDelete(const QPoint& globalPos)
+{
+    if (!autoDelete) {
+        return;
+    }
+    const QString groupId = group->getPersistentId().toString();
+    const qint64 chosen = AirAutoDeleteMenu::choose(
+        dossier, globalPos, autoDelete->ownPeriod(groupId),
+        {AirStrings::text(AirStrings::Text::AutoDeleteNoteOwn), AirStrings::text(AirStrings::Text::AutoDeleteNoteOld)});
+    if (chosen >= 0 && autoDelete) {
+        autoDelete->setOwn(groupId, chosen, false);
+    }
+}
+
+qint64 GroupChatForm::menuExpires(ChatLogIdx idx) const
+{
+    if (!autoDelete || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return 0;
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    const QString groupId = group->getPersistentId().toString();
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message:
+        return autoDelete->expiresOf(Air::textEntryKey(groupId, item.getSender().toString(),
+                                                       item.getTimestamp().toMSecsSinceEpoch()));
+    case ChatLogItem::ContentType::fileTransfer:
+        return autoDelete->expiresOf(Air::fileEntryKey(groupId, item.getContentAsFile().file.resumeFileId));
+    case ChatLogItem::ContentType::systemMessage:
+        break;
+    }
+    return 0;
 }
 
 void GroupChatForm::setAir(AirLocal* local, AirSource* source)
@@ -1146,6 +1197,12 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.setup.newMemberHistory =
         airLocal ? airLocal->newMemberHistorySetting(group->getPersistentId().getByteArray())
                  : Air::NewMemberHistory::settingUnknown;
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 2): our own timer, to every member who may write.
+    info.setup.offersAutoDelete =
+        autoDelete
+        && Air::AutoDelete::offersTimer(false, false, Air::Community::isCommunity(group->getPersistentId().getByteArray()),
+                                        false, false, !group->isLeft(), selfRole == Air::GroupRole::Observer);
+    info.setup.autoDeleteOwn = autoDelete ? autoDelete->ownPeriod(group->getPersistentId().toString()) : 0;
     // KHANDAQ (GRP-11): the list of the dossier and its search leave the test clients out.
     info.members = shownMembers();
     const QStringList hiddenMembers = settings.getHiddenMembers();

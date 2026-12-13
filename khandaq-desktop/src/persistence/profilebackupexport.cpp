@@ -24,6 +24,7 @@
 #include "src/core/groupid.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airgroupselfname.h"
 #include "src/model/air/airhistorysync.h"
@@ -34,6 +35,7 @@
 #include "src/model/air/airsounds.h"
 #include "src/model/air/airwallpaper.h"
 #include "src/model/names/namerules.h"
+#include "src/persistence/autodeletebook.h"
 #include "src/persistence/history.h"
 #include "src/persistence/outbox.h"
 #include "src/persistence/profile.h"
@@ -125,11 +127,58 @@ enum class ChatKind
     Group,
 };
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the "autoDelete" of a person's chat: the
+ * kept changes, oldest first, each {"period", "version", "at", "by", "default"}, "by" being "me" or
+ * the person's key; a change whose changer this device did not keep is left out. Empty for a chat
+ * that never had a change.
+ */
+QJsonArray autoDeleteOf(const Air::AutoDelete::Held& held, const QString& personKey)
+{
+    QJsonArray changes;
+    if (held.timer.version == 0) {
+        return changes;
+    }
+    for (const Air::AutoDelete::Change& change : held.changes) {
+        if (change.changer != Air::AutoDelete::Changer::Me && change.changer != Air::AutoDelete::Changer::Them) {
+            continue;
+        }
+        changes.append(QJsonObject{
+            {QStringLiteral("period"), static_cast<double>(change.period)},
+            {QStringLiteral("version"), static_cast<double>(change.version)},
+            {QStringLiteral("at"), static_cast<double>(change.atMs)},
+            {QStringLiteral("by"), change.changer == Air::AutoDelete::Changer::Me ? QStringLiteral("me")
+                                                                                 : personKey.toUpper()},
+            {QStringLiteral("default"), change.byDefault}});
+    }
+    return changes;
+}
+
 /** The lines of a chat with a person or a group from its history, its marks from the local store. */
+/**
+ * The ends of the messages, by their entry (KHANDAQ task 31, docs/AUTO-DELETE.md section 8, rule 3):
+ * a backup holds no message that has ended when it is written, and each other one with an end
+ * carries it as "expires".
+ */
+struct Ends
+{
+    QHash<QString, qint64> byEntry;
+    qint64 nowMs = 0;
+    /** The end of entry, 0 for none; -1 for one that has ended. */
+    qint64 of(const QString& entry) const
+    {
+        const qint64 expires = byEntry.value(entry);
+        if (expires == 0) {
+            return 0;
+        }
+        return Air::AutoDelete::keeps(expires, nowMs) ? expires : -1;
+    }
+};
+
 void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, History& history,
              const Air::LocalStore& store, const ToxPk& self, const QHash<QString, QString>& keysByHash,
              const QSet<QString>& pinned, int chatIndex, ExportChat* chat, QVector<FileRef>* files,
-             QSet<QString>* authors)
+             QSet<QString>* authors, const Ends& ends)
 {
     const size_t count = history.getNumMessagesForChat(chatId);
     QList<History::HistMessage> rows = history.getMessagesForChat(chatId, 0, count);
@@ -196,6 +245,13 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
                 line.insert(QStringLiteral("text"), QString::fromUtf8(Names::utf8Prefix(text, textMaxBytes)));
             }
             const QString entryKey = Air::textEntryKey(chatKey, author, t);
+            const qint64 expires = ends.of(entryKey);
+            if (expires < 0) {
+                continue;
+            }
+            if (expires > 0) {
+                line.insert(QStringLiteral("expires"), static_cast<double>(expires));
+            }
             QByteArray wire = kind == ChatKind::Group ? store.wireId(entryKey) : QByteArray();
             QByteArray stamped;
             const bool unconfirmed =
@@ -267,6 +323,13 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
                                    {QStringLiteral("id"), upperHex(file.resumeFileId)}};
             if (file.fileName.isEmpty() || file.resumeFileId.size() != 32) {
                 continue;
+            }
+            const qint64 expires = ends.of(Air::fileEntryKey(chatKey, file.resumeFileId));
+            if (expires < 0) {
+                continue;
+            }
+            if (expires > 0) {
+                line.insert(QStringLiteral("expires"), static_cast<double>(expires));
             }
             if (file.fileName.toUtf8().size() > nameMaxBytes) {
                 fileObject.insert(QStringLiteral("name"), QString::fromUtf8(Names::utf8Prefix(file.fileName, nameMaxBytes)));
@@ -431,6 +494,11 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
         }
     }
     snapshot.profile = QJsonObject{{QStringLiteral("blocked"), blocked}};
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer.
+    if (settings.getAutoDeleteDefault() > 0) {
+        snapshot.profile.insert(QStringLiteral("autoDeleteDefault"),
+                                static_cast<double>(settings.getAutoDeleteDefault()));
+    }
 
     // The appearance: the look, and the wallpaper of each chat; their photos when here.
     snapshot.document = settings.getAppearanceForExport();
@@ -460,6 +528,16 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
     }
 
     History* const history = profile.getHistory();
+    // KHANDAQ (task 31): the timers and the ends of auto-delete, as the history keeps them.
+    AutoDeleteBook* const book = history ? history->getAutoDeleteBook() : nullptr;
+    const QHash<QString, Air::AutoDelete::Held> timers = book ? book->timers() : QHash<QString, Air::AutoDelete::Held>();
+    Ends ends;
+    ends.nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (book) {
+        for (const Air::AutoDelete::End& end : book->ends()) {
+            ends.byEntry.insert(end.entry, end.expiresMs);
+        }
+    }
     const QStringList favourites = settings.getFavoriteChats();
     const QStringList pinnedChats = settings.getPinnedChats();
 
@@ -499,11 +577,17 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
         if (favourites.contains(entryId)) {
             chat.header.insert(QStringLiteral("favourite"), true);
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the kept changes, oldest first,
+        // the last the timer of the chat.
+        const QJsonArray autoDelete = autoDeleteOf(timers.value(chatKey.toUpper()), chatKey);
+        if (!autoDelete.isEmpty()) {
+            chat.header.insert(QStringLiteral("autoDelete"), autoDelete);
+        }
         if (history) {
             QHash<QString, QString> keysByHash{{Air::LocalStore::hashedKey(chatKey), chatKey}};
             QSet<QString> authors;
             linesOf(ChatKind::Person, chatKey, key, *history, store, self, keysByHash, pinsOf(store, entryId),
-                    snapshot.chats.size(), &chat, &snapshot.files, &authors);
+                    snapshot.chats.size(), &chat, &snapshot.files, &authors, ends);
         }
         snapshot.chats.append(chat);
     }
@@ -534,6 +618,11 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
                 chat.header.insert(QStringLiteral("selfName"), own);
             }
         }
+        // KHANDAQ (task 31): our own timer in the group.
+        const qint64 ownPeriod = timers.value(Air::AutoDelete::People::groupChat(chatKey)).ownPeriod;
+        if (ownPeriod > 0) {
+            chat.header.insert(QStringLiteral("autoDeleteOwn"), static_cast<double>(ownPeriod));
+        }
         const int own = store.newMemberHistoryOwn(id.getByteArray());
         if (own == Air::NewMemberHistory::settingVisible || own == Air::NewMemberHistory::settingHidden) {
             chat.header.insert(QStringLiteral("newMemberHistory"), own == Air::NewMemberHistory::settingVisible
@@ -562,7 +651,7 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
         QSet<QString> authors;
         if (history) {
             linesOf(ChatKind::Group, chatKey, id, *history, store, self, keysByHash, pinsOf(store, entryId),
-                    snapshot.chats.size(), &chat, &snapshot.files, &authors);
+                    snapshot.chats.size(), &chat, &snapshot.files, &authors, ends);
         }
         members.unite(authors);
         // The reactions by the hash of a member's key: made keys again where the group knows them (4.7).

@@ -78,6 +78,13 @@ struct AirGroupSetupInfo
      * (Air::LocalStore::newMemberHistoryHeld).
      */
     int newMemberHistory = Air::NewMemberHistory::settingUnknown;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): Auto-delete my messages, offered to
+     * every member who may write (Air::AutoDelete::offersTimer), never in Khandaq Community; our
+     * own period there, in seconds (0, off).
+     */
+    bool offersAutoDelete = false;
+    qint64 autoDeleteOwn = 0;
 };
 
 /**
@@ -145,6 +152,8 @@ signals:
      * (Air::LocalStore::chooseNewMemberHistory) and sends it to the group (02 66, rule 6).
      */
     void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
+    /** KHANDAQ (task 31): Auto-delete my messages was clicked: the choices open at globalPos. */
+    void autoDeleteMenuRequested(const QPoint& globalPos);
 
 private:
     QVBoxLayout* section(QWidget** box, QLabel** title);
@@ -157,6 +166,8 @@ private:
     void refreshLimit();
     /** KHANDAQ (inbox #137): History for new members, offered or hidden whole. */
     void refreshNewMemberHistory();
+    /** KHANDAQ (task 31): the row of our own timer, as info holds it. */
+    void refreshAutoDelete();
     void choose(Air::GroupVoice voice);
     void chooseNewMemberHistory(bool visible);
     void savePassword();
@@ -204,6 +215,11 @@ private:
     AirRadioRow* historyVisibleRow = nullptr;
     AirRadioRow* historyHiddenRow = nullptr;
     QLabel* historyNote = nullptr;
+
+    /** KHANDAQ (task 31): Auto-delete my messages, after History for new members. */
+    QWidget* autoDeleteBox = nullptr;
+    QLabel* autoDeleteTitle = nullptr;
+    AirButton* autoDeleteButton = nullptr;
 
     QLabel* footNote = nullptr;
 };

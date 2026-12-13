@@ -7726,6 +7726,31 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 ha attivato l’eliminazione automatica per le nuove chat: qui i nuovi messaggi vengono eliminati %2 dopo l’invio.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Eliminazione automatica dei miei messaggi</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Vale per i messaggi che invii in questo gruppo da ora in poi, per tutti i membri. I messaggi inviati prima restano.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>I tuoi messaggi in questo gruppo vengono eliminati %1 dopo l’invio.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Hai disattivato l’eliminazione automatica dei tuoi messaggi in questo gruppo.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Qui vale il tuo timer predefinito: i tuoi messaggi in questo gruppo vengono eliminati %1 dopo l’invio.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

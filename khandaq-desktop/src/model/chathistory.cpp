@@ -26,6 +26,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airownsent.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/friend.h"
@@ -37,6 +38,9 @@
 #include <algorithm>
 
 namespace {
+/** A text of a group is named on the wire by the 4-byte id the group gave it. */
+constexpr int groupTextIdLength = 4;
+
 /**
  * @brief Determines if the given idx needs to be loaded from history
  * @param[in] idx index to check
@@ -379,13 +383,14 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             }
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): its end, if it has one, is kept;
             // of ours, from the time of the offer its end went before (CoreFile::setBeforeOffer).
-            if (autoDelete && friendChat) {
-                const qint64 timeMs = file.direction == ToxFile::SENDING && file.offeredAtMs > 0
+            if (autoDelete) {
+                const qint64 timeMs = friendChat && file.direction == ToxFile::SENDING
+                                              && file.offeredAtMs > 0
                                           ? file.offeredAtMs
                                           : file.entryTime().toMSecsSinceEpoch();
-                autoDelete->stored(autoDeleteMessage(chatKey(), coreIdHandler.getSelfPublicKey(),
-                                                     sender, Air::AutoDelete::kindFile, timeMs,
-                                                     file.resumeFileId));
+                autoDelete->stored(autoDeleteOf(sender, Air::AutoDelete::kindFile, timeMs,
+                                                QDateTime::currentMSecsSinceEpoch(),
+                                                file.resumeFileId));
             }
             markOursWaiting(file);
             break;
@@ -452,6 +457,14 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             } else if (isSuccess && !file.relayed && sender != coreIdHandler.getSelfPublicKey()) {
                 history->markFirstHandFile(chat.getPersistentId(), ToxFile::RECEIVING,
                                            liveMark(sender, file.resumeFileId));
+            }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 2): a file of theirs that came
+            // whole, where the app left it, to take at its end only while it is still so; of a
+            // person or a group.
+            if (autoDelete && isSuccess && file.direction == ToxFile::RECEIVING && !file.filePath.isEmpty()) {
+                const ToxFile::Stamp stamp = Air::fileStampAt(file.filePath);
+                autoDelete->fileKept(autoDeleteOf(sender, Air::AutoDelete::kindFile, 0, 0, file.resumeFileId).entry,
+                                     file.filePath, stamp.bytes, stamp.modifiedMs);
             }
             break;
         }
@@ -574,10 +587,10 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
         keepWireId(sender, message);
     }
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): its end, if it has one, is kept.
-    if (autoDelete && friendChat) {
-        autoDelete->stored(autoDeleteMessage(chatKey(), coreIdHandler.getSelfPublicKey(), sender,
-                                             Air::AutoDelete::kindText,
-                                             message.timestamp.toMSecsSinceEpoch(), message.wireId));
+    if (autoDelete) {
+        autoDelete->stored(autoDeleteOf(sender, Air::AutoDelete::kindText,
+                                        message.timestamp.toMSecsSinceEpoch(),
+                                        QDateTime::currentMSecsSinceEpoch(), message.wireId));
     }
 
     // KHANDAQ (inbox #76, 29.11.2026): a member's entry is named as their others are, by the name
@@ -646,6 +659,13 @@ void ChatHistory::onMessageSynced(const ToxPk& sender, const Message& message, b
                                                   message.timestamp.toMSecsSinceEpoch()));
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8): a row of the history keeps the end its
+    // author's or its server's packet brought before it.
+    if (autoDelete) {
+        autoDelete->stored(autoDeleteOf(sender, Air::AutoDelete::kindText,
+                                        message.timestamp.toMSecsSinceEpoch(),
+                                        QDateTime::currentMSecsSinceEpoch(), message.wireId));
+    }
     noteMention(sender, message);
     sessionChatLog.onRelayedMessageReceived(sender, authorName, message, !authorProved);
     emit syncedMessageAdded(sender, message);
@@ -1068,10 +1088,12 @@ void ChatHistory::readHiddenMembers(const QStringList& keys)
 
 bool ChatHistory::countedUnread(ChatLogIdx gone, int unread) const
 {
-    if (!friendChat || unread <= 0 || gone < getFirstIdx() || gone >= getNextIdx()) {
+    if (unread <= 0 || gone < getFirstIdx() || gone >= getNextIdx()) {
         return false;
     }
     const ToxPk self = coreIdHandler.getSelfPublicKey();
+    // In a group, ours are under the key of the profile or the one the group knows us by.
+    const QStringList ours = friendChat ? QStringList() : ourBadgeKeys();
     int left = unread;
     for (size_t index = getNextIdx().get(); index-- > getFirstIdx().get() && left > 0;) {
         const ChatLogIdx idx(index);
@@ -1082,7 +1104,8 @@ bool ChatHistory::countedUnread(ChatLogIdx gone, int unread) const
         }
         const ChatLogItem& item = at(idx);
         if (item.getContentType() == ChatLogItem::ContentType::systemMessage
-            || item.getSender() == self) {
+            || item.getSender() == self || ours.contains(item.getSender().toString())
+            || (!friendChat && idx != gone && hidesAuthor(item.getSender()))) {
             continue;
         }
         if (idx == gone) {
@@ -1972,7 +1995,73 @@ bool ChatHistory::laterFileGoesTo(const ToxFile& file) const
 
 void ChatHistory::setAutoDelete(Air::AutoDelete::People* people)
 {
-    autoDelete = friendChat ? people : nullptr;
+    autoDelete = people;
+}
+
+Air::AutoDelete::Message ChatHistory::autoDeleteOf(const ToxPk& author, int kind, qint64 timeMs,
+                                                   qint64 arrivedMs, const QByteArray& anchor) const
+{
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    if (friendChat) {
+        Air::AutoDelete::Message made = autoDeleteMessage(chatKey(), self, author, kind, timeMs, anchor);
+        made.arrivedMs = made.ours ? timeMs : arrivedMs;
+        return made;
+    }
+    Air::AutoDelete::Message made;
+    made.chat = Air::AutoDelete::People::groupChat(chatKey());
+    made.kind = kind;
+    made.author = author.toString();
+    // Ours under the key of the profile, as the log keeps them, or one the group knew us by.
+    made.ours = author == self || ourBadgeKeys().contains(author.toString());
+    made.timeMs = timeMs;
+    made.arrivedMs = made.ours ? timeMs : arrivedMs;
+    // A text of a group is named on the wire by its 4-byte id, then 28 zero bytes.
+    made.anchor = kind == Air::AutoDelete::kindText && anchor.size() == groupTextIdLength
+                      ? anchor + QByteArray(Air::AutoDelete::anchorLength - groupTextIdLength, '\0')
+                      : anchor;
+    made.entry = kind == Air::AutoDelete::kindFile ? Air::fileEntryKey(chatKey(), anchor)
+                                                   : Air::textEntryKey(chatKey(), author.toString(), timeMs);
+    return made;
+}
+
+bool ChatHistory::autoDeleteFindInGroup(const ToxPk& author, int kind, const QByteArray& anchor,
+                                        Air::AutoDelete::Message& found) const
+{
+    if (friendChat || anchor.size() != Air::AutoDelete::anchorLength) {
+        return false;
+    }
+    const bool file = kind == Air::AutoDelete::kindFile;
+    // A text by its id, the first 4 bytes of the anchor.
+    const QByteArray id = file ? anchor : anchor.left(groupTextIdLength);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    for (auto idx = sessionChatLog.getNextIdx(); idx > sessionChatLog.getFirstIdx();) {
+        idx = idx - 1;
+        const ChatLogItem& item = sessionChatLog.at(idx);
+        if (item.getSender() != author) {
+            continue;
+        }
+        const bool matches =
+            file ? item.getContentType() == ChatLogItem::ContentType::fileTransfer
+                       && item.getContentAsFile().file.resumeFileId == id
+                 : item.getContentType() == ChatLogItem::ContentType::message
+                       && item.getContentAsMessage().message.wireId == id;
+        if (matches) {
+            found = autoDeleteOf(author, kind, item.getTimestamp().toMSecsSinceEpoch(), now, id);
+            return true;
+        }
+    }
+    if (canUseHistory()) {
+        Air::SeenAnchor named;
+        named.anchor = file ? Air::MessageEffect::Anchor::File : Air::MessageEffect::Anchor::Text;
+        named.id = id;
+        const History::KeptItem item =
+            history->keptItem(chat.getPersistentId(), author, named, ToxFile::RECEIVING);
+        if (item.timeMs > 0) {
+            found = autoDeleteOf(author, kind, item.timeMs, now, id);
+            return true;
+        }
+    }
+    return false;
 }
 
 Air::AutoDelete::Message ChatHistory::autoDeleteMessage(const QString& chatKey, const ToxPk& self,
@@ -1997,11 +2086,10 @@ void ChatHistory::keepOwnEnd(const Message& message)
 {
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): a text of ours written under the
     // timer carries its end from its stamp.
-    if (autoDelete && friendChat) {
-        autoDelete->stored(autoDeleteMessage(chatKey(), coreIdHandler.getSelfPublicKey(),
-                                             coreIdHandler.getSelfPublicKey(),
-                                             Air::AutoDelete::kindText,
-                                             message.timestamp.toMSecsSinceEpoch(), message.wireId));
+    if (autoDelete) {
+        const qint64 timeMs = message.timestamp.toMSecsSinceEpoch();
+        autoDelete->stored(autoDeleteOf(coreIdHandler.getSelfPublicKey(), Air::AutoDelete::kindText,
+                                        timeMs, timeMs, message.wireId));
     }
 }
 
@@ -2093,8 +2181,9 @@ bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* g
         if (!matches) {
             continue;
         }
-        // One of ours that waits leaves the queue and never goes (section 7, rule 8).
-        if (!file && author == coreIdHandler.getSelfPublicKey() && queueEntryAt(idx)) {
+        // One of ours that waits leaves the queue and never goes (section 7, rule 8): the outbox of a
+        // person, the texts a group does not take now.
+        if (!file && author == coreIdHandler.getSelfPublicKey() && (queueEntryAt(idx) || waitsUnsent(idx))) {
             takeBackQueued(idx);
         }
         deleteEntry(idx);

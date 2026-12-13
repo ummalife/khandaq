@@ -7726,6 +7726,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 নতুন চ্যাটের জন্য স্বয়ংক্রিয়ভাবে মোছা চালু রেখেছেন: এখানে নতুন মেসেজ পাঠানোর %2 পরে মুছে যায়।</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>আমার মেসেজ স্বয়ংক্রিয়ভাবে মোছা</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>এখন থেকে এই গ্রুপে আপনার পাঠানো মেসেজে, সব সদস্যের জন্য প্রযোজ্য। আগে পাঠানো মেসেজ থেকে যাবে।</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>এই গ্রুপে আপনার মেসেজ পাঠানোর %1 পরে মুছে যায়।</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>আপনি এই গ্রুপে আপনার মেসেজের জন্য স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: এই গ্রুপে আপনার মেসেজ পাঠানোর %1 পরে মুছে যায়।</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

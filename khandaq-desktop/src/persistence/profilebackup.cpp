@@ -19,6 +19,7 @@
 
 #include "profilebackup.h"
 
+#include "src/model/air/airautodelete.h"
 #include "src/model/air/airstrictjson.h"
 #include "src/model/links/links.h"
 
@@ -290,6 +291,44 @@ bool readMeta(const QByteArray& body, QJsonObject* out, Refusal* refusal)
     return true;
 }
 
+/** KHANDAQ (task 31): a period of auto-delete as a backup carries it: 0, or a valid period in seconds. */
+bool autoDeleteDefaultOk(const Json& json, int index)
+{
+    if (!json.integer(index, 0, Air::AutoDelete::maxPeriod)) {
+        return false;
+    }
+    const qint64 period = json.integerOf(index);
+    return period == 0 || Air::AutoDelete::validPeriod(period);
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the "autoDelete" of a person's chat:
+ * its kept changes, oldest first, 1 to 16, each {"period", "version", "at", "by", "default"},
+ * "by" being "me" or the person's key.
+ */
+bool autoDeleteOk(const Json& json, int index, const QString& personKey)
+{
+    if (!json.isArray(index) || json.node(index).children.isEmpty()
+        || json.node(index).children.size() > Air::AutoDelete::keptChanges) {
+        return false;
+    }
+    for (const int change : json.node(index).children) {
+        if (!json.isObject(change)) {
+            return false;
+        }
+        const int by = json.member(change, "by");
+        const bool byOk = json.string(by, "me")
+                          || (json.key(by) && json.node(by).text.compare(personKey, Qt::CaseInsensitive) == 0);
+        if (!autoDeleteDefaultOk(json, json.member(change, "period"))
+            || !json.integer(json.member(change, "version"), 1, 0xFFFFFFFFLL)
+            || !json.integer(json.member(change, "at"), 1, safeInteger) || !byOk
+            || !json.boolean(json.member(change, "default"))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool readProfile(const QByteArray& body, QJsonObject* out, Refusal* refusal)
 {
     Json json;
@@ -305,6 +344,12 @@ bool readProfile(const QByteArray& body, QJsonObject* out, Refusal* refusal)
         keys = json.value(blocked).toArray();
     }
     *out = QJsonObject{{QStringLiteral("blocked"), keys}};
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer, kept when it
+    // reads, left out when it does not, as an older reader leaves the key.
+    const int autoDelete = json.member(json.root, "autoDeleteDefault");
+    if (autoDeleteDefaultOk(json, autoDelete)) {
+        out->insert(QStringLiteral("autoDeleteDefault"), json.value(autoDelete));
+    }
     return true;
 }
 
@@ -402,6 +447,16 @@ bool readChatHeader(const QByteArray& line, QJsonObject* out, ChatKind* kind, Re
             return refuse(refusal, Code::damaged, QStringLiteral("chat ") + QLatin1String(check.name));
         }
         made.insert(QLatin1String(check.name), json.value(at));
+    }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the timer of a person's chat and our
+    // own in a group, kept when they read, left out when they do not, as an older reader leaves them.
+    const int autoDelete = json.member(root, "autoDelete");
+    if (person && autoDeleteOk(json, autoDelete, made.value(QStringLiteral("key")).toString())) {
+        made.insert(QStringLiteral("autoDelete"), json.value(autoDelete));
+    }
+    const int own = json.member(root, "autoDeleteOwn");
+    if (group && autoDeleteDefaultOk(json, own)) {
+        made.insert(QStringLiteral("autoDeleteOwn"), json.value(own));
     }
     *out = made;
     return true;
@@ -550,6 +605,12 @@ bool readMessage(const QByteArray& line, ChatKind chat, QJsonObject* out, bool* 
             return refuse(refusal, Code::damaged, QStringLiteral("message ") + QLatin1String(check.name));
         }
         made.insert(QLatin1String(check.name), json.value(at));
+    }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the end of a message, Unix ms; left
+    // out when it does not read.
+    const int expires = json.member(root, "expires");
+    if (chat != ChatKind::Saved && json.integer(expires, 1, safeInteger)) {
+        made.insert(QStringLiteral("expires"), json.value(expires));
     }
     *out = made;
     return true;

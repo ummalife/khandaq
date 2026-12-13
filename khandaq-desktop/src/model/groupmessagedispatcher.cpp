@@ -185,8 +185,16 @@ ICoreGroupMessageSender::SendResult GroupMessageDispatcher::send(Message& messag
         if (entry.isValid()) {
             emit textWent(entry);
         }
+        if (afterSend) {
+            afterSend(message);
+        }
     }
     return result;
+}
+
+void GroupMessageDispatcher::setAfterSend(std::function<void(const Message& message)> after)
+{
+    afterSend = std::move(after);
 }
 
 void GroupMessageDispatcher::sendWaiting()

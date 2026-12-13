@@ -7686,6 +7686,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new chat, %1 the person's name, %2 a period as 1 week</comment>
         <translation>%1 为新聊天开启了自动删除：此处的新消息会在发送 %2后删除。</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group's settings: our own timer for the messages we send there</comment>
+        <translation>自动删除我的消息</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>适用于你从现在起在此群组中发送的消息，对所有成员都生效。之前发送的消息会保留。</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>你在此群组中的消息会在发送 %1后删除。</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>你关闭了自己在此群组中消息的自动删除。</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>此处使用你的默认计时器：你在此群组中的消息会在发送 %1后删除。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

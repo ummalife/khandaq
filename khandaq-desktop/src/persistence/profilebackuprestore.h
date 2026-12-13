@@ -110,6 +110,11 @@ struct Outcome
     bool filesLeftOut = false;
     /** Messages of a kind a newer version writes, left out (W27). */
     int newerMessages = 0;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): messages whose end had passed, which
+     * the restore wrote nowhere.
+     */
+    int autoDeleted = 0;
 };
 
 /**

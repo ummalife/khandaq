@@ -1708,6 +1708,12 @@ const Source sources[] = {
     {Text::AutoDeleteLineTheirSet, QT_TRANSLATE_NOOP3("Air", "%1 set messages to auto-delete after %2.", "service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week")},
     {Text::AutoDeleteLineTheirOff, QT_TRANSLATE_NOOP3("Air", "%1 turned off auto-delete.", "service line of a chat, %1 the person's name")},
     {Text::AutoDeleteLineTheirDefault, QT_TRANSLATE_NOOP3("Air", "%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.", "service line of a new chat, %1 the person's name, %2 a period as 1 week")},
+    // A group (section 5.2): our own timer, for our own messages there; its lines stand on our device only.
+    {Text::AutoDeleteTitleOwn, QT_TRANSLATE_NOOP3("Air", "Auto-delete my messages", "the row of a group's settings: our own timer for the messages we send there")},
+    {Text::AutoDeleteNoteOwn, QT_TRANSLATE_NOOP3("Air", "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.", "auto-delete in a group: under its choices")},
+    {Text::AutoDeleteLineOwnSet, QT_TRANSLATE_NOOP3("Air", "Your messages in this group are deleted %1 after they are sent.", "service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week")},
+    {Text::AutoDeleteLineOwnOff, QT_TRANSLATE_NOOP3("Air", "You turned off auto-delete for your messages in this group.", "service line of a group, on this device only")},
+    {Text::AutoDeleteLineOwnDefault, QT_TRANSLATE_NOOP3("Air", "Your default timer applies here: your messages in this group are deleted %1 after they are sent.", "service line of a new group, on this device only, %1 a period as 1 week")},
 };
 // clang-format on
 
@@ -2052,8 +2058,11 @@ QString autoDeleteLinePattern(const QString& lineKey)
     case Line::TheirDefault:
         return text(Text::AutoDeleteLineTheirDefault);
     case Line::OwnSet:
+        return text(Text::AutoDeleteLineOwnSet);
     case Line::OwnOff:
+        return text(Text::AutoDeleteLineOwnOff);
     case Line::OwnDefault:
+        return text(Text::AutoDeleteLineOwnDefault);
     case Line::None:
         break;
     }

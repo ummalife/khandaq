@@ -45,6 +45,11 @@ class MainWindow;
 }
 class AirDialog;
 class AirGroupDossier;
+namespace Air {
+namespace AutoDelete {
+class People;
+}
+} // namespace Air
 class AirMemberPage;
 class AirLocal;
 class AirMentionList;
@@ -87,6 +92,11 @@ public:
      * state of our own node, which the line under the field names while the group is not connected.
      */
     void setAir(AirLocal* local, AirSource* source);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2 and 9): our own timer here (Auto-delete my
+     * messages) and the line under the menu of a message with an end; null in Khandaq Community.
+     */
+    void setAutoDelete(Air::AutoDelete::People* people);
     /** Unfolds the private messages with the member who has this key in the group. */
     void openPrivate(const QString& peerKey);
     /** KHANDAQ (parity CNT-12): Info of the row: the dossier unfolds, if it is not open. */
@@ -210,6 +220,7 @@ private slots:
     void onTitleChanged(const QString& author, const QString& title, const ToxPk& authorKey);
 
 protected:
+    qint64 menuExpires(ChatLogIdx idx) const override;
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     /**
@@ -293,6 +304,9 @@ protected:
 
 private:
     void retranslateUi();
+    /** KHANDAQ (task 31): the choices of Auto-delete my messages (section 9, rule 2). */
+    void chooseAutoDelete(const QPoint& globalPos);
+    QPointer<Air::AutoDelete::People> autoDelete;
     /** Whether the entry is someone else's message or file; if so it is the one Report mails. */
     bool prepareReport(ChatLogIdx idx);
     /** Whether the key is ours: the key of our profile, or the one this group knows us by. */

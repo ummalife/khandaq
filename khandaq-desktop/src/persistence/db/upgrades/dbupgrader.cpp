@@ -265,8 +265,10 @@ QVector<RawDatabase::Query> notesFilesSchema()
  * Air::fileEntryKey), with what names the entry (its kind, author and time) and the anchor it has
  * on the wire (a msgV3 id, a file id), so an end that comes later finds it, whether the end is
  * final (its author's, section 6 rule 1), and of a file of theirs the place, length and last change
- * it had when it came whole, so that only a file still as the app left it goes (section 7, rule 2).
- * The tables of messages do not change.
+ * it had when it came whole, so that only a file still as the app left it goes (section 7, rule 2),
+ * and of a message of a group the sending (seconds) and the period its end came with, which a
+ * member serving the row relays as they came (section 8, rule 1). The tables of messages do not
+ * change.
  */
 QVector<RawDatabase::Query> autoDeleteSchema()
 {
@@ -283,7 +285,8 @@ QVector<RawDatabase::Query> autoDeleteSchema()
         "kind INTEGER NOT NULL DEFAULT 1, author TEXT NOT NULL DEFAULT '', "
         "time INTEGER NOT NULL DEFAULT 0, anchor BLOB, expires INTEGER NOT NULL, "
         "final INTEGER NOT NULL DEFAULT 0, path BLOB, bytes INTEGER NOT NULL DEFAULT -1, "
-        "modified INTEGER NOT NULL DEFAULT -1);"));
+        "modified INTEGER NOT NULL DEFAULT -1, sent INTEGER NOT NULL DEFAULT 0, "
+        "period INTEGER NOT NULL DEFAULT 0);"));
     queries += RawDatabase::Query(
         QStringLiteral("CREATE INDEX auto_delete_end_expires ON auto_delete_end (expires);"));
     queries += RawDatabase::Query(

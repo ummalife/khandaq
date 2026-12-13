@@ -140,6 +140,9 @@ bool readEnd(const QByteArray& data, EndPacket& read);
 QByteArray groupEndPacket(int kind, const QByteArray& anchor, const QByteArray& author, qint64 sentSeconds,
                           qint64 period);
 bool readGroupEnd(const QByteArray& data, EndPacket& read);
+/** Whether an NGC custom packet is an end of a group (02 68) by its head, whatever its length: it
+ * goes nowhere else. */
+bool isGroupEnd(const char* data, size_t length);
 /** A group text is named by its message id, big-endian, then 28 zero bytes (docs/PUSH_PREVIEWS.md). */
 QByteArray textAnchor(quint32 messageId);
 
@@ -235,6 +238,9 @@ struct Change
     qint64 version = 0;
     qint64 period = 0;
     qint64 atMs = 0;
+    /** Who made it and whether a default did: what a backup says of it (section 8, rule 3). */
+    Changer changer = Changer::Nobody;
+    bool byDefault = false;
 };
 
 /** The period of a message without an end: of the change of the highest version made at or before

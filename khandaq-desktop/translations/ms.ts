@@ -7686,6 +7686,31 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
         <translation>%1 menghidupkan padam automatik untuk sembang baharu: mesej baharu di sini dipadam %2 selepas dihantar.</translation>
     </message>
+    <message>
+        <source>Auto-delete my messages</source>
+        <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
+        <translation>Padam mesej saya secara automatik</translation>
+    </message>
+    <message>
+        <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
+        <comment>auto-delete in a group: under its choices</comment>
+        <translation>Terpakai pada mesej yang Anda hantar dalam kumpulan ini mulai sekarang, untuk semua ahli. Mesej yang dihantar sebelum ini kekal.</translation>
+    </message>
+    <message>
+        <source>Your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
+        <translation>Mesej Anda dalam kumpulan ini dipadam %1 selepas dihantar.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete for your messages in this group.</source>
+        <comment>service line of a group, on this device only</comment>
+        <translation>Anda mematikan padam automatik untuk mesej Anda dalam kumpulan ini.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
+        <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
+        <translation>Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %1 selepas dihantar.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

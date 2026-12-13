@@ -171,7 +171,15 @@ public:
     bool isWaiting(DispatchedMessageId id) override;
     bool changeWaiting(DispatchedMessageId id, const QString& content) override;
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): what runs right after a text of
+     * ours went and toxcore gave its id (the end of the text goes to the group then), also for a
+     * text that waited.
+     */
+    void setAfterSend(std::function<void(const Message& message)> after);
+
 private:
+    std::function<void(const Message& message)> afterSend;
     struct WaitingText
     {
         DispatchedMessageId id;

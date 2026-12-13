@@ -20,12 +20,15 @@
 #include "audio/iaudiocontrol.h"
 #include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
+#include "src/chatlog/content/aircircletile.h"
+#include "src/chatlog/content/filetransferwidget.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/aircircleencoder.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvideomessage.h"
 #include "src/model/group.h"
 #include "src/model/notes.h"
@@ -46,6 +49,7 @@
 #include "src/widget/air/airvoicerecorder.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/form/groupchatform.h"
+#include "src/widget/form/notesform.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
@@ -57,6 +61,9 @@
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QLabel>
 #include <QMenu>
 #include <QMouseEvent>
@@ -71,6 +78,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <memory>
 
 extern "C"
@@ -287,6 +295,92 @@ public:
     bool sendable = true;
 };
 
+#ifndef KHANDAQ_VIDEO_MESSAGE_VECTORS
+#error "KHANDAQ_VIDEO_MESSAGE_VECTORS names tools/video-messages/video_message_vectors.json (cmake/Testing.cmake)"
+#endif
+
+/** The cases of a section of the vectors every client reads. */
+QJsonArray vectorCases(const QString& name)
+{
+    QFile file(QStringLiteral(KHANDAQ_VIDEO_MESSAGE_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonArray();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object().value(name).toArray();
+}
+
+/** The colours the vectors name the corners by. */
+QColor namedColour(const QString& name)
+{
+    if (name == QLatin1String("red")) {
+        return QColor(0xd0, 0x20, 0x20);
+    }
+    if (name == QLatin1String("green")) {
+        return QColor(0x20, 0xa0, 0x40);
+    }
+    if (name == QLatin1String("blue")) {
+        return QColor(0x20, 0x40, 0xc0);
+    }
+    return QColor(0xf0, 0xf0, 0xf0);
+}
+
+/** The name of the colour of the vectors nearest to colour. */
+QString nameOf(const QColor& colour)
+{
+    QString best;
+    int least = std::numeric_limits<int>::max();
+    for (const QString& name : {QStringLiteral("red"), QStringLiteral("green"), QStringLiteral("blue"),
+                                QStringLiteral("white")}) {
+        const QColor known = namedColour(name);
+        const int distance = std::abs(known.red() - colour.red()) + std::abs(known.green() - colour.green())
+                             + std::abs(known.blue() - colour.blue());
+        if (distance < least) {
+            least = distance;
+            best = name;
+        }
+    }
+    return best;
+}
+
+const QStringList cornerNames{QStringLiteral("top_left"), QStringLiteral("top_right"),
+                              QStringLiteral("bottom_left"), QStringLiteral("bottom_right")};
+
+/**
+ * A picture of size as a camera gives it: the centre square in four quarters of the colours of
+ * corners (by the names of the vectors), the bands a square cut leaves out black.
+ */
+QImage quarters(const QSize& size, const QJsonObject& corners)
+{
+    QImage image(size, QImage::Format_RGB888);
+    image.fill(Qt::black);
+    const int side = std::min(size.width(), size.height());
+    const int left = (size.width() - side) / 2;
+    const int top = (size.height() - side) / 2;
+    const int half = side / 2;
+    QPainter painter(&image);
+    painter.fillRect(left, top, half, half, namedColour(corners.value(cornerNames[0]).toString()));
+    painter.fillRect(left + half, top, side - half, half, namedColour(corners.value(cornerNames[1]).toString()));
+    painter.fillRect(left, top + half, half, side - half, namedColour(corners.value(cornerNames[2]).toString()));
+    painter.fillRect(left + half, top + half, side - half, side - half,
+                     namedColour(corners.value(cornerNames[3]).toString()));
+    return image;
+}
+
+/** The colours of the four quarters of square within image, read at their middles, by name. */
+QJsonObject cornersOf(const QImage& image, const QRectF& square)
+{
+    QJsonObject read;
+    const qreal quarter = square.width() / 4;
+    const QPointF at[4] = {square.topLeft() + QPointF(quarter, quarter),
+                           square.topLeft() + QPointF(3 * quarter, quarter),
+                           square.topLeft() + QPointF(quarter, 3 * quarter),
+                           square.topLeft() + QPointF(3 * quarter, 3 * quarter)};
+    for (int i = 0; i < 4; ++i) {
+        read.insert(cornerNames[i], nameOf(image.pixelColor(at[i].toPoint())));
+    }
+    return read;
+}
+
 /** The words of the toast over the window of widget; empty for none. */
 QString toastOver(QWidget* widget)
 {
@@ -393,6 +487,8 @@ private slots:
     void aHeldVoiceNoteToo();
     void aVoiceNotePausesACircleThatPlaysWithSound();
     void theGroupTakesTheCircleUnderItsTag();
+    void savedMessagesKeepACircleUnderItsTag();
+    void theFileStandsAsTheCameraGivesItAndOnlyTheLiveCircleIsMirrored();
     void recordingShots();
 
 private:
@@ -1206,6 +1302,129 @@ void TestCircleRecording::theGroupTakesTheCircleUnderItsTag()
     QCOMPARE(id, tag);
     QCOMPARE(wentName, QFileInfo(form->sent.first().first).fileName());
     QVERIFY(core->cancelGroupFileSend(id));
+}
+
+/**
+ * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md sections 1 and 4): Saved Messages switch the button to
+ * the camera as any chat does (it stayed the microphone there before), and a circle held and let go
+ * there is kept as a saved file whose id is its tag: in the folder of saved files, round in the log
+ * as one of ours with nothing of a transfer, its recording gone, nothing sent.
+ */
+void TestCircleRecording::savedMessagesKeepACircleUnderItsTag()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = QDir::cleanPath(dir.filePath(QStringLiteral("me.saved")));
+    NotesDispatcher notes(nullptr);
+    notes.setSavedFolder(saved);
+    const std::unique_ptr<SessionChatLog> notesLog =
+        makeNotesLog(nullptr, notes, *core, friendList, groupList);
+    NotesChat chat;
+    NotesForm notesForm(*core, chat, *notesLog, notes, *documents, *smileys, *settings, style,
+                        messages, friendList, groupList);
+    notesForm.resize(720, 640);
+    notesForm.setVisible(true);
+    QVERIFY(QTest::qWaitForWindowExposed(&notesForm));
+    AirComposer* const field = notesForm.findChild<AirComposer*>(QStringLiteral("airComposer"));
+    QAbstractButton* const voice =
+        notesForm.findChild<QAbstractButton*>(QStringLiteral("composerVoice"));
+    QVERIFY(field && voice && voice->isVisible());
+    QVERIFY2(field->isCircleOffered(), "the button of Saved Messages does not switch to the camera");
+    QCOMPARE(field->recordKind(), AirComposer::RecordKind::Circle);
+
+    const QDir recordings(Air::videoMessageFolder(settings->getPaths().getAppDataDirPath()));
+    const QStringList recordedBefore =
+        recordings.entryList({QStringLiteral("circle_*.mp4")}, QDir::Files);
+    const ChatLogIdx before = notesLog->getNextIdx();
+    holdDown(voice);
+    QVERIFY(AirCircleRecorder::instance().isRecordingFor(&notesForm));
+    camera.push(card(QSize(640, 480)));
+    say(1400);
+    letGo(voice);
+    QCOMPARE(camera.subscribers, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(notesLog->getNextIdx(), ChatLogIdx(before.get() + 1), 20000);
+
+    const ChatLogItem& item = notesLog->at(before);
+    QCOMPARE(item.getContentType(), ChatLogItem::ContentType::fileTransfer);
+    const ToxFile& file = item.getContentAsFile().file;
+    const Tag read = readTag(file.resumeFileId);
+    QVERIFY2(read.circle, file.resumeFileId.toHex().constData());
+    QCOMPARE(read.side, 480);
+    QVERIFY2(qAbs(read.durationMs - 1400) < 100, qPrintable(QString::number(read.durationMs)));
+    // Kept, not sent: a copy in the folder of saved files, whole, as ours.
+    QCOMPARE(QDir::cleanPath(QFileInfo(file.filePath).absolutePath()), saved);
+    const QString name = QFileInfo(file.filePath).fileName();
+    QVERIFY2(QRegularExpression(QStringLiteral("^circle_[0-9a-f]{8}\\.mp4$")).match(name).hasMatch(),
+             qPrintable(name));
+    QVERIFY(QFile::exists(file.filePath));
+    QCOMPARE(read.durationMs, Air::videoLengthMs(file.filePath));
+    QVERIFY(kindOf(name, QFileInfo(file.filePath).size(), file.resumeFileId).isCircle());
+    QCOMPARE(file.direction, ToxFile::SENDING);
+    QCOMPARE(file.status, ToxFile::FINISHED);
+    // The recording did not stay beside its copy (section 6).
+    QTRY_COMPARE(recordings.entryList({QStringLiteral("circle_*.mp4")}, QDir::Files), recordedBefore);
+
+    // Round in the log as one of ours: its tile, its file there to play, no ring of a transfer. The
+    // entries of a transcript live in its scene, so they are no children of the form.
+    AirCircleTile* tile = nullptr;
+    QTRY_VERIFY([&] {
+        for (QWidget* const widget : QApplication::allWidgets()) {
+            auto* const entry = qobject_cast<FileTransferWidget*>(widget);
+            if (entry && entry->file().resumeFileId == file.resumeFileId && entry->circleTile()) {
+                tile = entry->circleTile();
+            }
+        }
+        return tile != nullptr;
+    }());
+    QVERIFY(!tile->showsUnreadDot());
+    QCOMPARE(QDir::cleanPath(tile->path()), QDir::cleanPath(file.filePath));
+    QVERIFY(tile->ringShare() < 0);
+    notes.setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2, vectors "uprights"): a computer's camera gives
+ * its pictures upright and the desktop turns nothing (the turn 0 of the vectors): the file a circle
+ * makes on the form's whole way stands as the camera's picture, never mirrored, and only the live
+ * circle, the computer's camera facing the person as a front camera does, shows it mirrored.
+ */
+void TestCircleRecording::theFileStandsAsTheCameraGivesItAndOnlyTheLiveCircleIsMirrored()
+{
+    int checked = 0;
+    for (const QJsonValue& value : vectorCases(QStringLiteral("uprights"))) {
+        const QJsonObject vector = value.toObject();
+        if (vector.value(QStringLiteral("turn")).toInt() != 0) {
+            continue;
+        }
+        const QString name = vector.value(QStringLiteral("case")).toString();
+        const QJsonObject sensor = vector.value(QStringLiteral("sensor")).toObject();
+        const QJsonObject file = vector.value(QStringLiteral("file")).toObject();
+        form->sent.clear();
+        holdDown(button());
+        QVERIFY(AirCircleRecorder::instance().isRecordingFor(form.get()));
+        QVERIFY(overlay() && overlay()->isVisible());
+        camera.push(quarters(QSize(640, 480), sensor));
+        QTRY_VERIFY(!AirCircleRecorder::instance().picture().isNull());
+        QTest::qWait(200);
+        // The live circle: the camera's picture as a mirror shows it, for a camera facing the person.
+        if (vector.value(QStringLiteral("camera")).toString() == QLatin1String("front")) {
+            const QImage live = overlay()->grab().toImage();
+            QCOMPARE(cornersOf(live, overlay()->circleRect()),
+                     vector.value(QStringLiteral("live")).toObject());
+        }
+        say(1200);
+        letGo(button());
+        QTRY_COMPARE_WITH_TIMEOUT(form->sent.size(), 1, 20000);
+        const QString path = form->sent.first().first;
+        const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, QSize(480, 480));
+        QCOMPARE(first.shape, QSize(480, 480));
+        const QJsonObject read = cornersOf(first.image, QRectF(0, 0, 480, 480));
+        QVERIFY2(read == file, qPrintable(name + QStringLiteral(": ")
+                                          + QString::fromUtf8(QJsonDocument(read).toJson(QJsonDocument::Compact))));
+        QFile::remove(path);
+        ++checked;
+    }
+    QCOMPARE(checked, 2);
 }
 
 /**

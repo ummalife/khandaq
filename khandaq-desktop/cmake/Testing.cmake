@@ -559,6 +559,9 @@ target_compile_definitions(test_airqrcamera PRIVATE
 # conversation and the whole way in a group's form, to the file and its tag.
 # KHANDAQ (MED-19): with the test circle, which a voice note recording pauses.
 auto_test(widget circlerecording "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/videos.qrc" "mock_library")
+# KHANDAQ (task 30): the vectors "uprights" every client reads, through the form's whole way.
+target_compile_definitions(test_circlerecording PRIVATE
+  KHANDAQ_VIDEO_MESSAGE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/video-messages/video_message_vectors.json")
 auto_test(widget airyoupage "res/air.qrc" "") # the Plex faces and the icons of the page
 auto_test(widget chatquotepreview "res/air.qrc" "") # the x icon
 auto_test(widget removechatdialog "" "mock_library")

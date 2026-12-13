@@ -102,6 +102,15 @@ protected:
     void sendPreparedFiles(const QStringList& paths) override;
     /** KHANDAQ (G6): as sendPreparedFiles, an album as one (new ids), its caption after it. */
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+    /**
+     * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md sections 1 and 4): a circle recorded here is kept as a
+     * saved file is (a copy in the folder of saved files, off the window's thread), its tag the id
+     * the note keeps, so the log shows it round as one of ours; nothing is sent. The recording, in
+     * the app's own folder, goes once its copy has ended.
+     */
+    void sendCircle(const QString& path, const QByteArray& tag) override;
+    /** KHANDAQ (task 30): the button switches to the camera here too. */
+    bool offersCircles() const override;
 
 protected slots:
     void onPasteFiles(const QStringList& paths) override;
@@ -112,8 +121,13 @@ private slots:
 
 private:
     void retranslateUi();
-    /** KHANDAQ (G6): the files of paths that may be saved, each refusal said; and the album. */
-    void saveFiles(const QStringList& paths, const QString& caption, bool asAlbum);
+    /**
+     * KHANDAQ (G6): the files of paths that may be saved, each refusal said; and the album.
+     * KHANDAQ (task 30): circleTag, when given, is the id of the one file, a circle of ours, whose
+     * recording goes once its copy has ended or it was refused.
+     */
+    void saveFiles(const QStringList& paths, const QString& caption, bool asAlbum,
+                   const QByteArray& circleTag = QByteArray());
     /** KHANDAQ (G6): a copy ended: the note, or one more failed; the end of all said. */
     void copyEnded(bool kept);
     /**

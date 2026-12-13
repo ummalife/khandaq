@@ -21,9 +21,13 @@
 
 #include <ctime>
 
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <QString>
 #include <QStandardPaths>
+
 
 
 class TestPaths : public QObject
@@ -33,6 +37,7 @@ private slots:
     void constructAuto();
     void constructPortable();
     void constructNonPortable();
+    void aTestWithAHomeOfItsOwnKeepsTheSettingsThere();
 #if PATHS_VERSION_TCS_COMPLIANT
     void checkPathsNonPortable();
     void checkPathsPortable();
@@ -165,6 +170,26 @@ void TestPaths::checkPathsPortable()
     QVERIFY(paths->getThemeDirs() == themeFolders);
 }
 #endif
+
+/**
+ * KHANDAQ (13.12.2026): in a test, with QStandardPaths in its test mode and a HOME of its own, the settings stand in
+ * that home on every system: on Windows too, whose home location never follows HOME (Paths' homeFolder), so the
+ * tests with a home of their own run there instead of skipping.
+ */
+void TestPaths::aTestWithAHomeOfItsOwnKeepsTheSettingsThere()
+{
+    QTemporaryDir home;
+    QVERIFY(home.isValid());
+    const QByteArray homeBefore = qgetenv("HOME");
+    const bool testModeBefore = QStandardPaths::isTestModeEnabled();
+    qputenv("HOME", QFile::encodeName(home.path()));
+    QStandardPaths::setTestModeEnabled(true);
+    const QString settings = QDir::cleanPath(Paths(Paths::Portable::NonPortable).getSettingsDirPath());
+    QStandardPaths::setTestModeEnabled(testModeBefore);
+    qputenv("HOME", homeBefore);
+    const QString root = QDir::cleanPath(home.path());
+    QVERIFY2(settings.startsWith(root + QLatin1Char('/')), qPrintable(settings + QStringLiteral(" is not in ") + root));
+}
 
 QTEST_GUILESS_MAIN(TestPaths)
 #include "paths_test.moc"

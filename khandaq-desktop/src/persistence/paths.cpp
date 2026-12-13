@@ -50,6 +50,26 @@ const QLatin1String TCSToxFileFolder{"~/Library/Application Support/Khandaq"};
 const QLatin1String TCSToxFileFolder{"~/.config/khandaq/"};
 #endif
 #endif // PATHS_VERSION_TCS_COMPLIANT
+
+#ifdef Q_OS_WIN
+/**
+ * KHANDAQ (13.12.2026): the home the folders of Windows start from, the system's (its home location), but in a test,
+ * where QStandardPaths runs in its test mode, the HOME the test gives: the home location of Windows never follows
+ * HOME, so the tests with a home of their own could not hold the settings there and skipped. Both are needed: HOME
+ * alone is set on the computers of people too (Git Bash, MSYS), whose profiles must not move, and no code of the app
+ * turns the test mode on (TestPaths::noCodeOfTheAppTurnsTheTestModeOn).
+ */
+QString homeFolder()
+{
+    if (QStandardPaths::isTestModeEnabled()) {
+        const QString given = qEnvironmentVariable("HOME");
+        if (!given.isEmpty()) {
+            return given;
+        }
+    }
+    return QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+}
+#endif
 } // namespace
 
 /**
@@ -163,7 +183,7 @@ QString Paths::systemSettingsDirPath()
 {
 // workaround for https://bugreports.qt-project.org/browse/QTBUG-38845
 #ifdef Q_OS_WIN
-    return QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+    return QDir::cleanPath(homeFolder()
                            + QDir::separator() + "AppData" + QDir::separator() + "Roaming"
                            + QDir::separator() + "khandaq")
            + QDir::separator();
@@ -230,7 +250,7 @@ QString Paths::getToxSaveDir() const
 #ifdef Q_OS_WIN
     // TODO(sudden6): this doesn't really follow the Tox Client Standard and probably
     // breaks when %APPDATA% is changed
-    return QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+    return QDir::cleanPath(homeFolder()
                            + QDir::separator() + "AppData" + QDir::separator() + "Roaming"
                            + QDir::separator() + "khandaq")
            + QDir::separator();
@@ -329,7 +349,7 @@ QString Paths::getAppDataDirPath() const
 
 // workaround for https://bugreports.qt-project.org/browse/QTBUG-38845
 #ifdef Q_OS_WIN
-    return QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+    return QDir::cleanPath(homeFolder()
                            + QDir::separator() + "AppData" + QDir::separator() + "Roaming"
                            + QDir::separator() + "khandaq")
            + QDir::separator();
@@ -361,7 +381,7 @@ QString Paths::getAppCacheDirPath() const
 
 // workaround for https://bugreports.qt-project.org/browse/QTBUG-38845
 #ifdef Q_OS_WIN
-    return QDir::cleanPath(QStandardPaths::writableLocation(QStandardPaths::HomeLocation)
+    return QDir::cleanPath(homeFolder()
                            + QDir::separator() + "AppData" + QDir::separator() + "Roaming"
                            + QDir::separator() + "khandaq")
            + QDir::separator();

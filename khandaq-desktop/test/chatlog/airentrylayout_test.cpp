@@ -129,6 +129,15 @@ public:
 
 const QDateTime fiveOClock(QDate(2026, 11, 28), QTime(17, 5));
 
+/**
+ * KHANDAQ (13.12.2026): a time as a bubble writes it, on the clock of this computer: "17:05" on one
+ * of 24 hours, "5:05 PM" on one of 12, as Windows in English has.
+ */
+QString bubbleTime(const QTime& time)
+{
+    return AirStrings::messageTimeText(time, Translator::locale());
+}
+
 ChatMessage::AirLook member(const QString& name, int tone)
 {
     ChatMessage::AirLook look;
@@ -1243,10 +1252,10 @@ void TestAirEntryLayout::anEditedEntrySaysSoBeforeItsTime()
     auto* const time = qobject_cast<AirLabel*>(entry->getContent(2));
     const QString word = AirStrings::text(AirStrings::Text::MessageEdited);
     QCOMPARE(time->getLead(), word);
-    QCOMPARE(time->getText(), QStringLiteral("17:05"));
+    QCOMPARE(time->getText(), bubbleTime(fiveOClock.time()));
     const QFontMetricsF caption(AirStyle::instance().font(AirTokens::TextRole::Caption));
     QCOMPARE(time->naturalWidth(), caption.horizontalAdvance(word) + Space::s4
-                                       + caption.horizontalAdvance(QStringLiteral("17:05")));
+                                       + caption.horizontalAdvance(bubbleTime(fiveOClock.time())));
 
     const Placed parts = placed(*entry);
     QCOMPARE(parts.mark.right(), insideOf(*entry).right());
@@ -1405,7 +1414,7 @@ void TestAirEntryLayout::aGroupEntryHasItsNameInItsBubbleAndItsTileAtTheLastOne(
     QVERIFY(first->tileItem() == nullptr);
     // Spoken as before: who, when, the words.
     QCOMPARE(first->spokenText(),
-             AirStrings::spokenEntry(QStringLiteral("Bilal Rahman"), QStringLiteral("17:05"),
+             AirStrings::spokenEntry(QStringLiteral("Bilal Rahman"), bubbleTime(fiveOClock.time()),
                                      QStringLiteral("Who brings the water?"),
                                      Air::EntryStatus::None, false));
 
@@ -4782,13 +4791,22 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
         AirBubble::columnOf(lines[2]->sceneBoundingRect().width());
     const qreal middle = column.start + column.width / 2;
     const qreal lineHeight = AirStyle::instance().lineHeight(AirTokens::TextRole::Caption);
+    // The entries of the transcript came a minute apart from 17:06: a row says one of their times.
+    const auto saysATime = [](const QString& spoken) {
+        for (int minute = 6; minute <= 14; ++minute) {
+            if (spoken.contains(bubbleTime(QTime(17, minute)))) {
+                return true;
+            }
+        }
+        return false;
+    };
     for (size_t at = 2; at <= 7; ++at) {
         const ChatLine& line = *lines[at];
         AirSystemLine* const row = rowOf(at);
         // The time stays in a copy and in what a screen reader says, and is not shown.
         QVERIFY(!line.getContent(2)->isVisible());
         QVERIFY(!line.getContent(0)->isVisible());
-        QVERIFY(line.spokenText().contains(QStringLiteral("17:")));
+        QVERIFY2(saysATime(line.spokenText()), qPrintable(line.spokenText()));
         // The parts not shown are not laid out: they take no room, nor a press.
         QVERIFY(line.getContent(2)->boundingRect().isEmpty());
         QVERIFY(line.getContent(0)->boundingRect().isEmpty());

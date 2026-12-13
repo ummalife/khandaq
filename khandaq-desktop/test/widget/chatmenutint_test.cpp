@@ -54,10 +54,12 @@
 #include "mock/mockcoresettings.h"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QGraphicsProxyWidget>
 #include <QGraphicsScene>
 #include <QHash>
 #include <QImage>
@@ -316,6 +318,7 @@ private slots:
     void linesDrawnAnewAreAsChosenAsTheirMessages();
     void aClickAnywhereInARowChoosesItsMessageInSelect();
     void copyLinkWearsTheIconOfALink();
+    void copyLinkOfACaptionCopiesTheLinkPressed();
     void screenshots();
 
 private:
@@ -1431,6 +1434,90 @@ void TestChatMenuTint::copyLinkWearsTheIconOfALink()
     QCOMPARE(icons.value(AirStrings::text(AirStrings::Text::MessageCopyText)), QStringLiteral("copy"));
     menu->dismiss();
     QTRY_VERIFY(!menu);
+}
+
+/**
+ * KHANDAQ (MSG-17, 13.12.2026; docs/LINKS.md section 16): a right click on a link of an album's
+ * caption opens the album's menu with that link, which Copy Link copies, as on a message. Before,
+ * the menu of an album was told of no link pressed and Copy Link copied the first link of its
+ * caption, whichever was under the pointer.
+ */
+void TestChatMenuTint::copyLinkOfACaptionCopiesTheLinkPressed()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    NotesChat chat;
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<SessionChatLog> notes =
+        makeNotesLog(nullptr, dispatcher, *core, friendList, groupList);
+    const QString first = QStringLiteral("https://example.com/page");
+    const QString second = QStringLiteral("https://example.org/a_(b)");
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x42');
+    tag.count = 2;
+    tag.hasCaption = true;
+    const ChatLogIdx album = notes->getNextIdx();
+    for (int index = 0; index < tag.count; ++index) {
+        tag.index = index;
+        ToxFile photo(static_cast<uint32_t>(40 + index), 0,
+                      QStringLiteral("harbour %1.jpg").arg(index), QString(), 64000,
+                      ToxFile::RECEIVING);
+        photo.resumeFileId = Air::Album::makeTag(tag);
+        notes->onFileUpdated(person, photo);
+    }
+    tag.index = -1;
+    const QString caption = QStringLiteral("look %1: and %2, then").arg(first, second);
+    notes->onMessageReceived(
+        person, textAt(caption, QDateTime::currentMSecsSinceEpoch(), Air::Album::makeTag(tag)));
+    NotesForm form(*core, chat, *notes, dispatcher, *documents, *smileys, *settings, style,
+                   messages, friendList, groupList);
+    form.resize(640, 640);
+    form.setVisible(true);
+    QVERIFY(QTest::qWaitForWindowExposed(&form));
+    ChatWidget* const transcript = form.findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    QTRY_VERIFY(transcript->albumGridAt(album) != nullptr);
+    QTest::qWait(200);
+    AirAlbumGrid* const grid = transcript->albumGridAt(album);
+    QWidget* const words = grid->findChild<QWidget*>(QStringLiteral("albumCaption"));
+    QVERIFY(words);
+    QVERIFY(grid->graphicsProxyWidget());
+
+    for (const QString& link : {first, second}) {
+        // A point of the caption over the link, as the grid tells its links.
+        QPoint inGrid(-1, -1);
+        for (int y = 2; y < words->height() && inGrid.x() < 0; y += 4) {
+            for (int x = 2; x < words->width() && inGrid.x() < 0; x += 3) {
+                const QPoint point = words->mapTo(grid, QPoint(x, y));
+                if (grid->linkAt(point) == link) {
+                    inGrid = point;
+                }
+            }
+        }
+        QVERIFY2(inGrid.x() >= 0, qPrintable(link));
+        const QPoint point =
+            transcript->mapFromScene(grid->graphicsProxyWidget()->mapToScene(QPointF(inGrid)));
+        QGuiApplication::clipboard()->clear();
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point,
+                                     transcript->viewport()->mapToGlobal(point));
+        QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+        const QPointer<AirMessagePopup> menu = form.findChild<AirMessagePopup*>();
+        QVERIFY2(menu, qPrintable(link));
+        AirMessageMenuRow* copy = nullptr;
+        for (AirMessageMenuRow* const row : menu->actionRows()) {
+            if (row->text() == AirStrings::text(AirStrings::Text::MessageCopyLink)) {
+                copy = row;
+            }
+        }
+        QVERIFY2(copy, qPrintable(link));
+        copy->click();
+        QTRY_COMPARE(QGuiApplication::clipboard()->text(), link);
+        if (menu) {
+            menu->dismiss();
+        }
+        QTRY_VERIFY(!form.findChild<AirMessagePopup*>());
+    }
 }
 
 /**

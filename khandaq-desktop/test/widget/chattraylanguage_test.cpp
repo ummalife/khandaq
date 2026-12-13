@@ -316,18 +316,21 @@ void TestChatTrayLanguage::checkTheTraySpeaks(const Digits& digits)
     const QString hint = AirStrings::text(AirStrings::Text::TrayItemHint);
     for (AirQueueRow* const row : rows) {
         QCOMPARE(row->toolTip(), hint);
-        // The row reads its time first: "H:mm, words, state".
+        // The row reads its time first: "H:mm, words, state". KHANDAQ (13.12.2026): its digits
+        // are the language's, whatever the clock of this computer writes around them ("4:28 AM"
+        // on a clock of 12 hours, as Windows in English has).
         const QString time = row->accessibleName().section(QStringLiteral(", "), 0, 0);
-        QVERIFY2(time.size() >= 4, qPrintable(row->accessibleName()));
+        const QString said = QStringLiteral("%1 in %2").arg(time, QLatin1String(digits.language));
+        int figures = 0;
         for (const QChar c : time) {
-            if (c == QLatin1Char(':')) {
+            if (!c.isDigit()) {
                 continue;
             }
-            const QString said =
-                QStringLiteral("%1 in %2").arg(time, QLatin1String(digits.language));
+            ++figures;
             QVERIFY2(c.unicode() >= digits.zero && c.unicode() <= digits.zero + 9,
                      qPrintable(said));
         }
+        QVERIFY2(figures >= 3, qPrintable(said));
     }
 
     // The rows stand in view: the list under the heading is as tall as they are. Made again while

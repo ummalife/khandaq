@@ -132,6 +132,8 @@ auto_test(chatlog playnext "${${PROJECT_NAME}_RESOURCES};test/model/fixtures/vid
 # KHANDAQ (beta ideas 2026-11-20): where "Unread messages" stands as a conversation opens.
 auto_test(chatlog unreadmark "" "")
 auto_test(persistence paths "" "")
+# KHANDAQ (13.12.2026): the sources of the app, read for a call that turns the test mode of QStandardPaths on.
+target_compile_definitions(test_paths PRIVATE KHANDAQ_SOURCE="${CMAKE_SOURCE_DIR}")
 auto_test(persistence dbschema "" "dbutility_library")
 auto_test(persistence/dbupgrade dbTo11 "" "dbutility_library")
 auto_test(persistence offlinemsgengine "" "")

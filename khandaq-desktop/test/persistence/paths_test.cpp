@@ -22,12 +22,16 @@
 #include <ctime>
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <QString>
 #include <QStandardPaths>
 
+#ifndef KHANDAQ_SOURCE
+#error "KHANDAQ_SOURCE names the folder of khandaq-desktop (cmake/Testing.cmake)"
+#endif
 
 
 class TestPaths : public QObject
@@ -38,6 +42,7 @@ private slots:
     void constructPortable();
     void constructNonPortable();
     void aTestWithAHomeOfItsOwnKeepsTheSettingsThere();
+    void noCodeOfTheAppTurnsTheTestModeOn();
 #if PATHS_VERSION_TCS_COMPLIANT
     void checkPathsNonPortable();
     void checkPathsPortable();
@@ -189,6 +194,26 @@ void TestPaths::aTestWithAHomeOfItsOwnKeepsTheSettingsThere()
     qputenv("HOME", homeBefore);
     const QString root = QDir::cleanPath(home.path());
     QVERIFY2(settings.startsWith(root + QLatin1Char('/')), qPrintable(settings + QStringLiteral(" is not in ") + root));
+}
+
+/**
+ * KHANDAQ (13.12.2026): the test mode of QStandardPaths is the tests' alone. Paths takes a test's HOME on Windows only
+ * in it, so a call of the app that turned it on would move the profiles of a person whose HOME is set (Git Bash).
+ */
+void TestPaths::noCodeOfTheAppTurnsTheTestModeOn()
+{
+    const QString source = QStringLiteral(KHANDAQ_SOURCE) + QStringLiteral("/src");
+    QVERIFY2(QDir(source).exists(), qPrintable(source));
+    int read = 0;
+    QDirIterator files(source, {QStringLiteral("*.cpp"), QStringLiteral("*.h"), QStringLiteral("*.mm")}, QDir::Files,
+                       QDirIterator::Subdirectories);
+    while (files.hasNext()) {
+        QFile file(files.next());
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.fileName()));
+        QVERIFY2(!file.readAll().contains("setTestModeEnabled"), qPrintable(file.fileName()));
+        ++read;
+    }
+    QVERIFY2(read > 100, qPrintable(QString::number(read)));
 }
 
 QTEST_GUILESS_MAIN(TestPaths)

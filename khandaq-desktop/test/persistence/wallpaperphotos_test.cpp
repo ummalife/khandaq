@@ -25,6 +25,7 @@
 // a file name or an id.
 
 #include "src/model/air/airphoto.h"
+#include "src/persistence/paths.h"
 #include "src/persistence/wallpaperphotos.h"
 #include "src/platform/backupexclusion.h"
 
@@ -37,6 +38,7 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QUuid>
 #include <QtTest/QtTest>
 
 #ifndef KHANDAQ_THEME_VECTORS
@@ -94,6 +96,10 @@ private slots:
     void init();
     void cleanup();
     void theFolderIsTheLocalDataNamedByThePublicKey();
+    void aPortableCopyKeepsItsPhotosBesideItsProfiles();
+    void anEarlierCopysPhotosComeOverItsOwnOnly();
+    void photosAnInstalledKhandaqMayUseAreCopiedNotMoved();
+    void fromAnotherVolumeThePhotosAreCopiedThenRemoved();
     void aPhotoIsWrittenThroughItsPartBeforeTheDocument();
     void theFolderIsLeftOutOfBackups();
     void aCrashBetweenTheRenameAndTheDocumentIsSweptAtTheNextOpening();
@@ -122,7 +128,9 @@ void TestWallpaperPhotos::cleanup()
 void TestWallpaperPhotos::theFolderIsTheLocalDataNamedByThePublicKey()
 {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    QCOMPARE(WallpaperPhotos::root(), QDir(base).filePath(QStringLiteral("wallpapers")));
+    QCOMPARE(WallpaperPhotos::systemRoot(), QDir(base).filePath(QStringLiteral("wallpapers")));
+    const Paths installed(Paths::Portable::NonPortable);
+    QCOMPARE(WallpaperPhotos::root(installed), WallpaperPhotos::systemRoot());
     QCOMPARE(QFileInfo(folder).fileName(), publicKey.toUpper());
     QCOMPARE(WallpaperPhotos::ownerOf(folder), folder + QStringLiteral(".owner"));
     WallpaperPhotos photos;
@@ -134,6 +142,104 @@ void TestWallpaperPhotos::theFolderIsTheLocalDataNamedByThePublicKey()
     QVERIFY(!QFileInfo::exists(folder));
     photos.close();
     QVERIFY(photos.folder().isEmpty());
+}
+
+void TestWallpaperPhotos::aPortableCopyKeepsItsPhotosBesideItsProfiles()
+{
+    // KHANDAQ (13.12.2026): beside its profiles and settings, never in the local application data.
+    const Paths portable(Paths::Portable::Portable);
+    const QString photos = WallpaperPhotos::root(portable);
+    QCOMPARE(photos, QDir(portable.getAppDataDirPath()).filePath(QStringLiteral("wallpapers")));
+    QCOMPARE(QDir::cleanPath(QFileInfo(photos).absolutePath()),
+             QDir::cleanPath(QDir(portable.getSettingsDirPath()).absolutePath()));
+    QVERIFY(photos != WallpaperPhotos::systemRoot());
+}
+
+void TestWallpaperPhotos::anEarlierCopysPhotosComeOverItsOwnOnly()
+{
+    const QString earlier = root->filePath(QStringLiteral("local/wallpapers"));
+    const QString beside = root->filePath(QStringLiteral("copy/wallpapers"));
+    const QString from = WallpaperPhotos::folderOf(earlier, publicKey);
+    const QString otherKey = QStringLiteral("0f1e2d3c").repeated(8);
+    const QString other = WallpaperPhotos::folderOf(earlier, otherKey);
+    QVERIFY(writeFile(QDir(from).filePath(firstId + QStringLiteral(".jpg")), "first"));
+    QVERIFY(writeFile(QDir(from).filePath(secondId + QStringLiteral(".jpg")), "second"));
+    QVERIFY(writeFile(QDir(from).filePath(firstId + QStringLiteral(".jpg.part")), "half"));
+    QVERIFY(writeFile(WallpaperPhotos::ownerOf(from), "Amina.tox\n"));
+    // Another key of the same file name (another copy's profile) and a folder of another owner.
+    QVERIFY(writeFile(QDir(other).filePath(firstId + QStringLiteral(".jpg")), "theirs"));
+    QVERIFY(writeFile(WallpaperPhotos::ownerOf(other), "Amina.tox\n"));
+
+    // Of another owner: nothing comes.
+    QVERIFY(WallpaperPhotos::bringOver(earlier, beside, publicKey, QStringLiteral("Bilal.tox"), false));
+    QVERIFY(!QFileInfo::exists(beside));
+    // The same root: nothing to do.
+    QVERIFY(WallpaperPhotos::bringOver(earlier, earlier, publicKey, QStringLiteral("Amina.tox"), false));
+    QVERIFY(QFileInfo::exists(from));
+
+    QVERIFY(WallpaperPhotos::bringOver(earlier, beside, publicKey, QStringLiteral("Amina.tox"), false));
+    const QString to = WallpaperPhotos::folderOf(beside, publicKey);
+    QCOMPARE(readFile(QDir(to).filePath(firstId + QStringLiteral(".jpg"))), QStringLiteral("first"));
+    QCOMPARE(readFile(QDir(to).filePath(secondId + QStringLiteral(".jpg"))), QStringLiteral("second"));
+    QCOMPARE(readFile(WallpaperPhotos::ownerOf(to)), QStringLiteral("Amina.tox"));
+    // Moved: nothing of it stays where it was; the other key's folder is not touched.
+    QVERIFY(!QFileInfo::exists(from));
+    QVERIFY(!QFileInfo::exists(WallpaperPhotos::ownerOf(from)));
+    QCOMPARE(namesIn(other), QStringList{firstId + QStringLiteral(".jpg")});
+    QCOMPARE(readFile(WallpaperPhotos::ownerOf(other)), QStringLiteral("Amina.tox"));
+    QCOMPARE(namesIn(beside), (QStringList{publicKey.toUpper(), publicKey.toUpper() + QStringLiteral(".owner")}));
+
+    // A folder of the key already beside the copy: what lies in the local data again stays there.
+    QVERIFY(writeFile(QDir(from).filePath(firstId + QStringLiteral(".jpg")), "again"));
+    QVERIFY(writeFile(WallpaperPhotos::ownerOf(from), "Amina.tox\n"));
+    QVERIFY(WallpaperPhotos::bringOver(earlier, beside, publicKey, QStringLiteral("Amina.tox"), false));
+    QCOMPARE(readFile(QDir(from).filePath(firstId + QStringLiteral(".jpg"))), QStringLiteral("again"));
+    QCOMPARE(readFile(QDir(to).filePath(firstId + QStringLiteral(".jpg"))), QStringLiteral("first"));
+}
+
+void TestWallpaperPhotos::photosAnInstalledKhandaqMayUseAreCopiedNotMoved()
+{
+    const QString earlier = root->filePath(QStringLiteral("local/wallpapers"));
+    const QString beside = root->filePath(QStringLiteral("copy/wallpapers"));
+    const QString from = WallpaperPhotos::folderOf(earlier, publicKey);
+    QVERIFY(writeFile(QDir(from).filePath(firstId + QStringLiteral(".jpg")), "first"));
+    QVERIFY(writeFile(QDir(from).filePath(secondId + QStringLiteral(".jpg.part")), "half"));
+    QVERIFY(writeFile(WallpaperPhotos::ownerOf(from), "Amina.tox\n"));
+    QVERIFY(WallpaperPhotos::bringOver(earlier, beside, publicKey, QStringLiteral("Amina.tox"), true));
+    const QString to = WallpaperPhotos::folderOf(beside, publicKey);
+    QCOMPARE(namesIn(to), QStringList{firstId + QStringLiteral(".jpg")});
+    QCOMPARE(readFile(QDir(to).filePath(firstId + QStringLiteral(".jpg"))), QStringLiteral("first"));
+    QCOMPARE(readFile(WallpaperPhotos::ownerOf(to)), QStringLiteral("Amina.tox"));
+    // The installed Khandaq's folder stays as it was, its owner file with it.
+    QCOMPARE(namesIn(from), (QStringList{firstId + QStringLiteral(".jpg"), secondId + QStringLiteral(".jpg.part")}));
+    QCOMPARE(readFile(WallpaperPhotos::ownerOf(from)), QStringLiteral("Amina.tox"));
+    // Which of the two it is: an installed profile's file of that name.
+    QVERIFY(!WallpaperPhotos::installedHas(QString()));
+    QVERIFY(!WallpaperPhotos::installedHas(QUuid::createUuid().toString(QUuid::WithoutBraces)
+                                           + QStringLiteral(".tox")));
+}
+
+void TestWallpaperPhotos::fromAnotherVolumeThePhotosAreCopiedThenRemoved()
+{
+    // A portable copy on a stick: no rename holds between it and the local application data.
+    const auto system = WallpaperPhotos::renameFolder;
+    WallpaperPhotos::renameFolder = [](const QString&, const QString&) { return false; };
+    const QString earlier = root->filePath(QStringLiteral("local/wallpapers"));
+    const QString beside = root->filePath(QStringLiteral("stick/wallpapers"));
+    const QString from = WallpaperPhotos::folderOf(earlier, publicKey);
+    QVERIFY(writeFile(QDir(from).filePath(firstId + QStringLiteral(".jpg")), "first"));
+    QVERIFY(writeFile(QDir(from).filePath(secondId + QStringLiteral(".jpg.part")), "half"));
+    QVERIFY(writeFile(WallpaperPhotos::ownerOf(from), "Amina.tox\n"));
+    const bool brought =
+        WallpaperPhotos::bringOver(earlier, beside, publicKey, QStringLiteral("Amina.tox"), false);
+    WallpaperPhotos::renameFolder = system;
+    QVERIFY(brought);
+    const QString to = WallpaperPhotos::folderOf(beside, publicKey);
+    QCOMPARE(namesIn(to), QStringList{firstId + QStringLiteral(".jpg")});
+    QCOMPARE(readFile(WallpaperPhotos::ownerOf(to)), QStringLiteral("Amina.tox"));
+    // Surely the copy's: nothing of it stays where it was.
+    QVERIFY(!QFileInfo::exists(from));
+    QVERIFY(!QFileInfo::exists(WallpaperPhotos::ownerOf(from)));
 }
 
 void TestWallpaperPhotos::aPhotoIsWrittenThroughItsPartBeforeTheDocument()
@@ -175,7 +281,7 @@ void TestWallpaperPhotos::theFolderIsLeftOutOfBackups()
         QVERIFY(BackupExclusion::isExcluded(folder));
     } else {
         // Windows and Linux have no mark: the folder lies under the local application data.
-        QVERIFY(WallpaperPhotos::root().startsWith(
+        QVERIFY(WallpaperPhotos::systemRoot().startsWith(
             QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)));
     }
 }

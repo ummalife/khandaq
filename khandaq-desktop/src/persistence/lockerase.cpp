@@ -176,7 +176,7 @@ Folders foldersOf(Paths& paths)
     folders.settings = paths.getSettingsDirPath();
     folders.appData = paths.getAppDataDirPath();
     folders.appCache = paths.getAppCacheDirPath();
-    folders.wallpapers = WallpaperPhotos::root();
+    folders.wallpapers = WallpaperPhotos::root(paths);
     folders.portable = paths.isPortable();
     folders.forgetCredential = [](const QString& name) {
         if (CredentialStore::isSupported()) {
@@ -243,8 +243,13 @@ QStringList finish(const Folders& folders)
         }
     }
     // KHANDAQ (task 16, stage 3, part 3): every profile's photos, wherever the local application data is; a photo
-    // that outlived the erase would break its promise.
-    if (ownFolder(folders.wallpapers)) {
+    // that outlived the erase would break its promise. KHANDAQ (13.12.2026): a portable copy's lie beside its
+    // profiles, in its data folder, whatever that folder is called.
+    const bool beside =
+        folders.portable && !folders.wallpapers.isEmpty() && !folders.appData.isEmpty()
+        && QDir::cleanPath(QDir(folders.wallpapers).absolutePath())
+               == QDir::cleanPath(QDir(folders.appData).absoluteFilePath(QStringLiteral("wallpapers")));
+    if (beside || ownFolder(folders.wallpapers)) {
         removeInto(folders.wallpapers, left);
     }
     if (folders.portable) {

@@ -879,8 +879,10 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
 - **Erase all data** (main space settings, and the lock screen): everything, with a warning shown every time: "This
   erases every space on this device, with its chats, contacts, files and settings, and the lock." Everything includes
   the photos chosen as chat wallpapers (task 16, stage 3, part 3, design/DESIGN.md "Your photo"), wherever each client
-  keeps them: on the desktop the folder `wallpapers` under the local application data, which on Windows and in a
-  portable copy lies outside the settings, data and cache folders, so the erase takes it by itself (06.12.2026); on
+  keeps them: on the desktop the folder `wallpapers` under the local application data, which on Windows lies outside
+  the settings, data and cache folders, so the erase takes it by itself (06.12.2026), and in a portable copy the
+  folder `wallpapers` beside its profiles, whatever the copy's folder is called (13.12.2026: before, a portable copy's
+  erase took the `wallpapers` of the local application data, an installed Khandaq's photos with it); on
   Android the folder `wallpapers` under `noBackupFilesDir`, outside the profile's folders, which Erase everything and
   deleting the profile take whole, with the lock (A11, 08.12.2026).
 

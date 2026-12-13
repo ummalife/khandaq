@@ -410,9 +410,16 @@ bool Profile::initCore(const QByteArray& toxsave, Settings& s, bool isNewProfile
         Spaces::isSpaceName(name)
             ? SpaceFiles::openFolder(Spaces::folderOfProfile(paths.getSettingsDirPath(), name))
                   + QStringLiteral("wallpapers")
-            : WallpaperPhotos::root();
-    s.openWallpaperPhotos(WallpaperPhotos::folderOf(photosRoot, core->getSelfPublicKey().toString()),
-                          name + Core::TOX_EXT);
+            : WallpaperPhotos::root(paths);
+    const QString selfKey = core->getSelfPublicKey().toString();
+    const QString toxFile = name + Core::TOX_EXT;
+    // KHANDAQ (13.12.2026): a portable copy keeps its photos beside its profiles; what an earlier
+    // version of it left in the local application data comes over at this opening, its own only.
+    if (paths.isPortable() && !Spaces::isSpaceName(name)) {
+        WallpaperPhotos::bringOver(WallpaperPhotos::systemRoot(), photosRoot, selfKey, toxFile,
+                                   WallpaperPhotos::installedHas(toxFile));
+    }
+    s.openWallpaperPhotos(WallpaperPhotos::folderOf(photosRoot, selfKey), toxFile);
     return true;
 }
 
@@ -1059,7 +1066,8 @@ QStringList Profile::removeFiles(const QString& name, Paths& paths, const QStrin
     }
     // KHANDAQ (task 16, stage 3, part 3): and the folder of its photos, found by its owner file: the key that names
     // it may be inside an encrypted file whose password is forgotten.
-    left += WallpaperPhotos::removeOwnedBy(photosRoot, name + Core::TOX_EXT);
+    left += WallpaperPhotos::removeOwnedBy(
+        photosRoot.isNull() ? WallpaperPhotos::root(paths) : photosRoot, name + Core::TOX_EXT);
     profiles.removeAll(name);
     return left;
 }
@@ -1187,7 +1195,8 @@ QStringList Profile::remove()
     if (!WallpaperPhotos::removeFolder(photos)) {
         ret.push_back(photos);
     }
-    ret += WallpaperPhotos::removeOwnedBy(WallpaperPhotos::root(), name + Core::TOX_EXT);
+    ret += WallpaperPhotos::removeOwnedBy(WallpaperPhotos::root(settings.getPaths()),
+                                          name + Core::TOX_EXT);
 
     history.reset();
     database.reset();
@@ -1228,7 +1237,8 @@ bool Profile::rename(QString newName)
         qWarning() << "Could not rename the folder of saved files";
     }
     // KHANDAQ (task 16, stage 3, part 3): the owner file of its photos' folder names the new file.
-    WallpaperPhotos::renameOwner(WallpaperPhotos::root(), name + Core::TOX_EXT, newName + Core::TOX_EXT);
+    WallpaperPhotos::renameOwner(WallpaperPhotos::root(paths), name + Core::TOX_EXT,
+                                 newName + Core::TOX_EXT);
     settings.renameWallpaperPhotos(newName + Core::TOX_EXT);
 
     bool resetAutorun = settings.getAutorun();

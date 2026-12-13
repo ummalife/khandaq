@@ -1746,7 +1746,7 @@ ProfileBackup::Place placeOf(Settings& settings, const QWidget* window)
 {
     ProfileBackup::Place place;
     place.profilesDir = settings.getPaths().getSettingsDirPath();
-    place.photosRoot = WallpaperPhotos::root();
+    place.photosRoot = WallpaperPhotos::root(settings.getPaths());
     // The files of chats come where files that come go (Settings, Data): the folder chosen, else the downloads.
     place.filesFolder = settings.getGlobalAutoAcceptDir();
     if (place.filesFolder.isEmpty()) {

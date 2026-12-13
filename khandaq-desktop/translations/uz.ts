@@ -1627,6 +1627,11 @@
         <translation>nazorat summasi mos kelmadi</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID yaroqsiz</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>allaqachon kontaktlarda</translation>

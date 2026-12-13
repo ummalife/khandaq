@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">bu siziň ID-ňiz</string>
     <string name="air_cmd_id_bad">barlag jemi gabat gelmeýär</string>
+    <string name="air_cmd_id_not_valid">ID nädogry</string>
     <string name="air_cmd_id_contact">eýýäm kontaktlarda</string>
     <string name="air_nc_clear">Arassala</string>
     <string name="air_invite_tag">Topara çakylyk</string>

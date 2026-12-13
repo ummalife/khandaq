@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">kjo është ID-ja juaj</string>
     <string name="air_cmd_id_bad">shuma e kontrollit nuk përputhet</string>
+    <string name="air_cmd_id_not_valid">ID-ja nuk është e vlefshme</string>
     <string name="air_cmd_id_contact">tashmë në kontakte</string>
     <string name="air_nc_clear">Pastro</string>
     <string name="air_invite_tag">Ftesë në grup</string>

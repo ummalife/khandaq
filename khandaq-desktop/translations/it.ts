@@ -1627,6 +1627,11 @@
         <translation>il checksum non corrisponde</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>l’ID non è valido</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>già nei contatti</translation>

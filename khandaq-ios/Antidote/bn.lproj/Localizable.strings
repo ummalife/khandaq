@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "চেকসাম মেলেনি";
 
+"air_cmd_id_not_valid" = "ID সঠিক নয়";
+
 "air_cmd_id_contact" = "আগে থেকেই কন্টাক্টে আছেন";
 
 "air_nc_clear" = "খালি করুন";

@@ -910,27 +910,37 @@ public class AirFragment extends Fragment
             return;
         }
         final String own = TRIFAGlobals.global_my_toxid == null ? "" : TRIFAGlobals.global_my_toxid;
+        final AirNewContactModel.CommandNote kind =
+                AirNewContactModel.commandNote(hex, own, key -> HelperFriend.lookup_friendlist_by_pubkey(key) != null);
         final String note;
-        switch (AirNewContactModel.commandNote(hex, own, key -> HelperFriend.lookup_friendlist_by_pubkey(key) != null))
+        if (kind == AirNewContactModel.CommandNote.LEFT)
         {
-            case LEFT:
-                final int left = Math.max(0, AirNewContactModel.LENGTH - hex.length());
-                note = getResources().getQuantityString(R.plurals.air_cmd_id_left, left, left);
-                break;
-            case BAD:
-                note = getString(R.string.air_cmd_id_bad);
-                break;
-            case OWN:
-                note = getString(R.string.air_cmd_id_own);
-                break;
-            case CONTACT:
-                note = getString(R.string.air_cmd_id_contact);
-                break;
-            default:
-                note = getString(R.string.air_cmd_id_ok);
-                break;
+            final int left = Math.max(0, AirNewContactModel.LENGTH - hex.length());
+            note = getResources().getQuantityString(R.plurals.air_cmd_id_left, left, left);
+        }
+        else
+        {
+            note = getString(commandNoteWords(kind));
         }
         commandIdRow.show(hex, AirUi.localDigits(requireContext(), note));
+    }
+
+    /** The words of each note of the row but LEFT, a count (R.plurals.air_cmd_id_left). */
+    static int commandNoteWords(final AirNewContactModel.CommandNote note)
+    {
+        switch (note)
+        {
+            case BAD:
+                return R.string.air_cmd_id_bad;
+            case NOT_VALID:
+                return R.string.air_cmd_id_not_valid;
+            case OWN:
+                return R.string.air_cmd_id_own;
+            case CONTACT:
+                return R.string.air_cmd_id_contact;
+            default:
+                return R.string.air_cmd_id_ok;
+        }
     }
 
     @Override

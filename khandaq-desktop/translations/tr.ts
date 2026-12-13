@@ -1611,6 +1611,11 @@
         <translation>sağlama toplamı tutmuyor</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID geçerli değil</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>zaten kişilerde</translation>

@@ -1627,6 +1627,11 @@
         <translation>jumla ya ukaguzi hailingani</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID si sahihi</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>tayari yuko kwenye waasiliani</translation>

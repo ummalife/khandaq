@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">এটি আপনার ID</string>
     <string name="air_cmd_id_bad">চেকসাম মেলেনি</string>
+    <string name="air_cmd_id_not_valid">ID সঠিক নয়</string>
     <string name="air_cmd_id_contact">আগে থেকেই কন্টাক্টে আছেন</string>
     <string name="air_nc_clear">খালি করুন</string>
     <string name="air_invite_tag">গ্রুপের আমন্ত্রণ</string>

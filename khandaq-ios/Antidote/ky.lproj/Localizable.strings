@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "текшерүү суммасы дал келбейт";
 
+"air_cmd_id_not_valid" = "ID жараксыз";
+
 "air_cmd_id_contact" = "контакттарда мурунтан эле бар";
 
 "air_nc_clear" = "Тазалоо";

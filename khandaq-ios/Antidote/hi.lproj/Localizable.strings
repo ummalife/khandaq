@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "चेकसम मेल नहीं खाता";
 
+"air_cmd_id_not_valid" = "ID सही नहीं है";
+
 "air_cmd_id_contact" = "पहले से संपर्कों में";
 
 "air_nc_clear" = "साफ़ करें";

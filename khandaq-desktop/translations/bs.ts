@@ -1643,6 +1643,11 @@
         <translation>kontrolni zbir se ne podudara</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID nije ispravan</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>već u kontaktima</translation>

@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">wannan ID ɗinku ne</string>
     <string name="air_cmd_id_bad">lambar tantancewa ba ta yi daidai ba</string>
+    <string name="air_cmd_id_not_valid">ID ɗin bai dace ba</string>
     <string name="air_cmd_id_contact">yana cikin abokan hulɗa tuni</string>
     <string name="air_nc_clear">Share</string>
     <string name="air_invite_tag">Gayyatar rukuni</string>

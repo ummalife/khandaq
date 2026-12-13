@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "sağlama toplamı tutmuyor";
 
+"air_cmd_id_not_valid" = "ID geçerli değil";
+
 "air_cmd_id_contact" = "zaten kişilerde";
 
 "air_nc_clear" = "Temizle";

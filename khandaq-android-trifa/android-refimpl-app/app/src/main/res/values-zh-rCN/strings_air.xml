@@ -380,6 +380,7 @@
     </plurals>
     <string name="air_cmd_id_own">这是您的 ID</string>
     <string name="air_cmd_id_bad">校验不符</string>
+    <string name="air_cmd_id_not_valid">ID 无效</string>
     <string name="air_cmd_id_contact">已在联系人中</string>
     <string name="air_nc_clear">清除</string>
     <string name="air_invite_tag">群组邀请</string>

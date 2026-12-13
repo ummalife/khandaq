@@ -345,6 +345,7 @@ enum class Text
     CmdIdLeft,
     CmdIdOwn,
     CmdIdBad,
+    CmdIdNotValid,
     CmdIdContact,
     CmdKeyOwn,
     CmdKeyNotId,

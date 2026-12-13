@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">ایہہ تہاڈی ID اے</string>
     <string name="air_cmd_id_bad">چیک سم نہیں ملدا</string>
+    <string name="air_cmd_id_not_valid">ID ٹھیک نہیں</string>
     <string name="air_cmd_id_contact">پہلاں ای رابطیاں وچ</string>
     <string name="air_nc_clear">صاف کرو</string>
     <string name="air_invite_tag">گروپ دا سدّا</string>

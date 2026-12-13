@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">دا ستاسو ID دی</string>
     <string name="air_cmd_id_bad">کنټرولي کوډ سمون نه خوري</string>
+    <string name="air_cmd_id_not_valid">ID سم نه دی</string>
     <string name="air_cmd_id_contact">له مخکې په اړیکو کې</string>
     <string name="air_nc_clear">پاکول</string>
     <string name="air_invite_tag">ګروپ ته بلنه</string>

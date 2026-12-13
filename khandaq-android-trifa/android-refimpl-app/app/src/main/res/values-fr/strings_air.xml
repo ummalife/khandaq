@@ -387,6 +387,7 @@
     </plurals>
     <string name="air_cmd_id_own">c’est votre ID</string>
     <string name="air_cmd_id_bad">la somme de contrôle ne correspond pas</string>
+    <string name="air_cmd_id_not_valid">l’ID n’est pas valide</string>
     <string name="air_cmd_id_contact">déjà dans les contacts</string>
     <string name="air_nc_clear">Effacer</string>
     <string name="air_invite_tag">Invitation à un groupe</string>

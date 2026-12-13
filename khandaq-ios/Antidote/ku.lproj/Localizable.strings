@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "berhevoka kontrolê li hev nayê";
 
+"air_cmd_id_not_valid" = "ID ne derbasdar e";
+
 "air_cmd_id_contact" = "jixwe di têkiliyan de ye";
 
 "air_nc_clear" = "Paqij bikin";

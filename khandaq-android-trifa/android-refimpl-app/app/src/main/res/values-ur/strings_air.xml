@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">یہ آپ کی ID ہے</string>
     <string name="air_cmd_id_bad">چیک سم میل نہیں کھاتا</string>
+    <string name="air_cmd_id_not_valid">ID درست نہیں</string>
     <string name="air_cmd_id_contact">پہلے سے رابطوں میں</string>
     <string name="air_nc_clear">صاف کریں</string>
     <string name="air_invite_tag">گروپ کی دعوت</string>

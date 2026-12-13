@@ -381,6 +381,7 @@ const Source sources[] = {
     {Text::CmdIdLeft, QT_TRANSLATE_N_NOOP3("Air", "%n character(s) missing", "command line: note of the New contact row"), true},
     {Text::CmdIdOwn, QT_TRANSLATE_NOOP3("Air", "this is your ID", "command line: note of the New contact row")},
     {Text::CmdIdBad, QT_TRANSLATE_NOOP3("Air", "the check does not match", "command line: note of the New contact row")},
+    {Text::CmdIdNotValid, QT_TRANSLATE_NOOP3("Air", "the ID is not valid", "command line: note of the New contact row")},
     {Text::CmdIdContact, QT_TRANSLATE_NOOP3("Air", "already in contacts", "command line: note of the New contact row")},
     {Text::CmdKeyOwn, QT_TRANSLATE_NOOP3("Air", "this is your key", "command line: note of the New contact row, 64 characters of your own key")},
     {Text::CmdKeyNotId, QT_TRANSLATE_NOOP3("Air", "a key, not an ID", "command line: note of the New contact row, 64 characters nobody you know has")},

@@ -946,6 +946,7 @@
 "air_cmd_id_left" = "还差 %d 个字符";
 "air_cmd_id_own" = "这是您的 ID";
 "air_cmd_id_bad" = "校验不符";
+"air_cmd_id_not_valid" = "ID 无效";
 "air_cmd_id_contact" = "已在联系人中";
 "air_nc_clear" = "清除";
 

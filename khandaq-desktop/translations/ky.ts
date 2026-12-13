@@ -1627,6 +1627,11 @@
         <translation>текшерүү суммасы дал келбейт</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID жараксыз</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>контакттарда мурунтан эле бар</translation>

@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "jumla ya ukaguzi hailingani";
 
+"air_cmd_id_not_valid" = "ID si sahihi";
+
 "air_cmd_id_contact" = "tayari yuko kwenye waasiliani";
 
 "air_nc_clear" = "Futa";

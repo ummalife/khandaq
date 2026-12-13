@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">das ist Ihre ID</string>
     <string name="air_cmd_id_bad">die Prüfsumme stimmt nicht</string>
+    <string name="air_cmd_id_not_valid">die ID ist ungültig</string>
     <string name="air_cmd_id_contact">bereits in den Kontakten</string>
     <string name="air_nc_clear">Leeren</string>
     <string name="air_invite_tag">Gruppeneinladung</string>

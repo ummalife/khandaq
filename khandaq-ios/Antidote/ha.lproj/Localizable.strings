@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "lambar tantancewa ba ta yi daidai ba";
 
+"air_cmd_id_not_valid" = "ID ɗin bai dace ba";
+
 "air_cmd_id_contact" = "yana cikin abokan hulɗa tuni";
 
 "air_nc_clear" = "Share";

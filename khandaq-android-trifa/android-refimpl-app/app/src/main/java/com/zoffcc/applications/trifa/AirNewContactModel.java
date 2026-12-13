@@ -491,7 +491,7 @@ final class AirNewContactModel
     /** What the "New contact with this ID" row says about the start of an ID on the command line. */
     enum CommandNote
     {
-        LEFT, BAD, OWN, CONTACT, FINE
+        LEFT, BAD, NOT_VALID, OWN, CONTACT, FINE
     }
 
     static CommandNote commandNote(final String hex, final String ownAddress, final KeyQuery isContact)
@@ -508,9 +508,11 @@ final class AirNewContactModel
             case GROUP_MEMBER:
                 return CommandNote.LEFT;
             case BAD_CHECK:
-            // The command line's one short note for an ID that cannot go; New contact says which (BAD_KEY).
-            case BAD_KEY:
                 return CommandNote.BAD;
+            // The check holds: it is the key toxcore refuses (CNT-13), so the note says the ID is not valid, not that
+            // the check fails.
+            case BAD_KEY:
+                return CommandNote.NOT_VALID;
             case OWN:
                 return CommandNote.OWN;
             case CONTACT:

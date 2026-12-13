@@ -1627,6 +1627,11 @@
         <translation>суммаи назоратӣ мувофиқ нест</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID нодуруст аст</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>аллакай дар мухотабон</translation>

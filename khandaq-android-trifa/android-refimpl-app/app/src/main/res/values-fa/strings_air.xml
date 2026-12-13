@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">این ID شماست</string>
     <string name="air_cmd_id_bad">چک‌سام مطابقت ندارد</string>
+    <string name="air_cmd_id_not_valid">ID نامعتبر است</string>
     <string name="air_cmd_id_contact">از قبل در مخاطبان</string>
     <string name="air_nc_clear">پاک کردن</string>
     <string name="air_invite_tag">دعوت به گروه</string>

@@ -1627,6 +1627,11 @@
         <translation>berhevoka kontrolê li hev nayê</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID ne derbasdar e</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>jixwe di têkiliyan de ye</translation>

@@ -1627,6 +1627,11 @@
         <translation>yoxlama cəmi uyğun gəlmir</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID düzgün deyil</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>artıq kontaktlardadır</translation>

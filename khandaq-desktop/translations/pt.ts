@@ -1627,6 +1627,11 @@
         <translation>a soma de verificação não confere</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>o ID não é válido</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>já está nos contatos</translation>

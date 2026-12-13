@@ -946,6 +946,7 @@
 "air_cmd_id_left" = "ينقص %d رمز";
 "air_cmd_id_own" = "هذا معرّفك";
 "air_cmd_id_bad" = "لم يتطابق التحقق";
+"air_cmd_id_not_valid" = "المعرّف غير صالح";
 "air_cmd_id_contact" = "موجود في جهات الاتصال";
 "air_nc_clear" = "مسح";
 

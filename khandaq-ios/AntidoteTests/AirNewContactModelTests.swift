@@ -84,8 +84,13 @@ class AirNewContactModelTests: XCTestCase {
         let refused = id(lastKeyByte: "D3")
         XCTAssertEqual(verdict(String(refused.dropLast()) + (refused.hasSuffix("0") ? "1" : "0")), .badCheck)
         XCTAssertEqual(AirIdVerdict.badKey.checkState, .good)
+        // The command line says the ID is not valid, not that the check fails: the check holds.
         XCTAssertEqual(AirCommandIdRow.note(hex: refused, ownAddress: own, isContact: { _ in false }),
+                       String(localized: "air_cmd_id_not_valid"))
+        let failedCheck = String(refused.dropLast()) + (refused.hasSuffix("0") ? "1" : "0")
+        XCTAssertEqual(AirCommandIdRow.note(hex: failedCheck, ownAddress: own, isContact: { _ in false }),
                        String(localized: "air_cmd_id_bad"))
+        XCTAssertNotEqual(String(localized: "air_cmd_id_not_valid"), String(localized: "air_cmd_id_bad"))
         XCTAssertNotEqual(String(localized: "air_nc_id_not_valid"), "air_nc_id_not_valid")
     }
 

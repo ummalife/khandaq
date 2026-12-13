@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "checksum tidak cocok";
 
+"air_cmd_id_not_valid" = "ID tidak valid";
+
 "air_cmd_id_contact" = "sudah ada di kontak";
 
 "air_nc_clear" = "Bersihkan";

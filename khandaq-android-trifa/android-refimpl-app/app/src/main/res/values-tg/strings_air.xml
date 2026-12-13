@@ -363,6 +363,7 @@
     </plurals>
     <string name="air_cmd_id_own">ин ID-и шумост</string>
     <string name="air_cmd_id_bad">суммаи назоратӣ мувофиқ нест</string>
+    <string name="air_cmd_id_not_valid">ID нодуруст аст</string>
     <string name="air_cmd_id_contact">аллакай дар мухотабон</string>
     <string name="air_nc_clear">Тоза кардан</string>
     <string name="air_invite_tag">Даъват ба гурӯҳ</string>

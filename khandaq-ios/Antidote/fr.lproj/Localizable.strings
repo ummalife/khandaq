@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "la somme de contrôle ne correspond pas";
 
+"air_cmd_id_not_valid" = "l’ID n’est pas valide";
+
 "air_cmd_id_contact" = "déjà dans les contacts";
 
 "air_nc_clear" = "Effacer";

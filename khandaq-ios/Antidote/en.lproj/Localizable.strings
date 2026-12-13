@@ -961,6 +961,7 @@
 "air_cmd_id_left" = "%d characters missing";
 "air_cmd_id_own" = "this is your ID";
 "air_cmd_id_bad" = "the check does not match";
+"air_cmd_id_not_valid" = "the ID is not valid";
 "air_cmd_id_contact" = "already in contacts";
 "air_nc_clear" = "Clear";
 

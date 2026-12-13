@@ -49,6 +49,7 @@
     <string name="air_nc_scan">‏QR سکین کرو</string>
     <string name="air_nc_copied">‏ID کاپی ہو گئی</string>
     <string name="air_cmd_id_ok">‏ID ٹھیک اے</string>
+    <string name="air_cmd_id_not_valid">‏ID ٹھیک نہیں</string>
     <string name="air_size_kb_format">‏%1$s KB</string>
     <string name="air_size_mb_format">‏%1$s MB</string>
     <string name="air_size_gb_format">‏%1$s GB</string>

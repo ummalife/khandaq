@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "nazorat summasi mos kelmadi";
 
+"air_cmd_id_not_valid" = "ID yaroqsiz";
+
 "air_cmd_id_contact" = "allaqachon kontaktlarda";
 
 "air_nc_clear" = "Tozalash";

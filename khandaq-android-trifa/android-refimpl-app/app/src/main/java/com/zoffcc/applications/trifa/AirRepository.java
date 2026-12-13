@@ -1351,7 +1351,9 @@ final class AirRepository
                     .orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList())
             {
                 // KHANDAQ (parity GRP-09): a message of a member hidden here is not found either.
-                if (TextUtils.isEmpty(message.group_identifier) || GroupHiddenMembers.hides(message))
+                // KHANDAQ (task 31): nor one past its auto-delete end.
+                if (TextUtils.isEmpty(message.group_identifier) || AutoDeleteGroup.hidden(message)
+                    || GroupHiddenMembers.hides(message))
                 {
                     continue;
                 }

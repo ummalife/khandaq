@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s ameweka jumbe zifutwe kiotomatiki baada ya %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s amezima kufuta kiotomatiki.</string>
     <string name="air_autodelete_line_their_default">%1$s amewasha kufuta kiotomatiki kwa gumzo mpya: jumbe mpya hapa zinafutwa %2$s baada ya kutumwa.</string>
+    <string name="air_autodelete_title_own">Futa jumbe zangu kiotomatiki</string>
+    <string name="air_autodelete_note_own">Inatumika kwa jumbe utakazotuma katika kikundi hiki kuanzia sasa, kwa kila mwanachama. Jumbe zilizotumwa awali zinabaki.</string>
+    <string name="air_autodelete_line_own_set">Jumbe zako katika kikundi hiki zinafutwa %1$s baada ya kutumwa.</string>
+    <string name="air_autodelete_line_own_off">Umezima kufuta kiotomatiki kwa jumbe zako katika kikundi hiki.</string>
+    <string name="air_autodelete_line_own_default">Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa %1$s baada ya kutumwa.</string>
 </resources>

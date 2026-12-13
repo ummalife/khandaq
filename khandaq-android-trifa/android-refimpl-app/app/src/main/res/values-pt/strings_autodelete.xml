@@ -42,4 +42,9 @@
     <string name="air_autodelete_line_their_set">%1$s definiu a exclusão automática das mensagens após %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s desativou a exclusão automática.</string>
     <string name="air_autodelete_line_their_default">%1$s ativou a exclusão automática para novas conversas: aqui, as novas mensagens são excluídas %2$s após o envio.</string>
+    <string name="air_autodelete_title_own">Excluir minhas mensagens automaticamente</string>
+    <string name="air_autodelete_note_own">Vale para as mensagens que você enviar neste grupo a partir de agora, para todos os membros. As mensagens enviadas antes continuam.</string>
+    <string name="air_autodelete_line_own_set">Suas mensagens neste grupo são excluídas %1$s após o envio.</string>
+    <string name="air_autodelete_line_own_off">Você desativou a exclusão automática das suas mensagens neste grupo.</string>
+    <string name="air_autodelete_line_own_default">Seu temporizador padrão vale aqui: suas mensagens neste grupo são excluídas %1$s após o envio.</string>
 </resources>

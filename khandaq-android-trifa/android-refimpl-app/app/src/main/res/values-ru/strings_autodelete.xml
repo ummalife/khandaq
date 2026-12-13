@@ -48,4 +48,9 @@
     <string name="air_autodelete_line_their_set">%1$s включил(а) автоудаление сообщений: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s выключил(а) автоудаление.</string>
     <string name="air_autodelete_line_their_default">%1$s включил(а) автоудаление для новых чатов: %2$s. Новые сообщения здесь удаляются через это время после отправки.</string>
+    <string name="air_autodelete_title_own">Автоудаление моих сообщений</string>
+    <string name="air_autodelete_note_own">Действует для сообщений, которые вы отправите в эту группу с этого момента, у всех участников. Отправленные раньше сообщения останутся.</string>
+    <string name="air_autodelete_line_own_set">Автоудаление ваших сообщений в этой группе: %1$s после отправки.</string>
+    <string name="air_autodelete_line_own_off">Вы выключили автоудаление своих сообщений в этой группе.</string>
+    <string name="air_autodelete_line_own_default">Здесь действует ваш таймер по умолчанию: %1$s. Ваши сообщения в этой группе удаляются через это время после отправки.</string>
 </resources>

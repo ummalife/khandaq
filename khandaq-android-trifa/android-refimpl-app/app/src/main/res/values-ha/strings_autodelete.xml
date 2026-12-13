@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s ya saita saƙonni su goge kansu bayan %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s ya kashe gogewa da kanta.</string>
     <string name="air_autodelete_line_their_default">%1$s ya kunna gogewa da kanta don sababbin hirarraki: ana goge sababbin saƙonni a nan %2$s bayan an aika su.</string>
+    <string name="air_autodelete_title_own">Goge saƙonnina da kansu</string>
+    <string name="air_autodelete_note_own">Yana aiki ga saƙonnin da kuke aikawa a wannan rukuni daga yanzu, ga kowane memba. Saƙonnin da aka aika a baya suna nan.</string>
+    <string name="air_autodelete_line_own_set">Ana goge saƙonninku a wannan rukuni %1$s bayan an aika su.</string>
+    <string name="air_autodelete_line_own_off">Kun kashe gogewa da kanta don saƙonninku a wannan rukuni.</string>
+    <string name="air_autodelete_line_own_default">Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %1$s bayan an aika su.</string>
 </resources>

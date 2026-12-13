@@ -42,4 +42,9 @@
     <string name="air_autodelete_line_their_set">%1$s ha configurado que los mensajes se eliminen automáticamente tras %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s ha desactivado la eliminación automática.</string>
     <string name="air_autodelete_line_their_default">%1$s tiene activada la eliminación automática para chats nuevos: aquí los mensajes nuevos se eliminan %2$s después de enviarse.</string>
+    <string name="air_autodelete_title_own">Eliminar mis mensajes automáticamente</string>
+    <string name="air_autodelete_note_own">Se aplica a los mensajes que envíes en este grupo a partir de ahora, para todos los miembros. Los mensajes enviados antes se mantienen.</string>
+    <string name="air_autodelete_line_own_set">Tus mensajes en este grupo se eliminan %1$s después de enviarse.</string>
+    <string name="air_autodelete_line_own_off">Has desactivado la eliminación automática de tus mensajes en este grupo.</string>
+    <string name="air_autodelete_line_own_default">Aquí se aplica tu temporizador predeterminado: tus mensajes en este grupo se eliminan %1$s después de enviarse.</string>
 </resources>

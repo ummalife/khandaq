@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s پيغامن جو خودڪار ميٽڻ چالو ڪيو: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s خودڪار ميٽڻ بند ڪيو.</string>
     <string name="air_autodelete_line_their_default">%1$s نين چيٽن لاءِ خودڪار ميٽڻ چالو رکيو آهي: %2$s. هتي نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</string>
+    <string name="air_autodelete_title_own">منهنجن پيغامن کي خودڪار ميٽڻ</string>
+    <string name="air_autodelete_note_own">هاڻي کان هن گروپ ۾ اوهان جي موڪليل پيغامن تي، سڀني ميمبرن لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.</string>
+    <string name="air_autodelete_line_own_set">هن گروپ ۾ اوهان جا پيغام موڪلڻ کان پوءِ ميٽجي وڃن ٿا. مدت: %1$s.</string>
+    <string name="air_autodelete_line_own_off">اوهان هن گروپ ۾ پنهنجن پيغامن جو خودڪار ميٽڻ بند ڪيو.</string>
+    <string name="air_autodelete_line_own_default">هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %1$s. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</string>
 </resources>

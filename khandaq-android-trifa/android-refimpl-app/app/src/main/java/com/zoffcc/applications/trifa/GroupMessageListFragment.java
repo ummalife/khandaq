@@ -889,6 +889,12 @@ public class GroupMessageListFragment extends Fragment
      */
     private java.util.List<GroupMessage> load_group_messages_for_display()
     {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 8): nor a message past its auto-delete end.
+        return AutoDeleteGroup.shown(load_group_messages_of_members_shown());
+    }
+
+    private java.util.List<GroupMessage> load_group_messages_of_members_shown()
+    {
         return GroupHiddenMembers.shown(load_group_messages_stored(), GroupHiddenMembers.keysIn(current_group_id));
     }
 

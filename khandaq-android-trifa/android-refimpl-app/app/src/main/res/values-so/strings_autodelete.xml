@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s wuxuu dejiyay in fariimaha si toos ah loo tirtiro %2$s kadib.</string>
     <string name="air_autodelete_line_their_off">%1$s wuxuu damiyay tirtirka tooska ah.</string>
     <string name="air_autodelete_line_their_default">%1$s wuxuu shiday tirtirka tooska ah ee wada-sheekaysiyada cusub: fariimaha cusub ee halkan waxaa la tirtiraa %2$s kadib marka la diro.</string>
+    <string name="air_autodelete_title_own">Si toos ah u tirtir fariimahayga</string>
+    <string name="air_autodelete_note_own">Waxay khusaysaa fariimaha aad kooxdan ku dirto hadda wixii ka dambeeya, xubin kasta. Fariimaha hore loo diray way sii jiraan.</string>
+    <string name="air_autodelete_line_own_set">Fariimahaaga kooxdan waxaa la tirtiraa %1$s kadib marka la diro.</string>
+    <string name="air_autodelete_line_own_off">Waxaad damisay tirtirka tooska ah ee fariimahaaga kooxdan.</string>
+    <string name="air_autodelete_line_own_default">Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa %1$s kadib marka la diro.</string>
 </resources>

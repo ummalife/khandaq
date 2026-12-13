@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s, mesajları %2$s sonra otomatik silinecek şekilde ayarladı.</string>
     <string name="air_autodelete_line_their_off">%1$s otomatik silmeyi kapattı.</string>
     <string name="air_autodelete_line_their_default">%1$s yeni sohbetler için otomatik silmeyi açtı: buradaki yeni mesajlar gönderildikten %2$s sonra silinir.</string>
+    <string name="air_autodelete_title_own">Mesajlarımı otomatik silme</string>
+    <string name="air_autodelete_note_own">Bu gruba bundan sonra gönderdiğiniz mesajlar için, tüm üyelerde geçerlidir. Daha önce gönderilen mesajlar kalır.</string>
+    <string name="air_autodelete_line_own_set">Bu gruptaki mesajlarınız gönderildikten %1$s sonra silinir.</string>
+    <string name="air_autodelete_line_own_off">Bu gruptaki mesajlarınız için otomatik silmeyi kapattınız.</string>
+    <string name="air_autodelete_line_own_default">Varsayılan zamanlayıcınız burada geçerli: bu gruptaki mesajlarınız gönderildikten %1$s sonra silinir.</string>
 </resources>

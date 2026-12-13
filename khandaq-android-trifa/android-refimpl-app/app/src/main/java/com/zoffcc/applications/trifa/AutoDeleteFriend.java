@@ -46,8 +46,9 @@ final class AutoDeleteFriend
     /** At most this many messages go in one sweep; the next sweep follows at once. */
     private static final int SWEEP_MOST = 200;
 
-    private static final Object LOCK = new Object();
-    private static AutoDeleteBook.Store store = new AutoDeleteBook.DatabaseStore();
+    /** The book and its lock, shared with the groups' side (AutoDeleteGroup): one table, one sweep. */
+    static final Object LOCK = new Object();
+    static AutoDeleteBook.Store store = new AutoDeleteBook.DatabaseStore();
     /** person key -> (anchor -> end), oldest first. */
     private static final Map<String, LinkedHashMap<String, AutoDelete.EndPacket>> pending = new LinkedHashMap<>();
 
@@ -855,13 +856,17 @@ final class AutoDeleteFriend
     {
         try
         {
-            if (d.chat.startsWith("f:"))
+            if (d.chat.startsWith(AutoDeleteBook.PERSON))
             {
                 final List<Message> rows = orma.selectFromMessage().idEq(d.messageId).toList();
                 if (rows != null && !rows.isEmpty())
                 {
                     HelperMessageDelete.deleteFriendMessageHere(rows.get(0));
                 }
+            }
+            else if (d.chat.startsWith(AutoDeleteBook.GROUP))
+            {
+                AutoDeleteGroup.goes(d.messageId);
             }
         }
         catch (Exception e)

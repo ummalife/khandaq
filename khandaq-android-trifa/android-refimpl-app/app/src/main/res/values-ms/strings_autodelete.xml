@@ -32,4 +32,9 @@
     <string name="air_autodelete_line_their_set">%1$s menetapkan mesej dipadam secara automatik selepas %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s mematikan padam automatik.</string>
     <string name="air_autodelete_line_their_default">%1$s menghidupkan padam automatik untuk sembang baharu: mesej baharu di sini dipadam %2$s selepas dihantar.</string>
+    <string name="air_autodelete_title_own">Padam mesej saya secara automatik</string>
+    <string name="air_autodelete_note_own">Terpakai pada mesej yang Anda hantar dalam kumpulan ini mulai sekarang, untuk semua ahli. Mesej yang dihantar sebelum ini kekal.</string>
+    <string name="air_autodelete_line_own_set">Mesej Anda dalam kumpulan ini dipadam %1$s selepas dihantar.</string>
+    <string name="air_autodelete_line_own_off">Anda mematikan padam automatik untuk mesej Anda dalam kumpulan ini.</string>
+    <string name="air_autodelete_line_own_default">Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %1$s selepas dihantar.</string>
 </resources>

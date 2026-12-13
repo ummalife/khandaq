@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s aktivizoi fshirjen automatike të mesazheve: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s çaktivizoi fshirjen automatike.</string>
     <string name="air_autodelete_line_their_default">%1$s ka aktivizuar fshirjen automatike për bisedat e reja: %2$s. Mesazhet e reja këtu fshihen pas kësaj kohe nga dërgimi.</string>
+    <string name="air_autodelete_title_own">Fshirja automatike e mesazheve të mia</string>
+    <string name="air_autodelete_note_own">Vlen për mesazhet që dërgoni në këtë grup tani e tutje, për çdo anëtar. Mesazhet e dërguara më parë mbeten.</string>
+    <string name="air_autodelete_line_own_set">Fshirja automatike e mesazheve tuaja në këtë grup: %1$s pas dërgimit.</string>
+    <string name="air_autodelete_line_own_off">Çaktivizuat fshirjen automatike për mesazhet tuaja në këtë grup.</string>
+    <string name="air_autodelete_line_own_default">Këtu vlen kohëmatësi juaj i parazgjedhur: %1$s. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.</string>
 </resources>

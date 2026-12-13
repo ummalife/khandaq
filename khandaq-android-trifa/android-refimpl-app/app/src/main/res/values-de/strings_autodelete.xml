@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s hat automatisches Löschen eingestellt: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s hat das automatische Löschen ausgeschaltet.</string>
     <string name="air_autodelete_line_their_default">%1$s hat automatisches Löschen für neue Chats eingeschaltet: Neue Nachrichten werden hier %2$s nach dem Senden gelöscht.</string>
+    <string name="air_autodelete_title_own">Meine Nachrichten automatisch löschen</string>
+    <string name="air_autodelete_note_own">Gilt ab jetzt für die Nachrichten, die Sie in dieser Gruppe senden, bei allen Mitgliedern. Bereits gesendete Nachrichten bleiben erhalten.</string>
+    <string name="air_autodelete_line_own_set">Ihre Nachrichten in dieser Gruppe werden %1$s nach dem Senden gelöscht.</string>
+    <string name="air_autodelete_line_own_off">Sie haben das automatische Löschen Ihrer Nachrichten in dieser Gruppe ausgeschaltet.</string>
+    <string name="air_autodelete_line_own_default">Hier gilt Ihr Standard-Timer: Ihre Nachrichten in dieser Gruppe werden %1$s nach dem Senden gelöscht.</string>
 </resources>

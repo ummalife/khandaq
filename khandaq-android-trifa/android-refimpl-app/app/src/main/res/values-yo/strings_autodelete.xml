@@ -32,4 +32,9 @@
     <string name="air_autodelete_line_their_set">%1$s ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s ti dá píparẹ́ láìfọwọ́yí dúró.</string>
     <string name="air_autodelete_line_their_default">%1$s ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní %2$s lẹ́yìn tí a fi wọ́n ránṣẹ́.</string>
+    <string name="air_autodelete_title_own">Pa àwọn ìfiránṣẹ́ mi rẹ́ láìfọwọ́yí</string>
+    <string name="air_autodelete_note_own">Ó kan àwọn ìfiránṣẹ́ tí ẹ bá fi ránṣẹ́ nínú ẹgbẹ́ yìí láti ìsinsìnyí lọ, fún gbogbo ọmọ ẹgbẹ́. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.</string>
+    <string name="air_autodelete_line_own_set">A máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1$s lẹ́yìn tí a fi wọ́n ránṣẹ́.</string>
+    <string name="air_autodelete_line_own_off">Ẹ ti dá píparẹ́ láìfọwọ́yí dúró fún àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí.</string>
+    <string name="air_autodelete_line_own_default">Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1$s lẹ́yìn tí a fi wọ́n ránṣẹ́.</string>
 </resources>

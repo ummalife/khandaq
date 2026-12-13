@@ -111,7 +111,8 @@ public class ReplyTargetDeletedWiringTest
         // KHANDAQ (task 14): the row of a group file whose copy for sending did not end.
         expected.put("GroupOutgoingCopy.java", 1);
         expected.put("HelperFiletransfer.java", 1);
-        expected.put("HelperMessageDelete.java", 2);
+        // KHANDAQ (task 31): and the row of a group message whose auto-delete end came (deleteGroupMessageHere).
+        expected.put("HelperMessageDelete.java", 3);
         expected.put("MainActivity.java", 2);
         expected.put("TrifaToxService.java", 1);
         assertEquals(expected, found);

@@ -47,4 +47,9 @@
     <string name="air_autodelete_line_their_set">%1$s вмикає автовидалення повідомлень: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s вимикає автовидалення.</string>
     <string name="air_autodelete_line_their_default">%1$s має автовидалення для нових чатів: %2$s. Нові повідомлення тут видаляються через цей час після надсилання.</string>
+    <string name="air_autodelete_title_own">Автовидалення моїх повідомлень</string>
+    <string name="air_autodelete_note_own">Діє для повідомлень, які ви надсилатимете в цю групу відтепер, у всіх учасників. Надіслані раніше повідомлення залишаться.</string>
+    <string name="air_autodelete_line_own_set">Автовидалення ваших повідомлень у цій групі: %1$s після надсилання.</string>
+    <string name="air_autodelete_line_own_off">Ви вимкнули автовидалення своїх повідомлень у цій групі.</string>
+    <string name="air_autodelete_line_own_default">Тут діє ваш типовий таймер: %1$s. Ваші повідомлення в цій групі видаляються через цей час після надсилання.</string>
 </resources>

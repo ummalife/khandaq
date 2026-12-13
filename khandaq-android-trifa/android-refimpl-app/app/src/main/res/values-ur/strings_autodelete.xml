@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s نے پیغامات کا خودکار حذف آن کیا: %2$s۔</string>
     <string name="air_autodelete_line_their_off">%1$s نے خودکار حذف بند کر دیا۔</string>
     <string name="air_autodelete_line_their_default">%1$s نے نئی چیٹس کے لیے خودکار حذف آن کیا ہے: %2$s۔ یہاں نئے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔</string>
+    <string name="air_autodelete_title_own">میرے پیغامات کا خودکار حذف</string>
+    <string name="air_autodelete_note_own">اب سے اس گروپ میں آپ کے بھیجے گئے پیغامات پر، تمام اراکین کے لیے لاگو ہوتا ہے۔ پہلے بھیجے گئے پیغامات رہتے ہیں۔</string>
+    <string name="air_autodelete_line_own_set">اس گروپ میں آپ کے پیغامات بھیجنے کے بعد حذف ہو جاتے ہیں۔ مدت: %1$s۔</string>
+    <string name="air_autodelete_line_own_off">آپ نے اس گروپ میں اپنے پیغامات کا خودکار حذف بند کر دیا۔</string>
+    <string name="air_autodelete_line_own_default">یہاں آپ کا ڈیفالٹ ٹائمر لاگو ہے: %1$s۔ اس گروپ میں آپ کے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔</string>
 </resources>

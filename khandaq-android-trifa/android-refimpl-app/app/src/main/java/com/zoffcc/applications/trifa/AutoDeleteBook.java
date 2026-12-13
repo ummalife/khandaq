@@ -15,11 +15,16 @@ import androidx.annotation.Nullable;
  *   <li>The timer of each chat with a person (section 5.1): the change taken last, whether the contact confirmed our
  *   change, and the last {@link AutoDelete#KEPT_CHANGES} changes for the messages that come without an end. One
  *   g_opts row a chat (no change of the tables of messages), written by {@link #encode} and read by {@link #decode}.</li>
+ *   <li>Our own timer in each group (section 5.2): its period alone, one g_opts row a group
+ *   ({@link #OWN_KEY_PREFIX}).</li>
  *   <li>The end of each message that has one (section 6): table {@link #TABLE}, added empty by step 10252 of the
- *   database, as ChatBadgeBook adds its own. A message's row id names it in its chat; an end whose message is gone
- *   by another way goes at the next start ({@link #PRUNE_SQL}).</li>
+ *   database, as ChatBadgeBook adds its own. A message's row id names it in its chat (Message for a person,
+ *   GroupMessage for a group); with it the sent time and the period of the end, which a member relays before the row
+ *   when it serves the history of a group (section 8). An end whose message is gone by another way goes at the next
+ *   start ({@link #PRUNE_SQL}, {@link #PRUNE_GROUP_SQL}).</li>
  * </ul>
- * A chat is named as the chat list names it: "f:" and a person's key in upper case.
+ * A chat is named as the chat list names it: "f:" and a person's key in upper case, "g:" and a group's id in lower
+ * case.
  */
 final class AutoDeleteBook
 {
@@ -28,24 +33,35 @@ final class AutoDeleteBook
     static final String SCHEMA_SQL = "CREATE TABLE IF NOT EXISTS `" + TABLE + "` (`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
                                      + " `chat_key` TEXT NOT NULL, `message_id` INTEGER NOT NULL,"
                                      + " `expires_ms` INTEGER NOT NULL, `first_hand` INTEGER NOT NULL DEFAULT 1,"
+                                     + " `sent_s` INTEGER NOT NULL DEFAULT 0, `period_s` INTEGER NOT NULL DEFAULT 0,"
                                      + " UNIQUE (`chat_key`, `message_id`));"
                                      + "CREATE INDEX IF NOT EXISTS `index_expires_ms_on_" + TABLE + "` ON `" + TABLE
                                      + "` (`expires_ms`)";
     static final String PUT_SQL = "INSERT OR REPLACE INTO `" + TABLE
-                                  + "` (`chat_key`, `message_id`, `expires_ms`, `first_hand`) VALUES (?, ?, ?, ?)";
+                                  + "` (`chat_key`, `message_id`, `expires_ms`, `first_hand`, `sent_s`, `period_s`)"
+                                  + " VALUES (?, ?, ?, ?, ?, ?)";
     static final String DROP_SQL = "DELETE FROM `" + TABLE + "` WHERE `chat_key` = ? AND `message_id` = ?";
     static final String DROP_CHAT_SQL = "DELETE FROM `" + TABLE + "` WHERE `chat_key` = ?";
     static final String END_SQL = "SELECT `expires_ms`, `first_hand` FROM `" + TABLE
                                   + "` WHERE `chat_key` = ? AND `message_id` = ?";
+    static final String FACTS_SQL = "SELECT `sent_s`, `period_s` FROM `" + TABLE
+                                    + "` WHERE `chat_key` = ? AND `message_id` = ?";
     static final String DUE_SQL = "SELECT `chat_key`, `message_id`, `expires_ms` FROM `" + TABLE
                                   + "` WHERE `expires_ms` <= ? ORDER BY `expires_ms` LIMIT ?";
     static final String NEAREST_SQL = "SELECT MIN(`expires_ms`) FROM `" + TABLE + "`";
     /** The ends whose message is gone by a way that did not tell the book. */
     static final String PRUNE_SQL = "DELETE FROM `" + TABLE + "` WHERE `chat_key` LIKE 'f:%' AND NOT EXISTS"
                                     + " (SELECT 1 FROM `Message` WHERE `Message`.`id` = `" + TABLE + "`.`message_id`)";
+    static final String PRUNE_GROUP_SQL = "DELETE FROM `" + TABLE + "` WHERE `chat_key` LIKE 'g:%' AND NOT EXISTS"
+                                          + " (SELECT 1 FROM `GroupMessage` WHERE `GroupMessage`.`id` = `" + TABLE
+                                          + "`.`message_id`)";
 
     /** The g_opts key of the timer of a chat with a person. */
     static final String TIMER_KEY_PREFIX = "kqad_f_";
+    /** The g_opts key of our own timer in a group (section 5.2): its period in seconds. */
+    static final String OWN_KEY_PREFIX = "kqad_g_";
+    static final String PERSON = "f:";
+    static final String GROUP = "g:";
     private static final String FORMAT = "v1";
 
     private AutoDeleteBook()
@@ -54,7 +70,32 @@ final class AutoDeleteBook
 
     static String personChat(final String pubkey)
     {
-        return "f:" + pubkey.toUpperCase(Locale.ROOT);
+        return PERSON + pubkey.toUpperCase(Locale.ROOT);
+    }
+
+    static String groupChat(final String groupId)
+    {
+        return GROUP + groupId.toLowerCase(Locale.ROOT);
+    }
+
+    /** The g_opts key of the timer of a chat: a person's, or our own in a group. */
+    static String timerKey(final String chat)
+    {
+        return (chat.startsWith(GROUP) ? OWN_KEY_PREFIX : TIMER_KEY_PREFIX) + chat.substring(2);
+    }
+
+    /** Our own period in a group as kept: whole seconds; 0 (off) for nothing or for what is no valid period. */
+    static long decodeOwn(@Nullable final String line)
+    {
+        try
+        {
+            final long p = line == null || line.isEmpty() ? 0L : Long.parseLong(line.trim());
+            return AutoDelete.validPeriod(p) ? p : 0L;
+        }
+        catch (Exception e)
+        {
+            return 0L;
+        }
     }
 
     // =============================================================================================
@@ -185,6 +226,20 @@ final class AutoDeleteBook
 
         void putEnd(String chat, long messageId, long expiresMs, boolean firstHand);
 
+        /** An end with the sent time (Unix seconds) and the period its packet carries, for the ends sent on. */
+        default void putEnd(final String chat, final long messageId, final long expiresMs, final boolean firstHand,
+                            final long sentSeconds, final long period)
+        {
+            putEnd(chat, messageId, expiresMs, firstHand);
+        }
+
+        /** The sent time and the period of an end held: {sentSeconds, period}, or null when it has none kept. */
+        @Nullable
+        default long[] facts(final String chat, final long messageId)
+        {
+            return null;
+        }
+
         void dropEnd(String chat, long messageId);
 
         /** The end held for a message: {expiresMs, firstHand 1 or 0}, or null. */
@@ -203,14 +258,17 @@ final class AutoDeleteBook
         /** Whether the message has an end and it came (it may be here still, until the sweep). */
         boolean ended(String chat, long messageId, long nowMs);
 
-        /** How many unread messages of a person's chat ended and are here still. */
-        int endedUnread(String chat, String pubkey, long nowMs);
+        /** How many unread messages of a chat ended and are here still; key: the person's key or the group's id. */
+        int endedUnread(String chat, String key, long nowMs);
     }
 
     static final String ALL_SQL = "SELECT `chat_key`, `message_id`, `expires_ms` FROM `" + TABLE + "`";
     static final String ENDED_UNREAD_SQL = "SELECT COUNT(*) FROM `Message` WHERE `tox_friendpubkey` = ? AND"
                                            + " `is_new` IN (1, 'true') AND `id` IN (SELECT `message_id` FROM `"
                                            + TABLE + "` WHERE `chat_key` = ? AND `expires_ms` <= ?)";
+    static final String ENDED_UNREAD_GROUP_SQL = "SELECT COUNT(*) FROM `GroupMessage` WHERE `group_identifier` = ? AND"
+                                                 + " `is_new` IN (1, 'true') AND `id` IN (SELECT `message_id` FROM `"
+                                                 + TABLE + "` WHERE `chat_key` = ? AND `expires_ms` <= ?)";
 
     static final class DatabaseStore implements Store
     {
@@ -242,9 +300,10 @@ final class AutoDeleteBook
         }
 
         @Override
-        public int endedUnread(final String chat, final String pubkey, final long nowMs)
+        public int endedUnread(final String chat, final String key, final long nowMs)
         {
-            for (final Object[] row : OrmaDatabase.run_query_rows_with_args(ENDED_UNREAD_SQL, 1, pubkey, chat, nowMs))
+            for (final Object[] row : OrmaDatabase.run_query_rows_with_args(
+                    chat.startsWith(GROUP) ? ENDED_UNREAD_GROUP_SQL : ENDED_UNREAD_SQL, 1, key, chat, nowMs))
             {
                 if (row[0] instanceof Number)
                 {
@@ -257,21 +316,42 @@ final class AutoDeleteBook
         @Override
         public String timer(final String chat)
         {
-            final String line = HelperGeneric.get_g_opts(TIMER_KEY_PREFIX + chat.substring(2));
+            final String line = HelperGeneric.get_g_opts(timerKey(chat));
             return line == null || line.isEmpty() ? null : line;
         }
 
         @Override
         public void putTimer(final String chat, final String line)
         {
-            HelperGeneric.set_g_opts(TIMER_KEY_PREFIX + chat.substring(2), line);
+            HelperGeneric.set_g_opts(timerKey(chat), line);
         }
 
         @Override
         public void putEnd(final String chat, final long messageId, final long expiresMs, final boolean firstHand)
         {
-            OrmaDatabase.run_update_with_args(PUT_SQL, chat, messageId, expiresMs, firstHand ? 1L : 0L);
+            putEnd(chat, messageId, expiresMs, firstHand, 0L, 0L);
+        }
+
+        @Override
+        public void putEnd(final String chat, final long messageId, final long expiresMs, final boolean firstHand,
+                           final long sentSeconds, final long period)
+        {
+            OrmaDatabase.run_update_with_args(PUT_SQL, chat, messageId, expiresMs, firstHand ? 1L : 0L, sentSeconds,
+                                              period);
             ends().put(chat + "#" + messageId, expiresMs);
+        }
+
+        @Override
+        public long[] facts(final String chat, final long messageId)
+        {
+            for (final Object[] row : OrmaDatabase.run_query_rows_with_args(FACTS_SQL, 2, chat, messageId))
+            {
+                if (row[0] instanceof Number && row[1] instanceof Number && ((Number) row[1]).longValue() > 0)
+                {
+                    return new long[]{((Number) row[0]).longValue(), ((Number) row[1]).longValue()};
+                }
+            }
+            return null;
         }
 
         @Override
@@ -325,6 +405,7 @@ final class AutoDeleteBook
         public void prune()
         {
             OrmaDatabase.run_update_with_args(PRUNE_SQL);
+            OrmaDatabase.run_update_with_args(PRUNE_GROUP_SQL);
             ends = null;
         }
     }

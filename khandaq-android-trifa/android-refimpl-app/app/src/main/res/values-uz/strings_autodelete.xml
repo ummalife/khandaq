@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s xabarlarni %2$s oʻtgach avtomatik oʻchiriladigan qilib sozladi.</string>
     <string name="air_autodelete_line_their_off">%1$s avtomatik oʻchirishni bekor qildi.</string>
     <string name="air_autodelete_line_their_default">%1$s yangi chatlar uchun avtomatik oʻchirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2$s oʻtgach oʻchiriladi.</string>
+    <string name="air_autodelete_title_own">Xabarlarimni avtomatik oʻchirish</string>
+    <string name="air_autodelete_note_own">Bundan buyon bu guruhda yuboradigan xabarlaringizga, barcha a’zolarda amal qiladi. Avval yuborilgan xabarlar qoladi.</string>
+    <string name="air_autodelete_line_own_set">Bu guruhdagi xabarlaringiz yuborilganidan %1$s oʻtgach oʻchiriladi.</string>
+    <string name="air_autodelete_line_own_off">Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.</string>
+    <string name="air_autodelete_line_own_default">Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %1$s oʻtgach oʻchiriladi.</string>
 </resources>

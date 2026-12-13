@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s ئۇچۇرلارنى %2$s ئۆتكەندىن كېيىن ئاپتوماتىك ئۆچۈرۈلىدىغان قىلىپ تەڭشىدى.</string>
     <string name="air_autodelete_line_their_off">%1$s ئاپتوماتىك ئۆچۈرۈشنى تاقىدى.</string>
     <string name="air_autodelete_line_their_default">%1$s يېڭى سۆھبەتلەر ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى ئاچقان: بۇ يەردىكى يېڭى ئۇچۇرلار يوللانغاندىن %2$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
+    <string name="air_autodelete_title_own">ئۇچۇرلىرىمنى ئاپتوماتىك ئۆچۈرۈش</string>
+    <string name="air_autodelete_note_own">بۇندىن كېيىن بۇ گۇرۇپپىدا يوللىغان ئۇچۇرلىرىڭىزغا، بارلىق ئەزالاردا ئىناۋەتلىك. ئىلگىرى يوللانغان ئۇچۇرلار قالىدۇ.</string>
+    <string name="air_autodelete_line_own_set">بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %1$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
+    <string name="air_autodelete_line_own_off">سىز بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.</string>
+    <string name="air_autodelete_line_own_default">بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %1$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
 </resources>

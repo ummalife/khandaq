@@ -168,5 +168,88 @@ public class AutoDeleteWiringTest
     {
         has("MainActivity.java", "delete_files_of_message(m_to_delete);");
         has("HelperMessageDelete.java", "MainActivity.delete_files_of_message(m);");
+        has("MainActivity.java", "delete_files_of_group_message(m_to_delete);");
+        has("HelperMessageDelete.java", "MainActivity.delete_files_of_group_message(gm);");
+    }
+
+    // ---- groups ----
+
+    @Test
+    public void the_end_of_a_group_message_is_read_from_the_group_and_from_a_member_alone()
+    {
+        before("MainActivity.java", "if (is_group_muted_or_kicked_peer(group_number, peer_id))",
+               "AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, false);", 1);
+        before("MainActivity.java", "AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, false);",
+               "NgcHistSigParser.isSignedPacket(data, (int) length, NgcHistSigParser.PKT_HSK_ANNOUNCE)", 1);
+        before("MainActivity.java", "AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, true);",
+               "if (NewMemberHistory.isOurs(data, length))", 1);
+        has("MainActivity.java", "AutoDeleteGroup.onPeerJoined(temp_group_identifier, group_peer_pubkey);");
+    }
+
+    @Test
+    public void every_group_message_is_refused_or_given_its_end_where_it_is_stored()
+    {
+        before("HelperGroup.java", "if (AutoDeleteGroup.refuses(m))", "long row_id = orma.insertIntoGroupMessage(m);",
+               1);
+        before("HelperGroup.java", "long row_id = orma.insertIntoGroupMessage(m);",
+               "AutoDeleteGroup.inserted(m, row_id);", 1);
+        // the live text: acknowledged, never stored or notified
+        before("HelperGroup.java", "if (!is_private_message && AutoDeleteGroup.refuses(m))",
+               "if (group_message_list_activity != null) { if (group_message_list_activity.get_current_group_id()"
+               + ".equalsIgnoreCase(group_id.toLowerCase())) { HelperGroup.insert_into_group_message_db(m, true); }",
+               1);
+    }
+
+    @Test
+    public void the_end_of_ours_follows_each_text_file_and_begin_and_waiting_ones_never_go_once_ended()
+    {
+        has("HelperGroup.java", "if (AutoDeleteGroup.hidden(pending_msg)) { continue; }");
+        has("HelperGroup.java", "message_id_tox(fourbytes_of_long_to_hex(message_id)). execute();"
+                                + " AutoDeleteGroup.afterText(group_identifier, pending_msg.id);");
+        has("HelperGroup.java", "HelperFileReply.sendToGroup(groupNum, g); AutoDeleteGroup.afterFile(g);");
+        before("NgcGroupFileTransfer.java", "HelperFileReply.sendToMember(groupNum, peerId, g);",
+               "AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);", 2);
+    }
+
+    @Test
+    public void the_history_serves_no_row_near_its_end_and_sends_the_end_before_the_row()
+    {
+        has("HelperGroup.java", "if (!AutoDeleteGroup.serves(gm)) { continue; }"
+                                + " if (!gm.tox_group_peer_pubkey.equalsIgnoreCase(\"-1\"))");
+        has("HelperGroup.java", "AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);"
+                                + " send_ngch_syncfile(group_identifier, peer_pubkey, gm);");
+        has("HelperGroup.java", "AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);"
+                                + " final boolean signed_copy_not_sent =");
+        has("NewMemberHistoryServer.java",
+            "final boolean servable = NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);");
+        before("NewMemberHistoryServer.java", "AutoDeleteGroup.beforeServe(groupId, asker, gm);",
+               "switch (pick.form)", 1);
+    }
+
+    @Test
+    public void a_group_message_past_its_end_is_left_out_where_it_is_read()
+    {
+        has("GroupMessageListFragment.java", "return AutoDeleteGroup.shown(load_group_messages_of_members_shown());");
+        has("ChatListUiHelper.java", "count = AutoDeleteGroup.unread(lower, count);");
+        has("ChatListUiHelper.java", "messages = AutoDeleteGroup.shown(messages);");
+        has("ChatListUiHelper.java", "messages = AutoDeleteGroup.shown(GroupHiddenMembers.shown(");
+        has("ChatListFilterHelper.java", "final int unread = AutoDeleteGroup.unread(group.group_identifier,");
+        has("FriendListFragment.java", "int new_messages_count = AutoDeleteGroup.unread(n.group_identifier,");
+        has("FriendListFragment.java", "new_messages_count = AutoDeleteGroup.unread(n.group_identifier,");
+        has("AirRepository.java", "|| AutoDeleteGroup.hidden(message) || GroupHiddenMembers.hides(message))");
+        has("GlobalSearchActivity.java", "final List<GroupMessage> gmsgs = AutoDeleteGroup.shown(");
+    }
+
+    @Test
+    public void a_member_sees_its_own_timer_the_time_left_and_a_new_group_takes_the_default()
+    {
+        has("GroupInfoActivity.java", "buildHistory(s); buildAutoDelete(s);");
+        has("GroupInfoActivity.java", "if (!AutoDeleteGroup.offers(groupId, s.selfRole, s.left))");
+        has("GroupInfoActivity.java", "AutoDeleteGroup.setOwn(id, period, false);");
+        has("AirMessagePopup.java", "held.autoDeleteEnd = AutoDeleteGroup.expiresOf(m);");
+        before("HelperGroup.java", "orma.insertIntoGroupDB(conf_new);",
+               "AutoDeleteGroup.beginsWithDefault(group_identifier);", 1);
+        has("AutoDeleteFriend.java", "else if (d.chat.startsWith(AutoDeleteBook.GROUP)) {"
+                                     + " AutoDeleteGroup.goes(d.messageId); }");
     }
 }

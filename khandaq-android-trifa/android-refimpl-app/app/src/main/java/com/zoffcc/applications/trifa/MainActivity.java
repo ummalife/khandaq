@@ -9861,6 +9861,8 @@ public class MainActivity extends KqActivity
         // KHANDAQ (tester 21.11, 8256/8261): a member that was away when we deleted a message of ours for everyone
         // gets the delete now, before it serves the message on.
         HelperMessageDelete.onGroupPeerJoined(temp_group_identifier, group_peer_pubkey);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and the ends of our own messages, a few seconds on.
+        AutoDeleteGroup.onPeerJoined(temp_group_identifier, group_peer_pubkey);
         // update_savedata_file_wrapper_throttled();
         update_savedata_file_wrapper();
     }
@@ -10193,6 +10195,13 @@ public class MainActivity extends KqActivity
         }
         // check for muted or kicked peers
 
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): the end of a member's message, from its author.
+        if (AutoDeleteGroup.isEnd(data, length))
+        {
+            AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, false);
+            return;
+        }
+
         // KHANDAQ (audit #2 finding 1, step 3): history-signing-key announcement, protocol version
         // 0x02. Checked before everything else because it is an exact-length packet (112 bytes) and
         // the test is three fields deep (magic, version, pktid), so it cannot be confused with any
@@ -10400,6 +10409,14 @@ public class MainActivity extends KqActivity
             return;
         }
         // check for muted or kicked peers
+
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 6 and 8): the end of a message, from its author again after
+        // we joined, or relayed before a row of the history a member serves us.
+        if (AutoDeleteGroup.isEnd(data, length))
+        {
+            AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, true);
+            return;
+        }
 
         // KHANDAQ (inbox #137): the history for new members, 02 60 to 02 66 (docs/DESIGN-history-new-members.md),
         // before the size check below: a preview (02 62) is up to 37,077 bytes.
@@ -12197,6 +12214,74 @@ public class MainActivity extends KqActivity
         }
     }
 
+    /**
+     * The files of a message of a group that go with it from this device: the copy made of a file of ours for sending
+     * (a copy still being written stops first), and a file of a member in the encrypted store. Delete for me and
+     * auto-delete (docs/AUTO-DELETE.md section 7) take them so. The person's own original is never touched.
+     */
+    static void delete_files_of_group_message(final GroupMessage m_to_delete)
+    {
+        // ---------- delete file if this message is an outgoing file ----------
+        if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            if (m_to_delete.direction == 1)
+            {
+                try
+                {
+                    // cleanup duplicated outgoing files from provider here ************
+                    if (m_to_delete.storage_frame_work == false)
+                    {
+                        if (m_to_delete.filename_fullpath.startsWith(SD_CARD_FILES_OUTGOING_WRAPPER_DIR))
+                        {
+                            // HINT: real file (no storage framework) and correct directory, delete the file now
+                            try
+                            {
+                                // KHANDAQ (task 14): a copy still being written for sending stops first;
+                                // its end takes away what there is of it (GroupOutgoingCopy).
+                                GroupOutgoingCopy.ACTIVE.cancel(m_to_delete.id);
+                                // KHANDAQ (QA live, F4): with the copy goes the folder of its own it lies in.
+                                HelperFiletransfer.delete_outgoing_copy(m_to_delete.filename_fullpath);
+                            }
+                            catch (Exception e)
+                            {
+                            }
+                        }
+                    }
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                    HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
+                }
+            }
+        }
+        // ---------- delete file if this message is an outgoing file ----------
+
+        // ---------- delete VFS file if this message is an incoming file ----------
+        if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            if (m_to_delete.direction == 0)
+            {
+                try
+                {
+                    info.guardianproject.iocipher.File f_vfs = new info.guardianproject.iocipher.File(
+                            m_to_delete.path_name + "/" + m_to_delete.file_name);
+
+                    if (f_vfs.exists())
+                    {
+                        f_vfs.delete();
+                    }
+                }
+                catch (Exception e6)
+                {
+                    e6.printStackTrace();
+                    HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE5:" + e6.getMessage());
+                }
+            }
+        }
+        // ---------- delete VFS file if this message is an incoming file ----------
+    }
+
     static class delete_selected_group_messages_asynchtask extends AsyncTask<Void, Void, String>
     {
         ProgressDialog progressDialog2;
@@ -12253,65 +12338,8 @@ public class MainActivity extends KqActivity
                     {
                     }
 
-                    // ---------- delete file if this message is an outgoing file ----------
-                    if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                    {
-                        if (m_to_delete.direction == 1)
-                        {
-                            try
-                            {
-                                // cleanup duplicated outgoing files from provider here ************
-                                if (m_to_delete.storage_frame_work == false)
-                                {
-                                    if (m_to_delete.filename_fullpath.startsWith(SD_CARD_FILES_OUTGOING_WRAPPER_DIR))
-                                    {
-                                        // HINT: real file (no storage framework) and correct directory, delete the file now
-                                        try
-                                        {
-                                            // KHANDAQ (task 14): a copy still being written for sending stops first;
-                                            // its end takes away what there is of it (GroupOutgoingCopy).
-                                            GroupOutgoingCopy.ACTIVE.cancel(m_to_delete.id);
-                                            // KHANDAQ (QA live, F4): with the copy goes the folder of its own it lies in.
-                                            HelperFiletransfer.delete_outgoing_copy(m_to_delete.filename_fullpath);
-                                        }
-                                        catch (Exception e)
-                                        {
-                                        }
-                                    }
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                                HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
-                            }
-                        }
-                    }
-                    // ---------- delete file if this message is an outgoing file ----------
-
-                    // ---------- delete VFS file if this message is an incoming file ----------
-                    if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                    {
-                        if (m_to_delete.direction == 0)
-                        {
-                            try
-                            {
-                                info.guardianproject.iocipher.File f_vfs = new info.guardianproject.iocipher.File(
-                                        m_to_delete.path_name + "/" + m_to_delete.file_name);
-
-                                if (f_vfs.exists())
-                                {
-                                    f_vfs.delete();
-                                }
-                            }
-                            catch (Exception e6)
-                            {
-                                e6.printStackTrace();
-                                HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE5:" + e6.getMessage());
-                            }
-                        }
-                    }
-                    // ---------- delete VFS file if this message is an incoming file ----------
+                    // KHANDAQ (task 31): its files, as an auto-delete takes them too (delete_files_of_group_message).
+                    delete_files_of_group_message(m_to_delete);
 
                     // ---------- delete the message itself ----------
                     try

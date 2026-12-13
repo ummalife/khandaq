@@ -25,14 +25,14 @@
     "ios": {
       "channels": {
         "appstore": {
-          "build": 143039,
+          "build": 143040,
           "kind": "regular",
           "minOs": "15.0",
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-13",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.39"
+          "version": "1.4.40"
         },
         "testflight": {
           "build": 143040,
@@ -138,5 +138,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797181388
+  "serial": 1797195810
 }

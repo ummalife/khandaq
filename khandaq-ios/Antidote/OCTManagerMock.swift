@@ -36,6 +36,8 @@ class OCTManagerMock: NSObject, OCTManager {
         friends = friendsMock
         let groupsMock = OCTSubmanagerGroupsMock()
         groupsMock.realm = realm
+        // MSG-03: a text to a demo group is kept, sent or waiting for its members, as objcTox keeps it.
+        groupsMock.keepsSentTexts = true
         groups = groupsMock
         objects = OCTSubmanagerObjectsMock(realm: realm)
         user = OCTSubmanagerUserMock()
@@ -425,7 +427,15 @@ extension OCTManagerMock {
         addDemoPeer(founder, 8, t("demo_s3_peer_zaynab"), .user, lastSeen: now - 3 * 3600)
         addDemoPeer(founder, 9, t("demo_s3_peer_hamza"), .user, lastSeen: 0)
         addDemoPeer(founder, 10, t("demo_s3_peer_ibrahim"), .observer, lastSeen: now - 2 * 86400)
-        groups.onlinePeers[OCTManagerMock.demoFounderGroupNumber] = [selfId, 3, 4, 5, 6]
+        // With DEMO_GROUP_AWAY the four are away: a text to the group waits for them, and with DEMO_RETURN they come back
+        // a few seconds after a second one waits (MSG-03, OCTSubmanagerGroupsMock.awayPeers).
+        if ProcessInfo.processInfo.arguments.contains("DEMO_GROUP_AWAY") {
+            groups.onlinePeers[OCTManagerMock.demoFounderGroupNumber] = [selfId]
+            groups.awayPeers[OCTManagerMock.demoFounderGroupNumber] = [3, 4, 5, 6]
+        }
+        else {
+            groups.onlinePeers[OCTManagerMock.demoFounderGroupNumber] = [selfId, 3, 4, 5, 6]
+        }
 
         addDemoGroupText(chat: founder, peerId: 4, peerName: t("demo_s2_bilal"), text: t("demo_s3_group_bilal"), date: now - 22 * 60)
         addDemoGroupText(chat: founder, peerId: 6, peerName: t("demo_s3_peer_omar"), text: t("demo_s3_group_omar"), date: now - 20 * 60)

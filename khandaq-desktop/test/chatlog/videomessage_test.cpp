@@ -39,6 +39,7 @@
 #include "src/core/toxfile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/aircircleencoder.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airvideoframe.h"
 #include "src/model/air/airvideomessage.h"
@@ -76,6 +77,7 @@
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -378,6 +380,7 @@ private slots:
     void oneCircleAutoplaysAtATime();
     void aCircleScrolledAwayStops();
     void aCircleThatStopsLetsGoOfItsFile();
+    void aCircleLetGoWhileItsLongSoundIsReadWaitsForNoneOfIt();
     void aFileThatDoesNotPlayIsNotAskedForAgain();
     void theTranscriptAutoplaysTheNearestToTheEndOnlyWhenItMay();
     void theChatListAndAReplySayVideoMessage();
@@ -886,6 +889,92 @@ void TestVideoMessage::aCircleThatStopsLetsGoOfItsFile()
         QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Rest);
         QVERIFY2(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)));
     }
+    QVERIFY(QFile::remove(path));
+}
+
+/**
+ * KHANDAQ (13.12.2026): a circle let go while its long sound is read waits for none of it. The
+ * first read of a circle that plays with sound decodes the whole sound; release() waited for that
+ * read, and a circle deleted waited as long. The read is cancelled at its next packet of sound or
+ * picture now, and release() waits for its end a few milliseconds at most. A stop cancels it too.
+ */
+void TestVideoMessage::aCircleLetGoWhileItsLongSoundIsReadWaitsForNoneOfIt()
+{
+    PlayerReset reset;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    // A second of a grey picture and ten minutes of a tone.
+    constexpr int side = Air::VideoMessage::sidePx;
+    const std::vector<uint8_t> luma(static_cast<size_t>(side * side), 128);
+    const std::vector<uint8_t> chroma(static_cast<size_t>(side * side / 4), 128);
+    AirCircleEncoder::VideoTrack track;
+    for (int i = 0; i < 30; ++i) {
+        QVERIFY(track.add(luma.data(), side, chroma.data(), side / 2, chroma.data(), side / 2));
+    }
+    QVERIFY(track.finish());
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> tone(static_cast<size_t>(48000) * 600);
+    for (size_t index = 0; index < tone.size(); ++index) {
+        const double phase = 2.0 * pi * 440.0 * static_cast<double>(index) / 48000.0;
+        tone[index] = static_cast<int16_t>(6000.0 * std::sin(phase));
+    }
+    const QString path = dir.filePath(QStringLiteral("circle_5ea7c1e5.mp4"));
+    QCOMPARE(AirCircleEncoder::write(track.take(), tone, 48000, path),
+             AirCircleEncoder::Outcome::Written);
+    // Read whole, its sound takes longer than a deletion may: the case would show no wait
+    // otherwise.
+    QElapsedTimer whole;
+    whole.start();
+    AirVoiceDecoder::Pcm pcm;
+    QVERIFY(AirVoiceDecoder::decode(path, &pcm));
+    const qint64 wholeMs = whole.elapsed();
+    QVERIFY2(wholeMs > 150, qPrintable(QString::number(wholeMs)));
+    // 100 ms at most, or a thirtieth of the whole read where it takes longer than 3 s (a machine
+    // emulated and loaded): never the whole of it.
+    const qint64 boundMs = qMax<qint64>(100, wholeMs / 30);
+    const auto letGoAt = [&path, wholeMs](const QElapsedTimer& since) {
+        while (openHere(path) && since.elapsed() < 2 * wholeMs) {
+            QTest::qWait(5);
+        }
+        return since.elapsed();
+    };
+
+    AirCirclePlayer& player = AirCirclePlayer::instance();
+    player.setAudio(&audio);
+    // Its tag says a minute, the longest a circle is; the sound in the file is longer still.
+    const ToxFile file = circleFile(12, path, QFileInfo(path).size(), Air::VideoMessage::maxMs,
+                                    ToxFile::RECEIVING, ToxFile::FINISHED);
+    const ChatMessage::Ptr line = entryOf(amina(), file);
+    FileTransferWidget* const card = cardOf(*line);
+    QVERIFY(card && card->isCircle());
+    for (int round = 0; round < 3; ++round) {
+        card->circleTile()->tap();
+        QCOMPARE(player.mode(path), AirCirclePlayer::Mode::Sound);
+        // Its first read, with the whole sound, is under way: it holds the file (right after the
+        // tap it may not yet).
+        QTRY_VERIFY_WITH_TIMEOUT(openHere(path), 20000);
+        QElapsedTimer released;
+        released.start();
+        player.release(path);
+        const qint64 tookMs = released.elapsed();
+        const qint64 letGoMs = letGoAt(released);
+        QVERIFY2(tookMs <= boundMs && letGoMs <= boundMs,
+                 qPrintable(QStringLiteral("round %1: release %2 ms, let go at %3 ms, of %4")
+                                .arg(round)
+                                .arg(tookMs)
+                                .arg(letGoMs)
+                                .arg(wholeMs)));
+    }
+
+    // Stopped while its sound is read: let go as soon as the read stops.
+    card->circleTile()->tap();
+    QTRY_VERIFY_WITH_TIMEOUT(openHere(path), 20000);
+    QElapsedTimer stopped;
+    stopped.start();
+    player.stop(path);
+    const qint64 letGoMs = letGoAt(stopped);
+    QVERIFY2(letGoMs <= boundMs,
+             qPrintable(QStringLiteral("%1 ms of %2").arg(letGoMs).arg(wholeMs)));
     QVERIFY(QFile::remove(path));
 }
 

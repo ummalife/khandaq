@@ -102,6 +102,11 @@ bool canReadAudioFile(const QString& fileName);
  * kind of note the phones send: M4A with AAC only, up to 32 MB, 15 minutes and 48 kHz.
  */
 bool decode(const QString& path, Pcm* out);
+/**
+ * KHANDAQ (13.12.2026): decode(path, out), ending at its next packet once *cancel is set from any
+ * thread (false then): a circle let go does not wait for the whole of its sound.
+ */
+bool decode(const QString& path, Pcm* out, const std::atomic<bool>* cancel);
 
 /**
  * KHANDAQ (media seek, 30.11.2026): the length an audio file says it has, in milliseconds, from
@@ -155,6 +160,11 @@ public:
      * deleted does not wait for the whole of it to be decoded.
      */
     void cancel();
+    /**
+     * KHANDAQ (13.12.2026): reads end as cancel() has them end once *flag is set too; flag outlives
+     * every read of the stream.
+     */
+    void cancelOn(const std::atomic<bool>* flag);
 
 private:
     struct Session;
@@ -180,6 +190,7 @@ private:
     std::vector<int16_t> carry;
     bool drained = false;
     std::atomic<bool> cancelled{false};
+    const std::atomic<bool>* cancelFlag = nullptr;
 };
 
 /**

@@ -28,6 +28,7 @@
 
 #include <QDebug>
 #include <QGuiApplication>
+#include <QThread>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QtMath>
 
@@ -184,9 +185,15 @@ void AirCirclePlayer::stopAll()
 void AirCirclePlayer::release(const QString& path)
 {
     stop(path);
-    // A read of an older start may hold the file still: its end is waited for, one batch at most.
-    if (!reading.future().isFinished() && readingGeneration != generation) {
-        reading.waitForFinished();
+    // A read of an older start was cancelled (closeOldRead) and ends at its next picture or packet
+    // of sound: that end is waited for, briefly.
+    if (readingGeneration != generation) {
+        const QFuture<Batch> under = reading.future();
+        QElapsedTimer waited;
+        waited.start();
+        while (!under.isFinished() && waited.elapsed() < releaseWaitMs) {
+            QThread::msleep(1);
+        }
     }
     closeOldRead();
 }
@@ -278,7 +285,14 @@ void AirCirclePlayer::closeOldRead()
 {
     // The state of the read itself: the watcher's says finished only once its signal came.
     const QFuture<Batch> last = reading.future();
-    if (!last.isFinished() || last.resultCount() == 0) {
+    if (!last.isFinished()) {
+        // Under way for an older start: it ends at its next picture or packet of sound.
+        if (readingGeneration != generation && readingCancel) {
+            readingCancel->store(true, std::memory_order_relaxed);
+        }
+        return;
+    }
+    if (last.resultCount() == 0) {
         return;
     }
     const Batch batch = last.result();
@@ -301,9 +315,15 @@ void AirCirclePlayer::readOn()
     const bool withSound = soundWanted;
     const QSize most = mostPixels();
     readingGeneration = batchGeneration;
-    reading.setFuture(QtConcurrent::run([batchGeneration, open, path, withSound, most]() {
+    const auto cancel = std::make_shared<std::atomic<bool>>(false);
+    readingCancel = cancel;
+    reading.setFuture(QtConcurrent::run([batchGeneration, open, path, withSound, most, cancel]() {
         Batch batch;
         batch.generation = batchGeneration;
+        // Cancelled before it began: of an older start, it opens nothing.
+        if (cancel->load(std::memory_order_relaxed)) {
+            return batch;
+        }
         std::shared_ptr<AirVideoFrame::Reader> file = open;
         if (!file) {
             file = std::make_shared<AirVideoFrame::Reader>();
@@ -317,11 +337,15 @@ void AirCirclePlayer::readOn()
         if (withSound) {
             batch.soundAsked = true;
             auto pcm = std::make_shared<AirVoiceDecoder::Pcm>();
-            if (AirVoiceDecoder::decode(path, pcm.get()) && pcm->sampleRate > 0) {
+            if (AirVoiceDecoder::decode(path, pcm.get(), cancel.get()) && pcm->sampleRate > 0) {
                 batch.sound = pcm;
             }
         }
         for (int i = 0; i < batchFrames; ++i) {
+            // Cancelled: of an older start, it is dropped as it ends.
+            if (cancel->load(std::memory_order_relaxed)) {
+                return batch;
+            }
             Frame frame;
             if (!file->next(&frame.picture, &frame.ms, &batch.ended)) {
                 if (!batch.ended) {

@@ -344,11 +344,13 @@ void TestAirListView::oneCardLightsUpAlone()
     // Once the rows have come in.
     QTRY_COMPARE(cardGrounds(list), (QVector<QColor>{sunken, sunken}));
 
+    // Each light waited for, as the rows are above: a loaded run of the release image for Linux read the grounds
+    // before the light was drawn.
     list.highlightRequests(Air::Request::invitationId(QStringLiteral("ab12")));
-    QCOMPARE(cardGrounds(list), (QVector<QColor>{sunken, lit}));
+    QTRY_COMPARE(cardGrounds(list), (QVector<QColor>{sunken, lit}));
 
     list.highlightRequests();
-    QCOMPARE(cardGrounds(list), (QVector<QColor>{lit, lit}));
+    QTRY_COMPARE(cardGrounds(list), (QVector<QColor>{lit, lit}));
 }
 
 void TestAirListView::theKeyInACardKeepsToTheMonoFamily()

@@ -207,6 +207,20 @@ public class AutoDeleteGroupTest
         return m.id;
     }
 
+    @Test
+    public void a_line_of_our_own_timer_is_known_by_its_mark()
+    {
+        final GroupMessage line = text(0, TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, AutoDeleteGroup.LINE_MARK, now);
+        assertTrue(AutoDeleteGroup.isLine(line));
+        assertFalse("another line of the app", AutoDeleteGroup.isLine(
+                text(0, TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, "", now)));
+        assertFalse("a member's text", AutoDeleteGroup.isLine(text(0, AUTHOR, AutoDeleteGroup.LINE_MARK, now)));
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        rows.add(line);
+        AutoDeleteGroup.inserted(line, line.id);
+        assertNull("a line takes no end", book.end(chat(), line.id));
+    }
+
     // ---- our own timer ----
 
     @Test

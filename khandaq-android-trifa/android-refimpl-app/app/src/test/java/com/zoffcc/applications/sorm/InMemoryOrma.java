@@ -19,8 +19,8 @@ import java.util.regex.Pattern;
  * comparison with a null column is false, IS NULL finds it. A column may be quoted, as Filetransfer's are.
  *
  * <p>The tables of a group's history: GroupMessage, TRIFADatabaseGlobalsNew (g_opts), GroupDB, GroupPeerDB, Message
- * and FriendList; and Filetransfer, of a person's files. Any other table is sorm's own, with no database behind it:
- * every read of it is empty.
+ * and FriendList; and Filetransfer and FileDB, of a person's files. Any other table is sorm's own, with no database
+ * behind it: every read of it is empty.
  */
 public class InMemoryOrma extends OrmaDatabase
 {
@@ -31,6 +31,7 @@ public class InMemoryOrma extends OrmaDatabase
     public final Rows<Message> messages = new Rows<>(Message.class, "id");
     public final Rows<FriendList> friends = new Rows<>(FriendList.class, "tox_public_key_string");
     public final Rows<Filetransfer> transfers = new Rows<>(Filetransfer.class, "id");
+    public final Rows<FileDB> files = new Rows<>(FileDB.class, "id");
 
     public InMemoryOrma()
     {
@@ -418,6 +419,60 @@ public class InMemoryOrma extends OrmaDatabase
     public Filetransfer deleteFromFiletransfer()
     {
         return new FiletransferQuery(Mode.DELETE);
+    }
+
+    // ---- FileDB ----
+
+    private final class FileDBQuery extends FileDB
+    {
+        private final Mode mode;
+
+        FileDBQuery(final Mode mode)
+        {
+            this.mode = mode;
+        }
+
+        @Override
+        public List<FileDB> toList()
+        {
+            return files.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
+        }
+
+        @Override
+        public int count()
+        {
+            return files.select(mode, sql_where, bind_where_vars, "", "").size();
+        }
+
+        @Override
+        public void execute()
+        {
+            files.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+        }
+    }
+
+    @Override
+    public FileDB selectFromFileDB()
+    {
+        return new FileDBQuery(Mode.SELECT);
+    }
+
+    @Override
+    public long insertIntoFileDB(final FileDB obj)
+    {
+        return files.insert(obj);
+    }
+
+    @Override
+    public FileDB updateFileDB()
+    {
+        return new FileDBQuery(Mode.UPDATE);
+    }
+
+    @Override
+    public FileDB deleteFromFileDB()
+    {
+        return new FileDBQuery(Mode.DELETE);
     }
 
     // ---- the rows of one table ----

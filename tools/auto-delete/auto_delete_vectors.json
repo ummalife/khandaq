@@ -3,17 +3,23 @@
  "constants": {
   "minPeriod": 60,
   "maxPeriod": 31536000,
+  "hour": 3600,
   "day": 86400,
   "week": 604800,
   "month": 2678400,
   "year": 31536000,
   "offered": [
    0,
+   3600,
    86400,
    604800,
    2678400
   ],
   "other": [
+   7200,
+   10800,
+   21600,
+   43200,
    172800,
    259200,
    345600,
@@ -35,10 +41,11 @@
   ],
   "serveMarginMs": 60000,
   "keptChanges": 16,
+  "resendMost": 32,
+  "resendWindowMs": 604800000,
   "unconfirmedAfterMs": 60000,
   "personSettingId": 165,
   "personTagId": 166,
-  "groupSettingId": 103,
   "groupTagId": 104,
   "lines": [
    "ourSet",
@@ -47,8 +54,9 @@
    "theirSet",
    "theirOff",
    "theirDefault",
-   "relayedOn",
-   "relayedOff"
+   "ownSet",
+   "ownOff",
+   "ownDefault"
   ],
   "roles": [
    "founder",
@@ -65,6 +73,14 @@
     "label": {
      "unit": "off",
      "count": 0
+    }
+   },
+   {
+    "seconds": 3600,
+    "valid": true,
+    "label": {
+     "unit": "hour",
+     "count": 1
     }
    },
    {
@@ -89,6 +105,38 @@
     "label": {
      "unit": "month",
      "count": 1
+    }
+   },
+   {
+    "seconds": 7200,
+    "valid": true,
+    "label": {
+     "unit": "hour",
+     "count": 2
+    }
+   },
+   {
+    "seconds": 10800,
+    "valid": true,
+    "label": {
+     "unit": "hour",
+     "count": 3
+    }
+   },
+   {
+    "seconds": 21600,
+    "valid": true,
+    "label": {
+     "unit": "hour",
+     "count": 6
+    }
+   },
+   {
+    "seconds": 43200,
+    "valid": true,
+    "label": {
+     "unit": "hour",
+     "count": 12
     }
    },
    {
@@ -252,19 +300,19 @@
     }
    },
    {
-    "seconds": 3600,
-    "valid": true,
-    "label": {
-     "unit": "hour",
-     "count": 1
-    }
-   },
-   {
     "seconds": 129600,
     "valid": true,
     "label": {
      "unit": "hour",
      "count": 36
+    }
+   },
+   {
+    "seconds": 172800,
+    "valid": true,
+    "label": {
+     "unit": "day",
+     "count": 2
     }
    },
    {
@@ -395,58 +443,20 @@
     }
    },
    {
-    "id": "group-set-month",
-    "kind": "groupSetting",
+    "id": "person-tag-hour",
+    "kind": "personTag",
     "fields": {
-     "period": 2678400,
-     "version": 2,
-     "at": 1797156000000,
-     "changer": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A"
+     "kind": "text",
+     "anchor": "C0FFEE4242424242424242424242424242424242424242424242424242424242",
+     "sent": 1797156000,
+     "period": 3600
     },
-    "hex": "66778811343502670028DE8000000002000001A26ED85100005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+    "hex": "A64B510101C0FFEE4242424242424242424242424242424242424242424242424242424242000000006B1E6CA000000E10",
     "read": {
-     "period": 2678400,
-     "version": 2,
-     "at": 1797156000000,
-     "default": false,
-     "changer": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A"
-    }
-   },
-   {
-    "id": "group-default-week",
-    "kind": "groupSetting",
-    "fields": {
-     "period": 604800,
-     "version": 1,
-     "at": 1797156000000,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "default": true
-    },
-    "hex": "667788113435026700093A8000000001000001A26ED85100021111111111111111111111111111111111111111111111111111111111111111",
-    "read": {
-     "period": 604800,
-     "version": 1,
-     "at": 1797156000000,
-     "default": true,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111"
-    }
-   },
-   {
-    "id": "group-off",
-    "kind": "groupSetting",
-    "fields": {
-     "period": 0,
-     "version": 5,
-     "at": 1797156000000,
-     "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0"
-    },
-    "hex": "66778811343502670000000000000005000001A26ED8510000E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "read": {
-     "period": 0,
-     "version": 5,
-     "at": 1797156000000,
-     "default": false,
-     "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0"
+     "kind": 1,
+     "anchor": "C0FFEE4242424242424242424242424242424242424242424242424242424242",
+     "sent": 1797156000,
+     "period": 3600
     }
    },
    {
@@ -601,25 +611,32 @@
     "why": "a length other than 49"
    },
    {
-    "id": "group-version-1",
-    "kind": "groupSetting",
-    "hex": "66778811343501670028DE8000000002000001A26ED85100005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+    "id": "group-tag-version-1",
+    "kind": "groupTag",
+    "hex": "66778811343501680100000007000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
     "read": null,
     "why": "version 1 is another family of packets"
    },
    {
-    "id": "group-changer-zero",
-    "kind": "groupSetting",
-    "hex": "66778811343502670028DE8000000002000001A26ED85100000000000000000000000000000000000000000000000000000000000000000000",
+    "id": "group-tag-id-67",
+    "kind": "groupTag",
+    "hex": "66778811343502670100000007000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
     "read": null,
-    "why": "no changer"
+    "why": "another packet of version 2"
    },
    {
-    "id": "group-setting-long",
-    "kind": "groupSetting",
-    "hex": "66778811343502670028DE8000000002000001A26ED85100005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A00",
+    "id": "group-tag-long",
+    "kind": "groupTag",
+    "hex": "66778811343502680100000007000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA00001518000",
     "read": null,
-    "why": "a length other than 57"
+    "why": "a length other than 85"
+   },
+   {
+    "id": "group-tag-period-0",
+    "kind": "groupTag",
+    "hex": "66778811343502680100000007000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000000000",
+    "read": null,
+    "why": "an end is sent only with a period"
    },
    {
     "id": "group-tag-text-tail",
@@ -675,7 +692,7 @@
     "expect": "none"
    },
    {
-    "name": "the founder",
+    "name": "the founder, for their own messages",
     "facts": {
      "chat": "group",
      "role": "founder"
@@ -683,7 +700,7 @@
     "expect": "control"
    },
    {
-    "name": "a moderator",
+    "name": "a moderator, for their own messages",
     "facts": {
      "chat": "group",
      "role": "moderator"
@@ -691,29 +708,29 @@
     "expect": "control"
    },
    {
-    "name": "a member",
+    "name": "a member, for their own messages",
     "facts": {
      "chat": "group",
      "role": "user"
     },
-    "expect": "value"
+    "expect": "control"
    },
    {
-    "name": "an observer",
+    "name": "an observer, who cannot write",
     "facts": {
      "chat": "group",
      "role": "observer"
     },
-    "expect": "value"
+    "expect": "none"
    },
    {
-    "name": "the founder while the group is disconnected",
+    "name": "a member while the group is disconnected: nothing has to go",
     "facts": {
      "chat": "group",
-     "role": "founder",
+     "role": "user",
      "connected": false
     },
-    "expect": "value"
+    "expect": "control"
    },
    {
     "name": "a group we left",
@@ -725,10 +742,10 @@
     "expect": "none"
    },
    {
-    "name": "Khandaq Community, a moderator there",
+    "name": "Khandaq Community",
     "facts": {
      "chat": "group",
-     "role": "moderator",
+     "role": "user",
      "community": true
     },
     "expect": "none"
@@ -1188,23 +1205,23 @@
     }
    },
    {
-    "name": "another period",
-    "chat": "group",
+    "name": "an hour",
+    "chat": "person",
     "held": {
      "period": 86400,
-     "version": 2,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
+     "version": 3,
+     "changer": "them",
      "at": 1797152400000,
      "default": false
     },
-    "period": 2678400,
+    "period": 3600,
     "default": false,
     "now": 1797156000000,
     "expect": {
      "held": {
-      "period": 2678400,
-      "version": 3,
-      "changer": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+      "period": 3600,
+      "version": 4,
+      "changer": "me",
       "at": 1797156000000,
       "default": false
      },
@@ -1213,394 +1230,55 @@
     }
    },
    {
-    "name": "off again after off",
+    "name": "our own timer in a group",
     "chat": "group",
-    "held": {
-     "period": 0,
-     "version": 5,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "at": 1797152400000,
-     "default": false
-    },
+    "held": 0,
+    "period": 86400,
+    "default": false,
+    "now": 1797156000000,
+    "expect": {
+     "held": 86400,
+     "line": "ownSet",
+     "sends": false
+    }
+   },
+   {
+    "name": "our own timer in a group, another period",
+    "chat": "group",
+    "held": 86400,
+    "period": 21600,
+    "default": false,
+    "now": 1797156000000,
+    "expect": {
+     "held": 21600,
+     "line": "ownSet",
+     "sends": false
+    }
+   },
+   {
+    "name": "our own timer in a group, off",
+    "chat": "group",
+    "held": 604800,
     "period": 0,
     "default": false,
     "now": 1797156000000,
     "expect": {
-     "held": {
-      "period": 0,
-      "version": 5,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797152400000,
-      "default": false
-     },
-     "line": null,
+     "held": 0,
+     "line": "ownOff",
      "sends": false
     }
-   }
-  ],
-  "group": [
-   {
-    "name": "the founder sets it",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "667788113435026700093A8000000001000001A26ED850F6001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "founder",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 604800,
-      "version": 1,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155999990,
-      "default": false
-     },
-     "line": "theirSet"
-    }
    },
    {
-    "name": "a moderator turns it off",
-    "held": {
-     "period": 604800,
-     "version": 1,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "at": 1797152400000,
-     "default": false
-    },
-    "hex": "66778811343502670000000000000002000001A26ED850F6005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "senderRole": "moderator",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
+    "name": "our own timer in a group, the same period",
+    "chat": "group",
+    "held": 604800,
+    "period": 604800,
+    "default": false,
     "now": 1797156000000,
     "expect": {
-     "held": {
-      "period": 0,
-      "version": 2,
-      "changer": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-      "at": 1797155999990,
-      "default": false
-     },
-     "line": "theirOff"
-    }
-   },
-   {
-    "name": "a member's packet is dropped",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000001000001A26ED85100005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "senderRole": "user",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "an observer's packet is dropped",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000001000001A26ED85100005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "senderRole": "observer",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "a moderator passes on the founder's change to a member who joins",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670028DE8000000003000001A269B1F500001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "moderator",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 2678400,
-      "version": 3,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797069600000,
-      "default": false
-     },
-     "line": "relayedOn"
-    }
-   },
-   {
-    "name": "passed on: off, where it was on here",
-    "held": {
-     "period": 604800,
-     "version": 1,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "at": 1797152400000,
-     "default": false
-    },
-    "hex": "66778811343502670000000000000002000001A26ED83D78001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "moderator",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 0,
-      "version": 2,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155995000,
-      "default": false
-     },
-     "line": "relayedOff"
-    }
-   },
-   {
-    "name": "passed on: off, where nothing was held",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670000000000000002000001A26ED83D78001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "founder",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 0,
-      "version": 2,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155995000,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "our own change comes back",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000004000001A26ED83D7800E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "senderRole": "founder",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 86400,
-      "version": 4,
-      "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-      "at": 1797155995000,
-      "default": false
-     },
-     "line": "ourSet"
-    }
-   },
-   {
-    "name": "an older change",
-    "held": {
-     "period": 2678400,
-     "version": 6,
-     "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-     "at": 1797152400000,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000005000001A26ED85100001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "founder",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 2678400,
-      "version": 6,
-      "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-      "at": 1797152400000,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "at one version the later change wins",
-    "held": {
-     "period": 2678400,
-     "version": 6,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "at": 1797152400000,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000006000001A26ED850FF005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "senderRole": "moderator",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 86400,
-      "version": 6,
-      "changer": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-      "at": 1797155999999,
-      "default": false
-     },
-     "line": "theirSet"
-    }
-   },
-   {
-    "name": "at one version and one time the lower key wins",
-    "held": {
-     "period": 2678400,
-     "version": 6,
-     "changer": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-     "at": 1797155999999,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000006000001A26ED850FF001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "moderator",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 86400,
-      "version": 6,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155999999,
-      "default": false
-     },
-     "line": "theirSet"
-    }
-   },
-   {
-    "name": "at one version and one time the higher key loses",
-    "held": {
-     "period": 2678400,
-     "version": 6,
-     "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-     "at": 1797155999999,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000006000001A26ED850FF005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "senderRole": "moderator",
-    "sender": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 2678400,
-      "version": 6,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155999999,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "Khandaq Community takes none",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "66778811343502670001518000000001000001A26ED85100001111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "founder",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": true,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
-     "line": null
-    }
-   },
-   {
-    "name": "the default of the founder",
-    "held": {
-     "period": 0,
-     "version": 0,
-     "changer": null,
-     "at": 0,
-     "default": false
-    },
-    "hex": "667788113435026700093A8000000001000001A26ED850F7021111111111111111111111111111111111111111111111111111111111111111",
-    "senderRole": "founder",
-    "sender": "1111111111111111111111111111111111111111111111111111111111111111",
-    "me": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
-    "community": false,
-    "now": 1797156000000,
-    "expect": {
-     "held": {
-      "period": 604800,
-      "version": 1,
-      "changer": "1111111111111111111111111111111111111111111111111111111111111111",
-      "at": 1797155999991,
-      "default": true
-     },
-     "line": "theirDefault"
+     "held": 604800,
+     "line": null,
+     "sends": false
     }
    }
   ],
@@ -2084,7 +1762,7 @@
   ],
   "expiry": [
    {
-    "name": "ours, tagged",
+    "name": "ours, with its end",
     "facts": {
      "chat": "person",
      "ours": true,
@@ -2118,7 +1796,24 @@
     }
    },
    {
-    "name": "theirs, tagged, came at once",
+    "name": "ours, an hour",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "time": 1797156000000,
+     "tag": {
+      "sent": 1797156000,
+      "period": 3600
+     },
+     "now": 1797159599999
+    },
+    "expect": {
+     "expires": 1797159600000,
+     "keep": true
+    }
+   },
+   {
+    "name": "theirs, with its end, came at once",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2126,8 +1821,7 @@
      "arrived": 1797156000300,
      "tag": {
       "sent": 1797156000,
-      "period": 604800,
-      "firstHand": true
+      "period": 604800
      },
      "changes": [
       {
@@ -2144,7 +1838,7 @@
     }
    },
    {
-    "name": "theirs, tagged, came two days late: still from its sending",
+    "name": "theirs, came two days late: still from its sending",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2152,8 +1846,7 @@
      "arrived": 1797328800000,
      "tag": {
       "sent": 1797156000,
-      "period": 604800,
-      "firstHand": true
+      "period": 604800
      },
      "now": 1797328800000
     },
@@ -2163,7 +1856,7 @@
     }
    },
    {
-    "name": "theirs, tagged, came after its end: never kept",
+    "name": "theirs, came after its end: never kept",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2171,8 +1864,7 @@
      "arrived": 1797328800000,
      "tag": {
       "sent": 1797156000,
-      "period": 86400,
-      "firstHand": true
+      "period": 86400
      },
      "now": 1797328800000
     },
@@ -2190,8 +1882,7 @@
      "arrived": 1797156000000,
      "tag": {
       "sent": 1797242400,
-      "period": 604800,
-      "firstHand": true
+      "period": 604800
      },
      "now": 1797156001000
     },
@@ -2201,7 +1892,7 @@
     }
    },
    {
-    "name": "the tag wins over the timer held here (it was turned off meanwhile)",
+    "name": "its end wins over the timer held here (it was turned off meanwhile)",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2209,8 +1900,7 @@
      "arrived": 1797156000050,
      "tag": {
       "sent": 1797156000,
-      "period": 86400,
-      "firstHand": true
+      "period": 86400
      },
      "changes": [
       {
@@ -2232,7 +1922,7 @@
     }
    },
    {
-    "name": "theirs without a tag takes the change made before it",
+    "name": "theirs without an end takes the change made before it",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2253,7 +1943,7 @@
     }
    },
    {
-    "name": "without a tag, written before the timer: kept",
+    "name": "without an end, written before the timer: kept",
     "facts": {
      "chat": "person",
      "ours": false,
@@ -2274,9 +1964,9 @@
     }
    },
    {
-    "name": "without a tag: the highest version made before it, not the newest",
+    "name": "without an end: the highest version made before it, not the newest",
     "facts": {
-     "chat": "group",
+     "chat": "person",
      "ours": false,
      "time": 1797156000000,
      "arrived": 1797156000000,
@@ -2302,7 +1992,7 @@
    {
     "name": "two changes before it: the higher version, whatever their clocks say",
     "facts": {
-     "chat": "group",
+     "chat": "person",
      "ours": false,
      "time": 1797156000000,
      "arrived": 1797156000000,
@@ -2326,7 +2016,7 @@
     }
    },
    {
-    "name": "ours without a tag (we did not know yet) takes the change made before it",
+    "name": "ours without an end (we did not know yet) takes the change made before it",
     "facts": {
      "chat": "person",
      "ours": true,
@@ -2372,47 +2062,16 @@
     }
    },
    {
-    "name": "a group row relayed with a tag, the timer held here shorter",
+    "name": "an old client's message, no timer known",
     "facts": {
-     "chat": "group",
+     "chat": "person",
      "ours": false,
      "time": 1797156000000,
-     "arrived": 1797156600000,
-     "tag": {
-      "sent": 1797156000,
-      "period": 604800,
-      "firstHand": false
-     },
-     "changes": [
-      {
-       "version": 1,
-       "period": 86400,
-       "at": 1797155900000
-      }
-     ],
-     "now": 1797156600000
+     "arrived": 1797156000005,
+     "now": 1797156000010
     },
     "expect": {
-     "expires": 1797242400000,
-     "keep": true
-    }
-   },
-   {
-    "name": "a group row relayed with a tag, no timer held here",
-    "facts": {
-     "chat": "group",
-     "ours": false,
-     "time": 1797156000000,
-     "arrived": 1797156600000,
-     "tag": {
-      "sent": 1797156000,
-      "period": 604800,
-      "firstHand": false
-     },
-     "now": 1797156600000
-    },
-    "expect": {
-     "expires": 1797760800000,
+     "expires": null,
      "keep": true
     }
    },
@@ -2437,18 +2096,475 @@
     }
    },
    {
-    "name": "an old client's message, no timer known",
+    "name": "ours in a group, with our end",
     "facts": {
-     "chat": "person",
-     "ours": false,
+     "chat": "group",
+     "ours": true,
      "time": 1797156000000,
-     "arrived": 1797156000005,
-     "now": 1797156000010
+     "tag": {
+      "sent": 1797156000,
+      "period": 21600
+     },
+     "now": 1797156001000
+    },
+    "expect": {
+     "expires": 1797177600000,
+     "keep": true
+    }
+   },
+   {
+    "name": "ours in a group without our timer: never",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "time": 1797156000000,
+     "now": 1828692000000
     },
     "expect": {
      "expires": null,
      "keep": true
     }
+   },
+   {
+    "name": "a member's message with the author's end",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "time": 1797156000000,
+     "arrived": 1797156000200,
+     "tag": {
+      "sent": 1797156000,
+      "period": 86400,
+      "firstHand": true
+     },
+     "now": 1797156000300
+    },
+    "expect": {
+     "expires": 1797242400000,
+     "keep": true
+    }
+   },
+   {
+    "name": "a member's message without an end: never, whatever others chose",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "time": 1797156000000,
+     "arrived": 1797156000200,
+     "now": 1828692000000
+    },
+    "expect": {
+     "expires": null,
+     "keep": true
+    }
+   },
+   {
+    "name": "a row of history with the end a server relayed",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "time": 1797156000000,
+     "arrived": 1797156600000,
+     "tag": {
+      "sent": 1797156000,
+      "period": 604800,
+      "firstHand": false
+     },
+     "now": 1797156600000
+    },
+    "expect": {
+     "expires": 1797760800000,
+     "keep": true
+    }
+   },
+   {
+    "name": "a row of history that came after its end: never kept",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "time": 1797156000000,
+     "arrived": 1797163200000,
+     "tag": {
+      "sent": 1797156000,
+      "period": 3600,
+      "firstHand": false
+     },
+     "now": 1797163200000
+    },
+    "expect": {
+     "expires": 1797159600000,
+     "keep": false
+    }
+   },
+   {
+    "name": "a member's clock an hour ahead counts from its arrival here",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "time": 1797156000000,
+     "arrived": 1797156000000,
+     "tag": {
+      "sent": 1797159600,
+      "period": 86400,
+      "firstHand": true
+     },
+     "now": 1797156001000
+    },
+    "expect": {
+     "expires": 1797242400000,
+     "keep": true
+    }
+   }
+  ],
+  "ends": [
+   {
+    "name": "the first end of a message",
+    "held": null,
+    "incoming": {
+     "firstHand": false,
+     "expires": 1797760800000
+    },
+    "expect": {
+     "firstHand": false,
+     "expires": 1797760800000
+    }
+   },
+   {
+    "name": "the author's own end replaces one a server relayed",
+    "held": {
+     "firstHand": false,
+     "expires": 1797760800000
+    },
+    "incoming": {
+     "firstHand": true,
+     "expires": 1797242400000
+    },
+    "expect": {
+     "firstHand": true,
+     "expires": 1797242400000
+    }
+   },
+   {
+    "name": "a relayed end never replaces the author's",
+    "held": {
+     "firstHand": true,
+     "expires": 1797242400000
+    },
+    "incoming": {
+     "firstHand": false,
+     "expires": 1797760800000
+    },
+    "expect": {
+     "firstHand": true,
+     "expires": 1797242400000
+    }
+   },
+   {
+    "name": "the author's first end is final",
+    "held": {
+     "firstHand": true,
+     "expires": 1797242400000
+    },
+    "incoming": {
+     "firstHand": true,
+     "expires": 1797159600000
+    },
+    "expect": {
+     "firstHand": true,
+     "expires": 1797242400000
+    }
+   },
+   {
+    "name": "the first relayed end stands until the author's",
+    "held": {
+     "firstHand": false,
+     "expires": 1797760800000
+    },
+    "incoming": {
+     "firstHand": false,
+     "expires": 1797159600000
+    },
+    "expect": {
+     "firstHand": false,
+     "expires": 1797760800000
+    }
+   }
+  ],
+  "resend": [
+   {
+    "name": "the newest 32, oldest first",
+    "own": [
+     {
+      "id": "m00",
+      "sent": 1797153600,
+      "expires": 1797240000000
+     },
+     {
+      "id": "m01",
+      "sent": 1797153000,
+      "expires": 1797239400000
+     },
+     {
+      "id": "m02",
+      "sent": 1797152400,
+      "expires": 1797238800000
+     },
+     {
+      "id": "m03",
+      "sent": 1797151800,
+      "expires": 1797238200000
+     },
+     {
+      "id": "m04",
+      "sent": 1797151200,
+      "expires": 1797237600000
+     },
+     {
+      "id": "m05",
+      "sent": 1797150600,
+      "expires": 1797237000000
+     },
+     {
+      "id": "m06",
+      "sent": 1797150000,
+      "expires": 1797236400000
+     },
+     {
+      "id": "m07",
+      "sent": 1797149400,
+      "expires": 1797235800000
+     },
+     {
+      "id": "m08",
+      "sent": 1797148800,
+      "expires": 1797235200000
+     },
+     {
+      "id": "m09",
+      "sent": 1797148200,
+      "expires": 1797234600000
+     },
+     {
+      "id": "m10",
+      "sent": 1797147600,
+      "expires": 1797234000000
+     },
+     {
+      "id": "m11",
+      "sent": 1797147000,
+      "expires": 1797233400000
+     },
+     {
+      "id": "m12",
+      "sent": 1797146400,
+      "expires": 1797232800000
+     },
+     {
+      "id": "m13",
+      "sent": 1797145800,
+      "expires": 1797232200000
+     },
+     {
+      "id": "m14",
+      "sent": 1797145200,
+      "expires": 1797231600000
+     },
+     {
+      "id": "m15",
+      "sent": 1797144600,
+      "expires": 1797231000000
+     },
+     {
+      "id": "m16",
+      "sent": 1797144000,
+      "expires": 1797230400000
+     },
+     {
+      "id": "m17",
+      "sent": 1797143400,
+      "expires": 1797229800000
+     },
+     {
+      "id": "m18",
+      "sent": 1797142800,
+      "expires": 1797229200000
+     },
+     {
+      "id": "m19",
+      "sent": 1797142200,
+      "expires": 1797228600000
+     },
+     {
+      "id": "m20",
+      "sent": 1797141600,
+      "expires": 1797228000000
+     },
+     {
+      "id": "m21",
+      "sent": 1797141000,
+      "expires": 1797227400000
+     },
+     {
+      "id": "m22",
+      "sent": 1797140400,
+      "expires": 1797226800000
+     },
+     {
+      "id": "m23",
+      "sent": 1797139800,
+      "expires": 1797226200000
+     },
+     {
+      "id": "m24",
+      "sent": 1797139200,
+      "expires": 1797225600000
+     },
+     {
+      "id": "m25",
+      "sent": 1797138600,
+      "expires": 1797225000000
+     },
+     {
+      "id": "m26",
+      "sent": 1797138000,
+      "expires": 1797224400000
+     },
+     {
+      "id": "m27",
+      "sent": 1797137400,
+      "expires": 1797223800000
+     },
+     {
+      "id": "m28",
+      "sent": 1797136800,
+      "expires": 1797223200000
+     },
+     {
+      "id": "m29",
+      "sent": 1797136200,
+      "expires": 1797222600000
+     },
+     {
+      "id": "m30",
+      "sent": 1797135600,
+      "expires": 1797222000000
+     },
+     {
+      "id": "m31",
+      "sent": 1797135000,
+      "expires": 1797221400000
+     },
+     {
+      "id": "m32",
+      "sent": 1797134400,
+      "expires": 1797220800000
+     },
+     {
+      "id": "m33",
+      "sent": 1797133800,
+      "expires": 1797220200000
+     },
+     {
+      "id": "m34",
+      "sent": 1797133200,
+      "expires": 1797219600000
+     },
+     {
+      "id": "m35",
+      "sent": 1797132600,
+      "expires": 1797219000000
+     },
+     {
+      "id": "m36",
+      "sent": 1797132000,
+      "expires": 1797218400000
+     },
+     {
+      "id": "m37",
+      "sent": 1797131400,
+      "expires": 1797217800000
+     },
+     {
+      "id": "m38",
+      "sent": 1797130800,
+      "expires": 1797217200000
+     },
+     {
+      "id": "m39",
+      "sent": 1797130200,
+      "expires": 1797216600000
+     }
+    ],
+    "now": 1797156000000,
+    "expect": [
+     "m31",
+     "m30",
+     "m29",
+     "m28",
+     "m27",
+     "m26",
+     "m25",
+     "m24",
+     "m23",
+     "m22",
+     "m21",
+     "m20",
+     "m19",
+     "m18",
+     "m17",
+     "m16",
+     "m15",
+     "m14",
+     "m13",
+     "m12",
+     "m11",
+     "m10",
+     "m09",
+     "m08",
+     "m07",
+     "m06",
+     "m05",
+     "m04",
+     "m03",
+     "m02",
+     "m01",
+     "m00"
+    ]
+   },
+   {
+    "name": "none older than 7 days, none with 60 s or less left, none ended",
+    "own": [
+     {
+      "id": "old",
+      "sent": 1796464800,
+      "expires": 1799143200000
+     },
+     {
+      "id": "ending",
+      "sent": 1797155940,
+      "expires": 1797156030000
+     },
+     {
+      "id": "ended",
+      "sent": 1797148800,
+      "expires": 1797152400000
+     },
+     {
+      "id": "a",
+      "sent": 1797145200,
+      "expires": 1797231600000
+     },
+     {
+      "id": "b",
+      "sent": 1796983200,
+      "expires": 1797588000000
+     }
+    ],
+    "now": 1797156000000,
+    "expect": [
+     "b",
+     "a"
+    ]
    }
   ],
   "remaining": [
@@ -2600,13 +2716,8 @@
     "default": 0,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2616,13 +2727,14 @@
     "default": 604800,
     "now": 1797156000000,
     "got": {
-     "state": {
+     "person": {
       "period": 604800,
       "version": 1,
       "changer": "me",
       "at": 1797156000000,
       "default": true
      },
+     "own": null,
      "line": "ourDefault",
      "sends": true
     }
@@ -2632,13 +2744,8 @@
     "default": 0,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2648,15 +2755,10 @@
     "default": 604800,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 604800,
-      "version": 1,
-      "changer": "me",
-      "at": 1797156000000,
-      "default": true
-     },
-     "line": "ourDefault",
-     "sends": true
+     "person": null,
+     "own": 604800,
+     "line": "ownDefault",
+     "sends": false
     }
    },
    {
@@ -2664,13 +2766,8 @@
     "default": 0,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2680,14 +2777,9 @@
     "default": 604800,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
-     "line": null,
+     "person": null,
+     "own": 604800,
+     "line": "ownDefault",
      "sends": false
     }
    },
@@ -2696,13 +2788,8 @@
     "default": 0,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2712,13 +2799,8 @@
     "default": 604800,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2728,13 +2810,8 @@
     "default": 0,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }
@@ -2744,13 +2821,8 @@
     "default": 604800,
     "now": 1797156000000,
     "got": {
-     "state": {
-      "period": 0,
-      "version": 0,
-      "changer": null,
-      "at": 0,
-      "default": false
-     },
+     "person": null,
+     "own": null,
      "line": null,
      "sends": false
     }

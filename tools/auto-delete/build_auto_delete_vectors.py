@@ -4,14 +4,15 @@ and auto_delete_vectors.json, which the tests of the clients read.
 
     python3 -I build_auto_delete_vectors.py [--check] [FILE]     FILE: auto_delete_vectors.json next to this script
 
-"periods" say which periods a packet may carry and how a period is named. "packets" are the four packets of section 4
+"periods" say which periods a packet may carry and how a period is named. "packets" are the three packets of section 4
 from their fields, byte by byte, and what a receiver reads from them; "drops" are packets a receiver drops. "may" says
-who may change the timer of a chat. "person" and "group" take the timer a device holds and a packet that comes, and say
-what it holds then, the service line it shows and, with a person, whether it answers. "set" is a change made on this
-device. "scenarios" run two devices of one conversation through changes and deliveries and say where both end.
-"expiry" takes what a device knows of a message and says when it goes, and whether it is kept at all. "remaining" is
-the line under the menu. "serve" and "backup" say whether a message is served to a member or written to a backup.
-"newChat" is the default timer.
+who may change a timer. "person" takes the timer of a chat with a person that a device holds and a packet that comes,
+and says what it holds then, the service line it shows and whether it answers. "set" is a change made on this device,
+of the timer of a chat with a person or of our own timer in a group. "scenarios" run two devices of one conversation
+through changes and deliveries and say where both end. "expiry" takes what a device knows of a message and says when
+it goes, and whether it is kept at all; "ends" say which of two ends of one message a device keeps. "resend" is what a
+member sends again to a member who joins. "remaining" is the line under the menu. "serve" and "backup" say whether a
+message is served to a member or written to a backup. "newChat" is the default timer.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -30,35 +31,38 @@ MONTH = 31 * DAY
 YEAR = 365 * DAY
 MIN_PERIOD = MINUTE
 MAX_PERIOD = YEAR
-# The choices the app offers, in order (section 1): Off, then the three of the first page.
-OFFERED = [0, DAY, WEEK, MONTH]
-# Other period: 2 to 6 days, 2 and 3 weeks, 2 to 11 months, 1 year.
-OTHER = ([d * DAY for d in range(2, 7)] + [w * WEEK for w in (2, 3)] + [m * MONTH for m in range(2, 12)] + [YEAR])
+# The choices the app offers, in order (section 1): Off, then the four of the first page.
+OFFERED = [0, HOUR, DAY, WEEK, MONTH]
+# Other period: 2, 3, 6 and 12 hours, 2 to 6 days, 2 and 3 weeks, 2 to 11 months, 1 year.
+OTHER = ([h * HOUR for h in (2, 3, 6, 12)] + [d * DAY for d in range(2, 7)] + [w * WEEK for w in (2, 3)]
+         + [m * MONTH for m in range(2, 12)] + [YEAR])
 # A served message must have more than this left (section 8).
 SERVE_MARGIN_MS = 60 * 1000
-# A device keeps this many changes of a chat for the messages that come without a tag (section 6).
+# A device keeps this many changes of a chat with a person for the messages that come without an end (section 6).
 KEPT_CHANGES = 16
+# What a member sends again to a member who joins: the ends of its own messages of the last 7 days, the newest 32
+# (section 6).
+RESEND_MOST = 32
+RESEND_WINDOW_MS = 7 * DAY * 1000
 # A contact online this long after our change went, without an answer, does not support the timer (section 11).
 UNCONFIRMED_AFTER_MS = 60 * 1000
 
 MAGIC = bytes.fromhex("667788113435")
 PERSON_SETTING_ID = 0xA5   # 165
 PERSON_TAG_ID = 0xA6       # 166
-GROUP_SETTING_ID = 0x67
 GROUP_TAG_ID = 0x68
 KQ = b"KQ"
 PERSON_VERSION = 1
 GROUP_VERSION = 2
 PERSON_SETTING_LENGTH = 21
 PERSON_TAG_LENGTH = 49
-GROUP_SETTING_LENGTH = 57
 GROUP_TAG_LENGTH = 85
 KIND_TEXT = 1
 KIND_FILE = 2
 FLAG_BY_RECEIVER = 0x01
 FLAG_DEFAULT = 0x02
 
-LINES = ("ourSet", "ourOff", "ourDefault", "theirSet", "theirOff", "theirDefault", "relayedOn", "relayedOff")
+LINES = ("ourSet", "ourOff", "ourDefault", "theirSet", "theirOff", "theirDefault", "ownSet", "ownOff", "ownDefault")
 ROLES = ("founder", "moderator", "user", "observer")
 
 
@@ -114,12 +118,6 @@ def person_tag(kind, anchor_hex, sent, period):
             + struct.pack(">QI", sent, period))
 
 
-def group_setting(period, version, at_ms, changer_hex, default=False):
-    return (MAGIC + bytes([GROUP_VERSION, GROUP_SETTING_ID]) + struct.pack(">IIQB", period, version, at_ms,
-                                                                           FLAG_DEFAULT if default else 0)
-            + bytes.fromhex(changer_hex))
-
-
 def group_tag(kind, anchor_hex, author_hex, sent, period):
     return (MAGIC + bytes([GROUP_VERSION, GROUP_TAG_ID, kind]) + bytes.fromhex(anchor_hex) + bytes.fromhex(author_hex)
             + struct.pack(">QI", sent, period))
@@ -152,18 +150,6 @@ def read_person_tag(data):
     return {"kind": kind, "anchor": anchor.hex().upper(), "sent": sent, "period": period}
 
 
-def read_group_setting(data):
-    if len(data) != GROUP_SETTING_LENGTH or data[:6] != MAGIC or data[6] != GROUP_VERSION \
-            or data[7] != GROUP_SETTING_ID:
-        return None
-    period, version, at_ms, flags = struct.unpack(">IIQB", data[8:25])
-    changer = data[25:57]
-    if (period != 0 and not valid_period(period)) or version == 0 or at_ms == 0 or changer == bytes(32):
-        return None
-    return {"period": period, "version": version, "at": at_ms, "default": bool(flags & FLAG_DEFAULT),
-            "changer": changer.hex().upper()}
-
-
 def read_group_tag(data):
     if len(data) != GROUP_TAG_LENGTH or data[:6] != MAGIC or data[6] != GROUP_VERSION or data[7] != GROUP_TAG_ID:
         return None
@@ -181,8 +167,7 @@ def read_group_tag(data):
             "period": period}
 
 
-READERS = {"personSetting": read_person_setting, "personTag": read_person_tag, "groupSetting": read_group_setting,
-           "groupTag": read_group_tag}
+READERS = {"personSetting": read_person_setting, "personTag": read_person_tag, "groupTag": read_group_tag}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -190,17 +175,16 @@ READERS = {"personSetting": read_person_setting, "personTag": read_person_tag, "
 
 
 def may(facts):
-    """What the chat's info shows of the timer: a control, the value alone, or nothing."""
+    """Whether the chat's info offers the timer: "control" or "none". In a group it is our own timer, for our own
+    messages: every member who may write has it, whatever the role and whether the group is connected now."""
     chat = facts["chat"]
     if chat == "saved" or facts.get("community", False):
         return "none"
     if chat == "person":
         return "control" if facts.get("contact", True) and not facts.get("blocked", False) else "none"
-    if not facts.get("member", True):
+    if not facts.get("member", True) or facts["role"] == "observer":
         return "none"
-    if facts["role"] in ("founder", "moderator"):
-        return "control" if facts.get("connected", True) else "value"
-    return "value"
+    return "control"
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -210,6 +194,7 @@ EMPTY = {"period": 0, "version": 0, "changer": None, "at": 0, "default": False}
 
 
 def line_of(period, default, ours):
+    """The service line of a change of the timer of a chat with a person."""
     if ours:
         return "ourOff" if period == 0 else ("ourDefault" if default else "ourSet")
     return "theirOff" if period == 0 else ("theirDefault" if default else "theirSet")
@@ -268,39 +253,11 @@ def person_packet_of(held):
                           default=held["default"])
 
 
-def group_set(held, period, now_ms, me_hex, default=False):
-    if (held["version"] == 0 and period == 0) or (held["version"] > 0 and period == held["period"]):
-        return dict(held), None, False
-    state = {"period": period, "version": held["version"] + 1, "changer": me_hex, "at": now_ms, "default": default}
-    return state, line_of(period, default, True), True
-
-
-def group_take(held, packet, sender_role, sender_hex, me_hex, community=False):
-    """A packet 02 67 from a member of the group: (held, line)."""
-    read = read_group_setting(packet)
-    if read is None or community or sender_role not in ("founder", "moderator"):
-        return dict(held), None
-    candidate = {"period": read["period"], "version": read["version"], "changer": read["changer"],
-                 "at": read["at"], "default": read["default"]}
-    if same_change(candidate, held):
-        return dict(held), None
-
-    def lower(a, b):
-        return bytes.fromhex(a) < bytes.fromhex(b)
-
-    if not wins(candidate, held, lower):
-        return dict(held), None
-    if candidate["changer"] == me_hex:
-        line = line_of(candidate["period"], candidate["default"], True)
-    elif candidate["changer"] == sender_hex:
-        line = line_of(candidate["period"], candidate["default"], False)
-    elif candidate["period"] > 0:
-        line = "relayedOn"
-    elif held["period"] > 0:
-        line = "relayedOff"
-    else:
-        line = None
-    return candidate, line
+def own_set(held_period, period, default=False):
+    """Our own timer in a group (section 5): (period held, the line on this device). Nothing goes to the group."""
+    if period == held_period:
+        return held_period, None
+    return period, ("ownOff" if period == 0 else ("ownDefault" if default else "ownSet"))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -317,9 +274,19 @@ def period_at(changes, time_ms):
 
 
 def expiry(facts):
-    """When a message goes (Unix ms), or None; and whether this device keeps it at all."""
+    """When a message goes (Unix ms), or None; and whether this device keeps it at all. In a group only the end its
+    author gave it counts: a message of a group without one never goes."""
     if facts["chat"] == "saved":
         return {"expires": None, "keep": True}
+    if facts["chat"] == "group":
+        tag = facts.get("tag")
+        if tag is None:
+            expires = None
+        elif facts["ours"]:
+            expires = tag["sent"] * 1000 + tag["period"] * 1000
+        else:
+            expires = min(tag["sent"] * 1000, facts["arrived"]) + tag["period"] * 1000
+        return {"expires": expires, "keep": expires is None or expires > facts["now"]}
     time_ms = facts["time"]
     tag = facts.get("tag")
     changes = facts.get("changes", [])
@@ -329,20 +296,32 @@ def expiry(facts):
         else:
             period = period_at(changes, time_ms)
             expires = time_ms + period * 1000 if period else None
+    elif tag is not None:
+        expires = min(tag["sent"] * 1000, facts["arrived"]) + tag["period"] * 1000
     else:
-        arrived = facts["arrived"]
-        by_history = period_at(changes, time_ms)
-        from_history = min(time_ms, arrived) + by_history * 1000 if by_history else None
-        if tag is None:
-            expires = from_history
-        else:
-            from_tag = min(tag["sent"] * 1000, arrived) + tag["period"] * 1000
-            if tag["firstHand"] or from_history is None:
-                expires = from_tag
-            else:
-                expires = min(from_tag, from_history)
+        period = period_at(changes, time_ms)
+        expires = min(time_ms, facts["arrived"]) + period * 1000 if period else None
     keep = expires is None or expires > facts["now"]
     return {"expires": expires, "keep": keep}
+
+
+def take_end(held, incoming):
+    """Which end of a message a device keeps (section 6, rule 1): the first its author sent (first hand) is final; one
+    a server relayed stands until the author's own comes."""
+    if held is None:
+        return incoming
+    if not held["firstHand"] and incoming["firstHand"]:
+        return incoming
+    return held
+
+
+def resend(own, now_ms):
+    """The ends of our own messages a member sends again to a member who joins (section 6, rule 2): those of the last
+    7 days with more than 60 s left, the newest 32, oldest first."""
+    alive = [m for m in own
+             if m["sent"] * 1000 >= now_ms - RESEND_WINDOW_MS and m["expires"] - now_ms > SERVE_MARGIN_MS]
+    alive.sort(key=lambda m: (m["sent"], m["id"]))
+    return [m["id"] for m in alive[-RESEND_MOST:]]
 
 
 def serves(expires_ms, now_ms):
@@ -355,12 +334,15 @@ def backup(expires_ms, now_ms):
     return expires_ms is None or expires_ms > now_ms
 
 
-def new_chat(kind, default_period, now_ms, me):
-    """The timer of a chat that begins (section 10): the default of this profile for a contact and a group of ours."""
-    if kind not in ("contact", "groupCreated") or default_period == 0:
-        return {"state": dict(EMPTY), "line": None, "sends": False}
-    state = {"period": default_period, "version": 1, "changer": me, "at": now_ms, "default": True}
-    return {"state": state, "line": "ourDefault", "sends": True}
+def new_chat(kind, default_period, now_ms):
+    """The timer of a chat that begins (section 10): the default of this profile, for a contact as the timer of the
+    chat, for a group this device creates or joins as our own timer there."""
+    if default_period == 0 or kind not in ("contact", "groupCreated", "groupJoined"):
+        return {"person": None, "own": None, "line": None, "sends": False}
+    if kind == "contact":
+        state = {"period": default_period, "version": 1, "changer": "me", "at": now_ms, "default": True}
+        return {"person": state, "own": None, "line": "ourDefault", "sends": True}
+    return {"person": None, "own": default_period, "line": "ownDefault", "sends": False}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -438,7 +420,7 @@ NOW = 1_797_156_000_000  # 13.12.2026 10:00 UTC, in ms; any time does
 
 def period_cases():
     out = []
-    for seconds in [0] + OFFERED[1:] + OTHER + [MINUTE, 90 * MINUTE, HOUR, 36 * HOUR, 28 * DAY]:
+    for seconds in [0] + OFFERED[1:] + OTHER + [MINUTE, 90 * MINUTE, 36 * HOUR, 48 * HOUR, 28 * DAY]:
         out.append({"seconds": seconds, "valid": seconds == 0 or valid_period(seconds), "label": label(seconds)})
     for seconds in (30, 59, 61, MINUTE * 90 + 1, YEAR + DAY, YEAR + MINUTE):
         out.append({"seconds": seconds, "valid": False, "label": None})
@@ -461,12 +443,8 @@ def packet_cases():
         {"kind": "text", "anchor": MSG_ID, "sent": NOW // 1000, "period": WEEK})
     add("person-tag-file", "personTag", person_tag(KIND_FILE, FILE_ID, NOW // 1000, MONTH),
         {"kind": "file", "anchor": FILE_ID, "sent": NOW // 1000, "period": MONTH})
-    add("group-set-month", "groupSetting", group_setting(MONTH, 2, NOW, KEY_MID),
-        {"period": MONTH, "version": 2, "at": NOW, "changer": KEY_MID})
-    add("group-default-week", "groupSetting", group_setting(WEEK, 1, NOW, KEY_LOW, default=True),
-        {"period": WEEK, "version": 1, "at": NOW, "changer": KEY_LOW, "default": True})
-    add("group-off", "groupSetting", group_setting(0, 5, NOW, KEY_HIGH),
-        {"period": 0, "version": 5, "at": NOW, "changer": KEY_HIGH})
+    add("person-tag-hour", "personTag", person_tag(KIND_TEXT, MSG_ID, NOW // 1000, HOUR),
+        {"kind": "text", "anchor": MSG_ID, "sent": NOW // 1000, "period": HOUR})
     add("group-tag-text", "groupTag", group_tag(KIND_TEXT, text_anchor(0x1A2B3C4D), KEY_MID, NOW // 1000, DAY),
         {"kind": "text", "messageId": 0x1A2B3C4D, "author": KEY_MID, "sent": NOW // 1000, "period": DAY})
     add("group-tag-file", "groupTag", group_tag(KIND_FILE, FILE_ID, KEY_HIGH, NOW // 1000, WEEK),
@@ -497,11 +475,12 @@ def drop_cases():
     add("tag-anchor-zero", "personTag", person_tag(KIND_FILE, "00" * 32, NOW // 1000, WEEK), "no anchor")
     add("tag-sent-0", "personTag", person_tag(KIND_TEXT, MSG_ID, 0, WEEK), "no time")
     add("tag-short", "personTag", tag[:-2], "a length other than 49")
-    gset = group_setting(MONTH, 2, NOW, KEY_MID)
-    add("group-version-1", "groupSetting", gset[:6] + b"\x01" + gset[7:], "version 1 is another family of packets")
-    add("group-changer-zero", "groupSetting", group_setting(MONTH, 2, NOW, "00" * 32), "no changer")
-    add("group-setting-long", "groupSetting", gset + b"\x00", "a length other than 57")
     gtag = group_tag(KIND_TEXT, text_anchor(7), KEY_MID, NOW // 1000, DAY)
+    add("group-tag-version-1", "groupTag", gtag[:6] + b"\x01" + gtag[7:], "version 1 is another family of packets")
+    add("group-tag-id-67", "groupTag", gtag[:7] + b"\x67" + gtag[8:], "another packet of version 2")
+    add("group-tag-long", "groupTag", gtag + b"\x00", "a length other than 85")
+    add("group-tag-period-0", "groupTag", group_tag(KIND_TEXT, text_anchor(7), KEY_MID, NOW // 1000, 0),
+        "an end is sent only with a period")
     add("group-tag-text-tail", "groupTag", gtag[:13] + b"\x01" + gtag[14:], "a text anchor with bytes after its id")
     add("group-tag-author-zero", "groupTag", group_tag(KIND_FILE, FILE_ID, "00" * 32, NOW // 1000, DAY), "no author")
     add("group-tag-period-odd", "groupTag", group_tag(KIND_FILE, FILE_ID, KEY_MID, NOW // 1000, 90),
@@ -518,13 +497,14 @@ def may_cases():
         case("a blocked contact", "none", chat="person", blocked=True),
         case("a request not answered", "none", chat="person", contact=False),
         case("Saved Messages", "none", chat="saved"),
-        case("the founder", "control", chat="group", role="founder"),
-        case("a moderator", "control", chat="group", role="moderator"),
-        case("a member", "value", chat="group", role="user"),
-        case("an observer", "value", chat="group", role="observer"),
-        case("the founder while the group is disconnected", "value", chat="group", role="founder", connected=False),
+        case("the founder, for their own messages", "control", chat="group", role="founder"),
+        case("a moderator, for their own messages", "control", chat="group", role="moderator"),
+        case("a member, for their own messages", "control", chat="group", role="user"),
+        case("an observer, who cannot write", "none", chat="group", role="observer"),
+        case("a member while the group is disconnected: nothing has to go", "control", chat="group", role="user",
+             connected=False),
         case("a group we left", "none", chat="group", role="founder", member=False),
-        case("Khandaq Community, a moderator there", "none", chat="group", role="moderator", community=True),
+        case("Khandaq Community", "none", chat="group", role="user", community=True),
     ]
 
 
@@ -584,7 +564,7 @@ def set_cases():
         if chat == "person":
             got = person_set(held, period, NOW, default)
         else:
-            got = group_set(held, period, NOW, KEY_MID, default)
+            got = own_set(held, period, default) + (False,)
         out.append({"name": name, "chat": chat, "held": held, "period": period, "default": default, "now": NOW,
                     "expect": {"held": held_after, "line": line, "sends": sends},
                     "got": {"held": got[0], "line": got[1], "sends": got[2]}})
@@ -593,50 +573,11 @@ def set_cases():
     case("off while off changes nothing", "person", dict(EMPTY), 0, dict(EMPTY), None, False)
     case("the same period changes nothing", "person", state(DAY, 3, "them"), DAY, state(DAY, 3, "them"), None, False)
     case("off", "person", state(DAY, 3, "them"), 0, state(0, 4, "me", NOW), "ourOff", True)
-    case("another period", "group", state(DAY, 2, KEY_LOW), MONTH, state(MONTH, 3, KEY_MID, NOW), "ourSet", True)
-    case("off again after off", "group", state(0, 5, KEY_LOW), 0, state(0, 5, KEY_LOW), None, False)
-    return out
-
-
-def group_cases():
-    out = []
-
-    def case(name, held, packet, role, sender, held_after, line, community=False):
-        got = group_take(held, packet, role, sender, KEY_HIGH, community)
-        out.append({"name": name, "held": held, "hex": packet.hex().upper(), "senderRole": role, "sender": sender,
-                    "me": KEY_HIGH, "community": community, "now": NOW,
-                    "expect": {"held": held_after, "line": line}, "got": {"held": got[0], "line": got[1]}})
-
-    empty = dict(EMPTY)
-    case("the founder sets it", empty, group_setting(WEEK, 1, NOW - 10, KEY_LOW), "founder", KEY_LOW,
-         state(WEEK, 1, KEY_LOW, NOW - 10), "theirSet")
-    case("a moderator turns it off", state(WEEK, 1, KEY_LOW), group_setting(0, 2, NOW - 10, KEY_MID), "moderator",
-         KEY_MID, state(0, 2, KEY_MID, NOW - 10), "theirOff")
-    case("a member's packet is dropped", empty, group_setting(DAY, 1, NOW, KEY_MID), "user", KEY_MID, empty, None)
-    case("an observer's packet is dropped", empty, group_setting(DAY, 1, NOW, KEY_MID), "observer", KEY_MID, empty,
-         None)
-    case("a moderator passes on the founder's change to a member who joins", empty,
-         group_setting(MONTH, 3, NOW - 86_400_000, KEY_LOW), "moderator", KEY_MID,
-         state(MONTH, 3, KEY_LOW, NOW - 86_400_000), "relayedOn")
-    case("passed on: off, where it was on here", state(WEEK, 1, KEY_LOW),
-         group_setting(0, 2, NOW - 5000, KEY_LOW), "moderator", KEY_MID, state(0, 2, KEY_LOW, NOW - 5000),
-         "relayedOff")
-    case("passed on: off, where nothing was held", empty, group_setting(0, 2, NOW - 5000, KEY_LOW), "founder",
-         KEY_MID, state(0, 2, KEY_LOW, NOW - 5000), None)
-    case("our own change comes back", empty, group_setting(DAY, 4, NOW - 5000, KEY_HIGH), "founder", KEY_LOW,
-         state(DAY, 4, KEY_HIGH, NOW - 5000), "ourSet")
-    case("an older change", state(MONTH, 6, KEY_HIGH), group_setting(DAY, 5, NOW, KEY_LOW), "founder", KEY_LOW,
-         state(MONTH, 6, KEY_HIGH), None)
-    case("at one version the later change wins", state(MONTH, 6, KEY_LOW), group_setting(DAY, 6, NOW - 1, KEY_MID),
-         "moderator", KEY_MID, state(DAY, 6, KEY_MID, NOW - 1), "theirSet")
-    case("at one version and one time the lower key wins", state(MONTH, 6, KEY_HIGH, NOW - 1),
-         group_setting(DAY, 6, NOW - 1, KEY_LOW), "moderator", KEY_LOW, state(DAY, 6, KEY_LOW, NOW - 1), "theirSet")
-    case("at one version and one time the higher key loses", state(MONTH, 6, KEY_LOW, NOW - 1),
-         group_setting(DAY, 6, NOW - 1, KEY_MID), "moderator", KEY_MID, state(MONTH, 6, KEY_LOW, NOW - 1), None)
-    case("Khandaq Community takes none", empty, group_setting(DAY, 1, NOW, KEY_LOW), "founder", KEY_LOW, empty,
-         None, community=True)
-    case("the default of the founder", empty, group_setting(WEEK, 1, NOW - 9, KEY_LOW, default=True), "founder",
-         KEY_LOW, state(WEEK, 1, KEY_LOW, NOW - 9, True), "theirDefault")
+    case("an hour", "person", state(DAY, 3, "them"), HOUR, state(HOUR, 4, "me", NOW), "ourSet", True)
+    case("our own timer in a group", "group", 0, DAY, DAY, "ownSet", False)
+    case("our own timer in a group, another period", "group", DAY, 6 * HOUR, 6 * HOUR, "ownSet", False)
+    case("our own timer in a group, off", "group", WEEK, 0, 0, "ownOff", False)
+    case("our own timer in a group, the same period", "group", WEEK, WEEK, WEEK, None, False)
     return out
 
 
@@ -735,53 +676,105 @@ def expiry_cases():
     s = NOW // 1000  # a whole second
     sent_ms = s * 1000
     week_on = [change(1, WEEK, sent_ms - 3_600_000)]
-    case("ours, tagged", sent_ms + WEEK * 1000, True, chat="person", ours=True, time=sent_ms,
+    # A chat with a person.
+    case("ours, with its end", sent_ms + WEEK * 1000, True, chat="person", ours=True, time=sent_ms,
          tag={"sent": s, "period": WEEK}, now=sent_ms + 1000)
     case("ours, gone", sent_ms + DAY * 1000, False, chat="person", ours=True, time=sent_ms,
          tag={"sent": s, "period": DAY}, now=sent_ms + DAY * 1000)
-    case("theirs, tagged, came at once", sent_ms + WEEK * 1000, True, chat="person", ours=False, time=sent_ms,
-         arrived=sent_ms + 300, tag={"sent": s, "period": WEEK, "firstHand": True}, changes=week_on,
-         now=sent_ms + 400)
-    case("theirs, tagged, came two days late: still from its sending", sent_ms + WEEK * 1000, True, chat="person",
-         ours=False, time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": WEEK, "firstHand": True},
+    case("ours, an hour", sent_ms + HOUR * 1000, True, chat="person", ours=True, time=sent_ms,
+         tag={"sent": s, "period": HOUR}, now=sent_ms + HOUR * 1000 - 1)
+    case("theirs, with its end, came at once", sent_ms + WEEK * 1000, True, chat="person", ours=False, time=sent_ms,
+         arrived=sent_ms + 300, tag={"sent": s, "period": WEEK}, changes=week_on, now=sent_ms + 400)
+    case("theirs, came two days late: still from its sending", sent_ms + WEEK * 1000, True, chat="person",
+         ours=False, time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": WEEK},
          now=sent_ms + 2 * DAY * 1000)
-    case("theirs, tagged, came after its end: never kept", sent_ms + DAY * 1000, False, chat="person", ours=False,
-         time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": DAY, "firstHand": True},
+    case("theirs, came after its end: never kept", sent_ms + DAY * 1000, False, chat="person", ours=False,
+         time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": DAY},
          now=sent_ms + 2 * DAY * 1000)
     case("a sender's clock a day ahead counts from its arrival here", sent_ms + WEEK * 1000, True, chat="person",
-         ours=False, time=sent_ms + DAY * 1000, arrived=sent_ms, tag={"sent": s + DAY, "period": WEEK,
-                                                                       "firstHand": True},
+         ours=False, time=sent_ms + DAY * 1000, arrived=sent_ms, tag={"sent": s + DAY, "period": WEEK},
          now=sent_ms + 1000)
-    case("the tag wins over the timer held here (it was turned off meanwhile)", sent_ms + DAY * 1000, True,
-         chat="person", ours=False, time=sent_ms, arrived=sent_ms + 50, tag={"sent": s, "period": DAY,
-                                                                              "firstHand": True},
+    case("its end wins over the timer held here (it was turned off meanwhile)", sent_ms + DAY * 1000, True,
+         chat="person", ours=False, time=sent_ms, arrived=sent_ms + 50, tag={"sent": s, "period": DAY},
          changes=[change(1, DAY, sent_ms - 9_000_000), change(2, 0, sent_ms - 10)], now=sent_ms + 60)
-    case("theirs without a tag takes the change made before it", sent_ms + WEEK * 1000, True, chat="person",
+    case("theirs without an end takes the change made before it", sent_ms + WEEK * 1000, True, chat="person",
          ours=False, time=sent_ms, arrived=sent_ms + 80, changes=week_on, now=sent_ms + 100)
-    case("without a tag, written before the timer: kept", None, True, chat="person", ours=False,
+    case("without an end, written before the timer: kept", None, True, chat="person", ours=False,
          time=sent_ms - 7_200_000, arrived=sent_ms + 80, changes=week_on, now=sent_ms + 100)
-    case("without a tag: the highest version made before it, not the newest", sent_ms + DAY * 1000, True,
-         chat="group", ours=False, time=sent_ms, arrived=sent_ms,
+    case("without an end: the highest version made before it, not the newest", sent_ms + DAY * 1000, True,
+         chat="person", ours=False, time=sent_ms, arrived=sent_ms,
          changes=[change(1, DAY, sent_ms - 50_000), change(2, MONTH, sent_ms + 50_000)], now=sent_ms + 1000)
     case("two changes before it: the higher version, whatever their clocks say", sent_ms + DAY * 1000, True,
-         chat="group", ours=False, time=sent_ms, arrived=sent_ms,
+         chat="person", ours=False, time=sent_ms, arrived=sent_ms,
          changes=[change(1, WEEK, sent_ms - 10_000), change(2, DAY, sent_ms - 60_000)], now=sent_ms + 1000)
-    case("ours without a tag (we did not know yet) takes the change made before it", sent_ms + MONTH * 1000, True,
+    case("ours without an end (we did not know yet) takes the change made before it", sent_ms + MONTH * 1000, True,
          chat="person", ours=True, time=sent_ms, changes=[change(3, MONTH, sent_ms - 500)], now=sent_ms + 1000)
     case("a resend of a message that ended here is not taken again", sent_ms + DAY * 1000, False, chat="person",
          ours=False, time=sent_ms, arrived=sent_ms + 3 * DAY * 1000,
          changes=[change(1, DAY, sent_ms - 1000), change(2, 0, sent_ms + DAY * 1000)],
          now=sent_ms + 3 * DAY * 1000)
-    case("a group row relayed with a tag, the timer held here shorter", sent_ms + DAY * 1000, True, chat="group",
-         ours=False, time=sent_ms, arrived=sent_ms + 600_000, tag={"sent": s, "period": WEEK, "firstHand": False},
-         changes=[change(1, DAY, sent_ms - 100_000)], now=sent_ms + 600_000)
-    case("a group row relayed with a tag, no timer held here", sent_ms + WEEK * 1000, True, chat="group", ours=False,
-         time=sent_ms, arrived=sent_ms + 600_000, tag={"sent": s, "period": WEEK, "firstHand": False},
-         now=sent_ms + 600_000)
-    case("Saved Messages never", None, True, chat="saved", ours=True, time=sent_ms, changes=week_on,
-         now=sent_ms + 2 * WEEK * 1000)
     case("an old client's message, no timer known", None, True, chat="person", ours=False, time=sent_ms,
          arrived=sent_ms + 5, now=sent_ms + 10)
+    case("Saved Messages never", None, True, chat="saved", ours=True, time=sent_ms, changes=week_on,
+         now=sent_ms + 2 * WEEK * 1000)
+    # A group: only the end its author gave a message.
+    case("ours in a group, with our end", sent_ms + 6 * HOUR * 1000, True, chat="group", ours=True, time=sent_ms,
+         tag={"sent": s, "period": 6 * HOUR}, now=sent_ms + 1000)
+    case("ours in a group without our timer: never", None, True, chat="group", ours=True, time=sent_ms,
+         now=sent_ms + YEAR * 1000)
+    case("a member's message with the author's end", sent_ms + DAY * 1000, True, chat="group", ours=False,
+         time=sent_ms, arrived=sent_ms + 200, tag={"sent": s, "period": DAY, "firstHand": True}, now=sent_ms + 300)
+    case("a member's message without an end: never, whatever others chose", None, True, chat="group", ours=False,
+         time=sent_ms, arrived=sent_ms + 200, now=sent_ms + YEAR * 1000)
+    case("a row of history with the end a server relayed", sent_ms + WEEK * 1000, True, chat="group", ours=False,
+         time=sent_ms, arrived=sent_ms + 600_000, tag={"sent": s, "period": WEEK, "firstHand": False},
+         now=sent_ms + 600_000)
+    case("a row of history that came after its end: never kept", sent_ms + HOUR * 1000, False, chat="group",
+         ours=False, time=sent_ms, arrived=sent_ms + 2 * HOUR * 1000, tag={"sent": s, "period": HOUR,
+                                                                           "firstHand": False},
+         now=sent_ms + 2 * HOUR * 1000)
+    case("a member's clock an hour ahead counts from its arrival here", sent_ms + DAY * 1000, True, chat="group",
+         ours=False, time=sent_ms, arrived=sent_ms, tag={"sent": s + 3600, "period": DAY, "firstHand": True},
+         now=sent_ms + 1000)
+    return out
+
+
+def end_cases():
+    first = {"firstHand": True, "expires": NOW + DAY * 1000}
+    relayed = {"firstHand": False, "expires": NOW + WEEK * 1000}
+    other_first = {"firstHand": True, "expires": NOW + HOUR * 1000}
+    other_relayed = {"firstHand": False, "expires": NOW + HOUR * 1000}
+    out = []
+    for name, held, incoming, expect in (
+            ("the first end of a message", None, relayed, relayed),
+            ("the author's own end replaces one a server relayed", relayed, first, first),
+            ("a relayed end never replaces the author's", first, relayed, first),
+            ("the author's first end is final", first, other_first, first),
+            ("the first relayed end stands until the author's", relayed, other_relayed, relayed)):
+        out.append({"name": name, "held": held, "incoming": incoming, "expect": expect,
+                    "got": take_end(held, incoming)})
+    return out
+
+
+def resend_cases():
+    now = NOW
+    many = []
+    # 40 of our messages ten minutes apart, the newest sent 40 minutes ago, each ending a day after it.
+    for n in range(40):
+        sent = (now - 40 * 60_000 - n * 600_000) // 1000
+        many.append({"id": "m%02d" % n, "sent": sent, "expires": sent * 1000 + DAY * 1000})
+    few = [
+        {"id": "old", "sent": (now - 8 * DAY * 1000) // 1000, "expires": now + 23 * DAY * 1000},
+        {"id": "ending", "sent": (now - 60_000) // 1000, "expires": now + 30_000},
+        {"id": "ended", "sent": (now - 2 * HOUR * 1000) // 1000, "expires": now - HOUR * 1000},
+        {"id": "a", "sent": (now - 3 * HOUR * 1000) // 1000, "expires": now + 21 * HOUR * 1000},
+        {"id": "b", "sent": (now - 2 * DAY * 1000) // 1000, "expires": now + 5 * DAY * 1000},
+    ]
+    out = []
+    for name, own, expect in (
+            ("the newest 32, oldest first", many, ["m%02d" % n for n in range(31, -1, -1)]),
+            ("none older than 7 days, none with 60 s or less left, none ended", few, ["b", "a"])):
+        out.append({"name": name, "own": own, "now": now, "expect": expect, "got": resend(own, now)})
     return out
 
 
@@ -806,7 +799,7 @@ def new_chat_cases():
     out = []
     for kind in ("contact", "groupCreated", "groupJoined", "saved", "existing"):
         for default in (0, WEEK):
-            out.append({"kind": kind, "default": default, "now": NOW, "got": new_chat(kind, default, NOW, "me")})
+            out.append({"kind": kind, "default": default, "now": NOW, "got": new_chat(kind, default, NOW)})
     return out
 
 
@@ -819,11 +812,12 @@ EXPECT_REMAINING = [{"unit": "day", "count": 6}, {"unit": "day", "count": 1}, {"
                     {"unit": "day", "count": 364}]
 EXPECT_SERVE = [(True, True), (True, True), (True, True), (False, True), (False, True), (False, False),
                 (False, False)]
-EXPECT_NEW = {("contact", WEEK): "ourDefault", ("groupCreated", WEEK): "ourDefault"}
+EXPECT_NEW = {("contact", WEEK): "ourDefault", ("groupCreated", WEEK): "ownDefault",
+              ("groupJoined", WEEK): "ownDefault"}
 EXPECT_LABELS = {DAY: ("day", 1), WEEK: ("week", 1), MONTH: ("month", 1), YEAR: ("year", 1), 2 * DAY: ("day", 2),
                  14 * DAY: ("week", 2), 62 * DAY: ("month", 2), 217 * DAY: ("month", 7), 28 * DAY: ("week", 4),
-                 HOUR: ("hour", 1), 36 * HOUR: ("hour", 36), 90 * MINUTE: ("minute", 90), MINUTE: ("minute", 1),
-                 0: ("off", 0)}
+                 HOUR: ("hour", 1), 6 * HOUR: ("hour", 6), 12 * HOUR: ("hour", 12), 36 * HOUR: ("hour", 36),
+                 48 * HOUR: ("day", 2), 90 * MINUTE: ("minute", 90), MINUTE: ("minute", 1), 0: ("off", 0)}
 EXPECT_READ_DROPS = {"person-flags-ignored"}
 
 
@@ -836,7 +830,7 @@ def wrong_cases(cases):
         if entry["read"] is None:
             yield "packet %s: the reference drops it" % entry["id"]
         expected_length = {"personSetting": PERSON_SETTING_LENGTH, "personTag": PERSON_TAG_LENGTH,
-                           "groupSetting": GROUP_SETTING_LENGTH, "groupTag": GROUP_TAG_LENGTH}[entry["kind"]]
+                           "groupTag": GROUP_TAG_LENGTH}[entry["kind"]]
         if len(entry["hex"]) != 2 * expected_length:
             yield "packet %s: %d bytes" % (entry["id"], len(entry["hex"]) // 2)
     for entry in cases["drops"]:
@@ -845,7 +839,7 @@ def wrong_cases(cases):
     for entry in cases["may"]:
         if may(entry["facts"]) != entry["expect"]:
             yield "may %s: the reference says %s" % (entry["name"], may(entry["facts"]))
-    for kind in ("person", "group", "set", "expiry", "scenarios"):
+    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend"):
         for entry in cases[kind]:
             if entry["got"] != entry["expect"]:
                 yield "%s %s: the reference says %s" % (kind, entry["name"], json.dumps(entry["got"]))
@@ -864,7 +858,7 @@ def wrong_cases(cases):
         if a["waiting"] == 0 and b["waiting"] == 0 and (a["period"], a["version"], a["changer"]) != (
                 b["period"], b["version"], b["changer"]):
             yield "scenario %s: the two devices end apart" % entry["name"]
-    for kind in ("may", "person", "group", "set", "expiry", "scenarios", "serve"):
+    for kind in ("may", "person", "set", "expiry", "scenarios", "serve", "ends", "resend"):
         names = [entry["name"] for entry in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -876,8 +870,8 @@ def wrong_cases(cases):
 
 def build():
     cases = {"periods": period_cases(), "packets": packet_cases(), "drops": drop_cases(), "may": may_cases(),
-             "person": person_cases(), "set": set_cases(), "group": group_cases(), "scenarios": scenario_cases(),
-             "expiry": expiry_cases(), "remaining": remaining_cases(), "serve": serve_cases(),
+             "person": person_cases(), "set": set_cases(), "scenarios": scenario_cases(), "expiry": expiry_cases(),
+             "ends": end_cases(), "resend": resend_cases(), "remaining": remaining_cases(), "serve": serve_cases(),
              "newChat": new_chat_cases()}
     return cases
 
@@ -892,15 +886,15 @@ def main(argv):
         print("\n".join(wrong), file=sys.stderr)
         return 1
     # The clients read "expect"; "got" is the reference's own answer, checked equal above, and not written.
-    for kind in ("person", "set", "group", "expiry", "scenarios"):
+    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend"):
         for entry in cases[kind]:
             entry.pop("got")
-    constants = {"minPeriod": MIN_PERIOD, "maxPeriod": MAX_PERIOD, "day": DAY, "week": WEEK, "month": MONTH,
-                 "year": YEAR, "offered": OFFERED, "other": OTHER, "serveMarginMs": SERVE_MARGIN_MS,
-"keptChanges": KEPT_CHANGES,
+    constants = {"minPeriod": MIN_PERIOD, "maxPeriod": MAX_PERIOD, "hour": HOUR, "day": DAY, "week": WEEK,
+                 "month": MONTH, "year": YEAR, "offered": OFFERED, "other": OTHER, "serveMarginMs": SERVE_MARGIN_MS,
+                 "keptChanges": KEPT_CHANGES, "resendMost": RESEND_MOST, "resendWindowMs": RESEND_WINDOW_MS,
                  "unconfirmedAfterMs": UNCONFIRMED_AFTER_MS, "personSettingId": PERSON_SETTING_ID,
-                 "personTagId": PERSON_TAG_ID, "groupSettingId": GROUP_SETTING_ID, "groupTagId": GROUP_TAG_ID,
-                 "lines": list(LINES), "roles": list(ROLES)}
+                 "personTagId": PERSON_TAG_ID, "groupTagId": GROUP_TAG_ID, "lines": list(LINES),
+                 "roles": list(ROLES)}
     text = json.dumps({"rule": RULE, "constants": constants, "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

@@ -168,12 +168,43 @@ final class AutoDeleteGroup
         }
     };
 
+    /**
+     * The mark of a service line of our own timer: a line of the app (the system's key) whose message id is this, so
+     * that the chat shows it although the lines of members coming and going are hidden (they are by default).
+     */
+    static final String LINE_MARK = "kq-autodelete";
+
+    /** Whether a row of a group is a service line of our own timer (section 5.2, rule 3). */
+    static boolean isLine(@Nullable final GroupMessage m)
+    {
+        return m != null && TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey)
+               && LINE_MARK.equals(m.message_id_tox);
+    }
+
     private static final Lines CHAT = (groupId, key, period) -> {
         final android.content.Context context = MainActivity.context_s;
-        if (context != null)
+        if (context == null)
         {
-            HelperGroup.add_system_message_to_group_chat(groupId, lineWords(context, key, period), true);
+            return;
         }
+        final long now = System.currentTimeMillis();
+        final GroupMessage m = new GroupMessage();
+        m.is_new = false;
+        m.read = true;
+        m.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+        m.tox_group_peername = "System";
+        m.direction = 0;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.private_message = 0;
+        m.group_identifier = groupId.toLowerCase(Locale.ROOT);
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
+        m.rcvd_timestamp = now;
+        m.sent_timestamp = now;
+        m.text = lineWords(context, key, period);
+        m.message_id_tox = LINE_MARK;
+        m.was_synced = false;
+        m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+        HelperGroup.insert_into_group_message_db(m, HelperGroup.is_viewing_group_message_list(groupId));
     };
 
     private static Rows rows = DATABASE;

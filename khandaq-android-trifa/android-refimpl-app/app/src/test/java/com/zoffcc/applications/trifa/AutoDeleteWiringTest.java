@@ -252,4 +252,14 @@ public class AutoDeleteWiringTest
         has("AutoDeleteFriend.java", "else if (d.chat.startsWith(AutoDeleteBook.GROUP)) {"
                                      + " AutoDeleteGroup.goes(d.messageId); }");
     }
+
+    @Test
+    public void the_lines_of_our_own_group_timer_show_while_the_apps_other_lines_are_hidden()
+    {
+        has("GroupMessageListFragment.java", "tox_group_peer_pubkeyEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)."
+                                             + " message_id_toxEq(AutoDeleteGroup.LINE_MARK). toList());");
+        has("HelperGroup.java", "(m.tox_group_peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)) &&"
+                                + " !AutoDeleteGroup.isLine(m))");
+        has("AutoDeleteGroup.java", "m.message_id_tox = LINE_MARK;");
+    }
 }

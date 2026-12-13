@@ -564,8 +564,9 @@ public class HelperGroup
         {
             if ((row_id != -1) && !hidden_author && (shouldRefreshGroupMessageList(m, update_group_view_flag)))
             {
+                // KHANDAQ (task 31): a line of our own auto-delete timer shows all the same (AutoDeleteGroup.isLine).
                 if ((!should_show_group_system_messages(m.group_identifier)) &&
-                    (m.tox_group_peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)))
+                    (m.tox_group_peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)) && !AutoDeleteGroup.isLine(m))
                 {
                     // HINT: dont show system message because of user PREF / community policy
                 }

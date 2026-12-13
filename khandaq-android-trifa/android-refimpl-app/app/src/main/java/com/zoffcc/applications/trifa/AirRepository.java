@@ -680,6 +680,8 @@ final class AirRepository
 
         // A request from someone who is a contact by now (accepted here or on another path) is answered.
         AirRequestStore.forget(friendKeys);
+        // KHANDAQ (CNT-11): an offer from a member whose name came after it takes that name now, and keeps it.
+        GroupContactExchange.learnWaitingNames();
         final List<AirModel.Request> requests = new ArrayList<>();
         for (final AirRequestStore.Pending pending : AirRequestStore.snapshot())
         {

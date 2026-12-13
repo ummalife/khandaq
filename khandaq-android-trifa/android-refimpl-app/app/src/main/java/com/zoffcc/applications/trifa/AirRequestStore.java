@@ -348,6 +348,29 @@ final class AirRequestStore
         }
     }
 
+    /**
+     * KHANDAQ (CNT-11, inbox #141): the offer from this key takes {@code name} for its member when it kept none (no name,
+     * or the label of the member's key): a name learned after the offer came. Kept and told like any other change;
+     * nothing happens when the offer is gone, has a name already, or {@code name} is none.
+     */
+    static void nameMember(String publicKey, String name)
+    {
+        final String json;
+        synchronized (LOCK)
+        {
+            final List<Pending> current = loadedLocked();
+            final List<Pending> named = withMemberNamed(current, publicKey, name);
+            if (named == current)
+            {
+                return;
+            }
+            cache = named;
+            json = encode(named);
+        }
+        persist(json);
+        notifyListeners();
+    }
+
     /** Drops requests from keys that are already contacts, such as one accepted on another path. */
     static void forget(Collection<String> knownPublicKeys)
     {
@@ -589,6 +612,56 @@ final class AirRequestStore
     }
 
     // ---- pure list rules (unit tested) ----
+
+    /** Whether {@code name} names the member of this key: something is left of it once cleaned, and not their key's label. */
+    static boolean isMemberName(String name, String memberKey)
+    {
+        // The label first: cleaning takes its "#" away, and what is left of it would pass for a name.
+        if (name == null || NameRules.isKeyLabel(name, memberKey))
+        {
+            return false;
+        }
+        final String cleaned = NameRules.sanitizeIncomingName(name);
+        return !cleaned.isEmpty() && !NameRules.isKeyLabel(cleaned, memberKey);
+    }
+
+    /** Whether an offer kept no name for its member (none, or the label of their key: the card shows the label then). */
+    static boolean memberUnnamed(GroupOffer offer)
+    {
+        return offer != null && !isMemberName(offer.memberName, offer.memberKey);
+    }
+
+    /**
+     * The list with the offer from this key naming its member {@code name} (cleaned), when it kept none; the same list
+     * when nothing changes: no such offer, a name kept already, or {@code name} is none.
+     */
+    static List<Pending> withMemberNamed(List<Pending> current, String publicKey, String name)
+    {
+        final Pending probe = Pending.of(publicKey, "", 0);
+        if (current == null || probe == null)
+        {
+            return current;
+        }
+        for (int i = 0; i < current.size(); i++)
+        {
+            final Pending existing = current.get(i);
+            if (!existing.publicKey.equals(probe.publicKey))
+            {
+                continue;
+            }
+            final GroupOffer offer = existing.group;
+            if (offer == null || !memberUnnamed(offer) || !isMemberName(name, offer.memberKey))
+            {
+                return current;
+            }
+            final List<Pending> next = new ArrayList<>(current);
+            next.set(i, new Pending(existing.publicKey, existing.message, existing.receivedMs,
+                                    new GroupOffer(offer.address, offer.groupId, offer.memberKey, offer.nonce,
+                                                   NameRules.sanitizeIncomingName(name), offer.groupName)));
+            return Collections.unmodifiableList(next);
+        }
+        return current;
+    }
 
     /** The list with the request added: one entry per key, newest first, at most MAX_REQUESTS. */
     static List<Pending> withAdded(List<Pending> current, Pending incoming)

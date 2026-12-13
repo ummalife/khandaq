@@ -103,6 +103,12 @@ final class GroupContactExchange
     /** What an offer asks toxcore. Not final only so that a unit test, which has no toxcore, can answer instead. */
     static volatile Groups GROUPS = new NativeGroups();
 
+    /**
+     * KHANDAQ (CNT-11): where the name of a member is looked up (toxcore, the members kept, the group's history). Not
+     * final only so that a unit test, which has neither toxcore nor a database, can answer instead.
+     */
+    static volatile MemberNames NAMES = GroupContactExchange::knownName;
+
     private GroupContactExchange()
     {
     }
@@ -128,6 +134,13 @@ final class GroupContactExchange
 
         /** A lossless private packet to the member: true when toxcore took it. */
         boolean send(long groupNum, long peerId, byte[] packet);
+    }
+
+    /** The name a member is known by in a group now, cleaned; null for none (no name, or only the label of the key). */
+    interface MemberNames
+    {
+        @Nullable
+        String known(String groupId, String memberKey);
     }
 
     /** What became of an offer: it went, it waits until the member is online in the group, or it failed. */
@@ -1281,7 +1294,10 @@ final class GroupContactExchange
         return TextUtils.isEmpty(name) ? HelperFriend.member_fallback_label(member) : name;
     }
 
-    /** The name a member has in the group now, or the one kept in its list of members; null for none. */
+    /**
+     * The name a member has in the group now, else the one kept in its list of members, else the newest their entries
+     * in its history kept (CNT-11, as the desktop and iOS look); null for none.
+     */
     @Nullable
     private static String knownName(final String gid, final String member)
     {
@@ -1299,7 +1315,104 @@ final class GroupContactExchange
             final GroupPeerDB peer = HelperGroup.lookup_group_peer_by_pubkey(gid, member);
             name = peer == null ? null : HelperGroup.clean_group_peer_name(peer.peer_name, member);
         }
+        if (TextUtils.isEmpty(name) || "-1".equals(name))
+        {
+            name = nameInHistory(gid, member);
+        }
         return TextUtils.isEmpty(name) || "-1".equals(name) ? null : name;
+    }
+
+    /** How many of a member's newest entries in a group are read for a name. */
+    private static final int HISTORY_NAME_ROWS = 50;
+
+    /** The name the newest of a member's entries in the group kept (as it arrived, cleaned here); null for none. */
+    @Nullable
+    private static String nameInHistory(@Nullable final String gid, @Nullable final String member)
+    {
+        if (orma == null || TextUtils.isEmpty(gid) || TextUtils.isEmpty(member))
+        {
+            return null;
+        }
+        final String trimmed = member.trim();
+        final List<String> variants = new ArrayList<>();
+        for (final String variant : new String[]{trimmed, trimmed.toUpperCase(Locale.ROOT), trimmed.toLowerCase(Locale.ROOT)})
+        {
+            if (!variants.contains(variant))
+            {
+                variants.add(variant);
+            }
+        }
+        for (final String variant : variants)
+        {
+            try
+            {
+                final List<GroupMessage> rows = orma.selectFromGroupMessage()
+                                                    .group_identifierEq(gid.toLowerCase(Locale.ROOT))
+                                                    .tox_group_peer_pubkeyEq(variant)
+                                                    .tox_group_peernameIsNotNull()
+                                                    .orderByIdDesc()
+                                                    .limit(HISTORY_NAME_ROWS)
+                                                    .toList();
+                for (final GroupMessage row : rows)
+                {
+                    final String cleaned = HelperGroup.clean_group_peer_name(row.tox_group_peername, member);
+                    if (!TextUtils.isEmpty(cleaned))
+                    {
+                        return cleaned;
+                    }
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+        return null;
+    }
+
+    /**
+     * KHANDAQ (CNT-11, inbox #141): a waiting offer whose member had no name when it came (no name, or the label of their
+     * key) takes the one known for them in the group by now, and keeps it: the store is told, so the card says it
+     * after a restart too, whatever the group knows then, and Accept names the new contact by it. Called before the
+     * cards are built; off the main thread.
+     */
+    static void learnWaitingNames()
+    {
+        final Map<String, String> learned = namesToLearn(AirRequestStore.snapshot(), NAMES);
+        for (final Map.Entry<String, String> entry : learned.entrySet())
+        {
+            AirRequestStore.nameMember(entry.getKey(), entry.getValue());
+        }
+    }
+
+    /** The names {@code names} knows for the members of waiting offers that kept none, by the key of the offer. */
+    static Map<String, String> namesToLearn(@Nullable final List<AirRequestStore.Pending> waiting,
+                                            final MemberNames names)
+    {
+        final Map<String, String> learned = new LinkedHashMap<>();
+        if (waiting == null || names == null)
+        {
+            return learned;
+        }
+        for (final AirRequestStore.Pending pending : waiting)
+        {
+            if (pending == null || pending.group == null || !AirRequestStore.memberUnnamed(pending.group))
+            {
+                continue;
+            }
+            String known = null;
+            try
+            {
+                known = names.known(pending.group.groupId, pending.group.memberKey);
+            }
+            catch (Exception ignored)
+            {
+            }
+            if (AirRequestStore.isMemberName(known, pending.group.memberKey))
+            {
+                learned.put(pending.publicKey, known.trim());
+            }
+        }
+        return learned;
     }
 
     static String groupName(final String gid)

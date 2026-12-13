@@ -7,7 +7,8 @@
   "backups: whole files and what a restore reads from them ('reads'); a client's restore reads the same.",
   "refusals: whole files a restore refuses, with the code; one too large to write out gives its content in parts (hex, or a byte repeated count times) to seal with sealedWith, and the SHA-256 of the file. multiChunk: edits of the 131077-byte chunk case (drop or swap chunks by index, cut after a chunk, mark a chunk last), the SHA-256 of the result.",
   "kindOfFile: what Import profile does with a file from its first bytes.",
-  "v1: Android's version 1 file and how each client takes it."
+  "v1: Android's version 1 file and how each client takes it.",
+  "autoDelete (docs/AUTO-DELETE.md 8.3): lines: a line of the profile section, a chat line or a message line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended."
  ],
  "sealedWith": {
   "password": "Sabr 2026 hikmah",
@@ -1930,5 +1931,645 @@
     "code": "damaged"
    }
   ]
+ },
+ "autoDelete": {
+  "lines": [
+   {
+    "case": "a default of a day",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":86400}",
+    "reads": {
+     "blocked": [],
+     "autoDeleteDefault": 86400
+    }
+   },
+   {
+    "case": "a default of 0: off",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":0}",
+    "reads": {
+     "blocked": [],
+     "autoDeleteDefault": 0
+    }
+   },
+   {
+    "case": "a default of 30 s, under a minute: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":30}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "a default of 90 s, not whole minutes: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":90}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "a default above a year: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":31536060}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "a default as a string: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":\"86400\"}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "a default of true: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":true}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "a person's timer: two changes, ours by the default, then theirs",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":3600,\"version\":2,\"at\":1765499940000,\"by\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"default\":false}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "autoDelete": [
+      {
+       "period": 86400,
+       "version": 1,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 3600,
+       "version": 2,
+       "at": 1765499940000,
+       "by": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+       "default": false
+      }
+     ]
+    }
+   },
+   {
+    "case": "a person's timer turned off",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":0,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "autoDelete": [
+      {
+       "period": 0,
+       "version": 1,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      }
+     ]
+    }
+   },
+   {
+    "case": "16 changes",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":2,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":3,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":4,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":5,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":6,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":7,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":8,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":9,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":10,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":11,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":12,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":13,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":14,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":15,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":16,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "autoDelete": [
+      {
+       "period": 86400,
+       "version": 1,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 2,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 3,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 4,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 5,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 6,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 7,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 8,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 9,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 10,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 11,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 12,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 13,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 14,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 15,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      },
+      {
+       "period": 86400,
+       "version": 16,
+       "at": 1765496400000,
+       "by": "me",
+       "default": true
+      }
+     ]
+    }
+   },
+   {
+    "case": "17 changes: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":2,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":3,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":4,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":5,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":6,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":7,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":8,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":9,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":10,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":11,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":12,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":13,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":14,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":15,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":16,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":86400,\"version\":17,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "no change: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change by another key: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change by the person's key in lower case: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"5f5a8619f6759771d68bf8ddb53c0a9799cd863a723aaba9c7b877e371eb4036\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change of version 0: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":0,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change of version 2^32: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":4294967296,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change at 0: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":0,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change of 45 s: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":45,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a change without default: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\"}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "one change of two that does not read leaves out both",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true},{\"period\":3600,\"version\":2,\"at\":1765499940000,\"by\":\"them\",\"default\":false}]}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a timer as an object, not a list: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDelete\":{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true}}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "a person's timer on a group, though it would read on a person: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"group\",\"key\":\"882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2\",\"autoDelete\":[{\"period\":86400,\"version\":1,\"at\":1765496400000,\"by\":\"me\",\"default\":true}]}",
+    "reads": {
+     "chat": "group",
+     "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2"
+    }
+   },
+   {
+    "case": "our own timer in a group, a week",
+    "section": "chat",
+    "line": "{\"chat\":\"group\",\"key\":\"882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2\",\"autoDeleteOwn\":604800}",
+    "reads": {
+     "chat": "group",
+     "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2",
+     "autoDeleteOwn": 604800
+    }
+   },
+   {
+    "case": "our own timer in a group of 0: off",
+    "section": "chat",
+    "line": "{\"chat\":\"group\",\"key\":\"882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2\",\"autoDeleteOwn\":0}",
+    "reads": {
+     "chat": "group",
+     "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2",
+     "autoDeleteOwn": 0
+    }
+   },
+   {
+    "case": "our own timer of -1: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"group\",\"key\":\"882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2\",\"autoDeleteOwn\":-1}",
+    "reads": {
+     "chat": "group",
+     "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2"
+    }
+   },
+   {
+    "case": "our own timer of 61 s: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"group\",\"key\":\"882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2\",\"autoDeleteOwn\":61}",
+    "reads": {
+     "chat": "group",
+     "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2"
+    }
+   },
+   {
+    "case": "our own timer on a person: left out",
+    "section": "chat",
+    "line": "{\"chat\":\"person\",\"key\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"autoDeleteOwn\":604800}",
+    "reads": {
+     "chat": "person",
+     "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036"
+    }
+   },
+   {
+    "case": "the end of a text",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"text\":\"Assalamu alaikum\",\"expires\":1765503600000}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "text": "Assalamu alaikum",
+     "expires": 1765503600000
+    },
+    "chat": "person"
+   },
+   {
+    "case": "the end of a file of ours",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"me\",\"file\":{\"name\":\"notes.txt\",\"size\":12,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"state\":\"sent\",\"expires\":1765586400000}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "me",
+     "file": {
+      "name": "notes.txt",
+      "size": 12,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "state": "sent",
+     "expires": 1765586400000
+    },
+    "chat": "group"
+   },
+   {
+    "case": "the end of a call",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"me\",\"call\":{\"seconds\":5,\"answered\":true},\"expires\":1765503600000}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "me",
+     "call": {
+      "seconds": 5,
+      "answered": true
+     },
+     "expires": 1765503600000
+    },
+    "chat": "person"
+   },
+   {
+    "case": "an end of 0: left out",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"text\":\"Assalamu alaikum\",\"expires\":0}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "text": "Assalamu alaikum"
+    },
+    "chat": "person"
+   },
+   {
+    "case": "an end of 2^53: left out",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"text\":\"Assalamu alaikum\",\"expires\":9007199254740992}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "text": "Assalamu alaikum"
+    },
+    "chat": "person"
+   },
+   {
+    "case": "an end as a string: left out",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"text\":\"Assalamu alaikum\",\"expires\":\"1765500000000\"}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "text": "Assalamu alaikum"
+    },
+    "chat": "person"
+   },
+   {
+    "case": "an end in Saved Messages: left out",
+    "section": "message",
+    "line": "{\"t\":1765500000000,\"from\":\"me\",\"text\":\"Call the clinic\",\"expires\":1765503600000}",
+    "reads": {
+     "t": 1765500000000,
+     "from": "me",
+     "text": "Call the clinic"
+    },
+    "chat": "saved"
+   }
+  ],
+  "backup": {
+   "case": "auto-delete: the default, a person's timer, our own timer in a group, the ends of messages",
+   "password": "Sabr 2026 hikmah",
+   "file": "4b4851424b310a020000000100000008be6a6343b0824cebabb7df2c10cd29d75dc2c3c31cfa4a3b2abbeea6d15d89bc1fbe6cd3f97f811abc1b3b53a7d3d4ab0100000a15b790c1b9d0e65d558de0ee9f3595447818490e34aae798eb164bedbffdf46c1304e8d463107861f029c7a0f1461c3768a916762f58792d5fcdd8a16a20cf1c6dce0e9c5ed96564bd1201587c87bb4812d3823a1689c9209bef3324e1446ca52a0c740a19afdd98db05562d286c21f16507dd749657e92050daa10f17ee7a1de74405b009ebc8c662d195ae748e93dd60acbfac9b207e66fd6f180c6ac40af50b43a2054ec21e29db3183a00a89e05fc2f759eb0e5f202476c27277e30cd5d7af9aa6a9da08feb4881853ea68d4bdb2c088f61d36b4de1d02e088a5220690a19a70753fdbeddb6cf0d83822d83c1115068fa884249a0c7fe801beef571a3fd59b0afcdb6ee8fcaf3ea2bfb536b214dbcf56cbb7df2495f6786b6ccce99d65364dca5554cbe79888144b85151bfab98ad2aac3a75063f9c67e1bb0fb89340b650614d43a758b78170147aad9bedc293d7cf3fcdc700d92aeecf129530085b5a21f11649920fa2bea5a930546bf0507ad68968263850830b5e1cb6f10810996bdf66a85d14d39bdbbf2f50dcb2094629b2021b0d34e63efe7b97b56d493479b7a6c612425351e458529919d5fb7d0568e74c3853422254370a891c5ffd9e094faef2e34b81e16cc95b5f5b957d8d27f0bcb368c4e3bd4c4ea422c9991edb8f98fb90070caa0c33217c156d3d9aabaabe6a2b2dd392d79524a070486f279a66ca4c5671d314fff433a72e06aa46864fd71f4dec3eba949258543df92608a0fd5b2864cc74836e52a868ea15b228e0323cbe461323e19396d3f7b9f1e10fa9a40c441ed9d4995f19b234e7ce260b41f3c4d251a1753b038c0b68e6d30a5bdc087c0a07d8414a2e376b1622dfd8e43b52349058eca8564c7cb16cbb7855be5d886d735462fed3738c8425e28d608591d19a7ed93dfe99f4578fa4188bb8a1efea8ea409ba6b137fb9b8002e5f4a7ed7eecd964d89010e82b930d67d90360842469eb2c405a38bbf0f5f650cc620f89bb6c95b0797af8e86ceb993ba6466b3a4cd33c05b43d4507c8da1f0eb1904b8091a5d7ff7bb0c2db8a088589396f4dbf1d692af191cd70493db3374cdb162b495f4d0f65139b02d69a8c4eb8bd0dc3d2d64a69cd7c54cfaf6fda1b038a7bf24b13208fda2aff1e3797ae078879c7510531226858d8799cfa37c98426c712e076c4487f5de80a1f1522c2e3ccdf46b59e4b5e9daafd899675714b36224cc6949682df7c932685838b4bbba92baa6ce7940775f2af78f857cae23f1d2501cfce60e942964ee4733a9834d3bfd06e1c973b8c9445d6e6d42eaa25eae6cae410bd5a6896e6120e963dd72a0dbea1f0420636c43ca68707c1e07eea942a9e286c1f1e1394e4e64cf0a69cfb7b377e41599921373a94b2e72a6fcdcba3530cc7cc9d6c2131073ba607ae2a51e7dcf1bcfa1c791a1022ddc681b41b77d3803002bb0d79401563795ac91b7714be43d9342a4fc29f7b4039be735e4a768abf258ee648564c1c7055741b7554439e6d664508cc1fec3345e4394a392f704029cdf23230973b45629fe73f0e2ce34727d15632123034103f56a37d7114c6a47f695f9a6d0eab8e4beb0640cf37e49c14f8b126a01fefa6db8b96ce79ade380f5cb567e6c1df2f19a8e2ecd0388c3b12740b28c3d54fb7f1e51324443ad92254b02fdd8ab91ecb4614cdea2e13e7f7db7c2fc29cc3aba20c4623a9acc503acaf08d13a33f14249426fbd6f7223de75c323e190f670f317bb4007acabc83b0a76c446fc2f8ec7deba89a4f1e71176eb1f3347acce1fffd6177cc3886a58545e5ce199608777bdb5a043911d9d4b0fb6c98f564ac1663990279ca7d55ca42717e5d784e93136381564c51a4b91c4798cba8da114a469dab257152fed0e42fc2af361ef278f1f6e3a21eba1b3c8796a35b6fcfb6e43202616853c9e86f97ddabee07a3ea375bf37379ad349a8a668f48ca4bc1bfe2dd2eb63181614547e75779416ddba9acf5f723fb4d8c90f1242a0f0b1f1153be170cbbc026dec388324315ea0968108d71463b8a7143c787329c2d2a773660856f5da756ead95cef08659f72b0a2275d078a28b76687319cb25570404e19eb53f90b0431334d89f0f935886daa79a5fc1c76cd0e5751ec43323f272614a00bdac1c5557f568754a73f4d2f63b5590414c0c2e4fc32fb884d1b677d1136c023acef9c968c157d779d00dffc7215bb88c1c9eed8a9e010b8f811da24e2ccfd5ffb8f64aa69f37e0f031c82ad19a7833dcb89cb015b275b0f1f753133e7db8d7b581ddb2bcd57247299ae5e6c85621cf916314c5a807b039beb6ffed14c1ae77bd6de8a2c3c1ece31d8bce2d4cd1546dec770360b17aa718687e66b117e2c183b027795ba5a2103260adb5a26676a3e729fe01c1850bb914f98e53f362d0d11db9ae64c01a74d860011f497623b365fd3147d000869a56af44470ec03e6282fed89771b22544f3748cbedcd45eeb9d01fcab838d03bc3c96fffa974041afa75db5afd3544cb4a582a098f14609625f069db5ddbc503e2e7071b37e0b8597484906c188982b04aa46a9e62936b5d7c594a863efa71b1da1e22dd439dc7bbcd704249de2270f66c3b2bb9dd1199cac5d3e19ca746f626bd7f2de50ce2f4b5537f3875a8233621aeafeb1a532bf5f510fced5a393ab7438485bf6c30d430195fa4460b72193476383aabe38d7047880a56705938893153b2df2ff5725d09cfe55a2984e2b1539fd2f5776692e60df343fa89ceb2dd6d73f54502b64b3b73c943a0cb1fb623da18265de8e010b63b9d65013a1af865ce49e7d79cbfd3c4497adc4b2723abd7e7cd5671fb73479e1841a058775e14d50eaab130fa29c48dc5834000d36db27397a916f8fefc77f69f904ac21434bb0340cdd9b2831e0b73e429a85f6935b7ffa594ee67d1ef6e1ed85b60f582416594cd437d425dd7bf4f9a0f5170e8f28c3acd8231041b76825c6ed2ced7875733596e4b70c1731ec65b4e204befea9c4d927d50da2c56b18639997c6c433a90f79246714ba8f508968be278b56b040f83b015d3771851ce23ffbe7b428997fad0aa3d23769d15f0716b0319108346fc5a55bc368a2af3e64e551b0cd4dcda3958521cbf36e0bbcf81cab18bd7042efaa45028f1ae404b6b43a9b6a3b32038ee2d480d7a3ff57021571a9ea15ad5899fb49de770fde313f53023a2cbc35d3d922aafeeffbcf2eac61ca7e6ad719395a90e0264ddcdf2105c70f39a333d0a3535ab76b80e8374172f6ef3981b7e0af44ad059c43f5420b9759432a41340f0e2a065643452e9febf23e0414dc9a7ab18618a687ec1a8c3852eb4b93c55d8c8e9b3ad26dd2d19077e1608f90b715f8c67a145d58d7c1903ef12e733252ccb274238551f93b02694db5fa829a4dfa7f22e8f65c4c5ba411245afa15efab03fbadd6d8990734e3553ddd671ece950261a93b46ddb081545104f55aa31420e5f2fb20eb179c5f552f4388108583a3e7b7e61a83cddc993b163103c99b9651927de5f20f9b678d0caa7923cc0db37be1f4bbe9ba3ea86d45dcc79ebc7614a63d370b8e2d09d551fa0ad361c4916dbadd1311e1aa0b02778229f8b84e1f6c04f2d8a2af432bd49e41a179fa095eda79a384b6bcafeaceefb6cf60e275a5608",
+   "reads": {
+    "ok": true,
+    "meta": {
+     "made": 1765503600000,
+     "client": "desktop",
+     "app": "0.2.110",
+     "name": "Amina",
+     "counts": {
+      "chats": 3,
+      "messages": 10,
+      "files": 1,
+      "fileBytes": 320
+     }
+    },
+    "identitySha256": "d23d7a89ffc6485b9ccab748ca4a5140ed207ac1d0749caa7ca0747745db4f77",
+    "profile": {
+     "blocked": [],
+     "autoDeleteDefault": 86400
+    },
+    "avatar": null,
+    "appearance": null,
+    "chatLooks": null,
+    "chatPictures": {},
+    "chats": [
+     {
+      "header": {
+       "chat": "person",
+       "key": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+       "autoDelete": [
+        {
+         "period": 86400,
+         "version": 1,
+         "at": 1765496400000,
+         "by": "me",
+         "default": true
+        },
+        {
+         "period": 3600,
+         "version": 2,
+         "at": 1765499940000,
+         "by": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+         "default": false
+        }
+       ]
+      },
+      "messages": [
+       {
+        "t": 1765500000000,
+        "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+        "text": "Before the timer"
+       },
+       {
+        "t": 1765500001000,
+        "from": "me",
+        "text": "Ended an hour ago",
+        "state": "read",
+        "expires": 1765582800000
+       },
+       {
+        "t": 1765500002000,
+        "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+        "text": "Ends right now",
+        "expires": 1765586400000
+       },
+       {
+        "t": 1765500003000,
+        "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+        "text": "A millisecond left",
+        "expires": 1765586400001
+       },
+       {
+        "t": 1765500004000,
+        "from": "me",
+        "file": {
+         "name": "garden.jpg",
+         "size": 320,
+         "id": "7281D40EA642199C3FA271D62F4FAF01691346B86513E139591D658F63A5AD9B",
+         "sha256": "058F5C81D17A7E573D081C22CC072A1C601A810B4344D6ED1ABBB2B35563BF0A"
+        },
+        "state": "delivered",
+        "expires": 1765590000000
+       },
+       {
+        "t": 1765500005000,
+        "from": "me",
+        "call": {
+         "seconds": 40,
+         "answered": true
+        },
+        "expires": 1765586399999
+       }
+      ],
+      "skipped": 0
+     },
+     {
+      "header": {
+       "chat": "group",
+       "key": "882321A41FA5250E0D46C3157372B41EFB6B460C8D311E481CC357F8552F1DC2",
+       "name": "Study circle",
+       "autoDeleteOwn": 604800
+      },
+      "messages": [
+       {
+        "t": 1765500006000,
+        "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+        "text": "Her timer, a day",
+        "name": "Hafsa",
+        "gid": "0A1B2C3D",
+        "expires": 1765586406000
+       },
+       {
+        "t": 1765500007000,
+        "from": "me",
+        "text": "Ours, a week",
+        "state": "delivered",
+        "gid": "00000102",
+        "expires": 1766104807000
+       },
+       {
+        "t": 1765500008000,
+        "from": "769529DA74B42D45ECEA2BDC5CC09A9208BBF8BCA05CA5FA69C326183C8E749C",
+        "text": "No timer",
+        "name": "Yusuf",
+        "gid": "0A1B2C3F"
+       }
+      ],
+      "skipped": 0
+     },
+     {
+      "header": {
+       "chat": "saved"
+      },
+      "messages": [
+       {
+        "t": 1765500009000,
+        "from": "me",
+        "text": "Saved Messages never end"
+       }
+      ],
+      "skipped": 0
+     }
+    ],
+    "files": {
+     "058F5C81D17A7E573D081C22CC072A1C601A810B4344D6ED1ABBB2B35563BF0A": 320
+    },
+    "unknownSections": 0
+   },
+   "now": 1765586400000,
+   "written": [
+    [
+     1765500000000,
+     1765500003000,
+     1765500004000
+    ],
+    [
+     1765500006000,
+     1765500007000,
+     1765500008000
+    ],
+    [
+     1765500009000
+    ]
+   ],
+   "autoDeleted": 3
+  }
  }
 }

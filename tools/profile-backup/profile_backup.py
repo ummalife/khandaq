@@ -39,6 +39,8 @@ def _load(name: str, path: Path):
 
 # The lock's primitives, the same code the lock vectors come from (docs/DESIGN-spaces.md 5.2, 5.4).
 spaces = _load("spaces_reference", HERE.parent / "spaces" / "spaces_reference.py")
+# The periods of auto-delete and whether a backup holds a message, as its vectors say (docs/AUTO-DELETE.md 1, 8).
+auto_delete = _load("auto_delete_reference", HERE.parent / "auto-delete" / "build_auto_delete_vectors.py")
 
 # ---- the container ------------------------------------------------------------------------------------------------
 
@@ -360,13 +362,17 @@ AVATAR_MAX = 1024 * 1024
 
 
 def read_profile(body: bytes) -> dict:
-    """The choices about people that belong to no chat: "blocked", the keys this profile blocks."""
+    """The choices about people that belong to no chat: "blocked", the keys this profile blocks, and
+    "autoDeleteDefault", the default timer of auto-delete (kept when it reads, left out when it does not)."""
     obj = parse_object(body, "profile")
     blocked = obj.get("blocked", [])
     if not isinstance(blocked, list) or len(blocked) > BLOCKED_MAX or not all(_key(k) for k in blocked) \
             or len(set(blocked)) != len(blocked):
         raise Refused("damaged", "profile blocked")
-    return {"blocked": blocked}
+    out = {"blocked": blocked}
+    if "autoDeleteDefault" in obj and auto_delete_period(obj["autoDeleteDefault"]):
+        out["autoDeleteDefault"] = obj["autoDeleteDefault"]
+    return out
 
 
 def picture_kind(data: bytes) -> Optional[str]:
@@ -442,6 +448,41 @@ ACTORS_MAX = 1_000
 EMOJI_MAX = 32
 
 
+# ---- auto-delete (docs/AUTO-DELETE.md section 8, rule 3) -------------------------------------------------------------
+# Its four keys ("autoDeleteDefault" of the profile, "autoDelete" of a person's chat line, "autoDeleteOwn" of a
+# group's, "expires" of a message line) are kept when their value reads and left out when it does not, as a reader
+# that does not know them leaves them: never a refusal.
+
+def auto_delete_period(value) -> bool:
+    """A timer in seconds as a backup carries it: 0 (off) or a period a packet may carry (whole minutes from 1 minute
+    to 365 days)."""
+    return _integer(value, 0, auto_delete.MAX_PERIOD) and (value == 0 or auto_delete.valid_period(value))
+
+
+def auto_delete_changes(value, person: str) -> bool:
+    """The "autoDelete" of a person's chat: the kept changes, oldest first, 1 to 16, each {"period", "version", "at",
+    "by", "default"}; "by" is "me" or the person's key (in upper case, as every key of a backup). The last is the
+    timer of the chat."""
+    if not isinstance(value, list) or not 1 <= len(value) <= auto_delete.KEPT_CHANGES:
+        return False
+    return all(isinstance(change, dict) and auto_delete_period(change.get("period"))
+               and _integer(change.get("version"), 1, 0xFFFFFFFF) and _integer(change.get("at"), 1, SAFE_INTEGER)
+               and change.get("by") in ("me", person) and isinstance(change.get("default"), bool)
+               for change in value)
+
+
+def auto_deleted(chats: list, now_ms: int) -> tuple:
+    """What a restore at now_ms writes of the chats it read: no message whose "expires" is past (the one a backup
+    would not hold, auto_delete.backup), the others as they were with their "expires". Returns the chats as written
+    and how many messages had ended, which the restore says ("%1 messages had been auto-deleted")."""
+    written, ended = [], 0
+    for chat in chats:
+        kept = [m for m in chat["messages"] if auto_delete.backup(m.get("expires"), now_ms)]
+        ended += len(chat["messages"]) - len(kept)
+        written.append({**chat, "messages": kept})
+    return written, ended
+
+
 def _muted(value) -> bool:
     return value == -1 or _integer(value, 1, SAFE_INTEGER)
 
@@ -481,6 +522,10 @@ def read_chat_header(line: bytes) -> dict:
             if not ok(obj[name]):
                 raise Refused("damaged", "chat " + name)
             out[name] = obj[name]
+    if chat == "person" and auto_delete_changes(obj.get("autoDelete"), out["key"]):
+        out["autoDelete"] = obj["autoDelete"]
+    if chat == "group" and "autoDeleteOwn" in obj and auto_delete_period(obj["autoDeleteOwn"]):
+        out["autoDeleteOwn"] = obj["autoDeleteOwn"]
     return out
 
 
@@ -554,6 +599,8 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
             if not ok(obj[name]):
                 raise Refused("damaged", "message " + name)
             out[name] = obj[name]
+    if chat != "saved" and _integer(obj.get("expires"), 1, SAFE_INTEGER):
+        out["expires"] = obj["expires"]
     return out
 
 

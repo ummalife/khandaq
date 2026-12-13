@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/model/air/airderive.h"
+#include "src/platform/systemappearance.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QColor>
@@ -117,6 +118,18 @@ public:
     void preview(AirTokens::Theme theme);
     void endPreview(bool animate = true);
     bool isPreviewing() const;
+    /**
+     * KHANDAQ (SET-05, task 18; design/DESIGN.md, "Before a profile is open"): the app lock is up,
+     * or down again. While it is up the app takes the system's appearance, the title bar of its
+     * window with it on macOS, whatever mode the profile chose; down, the profile's mode again.
+     */
+    void setLocked(bool locked);
+    /**
+     * What the app asks of the system's switch of its appearance now
+     * (SystemAppearance::setApplicationAppearance): the profile's mode, or the system's while the
+     * lock is up or before a profile follows.
+     */
+    SystemAppearance::Appearance applicationAppearance() const;
     /** A colour of an authored theme: its light side, or its dark side, black when asked. */
     static QColor paletteColor(AirTokens::Theme theme, bool dark, bool black,
                                AirTokens::Color role);
@@ -264,6 +277,8 @@ signals:
 private:
     AirStyle();
     void apply(bool animate);
+    /** Whether the app lock is up (setLocked). */
+    bool lockUp = false;
     void applyApplicationPalette();
     /** The palette the old screens read (Style), from the palette in force. */
     void applyOldScreens();

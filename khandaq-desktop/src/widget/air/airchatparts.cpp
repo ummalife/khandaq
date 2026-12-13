@@ -102,6 +102,11 @@ void AirTile::setPerson(const QString& title, int tone)
     update();
 }
 
+QString AirTile::title() const
+{
+    return face.title;
+}
+
 void AirTile::setKind(Kind kind)
 {
     if (face.kind == kind) {

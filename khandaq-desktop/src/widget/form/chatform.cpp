@@ -381,13 +381,7 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     chatWidget->setOwnNames([this](const ChatLogItem& item) { return replyAuthorOf(item).name; });
     connect(f, &Friend::displayedNameChanged, chatWidget, &ChatWidget::refreshNamedParts);
     connect(f, &Friend::displayedNameChanged, this, [this] {
-        headWidget->setTile(f->getDisplayedName(), Air::toneIndex(f->getPublicKey().toString()),
-                            AirTile::Kind::Person);
-        // The file entries and the call band name the person too.
-        chatWidget->setPersonName(Air::shortName(f->getDisplayedName()));
-        if (callBand->phase() == AirCallBand::Phase::Waiting) {
-            callBand->setPhase(AirCallBand::Phase::Waiting, Air::shortName(f->getDisplayedName()));
-        }
+        refreshName();
         // The tray names the person too.
         refreshQueue();
         headLater.start();
@@ -496,6 +490,18 @@ void ChatForm::setAir(AirSource* source, AirLocal* local)
         }
     }
     refreshHead();
+}
+
+void ChatForm::refreshName()
+{
+    const QString name = f->getDisplayedName();
+    setName(name);
+    headWidget->setTile(name, Air::toneIndex(f->getPublicKey().toString()), AirTile::Kind::Person);
+    // The file entries and the call band name the person too.
+    chatWidget->setPersonName(Air::shortName(name));
+    if (callBand->phase() == AirCallBand::Phase::Waiting) {
+        callBand->setPhase(AirCallBand::Phase::Waiting, Air::shortName(name));
+    }
 }
 
 void ChatForm::refreshHead()
@@ -1840,6 +1846,9 @@ void ChatForm::hideEvent(QHideEvent* event)
 
 void ChatForm::retranslateUi()
 {
+    // A person who gave no name is called in the new language ("Contact #A1B2C3"); before, the
+    // head kept the label of the language the profile opened in, and its tile's initial with it.
+    refreshName();
     refreshHead();
     refreshQueue();
     refreshCounter();

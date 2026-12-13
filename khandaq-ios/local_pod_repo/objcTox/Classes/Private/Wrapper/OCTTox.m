@@ -12,6 +12,7 @@
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
 
+#import <stdatomic.h>
 #import <time.h>
 
 void (*_tox_self_get_public_key)(const Tox *tox, uint8_t *public_key);
@@ -253,7 +254,11 @@ static NSTimeInterval OCTToxCoreClock(void)
     return (NSTimeInterval)clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / (NSTimeInterval)NSEC_PER_SEC;
 }
 
-@interface OCTTox ()
+@interface OCTTox () {
+    /// KHANDAQ (13.12.2026): our own connection status as the core last reported it (connectionStatusCallback, on the
+    /// tox queue inside tox_iterate). Read from any thread without the core's lock.
+    atomic_int _selfConnectionStatus;
+}
 
 @property (assign, nonatomic) Tox *tox;
 
@@ -262,6 +267,8 @@ static NSTimeInterval OCTToxCoreClock(void)
 @property (assign, nonatomic) uint64_t previousIterate;
 /// KHANDAQ (RU wave 1): when tox_iterate ran, for iterateTimes. On the tox queue only.
 @property (strong, nonatomic) OCTToxIterateClock *iterateClock;
+
+- (void)noteSelfConnectionStatus:(TOX_CONNECTION)status;
 
 @end
 
@@ -315,6 +322,8 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
     NSParameterAssert(options);
 
     self = [super init];
+
+    atomic_init(&_selfConnectionStatus, (int)TOX_CONNECTION_NONE);
 
     OCTLogVerbose(@"OCTTox: loading with options %@", options);
 
@@ -566,9 +575,22 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
 #pragma mark -  Properties
 
+/**
+ * KHANDAQ (13.12.2026): the status the core last reported, not a reading of the core. tox_self_get_connection_status
+ * takes the core's lock, which the tox thread holds for all of tox_iterate; the main thread asked it from timers (the
+ * offline watchdog, the delivery watchdog, the groups) and stood still behind a tox thread that got no CPU, in the
+ * background, until the system ended the app for a background task it could no longer end. The callback reports every
+ * change, at the end of the tox_iterate in which the core saw it.
+ */
 - (OCTToxConnectionStatus)connectionStatus
 {
-    return [self userConnectionStatusFromCUserStatus:tox_self_get_connection_status(self.tox)];
+    return [self userConnectionStatusFromCUserStatus:(TOX_CONNECTION)atomic_load_explicit(&_selfConnectionStatus,
+                                                                                          memory_order_acquire)];
+}
+
+- (void)noteSelfConnectionStatus:(TOX_CONNECTION)status
+{
+    atomic_store_explicit(&_selfConnectionStatus, (int)status, memory_order_release);
 }
 
 - (OCTToxCapabilities)capabilities
@@ -4191,6 +4213,9 @@ void logCallback(Tox *tox,
 void connectionStatusCallback(Tox *cTox, TOX_CONNECTION cStatus, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+
+    // KHANDAQ (13.12.2026): kept at once, so that a read after the delegate hears of it says the same.
+    [tox noteSelfConnectionStatus:cStatus];
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
 

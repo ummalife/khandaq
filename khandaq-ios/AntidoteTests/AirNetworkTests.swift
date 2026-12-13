@@ -680,4 +680,70 @@ class AirNetworkTests: XCTestCase {
         band.show(.hidden, animated: false)
         XCTAssertTrue(band.isHidden)
     }
+
+    // MARK: - KHANDAQ (13.12.2026): our own connection status, without the core's lock
+
+    /// A real OCTTox with no network: it never connects by itself.
+    private static func quietTox() throws -> OCTTox {
+        let options = OCTToxOptions()
+        options.udpEnabled = false
+        options.ipv6Enabled = false
+        options.localDiscoveryEnabled = false
+        return try OCTTox(options: options, savedData: nil)
+    }
+
+    /// The status the core last reported through its callback is what the app reads, not a reading of the core: here
+    /// the callback says UDP while the core, with no network, would say none.
+    func testOurConnectionStatusIsWhatTheCoreLastReported() throws {
+        let tox = try Self.quietTox()
+        XCTAssertEqual(tox.connectionStatus, .none, "a new core is offline")
+
+        typealias Callback = @convention(c) (OpaquePointer?, Int32, UnsafeMutableRawPointer?) -> Void
+        let symbol = try XCTUnwrap(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "connectionStatusCallback"),
+                                   "the callback of objcTox")
+        let callback = unsafeBitCast(symbol, to: Callback.self)
+        let me = Unmanaged.passUnretained(tox).toOpaque()
+
+        callback(nil, 2, me) // TOX_CONNECTION_UDP
+        XCTAssertEqual(tox.connectionStatus, .UDP)
+        callback(nil, 1, me) // TOX_CONNECTION_TCP
+        XCTAssertEqual(tox.connectionStatus, .TCP)
+        callback(nil, 0, me) // TOX_CONNECTION_NONE
+        XCTAssertEqual(tox.connectionStatus, .none)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1)) // the callback's word to the delegate, on main
+    }
+
+    /// The offline watchdog looks at our node from a timer of the main thread. While the tox queue is held for 5 s (as
+    /// a tox thread that gets no CPU in the background holds it), that look still takes no time.
+    func testTheWatchdogsLookDoesNotWaitForABusyToxQueue() throws {
+        let tox = try Self.quietTox()
+        tox.start()
+        defer { tox.stop() }
+        let held = expectation(description: "the tox queue was held")
+        let hold: @convention(block) () -> Void = {
+            held.fulfill()
+            Thread.sleep(forTimeInterval: 5)
+        }
+        let released = expectation(description: "the tox queue was let go")
+        DispatchQueue.global(qos: .userInitiated).async {
+            tox.perform(NSSelectorFromString("performSyncBlockOnToxQueue:"), with: hold)
+            released.fulfill()
+        }
+        wait(for: [held], timeout: 5)
+
+        var took: TimeInterval?
+        var seen: OCTToxConnectionStatus?
+        let looked = expectation(description: "the watchdog looked")
+        let timer = Timer(timeInterval: 0.05, repeats: false) { _ in
+            let start = ProcessInfo.processInfo.systemUptime
+            seen = tox.connectionStatus
+            took = ProcessInfo.processInfo.systemUptime - start
+            looked.fulfill()
+        }
+        RunLoop.main.add(timer, forMode: .commonModes)
+        wait(for: [looked], timeout: 8)
+        XCTAssertEqual(seen, OCTToxConnectionStatus.none)
+        XCTAssertLessThan(try XCTUnwrap(took), 0.2, "the main thread waited for the tox queue")
+        wait(for: [released], timeout: 8)
+    }
 }

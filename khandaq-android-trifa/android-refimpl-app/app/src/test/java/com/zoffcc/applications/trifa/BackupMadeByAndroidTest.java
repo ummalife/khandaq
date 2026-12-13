@@ -43,8 +43,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 10.4 step 4): a backup Android's own writer makes from Android's rows, for
  * the other clients to restore (tools/profile-backup/made_by_clients.json). The rows are those of a profile in memory
- * (InMemoryOrma): a person with texts both ways, an edit, a reaction, a photo of ours pinned and a text not sent; a
- * group with a member's text and ours; Saved Messages with a note. No call: a call's row is read back by its words in
+ * (InMemoryOrma): a person with texts both ways, an edit, a reaction, a "/me" line of theirs, a photo of ours pinned
+ * and a text not sent; a group with a member's text, a "/me" line of ours and our text; Saved Messages with a note. No call: a call's row is read back by its words in
  * the app's strings, which a unit test does not have. AndroidBackupSource lays them out and
  * BackupExport seals them, as Export profile does; the identity is the vectors' "me", since toxcore is not here.
  *
@@ -119,13 +119,16 @@ public class BackupMadeByAndroidTest
         assertEquals("android", read.meta.get("client"));
         assertArrayEquals(save, read.identity);
         assertEquals(java.util.Arrays.asList("person", "group", "saved"), read.kinds);
-        // Every row a line: four of the person's, two of the group's, the note.
-        assertEquals(7, read.lines.size());
+        // Every row a line: five of the person's, three of the group's, the note.
+        assertEquals(9, read.lines.size());
         int unsent = 0;
         int named = 0;
+        int actions = 0;
         for (final Map<String, Object> line : read.lines)
         {
             unsent += "unsent".equals(line.get("state")) ? 1 : 0;
+            // A "/me" line, a person's and a group's (PROFILE-BACKUP.md 4.7).
+            actions += Boolean.TRUE.equals(line.get("action")) ? 1 : 0;
             final Object f = line.get("file");
             if (f instanceof Map && ((Map<?, ?>) f).containsKey("sha256"))
             {
@@ -136,6 +139,7 @@ public class BackupMadeByAndroidTest
         }
         assertEquals(1, unsent);
         assertEquals(1, named);
+        assertEquals(2, actions);
         assertArrayEquals(PHOTO, read.files.get(sha256(PHOTO)));
     }
 
@@ -153,6 +157,9 @@ public class BackupMadeByAndroidTest
         m.edited = true;
         m.edited_timestamp = (T0 + 120_000L) / 1000L;
         m.msg_idv3_hash = "AB".repeat(32);
+        db.insertIntoMessage(m);
+        m = text(bilal, 0, "waves from the door", T0 + 90_000L);
+        m.TOX_MESSAGE_TYPE = ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_ACTION.value;
         db.insertIntoMessage(m);
 
         final File photo = folder.newFile("garden.jpg");
@@ -186,6 +193,10 @@ public class BackupMadeByAndroidTest
         gm.tox_group_peer_pubkey = member;
         gm.tox_group_peername = "Hafsa";
         gm.message_id_tox = "0a1b2c3d";
+        db.insertIntoGroupMessage(gm);
+        gm = groupText(1, "nods", T0 + 530_000L);
+        gm.message_id_tox = "1c2d3e4f";
+        gm.TOX_MESSAGE_TYPE = ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_ACTION.value;
         db.insertIntoGroupMessage(gm);
         gm = groupText(1, "I bring the dates", T0 + 560_000L);
         gm.message_id_tox = "4e5f6a7b";

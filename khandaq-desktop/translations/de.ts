@@ -7551,6 +7551,11 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>in place of the field of a group we left and kept the history of; the line under its name</comment>
         <translation>Sie haben diese Gruppe verlassen.</translation>
     </message>
+    <message>
+        <source>Khandaq wants to update to version %1.</source>
+        <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
+        <translation>Khandaq möchte auf Version %1 aktualisieren.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

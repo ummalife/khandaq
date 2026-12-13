@@ -693,6 +693,13 @@ void Widget::init()
 #if defined(Q_OS_LINUX)
         installSetup.pkexec = QStringLiteral("/usr/bin/pkexec");
 #endif
+#if defined(Q_OS_MACOS)
+        // KHANDAQ (13.12.2026, UPDATES.md 9.1): a bundle that is not the person's to replace is
+        // swapped as root after macOS asks for an administrator's password, in words that name
+        // Khandaq and the version.
+        installSetup.osascript = QStringLiteral("/usr/bin/osascript");
+#endif
+        installSetup.adminPrompt = AirStrings::text(AirStrings::Text::UpdateAdminPrompt);
         updateInstaller =
             std::unique_ptr<UpdateInstaller>(new UpdateInstaller(settings, installSetup));
         connect(updateInstaller.get(), &UpdateInstaller::quitRequested, this,

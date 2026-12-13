@@ -20,13 +20,39 @@
 #include "updateplatform.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 
 #include <tuple>
 
+#if defined(Q_OS_UNIX)
+#include <sys/statvfs.h>
+#include <unistd.h>
+#endif
+
 namespace {
 constexpr char windowsExecutable[] = "Khandaq.exe";
+/** The launcher of a portable Linux folder (scripts/bundle-linux-portable.sh), beside khandaq.bin.
+ */
+constexpr char linuxLauncher[] = "khandaq";
+
+#if defined(Q_OS_WIN)
+/** A folder under Program Files belongs to an installer and is not ours to swap. */
+bool underProgramFiles(const QString& path)
+{
+    const QString cleaned = QDir::cleanPath(path);
+    for (const char* variable : {"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"}) {
+        const QString base = QDir::cleanPath(QDir::fromNativeSeparators(qEnvironmentVariable(variable)));
+        if (!base.isEmpty()
+            && (cleaned.compare(base, Qt::CaseInsensitive) == 0
+                || cleaned.startsWith(base + QLatin1Char('/'), Qt::CaseInsensitive))) {
+            return true;
+        }
+    }
+    return false;
+}
+#endif
 
 /**
  * Waits for Khandaq to quit, moves the folder aside, moves the new one in and carries the user's
@@ -163,47 +189,260 @@ start "" /D "!KHQ_ROOT!" "!KHQ_ROOT!\!KHQ_EXE!"
 exit /b 0
 )script";
 
-/** The same for the macOS bundle: the paths come as arguments and only ever stand in double quotes. */
-constexpr char macHelper[] = R"script(#!/bin/sh
-# Khandaq update helper for macOS. Khandaq writes this file and starts it as it quits:
-# $1 its process, $2 the bundle, $3 the new bundle, $4 where the bundle goes aside,
-# $5 the folder the new bundle was unpacked into, $6 the name of the program in the bundle,
-# $7 what opens a bundle (/usr/bin/open).
+/**
+ * KHANDAQ (13.12.2026, UPDATES.md 9.1): the helper of macOS and Linux, one POSIX sh script with
+ * three steps (unixScript). The paths come as arguments and only ever stand in double quotes;
+ * nothing is evaluated.
+ */
+constexpr char unixHelper[] = R"script(#!/bin/sh
+# Khandaq update helper for macOS and Linux. Khandaq runs it as /bin/sh -c with:
+# $1 the step: swap (as the person), elevated (as root, after the system asked), reopen (as the
+# person); $2 mac or linux, $3 Khandaq's process, $4 the copy, $5 the new copy, $6 where the copy
+# goes aside, $7 the folder the new copy is unpacked into, $8 the program (in Contents/MacOS, or the
+# launcher), $9 what opens a bundle (/usr/bin/open). Then for swap the names to carry; for elevated
+# the archive, its SHA-256 and the names to carry; for reopen the process of the swap.
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export PATH
-pid="$1"
-app="$2"
-staged="$3"
-old="$4"
-staging="$5"
-program="$6"
-opener="$7"
-waited=0
-while kill -0 "$pid" 2>/dev/null; do
-    waited=$((waited + 1))
-    if [ "$waited" -ge 240 ]; then
+umask 022
+step="$1"
+platform="$2"
+pid="$3"
+app="$4"
+staged="$5"
+old="$6"
+staging="$7"
+program="$8"
+opener="$9"
+shift 9
+inner=""
+if [ "$platform" = mac ]; then
+    inner="/Contents/MacOS"
+fi
+work=""
+
+# A process of the same person answers kill -0, which works everywhere, ps not in a sandbox. Root's
+# swap is another's to the person: kill -0 cannot tell it from one gone, /proc or ps can.
+alive() {
+    if kill -0 "$1" 2> /dev/null; then
+        return 0
+    fi
+    if [ -d /proc/self ]; then
+        [ -d "/proc/$1" ]
+    else
+        ps -p "$1" > /dev/null 2>&1
+    fi
+}
+
+# Waits until process $1 has ended, at most $2 half seconds.
+wait_for() {
+    waited=0
+    while alive "$1"; do
+        waited=$((waited + 1))
+        if [ "$waited" -ge "$2" ]; then
+            return 1
+        fi
+        sleep 0.5
+    done
+    return 0
+}
+
+# An entry of that name, a link that leads nowhere included.
+there() {
+    [ -e "$1" ] || [ -L "$1" ]
+}
+
+holds_program() {
+    if [ "$platform" = mac ]; then
+        [ -f "$1/Contents/Info.plist" ]
+    else
+        [ -f "$1/$program" ]
+    fi
+}
+
+# Starts the copy in $1 and ends: a bundle in its place as the person opens it, an old bundle under
+# its hidden name by its program, a Linux folder by its launcher.
+start() {
+    if [ "$platform" = mac ]; then
+        if [ "$1" = "$app" ]; then
+            exec "$opener" "$app"
+        fi
+        exec "$1/Contents/MacOS/$program"
+    fi
+    exec "$1/$program"
+}
+
+digest() {
+    if [ -x /usr/bin/sha256sum ]; then
+        /usr/bin/sha256sum < "$1"
+    elif [ -x /sbin/sha256sum ]; then
+        /sbin/sha256sum < "$1"
+    else
+        /usr/bin/shasum -a 256 < "$1"
+    fi
+}
+
+# Rollback once a name could not be carried: what was carried goes back, the new copy goes back
+# where it was unpacked and the old copy takes its place again. The new copy is marked first:
+# anything of the person's that cannot leave it keeps it, and no cleaning removes it.
+carry_back() {
+    if [ "$platform" = mac ]; then
+        : > "$staging/khandaq-update-kept"
+    else
+        : > "$app/khandaq-update-kept"
+    fi
+    kept=0
+    for name in "$@"; do
+        if ! there "$app$inner/$name" || there "$old$inner/$name"; then
+            continue
+        fi
+        mv "$app$inner/$name" "$old$inner/$name" || kept=1
+    done
+    if ! mv "$app" "$staged"; then
+        copy="$old"
+        return
+    fi
+    if ! mv "$old" "$app"; then
+        copy="$old"
+        return
+    fi
+    if [ "$kept" -eq 0 ]; then
+        rm -rf "$staging"
+    fi
+}
+
+# Puts the new copy in place and carries the names given. Sets copy to the copy to start; 0 when the
+# new one is in place.
+swap() {
+    copy="$app"
+    if [ "$platform" = mac ]; then
+        xattr -dr com.apple.quarantine "$staged" > /dev/null 2>&1
+    fi
+    # mv into a folder that is there would put the copy inside it rather than rename it.
+    if there "$old" || ! mv "$app" "$old"; then
+        rm -rf "$staging"
+        return 1
+    fi
+    if there "$app" || ! mv "$staged" "$app"; then
+        # Rollback: the old copy takes its place again.
+        if ! there "$app" && mv "$old" "$app"; then
+            rm -rf "$staging"
+            return 1
+        fi
+        copy="$old"
+        return 1
+    fi
+    for name in "$@"; do
+        # Gone since Khandaq listed it (a lock it removed as it quit), or the new copy has one too.
+        if ! there "$old$inner/$name" || there "$app$inner/$name"; then
+            continue
+        fi
+        if ! mv "$old$inner/$name" "$app$inner/$name"; then
+            carry_back "$@"
+            return 1
+        fi
+    done
+    rm -rf "$staging"
+    return 0
+}
+
+fail() {
+    if [ -n "$work" ]; then
+        rm -rf "$work"
+    fi
+    rm -rf "$staging"
+    exit "$1"
+}
+
+if [ "$step" = swap ]; then
+    if ! wait_for "$pid" 240; then
         # Khandaq did not quit: nothing was touched.
         rm -rf "$staging"
         exit 1
     fi
-    sleep 0.5
-done
-# mv into a folder that is there would put the bundle inside it rather than rename it.
-if [ -e "$old" ] || ! mv "$app" "$old"; then
-    rm -rf "$staging"
-    exec "$opener" "$app"
-fi
-if [ -e "$app" ] || ! mv "$staged" "$app"; then
-    # Rollback: the old bundle takes its place again and starts.
-    if [ ! -e "$app" ] && mv "$old" "$app"; then
-        rm -rf "$staging"
-        exec "$opener" "$app"
+    if swap "$@"; then
+        : > "$old/khandaq-update-old"
     fi
-    exec "$old/Contents/MacOS/$program"
+    start "$copy"
+    exit 1
 fi
-rm -rf "$staging"
-: > "$old/khandaq-update-old"
-exec "$opener" "$app"
+
+if [ "$step" = elevated ]; then
+    archive="$1"
+    sum="$2"
+    shift 2
+    # Made now, by root: mkdir fails when the name is taken, so nothing put there before is used.
+    mkdir "$staging" || exit 5
+    work="$(mktemp -d)" || fail 5
+    # The archive Khandaq checked is copied where only root writes and checked again there: what is
+    # unpacked is what the signed manifest names, whatever happens to the download meanwhile.
+    cp "$archive" "$work/archive" || fail 5
+    digest "$work/archive" > "$work/sum" || fail 5
+    read -r got rest < "$work/sum"
+    if [ "$got" != "$sum" ]; then
+        fail 3
+    fi
+    if [ "$platform" = mac ]; then
+        ditto -x -k "$work/archive" "$staging" || fail 4
+        count=0
+        for entry in "$staging"/*.app; do
+            if [ -d "$entry" ]; then
+                staged="$entry"
+                count=$((count + 1))
+            fi
+        done
+        if [ "$count" -ne 1 ]; then
+            fail 4
+        fi
+    else
+        tar -xzf "$work/archive" -C "$staging" --no-same-owner || fail 4
+        staged="$staging"
+    fi
+    holds_program "$staged" || fail 4
+    # The new copy belongs to whoever the copy belongs to.
+    ls -ldn "$app" > "$work/owner" || fail 5
+    read -r mode links uid gid rest < "$work/owner"
+    chown -R "$uid:$gid" "$staging" || fail 5
+    rm -rf "$work"
+    work=""
+    (
+        trap '' HUP
+        # The quit may wait for a call, a voice recording or a file transfer, and the person for the
+        # question: two hours.
+        if ! wait_for "$pid" 14400; then
+            rm -rf "$staging"
+            exit 1
+        fi
+        # Nothing of the old copy is left for the person to clean: they may not be able to.
+        if swap "$@"; then
+            rm -rf "$old"
+        fi
+    ) < /dev/null > /dev/null 2>&1 &
+    echo "$!"
+    exit 0
+fi
+
+if [ "$step" = reopen ]; then
+    swapper="$1"
+    if ! wait_for "$pid" 14400; then
+        exit 1
+    fi
+    wait_for "$swapper" 1200
+    # Root removes the folder it unpacked into once the swap is done or given up: a second sign, for
+    # when ps cannot be run.
+    waited=0
+    while [ -e "$staging" ] && [ "$waited" -lt 120 ]; do
+        waited=$((waited + 1))
+        sleep 0.5
+    done
+    if holds_program "$app"; then
+        start "$app"
+    fi
+    if holds_program "$old"; then
+        start "$old"
+    fi
+    exit 1
+fi
+exit 2
 )script";
 
 bool isProgram(const QFileInfo& entry)
@@ -406,7 +645,8 @@ Swap plan(Kind kind, const QString& root, qint64 stamp)
         swap.staging = parent + QLatin1Char('/') + name + QStringLiteral(".update-") + number;
         swap.staged = swap.staging;
         swap.old = parent + QLatin1Char('/') + name + QStringLiteral(".old-") + number;
-        swap.executable = QLatin1String(windowsExecutable);
+        swap.executable =
+            QLatin1String(kind == Kind::LinuxPortable ? linuxLauncher : windowsExecutable);
     }
     return swap;
 }
@@ -417,7 +657,7 @@ QStringList carriedNames(const QString& root, const QString& staged)
     for (const QFileInfo& entry : everything(root)) {
         const QString name = entry.fileName();
         // A lock listed now, while Khandaq runs, is gone by the time the helper would move it.
-        if (present(staged, name) || isProgram(entry) || isLock(entry)) {
+        if ((!staged.isEmpty() && present(staged, name)) || isProgram(entry) || isLock(entry)) {
             continue;
         }
         names.append(name);
@@ -461,22 +701,178 @@ QByteArray windowsNote(const Swap& swap, const QString& intro, const QString& ac
     return QByteArray("\xEF\xBB\xBF") + text.toUtf8();
 }
 
-QString macScript()
+QString unixScript()
 {
-    return QString::fromLatin1(macHelper);
+    return QString::fromLatin1(unixHelper);
 }
 
-QStringList macArguments(const QString& scriptPath, const Swap& swap, qint64 pid,
-                         const QString& executableName, const QString& opener)
+QStringList unixArguments(Step step, Kind kind, const Swap& swap, qint64 pid, const QString& opener,
+                          const QStringList& rest)
 {
-    return {scriptPath, QString::number(pid), swap.root,      swap.staged,
-            swap.old,   swap.staging,         executableName, opener};
+    QString name;
+    switch (step) {
+    case Step::Swap:
+        name = QStringLiteral("swap");
+        break;
+    case Step::Elevated:
+        name = QStringLiteral("elevated");
+        break;
+    case Step::Reopen:
+        name = QStringLiteral("reopen");
+        break;
+    }
+    return QStringList{QStringLiteral("-c"),
+                       unixScript(),
+                       QStringLiteral("khandaq-update"),
+                       name,
+                       kind == Kind::MacZip ? QStringLiteral("mac") : QStringLiteral("linux"),
+                       QString::number(pid),
+                       swap.root,
+                       swap.staged,
+                       swap.old,
+                       swap.staging,
+                       swap.executable,
+                       opener}
+           + rest;
+}
+
+QString shellQuoted(const QString& word)
+{
+    static const QRegularExpression plain(QStringLiteral("\\A[A-Za-z0-9_./+-]+\\z"));
+    if (plain.match(word).hasMatch()) {
+        return word;
+    }
+    QString quoted = word;
+    quoted.replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+    return QLatin1Char('\'') + quoted + QLatin1Char('\'');
+}
+
+QString shellLine(const QString& program, const QStringList& arguments)
+{
+    QStringList words{shellQuoted(program)};
+    for (const QString& argument : arguments) {
+        words.append(shellQuoted(argument));
+    }
+    return words.join(QLatin1Char(' '));
+}
+
+QStringList osascriptArguments(const QString& line, const QString& prompt)
+{
+    // The line and the words reach the script as its arguments, never as AppleScript source.
+    return {QStringLiteral("-e"), QStringLiteral("on run argv"), QStringLiteral("-e"),
+            QStringLiteral("do shell script (item 1 of argv) with prompt (item 2 of argv) with "
+                           "administrator privileges"),
+            QStringLiteral("-e"), QStringLiteral("end run"), QStringLiteral("--"), line, prompt};
+}
+
+Answer elevatedAnswer(Kind kind, int exitCode, const QByteArray& errorOutput)
+{
+    if (exitCode == 0) {
+        return Answer::Started;
+    }
+    int code = exitCode;
+    if (kind == Kind::MacZip) {
+        // "execution error: <words> (<number>)": the number is the exit code of the step, or the
+        // error of the question.
+        static const QRegularExpression number(QStringLiteral("\\((-?[0-9]+)\\)\\s*\\z"));
+        const QRegularExpressionMatch match = number.match(QString::fromUtf8(errorOutput));
+        if (!match.hasMatch()) {
+            return Answer::Failed;
+        }
+        code = match.captured(1).toInt();
+        switch (code) {
+        case -128:   // the person cancelled
+        case -60005: // errAuthorizationDenied: not an administrator's name and password
+        case -60006: // errAuthorizationCanceled
+            return Answer::Declined;
+        case -60007: // errAuthorizationInteractionNotAllowed: no way to ask
+            return Answer::NoAgent;
+        default:
+            break;
+        }
+    } else {
+        if (code == 126) {
+            return Answer::Declined;
+        }
+        if (code == 127) {
+            return Answer::NoAgent;
+        }
+    }
+    if (code == 3) {
+        return Answer::Integrity;
+    }
+    if (code == 4) {
+        return Answer::Unpack;
+    }
+    return Answer::Failed;
+}
+
+qint64 swapProcess(const QByteArray& output)
+{
+    bool number = false;
+    const qint64 process = QString::fromLatin1(output).trimmed().toLongLong(&number);
+    return number && process > 1 ? process : 0;
+}
+
+Place inspect(const QString& root)
+{
+    Place place;
+    const QFileInfo copy(QDir::cleanPath(root));
+    const QFileInfo parent(copy.absolutePath());
+    place.found = copy.isDir() && parent.isDir();
+    if (!place.found) {
+        return place;
+    }
+    place.parentWritable = parent.isWritable();
+    place.writable = copy.isWritable();
+#if defined(Q_OS_UNIX)
+    place.owned = copy.ownerId() == static_cast<uint>(::geteuid());
+#else
+    place.owned = true;
+#endif
+#if defined(Q_OS_WIN)
+    place.reserved = underProgramFiles(copy.absoluteFilePath());
+#endif
+    // A translocated copy runs from a read-only image of its download. The volume is asked
+    // directly: QStorageInfo of Qt 5 calls a folder of the Data volume of macOS read-only, as it
+    // takes the sealed system volume for its root.
+    place.readOnly = copy.absoluteFilePath().contains(QLatin1String("/AppTranslocation/"));
+#if defined(Q_OS_UNIX)
+    struct statvfs volume;
+    if (::statvfs(QFile::encodeName(copy.absoluteFilePath()).constData(), &volume) == 0
+        && (volume.f_flag & ST_RDONLY)) {
+        place.readOnly = true;
+    }
+#endif
+    return place;
+}
+
+Route route(Kind kind, const Place& place, bool canElevate)
+{
+    if (!place.found || place.readOnly) {
+        return Route::Manual;
+    }
+    switch (kind) {
+    case Kind::WindowsZip:
+        return place.parentWritable && !place.reserved ? Route::Own : Route::Manual;
+    case Kind::MacZip:
+    case Kind::LinuxPortable:
+        if (place.parentWritable && place.owned && place.writable) {
+            return Route::Own;
+        }
+        return canElevate ? Route::Elevated : Route::Manual;
+    case Kind::None:
+    case Kind::WindowsInstaller:
+    case Kind::LinuxDeb:
+        break;
+    }
+    return Route::Manual;
 }
 
 QStringList leftovers(Kind kind, const QString& root)
 {
     QStringList found;
-    if (kind != Kind::WindowsZip && kind != Kind::MacZip) {
+    if (kind != Kind::WindowsZip && kind != Kind::MacZip && kind != Kind::LinuxPortable) {
         return found;
     }
     const QFileInfo copy(QDir::cleanPath(root));
@@ -495,15 +891,17 @@ QStringList leftovers(Kind kind, const QString& root)
             continue;
         }
         const QString path = sibling.absoluteFilePath();
-        const bool mac = kind == Kind::MacZip;
+        // KHANDAQ (13.12.2026, UPDATES.md 9.1): the macOS and Linux helper carries all of the
+        // person's or marks what it could not put back.
+        // ("unix" and "linux" are macros of GCC on Linux.)
+        const bool byMarkers = kind != Kind::WindowsZip;
         if (match.captured(1) == QLatin1String("update")) {
-            // Nothing of the person's is ever moved into an unpacked bundle; an unpacked Windows
-            // folder is kept when a rollback left something of theirs in it.
-            if (mac || onlyProgramFiles(path, 0)) {
+            // An unpacked copy is kept when a rollback left something of the person's in it.
+            if (byMarkers ? !present(path, QLatin1String(keptMarker)) : onlyProgramFiles(path, 0)) {
                 found.append(path);
             }
         } else if (present(path, QLatin1String(oldMarker))
-                   && (mac || onlyProgramsLeft(path, copy.absoluteFilePath()))) {
+                   && (byMarkers || onlyProgramsLeft(path, copy.absoluteFilePath()))) {
             found.append(path);
         }
     }

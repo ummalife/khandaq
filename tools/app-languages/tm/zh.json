@@ -1149,6 +1149,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "当你分享位置时，Khandaq 会把你所在的准确位置发送到聊天中。",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq 会停止运行，用文件中的档案替换当前档案，然后以新档案重新打开。",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "你可以用 Face ID 或触控 ID 解锁 Khandaq，无需输入 PIN 码。",
+  "Khandaq wants to update to version {1}.": "Khandaq 想要更新到版本 {1}。",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq 打开时将不再需要 PIN 码，恢复密钥也将失效。",
   "Khandaq {1} is available": "Khandaq {1} 已发布",
   "Khandaq {1} is downloaded": "Khandaq {1} 已下载",

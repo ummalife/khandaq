@@ -1081,6 +1081,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Khandaq envía al chat el lugar exacto en el que estás cuando compartes tu ubicación.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq se detiene, pone el perfil del archivo en lugar de este y se vuelve a abrir con él.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq usa Face ID o Touch ID para desbloquear la app en lugar de escribir tu PIN.",
+  "Khandaq wants to update to version {1}.": "Khandaq quiere actualizarse a la versión {1}.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq se abrirá sin PIN y la clave de recuperación ya no abrirá nada.",
   "Khandaq {1} is available": "Khandaq {1} está disponible",
   "Khandaq {1} is downloaded": "Khandaq {1} se ha descargado",

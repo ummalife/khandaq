@@ -495,9 +495,9 @@ and "TestFlight" are not translated.
 | Android | `direct` | Opens `https://khandaq.org/#dl-android` (compiled in). Today no APK is published, so the manifest has no `direct` entry and tester APKs are never asked. | Only an APK signed with the same key installs over it. Play and direct are never crossed: that would need an uninstall, and an uninstall loses the profile. |
 | Windows | `installer` | Today's flow: download, check SHA-256 and size, NSIS `/S /UPDATE /WAITPID`, elevated, after the person's yes. | The profile lives in `%APPDATA%`, which the installer does not touch. |
 | Windows | `zip` | Today's swap helper, with rollback. Under Program Files the file is left to the person. | The portable folder's settings and profiles are carried by name; a rollback puts them back. |
-| macOS | `zip` | Today's bundle swap when the folder is writable and the copy is not portable. Otherwise the verified file is shown in Finder. | The profile is in `~/Library/Application Support`, outside the bundle. |
-| Linux | `deb` | After the person's yes, the verified `.deb` (size and SHA-256 of the signed manifest, as today) is installed with `pkexec /usr/bin/apt-get install -y <file>`. Then Khandaq restarts once it is not busy. When there is no `/usr/bin/pkexec`, or pkexec exits 127 (no polkit agent, not authorised), the band shows today's `sudo apt install <file>` to copy. Exit 126 means declined. Any other exit means failed, and the command is shown too. As with the Windows installer, the file is checked and then opened again by path: a process of the same person could swap it in between (SECURITY.md has the limit). | dpkg keeps `~/.config`. |
-| Linux | `portable` | The verified archive is shown in the file manager, as today. | |
+| macOS | `zip` | The bundle swapped by the helper (section 9.1): by the person's own rights when the folder it is in and the bundle are theirs, else once as root after macOS's own password dialog. Only a copy on a read-only volume (a disk image, a download macOS runs translocated), or a Mac with no `osascript`, has the verified file shown in Finder. | The profile is in `~/Library/Application Support`, outside the bundle. A portable bundle keeps it in `Contents/MacOS`: carried into the new bundle by name; a rollback puts it back. |
+| Linux | `deb` | After the person's yes, the verified `.deb` (size and SHA-256 of the signed manifest, as today) is installed with `pkexec /usr/bin/apt-get install -y <file>`. Then Khandaq restarts once it is not busy. When there is no `/usr/bin/pkexec`, or pkexec exits 127 (no polkit agent, not authorised), the band shows today's `sudo apt install <file>` to copy. Exit 126 means declined. Any other exit means failed, and the command is shown too. The restart starts the program at its path, `/opt/khandaq/khandaq.bin`, which dpkg has replaced by then: the new version (`test_apprestart`). As with the Windows installer, the file is checked and then opened again by path: a process of the same person could swap it in between (SECURITY.md has the limit). | dpkg keeps `~/.config`. |
+| Linux | `portable` | The folder swapped as a portable Windows folder is (section 9.1): unpacked beside it with `tar`, swapped once Khandaq has quit, the new launcher started. A folder that is not the person's: the same helper as root with `pkexec /bin/sh`; 126 is declined, 127 (no polkit agent) shows the verified archive in the file manager. | The folder's settings and profiles are carried by name; a rollback puts them back. |
 | Linux | AppImage, Snap, Flatpak | Not offered: whatever installed the copy updates it. | |
 
 **Desktop hand-over.** The installer or helper only starts, and Khandaq only quits, when the copy is
@@ -508,6 +508,64 @@ not busy (section 7).
 - It continues by itself once nothing is busy. The person already pressed Update.
 - `Widget::quitForUpdate` checks busy once more and refuses to quit while busy. This fixes the
   current bug.
+
+### 9.1 The swap on macOS and Linux (13.12.2026)
+
+The owner, 13.12.2026: Update on macOS and Linux should be as simple as on Windows; on his Mac it only opened the
+folder of the zip. The cause, from the log of his copy: it is portable (`makeToxPortable=true` in
+`Contents/MacOS/khandaq.ini`, the profile beside the program), and `UpdateInstaller::canSwap` refused every portable
+bundle, so every update went to "the verified file is left to install by hand". His bundle is his own
+(his user, group `staff`) in `/Applications` (`root:admin`, writable by the group admin he is in); `/Applications/Khandaq.app`
+of `root:wheel` on that Mac is the iOS app from the App Store, not the desktop.
+
+**The route** (`UpdatePlatform::route`, from `UpdatePlatform::inspect`):
+
+| The copy | Route |
+|---|---|
+| The folder it is in is writable, and the bundle or folder is the person's and writable | **Own**: swapped by the person's rights, no question. |
+| Any of these not so, and the system can ask (`/usr/bin/osascript` on macOS, `/usr/bin/pkexec` on Linux) | **Elevated**: the same helper as root, after the system's own question. |
+| A read-only volume (a disk image; a copy macOS runs from `AppTranslocation`), or no way to ask | **Manual**: the verified file, as before. |
+
+A portable Windows folder keeps its rules (Own unless under Program Files; never elevated).
+
+**The helper** is one POSIX `sh` script (`UpdatePlatform::unixScript`), run as `/bin/sh -c <script> khandaq-update
+<step> ...`: there is no file of it for another process to change, and every path is an argument that only ever stands
+in double quotes.
+
+- **swap** (the person; Own): waits for Khandaq to quit (2 minutes; `kill -0`, as `ps` cannot run in a sandbox), moves
+  the copy aside, moves the new one in, removes `com.apple.quarantine` from a new bundle, carries the person's entries,
+  marks the old copy for the next start's cleaning and starts the copy in place (`open` for a bundle, the launcher for a
+  Linux folder). A portable bundle carries what its `Contents/MacOS` holds that the new one does not (settings,
+  profiles, avatars, the log; not the program, not a profile's `.lock`); a Linux folder carries as a Windows folder
+  does. A carry that fails puts back what was carried and the old copy in its place; whatever of the person's cannot go
+  back keeps the unpacked copy, which is marked `khandaq-update-kept` and never cleaned.
+- **elevated** (root; Elevated): makes the folder beside the copy itself (`mkdir`, never one found there), copies the
+  verified archive into a folder of `mktemp -d` that only root writes, checks its SHA-256 there against the signed
+  manifest's, unpacks it (`ditto` or `tar --no-same-owner`), checks it holds a copy of Khandaq, gives it the owner of
+  the copy (`chown -R` to the uid and gid of the old one), prints the process of the swap and ends. That process waits
+  for Khandaq to quit (up to two hours: the quit waits for a call, a voice recording or a file transfer, section 7),
+  swaps as above and removes the old copy itself, since the person may not be able to. Exit 3: the archive is not the
+  signed one (`Failure::Integrity`, the download is removed); 4: no copy of Khandaq in it (`Unpack`); 5: the folder
+  could not be made.
+- **reopen** (the person; Elevated): waits for Khandaq and for the swap (its process, by `ps`, and the folder root
+  unpacked into, which root removes), then starts the copy in place, so nothing is ever started as root.
+
+**The question.** macOS: `osascript` runs `do shell script (item 1 of argv) with prompt (item 2 of argv) with
+administrator privileges`, the line and the words as its arguments, never as AppleScript; the words are "Khandaq
+wants to update to version X." in the language of the interface (`AirStrings::Text::UpdateAdminPrompt`), and macOS adds
+its own line about the password. Cancel (-128) or a refused password is `Failure::Declined`: "Not installed: permission
+was not given", with Update to ask again, as on Windows. Linux: `pkexec /bin/sh -c ...`; polkit's dialog has its own
+words.
+
+**The hand-over** still waits while the copy is busy (section 7): the question is asked only once nothing is busy,
+and the swap waits for the quit, which waits again.
+
+**Old copies.** A copy updates itself with the code it runs. A portable bundle older than this change still
+leaves every update to the person, so it reaches the version with this change by hand once; from then on Update swaps
+it. A bundle that is not portable and is the person's was already swapped. A portable Linux folder also leaves the
+first one to the person. By hand, on a portable bundle: quit Khandaq, unpack the new zip, move the entries of the old
+`Contents/MacOS` that the new one lacks into the new one, and only then put the new bundle in place of the old one.
+Putting the new bundle in place first (Finder's Replace) loses the profile inside the old one.
 
 ## 10. Keeping the person's data
 

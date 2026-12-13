@@ -1072,6 +1072,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Khandaq stuurt de exacte plek waar je bent naar de chat als je je locatie deelt.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq stopt, zet het profiel uit het bestand in de plaats van dit profiel en opent daarmee opnieuw.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq gebruikt Face ID of Touch ID om de app te ontgrendelen in plaats van je pincode in te voeren.",
+  "Khandaq wants to update to version {1}.": "Khandaq wil bijwerken naar versie {1}.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq opent dan zonder pincode, en de herstelsleutel opent niets meer.",
   "Khandaq {1} is available": "Khandaq {1} is beschikbaar",
   "Khandaq {1} is downloaded": "Khandaq {1} is gedownload",

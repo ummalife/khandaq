@@ -1025,6 +1025,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Khandaq hutuma mahali hasa ulipo kwenye gumzo unaposhiriki mahali ulipo.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq itasimama, itaweka wasifu ulio kwenye faili mahali pa huu na kufunguka tena nao.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq hutumia Face ID au Touch ID kufungua programu badala ya kuweka PIN yako.",
+  "Khandaq wants to update to version {1}.": "Khandaq inataka kusasishwa hadi toleo {1}.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq itafunguka bila PIN, na ufunguo wa kurejesha hautafungua chochote.",
   "Khandaq {1} is available": "Khandaq {1} inapatikana",
   "Khandaq {1} is downloaded": "Khandaq {1} imepakuliwa",

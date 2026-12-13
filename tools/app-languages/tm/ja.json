@@ -1020,6 +1020,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "位置情報を共有すると、Khandaqはあなたがいる正確な場所をチャットに送信します。",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaqは停止し、ファイルのプロファイルをこのプロファイルと置き換えてから、そのプロファイルで再び開きます。",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaqは、PINを入力する代わりにFace IDまたはTouch IDを使ってアプリのロックを解除します。",
+  "Khandaq wants to update to version {1}.": "Khandaqがバージョン{1}へのアップデートを求めています。",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "KhandaqはPINなしで開くようになり、復旧キーでは何も開けなくなります。",
   "Khandaq {1} is available": "Khandaq {1}が利用可能です",
   "Khandaq {1} is downloaded": "Khandaq {1}をダウンロードしました",

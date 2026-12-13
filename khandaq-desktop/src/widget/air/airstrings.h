@@ -97,6 +97,7 @@ enum class Text
     UpdateWaiting,
     UpdateContinue,
     UpdateInstalling,
+    UpdateAdminPrompt,
     UpdateFailedInstall,
     // KHANDAQ (names, 30.11.2026): the band of an own name that breaks the name rules (NAMES.md
     // §3.5).

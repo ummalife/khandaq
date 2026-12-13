@@ -7551,6 +7551,11 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>in place of the field of a group we left and kept the history of; the line under its name</comment>
         <translation>Bu qrupu tərk etdiniz.</translation>
     </message>
+    <message>
+        <source>Khandaq wants to update to version %1.</source>
+        <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
+        <translation>Khandaq %1 versiyasına yenilənmək istəyir.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

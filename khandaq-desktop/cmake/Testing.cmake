@@ -91,6 +91,9 @@ target_compile_definitions(test_sshsig PRIVATE
 auto_test(net updatemanifest "test/net/update/fixtures.qrc" "")
 auto_test(net updateplatform "" "")
 auto_test(net updatecheck "test/net/update/fixtures.qrc" "")
+# KHANDAQ (13.12.2026, UPDATES.md 9.1): Update swaps a macOS bundle or a Linux folder, the person's own or as root, on
+# copies the test makes.
+auto_test(net updateswap "" "")
 # KHANDAQ (task 15): the update rules against the cases every client reads, where the repository
 # keeps them (docs/UPDATES.md section 14).
 set(KHANDAQ_UPDATE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/updates/update_vectors.json")
@@ -611,6 +614,8 @@ auto_test(platform interfacescale "" "")
 auto_test(platform fileopenrouter "" "")
 # KHANDAQ (links, task 11): a link from a second instance, over IPC, kept until sign-in.
 auto_test(platform linkipc "" "")
+# KHANDAQ (13.12.2026, UPDATES.md 9.1): Restart after the package manager replaced the program takes the new one.
+auto_test(platform apprestart "" "")
 # KHANDAQ (task 19C, SYS-03): the start with the Mac opens the current profile, written in a temporary folder.
 if (PLATFORM_EXTENSIONS AND APPLE_EXT)
   auto_test(platform autorunosx "" "")

@@ -1037,6 +1037,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Khandaq wuxuu wada-sheekaysiga u diraa goobta saxda ah ee aad joogto marka aad wadaagto goobtaada.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq wuu istaagayaa, profile-ka faylka ku jira ayuu meesha kan dhigayaa, kadibna wuu ku furmayaa.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq wuxuu isticmaalaa Face ID ama Touch ID si uu u furo app-ka halkii aad PIN-kaaga geli lahayd.",
+  "Khandaq wants to update to version {1}.": "Khandaq wuxuu doonayaa inuu u cusboonaysiiyo nooca {1}.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq wuxuu furmi doonaa PIN la'aan, furaha soo celintuna waxba ma furi doono.",
   "Khandaq {1} is available": "Khandaq {1} waa diyaar",
   "Khandaq {1} is downloaded": "Khandaq {1} waa la soo dejiyay",

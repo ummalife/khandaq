@@ -1023,6 +1023,7 @@
   "Khandaq sends the exact place you are in to the chat when you share your location.": "Gava hûn cihê xwe parve dikin, Khandaq cihê we yê tam dişîne sohbetê.",
   "Khandaq stops, puts the profile from the file in place of this one and opens again with it.": "Khandaq disekine, profîla ji pelê li şûna vê datîne û bi wê dîsa vedibe.",
   "Khandaq uses Face ID or Touch ID to unlock the app instead of entering your PIN.": "Khandaq Face ID an Touch ID bi kar tîne da ku sepanê li şûna nivîsandina PIN-a we veke.",
+  "Khandaq wants to update to version {1}.": "Khandaq dixwaze xwe bi guhertoya {1} rojane bike.",
   "Khandaq will open without a PIN, and the recovery key will open nothing.": "Khandaq dê bê PIN vebe, û kilîla vegerandinê dê tiştekî veneke.",
   "Khandaq {1} is available": "Khandaq {1} heye",
   "Khandaq {1} is downloaded": "Khandaq {1} hate daxistin",

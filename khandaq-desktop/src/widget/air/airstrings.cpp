@@ -140,6 +140,7 @@ const Source sources[] = {
     {Text::UpdateWaiting, QT_TRANSLATE_NOOP3("Air", "The update installs when the call, the voice recording or the file transfer ends", "update band at the top of the window and update window: Update was pressed and the update waits")},
     {Text::UpdateContinue, QT_TRANSLATE_NOOP3("Air", "Continue for now", "update window over the whole app: button after the update failed; the window comes back at the next start")},
     {Text::UpdateInstalling, QT_TRANSLATE_NOOP3("Air", "Installing the update", "update band at the top of the window: the Linux package manager installs the new version")},
+    {Text::UpdateAdminPrompt, QT_TRANSLATE_NOOP3("Air", "Khandaq wants to update to version %1.", "the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version")},
     {Text::UpdateFailedInstall, QT_TRANSLATE_NOOP3("Air", "The update was not installed", "update band at the top of the window: error, the Linux package manager did not install the package")},
     {Text::NameBandTitle, QT_TRANSLATE_NOOP3("Air", "Your name contains characters that are not allowed", "band at the top of the window: your name, or your name in a group, was set before the name rules and breaks them; as on the phones")},
     {Text::NameBandFix, QT_TRANSLATE_NOOP3("Air", "Fix", "name band: button that opens the field of the name with a corrected name to save")},

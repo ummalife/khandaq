@@ -86,10 +86,18 @@ presses Update. What it rests on (details in [docs/DESKTOP-SIGNING.md](docs/DESK
   manifest served again takes nobody back, and is refused even where it names a version offered
   before with other bytes.
 - No new version is downloaded or run without that click. The Windows installer asks for elevation;
-  a portable Windows folder and a macOS bundle are swapped by a script that puts the old copy back
-  if any step fails; Linux keeps the verified file and shows what to do with it. When a portable
-  Windows folder cannot be put back whole (a file held by a virus scanner or a sync client), the
-  script deletes nothing: it leaves the folders beside the copy and opens a note that names them.
+  a portable Windows folder, a macOS bundle and a portable Linux folder are swapped by a script that
+  puts the old copy back if any step fails; the Linux package is installed with pkexec. When a
+  portable Windows folder cannot be put back whole (a file held by a virus scanner or a sync
+  client), the script deletes nothing: it leaves the folders beside the copy and opens a note that
+  names them.
+- A macOS bundle or Linux folder that is not the person's to replace is swapped as root only after
+  the system's own question (osascript, pkexec). The script is an argument of `sh -c`, not a file,
+  and every path an argument in double quotes. Root copies the verified archive into a folder only
+  root writes and checks its SHA-256 against the signed manifest there before it unpacks it, into a
+  folder it makes itself: a download changed after Khandaq checked it is refused, and nothing a
+  process of the person's put beside the copy is used. Root starts nothing; the new copy is started
+  by the person's own process (docs/UPDATES.md section 9.1).
 
 A way around any of these (a signature that should fail and passes, a downgrade, the app running a
 file it has not verified) is in scope.

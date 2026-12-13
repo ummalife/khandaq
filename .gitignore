@@ -203,6 +203,9 @@ docs/**
 # KHANDAQ (PRF-02, 12.12.2026): the encrypted backup of a whole profile, one file for every client, with
 # tools/profile-backup/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/PROFILE-BACKUP.md
+# KHANDAQ (PWR-01, 13.12.2026): the power contract of task 10, what each client measures before and after and when
+# a platform is done; it travels with the code, like the other contracts.
+!docs/POWER.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

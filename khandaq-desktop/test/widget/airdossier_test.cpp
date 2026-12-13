@@ -31,6 +31,7 @@
 #include "src/widget/translator.h"
 
 #include <QApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -138,6 +139,7 @@ private slots:
     void clearHistoryAsksAndNamesWhatIsNotSentYet();
     void muteNotificationsOpensTheMenuOfTheBell();
     void wallpaperSaysTheChatsOwnOrSameAsAllChats();
+    void autoDeleteSaysTheTimerAndWhatThePersonIsTold();
     void dossierShots();
 
 private:
@@ -589,6 +591,61 @@ void TestAirDossier::wallpaperSaysTheChatsOwnOrSameAsAllChats()
     dossier->setInfo(info);
     QCOMPARE(wallpaper->text(), QStringLiteral("Как у всех чатов"));
     Translator::translate(QStringLiteral("en"));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md sections 9 and 11): Auto-delete messages, after the rows of
+ * notifications: its value (Off, 1 week), the choices it asks the chat for under it, and under it
+ * while our change is not confirmed `waiting`, which turns `unsupported` when its minute ends.
+ */
+void TestAirDossier::autoDeleteSaysTheTimerAndWhatThePersonIsTold()
+{
+    QWidget host;
+    host.resize(1100, 900);
+    auto* const dossier = new AirDossier(&host);
+    AirDossierInfo info;
+    info.name = QStringLiteral("Omar");
+    dossier->setInfo(info);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    dossier->open();
+    auto* const row = dossier->findChild<AirButton*>(QStringLiteral("dossierAutoDelete"));
+    auto* const note = dossier->findChild<QLabel*>(QStringLiteral("dossierAutoDeleteNote"));
+    if (!row || !note) {
+        QFAIL("The dossier has no Auto-delete messages");
+    }
+    QCOMPARE(row->text(), QStringLiteral("Off"));
+    QCOMPARE(row->accessibleName(), QStringLiteral("Auto-delete messages"));
+    QVERIFY(!note->isVisible());
+    const auto top = [dossier](const char* name) {
+        const QWidget* const widget = dossier->findChild<QWidget*>(QLatin1String(name));
+        return widget ? widget->mapTo(dossier, QPoint()).y() : -1;
+    };
+    QVERIFY(top("dossierAutoDelete") > top("dossierNotifications"));
+    QVERIFY(top("dossierAutoDelete") < top("dossierWallpaper"));
+
+    info.autoDelete = 7 * 24 * 3600;
+    info.autoDeleteNotice = Air::AutoDelete::Notice::Waiting;
+    info.autoDeleteNoticeTurnsAtMs = QDateTime::currentMSecsSinceEpoch() + 300;
+    dossier->setInfo(info);
+    QCOMPARE(row->text(), QStringLiteral("1 week"));
+    QCOMPARE(row->accessibleDescription(), QStringLiteral("1 week"));
+    QVERIFY(note->isVisible());
+    QCOMPARE(note->text(), Names::isolate(QStringLiteral("Omar")) + QStringLiteral(" gets this when they are online."));
+    // A minute online without an answer: their app does not support it, with nothing else to run.
+    QTRY_COMPARE_WITH_TIMEOUT(note->text(),
+                              Names::isolate(QStringLiteral("Omar"))
+                                  + QStringLiteral("'s app does not support auto-delete: messages stay on their device."),
+                              3000);
+    info.autoDeleteNotice = Air::AutoDelete::Notice::None;
+    dossier->setInfo(info);
+    QVERIFY(!note->isVisible());
+
+    QSignalSpy asked(dossier, &AirDossier::autoDeleteMenuRequested);
+    row->click();
+    QCOMPARE(asked.count(), 1);
+    // The choices open under the row, the dossier stays.
+    QVERIFY(dossier->isOpen());
 }
 
 /** The dossier with its Wallpaper, of a chat with its own and of one with none, into KHANDAQ_THEME_SHOTS. */

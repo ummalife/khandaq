@@ -139,6 +139,17 @@ AirDossier::AirDossier(QWidget* parent)
     mutedNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
     body->addWidget(mutedNote);
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): Auto-delete messages, after the rows
+    // of notifications: its button says the timer and opens the choices; under it, what the person
+    // is told while our change is not confirmed (section 11, rule 3).
+    body = section(right, &autoDeleteTitle);
+    autoDeleteButton = new AirButton(AirButton::Kind::Plain, pageWidget);
+    autoDeleteButton->setObjectName(QStringLiteral("dossierAutoDelete"));
+    body->addWidget(autoDeleteButton, 0, Qt::AlignLeading);
+    autoDeleteNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    autoDeleteNote->setObjectName(QStringLiteral("dossierAutoDeleteNote"));
+    body->addWidget(autoDeleteNote);
+
     // KHANDAQ (task 16, stage 3, part 2): Wallpaper, a section after Notifications: its button says
     // the chat's own wallpaper, or Same as all chats, and opens the chat's Wallpaper page.
     body = section(right, &wallpaperTitle);
@@ -220,6 +231,12 @@ AirDossier::AirDossier(QWidget* parent)
     connect(muteButton, &AirButton::clicked, this, [this] {
         emit notificationsMenuRequested(muteButton->mapToGlobal(QPoint(0, muteButton->height())));
     });
+    connect(autoDeleteButton, &AirButton::clicked, this, [this] {
+        emit autoDeleteMenuRequested(
+            autoDeleteButton->mapToGlobal(QPoint(0, autoDeleteButton->height())));
+    });
+    autoDeleteTurns.setSingleShot(true);
+    connect(&autoDeleteTurns, &QTimer::timeout, this, &AirDossier::showAutoDelete);
     connect(verifyButton, &AirButton::clicked, this, [this] {
         if (!info.verifiedDate.isEmpty()) {
             emit verifiedChanged(false);
@@ -314,6 +331,7 @@ void AirDossier::retranslate()
     noWake->setText(AirStrings::text(Text::DossierNoWake));
     muteButton->setText(AirStrings::text(Text::MuteNotifications));
     showMuteState();
+    autoDeleteTitle->setText(AirStrings::text(Text::AutoDeleteTitle));
     wallpaperTitle->setText(AirStrings::text(Text::WallpaperMenu));
     verifyTitle->setText(AirStrings::text(Text::DossierVerifyTitle));
     verifyMessage->setText(AirStrings::text(Text::VerifyMessage));
@@ -354,6 +372,8 @@ void AirDossier::restyle()
         {linkTitle, TextRole::Label, Color::Ink3},
         {linkText, TextRole::Caption, Color::Ink2},
         {notifyTitle, TextRole::Label, Color::Ink3},
+        {autoDeleteTitle, TextRole::Label, Color::Ink3},
+        {autoDeleteNote, TextRole::Caption, Color::Ink2},
         {wallpaperTitle, TextRole::Label, Color::Ink3},
         {noWake, TextRole::Caption, Color::Ink2},
         {mutedNote, TextRole::Caption, Color::Ink2},
@@ -397,6 +417,7 @@ void AirDossier::setInfo(const AirDossierInfo& info_)
     }
 
     showMuteState();
+    showAutoDelete();
     // None given: the chat has no wallpaper of its own.
     const QString wallpaper =
         info.wallpaper.isEmpty() ? AirStrings::text(Text::WallpaperSameAsAll) : info.wallpaper;
@@ -453,6 +474,41 @@ void AirDossier::arrange(int width)
 void AirDossier::aboutToFold()
 {
     verifyBox->hide();
+}
+
+void AirDossier::showAutoDelete()
+{
+    const QString value = info.autoDelete > 0 ? AirStrings::autoDeletePeriod(info.autoDelete)
+                                              : AirStrings::text(Text::AutoDeleteOff);
+    autoDeleteButton->setText(value);
+    // A screen reader hears the row whole: its title, then its value.
+    autoDeleteButton->setAccessibleName(AirStrings::text(Text::AutoDeleteTitle));
+    autoDeleteButton->setAccessibleDescription(value);
+    autoDeleteButton->updateGeometry();
+    autoDeleteTurns.stop();
+    Air::AutoDelete::Notice notice = info.autoDeleteNotice;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (notice == Air::AutoDelete::Notice::Waiting && info.autoDeleteNoticeTurnsAtMs > 0) {
+        if (now >= info.autoDeleteNoticeTurnsAtMs) {
+            notice = Air::AutoDelete::Notice::Unsupported;
+        } else {
+            autoDeleteTurns.start(static_cast<int>(
+                std::min<qint64>(info.autoDeleteNoticeTurnsAtMs - now + 50, 24LL * 3600 * 1000)));
+        }
+    }
+    switch (notice) {
+    case Air::AutoDelete::Notice::None:
+        autoDeleteNote->clear();
+        break;
+    case Air::AutoDelete::Notice::Waiting:
+        autoDeleteNote->setText(AirStrings::text(Text::AutoDeleteWaiting).arg(Names::isolate(info.name)));
+        break;
+    case Air::AutoDelete::Notice::Unsupported:
+        autoDeleteNote->setText(
+            AirStrings::text(Text::AutoDeleteUnsupported).arg(Names::isolate(info.name)));
+        break;
+    }
+    autoDeleteNote->setVisible(notice != Air::AutoDelete::Notice::None);
 }
 
 void AirDossier::showMuteState()

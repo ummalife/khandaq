@@ -850,6 +850,11 @@ signals:
     void friendMessageReceived(uint32_t friendId, const QString& message, bool isAction,
                                const QByteArray& msgV3Id, quint32 msgV3Time);
     void friendAdded(uint32_t friendId, const ToxPk& friendPk);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 2): a chat with a person begins here:
+     * their request accepted, or ours sent (not a friend read at the start). After friendAdded.
+     */
+    void friendBegun(uint32_t friendId, const ToxPk& friendPk);
 
     void friendStatusChanged(uint32_t friendId, Status::Status status);
     void friendStatusMessageChanged(uint32_t friendId, const QString& message);

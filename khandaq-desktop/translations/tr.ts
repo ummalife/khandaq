@@ -7561,6 +7561,131 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>Kamera açılamadı</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>Mesajları otomatik silme</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>Başka süre</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n dakika</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n saat</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n gün</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n hafta</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n ay</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>1 yıl</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>%1 sonra silinecek</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>Otomatik silme: %1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>Bu sohbetteki yeni mesajlar için, ikiniz için de geçerlidir. Daha önce gönderilen mesajlar kalır.</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>Khandaq’ın eski sürümleri ve diğer Tox uygulamaları mesajları saklar.</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1 çevrimiçi olduğunda bu değişikliği alır.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>%1 adlı kişinin uygulaması otomatik silmeyi desteklemiyor: mesajlar onun cihazında kalır.</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>Bir kişiyle yeni sohbetler ve oluşturduğunuz ya da katıldığınız gruplardaki mesajlarınız için geçerlidir. Mevcut sohbetler olduğu gibi kalır.</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>Sohbetlere uygula</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>Mesajları %1 sonra otomatik silinecek şekilde ayarladınız.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>Otomatik silmeyi kapattınız.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>Varsayılan zamanlayıcınız burada geçerli: yeni mesajlar gönderildikten %1 sonra silinir.</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1, mesajları %2 sonra otomatik silinecek şekilde ayarladı.</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1 otomatik silmeyi kapattı.</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1 yeni sohbetler için otomatik silmeyi açtı: buradaki yeni mesajlar gönderildikten %2 sonra silinir.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

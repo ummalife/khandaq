@@ -2904,6 +2904,10 @@
    "one": "{n} roj berê",
    "other": "{n} roj berê"
   },
+  "{n} day(s)": {
+   "one": "{n} roj",
+   "other": "{n} roj"
+  },
   "{n} file(s)": {
    "one": "{n} pel",
    "other": "{n} pel"
@@ -2915,6 +2919,10 @@
   "{n} h ago": {
    "one": "{n} saet berê",
    "other": "{n} saet berê"
+  },
+  "{n} hour(s)": {
+   "one": "{n} saet",
+   "other": "{n} saet"
   },
   "{n} invitation(s) sent": {
    "one": "{n} vexwendin hate şandin",
@@ -2948,6 +2956,14 @@
    "one": "{n} deq berê",
    "other": "{n} deq berê"
   },
+  "{n} minute(s)": {
+   "one": "{n} deqîqe",
+   "other": "{n} deqîqe"
+  },
+  "{n} month(s)": {
+   "one": "{n} meh",
+   "other": "{n} meh"
+  },
   "{n} more file(s)": {
    "one": "{n} pelê din",
    "other": "{n} pelên din"
@@ -2975,6 +2991,10 @@
   "{n} video(s)": {
    "one": "{n} vîdyo",
    "other": "{n} vîdyo"
+  },
+  "{n} week(s)": {
+   "one": "{n} hefte",
+   "other": "{n} hefte"
   },
   "«{1}» in the group «{2}»": "«{1}» di koma «{2}» de",
   "«{1}» is already in the group": "«{1}» jixwe di komê de ye",

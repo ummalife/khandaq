@@ -82,6 +82,7 @@
   "android:album_videos": {
    "other": "{1} 个视频"
   },
+  "android:attach_chip_camera": "相机",
   "android:chat_reply_header": "回复 {1}",
   "android:create_profile_title": "创建账号",
   "android:delete_for_me": "仅删除我的",
@@ -170,6 +171,7 @@
   "desktop:QApplication|Ok|": "确定",
   "desktop:Widget|File|": "文件名",
   "ios:Localizable:add_contact_default_message_title": "信息",
+  "ios:Localizable:air_call_camera": "相机",
   "ios:Localizable:air_chat_back_to_reply": "返回回复",
   "ios:Localizable:air_file_accept": "接收",
   "ios:Localizable:air_group_add_contact": "添加为联系人",
@@ -204,7 +206,6 @@
   "ios:Localizable:name_error_emoji": "名字中不允许使用表情符号。请删除它们。",
   "ios:Localizable:name_error_mark_without_letter": "重音或元音符号必须紧跟在字母之后。",
   "ios:Localizable:own_name_fix": "修改",
-  "ios:Localizable:photo_from_camera": "摄像头",
   "ios:Localizable:qr_my_id_heading": "你的 ID",
   "ios:Localizable:settings_call_quality": "音质"
  },
@@ -434,7 +435,7 @@
   "Call, {1}, cut off": "通话，{1}，已中断",
   "Calling": "正在呼叫",
   "Calls": "通话",
-  "Camera": "相机",
+  "Camera": "摄像头",
   "Camera access is disabled. Allow camera access in Settings to use this feature.": "相机权限已关闭。请在设置中允许访问相机以使用此功能。",
   "Camera access is required for group video.": "群组视频需要相机权限。",
   "Camera picture format": "摄像头画面格式",
@@ -2928,6 +2929,9 @@
   "{n} d ago": {
    "other": "{n} 天前"
   },
+  "{n} day(s)": {
+   "other": "{n} 天"
+  },
   "{n} file(s)": {
    "other": "{n} 个文件"
   },
@@ -2936,6 +2940,9 @@
   },
   "{n} h ago": {
    "other": "{n} 小时前"
+  },
+  "{n} hour(s)": {
+   "other": "{n} 小时"
   },
   "{n} invitation(s) sent": {
    "other": "已发送 {n} 份邀请"
@@ -2961,6 +2968,12 @@
   "{n} min ago": {
    "other": "{n} 分钟前"
   },
+  "{n} minute(s)": {
+   "other": "{n} 分钟"
+  },
+  "{n} month(s)": {
+   "other": "{n} 个月"
+  },
   "{n} more file(s)": {
    "other": "还有 {n} 个文件"
   },
@@ -2981,6 +2994,9 @@
   },
   "{n} video(s)": {
    "other": "{n} 个视频"
+  },
+  "{n} week(s)": {
+   "other": "{n} 周"
   },
   "«{1}» in the group «{2}»": "群组“{2}”中的“{1}”",
   "«{1}» is already in the group": "「{1}」已在群组中",

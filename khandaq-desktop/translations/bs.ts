@@ -7631,6 +7631,141 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>Kameru nije bilo moguće uključiti</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>Automatsko brisanje poruka</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>Isključeno</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>Drugi period</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n minuta</numerusform>
+            <numerusform>%n minute</numerusform>
+            <numerusform>%n minuta</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n sat</numerusform>
+            <numerusform>%n sata</numerusform>
+            <numerusform>%n sati</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n dan</numerusform>
+            <numerusform>%n dana</numerusform>
+            <numerusform>%n dana</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n sedmica</numerusform>
+            <numerusform>%n sedmice</numerusform>
+            <numerusform>%n sedmica</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n mjesec</numerusform>
+            <numerusform>%n mjeseca</numerusform>
+            <numerusform>%n mjeseci</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>1 godina</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>Do brisanja: %1</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>Automatsko brisanje: %1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>Važi za nove poruke u ovom razgovoru, za oboje. Ranije poslane poruke ostaju.</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>Starije verzije Khandaqa i druge Tox aplikacije zadržavaju poruke.</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1 će dobiti ovu promjenu kad bude na mreži.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>%1: aplikacija ove osobe ne podržava automatsko brisanje, poruke ostaju na njenom uređaju.</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>Važi za nove razgovore s osobom i za vaše poruke u grupama koje kreirate ili kojima se pridružite. Postojeći razgovori ostaju kakvi jesu.</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>Primijeni na razgovore</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>Uključili ste automatsko brisanje poruka: %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>Isključili ste automatsko brisanje.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>Ovdje važi vaš zadani tajmer: %1. Nove poruke se brišu nakon tog vremena od slanja.</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1: automatsko brisanje poruka je uključeno (%2).</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1: automatsko brisanje je isključeno.</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1: automatsko brisanje za nove razgovore je uključeno (%2). Nove poruke se ovdje brišu nakon tog vremena od slanja.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

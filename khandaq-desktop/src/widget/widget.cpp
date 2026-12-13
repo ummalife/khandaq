@@ -1303,6 +1303,10 @@ void Widget::updateIcons()
 
 Widget::~Widget()
 {
+    // KHANDAQ (task 31): the thread of the core asks the engine no more before an offer.
+    if (core && autoDelete) {
+        core->getCoreFile()->setBeforeOffer(CoreFile::BeforeOffer());
+    }
     // KHANDAQ (parity 28.11.2026): the unread counts kept for the next start are those the rows
     // show, while the conversations are all still here.
     if (airSource) {
@@ -2094,6 +2098,8 @@ AirSettingsPage& Widget::settingsScreen()
             return who;
         });
         connect(settingsPage, &AirSettingsPage::trayIconChanged, this, &Widget::updateIcons);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3).
+        settingsPage->applyAutoDeleteToChats = [this](QWidget* anchor) { applyAutoDeleteToChats(anchor); };
         connect(settingsPage, &AirSettingsPage::restartRequested, this,
                 &Widget::restartApplication);
         connect(settingsPage, &AirSettingsPage::soundPreviewRequested, this, &Widget::previewSoundSet);
@@ -2750,6 +2756,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     connect(friendForm->callBandOfChat(), &AirCallBand::changed, this, &Widget::followCall);
     airSource->watchFriend(*newfriend, chatHistory);
     friendForm->setAir(airSource, airLocal);
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): the row, the head and the menu's line.
+    friendForm->setAutoDelete(autoDelete);
     // KHANDAQ (wave 1, 30.11.2026): Forward of its messages chooses the chat they go to.
     connect(friendForm, &GenericChatForm::forwardRequested, this,
             [this, friendForm](const QVector<Air::ForwardItem>& items, bool withFiles,
@@ -2790,6 +2798,9 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
             words = AirStrings::albumAlertText(album.count, album.videos) + QLatin1Char('\n')
                     + words;
         }
+        // KHANDAQ (task 31): the entry the alert speaks of, which it goes with (friendEntryGone).
+        alertedEntry = Air::textEntryKey(friendPk.toString(), friendPk.toString(),
+                                         message.timestamp.toMSecsSinceEpoch());
         newFriendMessageAlert(friendPk, words, Air::Sounds::Kind::Message, friendTextQueued);
     };
 
@@ -2808,8 +2819,12 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
             seenReceipts->friendOnline(onlinePk);
         }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.1, rule 6): the timer held goes again.
-        if (online && autoDelete) {
-            autoDelete->friendOnline(onlinePk.toString());
+        if (autoDelete) {
+            if (online) {
+                autoDelete->friendOnline(onlinePk.toString());
+            } else {
+                autoDelete->friendOffline(onlinePk.toString());
+            }
         }
     });
     connect(newfriend, &Friend::aliasChanged, this, &Widget::onFriendAliasChanged);
@@ -3407,11 +3422,15 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
         if (shows) {
             const bool call = kind == Air::Sounds::Kind::Call;
             // With the app in front the band says it in the window; behind, the system does.
+            // KHANDAQ (task 31): what spoke of the entry, to take back when it goes (friendEntryGone).
+            const QString entry = call ? QString() : alertedEntry;
             if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
                 showFriendBand(front, *f, text, filename,
                                call                 ? Air::Notify::Event::Call
                                : filename.isEmpty() ? Air::Notify::Event::Message
                                                     : Air::Notify::Event::File);
+                alertedBand = AirBanner::current(front);
+                bandEntry = entry;
             } else {
                 auto notificationData =
                     call ? notificationGenerator->callNotification(f)
@@ -3421,6 +3440,7 @@ bool Widget::newFriendMessageAlert(const ToxPk& friendId, const QString& text,
                 showSystemNotification(notificationData, [this, friendId] {
                     openAirEntry(AirSource::friendEntryId(friendId));
                 });
+                notifiedEntry = entry;
             }
         }
 
@@ -3817,6 +3837,8 @@ void Widget::showSystemNotification(const NotificationData& notification,
     // One notification is up at a time, the newest: DesktopNotify replaces the one before it, and
     // the tray says only that one was clicked. A click opens what the newest spoke of.
     notificationOpens = std::move(opens);
+    // KHANDAQ (task 31): a message of a person names its entry after this (newFriendMessageAlert).
+    notifiedEntry.clear();
     notifier.notifyMessage(notification);
 }
 
@@ -3939,6 +3961,7 @@ void Widget::onFileReceiveRequested(const ToxFile& file)
     if (!album.alerts) {
         return;
     }
+    alertedEntry = Air::fileEntryKey(friendPk.toString(), file.resumeFileId);
     if (album.album) {
         newFriendMessageAlert(friendPk, AirStrings::albumAlertText(album.count, album.videos),
                               Air::Sounds::Kind::Message);
@@ -4647,6 +4670,16 @@ void Widget::onFriendMessageEffect(uint32_t friendnumber, const QByteArray& pack
     if (result.change == Change::Deleted && effect.anchor == Air::MessageEffect::Anchor::File
         && file.direction == ToxFile::RECEIVING && live) {
         core->getCoreFile()->cancelFileRecv(friendnumber, file.fileNum);
+    }
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7: as a delete for everyone goes): what it
+    // alerted of goes with it.
+    if (result.change == Change::Deleted && result.matched) {
+        const QString chat = friendPk.toString();
+        friendEntryGone(friendPk, result.idx,
+                        effect.anchor == Air::MessageEffect::Anchor::File
+                            ? Air::fileEntryKey(chat, file.resumeFileId)
+                            : Air::textEntryKey(chat, result.author.toString(),
+                                                result.timestamp.toMSecsSinceEpoch()));
     }
     // KHANDAQ (0.2.64): a reaction of theirs to a message of ours alerts as a message would.
     // Reactions come only live, from the packet of the friend; what the history loads takes its
@@ -7447,7 +7480,10 @@ void Widget::setupAutoDelete()
             autoDeleteFile(friendPk, end);
         }
         if (chatLog) {
-            chatLog->autoDeleteEntry(end);
+            ChatLogIdx gone{0};
+            if (chatLog->autoDeleteEntry(end, &gone)) {
+                friendEntryGone(friendPk, gone, end.entry);
+            }
         } else if (History* const kept = profile.getHistory()) {
             ChatHistory::autoDeleteKept(*kept, friendPk, end);
         }
@@ -7490,8 +7526,134 @@ void Widget::setupAutoDelete()
                                      file.filePath, stamp.bytes, stamp.modifiedMs);
             },
             Qt::QueuedConnection);
+    // The service line of each change taken, at the time this device took it (section 5.1, rule 8).
+    connect(autoDelete, &Air::AutoDelete::People::timerTaken, this,
+            [this](const QString& chat, Air::AutoDelete::Line line, qint64 period) {
+                const ToxPk friendPk(chat);
+                const auto chatLog = friendChatLogs.value(friendPk);
+                const Friend* const f = friendList->findFriend(friendPk);
+                if (!chatLog || !f) {
+                    return;
+                }
+                SystemMessage message;
+                message.messageType = SystemMessageType::autoDeleteChanged;
+                message.timestamp = QDateTime::currentDateTime();
+                message.args = {Air::AutoDelete::lineKey(line), QString::number(period),
+                                f->getDisplayedName(), friendPk.toString()};
+                chatLog->addSystemMessage(message);
+            });
+    // A chat that begins takes the default timer (section 10, rule 2): one this device holds
+    // nothing of, never Saved Messages.
+    connect(core, &Core::friendBegun, this, [this](uint32_t, const ToxPk& friendPk) {
+        const qint64 period = settings.getAutoDeleteDefault();
+        const QString chat = friendPk.toString();
+        if (period > 0 && autoDelete && autoDelete->held(chat).timer.version == 0) {
+            autoDelete->change(chat, period, true);
+        }
+    });
     // At the start, before the chat list or a notification shows: what ended goes (section 6, rule 8).
     autoDelete->start();
+}
+
+void Widget::friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QString& entry)
+{
+    const auto chatLog = friendChatLogs.value(friendPk);
+    if (airSource && chatLog) {
+        const QString entryId = AirSource::friendEntryId(friendPk);
+        const int unread = airSource->unreadCount(entryId);
+        if (unread > 0 && chatLog->countedUnread(idx, unread)) {
+            // The row's count and its mark (the friend's event flag goes with the last one).
+            airSource->dropUnread(entryId, 1);
+            if (FriendWidget* const row = friendWidgets.value(friendPk)) {
+                row->updateStatusLight();
+            }
+            // The tray's mark stands for unread messages; with none left anywhere it goes.
+            if (!airSource->anyUnread()) {
+                resetIcon();
+            }
+        }
+    }
+    if (entry.isEmpty()) {
+        return;
+    }
+    // The band that spoke of it, while it is still the one up (another may have taken its place).
+    if (entry == bandEntry && alertedBand && AirBanner::current(alertedBand) == alertedBand.data()) {
+        AirBanner::dismiss(alertedBand);
+    }
+    if (entry == bandEntry) {
+        bandEntry.clear();
+    }
+    if (entry == notifiedEntry) {
+        notifiedEntry.clear();
+        // The tray icon's message of macOS and Linux cannot be taken back through Qt: it goes by
+        // itself (docs/PARITY.md MSG-34).
+#if DESKTOP_NOTIFICATIONS
+        notifier.closeShown();
+#endif
+    }
+}
+
+void Widget::applyAutoDeleteToChats(QWidget* anchor)
+{
+    const qint64 period = settings.getAutoDeleteDefault();
+    if (!autoDelete || !airSource || period <= 0) {
+        return;
+    }
+    // The chats where this device may have a timer (section 2): a person's, not Saved Messages,
+    // a request or a key blocked, which the picker of forwards never lists.
+    const auto chats = [this] {
+        QVector<Air::ForwardChat> made;
+        for (const Air::ForwardChat& chat : forwardChats(false)) {
+            // A person offline takes the change at their next connection, as a forward waits.
+            if (chat.entry.kind == Air::EntryKind::Direct || chat.entry.kind == Air::EntryKind::Contact) {
+                made.append(chat);
+            }
+        }
+        return made;
+    };
+    auto* const picker = new AirChatPicker();
+    picker->setCommentShown(false);
+    picker->setChats(chats());
+    const QPointer<AirChatPicker> shown(picker);
+    // As a change made in each chat's row, not marked default (section 10, rule 3).
+    AirDialog* const dialog = AirDialog::confirm(
+        anchor, AirStrings::text(AirStrings::Text::AutoDeleteApply), QString(),
+        AirStrings::text(AirStrings::Text::SettingsApply), AirDialog::Verb::Ink, [this, shown, period] {
+            if (!shown || !autoDelete) {
+                return;
+            }
+            for (const QString& id : shown->chosenIds()) {
+                const Air::ForwardRoute route = Air::forwardRoute(id);
+                if (route.kind == Air::ForwardRoute::Kind::Friend) {
+                    autoDelete->change(route.key, period, false);
+                }
+            }
+        });
+    if (!dialog) {
+        delete picker;
+        return;
+    }
+    dialog->setContent(picker);
+    const QPointer<AirDialog> asking(dialog);
+    const auto follow = [asking, shown] {
+        if (asking && shown) {
+            asking->setVerbEnabled(!shown->chosenIds().isEmpty());
+        }
+    };
+    connect(picker, &AirChatPicker::choiceChanged, dialog, follow);
+    connect(picker, &AirChatPicker::heightChanged, dialog, &AirDialog::contentChanged);
+    connect(picker, &AirChatPicker::sendAsked, dialog, [asking] {
+        if (asking) {
+            asking->accept();
+        }
+    });
+    connect(airSource, &AirSource::changed, picker, [shown, chats] {
+        if (shown) {
+            shown->updateChats(chats());
+        }
+    });
+    follow();
+    picker->focusSearch();
 }
 
 void Widget::autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& end)
@@ -8930,6 +9092,16 @@ void Widget::runShotScript(const QString& path)
                 airBand->commandLine()->setText(rest);
             } else if (command == QStringLiteral("open")) {
                 openAirEntry(entryByTitle(rest));
+            } else if (command == QStringLiteral("autodelete")) {
+                // KHANDAQ (task 31): autodelete <title>|<seconds>: the timer of the chat with that
+                // person, as its row sets it, of any whole minutes, so that a walk need not wait an
+                // hour for the first end (as Android's debug hook AUTO_DELETE).
+                const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());
+                if (autoDelete && entryId.startsWith(QStringLiteral("f:"))) {
+                    autoDelete->change(entryId.mid(2), rest.section('|', 1).trimmed().toLongLong(), false);
+                } else {
+                    qWarning() << "No chat with a person for auto-delete:" << rest;
+                }
             } else if (command == QStringLiteral("send")) {
                 // send <title>|<text>: titles may hold spaces.
                 const QString entryId = entryByTitle(rest.section('|', 0, 0).trimmed());

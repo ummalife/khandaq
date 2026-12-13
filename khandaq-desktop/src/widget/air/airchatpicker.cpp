@@ -501,6 +501,14 @@ void AirChatPicker::setOneChat(bool one)
     refreshBar();
 }
 
+void AirChatPicker::setCommentShown(bool shown)
+{
+    commentShown = shown;
+    commentField->setVisible(shown);
+    refreshCounter();
+    emit heightChanged();
+}
+
 void AirChatPicker::refreshBar()
 {
     // Send in a personal chat sends the files and their own caption: no comment.
@@ -526,7 +534,7 @@ void AirChatPicker::refreshCounter()
     // The room a comment has as the composer counts it; past it the words go in parts.
     const Air::ComposeRoom room = Air::composeRoom(Air::utf8Length(commentField->text()));
     counter->setText(room.shown ? AirStrings::composeCounterText(room.left) : QString());
-    counter->setVisible(room.shown);
+    counter->setVisible(room.shown && commentShown);
 }
 
 void AirChatPicker::resizeEvent(QResizeEvent* event)
@@ -549,7 +557,7 @@ void AirChatPicker::moveFocus(QWidget* from, int step)
         return;
     }
     if (next >= shown.size()) {
-        if (bar->isVisible()) {
+        if (bar->isVisible() && commentShown) {
             commentField->edit()->setFocus(Qt::TabFocusReason);
         }
         return;

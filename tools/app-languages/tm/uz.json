@@ -2911,6 +2911,10 @@
    "one": "{n} kun oldin",
    "other": "{n} kun oldin"
   },
+  "{n} day(s)": {
+   "one": "{n} kun",
+   "other": "{n} kun"
+  },
   "{n} file(s)": {
    "one": "{n} ta fayl",
    "other": "{n} ta fayl"
@@ -2922,6 +2926,10 @@
   "{n} h ago": {
    "one": "{n} soat oldin",
    "other": "{n} soat oldin"
+  },
+  "{n} hour(s)": {
+   "one": "{n} soat",
+   "other": "{n} soat"
   },
   "{n} invitation(s) sent": {
    "one": "{n} ta taklif yuborildi",
@@ -2955,6 +2963,14 @@
    "one": "{n} daq. oldin",
    "other": "{n} daq. oldin"
   },
+  "{n} minute(s)": {
+   "one": "{n} daqiqa",
+   "other": "{n} daqiqa"
+  },
+  "{n} month(s)": {
+   "one": "{n} oy",
+   "other": "{n} oy"
+  },
   "{n} more file(s)": {
    "one": "Yana {n} ta fayl",
    "other": "Yana {n} ta fayl"
@@ -2982,6 +2998,10 @@
   "{n} video(s)": {
    "one": "{n} ta video",
    "other": "{n} ta video"
+  },
+  "{n} week(s)": {
+   "one": "{n} hafta",
+   "other": "{n} hafta"
   },
   "«{1}» in the group «{2}»": "«{2}» guruhidagi «{1}»",
   "«{1}» is already in the group": "«{1}» allaqachon guruhda",

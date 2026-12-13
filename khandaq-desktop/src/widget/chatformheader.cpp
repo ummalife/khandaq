@@ -90,6 +90,40 @@ void setStateName(QAbstractButton* btn, State state)
     btn->setEnabled(index != 0);
 }
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 3): the timer of auto-delete at the
+ * picture: the clock on a round plate of the head's ground, ringed so that it stands apart from a
+ * photo under it.
+ */
+class TimerMark : public QWidget
+{
+    /** Half the tile's side: the mark covers a corner of the picture, not the picture. */
+    static constexpr int clockSize = 12;
+
+public:
+    explicit TimerMark(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(QStringLiteral("chatAutoDeleteTimer"));
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setFixedSize(clockSize + 2 * Space::s2, clockSize + 2 * Space::s2);
+    }
+
+protected:
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(air().color(Color::Line), Stroke::hairline));
+        painter.setBrush(air().color(Color::Bg));
+        const qreal inset = Stroke::hairline / 2.0;
+        painter.drawEllipse(QRectF(rect()).adjusted(inset, inset, -inset, -inset));
+        const QPixmap clock = air().icon(QStringLiteral("clock"), air().color(Color::Ink2),
+                                         clockSize, devicePixelRatioF());
+        painter.drawPixmap(Space::s2, Space::s2, clock);
+    }
+};
+
 void setInk(QLabel* label, TextRole role, Color ink)
 {
     label->setFont(air().font(role));
@@ -235,6 +269,8 @@ ChatFormHeader::ChatFormHeader(Settings& settings_, Style& style_, QWidget* pare
     headLayout->setSpacing(Space::s12);
 
     tile = new AirTile(Size::tileDesk, this);
+    timerMark = new TimerMark(tile);
+    timerMark->hide();
 
     title = new ChatFormHeaderParts::Title(this);
     title->setObjectName(QStringLiteral("chatTitle"));
@@ -388,6 +424,19 @@ void ChatFormHeader::setTile(const QString& name, int tone, AirTile::Kind kind)
 {
     tile->setPerson(name, tone);
     tile->setKind(kind);
+}
+
+void ChatFormHeader::setAutoDeleteTimer(const QString& spoken)
+{
+    // At the end corner of the picture, in the direction of the interface.
+    const QSize tileSize = tile->sizeHint();
+    const int x = layoutDirection() == Qt::RightToLeft ? 0 : tileSize.width() - timerMark->width();
+    timerMark->move(x, tileSize.height() - timerMark->height());
+    timerMark->setVisible(!spoken.isEmpty());
+    timerMark->setAccessibleName(spoken);
+    // Heard after the presence, as the phones say it.
+    title->setAccessibleDescription(spoken);
+    timerMark->update();
 }
 
 void ChatFormHeader::setPresence(const QString& text)

@@ -89,6 +89,7 @@ struct Link;
 class AddFriendForm;
 struct AirMemberMatch;
 class AirBand;
+class AirBanner;
 class AirCommandIdRow;
 class AirController;
 class AirListView;
@@ -1322,6 +1323,26 @@ private:
     void setupAutoDelete();
     /** KHANDAQ (task 31, section 7, rule 2): the transfer and the file of an entry at its end. */
     void autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& end);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3): Apply to chats of Settings, Privacy:
+     * the picker of chats, several at once; Apply makes the default the timer of each one chosen.
+     */
+    void applyAutoDeleteToChats(QWidget* anchor);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rules 3 and 4): an entry of a chat with a
+     * person went, deleted by its author or at its end: it counts as unread no more, the tray's mark
+     * goes with the last unread message, and the band or the notification that spoke of it is taken
+     * back. entry is its key (Air::textEntryKey, Air::fileEntryKey).
+     */
+    void friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QString& entry);
+    /**
+     * The entry the newest alert of a message of a person is for; the band that spoke of an entry
+     * and that entry; the entry the newest system notification spoke of.
+     */
+    QString alertedEntry;
+    QPointer<AirBanner> alertedBand;
+    QString bandEntry;
+    QString notifiedEntry;
     /** KHANDAQ (GRP-09): the members hidden when onHiddenMembersChanged last ran. */
     QStringList hiddenMembersKnown;
     /** KHANDAQ (inbox #137, 04.12.2026): the history for new members, served and asked for. */

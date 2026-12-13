@@ -203,6 +203,7 @@ ChatMessage::SystemMessageType getChatMessageType(const SystemMessage& systemMes
     case SystemMessageType::callEnd:
     case SystemMessageType::selfJoinedGroup:
     case SystemMessageType::selfLeftGroup:
+    case SystemMessageType::autoDeleteChanged:
         return ChatMessage::INFO;
     }
 

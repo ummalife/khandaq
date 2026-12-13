@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airconversation.h"
 #include "src/widget/air/airpanels.h"
 
@@ -76,6 +77,14 @@ struct AirDossierInfo
      * the names of the row of Appearance, or Same as all chats (AirWallpaperPage::chatValueOf).
      */
     QString wallpaper;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): the chat's timer of auto-delete in
+     * seconds (0, off), what the person is told under its row while our change is not confirmed
+     * (section 11, rule 3), and when, in ms since 1970, `waiting` turns to `unsupported` (0, never).
+     */
+    qint64 autoDelete = 0;
+    Air::AutoDelete::Notice autoDeleteNotice = Air::AutoDelete::Notice::None;
+    qint64 autoDeleteNoticeTurnsAtMs = 0;
     /** The language of the interface, for sizes and what a screen reader says. */
     QLocale locale;
 };
@@ -112,6 +121,8 @@ signals:
      * the list and of the bell (AirMuteMenu), at globalPos.
      */
     void notificationsMenuRequested(const QPoint& globalPos);
+    /** KHANDAQ (task 31): Auto-delete messages was clicked; the chat opens its choices at globalPos. */
+    void autoDeleteMenuRequested(const QPoint& globalPos);
     void verifiedChanged(bool verified);
     /** KHANDAQ (task 19C, CNT-12): Clear history was confirmed; the dossier is closing. */
     void clearHistoryRequested();
@@ -135,6 +146,8 @@ private:
     void showQr();
     /** KHANDAQ (10.12.2026): the line under Mute notifications, as things stand now. */
     void showMuteState();
+    /** KHANDAQ (task 31): the value of Auto-delete messages and the notice under it. */
+    void showAutoDelete();
 
     AirDossierInfo info;
     QBoxLayout* columns = nullptr;
@@ -154,6 +167,12 @@ private:
     QLabel* mutedNote = nullptr;
     /** The line says it again when a mute for a time ends, for which nothing else runs. */
     QTimer muteEnds;
+
+    QLabel* autoDeleteTitle = nullptr;
+    AirButton* autoDeleteButton = nullptr;
+    QLabel* autoDeleteNote = nullptr;
+    /** The notice says unsupported once waiting ran out, for which nothing else runs. */
+    QTimer autoDeleteTurns;
 
     QLabel* wallpaperTitle = nullptr;
     AirButton* wallpaperButton = nullptr;

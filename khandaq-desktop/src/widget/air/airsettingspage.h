@@ -150,6 +150,11 @@ public:
      */
     std::function<bool(const QUrl&)> openMail;
     std::function<void(const QString&)> copyText;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3): Apply to chats under the default
+     * timer: the window opens the picker of chats, over anchor.
+     */
+    std::function<void(QWidget* anchor)> applyAutoDeleteToChats;
 
 signals:
     /** The light or dark tray icon was chosen: the icons are drawn again. */

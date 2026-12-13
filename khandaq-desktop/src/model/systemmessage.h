@@ -25,6 +25,11 @@
 
 #include <array>
 
+namespace AirStrings {
+/** KHANDAQ (task 31): the words of a service line of auto-delete by its key (airstrings.h). */
+QString autoDeleteLinePattern(const QString& lineKey);
+} // namespace AirStrings
+
 enum class SystemMessageType
 {
     // DO NOT CHANGE ORDER
@@ -44,6 +49,13 @@ enum class SystemMessageType
     messageSendFailed,
     selfJoinedGroup,
     selfLeftGroup,
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.1, rule 8): a change of the timer of a chat
+     * with a person taken on this device. args: the line's key (ourSet, theirOff), the period in
+     * seconds, the person's name then, and in the last their key (Air::memberKeyArg); the period
+     * is named in the language of the moment it shows (Air::systemRow).
+     */
+    autoDeleteChanged,
 };
 
 struct SystemMessage
@@ -88,9 +100,14 @@ struct SystemMessage
             return QObject::tr("You have joined the group");
         case SystemMessageType::selfLeftGroup:
             return QObject::tr("You have left the group");
+        case SystemMessageType::autoDeleteChanged:
+            return AirStrings::autoDeleteLinePattern(args[0]);
         }
         return {};
     }
+
+    /** KHANDAQ (task 31): the words of an autoDeleteChanged row (Air::systemRow, airsystemrow.cpp). */
+    QString autoDeleteText() const;
 
     QString toString() const
     {
@@ -113,6 +130,9 @@ struct SystemMessage
         case SystemMessageType::selfJoinedGroup:
         case SystemMessageType::selfLeftGroup:
             return pattern();
+        // The words as a row shows them (Air::systemRow), the period named.
+        case SystemMessageType::autoDeleteChanged:
+            return autoDeleteText();
         }
         return {};
     }

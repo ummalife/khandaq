@@ -7561,6 +7561,131 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>A kò lè tan kámẹ́rà</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>Pa àwọn ìfiránṣẹ́ rẹ́ láìfọwọ́yí</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>Pípa</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>Àkókò mìíràn</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>ìṣẹ́jú %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>wákàtí %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>ọjọ́ %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>ọ̀sẹ̀ %n</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>oṣù %n</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>ọdún 1</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>Yóò pa rẹ́ lẹ́yìn %1</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>Píparẹ́ láìfọwọ́yí: %1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>Ó kan àwọn ìfiránṣẹ́ tuntun nínú ìjíròrò yìí, fún ẹ̀yin méjèèjì. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>Àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn máa ń pa àwọn ìfiránṣẹ́ mọ́.</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1 yóò gba àyípadà yìí nígbà tí wọ́n bá wà lórí ayélujára.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>Áàpù %1 kò ṣe àtìlẹ́yìn fún píparẹ́ láìfọwọ́yí: àwọn ìfiránṣẹ́ yóò wà lórí ẹ̀rọ wọn.</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>Ó kan àwọn ìjíròrò tuntun pẹ̀lú ènìyàn àti àwọn ìfiránṣẹ́ yín nínú àwọn ẹgbẹ́ tí ẹ dá tàbí tí ẹ darapọ̀ mọ́. Àwọn ìjíròrò tí ẹ ní báyìí yóò wà bí wọ́n ṣe wà.</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>Lò ó fún àwọn ìjíròrò</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>Ẹ ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>Ẹ ti dá píparẹ́ láìfọwọ́yí dúró.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ tuntun rẹ́ ní %1 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1 ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn %2.</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1 ti dá píparẹ́ láìfọwọ́yí dúró.</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1 ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní %2 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

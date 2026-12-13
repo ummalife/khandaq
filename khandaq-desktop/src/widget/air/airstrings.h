@@ -1626,6 +1626,30 @@ enum class Text
     RestoreNewer,
     RestoreDamaged,
     RestoreNoRoom,
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): auto-delete of messages.
+    AutoDeleteTitle,
+    AutoDeleteOff,
+    AutoDeleteOther,
+    AutoDeleteMinutes,
+    AutoDeleteHours,
+    AutoDeleteDays,
+    AutoDeleteWeeks,
+    AutoDeleteMonths,
+    AutoDeleteYear,
+    AutoDeleteRemaining,
+    AutoDeleteSpoken,
+    AutoDeleteNotePerson,
+    AutoDeleteNoteOld,
+    AutoDeleteWaiting,
+    AutoDeleteUnsupported,
+    AutoDeleteDefaultNote,
+    AutoDeleteApply,
+    AutoDeleteLineOurSet,
+    AutoDeleteLineOurOff,
+    AutoDeleteLineOurDefault,
+    AutoDeleteLineTheirSet,
+    AutoDeleteLineTheirOff,
+    AutoDeleteLineTheirDefault,
 };
 
 /** The translation context of every Air string. */
@@ -1698,6 +1722,21 @@ QString isolatedValue(const QString& value);
 QString decibelText(double decibels);
 /** A count in the digits of the app's language, with no separator of thousands: "6", "٦". */
 QString appNumber(qint64 value);
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 1, rule 3): a period of auto-delete by its name,
+ * a count of the largest unit that measures it exactly: "Off", "1 hour", "6 days", "1 year".
+ */
+QString autoDeletePeriod(qint64 seconds);
+/**
+ * The line under the menu of a message with an end (section 9, rule 4): "Deletes in 6 days", in
+ * whole days while a day or more is left, else hours, else minutes, at least "1 minute".
+ */
+QString autoDeleteRemaining(qint64 expiresMs, qint64 nowMs);
+/**
+ * The words of the service line of a change (section 5.1, rule 8) by its key (ourSet, theirOff),
+ * with %1 and %2 where the person's name and the period go; empty for a key it does not know.
+ */
+QString autoDeleteLinePattern(const QString& lineKey);
 /** The length of a voice note, a video or a call ("1:05") in the digits of the app's language. */
 QString durationText(qint64 seconds);
 

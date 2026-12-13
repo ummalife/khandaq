@@ -272,6 +272,8 @@ signals:
     // Privacy
     void typingNotificationChanged(bool enabled);
     void sendReadReceiptsChanged(bool enabled);
+    /** KHANDAQ (task 31): the default timer of auto-delete changed, in seconds (0 for off). */
+    void autoDeleteDefaultChanged(qint64 seconds);
     /** KHANDAQ (task 18, D11): Block screenshots was turned on or off. */
     void blockScreenshotsChanged(bool enabled);
     /** KHANDAQ (task 18, D3): the auto-lock interval of the profile changed. */
@@ -735,6 +737,13 @@ public:
      */
     bool getSendReadReceipts() const;
     void setSendReadReceipts(bool enabled);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): the default timer of auto-delete for the
+     * chats that begin, in seconds; 0, off, by default. Kept with the profile; a period the
+     * contract does not take reads as off.
+     */
+    qint64 getAutoDeleteDefault() const;
+    void setAutoDeleteDefault(qint64 seconds);
 
     /**
      * KHANDAQ (task 18, D11; docs/DESIGN-spaces.md 9.7, F17): whether this profile's windows are kept
@@ -1016,6 +1025,7 @@ private:
     // Privacy
     bool typingNotification;
     bool sendReadReceipts = true;
+    qint64 autoDeleteDefault = 0;
     bool blockScreenshots = false;
     int lockInterval = 60;
     bool lockErase = false;

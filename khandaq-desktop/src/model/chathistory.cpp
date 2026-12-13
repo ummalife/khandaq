@@ -1066,6 +1066,33 @@ void ChatHistory::readHiddenMembers(const QStringList& keys)
     emit shownChanged();
 }
 
+bool ChatHistory::countedUnread(ChatLogIdx gone, int unread) const
+{
+    if (!friendChat || unread <= 0 || gone < getFirstIdx() || gone >= getNextIdx()) {
+        return false;
+    }
+    const ToxPk self = coreIdHandler.getSelfPublicKey();
+    int left = unread;
+    for (size_t index = getNextIdx().get(); index-- > getFirstIdx().get() && left > 0;) {
+        const ChatLogIdx idx(index);
+        // The entry that went counts still; the others gone before count no more.
+        const bool cancelled = cancelledIdx.contains(index) || sessionChatLog.isCancelled(idx);
+        if (cancelled && idx != gone) {
+            continue;
+        }
+        const ChatLogItem& item = at(idx);
+        if (item.getContentType() == ChatLogItem::ContentType::systemMessage
+            || item.getSender() == self) {
+            continue;
+        }
+        if (idx == gone) {
+            return true;
+        }
+        --left;
+    }
+    return false;
+}
+
 int ChatHistory::unreadOf(const ToxPk& member, int unread) const
 {
     if (friendChat || member.isEmpty() || unread <= 0) {
@@ -2050,7 +2077,7 @@ QVector<Air::AutoDelete::Message> ChatHistory::autoDeleteSince(qint64 fromMs) co
     return found;
 }
 
-void ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end)
+bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone)
 {
     const bool file = end.kind == Air::AutoDelete::kindFile;
     const ToxPk author(end.author);
@@ -2071,12 +2098,16 @@ void ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end)
             takeBackQueued(idx);
         }
         deleteEntry(idx);
-        return;
+        if (gone) {
+            *gone = idx;
+        }
+        return true;
     }
     // Not loaded in this run: from the history alone.
     if (canUseHistory()) {
         autoDeleteKept(*history, chat.getPersistentId(), end);
     }
+    return false;
 }
 
 void ChatHistory::autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end)

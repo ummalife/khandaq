@@ -2848,6 +2848,9 @@
   "{n} d ago": {
    "other": "{n}日前"
   },
+  "{n} day(s)": {
+   "other": "{n}日"
+  },
   "{n} file(s)": {
    "other": "{n}件のファイル"
   },
@@ -2856,6 +2859,9 @@
   },
   "{n} h ago": {
    "other": "{n}時間前"
+  },
+  "{n} hour(s)": {
+   "other": "{n}時間"
   },
   "{n} invitation(s) sent": {
    "other": "{n}件の招待を送信しました"
@@ -2881,6 +2887,12 @@
   "{n} min ago": {
    "other": "{n}分前"
   },
+  "{n} minute(s)": {
+   "other": "{n}分"
+  },
+  "{n} month(s)": {
+   "other": "{n}か月"
+  },
   "{n} more file(s)": {
    "other": "ほかに{n}件のファイル"
   },
@@ -2901,6 +2913,9 @@
   },
   "{n} video(s)": {
    "other": "動画{n}本"
+  },
+  "{n} week(s)": {
+   "other": "{n}週間"
   },
   "«{1}» in the group «{2}»": "グループ「{2}」の「{1}」",
   "«{1}» is already in the group": "「{1}」はすでにグループに参加しています",

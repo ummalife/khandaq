@@ -111,6 +111,7 @@ private slots:
     void everyReactionTakesThePlaceOfTheMenu();
     void theArrowsMoveInTheListOfEveryReaction();
     void theReactionsStandAsTheirPictures();
+    void theTimeLeftStandsUnderTheLineOfDelivery();
 
 private:
     /**
@@ -452,6 +453,42 @@ void TestAirMessagePopup::theReactionsStandAsTheirPictures()
     QVERIFY(middleOf(buttonSaying(list, every.at(4))) != QColor(Qt::red));
     menu->close();
     QTRY_VERIFY(!held);
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 4): the time left before a message is
+ * auto-deleted is a line of its own under the line of delivery, or alone where there is none.
+ */
+void TestAirMessagePopup::theTimeLeftStandsUnderTheLineOfDelivery()
+{
+    for (const bool delivery : {true, false}) {
+        auto* const menu = new AirMessagePopup(host.get());
+        QVector<AirMessagePopup::Action> actions;
+        actions.append(AirMessagePopup::Action(QStringLiteral("copy"), 0, QStringLiteral("Copy"), false, false,
+                                               [] {}));
+        menu->setActions(actions);
+        if (delivery) {
+            menu->setFooter(QStringLiteral("check-double"), QStringLiteral("delivered at 15:32"));
+        }
+        menu->setExpiry(QStringLiteral("clock"), QStringLiteral("Deletes in 6 days"));
+        menu->popup(host->mapToGlobal(QPoint(40, 40)));
+        const QPointer<AirMessagePopup> shown(menu);
+        QVERIFY(grown(shown));
+        const QWidget* const expiry = menu->findChild<QWidget*>(QStringLiteral("messageMenuExpiry"));
+        QVERIFY(expiry != nullptr);
+        QCOMPARE(expiry->accessibleName(), QStringLiteral("Deletes in 6 days"));
+        if (delivery) {
+            const QWidget* footer = nullptr;
+            for (const QWidget* const line : menu->findChildren<QWidget*>()) {
+                if (line->accessibleName() == QStringLiteral("delivered at 15:32")) {
+                    footer = line;
+                }
+            }
+            QVERIFY(footer != nullptr);
+            QVERIFY(expiry->mapTo(menu, QPoint()).y() > footer->mapTo(menu, QPoint()).y());
+        }
+        delete menu;
+    }
 }
 
 int main(int argc, char* argv[])

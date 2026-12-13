@@ -2899,6 +2899,10 @@
    "one": "kwana {n} da ya wuce",
    "other": "kwana {n} da suka wuce"
   },
+  "{n} day(s)": {
+   "one": "kwana {n}",
+   "other": "kwana {n}"
+  },
   "{n} file(s)": {
    "one": "fayil {n}",
    "other": "fayiloli {n}"
@@ -2910,6 +2914,10 @@
   "{n} h ago": {
    "one": "awa {n} da ta wuce",
    "other": "awa {n} da suka wuce"
+  },
+  "{n} hour(s)": {
+   "one": "awa {n}",
+   "other": "awa {n}"
   },
   "{n} invitation(s) sent": {
    "one": "An aika gayyata {n}",
@@ -2943,6 +2951,14 @@
    "one": "minti {n} da ya wuce",
    "other": "minti {n} da suka wuce"
   },
+  "{n} minute(s)": {
+   "one": "minti {n}",
+   "other": "minti {n}"
+  },
+  "{n} month(s)": {
+   "one": "wata {n}",
+   "other": "wata {n}"
+  },
   "{n} more file(s)": {
    "one": "Ƙarin fayil {n}",
    "other": "Ƙarin fayiloli {n}"
@@ -2970,6 +2986,10 @@
   "{n} video(s)": {
    "one": "bidiyo {n}",
    "other": "bidiyo {n}"
+  },
+  "{n} week(s)": {
+   "one": "mako {n}",
+   "other": "mako {n}"
   },
   "«{1}» in the group «{2}»": "“{1}” a rukunin “{2}”",
   "«{1}» is already in the group": "“{1}” yana cikin rukunin tuni",

@@ -2838,6 +2838,9 @@
   "{n} d ago": {
    "other": "ọjọ́ {n} sẹ́yìn"
   },
+  "{n} day(s)": {
+   "other": "ọjọ́ {n}"
+  },
   "{n} file(s)": {
    "other": "fáìlì {n}"
   },
@@ -2846,6 +2849,9 @@
   },
   "{n} h ago": {
    "other": "wákàtí {n} sẹ́yìn"
+  },
+  "{n} hour(s)": {
+   "other": "wákàtí {n}"
   },
   "{n} invitation(s) sent": {
    "other": "A ti fi ìkésíni {n} ránṣẹ́"
@@ -2871,6 +2877,12 @@
   "{n} min ago": {
    "other": "ìṣẹ́jú {n} sẹ́yìn"
   },
+  "{n} minute(s)": {
+   "other": "ìṣẹ́jú {n}"
+  },
+  "{n} month(s)": {
+   "other": "oṣù {n}"
+  },
   "{n} more file(s)": {
    "other": "Fáìlì {n} mìíràn"
   },
@@ -2891,6 +2903,9 @@
   },
   "{n} video(s)": {
    "other": "fídíò {n}"
+  },
+  "{n} week(s)": {
+   "other": "ọ̀sẹ̀ {n}"
   },
   "«{1}» in the group «{2}»": "“{1}” nínú ẹgbẹ́ “{2}”",
   "«{1}» is already in the group": "“{1}” ti wà nínú ẹgbẹ́ tẹ́lẹ̀",

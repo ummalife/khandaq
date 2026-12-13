@@ -2902,6 +2902,10 @@
    "one": "{n} gün əvvəl",
    "other": "{n} gün əvvəl"
   },
+  "{n} day(s)": {
+   "one": "{n} gün",
+   "other": "{n} gün"
+  },
   "{n} file(s)": {
    "one": "{n} fayl",
    "other": "{n} fayl"
@@ -2913,6 +2917,10 @@
   "{n} h ago": {
    "one": "{n} saat əvvəl",
    "other": "{n} saat əvvəl"
+  },
+  "{n} hour(s)": {
+   "one": "{n} saat",
+   "other": "{n} saat"
   },
   "{n} invitation(s) sent": {
    "one": "{n} dəvət göndərildi",
@@ -2946,6 +2954,14 @@
    "one": "{n} dəq əvvəl",
    "other": "{n} dəq əvvəl"
   },
+  "{n} minute(s)": {
+   "one": "{n} dəqiqə",
+   "other": "{n} dəqiqə"
+  },
+  "{n} month(s)": {
+   "one": "{n} ay",
+   "other": "{n} ay"
+  },
   "{n} more file(s)": {
    "one": "Daha {n} fayl",
    "other": "Daha {n} fayl"
@@ -2973,6 +2989,10 @@
   "{n} video(s)": {
    "one": "{n} video",
    "other": "{n} video"
+  },
+  "{n} week(s)": {
+   "one": "{n} həftə",
+   "other": "{n} həftə"
   },
   "«{1}» in the group «{2}»": "«{1}», «{2}» qrupunda",
   "«{1}» is already in the group": "«{1}» artıq qrupdadır",

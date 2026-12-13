@@ -104,6 +104,7 @@ void People::save(const QString& chat, const Held& held)
         timers.insert(chat, held);
     }
     store.saveTimer(chat, held);
+    emit heldChanged(chat);
 }
 
 Outcome People::change(const QString& chatIn, qint64 period, bool byDefault)
@@ -194,6 +195,30 @@ void People::friendOnline(const QString& chatIn)
         made.sentAtMs = hooks.now();
         save(chat, made);
     }
+}
+
+void People::friendOffline(const QString& chatIn)
+{
+    const QString chat = chatIn.toUpper();
+    if (!personChat(chat)) {
+        return;
+    }
+    Held made = held(chat);
+    if (!made.confirmed && made.sentAtMs > 0 && hooks.now() - made.sentAtMs < unconfirmedAfterMs) {
+        made.sentAtMs = 0;
+        save(chat, made);
+    }
+}
+
+Notice noticeOf(const Held& held, qint64 nowMs)
+{
+    if (held.confirmed || held.timer.version == 0) {
+        return Notice::None;
+    }
+    if (held.sentAtMs > 0 && nowMs - held.sentAtMs >= unconfirmedAfterMs) {
+        return Notice::Unsupported;
+    }
+    return Notice::Waiting;
 }
 
 void People::takeEnd(const QString& chatIn, const QByteArray& packet)

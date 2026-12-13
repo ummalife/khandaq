@@ -140,6 +140,7 @@
   "desktop:Air|Normal|Settings, Notifications, Notification content: who wrote and the words": "عادية",
   "desktop:Air|Offline|list section": "غير متصلين",
   "desktop:Air|Off|Settings, Appearance: text formatting choice, the text shows as it was written": "إيقاف",
+  "desktop:Air|Off|auto-delete: no timer, the value of its row and the first choice": "متوقف",
   "desktop:Air|On|dossier, Notifications: the chat notifies as usual (the phones' value of the Notifications row)": "مفعّلة",
   "desktop:Air|Password removed|You: toast after removing the password": "تمت إزالة كلمة المرور",
   "desktop:Air|Password|Settings, Privacy, Lock: the lock takes a password": "كلمة مرور",
@@ -186,7 +187,6 @@
   "desktop:Widget|Away|Button to set your status to 'Away'": "في الخارج",
   "ios:Localizable:accessibility_video_button_label": "مكالمة مرئية",
   "ios:Localizable:air_blocked_none": "لا أحد",
-  "ios:Localizable:air_call_camera": "الكاميرا",
   "ios:Localizable:air_call_camera_off": "متوقفة",
   "ios:Localizable:air_call_camera_on": "مفعّلة",
   "ios:Localizable:air_group_dossier_title": "المجموعة",
@@ -236,6 +236,7 @@
   "ios:Localizable:name": "الإسم",
   "ios:Localizable:name_error_mark_without_letter": "يجب أن تأتي علامة النبر أو التشكيل بعد حرف.",
   "ios:Localizable:nav_edit_start": "تحرير",
+  "ios:Localizable:photo_from_camera": "تصوير",
   "ios:Localizable:profile_title": "الحساب",
   "ios:Localizable:settings_chat_list_compact": "مضغوطة",
   "ios:Localizable:settings_size_m": "متوسط",
@@ -467,7 +468,7 @@
   "Call, {1}, cut off": "مكالمة، {1}، انقطعت",
   "Calling": "جارٍ الاتصال",
   "Calls": "المكالمات",
-  "Camera": "تصوير",
+  "Camera": "الكاميرا",
   "Camera access is disabled. Allow camera access in Settings to use this feature.": "الوصول إلى الكاميرا معطل. اسمح بالوصول إلى الكاميرا من الإعدادات لاستخدام هذه الميزة.",
   "Camera access is required for group video.": "يلزم الوصول إلى الكاميرا لفيديو المجموعة.",
   "Camera picture format": "تنسيق صورة الكاميرا",
@@ -3318,6 +3319,14 @@
    "two": "منذ {n} ي",
    "zero": "منذ {n} ي"
   },
+  "{n} day(s)": {
+   "few": "{n} أيام",
+   "many": "{n} يومًا",
+   "one": "يوم واحد",
+   "other": "{n} يوم",
+   "two": "يومان",
+   "zero": "{n} يوم"
+  },
   "{n} file(s)": {
    "few": "{n} ملفات",
    "many": "{n} ملفًا",
@@ -3341,6 +3350,14 @@
    "other": "منذ {n} س",
    "two": "منذ {n} س",
    "zero": "منذ {n} س"
+  },
+  "{n} hour(s)": {
+   "few": "{n} ساعات",
+   "many": "{n} ساعة",
+   "one": "ساعة واحدة",
+   "other": "{n} ساعة",
+   "two": "ساعتان",
+   "zero": "{n} ساعة"
   },
   "{n} invitation(s) sent": {
    "few": "أُرسلت {n} دعوات",
@@ -3406,6 +3423,22 @@
    "two": "منذ {n} د",
    "zero": "منذ {n} د"
   },
+  "{n} minute(s)": {
+   "few": "{n} دقائق",
+   "many": "{n} دقيقة",
+   "one": "دقيقة واحدة",
+   "other": "{n} دقيقة",
+   "two": "دقيقتان",
+   "zero": "{n} دقيقة"
+  },
+  "{n} month(s)": {
+   "few": "{n} أشهر",
+   "many": "{n} شهرًا",
+   "one": "شهر واحد",
+   "other": "{n} شهر",
+   "two": "شهران",
+   "zero": "{n} شهر"
+  },
   "{n} more file(s)": {
    "few": "{n} ملفات أخرى",
    "many": "{n} ملفًا آخر",
@@ -3461,6 +3494,14 @@
    "other": "{n} فيديو",
    "two": "فيديوهان",
    "zero": "{n} فيديو"
+  },
+  "{n} week(s)": {
+   "few": "{n} أسابيع",
+   "many": "{n} أسبوعًا",
+   "one": "أسبوع واحد",
+   "other": "{n} أسبوع",
+   "two": "أسبوعان",
+   "zero": "{n} أسبوع"
   },
   "«{1}» in the group «{2}»": "«{1}» في المجموعة «{2}»",
   "«{1}» is already in the group": "«{1}» في المجموعة بالفعل",

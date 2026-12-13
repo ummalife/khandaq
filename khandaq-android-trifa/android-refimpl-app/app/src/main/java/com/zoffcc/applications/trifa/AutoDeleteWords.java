@@ -150,6 +150,71 @@ final class AutoDeleteWords
         AirUi.showDialog(context, dialog, false);
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 3): Apply to chats, under the default timer of Settings >
+     * Privacy: the picker of forwards (MSG-24) with several chosen at once, of the chats with a person and the groups
+     * where this device may have a timer (no Saved Messages, no Khandaq Community, no group left; a group where we are
+     * an observer dimmed, Read only). Apply makes the default the timer of each chat with a person chosen and our own
+     * timer in each group chosen, as a change made in its row: not marked default.
+     */
+    static void applyToChats(final Context context)
+    {
+        final long period = AutoDeleteFriend.defaultPeriod();
+        AirForwardPicker.pickFor(context, context.getString(R.string.air_autodelete_apply), AutoDeleteWords::takesTimer,
+                                 id -> observerIn(id) ? context.getString(R.string.air_forward_read_only) : "",
+                                 context.getString(R.string.air_theme_apply), (chats, comment) -> {
+                    final List<String> ids = new ArrayList<>();
+                    for (final AirForwardTargets.Chat chat : chats)
+                    {
+                        ids.add(chat.id);
+                    }
+                    new Thread(() -> apply(ids, period), "kq-autodelete-apply").start();
+                }, null);
+    }
+
+    /** Whether a row of the chat list may take a timer here: a person's chat, or a group but Khandaq Community. */
+    static boolean takesTimer(final AirModel.Entry entry)
+    {
+        if (AirForwardPicker.isPerson(entry))
+        {
+            return true;
+        }
+        return entry != null && entry.id != null && entry.id.startsWith(AirRepository.GROUP_PREFIX)
+               && entry.id.length() > AirRepository.GROUP_PREFIX.length()
+               && !KhandaqCommunity.isCommunity(entry.id.substring(AirRepository.GROUP_PREFIX.length()));
+    }
+
+    private static boolean observerIn(final String groupId)
+    {
+        try
+        {
+            final long number = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+            return number >= 0 && MainActivity.tox_group_self_get_role(number) == AirGroupModel.ROLE_OBSERVER;
+        }
+        catch (Throwable e)
+        {
+            return false;
+        }
+    }
+
+    /** The period made the timer of each chat by its id of the chat list ("f:" key, "g:" group id), as its row does. */
+    static void apply(final List<String> chatIds, final long period)
+    {
+        for (final String id : chatIds)
+        {
+            if (id.startsWith(AirRepository.FRIEND_PREFIX))
+            {
+                AutoDeleteFriend.change(id.substring(AirRepository.FRIEND_PREFIX.length())
+                                          .toUpperCase(java.util.Locale.ROOT), period, false);
+            }
+            else if (id.startsWith(AirRepository.GROUP_PREFIX))
+            {
+                AutoDeleteGroup.setOwn(id.substring(AirRepository.GROUP_PREFIX.length())
+                                         .toLowerCase(java.util.Locale.ROOT), period, false);
+            }
+        }
+    }
+
     private static View head(final Context context, final String title, final CharSequence notes)
     {
         final android.widget.LinearLayout box = new android.widget.LinearLayout(context);

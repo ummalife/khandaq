@@ -756,8 +756,12 @@ public class SettingsTabFragment extends Fragment
                     AutoDeleteFriend.setDefaultPeriod(period);
                     autoDelete.setValue(AutoDeleteWords.name(context, period));
                 }));
+        // KHANDAQ (task 31, section 10 rule 3): Apply to chats, under it: the default made the timer of the chats chosen.
+        final AirSettingRow applyToChats = new AirSettingRow(context, getString(R.string.air_autodelete_apply), true);
+        applyToChats.setId(R.id.air_autodelete_apply_row);
+        applyToChats.setOnClickListener(v -> AutoDeleteWords.applyToChats(context));
         AirScreenKit.addSection(sectionTop, null, null,
-                                AirScreenKit.plateOf(context, readReceipts, typing, autoDelete));
+                                AirScreenKit.plateOf(context, readReceipts, typing, autoDelete, applyToChats));
         // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);

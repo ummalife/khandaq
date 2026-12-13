@@ -63,4 +63,5 @@
     <string name="air_autodelete_line_own_set">الحذف التلقائي لرسائلك في هذه المجموعة: %1$s بعد الإرسال.</string>
     <string name="air_autodelete_line_own_off">أوقفتَ الحذف التلقائي لرسائلك في هذه المجموعة.</string>
     <string name="air_autodelete_line_own_default">يُطبَّق هنا مؤقتك الافتراضي: %1$s. تُحذف رسائلك في هذه المجموعة بعد هذه المدة من إرسالها.</string>
+    <string name="air_autodelete_apply">تطبيق على المحادثات</string>
 </resources>

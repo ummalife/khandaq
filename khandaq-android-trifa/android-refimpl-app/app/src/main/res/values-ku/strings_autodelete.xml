@@ -42,4 +42,5 @@
     <string name="air_autodelete_line_own_set">Peyamên we di vê komê de piştî şandinê têne jêbirin. Dem: %1$s.</string>
     <string name="air_autodelete_line_own_off">We jêbirina xweber a peyamên xwe di vê komê de girt.</string>
     <string name="air_autodelete_line_own_default">Li vir demjimêra we ya jixweber derbas dibe: %1$s. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.</string>
+    <string name="air_autodelete_apply">Li ser sohbetan bisepînin</string>
 </resources>

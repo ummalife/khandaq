@@ -37,4 +37,5 @@
     <string name="air_autodelete_line_own_set">Паёмҳои шумо дар ин гурӯҳ %1$s пас аз фиристодан нест мешаванд.</string>
     <string name="air_autodelete_line_own_off">Шумо нест кардани худкори паёмҳои худро дар ин гурӯҳ хомӯш кардед.</string>
     <string name="air_autodelete_line_own_default">Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ %1$s пас аз фиристодан нест мешаванд.</string>
+    <string name="air_autodelete_apply">Ба чатҳо татбиқ кардан</string>
 </resources>

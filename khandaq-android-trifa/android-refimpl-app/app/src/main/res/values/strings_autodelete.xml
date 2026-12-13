@@ -48,4 +48,5 @@
     <string name="air_autodelete_line_own_set">Your messages in this group are deleted %1$s after they are sent.</string>
     <string name="air_autodelete_line_own_off">You turned off auto-delete for your messages in this group.</string>
     <string name="air_autodelete_line_own_default">Your default timer applies here: your messages in this group are deleted %1$s after they are sent.</string>
+    <string name="air_autodelete_apply">Apply to chats</string>
 </resources>

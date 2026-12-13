@@ -37,4 +37,5 @@
     <string name="air_autodelete_line_own_set">Mesej Anda dalam kumpulan ini dipadam %1$s selepas dihantar.</string>
     <string name="air_autodelete_line_own_off">Anda mematikan padam automatik untuk mesej Anda dalam kumpulan ini.</string>
     <string name="air_autodelete_line_own_default">Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %1$s selepas dihantar.</string>
+    <string name="air_autodelete_apply">Guna pada sembang</string>
 </resources>

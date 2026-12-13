@@ -760,8 +760,9 @@ void TestAirPhotoEditor::anEditTakesThePhotosPlaceAndThePhotoChosenStays()
     QCOMPARE(QFileInfo(first).fileName(), QStringLiteral("IMG_0042.jpg"));
     QVERIFY(QFileInfo(first).absolutePath().startsWith(QDir(images).absolutePath()));
     QCOMPARE(edits->originalOf(first), chosen);
-    QImageReader reader(first);
-    QCOMPARE(reader.size(), QSize(300, 300));
+    // KHANDAQ (13.12.2026): a reader that goes at once: one kept to the end held the file open,
+    // and Windows removes no file that is open, so the edit below could not take its place.
+    QCOMPARE(QImageReader(first).size(), QSize(300, 300));
     QVERIFY(Air::Photo::jpegIsClean(readFile(first)));
     QCOMPARE(readFile(chosen), chosenBytes);
     // The line says the edit's size.

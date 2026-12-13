@@ -245,6 +245,17 @@ QDateTime timeOf(int minute)
 {
     return QDateTime(QDate(2026, 12, 10), QTime(10, 0)).addSecs(minute * 60);
 }
+
+/**
+ * KHANDAQ (13.12.2026): the players let go of the file at path, which a case before played and
+ * this one writes again: a read of a note or a circle that a case left under way holds it open as
+ * it ends, and Windows removes no file that is open.
+ */
+void letGoOf(const QString& path)
+{
+    AirVoicePlayer::instance().release(path);
+    AirCirclePlayer::instance().release(path);
+}
 } // namespace
 
 class TestPlayNext : public QObject
@@ -428,6 +439,7 @@ void TestPlayNext::open(const QVector<Entry>& entries, int height)
         if (entry.what == Entry::What::Circle) {
             name = QStringLiteral("circle_0000a%1b0.mp4").arg(index, 2, 10, QLatin1Char('0'));
             path = files.filePath(name);
+            letGoOf(path);
             QFile::remove(path);
             QVERIFY(QFile::copy(fixture, path));
             QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner));
@@ -440,6 +452,7 @@ void TestPlayNext::open(const QVector<Entry>& entries, int height)
                        : QStringLiteral("Lecture %1.m4a").arg(index);
             path = files.filePath(name);
             // A test before wrote one of that name: the encoder writes no file over another.
+            letGoOf(path);
             QFile::remove(path);
             QVERIFY(AirVoiceEncoder::encode(tone, 48000, path));
         }

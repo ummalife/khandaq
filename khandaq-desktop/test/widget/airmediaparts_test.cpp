@@ -30,6 +30,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
+#include "test/widget/openfiles.h"
 
 #include <QAccessible>
 #include <QApplication>
@@ -371,6 +372,7 @@ private slots:
     void inATranscriptTheWaveTakesThePointer();
     void theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob();
     void theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt();
+    void aNoteThatStopsLetsGoOfItsFileAndPlaysAgain();
     void anAudioFilePlaysInItsEntryFromAnyPoint();
     void anAudioFileSaysItsNameAndWhereItIsOfItsLength();
     void aNoteThatIsNotHereShowsItsSizeAndWaits();
@@ -1007,6 +1009,83 @@ void TestAirMediaParts::theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt()
     // A value that is no speed is the normal one.
     player.setSpeed(175);
     QCOMPARE(player.speed(), 100);
+}
+
+/**
+ * KHANDAQ (13.12.2026): a note that stops lets go of its file, and plays again from its start, from
+ * where it is placed or from a seek; one released lets go of it when release returns. The player
+ * kept the stream of the last note, and the result of its last read kept it too, open until another
+ * note was chosen: Windows removes no file that is open, and a saved note just heard stayed.
+ */
+void TestAirMediaParts::aNoteThatStopsLetsGoOfItsFileAndPlaysAgain()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("voice_5c0ffee1.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(toneOf(8), 48000, path));
+    // A read under way ends before a file is let go: slow where the decoder is emulated (wine).
+    constexpr int letGoMs = 20000;
+    SilentAudio audio;
+    PlayerReset reset;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+
+    player.toggle(path);
+    QTRY_VERIFY_WITH_TIMEOUT(player.lengthMs(path) > 0, letGoMs);
+    QVERIFY(player.isPlaying(path));
+    // While it plays its file is open, which the check sees.
+    QVERIFY(openHere(path));
+    player.stop();
+    QVERIFY(!player.isPlaying(path));
+    QTRY_VERIFY_WITH_TIMEOUT(!openHere(path), letGoMs);
+
+    // Played again, from its start.
+    player.toggle(path);
+    QTRY_VERIFY_WITH_TIMEOUT(player.lengthMs(path) > 0, letGoMs);
+    QVERIFY(player.isPlaying(path));
+    QTRY_VERIFY(player.positionMs(path) > 0);
+    QVERIFY(player.positionMs(path) < 3000);
+    player.stop();
+    QTRY_VERIFY_WITH_TIMEOUT(!openHere(path), letGoMs);
+
+    // Placed after a stop, it plays from there.
+    player.place(path, 4000);
+    QCOMPARE(player.positionMs(path), qint64{4000});
+    player.toggle(path);
+    QTRY_VERIFY_WITH_TIMEOUT(player.lengthMs(path) > 0, letGoMs);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY(player.positionMs(path) >= 4000);
+    player.stop();
+
+    // A seek after a stop plays from its share.
+    player.seek(path, 0.75);
+    QTRY_VERIFY_WITH_TIMEOUT(player.lengthMs(path) > 0, letGoMs);
+    QVERIFY(player.isPlaying(path));
+    QVERIFY2(player.positionMs(path) >= 5500, qPrintable(QString::number(player.positionMs(path))));
+    player.stop();
+    QTRY_VERIFY_WITH_TIMEOUT(!openHere(path), letGoMs);
+
+    // Stopped at once after a play, while its read is under way: let go as that read ends.
+    for (int round = 0; round < 5; ++round) {
+        player.toggle(path);
+        player.stop();
+        QTRY_VERIFY2_WITH_TIMEOUT(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)),
+                                  letGoMs);
+    }
+
+    // Released at once after a play, while its read is under way: when release returns nothing
+    // holds the file.
+    for (int round = 0; round < 5; ++round) {
+        player.toggle(path);
+        QVERIFY(player.isPlaying(path));
+        player.release(path);
+        QVERIFY(!player.isPlaying(path));
+        QVERIFY2(!openHere(path), qPrintable(QStringLiteral("round %1").arg(round)));
+    }
+    QVERIFY(QFile::remove(path));
 }
 
 /**

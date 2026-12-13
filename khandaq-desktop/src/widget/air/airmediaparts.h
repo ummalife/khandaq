@@ -178,8 +178,16 @@ public:
      * when it plays next: the knob was moved on a note that did not play. Nothing is read for it.
      */
     void place(const QString& path, qint64 ms);
-    /** Stops the note that plays, if any, and puts it back to its start. */
+    /**
+     * Stops the note that plays, if any, and puts it back to its start. KHANDAQ (13.12.2026): it
+     * lets go of its file, which the next play reads again; a read under way closes it as it ends.
+     */
     void stop();
+    /**
+     * KHANDAQ (13.12.2026): the note at path stops, and when this returns no read of the player
+     * holds its file open, so that it can be removed: Windows removes no file that is open.
+     */
+    void release(const QString& path);
 
     /** The note at path plays, or is about to once it is read. */
     bool isPlaying(const QString& path) const;
@@ -243,6 +251,16 @@ private:
 
     AirVoicePlayer();
     void select(const QString& path);
+    /**
+     * KHANDAQ (13.12.2026): what was read of the note goes, and its file is closed; a read under
+     * way is of what went.
+     */
+    void letGoOfFile();
+    /**
+     * KHANDAQ (13.12.2026): the last read, once over, keeps its stream in its result; one that is
+     * not the stream in use is closed.
+     */
+    void closeOldRead();
     /** Asks for the piece the note needs next, if it needs one and none is read now. */
     void readOn();
     /** Reads from fromFrame, or from fromMs once the file is open (0 or more). */

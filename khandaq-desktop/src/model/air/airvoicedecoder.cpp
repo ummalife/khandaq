@@ -624,6 +624,11 @@ bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
     return true;
 }
 
+void Stream::close()
+{
+    session.reset();
+}
+
 bool Stream::rewind()
 {
     session.reset();

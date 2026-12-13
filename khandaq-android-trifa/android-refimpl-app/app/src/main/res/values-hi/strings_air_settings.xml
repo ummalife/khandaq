@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">ग्रुप के सिस्टम मैसेज</string>
     <string name="air_pref_group_notes_summary">किसने जॉइन किया, छोड़ा या नाम बदला</string>
     <string name="air_settings_attachments_note">जो फ़ाइलें अपने-आप डाउनलोड नहीं होतीं, वे चैट में “स्वीकार करें” का इंतज़ार करती हैं।</string>
-    <string name="air_pref_accept_pictures_title">तस्वीरें अपने-आप स्वीकार करें</string>
-    <string name="air_pref_accept_pictures_summary">12 MB तक की तस्वीरें बिना पूछे डाउनलोड होती हैं।</string>
-    <string name="air_pref_accept_videos_title">वीडियो अपने-आप स्वीकार करें</string>
-    <string name="air_pref_accept_videos_summary">200 MB तक के वीडियो बिना पूछे डाउनलोड होते हैं।</string>
-    <string name="air_pref_accept_files_title">सभी फ़ाइलें अपने-आप स्वीकार करें</string>
-    <string name="air_pref_accept_files_summary">200 MB तक की कोई भी फ़ाइल बिना पूछे डाउनलोड होती है, जिससे स्टोरेज और डेटा ख़र्च होता है।</string>
     <string name="air_pref_share_in_title">दूसरे ऐप से शेयर करना</string>
     <string name="air_pref_share_in_summary">किसी दूसरे ऐप के “शेयर करें” मेन्यू से बातचीत में फ़ोटो और फ़ाइलें भेजने देता है।</string>
     <string name="air_pref_open_out_title">फ़ाइलें दूसरे ऐप में खोलें</string>

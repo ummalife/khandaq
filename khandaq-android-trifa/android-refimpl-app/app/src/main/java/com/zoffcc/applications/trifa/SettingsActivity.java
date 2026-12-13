@@ -301,8 +301,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 // undrawn (NOT_DRAWN_KEYS).
                 {"use_incognito_keyboard", "window_security"},
                 {"message_paging_num_msgs_per_page", "conference_show_system_messages"},
-                {"auto_accept_image", "auto_accept_video", "auto_accept_all_upto",
-                 "allow_file_sharing_to_trifa_via_intent", "allow_open_encrypted_file_via_intent"},
+                // KHANDAQ (SET-10): the three older download switches are gone into Download attachments.
+                {"allow_file_sharing_to_trifa_via_intent", "allow_open_encrypted_file_via_intent"},
                 // KHANDAQ (calls, CALL-05): the rows of every client, in their order (docs/DESIGN-call-quality.md).
                 // KHANDAQ (parity X-2, docs/PARITY-settings.md, Calls): the shared rows first (Audio quality, Echo
                 // cancellation, Noise reduction, Automatic microphone level), then Android's own (Screen off at your

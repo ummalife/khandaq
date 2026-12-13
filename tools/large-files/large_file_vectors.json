@@ -1041,6 +1041,157 @@
    "expect": "tap"
   }
  ],
+ "downloadChoice": {
+  "phone": {
+   "choices": [
+    "never",
+    "wifiOnly",
+    "always"
+   ],
+   "default": "always",
+   "limitBytes": 209715200
+  },
+  "computer": {
+   "choices": [
+    "never",
+    "small",
+    "always"
+   ],
+   "default": "small",
+   "smallDefaultBytes": 200000000,
+   "smallMinMegabytes": 1,
+   "smallMaxMegabytes": 4000,
+   "megabyteBytes": 1000000
+  }
+ },
+ "olderSwitches": [
+  {
+   "choice": "never",
+   "pictures": true,
+   "videos": true,
+   "allFiles": true,
+   "expect": "never"
+  },
+  {
+   "choice": "never",
+   "pictures": false,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "never",
+   "pictures": true,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "never",
+   "pictures": true,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "never",
+   "pictures": false,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "never",
+   "pictures": false,
+   "videos": false,
+   "allFiles": true,
+   "expect": "never"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": true,
+   "videos": true,
+   "allFiles": true,
+   "expect": "wifiOnly"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": false,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": true,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": true,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": false,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "wifiOnly",
+   "pictures": false,
+   "videos": false,
+   "allFiles": true,
+   "expect": "wifiOnly"
+  },
+  {
+   "choice": "always",
+   "pictures": true,
+   "videos": true,
+   "allFiles": true,
+   "expect": "always"
+  },
+  {
+   "choice": "always",
+   "pictures": false,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "always",
+   "pictures": true,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "always",
+   "pictures": true,
+   "videos": false,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "always",
+   "pictures": false,
+   "videos": true,
+   "allFiles": false,
+   "expect": "never"
+  },
+  {
+   "choice": "always",
+   "pictures": false,
+   "videos": false,
+   "allFiles": true,
+   "expect": "always"
+  }
+ ],
  "longSendAsk": [
   {
    "size": 471859200,

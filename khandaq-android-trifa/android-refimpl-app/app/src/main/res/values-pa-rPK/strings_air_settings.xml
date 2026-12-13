@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">گروپ دے سسٹم سنیہے</string>
     <string name="air_pref_group_notes_summary">کون شامل ہویا، کون گیا یا کس نے ناں بدلیا</string>
     <string name="air_settings_attachments_note">جیہڑیاں فائلاں آپے ڈاؤن لوڈ نہیں ہوندیاں، اوہ چیٹ وچ “قبول کرو” دی اڈیک کردیاں نیں۔</string>
-    <string name="air_pref_accept_pictures_title">تصویراں آپے قبول کرو</string>
-    <string name="air_pref_accept_pictures_summary">12 MB تک دیاں تصویراں بغیر پچھے ڈاؤن لوڈ ہوندیاں نیں۔</string>
-    <string name="air_pref_accept_videos_title">ویڈیو آپے قبول کرو</string>
-    <string name="air_pref_accept_videos_summary">200 MB تک دیاں ویڈیو بغیر پچھے ڈاؤن لوڈ ہوندیاں نیں۔</string>
-    <string name="air_pref_accept_files_title">ساریاں فائلاں آپے قبول کرو</string>
-    <string name="air_pref_accept_files_summary">200 MB تک دی ہر فائل بغیر پچھے ڈاؤن لوڈ ہوندی اے، جیہدے نال سٹوریج تے ڈیٹا لگدا اے۔</string>
     <string name="air_pref_share_in_title">دوجیاں ایپاں توں سانجھا کرنا</string>
     <string name="air_pref_share_in_summary">کسے ہور ایپ دے “Share” مینو توں گل بات وچ تصویراں تے فائلاں گھلݨ دیندا اے۔</string>
     <string name="air_pref_open_out_title">فائلاں دوجیاں ایپاں وچ کھولو</string>

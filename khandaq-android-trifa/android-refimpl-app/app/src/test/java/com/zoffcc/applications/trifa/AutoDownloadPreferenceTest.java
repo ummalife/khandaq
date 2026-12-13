@@ -1,5 +1,10 @@
 package com.zoffcc.applications.trifa;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import org.junit.Test;
 
 import java.io.File;
@@ -7,209 +12,159 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (0.2.57, SPEC-network part 3): a 1:1 file up to 200 MB downloads by itself, on a new install and, once,
- * on an install that had it off; what the person sets after that stays.
+ * KHANDAQ (SET-10, docs/LARGE-FILES.md section 2, 13.12.2026): one choice for a person's file and a group file, with
+ * nothing beside it. The three older switches of Advanced (pictures up to 12 MiB, videos and all files up to 200 MiB),
+ * which narrowed a person's file alone, go into the choice once: all files on keeps the choice, all files off makes
+ * it Never (vectors: olderSwitches, tools/large-files/large_file_vectors.json).
  */
 public class AutoDownloadPreferenceTest
 {
-    private static final long MB = 1024L * 1024L;
-    private static final int ALWAYS = 2;
-    private static final long PICTURE_CAP = 12 * MB;
-    private static final long VIDEO_CAP = 200 * MB;
-    private static final long ANY_CAP = 200 * MB;
+    private static final String VECTORS = "../../../tools/large-files/large_file_vectors.json";
+    private static final String[] MODES = {"never", "wifiOnly", "always"};
 
     @Test
-    public void a_new_profile_downloads_every_file_by_itself()
+    public void every_case_of_the_older_switches_merges_as_the_vectors_say() throws Exception
     {
-        final MemoryPreferences settings = new MemoryPreferences();
-        assertTrue(AutoDownloadPreference.applyDefaultOnce(settings));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_PICTURES));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_VIDEOS));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_ALL_FILES));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.APPLIED_KEY));
-        assertEquals("auto_download_default_v0257_applied", AutoDownloadPreference.APPLIED_KEY);
-        assertTrue(AutoDownloadPreference.DEFAULT);
-    }
-
-    @Test
-    public void a_profile_with_everything_off_is_turned_on_once()
-    {
-        final MemoryPreferences settings = new MemoryPreferences();
-        settings.values.put(AutoDownloadPreference.KEY_PICTURES, Boolean.FALSE);
-        settings.values.put(AutoDownloadPreference.KEY_VIDEOS, Boolean.FALSE);
-        settings.values.put(AutoDownloadPreference.KEY_ALL_FILES, Boolean.FALSE);
-        settings.values.put("attachment_download_mode", 1);
-        assertTrue(AutoDownloadPreference.applyDefaultOnce(settings));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_PICTURES));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_VIDEOS));
-        assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.KEY_ALL_FILES));
-        assertEquals(1, settings.commits);
-        // The download mode is the person's: groups read it too.
-        assertEquals(1, settings.values.get("attachment_download_mode"));
-        // The next start writes nothing.
-        assertFalse(AutoDownloadPreference.applyDefaultOnce(settings));
-        assertEquals(1, settings.commits);
-    }
-
-    @Test
-    public void switched_off_again_it_stays_off_after_a_restart()
-    {
-        final MemoryPreferences settings = new MemoryPreferences();
-        assertTrue(AutoDownloadPreference.applyDefaultOnce(settings));
-        // The person switches the three off in Settings.
-        settings.values.put(AutoDownloadPreference.KEY_PICTURES, Boolean.FALSE);
-        settings.values.put(AutoDownloadPreference.KEY_VIDEOS, Boolean.FALSE);
-        settings.values.put(AutoDownloadPreference.KEY_ALL_FILES, Boolean.FALSE);
-        // A restart, and one more.
-        assertFalse(AutoDownloadPreference.applyDefaultOnce(settings));
-        assertFalse(AutoDownloadPreference.applyDefaultOnce(settings));
-        assertEquals(Boolean.FALSE, settings.values.get(AutoDownloadPreference.KEY_PICTURES));
-        assertEquals(Boolean.FALSE, settings.values.get(AutoDownloadPreference.KEY_VIDEOS));
-        assertEquals(Boolean.FALSE, settings.values.get(AutoDownloadPreference.KEY_ALL_FILES));
-        assertFalse(rule(ALWAYS, false, false, false, false, MB, "application/pdf", false));
-        assertFalse(rule(ALWAYS, false, false, false, false, MB, "image/jpeg", false));
-    }
-
-    @Test
-    public void the_default_rule_takes_every_file_up_to_200_mb()
-    {
-        assertEquals(200L * MB, KHANDAQ_V1_FILE_TRANSFER_BYTES);
-        for (final String mime : new String[]{"application/pdf", "image/png", "video/mp4", "application/zip", null})
+        final JsonArray cases = vectors().getAsJsonArray("olderSwitches");
+        assertEquals(18, cases.size());
+        for (final JsonElement element : cases)
         {
-            assertTrue(String.valueOf(mime), on(1L, mime));
-            assertTrue(String.valueOf(mime), on(150L * MB, mime));
-            assertTrue(String.valueOf(mime), on(KHANDAQ_V1_FILE_TRANSFER_BYTES, mime));
-            // A bigger one waits for a tap.
-            assertFalse(String.valueOf(mime), on(KHANDAQ_V1_FILE_TRANSFER_BYTES + 1, mime));
+            final JsonObject c = element.getAsJsonObject();
+            final int mode = mode(c.get("choice").getAsString());
+            final boolean pictures = c.get("pictures").getAsBoolean();
+            final boolean videos = c.get("videos").getAsBoolean();
+            final boolean allFiles = c.get("allFiles").getAsBoolean();
+            final int expect = mode(c.get("expect").getAsString());
+            assertEquals(c.toString(), expect, AutoDownloadPreference.mergedMode(mode, pictures, videos, allFiles));
+
+            // The same through the stored settings of an install that ran 0.2.57.
+            final MemoryPreferences settings = new MemoryPreferences();
+            settings.values.put(AutoDownloadPreference.APPLIED_KEY, Boolean.TRUE);
+            settings.values.put(AutoDownloadPreference.MODE_KEY, mode);
+            settings.values.put(AutoDownloadPreference.KEY_PICTURES, pictures);
+            settings.values.put(AutoDownloadPreference.KEY_VIDEOS, videos);
+            settings.values.put(AutoDownloadPreference.KEY_ALL_FILES, allFiles);
+            assertTrue(AutoDownloadPreference.mergeOlderSwitchesOnce(settings));
+            assertEquals(c.toString(), (Integer) expect, settings.values.get(AutoDownloadPreference.MODE_KEY));
+            // The switches are gone, and the merge is not made again.
+            assertFalse(settings.values.containsKey(AutoDownloadPreference.KEY_PICTURES));
+            assertFalse(settings.values.containsKey(AutoDownloadPreference.KEY_VIDEOS));
+            assertFalse(settings.values.containsKey(AutoDownloadPreference.KEY_ALL_FILES));
+            assertFalse(settings.values.containsKey(AutoDownloadPreference.APPLIED_KEY));
+            assertEquals(Boolean.TRUE, settings.values.get(AutoDownloadPreference.MERGED_KEY));
         }
-        assertFalse(on(0L, "image/png"));
     }
 
     @Test
-    public void each_switch_keeps_its_cap()
+    public void a_new_profile_keeps_the_default_choice()
     {
-        // Pictures alone: up to 12 MB; videos alone: up to their cap; all files: up to 200 MB.
-        assertTrue(rule(ALWAYS, false, true, false, false, 12 * MB, "image/png", false));
-        assertFalse(rule(ALWAYS, false, true, false, false, 12 * MB + 1, "image/png", false));
-        assertFalse(rule(ALWAYS, false, true, false, false, MB, "video/mp4", false));
-        assertTrue(rule(ALWAYS, false, false, true, false, VIDEO_CAP, "video/mp4", false));
-        assertFalse(rule(ALWAYS, false, false, true, false, VIDEO_CAP + 1, "video/mp4", false));
-        assertFalse(rule(ALWAYS, false, false, true, false, MB, "application/pdf", false));
-        assertTrue(rule(ALWAYS, false, false, false, true, 200 * MB, "application/pdf", false));
+        final MemoryPreferences settings = new MemoryPreferences();
+        assertTrue(AutoDownloadPreference.mergeOlderSwitchesOnce(settings));
+        assertEquals((Integer) AutoDownloadPreference.MODE_DEFAULT, settings.values.get(AutoDownloadPreference.MODE_KEY));
+        assertEquals(2, AutoDownloadPreference.MODE_DEFAULT);
+        assertEquals("attachment_download_mode", AutoDownloadPreference.MODE_KEY);
     }
 
     @Test
-    public void the_caps_are_the_ones_of_the_globals()
+    public void an_install_that_never_ran_0_2_57_had_its_switches_turned_on_there()
     {
-        final String globals = read("src/main/java/com/zoffcc/applications/trifa/TRIFAGlobals.java");
-        assertTrue(globals.contains("static int AUTO_ACCEPT_FT_MAX_IMAGE_SIZE_IN_MB = 12;"));
-        assertTrue(globals.contains("static int AUTO_ACCEPT_FT_MAX_VIDEO_SIZE_IN_MB = 200;"));
-        assertTrue(globals.contains("static int AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB = 200;"));
-        final String rule = read("src/main/java/com/zoffcc/applications/trifa/AutoDownloadPreference.java");
-        assertTrue(rule.replaceAll("\\s+", "").contains(
-                "AUTO_ACCEPT_FT_MAX_IMAGE_SIZE_IN_MB*MB,AUTO_ACCEPT_FT_MAX_VIDEO_SIZE_IN_MB*MB,"
-                + "AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB*MB);"));
+        final MemoryPreferences settings = new MemoryPreferences();
+        settings.values.put(AutoDownloadPreference.MODE_KEY, 1);
+        settings.values.put(AutoDownloadPreference.KEY_ALL_FILES, Boolean.FALSE);
+        assertTrue(AutoDownloadPreference.mergeOlderSwitchesOnce(settings));
+        assertEquals((Integer) 1, settings.values.get(AutoDownloadPreference.MODE_KEY));
     }
 
     @Test
-    public void the_download_mode_still_counts()
+    public void a_choice_made_after_the_merge_stays()
     {
-        assertFalse("Never", rule(0, true, true, true, true, MB, "image/png", false));
-        assertFalse("Wi-Fi only, on mobile data", rule(1, false, true, true, true, MB, "image/png", false));
-        assertTrue("Wi-Fi only, on Wi-Fi", rule(1, true, true, true, true, MB, "image/png", false));
+        final MemoryPreferences settings = new MemoryPreferences();
+        assertTrue(AutoDownloadPreference.mergeOlderSwitchesOnce(settings));
+        settings.values.put(AutoDownloadPreference.MODE_KEY, 0);
+        assertFalse(AutoDownloadPreference.mergeOlderSwitchesOnce(settings));
+        assertEquals((Integer) 0, settings.values.get(AutoDownloadPreference.MODE_KEY));
     }
 
     @Test
-    public void a_voice_note_keeps_its_exemption_up_to_4_mib()
+    public void the_choice_is_the_one_of_a_phone_in_its_order_and_default() throws Exception
     {
-        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): under every mode and on any network, up to 4 MiB.
-        assertTrue(rule(0, false, false, false, false, MB, "audio/ogg", true));
-        assertTrue(rule(1, false, false, false, false, MB, null, true));
-        assertTrue(rule(0, false, false, false, false, 4 * MB, null, true));
-        assertFalse("over 4 MiB, a file like any other", rule(0, false, true, true, true, 4 * MB + 1, null, true));
-        assertTrue("which the switches may take", rule(ALWAYS, false, false, false, true, 4 * MB + 1, null, true));
-        assertFalse("not past the protocol's cap",
-                    rule(ALWAYS, false, false, false, false, KHANDAQ_V1_FILE_TRANSFER_BYTES + 1, "audio/ogg", true));
+        final JsonObject phone = vectors().getAsJsonObject("downloadChoice").getAsJsonObject("phone");
+        final JsonArray choices = phone.getAsJsonArray("choices");
+        assertEquals(MODES.length, choices.size());
+        for (int i = 0; i < MODES.length; i++)
+        {
+            assertEquals(MODES[i], choices.get(i).getAsString());
+        }
+        assertEquals(phone.get("default").getAsString(), MODES[AutoDownloadPreference.MODE_DEFAULT]);
+        assertEquals(phone.get("limitBytes").getAsLong(), AutoDownloadPreference.PHONE_AUTO_BYTES);
+        // The rows of Settings in that order, and the default read where the app reads it.
+        final String settings = read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
+        assertTrue(settings.contains("final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, "
+                                     + "R.string.settings_dl_always};"));
+        final String main = read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java");
+        assertTrue(main.contains("settings.getInt(\"attachment_download_mode\", 2)"));
     }
 
     @Test
-    public void the_rule_is_applied_before_the_switches_are_read_and_settings_show_it()
+    public void the_merge_comes_before_the_choice_is_read_and_nothing_reads_the_switches()
     {
         final String main = read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java");
         int from = 0;
-        int sites = 0;
+        int starts = 0;
         while (true)
         {
-            final int apply = main.indexOf("AutoDownloadPreference.applyDefaultOnce(settings);", from);
-            if (apply < 0)
+            final int merge = main.indexOf("AutoDownloadPreference.mergeOlderSwitchesOnce(settings);", from);
+            if (merge < 0)
             {
                 break;
             }
-            sites++;
-            final int read = main.indexOf("settings.getBoolean(AutoDownloadPreference.KEY_PICTURES,", apply);
-            assertTrue(read > apply);
-            assertTrue(main.indexOf("settings.getBoolean(AutoDownloadPreference.KEY_ALL_FILES,", apply) > read);
-            from = apply + 1;
+            final int read = main.indexOf("settings.getInt(\"attachment_download_mode\", 2)", merge);
+            assertTrue("the merge comes before the choice is read", read > merge);
+            starts++;
+            from = read;
         }
-        assertEquals("both places that read the switches", 2, sites);
-        assertFalse(main.contains("settings.getBoolean(\"auto_accept_"));
-        final String prefs = read("src/main/res/xml/pref_general.xml");
-        for (final String key : new String[]{"auto_accept_image", "auto_accept_video", "auto_accept_all_upto"})
+        assertEquals("both starts of the main screen merge first", 2, starts);
+        for (final String file : new String[]{"MainActivity.java", "MainApplication.java", "HelperFiletransfer.java"})
         {
-            final int at = prefs.indexOf("android:key=\"" + key + "\"");
-            assertTrue(key, at > 0);
-            final int open = prefs.lastIndexOf("<SwitchPreference", at);
-            assertTrue(key, prefs.substring(open, at).contains("android:defaultValue=\"true\""));
+            final String code = read("src/main/java/com/zoffcc/applications/trifa/" + file);
+            assertFalse(file, code.contains("PREF__auto_accept_image"));
+            assertFalse(file, code.contains("PREF__auto_accept_video"));
+            assertFalse(file, code.contains("PREF__auto_accept_all_upto"));
         }
-        // The automatic retries ask the rule; they used to accept every file.
-        final String helper = read("src/main/java/com/zoffcc/applications/trifa/HelperFiletransfer.java");
-        assertFalse(helper.contains("should_force_auto_accept_incoming"));
-        assertTrue(helper.replaceAll("\\s+", "").contains("FileResume.acceptsByItself(false,"
-                                                          + "incoming_refused_by_person(current,f),"
-                                                          + "auto_download_allows(current))"));
+        final String screen = read("src/main/res/xml/pref_general.xml");
+        assertFalse(screen.contains("auto_accept_image"));
+        assertFalse(screen.contains("auto_accept_video"));
+        assertFalse(screen.contains("auto_accept_all_upto"));
+        // A person's file follows the one rule a group file follows.
+        final String transfer = read("src/main/java/com/zoffcc/applications/trifa/HelperFiletransfer.java");
+        assertTrue(transfer.replaceAll("\\s+", "").contains(
+                "returnAutoDownloadPreference.comesByItself(mode,(mode==1)&&is_on_wifi(),"
+                + "get_filetransfer_filesize_from_id(message.filetransfer_id),voice,false);"));
     }
 
-    @Test
-    public void a_switch_turned_in_advanced_counts_at_once()
+    private static int mode(final String word)
     {
-        // Advanced is shown inside MainActivity, which reads the switches only in onCreate and onResume: the
-        // listener of the preferences keeps them current, as it does the text size.
-        final String app = read("src/main/java/com/zoffcc/applications/trifa/MainApplication.java");
-        final int listener = app.indexOf("sp_change_listener = (sharedPreferences, key) ->");
-        assertTrue(listener > 0);
-        final String[][] switches = {{"KEY_PICTURES", "PREF__auto_accept_image"},
-                                     {"KEY_VIDEOS", "PREF__auto_accept_video"},
-                                     {"KEY_ALL_FILES", "PREF__auto_accept_all_upto"}};
-        for (final String[] s : switches)
+        for (int i = 0; i < MODES.length; i++)
         {
-            final int key = app.indexOf("AutoDownloadPreference." + s[0] + ".equals(key)", listener);
-            assertTrue(s[0], key > listener);
-            final int set = app.indexOf("MainActivity." + s[1] + " = autoDownloadSwitch(sharedPreferences, key);", key);
-            assertTrue(s[1], set > key);
-            assertTrue(s[1] + " right under its key", app.indexOf("else if", key + 1) > set
-                                                     || app.indexOf("else if", key + 1) < 0);
+            if (MODES[i].equals(word))
+            {
+                return i;
+            }
         }
-        assertTrue(app.contains("return sharedPreferences.getBoolean(key, AutoDownloadPreference.DEFAULT);"));
+        throw new AssertionError("no choice " + word);
     }
 
-    private static boolean on(final long size, final String mime)
+    private static JsonObject vectors() throws IOException
     {
-        return rule(ALWAYS, false, AutoDownloadPreference.DEFAULT, AutoDownloadPreference.DEFAULT,
-                    AutoDownloadPreference.DEFAULT, size, mime, false);
-    }
-
-    /** The rule with the caps of TRIFAGlobals (checked in the_caps_are_the_ones_of_the_globals). */
-    private static boolean rule(final int mode, final boolean onWifi, final boolean pictures, final boolean videos,
-                                final boolean allFiles, final long size, final String mime, final boolean voice)
-    {
-        return AutoDownloadPreference.allows(mode, onWifi, pictures, videos, allFiles, size, mime, voice, PICTURE_CAP,
-                                             VIDEO_CAP, ANY_CAP);
+        final File file = new File(VECTORS);
+        assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
+        return JsonParser.parseString(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
+                         .getAsJsonObject();
     }
 
     private static String read(final String name)

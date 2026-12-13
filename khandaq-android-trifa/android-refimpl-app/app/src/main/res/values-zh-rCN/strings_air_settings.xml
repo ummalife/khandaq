@@ -31,12 +31,6 @@
     <string name="air_pref_group_notes_title">群组系统消息</string>
     <string name="air_pref_group_notes_summary">谁加入、离开或改了名字</string>
     <string name="air_settings_attachments_note">没有自动下载的文件会在聊天中等待“接收”。</string>
-    <string name="air_pref_accept_pictures_title">自动接收图片</string>
-    <string name="air_pref_accept_pictures_summary">12 MB 以内的图片无需确认即自动下载。</string>
-    <string name="air_pref_accept_videos_title">自动接收视频</string>
-    <string name="air_pref_accept_videos_summary">200 MB 以内的视频无需确认即自动下载。</string>
-    <string name="air_pref_accept_files_title">自动接收所有文件</string>
-    <string name="air_pref_accept_files_summary">200 MB 以内的任何文件都会无需确认自动下载，会占用存储空间和流量。</string>
     <string name="air_pref_share_in_title">从其他应用分享</string>
     <string name="air_pref_share_in_summary">可以通过其他应用的分享菜单，把照片和文件发到对话中。</string>
     <string name="air_pref_open_out_title">在其他应用中打开文件</string>

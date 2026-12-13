@@ -72,6 +72,21 @@ final class LargeFileRulesTests: XCTestCase {
         return (any as? [Any] ?? []).map { "\($0)" }
     }
 
+    /// KHANDAQ (SET-10, docs/LARGE-FILES.md section 2, vectors downloadChoice): one choice of a phone, for a person's file
+    /// and a group file alike: its choices from least to most as Data and storage shows them, and its default.
+    func testTheChoiceIsThePhonesInItsOrderWithItsDefault() throws {
+        let phone = try XCTUnwrap((try vectors()["downloadChoice"] as? [String: Any])?["phone"] as? [String: Any])
+        let names: [String: UserDefaultsManager.AutodownloadImages] = ["never": .Never, "wifiOnly": .UsingWiFi,
+                                                                       "always": .Always]
+        let choices = try XCTUnwrap(phone["choices"] as? [String]).compactMap { names[$0] }
+        XCTAssertEqual(choices, UserDefaultsManager.AutodownloadImages.inOrder)
+        XCTAssertEqual(names[phone["default"] as? String ?? ""], UserDefaultsManager.AutodownloadImages.byDefault)
+        XCTAssertEqual(number(phone, "limitBytes"), Int64(AirAutoDownload.phoneLimit))
+        let screen = AirDataStorageController()
+        screen.loadViewIfNeeded()
+        XCTAssertEqual(screen.attachmentRows.map { $0.choice }, choices)
+    }
+
     func testTheConstantsAreThoseOfTheVectors() throws {
         let constants = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
         XCTAssertEqual(number(constants, "capBytes"), LargeFileRules.capBytes)

@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">د ګروپ سیسټمي پیغامونه</string>
     <string name="air_pref_group_notes_summary">څوک ورګډ شول، ووتل یا یې نوم بدل کړ</string>
     <string name="air_settings_attachments_note">هغه فایلونه چې پخپله نه ډاونلوډ کېږي، په چټ کې د «منل» په تمه پاتې کېږي.</string>
-    <string name="air_pref_accept_pictures_title">انځورونه په اتومات ډول منل</string>
-    <string name="air_pref_accept_pictures_summary">تر 12 MB پورې انځورونه له پوښتنې پرته ډاونلوډ کېږي.</string>
-    <string name="air_pref_accept_videos_title">ویډیوګانې په اتومات ډول منل</string>
-    <string name="air_pref_accept_videos_summary">تر 200 MB پورې ویډیوګانې له پوښتنې پرته ډاونلوډ کېږي.</string>
-    <string name="air_pref_accept_files_title">ټول فایلونه په اتومات ډول منل</string>
-    <string name="air_pref_accept_files_summary">تر 200 MB پورې هر فایل له پوښتنې پرته ډاونلوډ کېږي، چې زېرمه او ډیټا مصرفوي.</string>
     <string name="air_pref_share_in_title">له نورو اپلیکېشنونو شریکول</string>
     <string name="air_pref_share_in_summary">اجازه درکوي چې د بل اپلیکېشن د «Share» له مینو څخه یو چټ ته انځورونه او فایلونه ولېږئ.</string>
     <string name="air_pref_open_out_title">په نورو اپلیکېشنونو کې فایلونه پرانیستل</string>

@@ -29,12 +29,6 @@
     <string name="air_pref_group_notes_title">グループのシステムメッセージ</string>
     <string name="air_pref_group_notes_summary">参加、退出、名前の変更</string>
     <string name="air_settings_attachments_note">自動でダウンロードされないファイルは、チャットで「受信」を押すまで待機します。</string>
-    <string name="air_pref_accept_pictures_title">画像を自動で受信</string>
-    <string name="air_pref_accept_pictures_summary">12 MBまでの画像は確認なしでダウンロードされます。</string>
-    <string name="air_pref_accept_videos_title">動画を自動で受信</string>
-    <string name="air_pref_accept_videos_summary">200 MBまでの動画は確認なしでダウンロードされます。</string>
-    <string name="air_pref_accept_files_title">すべてのファイルを自動で受信</string>
-    <string name="air_pref_accept_files_summary">200 MBまでのファイルはすべて確認なしでダウンロードされるため、ストレージとデータ通信量を消費します。</string>
     <string name="air_pref_share_in_title">ほかのアプリからの共有</string>
     <string name="air_pref_share_in_summary">ほかのアプリの共有メニューから、写真やファイルを会話に送れるようにします。</string>
     <string name="air_pref_open_out_title">ファイルをほかのアプリで開く</string>

@@ -481,6 +481,11 @@ class UserDefaultsManager {
         case Never
         case UsingWiFi
         case Always
+
+        /// KHANDAQ (SET-10, docs/LARGE-FILES.md section 2, vectors downloadChoice): a phone's choices from least to
+        /// most, and its default.
+        static let inOrder: [AutodownloadImages] = [.Never, .UsingWiFi, .Always]
+        static let byDefault = AutodownloadImages.Always
     }
 
     var autodownloadImages: AutodownloadImages {
@@ -490,7 +495,7 @@ class UserDefaultsManager {
             // contacts the person accepted: Tox carries a file between friends alone, and AutomationCoordinator
             // looks at nothing else (group files have no sender there). The public Community group gets its
             // own rule in a separate task. Up to 200 MB (AutomationCoordinator); a bigger file waits for a tap.
-            let defaultValue = AutodownloadImages.Always
+            let defaultValue = AutodownloadImages.byDefault
 
             guard let string = stringForKey(Keys.AutodownloadImages) else {
                 return defaultValue

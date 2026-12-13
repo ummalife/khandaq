@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Toparyň ulgam habarlary</string>
     <string name="air_pref_group_notes_summary">Kim goşuldy, çykdy ýa-da adyny üýtgetdi</string>
     <string name="air_settings_attachments_note">Özbaşdak ýüklenip alynmaýan faýllar çatda “Kabul et” düwmesine garaşýar.</string>
-    <string name="air_pref_accept_pictures_title">Suratlary awtomatik kabul etmek</string>
-    <string name="air_pref_accept_pictures_summary">Ölçegi 12 MB-dan uly bolmadyk suratlar soralman ýüklenip alynýar.</string>
-    <string name="air_pref_accept_videos_title">Wideolary awtomatik kabul etmek</string>
-    <string name="air_pref_accept_videos_summary">Ölçegi 200 MB-dan uly bolmadyk wideolar soralman ýüklenip alynýar.</string>
-    <string name="air_pref_accept_files_title">Ähli faýllary awtomatik kabul etmek</string>
-    <string name="air_pref_accept_files_summary">Ölçegi 200 MB-dan uly bolmadyk islendik faýl soralman ýüklenip alynýar, bu bolsa ýady we interneti sarp edýär.</string>
     <string name="air_pref_share_in_title">Beýleki programmalardan paýlaşmak</string>
     <string name="air_pref_share_in_summary">Başga programmanyň paýlaşmak menýusyndan ýazyşma surat we faýl ibermäge mümkinçilik berýär.</string>
     <string name="air_pref_open_out_title">Faýllary beýleki programmalarda açmak</string>

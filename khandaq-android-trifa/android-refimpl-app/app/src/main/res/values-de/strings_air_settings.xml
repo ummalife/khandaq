@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Systemmeldungen in Gruppen</string>
     <string name="air_pref_group_notes_summary">Wer beigetreten ist, die Gruppe verlassen oder den Namen geändert hat</string>
     <string name="air_settings_attachments_note">Dateien, die nicht von selbst heruntergeladen werden, warten im Chat auf „Annehmen“.</string>
-    <string name="air_pref_accept_pictures_title">Bilder automatisch annehmen</string>
-    <string name="air_pref_accept_pictures_summary">Bilder bis 12 MB werden ohne Nachfrage heruntergeladen.</string>
-    <string name="air_pref_accept_videos_title">Videos automatisch annehmen</string>
-    <string name="air_pref_accept_videos_summary">Videos bis 200 MB werden ohne Nachfrage heruntergeladen.</string>
-    <string name="air_pref_accept_files_title">Alle Dateien automatisch annehmen</string>
-    <string name="air_pref_accept_files_summary">Jede Datei bis 200 MB wird ohne Nachfrage heruntergeladen, das kostet Speicherplatz und Daten.</string>
     <string name="air_pref_share_in_title">Teilen aus anderen Apps</string>
     <string name="air_pref_share_in_summary">Damit können Sie Fotos und Dateien über das Teilen-Menü einer anderen App an einen Chat senden.</string>
     <string name="air_pref_open_out_title">Dateien in anderen Apps öffnen</string>

@@ -29,12 +29,6 @@
     <string name="air_pref_group_notes_title">Mesej sistem kumpulan</string>
     <string name="air_pref_group_notes_summary">Siapa yang menyertai, keluar atau menukar nama</string>
     <string name="air_settings_attachments_note">Fail yang tidak dimuat turun secara automatik menunggu “Terima” dalam sembang.</string>
-    <string name="air_pref_accept_pictures_title">Terima gambar secara automatik</string>
-    <string name="air_pref_accept_pictures_summary">Gambar sehingga 12 MB dimuat turun tanpa bertanya.</string>
-    <string name="air_pref_accept_videos_title">Terima video secara automatik</string>
-    <string name="air_pref_accept_videos_summary">Video sehingga 200 MB dimuat turun tanpa bertanya.</string>
-    <string name="air_pref_accept_files_title">Terima semua fail secara automatik</string>
-    <string name="air_pref_accept_files_summary">Sebarang fail sehingga 200 MB dimuat turun tanpa bertanya, dan ini menggunakan storan dan data.</string>
     <string name="air_pref_share_in_title">Perkongsian daripada aplikasi lain</string>
     <string name="air_pref_share_in_summary">Membolehkan anda menghantar foto dan fail ke perbualan daripada menu “Kongsi” aplikasi lain.</string>
     <string name="air_pref_open_out_title">Buka fail dalam aplikasi lain</string>

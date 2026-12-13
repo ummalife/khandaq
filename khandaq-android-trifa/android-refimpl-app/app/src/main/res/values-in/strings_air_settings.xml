@@ -29,12 +29,6 @@
     <string name="air_pref_group_notes_title">Pesan sistem grup</string>
     <string name="air_pref_group_notes_summary">Siapa yang bergabung, keluar, atau mengganti nama</string>
     <string name="air_settings_attachments_note">File yang tidak terunduh otomatis menunggu tombol “Terima” di chat.</string>
-    <string name="air_pref_accept_pictures_title">Terima gambar otomatis</string>
-    <string name="air_pref_accept_pictures_summary">Gambar hingga 12 MB diunduh tanpa meminta konfirmasi.</string>
-    <string name="air_pref_accept_videos_title">Terima video otomatis</string>
-    <string name="air_pref_accept_videos_summary">Video hingga 200 MB diunduh tanpa meminta konfirmasi.</string>
-    <string name="air_pref_accept_files_title">Terima semua file otomatis</string>
-    <string name="air_pref_accept_files_summary">File apa pun hingga 200 MB diunduh tanpa meminta konfirmasi, yang memakan ruang penyimpanan dan kuota data.</string>
     <string name="air_pref_share_in_title">Berbagi dari aplikasi lain</string>
     <string name="air_pref_share_in_summary">Memungkinkan Anda mengirim foto dan file ke percakapan dari menu “Bagikan” di aplikasi lain.</string>
     <string name="air_pref_open_out_title">Buka file di aplikasi lain</string>

@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Топтордун системалык билдирүүлөрү</string>
     <string name="air_pref_group_notes_summary">Ким кошулду, ким чыкты же атын өзгөрттү</string>
     <string name="air_settings_attachments_note">Өзү жүктөлбөгөн файлдар маекте «Кабыл алуу» басылганын күтөт.</string>
-    <string name="air_pref_accept_pictures_title">Сүрөттөрдү автоматтык түрдө кабыл алуу</string>
-    <string name="air_pref_accept_pictures_summary">Өлчөмү эң көп 12 МБ болгон сүрөттөр суралбастан жүктөлөт.</string>
-    <string name="air_pref_accept_videos_title">Видеолорду автоматтык түрдө кабыл алуу</string>
-    <string name="air_pref_accept_videos_summary">Өлчөмү эң көп 200 МБ болгон видеолор суралбастан жүктөлөт.</string>
-    <string name="air_pref_accept_files_title">Бардык файлдарды автоматтык түрдө кабыл алуу</string>
-    <string name="air_pref_accept_files_summary">Өлчөмү эң көп 200 МБ болгон каалаган файл суралбастан жүктөлөт, бул сактагычты жана трафикти коротот.</string>
     <string name="air_pref_share_in_title">Башка колдонмолордон бөлүшүү</string>
     <string name="air_pref_share_in_summary">Башка колдонмонун «Бөлүшүү» менюсунан маекке сүрөт жана файл жөнөтүүгө мүмкүнчүлүк берет.</string>
     <string name="air_pref_open_out_title">Файлдарды башка колдонмолордо ачуу</string>

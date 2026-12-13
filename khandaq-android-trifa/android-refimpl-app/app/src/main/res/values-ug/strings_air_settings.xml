@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">گۇرۇپپىنىڭ سىستېما ئۇچۇرلىرى</string>
     <string name="air_pref_group_notes_summary">كىم قوشۇلدى، چېكىندى ياكى ئىسمىنى ئۆزگەرتتى</string>
     <string name="air_settings_attachments_note">ئۆزلۈكىدىن چۈشمەيدىغان ھۆججەتلەر سۆھبەتتە «قوبۇل قىلىش» كۇنۇپكىسىنى كۈتىدۇ.</string>
-    <string name="air_pref_accept_pictures_title">رەسىملەرنى ئاپتوماتىك قوبۇل قىلىش</string>
-    <string name="air_pref_accept_pictures_summary">چوڭلۇقى ئەڭ كۆپ 12 MB بولغان رەسىملەر سورالماي چۈشىدۇ.</string>
-    <string name="air_pref_accept_videos_title">سىنلارنى ئاپتوماتىك قوبۇل قىلىش</string>
-    <string name="air_pref_accept_videos_summary">چوڭلۇقى ئەڭ كۆپ 200 MB بولغان سىنلار سورالماي چۈشىدۇ.</string>
-    <string name="air_pref_accept_files_title">بارلىق ھۆججەتلەرنى ئاپتوماتىك قوبۇل قىلىش</string>
-    <string name="air_pref_accept_files_summary">چوڭلۇقى ئەڭ كۆپ 200 MB بولغان ھەر قانداق ھۆججەت سورالماي چۈشىدۇ، بۇ ساقلاش بوشلۇقى ۋە تور ئېقىمىنى سەرپ قىلىدۇ.</string>
     <string name="air_pref_share_in_title">باشقا ئەپلەردىن ئورتاقلىشىش</string>
     <string name="air_pref_share_in_summary">باشقا ئەپنىڭ ئورتاقلىشىش تىزىملىكىدىن سۆھبەتكە سۈرەت ۋە ھۆججەت يوللىيالايسىز.</string>
     <string name="air_pref_open_out_title">ھۆججەتلەرنى باشقا ئەپلەردە ئېچىش</string>

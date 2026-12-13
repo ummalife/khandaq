@@ -85,9 +85,6 @@ import static com.zoffcc.applications.trifa.HelperMessage.set_message_state_from
 import static com.zoffcc.applications.trifa.HelperMessage.update_message_in_db_filetransfer_kind;
 import static com.zoffcc.applications.trifa.HelperMessage.update_single_message_from_messge_id;
 import static com.zoffcc.applications.trifa.Identicon.bytesToHex;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__auto_accept_all_upto;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__auto_accept_image;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__auto_accept_video;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_EXPORT_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.context_s;
@@ -200,10 +197,9 @@ public class HelperFiletransfer
     }
 
     /**
-     * KHANDAQ (0.2.57, SPEC-network part 3): whether a 1:1 file of theirs downloads by itself now, by the switches
-     * of Settings and the attachment download mode (AutoDownloadPreference). A file downloads by itself only so;
-     * the switches used to be passed over (ensure_incoming_dm_file_accepted accepted every file), so turning
-     * them off did nothing.
+     * KHANDAQ (0.2.57, SPEC-network part 3): whether a 1:1 file of theirs downloads by itself now, by the attachment
+     * download mode (AutoDownloadPreference.comesByItself). A file downloads by itself only so
+     * (ensure_incoming_dm_file_accepted accepted every file once).
      */
     static boolean auto_download_allows(final Message message)
     {
@@ -212,14 +208,14 @@ public class HelperFiletransfer
             return false;
         }
         final String name = get_filetransfer_filename_from_id(message.filetransfer_id);
-        final String mime = (name == null) ? null : guess_mime_type_from_filename(name.toLowerCase(Locale.ROOT));
         // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a voice note is one by its name, as on every client; any
-        // other sound is a file like any other.
+        // other sound is a file like any other. KHANDAQ (SET-10): a person's file follows the one rule a group file
+        // follows, with nothing beside it (the three older switches are gone into the choice).
         final boolean voice = AutoDownloadPreference.isVoiceNoteName(name);
         final int mode = MainActivity.PREF__attachment_download_mode;
-        return AutoDownloadPreference.allows(mode, (mode == 1) && is_on_wifi(), PREF__auto_accept_image,
-                                             PREF__auto_accept_video, PREF__auto_accept_all_upto,
-                                             get_filetransfer_filesize_from_id(message.filetransfer_id), mime, voice);
+        return AutoDownloadPreference.comesByItself(mode, (mode == 1) && is_on_wifi(),
+                                                    get_filetransfer_filesize_from_id(message.filetransfer_id), voice,
+                                                    false);
     }
 
     /** After a new offer of theirs: the same rule as check_auto_accept_incoming_filetransfer, kept for its callers. */

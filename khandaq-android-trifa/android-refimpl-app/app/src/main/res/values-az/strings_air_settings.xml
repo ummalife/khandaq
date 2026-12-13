@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Qrupların sistem mesajları</string>
     <string name="air_pref_group_notes_summary">Kim qoşuldu, çıxdı və ya adını dəyişdi</string>
     <string name="air_settings_attachments_note">Özü yüklənməyən fayllar çatda «Qəbul et» düyməsini gözləyir.</string>
-    <string name="air_pref_accept_pictures_title">Şəkilləri avtomatik qəbul et</string>
-    <string name="air_pref_accept_pictures_summary">12 MB-a qədər şəkillər soruşulmadan yüklənir.</string>
-    <string name="air_pref_accept_videos_title">Videoları avtomatik qəbul et</string>
-    <string name="air_pref_accept_videos_summary">200 MB-a qədər videolar soruşulmadan yüklənir.</string>
-    <string name="air_pref_accept_files_title">Bütün faylları avtomatik qəbul et</string>
-    <string name="air_pref_accept_files_summary">200 MB-a qədər istənilən fayl soruşulmadan yüklənir, bu da yaddaş və trafik tutur.</string>
     <string name="air_pref_share_in_title">Digər tətbiqlərdən paylaşma</string>
     <string name="air_pref_share_in_summary">Başqa tətbiqin «Paylaş» menyusundan yazışmaya foto və fayl göndərməyə imkan verir.</string>
     <string name="air_pref_open_out_title">Faylları başqa tətbiqlərdə aç</string>

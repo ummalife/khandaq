@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">گروپ کے سسٹم پیغامات</string>
     <string name="air_pref_group_notes_summary">کون شامل ہوا، کون گیا یا کس نے نام بدلا</string>
     <string name="air_settings_attachments_note">جو فائلیں خود ڈاؤن لوڈ نہیں ہوتیں وہ چیٹ میں “قبول کریں” کا انتظار کرتی ہیں۔</string>
-    <string name="air_pref_accept_pictures_title">تصاویر خود بخود قبول کریں</string>
-    <string name="air_pref_accept_pictures_summary">12 MB تک کی تصاویر پوچھے بغیر ڈاؤن لوڈ ہوتی ہیں۔</string>
-    <string name="air_pref_accept_videos_title">ویڈیوز خود بخود قبول کریں</string>
-    <string name="air_pref_accept_videos_summary">200 MB تک کی ویڈیوز پوچھے بغیر ڈاؤن لوڈ ہوتی ہیں۔</string>
-    <string name="air_pref_accept_files_title">تمام فائلیں خود بخود قبول کریں</string>
-    <string name="air_pref_accept_files_summary">200 MB تک کی کوئی بھی فائل پوچھے بغیر ڈاؤن لوڈ ہوتی ہے، جس سے اسٹوریج اور ڈیٹا خرچ ہوتا ہے۔</string>
     <string name="air_pref_share_in_title">دوسری ایپس سے شیئر کرنا</string>
     <string name="air_pref_share_in_summary">آپ کو کسی دوسری ایپ کے “شیئر” مینو سے گفتگو میں تصاویر اور فائلیں بھیجنے دیتا ہے۔</string>
     <string name="air_pref_open_out_title">دوسری ایپس میں فائلیں کھولیں</string>

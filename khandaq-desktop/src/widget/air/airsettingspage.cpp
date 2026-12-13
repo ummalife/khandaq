@@ -2765,23 +2765,25 @@ void AirSettingsPage::buildStorage()
     // KHANDAQ (K5, X-2; docs/PARITY-settings.md "One order, one set of names", Data and storage): from least to most,
     // Never, Small files, Always, as the phones order theirs (LARGE-FILES.md section 2); the desktop had Always first.
     // What is kept is the rule, not the place of the choice: nothing to move.
-    static const Air::AttachmentMode modes[] = {Air::AttachmentMode::Never, Air::AttachmentMode::Small,
-                                                Air::AttachmentMode::Always};
     segmentRow(
         files, words(Text::SettingsAttachments),
         {words(Text::SettingsAttachmentsNever), words(Text::SettingsAttachmentsSmall),
          words(Text::SettingsAttachmentsAlways)},
-        [mode] { return static_cast<int>(std::find(std::begin(modes), std::end(modes), mode()) - std::begin(modes)); },
+        [mode] {
+            const auto& modes = Air::attachmentModesInOrder;
+            return static_cast<int>(std::find(std::begin(modes), std::end(modes), mode()) - std::begin(modes));
+        },
         [this](int index) {
             const Air::AttachmentRule rule =
-                Air::attachmentRule(modes[qBound(0, index, 2)], static_cast<qint64>(settings.getMaxAutoAcceptSize()));
+                Air::attachmentRule(Air::attachmentModesInOrder[qBound(0, index, 2)],
+                                    static_cast<qint64>(settings.getMaxAutoAcceptSize()));
             settings.setAutoSaveEnabled(rule.autoSave);
             settings.setMaxAutoAcceptSize(static_cast<size_t>(rule.maxSize));
             refresh();
         });
     QWidget* const limitRow = numberRow(
         files, words(Text::SettingsAttachmentsLimit), words(Text::SizeMegabytes),
-        QStringLiteral("settingsAttachmentLimit"), 1, Air::smallAttachmentMaxMegabytes,
+        QStringLiteral("settingsAttachmentLimit"), Air::smallAttachmentMinMegabytes, Air::smallAttachmentMaxMegabytes,
         [this] {
             const qint64 bytes = static_cast<qint64>(settings.getMaxAutoAcceptSize());
             return static_cast<int>(

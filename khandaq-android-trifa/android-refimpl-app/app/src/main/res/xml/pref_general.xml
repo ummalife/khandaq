@@ -51,24 +51,6 @@
 
         <SwitchPreference
             android:defaultValue="true"
-            android:key="auto_accept_image"
-            android:summary="@string/air_pref_accept_pictures_summary"
-            android:title="@string/air_pref_accept_pictures_title" />
-
-        <SwitchPreference
-            android:defaultValue="true"
-            android:key="auto_accept_video"
-            android:summary="@string/air_pref_accept_videos_summary"
-            android:title="@string/air_pref_accept_videos_title" />
-
-        <SwitchPreference
-            android:defaultValue="true"
-            android:key="auto_accept_all_upto"
-            android:summary="@string/air_pref_accept_files_summary"
-            android:title="@string/air_pref_accept_files_title" />
-
-        <SwitchPreference
-            android:defaultValue="true"
             android:key="allow_file_sharing_to_trifa_via_intent"
             android:summary="@string/air_pref_share_in_summary"
             android:title="@string/air_pref_share_in_title" />

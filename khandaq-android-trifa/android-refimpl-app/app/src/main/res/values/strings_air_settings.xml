@@ -33,12 +33,6 @@
     <string name="air_pref_group_notes_summary">Who joined, left or changed their name</string>
     <!-- Parity X-2 (PARITY-settings.md, Data and storage, row 1): the line under Download attachments -->
     <string name="air_settings_attachments_note">Files that do not download by themselves wait for Accept in the chat.</string>
-    <string name="air_pref_accept_pictures_title">Accept pictures automatically</string>
-    <string name="air_pref_accept_pictures_summary">Pictures up to 12 MB download without asking.</string>
-    <string name="air_pref_accept_videos_title">Accept videos automatically</string>
-    <string name="air_pref_accept_videos_summary">Videos up to 200 MB download without asking.</string>
-    <string name="air_pref_accept_files_title">Accept all files automatically</string>
-    <string name="air_pref_accept_files_summary">Any file up to 200 MB downloads without asking, which takes storage and data.</string>
     <string name="air_pref_share_in_title">Sharing from other apps</string>
     <string name="air_pref_share_in_summary">Lets you send photos and files to a conversation from the Share menu of another app.</string>
     <string name="air_pref_open_out_title">Open files in other apps</string>

@@ -36,12 +36,6 @@
     <string name="air_pref_group_notes_title">رسائل النظام في المجموعات</string>
     <string name="air_pref_group_notes_summary">من انضم أو غادر أو غيّر اسمه</string>
     <string name="air_settings_attachments_note">الملفات التي لا تُنزَّل تلقائيًا تنتظر «قبول» في المحادثة.</string>
-    <string name="air_pref_accept_pictures_title">قبول الصور تلقائيًا</string>
-    <string name="air_pref_accept_pictures_summary">تُنزَّل الصور حتى 12 م.ب دون سؤال.</string>
-    <string name="air_pref_accept_videos_title">قبول الفيديو تلقائيًا</string>
-    <string name="air_pref_accept_videos_summary">تُنزَّل مقاطع الفيديو حتى 200 م.ب دون سؤال.</string>
-    <string name="air_pref_accept_files_title">قبول كل الملفات تلقائيًا</string>
-    <string name="air_pref_accept_files_summary">يُنزَّل أي ملف حتى 200 م.ب دون سؤال، وهذا يستهلك مساحة التخزين والبيانات.</string>
     <string name="air_pref_share_in_title">المشاركة من تطبيقات أخرى</string>
     <string name="air_pref_share_in_summary">يتيح إرسال الصور والملفات إلى محادثة من قائمة المشاركة في تطبيق آخر.</string>
     <string name="air_pref_open_out_title">فتح الملفات في تطبيقات أخرى</string>

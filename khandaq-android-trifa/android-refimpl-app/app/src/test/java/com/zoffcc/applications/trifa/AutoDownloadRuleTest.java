@@ -26,7 +26,6 @@ public class AutoDownloadRuleTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
     private static JsonObject vectors;
-    private static final long MIB = 1024L * 1024L;
 
     @BeforeClass
     public static void read() throws Exception
@@ -64,15 +63,8 @@ public class AutoDownloadRuleTest
             final boolean voice = v.get("voice").getAsBoolean();
             final boolean community = v.get("community").getAsBoolean();
             final boolean auto = "auto".equals(v.get("expect").getAsString());
+            // A person's file and a group file alike (SET-10: nothing narrows a person's file any more).
             assertEquals(v.toString(), auto, AutoDownloadPreference.comesByItself(mode, onWifi, size, voice, community));
-            if (!community)
-            {
-                // A person's file, the three switches on as they are by default, with their caps (TRIFAGlobals, which
-                // a JVM test cannot load): the same answer.
-                assertEquals(v.toString(), auto,
-                             AutoDownloadPreference.allows(mode, onWifi, true, true, true, size, null, voice,
-                                                           12L * MIB, 200L * MIB, 200L * MIB));
-            }
         }
         assertEquals("the cases of a phone", 15, cases);
     }

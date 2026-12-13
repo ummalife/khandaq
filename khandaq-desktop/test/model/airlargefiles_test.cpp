@@ -25,6 +25,7 @@
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airgroupfilequeue.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airpreferences.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -122,6 +123,7 @@ private slots:
     void groupFilesStayAtTheV1CapWhileV2SendingIsOff();
     void aCancelAtOnceOfALargeFileIsTheirLimit();
     void aComputerTakesByItselfWhatItsChoiceAllows();
+    void aComputerHasOneChoiceInItsOrderWithItsDefault();
     void aPersonAsksForAFileAgain();
     void anAskForAFileAgainWaitsForItsPerson();
     void aNoticeForOldMembersIsHiddenOnlyWhereItsFileCame();
@@ -535,6 +537,34 @@ void TestAirLargeFiles::aCancelAtOnceOfALargeFileIsTheirLimit()
     QVERIFY(!cancelledByTheirLimit(large, false, 0, -1, offered));
     // A clock that went back.
     QVERIFY(!cancelledByTheirLimit(large, false, 0, offered, offered - 1));
+}
+
+/**
+ * KHANDAQ (SET-10, section 2, "The choice", vectors downloadChoice): one choice of a computer, for a person's file and
+ * a group file alike: Never, Small files, Always as the settings page shows them, Small files by default with its size
+ * at 200 MB, a field of 1 to 4000 MB of 1,000,000 bytes.
+ */
+void TestAirLargeFiles::aComputerHasOneChoiceInItsOrderWithItsDefault()
+{
+    const QJsonObject computer =
+        vectors().value(QStringLiteral("downloadChoice")).toObject().value(QStringLiteral("computer")).toObject();
+    const QJsonArray choices = computer.value(QStringLiteral("choices")).toArray();
+    const auto modeOf = [](const QString& word) {
+        return word == QLatin1String("never")   ? Air::AttachmentMode::Never
+               : word == QLatin1String("small") ? Air::AttachmentMode::Small
+                                                : Air::AttachmentMode::Always;
+    };
+    QCOMPARE(choices.size(), 3);
+    for (int i = 0; i < choices.size(); ++i) {
+        QVERIFY(Air::attachmentModesInOrder[i] == modeOf(choices.at(i).toString()));
+    }
+    QVERIFY(Air::attachmentMode(Air::autoSaveDefault, Air::smallAttachmentDefault)
+            == modeOf(computer.value(QStringLiteral("default")).toString()));
+    QCOMPARE(Air::smallAttachmentDefault,
+             static_cast<qint64>(computer.value(QStringLiteral("smallDefaultBytes")).toDouble()));
+    QCOMPARE(Air::smallAttachmentMinMegabytes, computer.value(QStringLiteral("smallMinMegabytes")).toInt());
+    QCOMPARE(Air::smallAttachmentMaxMegabytes, computer.value(QStringLiteral("smallMaxMegabytes")).toInt());
+    QCOMPARE(Air::bytesPerMegabyte, static_cast<qint64>(computer.value(QStringLiteral("megabyteBytes")).toDouble()));
 }
 
 /**

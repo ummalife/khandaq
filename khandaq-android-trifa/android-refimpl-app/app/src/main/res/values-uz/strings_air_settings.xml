@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Guruhlarning tizim xabarlari</string>
     <string name="air_pref_group_notes_summary">Kim qoʻshildi, chiqdi yoki ismini oʻzgartirdi</string>
     <string name="air_settings_attachments_note">Oʻzi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.</string>
-    <string name="air_pref_accept_pictures_title">Rasmlarni avtomatik qabul qilish</string>
-    <string name="air_pref_accept_pictures_summary">12 MB gacha boʻlgan rasmlar soʻralmasdan yuklab olinadi.</string>
-    <string name="air_pref_accept_videos_title">Videolarni avtomatik qabul qilish</string>
-    <string name="air_pref_accept_videos_summary">200 MB gacha boʻlgan videolar soʻralmasdan yuklab olinadi.</string>
-    <string name="air_pref_accept_files_title">Barcha fayllarni avtomatik qabul qilish</string>
-    <string name="air_pref_accept_files_summary">200 MB gacha har qanday fayl soʻralmasdan yuklab olinadi, bu xotira joyini egallaydi va trafik sarflaydi.</string>
     <string name="air_pref_share_in_title">Boshqa ilovalardan ulashish</string>
     <string name="air_pref_share_in_summary">Boshqa ilovaning «Ulashish» menyusidan suhbatga rasm va fayllar yuborish imkonini beradi.</string>
     <string name="air_pref_open_out_title">Fayllarni boshqa ilovalarda ochish</string>

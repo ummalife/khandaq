@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">የቡድን የስርዓት መልእክቶች</string>
     <string name="air_pref_group_notes_summary">ማን እንደተቀላቀለ፣ እንደወጣ ወይም ስሙን እንደቀየረ</string>
     <string name="air_settings_attachments_note">በራሳቸው የማይወርዱ ፋይሎች በውይይቱ ውስጥ «ተቀበል»ን ይጠብቃሉ።</string>
-    <string name="air_pref_accept_pictures_title">ምስሎችን በራስ-ሰር ተቀበል</string>
-    <string name="air_pref_accept_pictures_summary">እስከ 12 MB የሚደርሱ ምስሎች ሳይጠየቅ ይወርዳሉ።</string>
-    <string name="air_pref_accept_videos_title">ቪዲዮዎችን በራስ-ሰር ተቀበል</string>
-    <string name="air_pref_accept_videos_summary">እስከ 200 MB የሚደርሱ ቪዲዮዎች ሳይጠየቅ ይወርዳሉ።</string>
-    <string name="air_pref_accept_files_title">ሁሉንም ፋይሎች በራስ-ሰር ተቀበል</string>
-    <string name="air_pref_accept_files_summary">እስከ 200 MB የሚደርስ ማንኛውም ፋይል ሳይጠየቅ ይወርዳል፤ ይህም ማከማቻ እና ውሂብ ይወስዳል።</string>
     <string name="air_pref_share_in_title">ከሌሎች መተግበሪያዎች ማጋራት</string>
     <string name="air_pref_share_in_summary">ከሌላ መተግበሪያ የማጋሪያ ምናሌ ፎቶዎችን እና ፋይሎችን ወደ ውይይት እንዲልኩ ያስችልዎታል።</string>
     <string name="air_pref_open_out_title">ፋይሎችን በሌሎች መተግበሪያዎች መክፈት</string>

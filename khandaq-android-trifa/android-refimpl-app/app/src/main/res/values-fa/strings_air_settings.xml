@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">پیام‌های سیستمی گروه</string>
     <string name="air_pref_group_notes_summary">چه کسی پیوست، خارج شد یا نامش را تغییر داد</string>
     <string name="air_settings_attachments_note">فایل‌هایی که خودبه‌خود دانلود نمی‌شوند، در گفت‌وگو منتظر «پذیرفتن» می‌مانند.</string>
-    <string name="air_pref_accept_pictures_title">پذیرش خودکار تصاویر</string>
-    <string name="air_pref_accept_pictures_summary">تصاویر تا 12 مگابایت بدون پرسش دانلود می‌شوند.</string>
-    <string name="air_pref_accept_videos_title">پذیرش خودکار ویدیوها</string>
-    <string name="air_pref_accept_videos_summary">ویدیوها تا 200 مگابایت بدون پرسش دانلود می‌شوند.</string>
-    <string name="air_pref_accept_files_title">پذیرش خودکار همهٔ فایل‌ها</string>
-    <string name="air_pref_accept_files_summary">هر فایلی تا 200 مگابایت بدون پرسش دانلود می‌شود که فضای ذخیره‌سازی و داده مصرف می‌کند.</string>
     <string name="air_pref_share_in_title">اشتراک‌گذاری از برنامه‌های دیگر</string>
     <string name="air_pref_share_in_summary">امکان ارسال عکس و فایل به یک گفت‌وگو از منوی «اشتراک‌گذاری» برنامه‌ای دیگر.</string>
     <string name="air_pref_open_out_title">باز کردن فایل‌ها در برنامه‌های دیگر</string>

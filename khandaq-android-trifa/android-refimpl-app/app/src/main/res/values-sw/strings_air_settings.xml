@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Jumbe za mfumo za vikundi</string>
     <string name="air_pref_group_notes_summary">Nani alijiunga, aliondoka au alibadilisha jina</string>
     <string name="air_settings_attachments_note">Faili ambazo hazipakuliwi zenyewe zinasubiri “Pokea” kwenye gumzo.</string>
-    <string name="air_pref_accept_pictures_title">Pokea picha kiotomatiki</string>
-    <string name="air_pref_accept_pictures_summary">Picha za hadi MB 12 hupakuliwa bila kuuliza.</string>
-    <string name="air_pref_accept_videos_title">Pokea video kiotomatiki</string>
-    <string name="air_pref_accept_videos_summary">Video za hadi MB 200 hupakuliwa bila kuuliza.</string>
-    <string name="air_pref_accept_files_title">Pokea faili zote kiotomatiki</string>
-    <string name="air_pref_accept_files_summary">Faili yoyote ya hadi MB 200 hupakuliwa bila kuuliza, jambo linalotumia hifadhi na data.</string>
     <string name="air_pref_share_in_title">Kushiriki kutoka kwenye programu nyingine</string>
     <string name="air_pref_share_in_summary">Hukuruhusu kutuma picha na faili kwenye mazungumzo kupitia menyu ya “Shiriki” ya programu nyingine.</string>
     <string name="air_pref_open_out_title">Fungua faili kwenye programu nyingine</string>

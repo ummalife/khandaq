@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Grup sistem mesajları</string>
     <string name="air_pref_group_notes_summary">Kim katıldı, ayrıldı ya da adını değiştirdi</string>
     <string name="air_settings_attachments_note">Kendiliğinden indirilmeyen dosyalar, sohbette “Kabul et” düğmesine dokunmanızı bekler.</string>
-    <string name="air_pref_accept_pictures_title">Görselleri otomatik kabul et</string>
-    <string name="air_pref_accept_pictures_summary">12 MB’a kadar olan görseller sorulmadan indirilir.</string>
-    <string name="air_pref_accept_videos_title">Videoları otomatik kabul et</string>
-    <string name="air_pref_accept_videos_summary">200 MB’a kadar olan videolar sorulmadan indirilir.</string>
-    <string name="air_pref_accept_files_title">Tüm dosyaları otomatik kabul et</string>
-    <string name="air_pref_accept_files_summary">200 MB’a kadar her dosya sorulmadan indirilir; bu da depolama alanı ve veri kullanır.</string>
     <string name="air_pref_share_in_title">Diğer uygulamalardan paylaşım</string>
     <string name="air_pref_share_in_summary">Başka bir uygulamanın Paylaş menüsünden bir sohbete fotoğraf ve dosya göndermenizi sağlar.</string>
     <string name="air_pref_open_out_title">Dosyaları diğer uygulamalarda aç</string>

@@ -1067,6 +1067,9 @@ void TestUpdateCheck::cleanUpSparesADownloadUnderWay()
 /** KHANDAQ (task 15): the Linux package, after the person's yes, with pkexec and apt-get. */
 void TestUpdateCheck::installsThePackageWithPkexec()
 {
+#ifdef Q_OS_WIN
+    QSKIP("pkexec installs the .deb on Linux; the pkexec of the test is a shell script, which Windows does not run");
+#endif
     UpdateCheck check(settings, setup(UpdatePlatform::Kind::LinuxDeb, "v0.2.63"));
     QVERIFY(offered(check));
     UpdateInstaller::Setup made = installSetup(UpdatePlatform::Kind::LinuxDeb, "0.2.63");
@@ -1091,6 +1094,9 @@ void TestUpdateCheck::installsThePackageWithPkexec()
 
 void TestUpdateCheck::saysWhatPkexecAnswered()
 {
+#ifdef Q_OS_WIN
+    QSKIP("pkexec installs the .deb on Linux; the pkexec of the test is a shell script, which Windows does not run");
+#endif
     UpdateCheck check(settings, setup(UpdatePlatform::Kind::LinuxDeb, "v0.2.63"));
     QVERIFY(offered(check));
     const struct
@@ -1137,6 +1143,9 @@ void TestUpdateCheck::saysWhatPkexecAnswered()
  */
 void TestUpdateCheck::waitsWhileBusy()
 {
+#ifdef Q_OS_WIN
+    QSKIP("pkexec installs the .deb on Linux; the pkexec of the test is a shell script, which Windows does not run");
+#endif
     UpdateCheck check(settings, setup(UpdatePlatform::Kind::LinuxDeb, "v0.2.63"));
     QVERIFY(offered(check));
     UpdateInstaller::Setup made = installSetup(UpdatePlatform::Kind::LinuxDeb, "0.2.63");
@@ -1168,6 +1177,9 @@ void TestUpdateCheck::waitsWhileBusy()
 
 void TestUpdateCheck::stopsAnUpdateThatWaits()
 {
+#ifdef Q_OS_WIN
+    QSKIP("pkexec installs the .deb on Linux; the pkexec of the test is a shell script, which Windows does not run");
+#endif
     UpdateCheck check(settings, setup(UpdatePlatform::Kind::LinuxDeb, "v0.2.63"));
     QVERIFY(offered(check));
     UpdateInstaller::Setup made = installSetup(UpdatePlatform::Kind::LinuxDeb, "0.2.63");

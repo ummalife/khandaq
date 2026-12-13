@@ -97,6 +97,10 @@ RAW_READS_REVIEWED = {
         "our saved name in a new group, kept raw in the model (Group::setSelfName)",
     ("src/widget/widget.cpp", "return name.isEmpty() ? core->getUsername() : name"):
         "our saved name in a new group, kept raw in the model (Group::setSelfName)",
+    ("src/widget/widget.cpp",
+     "Group* newgroup = groupList->addGroup(*core, groupnumber, groupId, groupName, enabled, left ? "
+     "core->getUsername() : selfNameIn(groupnumber),"):
+        "our saved name in a group we left (GRP-19), kept raw in the model as in a new group (Group::setSelfName)",
     ("src/widget/widget.cpp", "setUsername(core->getUsername())"):
         "Widget::setUsername cleans it for every place it shows it (§7)",
     ("src/widget/widget.cpp", "if (core->getGroupPeerName(number, static_cast<int>(peerId)) == rest)"):

@@ -69,6 +69,13 @@
 #include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
+#include "audio/iaudiocontrol.h"
+#include "audio/iaudiosink.h"
+#include "audio/iaudiosource.h"
+#include "src/model/air/airvoicedecoder.h"
+#include "src/model/air/airvoiceencoder.h"
+#include "src/widget/air/airmediaparts.h"
+#include "test/widget/openfiles.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoreidhandler.h"
@@ -85,12 +92,14 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QScreen>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTranslator>
 #include <QWindow>
 #include <QtTest/QtTest>
 
+#include <cmath>
 #include <memory>
 #include <tuple>
 #include <vector>
@@ -341,6 +350,97 @@ bool albumSaysEdited(const ChatWidget& transcript)
 }
 } // namespace
 
+/** KHANDAQ (13.12.2026): an output that plays nothing, for a note heard to its end. */
+class QuietSink : public QObject, public IAudioSink
+{
+    Q_OBJECT
+public:
+    void playAudioBuffer(const int16_t*, int, unsigned, int) const override {}
+    void playMono16Sound(const IAudioSink::Sound&, const QString&) override {}
+    void startLoop() override {}
+    void stopLoop() override {}
+    operator bool() const override
+    {
+        return true;
+    }
+
+    SIGNAL_IMPL(QuietSink, finishedPlaying, void)
+    SIGNAL_IMPL(QuietSink, invalidated, void)
+};
+
+class QuietAudio : public IAudioControl
+{
+public:
+    ~QuietAudio() override;
+
+    void setOutputVolume(qreal) override {}
+    qreal maxOutputVolume() const override
+    {
+        return 1;
+    }
+    qreal minOutputVolume() const override
+    {
+        return 0;
+    }
+    qreal minInputGain() const override
+    {
+        return 0;
+    }
+    qreal maxInputGain() const override
+    {
+        return 0;
+    }
+    qreal inputGain() const override
+    {
+        return 0;
+    }
+    void setInputGain(qreal) override {}
+    qreal minInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal maxInputThreshold() const override
+    {
+        return 0;
+    }
+    qreal getInputThreshold() const override
+    {
+        return 0;
+    }
+    void setInputThreshold(qreal) override {}
+    void reinitInput(const QString&) override {}
+    bool reinitOutput(const QString&) override
+    {
+        return true;
+    }
+    bool isOutputReady() const override
+    {
+        return true;
+    }
+    QStringList outDeviceNames() override
+    {
+        return QStringList();
+    }
+    QStringList inDeviceNames() override
+    {
+        return QStringList();
+    }
+    std::unique_ptr<IAudioSink> makeSink() override
+    {
+        return std::unique_ptr<IAudioSink>(new QuietSink);
+    }
+    std::unique_ptr<IAudioSink> makeCallSink() override
+    {
+        return std::unique_ptr<IAudioSink>(new QuietSink);
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        return std::unique_ptr<IAudioSource>();
+    }
+};
+
+QuietAudio::~QuietAudio() = default;
+
 class TestNotesForm : public QObject
 {
     Q_OBJECT
@@ -366,6 +466,7 @@ private slots:
     void thePictureGoesBeforeItsWords();
     void aSendSaysOnceThatItWent();
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
+    void aSavedNoteJustHeardIsDeletedWithItsFile();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
     void theMenuOfANoteRepliesAndReactsOnThisDevice();
@@ -1126,6 +1227,57 @@ void TestNotesForm::filesForwardedIntoSavedMessagesAreKeptAsCopies()
     QVERIFY2(refused.refusal.contains(QStringLiteral("backup.zip")), qPrintable(refused.refusal));
     QCoreApplication::processEvents();
     QCOMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 4));
+    dispatcher->setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (13.12.2026): a voice note saved here and heard to its end, then deleted, goes with the
+ * copy of its file. The player keeps a note heard ready to be heard again, its file open: the note
+ * lets go of it before the copy is removed, as Windows removes no file that is open, and the copy
+ * of a note just heard stayed on the disk there ("could not delete the copy of a saved file").
+ */
+void TestNotesForm::aSavedNoteJustHeardIsDeletedWithItsFile()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("me.saved"));
+    dispatcher->setSavedFolder(saved);
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> tone(48000 * 2);
+    for (size_t index = 0; index < tone.size(); ++index) {
+        const double phase = 2.0 * pi * 440.0 * static_cast<double>(index) / 48000.0;
+        tone[index] = static_cast<int16_t>(6000.0 * std::sin(phase));
+    }
+    const QString voice = dir.filePath(QStringLiteral("voice_0d15ea5e.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(tone, 48000, voice));
+
+    const ChatLogIdx idx = log->getNextIdx();
+    Air::ForwardPiece piece;
+    piece.kind = Air::ForwardPiece::Kind::File;
+    piece.paths = QStringList{voice};
+    const GenericChatForm::ForwardTaken taken = form->takeForward({piece});
+    QVERIFY(taken.went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(idx.get() + 1));
+    QVERIFY(dispatcher->isFileNote(idx));
+    const QString copy = log->at(idx).getContentAsFile().file.filePath;
+    QVERIFY(copy.startsWith(saved + QLatin1Char('/')));
+
+    QuietAudio audio;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+    QSignalSpy ended(&player, &AirVoicePlayer::playedToEnd);
+    player.toggle(copy);
+    QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 10000);
+    // Heard to its end, it stays ready to be heard again: its file open.
+    QVERIFY(openHere(copy));
+
+    QVERIFY(dispatcher->removeNote(idx));
+    QVERIFY(!openHere(copy));
+    QTRY_VERIFY(!QFileInfo::exists(copy));
+    player.setAudio(nullptr);
     dispatcher->setSavedFolder(QString());
 }
 

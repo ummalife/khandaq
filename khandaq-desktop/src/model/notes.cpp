@@ -23,6 +23,8 @@
 #include "src/model/sessionchatlog.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/persistence/outbox.h"
+#include "src/widget/air/aircircleplayer.h"
+#include "src/widget/air/airmediaparts.h"
 #include "src/widget/form/chatform.h"
 
 #include <QDebug>
@@ -177,6 +179,10 @@ bool NotesDispatcher::removeNote(ChatLogIdx idx)
     if (file != filePaths.end()) {
         const QString path = file->second;
         filePaths.erase(file);
+        // KHANDAQ (13.12.2026): a note or a circle just heard lets go of its file first: Windows
+        // removes no file that is open, and the copy of a note heard stayed.
+        AirVoicePlayer::instance().release(path);
+        AirCirclePlayer::instance().release(path);
         std::ignore = QtConcurrent::run(&Air::fileReads(), [path] {
             if (!QFile::remove(path)) {
                 qWarning() << "removeNote: could not delete the copy of a saved file";

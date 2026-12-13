@@ -581,10 +581,23 @@ void AirVoicePlayer::stop()
         handSeekMs = -1;
         handSeekWaits = false;
         silence();
+        letGoOfFile();
         emit changed(current);
     }
     // KHANDAQ (task 29): told even when nothing plays: a chain may wait for its next one.
     emit stopped();
+}
+
+void AirVoicePlayer::release(const QString& path)
+{
+    if (!path.isEmpty() && path == current) {
+        stop();
+    }
+    // A read of a note let go may hold its file still: its end is waited for, one piece at most.
+    if (!reading.future().isFinished() && (readingPath.isEmpty() || readingPath != current)) {
+        reading.waitForFinished();
+    }
+    closeOldRead();
 }
 
 bool AirVoicePlayer::isPlaying(const QString& path) const
@@ -649,6 +662,15 @@ void AirVoicePlayer::select(const QString& path)
     pendingShare = -1;
     handSeekMs = -1;
     handSeekWaits = false;
+    letGoOfFile();
+    current = path;
+    if (!before.isEmpty()) {
+        emit changed(before);
+    }
+}
+
+void AirVoicePlayer::letGoOfFile()
+{
     readFailed = false;
     stream.reset();
     sampleRate = 0;
@@ -657,9 +679,21 @@ void AirVoicePlayer::select(const QString& path)
     buffer.clear();
     bufferStart = 0;
     bufferEnds = false;
-    current = path;
-    if (!before.isEmpty()) {
-        emit changed(before);
+    // A read under way is of the file let go: it is dropped, and its stream closed, as it ends.
+    readingPath.clear();
+    closeOldRead();
+}
+
+void AirVoicePlayer::closeOldRead()
+{
+    // The state of the read itself: the watcher's says finished only once its signal came.
+    const QFuture<Piece> last = reading.future();
+    if (!last.isFinished() || last.resultCount() == 0) {
+        return;
+    }
+    const Piece piece = last.result();
+    if (piece.stream && piece.stream != stream) {
+        piece.stream->close();
     }
 }
 
@@ -763,8 +797,10 @@ void AirVoicePlayer::onRead()
     const QString path = readingPath;
     readingPath.clear();
     Piece piece = reading.result();
-    if (path != current) {
-        // Another note was chosen while this one was read: what it needs is read now.
+    if (path.isEmpty() || path != current) {
+        // Another note was chosen while this one was read, or it was let go: its file is closed,
+        // and what the note now needs is read.
+        closeOldRead();
         readOn();
         return;
     }

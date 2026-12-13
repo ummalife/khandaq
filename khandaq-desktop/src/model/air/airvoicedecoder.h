@@ -143,6 +143,11 @@ public:
      * when the file cannot be read on, or a voice note goes past its limits.
      */
     bool read(qint64 frames, std::vector<int16_t>* out, bool* ended);
+    /**
+     * KHANDAQ (13.12.2026): the file is closed now, not when the last holder of the stream lets it
+     * go; it reads nothing more. Windows removes no file that is open.
+     */
+    void close();
 
 private:
     struct Session;

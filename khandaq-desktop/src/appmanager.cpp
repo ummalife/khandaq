@@ -40,6 +40,7 @@
 #include "src/platform/fileopenrouter.h"
 #include "src/platform/interfacescale.h"
 #include "src/widget/nativeframeguard.h"
+#include "src/widget/screenrateanimationdriver.h"
 #include "src/widget/style.h"
 #include "src/widget/widget.h"
 #include "src/video/camerasource.h"
@@ -247,6 +248,14 @@ int AppManager::run()
     AirStyle::installFonts();
     // A control that takes the focus inside a scrolled page comes into view, in every window.
     AirFocus::followIntoView();
+#ifdef Q_OS_MACOS
+    // KHANDAQ (APP-10): the app's animations once a frame of the screen, 120 Hz on a ProMotion
+    // Mac, where Qt steps them at 60 Hz; Qt's 60 Hz under a power saver and reduced motion. Only
+    // macOS, where Qt gives a window its frames from the display link: Windows and Linux keep Qt's
+    // timer, not measured there.
+    animationDriver.reset(new ScreenRateAnimationDriver());
+    animationDriver->install();
+#endif
 #ifdef Q_OS_WIN
     // KHANDAQ (SET-05): Windows erased a window white and drew its title bar light before the first
     // frame of a dark theme. Every window gets the theme's ground and title bar before it shows: the

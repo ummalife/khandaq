@@ -819,6 +819,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/flowlayout.h
   src/widget/imagepreviewwidget.h
   src/widget/imagepreviewwidget.cpp
+  src/widget/screenrateanimationdriver.cpp
+  src/widget/screenrateanimationdriver.h
   src/widget/searchform.cpp
   src/widget/searchform.h
   src/widget/searchtypes.h

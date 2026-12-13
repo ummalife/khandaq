@@ -33,6 +33,7 @@ class Nexus;
 class CameraSource;
 class FileOpenRouter;
 class NativeFrameGuard;
+class ScreenRateAnimationDriver;
 class Profile;
 class QCommandLineParser;
 
@@ -84,4 +85,6 @@ private:
     std::unique_ptr<FileOpenRouter> openRouter;
     /** KHANDAQ (SET-05): on Windows, the ground and the title bar of every window in the theme. */
     std::unique_ptr<NativeFrameGuard> nativeFrame;
+    /** KHANDAQ (APP-10): on macOS, every animation of the app once a frame of the screen. */
+    std::unique_ptr<ScreenRateAnimationDriver> animationDriver;
 };

@@ -102,6 +102,11 @@ public:
      */
     void accept();
     void setTitle(const QString& title);
+    /**
+     * KHANDAQ (parity CNT-03, wave 3): new words for the message, as for the title (what the camera of the QR
+     * menu has seen); none takes no line.
+     */
+    void setMessage(const QString& message);
     void contentChanged();
     /** KHANDAQ (30.11.2026): closes as Cancel does (the last file of a list removed). */
     void cancel();

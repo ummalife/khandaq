@@ -7521,6 +7521,46 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
         <translation>Khandaqがバージョン%1へのアップデートを求めています。</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>QR menu: the code is read with the camera of calls</comment>
+        <translation>カメラ</translation>
+    </message>
+    <message>
+        <source>Scan a code</source>
+        <comment>title of the camera&apos;s picture while it reads a QR code</comment>
+        <translation>QRコードをスキャン</translation>
+    </message>
+    <message>
+        <source>Point the camera at a QR code</source>
+        <comment>under the camera&apos;s picture while it reads a QR code</comment>
+        <translation>カメラをQRコードに向けてください</translation>
+    </message>
+    <message>
+        <source>No camera available</source>
+        <comment>title: Camera of the QR menu on a computer with no camera</comment>
+        <translation>使用できるカメラがありません</translation>
+    </message>
+    <message>
+        <source>No camera is available on this device.</source>
+        <comment>Camera of the QR menu on a computer with no camera</comment>
+        <translation>この端末には使用できるカメラがありません。</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title: the system refuses the camera for reading a QR code</comment>
+        <translation>カメラへのアクセスがありません</translation>
+    </message>
+    <message>
+        <source>Scanning needs the camera: allow it for Khandaq, or choose a photo of the code</source>
+        <comment>the system refuses the camera for reading a QR code; Open Settings follows</comment>
+        <translation>スキャンにはカメラが必要です。Khandaqにカメラを許可するか、コードの写真を選んでください</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t turn on the camera</source>
+        <comment>the camera gave no picture while a QR code was to be read</comment>
+        <translation>カメラをオンにできませんでした</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -7556,6 +7556,46 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the password dialog of macOS: Khandaq asks an administrator to let it put the new version in place; macOS adds its own line about the password; %1 is the version</comment>
         <translation>Khandaq %1 সংস্করণে আপডেট হতে চায়।</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>QR menu: the code is read with the camera of calls</comment>
+        <translation>ক্যামেরা</translation>
+    </message>
+    <message>
+        <source>Scan a code</source>
+        <comment>title of the camera&apos;s picture while it reads a QR code</comment>
+        <translation>QR কোড স্ক্যান করুন</translation>
+    </message>
+    <message>
+        <source>Point the camera at a QR code</source>
+        <comment>under the camera&apos;s picture while it reads a QR code</comment>
+        <translation>ক্যামেরা একটি QR কোডের দিকে ধরুন</translation>
+    </message>
+    <message>
+        <source>No camera available</source>
+        <comment>title: Camera of the QR menu on a computer with no camera</comment>
+        <translation>কোনো ক্যামেরা নেই</translation>
+    </message>
+    <message>
+        <source>No camera is available on this device.</source>
+        <comment>Camera of the QR menu on a computer with no camera</comment>
+        <translation>এই ডিভাইসে কোনো ক্যামেরা নেই।</translation>
+    </message>
+    <message>
+        <source>No access to the camera</source>
+        <comment>title: the system refuses the camera for reading a QR code</comment>
+        <translation>ক্যামেরার অনুমতি নেই</translation>
+    </message>
+    <message>
+        <source>Scanning needs the camera: allow it for Khandaq, or choose a photo of the code</source>
+        <comment>the system refuses the camera for reading a QR code; Open Settings follows</comment>
+        <translation>স্ক্যান করতে ক্যামেরা দরকার: Khandaq-কে অনুমতি দিন, অথবা কোডের একটি ছবি বেছে নিন</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t turn on the camera</source>
+        <comment>the camera gave no picture while a QR code was to be read</comment>
+        <translation>ক্যামেরা চালু করা যায়নি</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

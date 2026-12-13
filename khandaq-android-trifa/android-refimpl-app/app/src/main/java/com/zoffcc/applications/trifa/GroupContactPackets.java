@@ -146,6 +146,12 @@ final class GroupContactPackets
                && (data[MAGIC.length + 1] == PKT_OFFER || data[MAGIC.length + 1] == PKT_ACCEPT);
     }
 
+    /** KHANDAQ (parity GRP-09): whether one of our two packets is an offer (61), not an accept (62). */
+    static boolean isOfferPacket(@Nullable final byte[] data, final long length)
+    {
+        return isContactPacket(data, length) && data[MAGIC.length + 1] == PKT_OFFER;
+    }
+
     /** toxcore's address checksum: the XOR of the key and the nospam, two bytes at a time. */
     static boolean checksumMatches(@Nullable final byte[] address)
     {

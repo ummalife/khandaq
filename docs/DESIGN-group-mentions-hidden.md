@@ -123,7 +123,8 @@ Everything of theirs that comes is **kept** as it would be, and **not shown**:
 7. **Unchanged:** they stay in the member list with their role and presence; their joins, leaves and name changes
    make the group's lines as before; they can be mentioned; delivery receipts go to them and theirs count as for
    anyone, so nothing tells them they are hidden. An offer of theirs to become a contact through the group is not
-   taken (as from a blocked key).
+   taken (as from a blocked key). Their accept of an offer we made to them is taken, as from anyone: the offer was
+   ours, and hiding their messages in a group does not quietly undo what we started (decision of 13.12).
 8. **Pushes.** A friend whose member is hidden in a group is not woken by us for it and we are not woken by it: the
    group leaves our 190/03 set for that friend as for a member muted there (docs/PUSH_PREVIEWS.md "Group message
    wakes"), sent again a little after a hide or a show.

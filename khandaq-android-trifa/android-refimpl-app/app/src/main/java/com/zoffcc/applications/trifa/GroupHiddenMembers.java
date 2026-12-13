@@ -133,6 +133,18 @@ final class GroupHiddenMembers
         }
     }
 
+    /**
+     * KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): whether a packet of the contact exchange
+     * (GroupContactPackets) that {@code memberKey} sent in {@code groupId} goes on to GroupContactExchange. An offer of a
+     * member hidden here is not taken, as one of a blocked key; their accept of an offer we made is, since the offer was
+     * ours.
+     */
+    static boolean takesContactPacket(@Nullable final String groupId, @Nullable final String memberKey,
+                                      @Nullable final byte[] data, final long length)
+    {
+        return !GroupContactPackets.isOfferPacket(data, length) || !isHidden(groupId, memberKey);
+    }
+
     /** Every hidden member, oldest first. */
     static List<Entry> snapshot()
     {

@@ -113,6 +113,9 @@ private slots:
     void anAcceptedOfferThatComesAgainWaitsForNothingOnceTheContactIsRemoved();
     void ownOffersWaitForTheirAccept();
     void anOfferIsTakenOnceAndOnlyByItsMember();
+    void anOfferOfAHiddenMemberOrABlockedKeyIsNotTakenTheirAcceptOfOursIs();
+    void anAcceptOfOurOfferFromAHiddenMemberTakesIt();
+    void theWidgetAsksTheRuleBeforeAnOfferOrAnAccept();
     void membersBehindContactsAreKept();
     void theContactBehindAMemberIsLookedUpOnceAndStaysAfterARemoval();
     void privateEntriesAreMarkedOnThisDevice();
@@ -493,6 +496,77 @@ void TestAirGroupContact::anOfferIsTakenOnceAndOnlyByItsMember()
     QVERIFY(store.keepContactOffer(offer, now));
     QCOMPARE(store.takeContactOffer(nonce).memberKey, memberKey);
     QVERIFY(store.takeContactOffer(nonce, groupKey, memberKey).isNull());
+}
+
+/**
+ * KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): an offer of a member hidden
+ * here is not taken, as one of a blocked key; their accept of an offer we made is, from anyone,
+ * since the offer was ours (decision of 13.12).
+ */
+void TestAirGroupContact::anOfferOfAHiddenMemberOrABlockedKeyIsNotTakenTheirAcceptOfOursIs()
+{
+    using Kind = GroupContactPacket::Kind;
+    QVERIFY(takesGroupContactPacket(Kind::Offer, false, false));
+    QVERIFY2(!takesGroupContactPacket(Kind::Offer, false, true),
+             "an offer of a hidden member was taken");
+    QVERIFY2(!takesGroupContactPacket(Kind::Offer, true, false),
+             "an offer of a blocked key was taken");
+    QVERIFY(!takesGroupContactPacket(Kind::Offer, true, true));
+    QVERIFY(takesGroupContactPacket(Kind::Accept, false, false));
+    QVERIFY2(takesGroupContactPacket(Kind::Accept, false, true),
+             "the accept of our own offer from a hidden member was dropped");
+    QVERIFY(takesGroupContactPacket(Kind::Accept, true, false));
+    QVERIFY(takesGroupContactPacket(Kind::Accept, true, true));
+}
+
+/**
+ * The accept of a member hidden here comes through the rule to the offer we sent them, and takes
+ * it as anyone's accept does (Widget::onGroupContactPacket, then LocalStore::takeContactOffer).
+ */
+void TestAirGroupContact::anAcceptOfOurOfferFromAHiddenMemberTakesIt()
+{
+    LocalStore store;
+    LocalStore::ContactOffer offer;
+    offer.groupKey = groupKey;
+    offer.memberKey = memberKey;
+    offer.memberName = QStringLiteral("Maryam");
+    offer.nonce = nonce;
+    offer.date = now.toMSecsSinceEpoch();
+    QVERIFY(store.keepContactOffer(offer, now));
+
+    GroupContactPacket accept;
+    QVERIFY(read(groupContactPacket(GroupContactPacket::Kind::Accept, address(), nonce), &accept));
+    QCOMPARE(accept.kind, GroupContactPacket::Kind::Accept);
+    QVERIFY(takesGroupContactPacket(accept.kind, false, true));
+    QCOMPARE(store.takeContactOffer(accept.nonce, groupKey, memberKey).memberName,
+             QStringLiteral("Maryam"));
+    QVERIFY(store.contactOffer(nonce).isNull());
+}
+
+/**
+ * The widget asks the rule with the sender's block and the member's hide before it reads an offer
+ * or an accept, and asks the list of hidden members nowhere else in the exchange: an offer of a
+ * hidden member is never kept, and their accept of ours still finishes it.
+ */
+void TestAirGroupContact::theWidgetAsksTheRuleBeforeAnOfferOrAnAccept()
+{
+    QFile file(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/widget/widget.cpp"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString source = QString::fromUtf8(file.readAll()).simplified();
+    const int start = source.indexOf(QStringLiteral("void Widget::onGroupContactPacket("));
+    QVERIFY(start >= 0);
+    const int end = source.indexOf(QStringLiteral("bool Widget::offerGroupContact("), start);
+    QVERIFY(end > start);
+    const QString handler = source.mid(start, end - start);
+    const int rule = handler.indexOf(QStringLiteral(
+        "if (!Air::takesGroupContactPacket(accept ? Air::GroupContactPacket::Kind::Accept "
+        ": Air::GroupContactPacket::Kind::Offer, airLocal->isBlocked(contactPk), "
+        "hidesMember(member))) { return; }"));
+    QVERIFY2(rule >= 0, "the handler does not ask the rule");
+    const int accepts = handler.indexOf(QStringLiteral("if (accept) {"));
+    QVERIFY(accepts > rule);
+    QCOMPARE(handler.count(QStringLiteral("hidesMember(")), 1);
+    QCOMPARE(handler.count(QStringLiteral("isBlocked(")), 1);
 }
 
 void TestAirGroupContact::membersBehindContactsAreKept()

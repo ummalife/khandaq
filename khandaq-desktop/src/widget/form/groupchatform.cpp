@@ -457,6 +457,12 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(&core, &Core::groupMemberLeft, this,
             [this, later](int groupnumber, const ToxPk& memberKey) {
                 if (static_cast<uint32_t>(groupnumber) == group->getId() && airLocal) {
+                    // KHANDAQ (13.12.2026, MEMBERS.md g1): the peers read again first, which toxcore
+                    // lists without them now. The group read them a moment later
+                    // (regeneratePeerListSoon), and a conversation out of sight kept the members it
+                    // still had from it (keepListedMembers): the member came back, offline, and the
+                    // invite list said they were in the group (DESIGN-group-invite-members.md 3).
+                    group->regeneratePeerList();
                     airLocal->forgetMember(groupKey(), memberKey.toString());
                     later();
                 }

@@ -447,6 +447,13 @@ public:
      */
     bool privateLineWent(const PrivateLine& line);
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a private message that went at its end goes
+     * from its conversation too: the line of that member, ours or theirs, with that text, written
+     * nearest to nearMs; with no text given, only one written within 5 s of it.
+     */
+    bool removePrivateLine(const QString& groupKey, const QString& peerKey, bool ours, const QString& text,
+                           qint64 nearMs);
+    /**
      * The group was left: its private messages go with it, and the members known in it. The marks
      * of its private entries stay (forgetPrivateEntries): its history may stay on this device, and
      * an entry of it without its mark is shown as a message of the group. KHANDAQ (GRP-19): with

@@ -659,7 +659,15 @@ private:
      * for us alone (Air::PrivateEntry): ours, or come to us.
      */
     void addPrivateFeedEntry(const GroupId& groupId, const ToxPk& author, const QString& text,
-                             const Air::PrivateEntry& entry);
+                             const Air::PrivateEntry& entry, const QDateTime& time);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rules 2 and 3a): a private text of a group
+     * as auto-delete takes it: one of a member may take the end its author sends right after it;
+     * one of ours under our own timer takes an id and its end, which goes right after it to that
+     * member alone.
+     */
+    void privateTextAutoDelete(const GroupId& groupId, const ToxPk& author, const QDateTime& time,
+                               const QString& peerKey);
     /**
      * KHANDAQ (26.11.2026): an offer of a member of a group to become contacts, or the accept of
      * ours (airgroupcontact.h), from the member toxcore names; Core let it through its checks.

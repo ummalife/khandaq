@@ -2165,7 +2165,7 @@ QVector<Air::AutoDelete::Message> ChatHistory::autoDeleteSince(qint64 fromMs) co
     return found;
 }
 
-bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone)
+bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone, Message* removed)
 {
     const bool file = end.kind == Air::AutoDelete::kindFile;
     const ToxPk author(end.author);
@@ -2185,6 +2185,9 @@ bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* g
         // person, the texts a group does not take now.
         if (!file && author == coreIdHandler.getSelfPublicKey() && (queueEntryAt(idx) || waitsUnsent(idx))) {
             takeBackQueued(idx);
+        }
+        if (removed && !file) {
+            *removed = item.getContentAsMessage().message;
         }
         deleteEntry(idx);
         if (gone) {

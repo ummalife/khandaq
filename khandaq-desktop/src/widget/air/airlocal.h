@@ -152,6 +152,9 @@ public:
     QVector<Air::LocalStore::PrivateLine> waitingPrivateLines(const QString& groupKey) const;
     /** KHANDAQ (UX-1, 03.12.2026, #110): one of those went; written at once. */
     void privateLineWent(const Air::LocalStore::PrivateLine& line);
+    /** KHANDAQ (task 31): a private message gone at its end, from its conversation (LocalStore). */
+    void removePrivateLine(const QString& groupKey, const QString& peerKey, bool ours, const QString& text,
+                           qint64 nearMs);
     /**
      * The group was left: its mute, its private messages, the members known in it and our
      * invitations to it go. KHANDAQ (GRP-19): with keepMembers, left with its history, the members

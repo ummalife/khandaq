@@ -335,6 +335,17 @@ void AirLocal::privateLineWent(const Air::LocalStore::PrivateLine& line)
                              Air::LocalStore::normalizedKey(line.peerKey));
 }
 
+void AirLocal::removePrivateLine(const QString& groupKey, const QString& peerKey, bool ours, const QString& text,
+                                 qint64 nearMs)
+{
+    if (!store.removePrivateLine(groupKey, peerKey, ours, text, nearMs)) {
+        return;
+    }
+    saveLater.stop();
+    save();
+    emit privateLinesChanged(Air::LocalStore::normalizedKey(groupKey), Air::LocalStore::normalizedKey(peerKey));
+}
+
 void AirLocal::forgetGroup(const QString& groupKey, bool keepMembers)
 {
     if (store.forgetGroup(groupKey, keepMembers)) {

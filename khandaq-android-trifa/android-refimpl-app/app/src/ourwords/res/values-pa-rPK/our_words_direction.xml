@@ -93,6 +93,7 @@
     <string name="abc_menu_shift_shortcut_label">‏Shift+</string>
     <string name="abc_menu_sym_shortcut_label">‏Sym+</string>
     <string name="air_appearance_scan_code">‏QR کوڈ سکین کرو</string>
+    <string name="air_autodelete_note_old">‏Khandaq دے پرانے ورژن تے ہور Tox ایپاں سنیہے رکھدیاں نیں۔</string>
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="link_card_hide_id">‏ID لکاؤ</string>

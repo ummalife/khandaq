@@ -113,6 +113,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Експериментально !!\nце трохи більше заощадить заряд, але надсилання й отримання повідомлень триватиме довше.\nМожливі й інші небажані ефекти!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(АДРЕСА):(ПОРТ)",
   "/me sent a request: \"{1}\"": "/me надсилає запит: «{1}»",
+  "1 year": "1 рік",
   "15 frames per second": "15 кадрів за секунду",
   "16000 Hz": "16000 Гц",
   "48000 Hz": "48000 Гц",
@@ -237,8 +238,12 @@
   "Appearance": "Оформлення",
   "Appearance exported": "Оформлення експортовано",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Обробка голосу від Apple прибирає з вашого мікрофона звук динаміка й постійний шум. Діє з наступного дзвінка.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Діє для нових чатів з людиною та для ваших повідомлень у групах, які ви створите або до яких приєднаєтеся. Наявні чати залишаться як є.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Діє для нових повідомлень у цьому чаті, для вас обох. Надіслані раніше повідомлення залишаться.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Діє для повідомлень, які ви надсилатимете в цю групу відтепер, у всіх учасників. Надіслані раніше повідомлення залишаться.",
   "Apply": "Застосувати",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«Застосувати» замінить вашу тему, кольори, шпалери й налаштування тексту. Шпалери окремих чатів залишаться.",
+  "Apply to chats": "Застосувати до чатів",
   "Arabic": "Арабське письмо",
   "Arcs": "Дуги",
   "Are you sure you want to remove {1} from your contacts list?": "Ви впевнені, що хочете видалити {1} зі списку контактів?",
@@ -265,6 +270,9 @@
   "Author not confirmed": "Автора не підтверджено",
   "Auto": "Авто",
   "Auto accept files from this friend": "Автоматично приймати файли від цього контакту",
+  "Auto-delete messages": "Автовидалення повідомлень",
+  "Auto-delete my messages": "Автовидалення моїх повідомлень",
+  "Auto-delete: {1}": "Автовидалення: {1}",
   "Automated client": "Автоматичний клієнт",
   "Automatic microphone level": "Автоматичний рівень мікрофона",
   "Available": "Є",
@@ -623,6 +631,7 @@
   },
   "Deleted contact": "Видалений контакт",
   "Deleted message": "Видалене повідомлення",
+  "Deletes in {1}": "До видалення: {1}",
   "Desktop": "Робочий стіл",
   "Details": "Докладніше",
   "Diagnostics copied": "Діагностику скопійовано",
@@ -1383,6 +1392,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Старі посилання, QR-коди й ваш старий ID перестануть приймати нові запити. Ваші контакти залишаться.",
   "Old password": "Старий пароль",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Старі версії Khandaq та інші Tox-застосунки зберігають повідомлення.",
   "On": "Увімкнено",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "На цьому телефоні профіль відкривається без пароля, ключем, що зберігається тут. Пароль можна встановити пізніше в розділі «Профіль, Пароль і PIN-код».",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Увімкнено, поки ввімкнено блокування: на цій версії Android чати, приховані з останніх застосунків, не потрапляють і на знімки екрана.",
@@ -1459,6 +1469,7 @@
   "Originally “{1}”": "Початково «{1}»",
   "Other colour": "Інший колір",
   "Other group messages are counted without a sound or a notification.": "Інші повідомлення групи рахуються без звуку й сповіщення.",
+  "Other period": "Інший термін",
   "Outgoing call": "Вихідний дзвінок",
   "Outgoing file:": "Вихідний файл:",
   "Owner and developer: Isa Dagestani": "Власник і розробник: Isa Dagestani",
@@ -2479,7 +2490,10 @@
   "You joined the group": "Ви приєдналися до групи",
   "You left this group.": "Ви вийшли з цієї групи.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Ви відкрили Khandaq без PIN-коду. Виберіть новий; ви також отримаєте новий ключ відновлення.",
+  "You set messages to auto-delete after {1}.": "Ви ввімкнули автовидалення повідомлень: {1}.",
   "You stopped the download.": "Ви зупинили завантаження.",
+  "You turned off auto-delete for your messages in this group.": "Ви вимкнули автовидалення своїх повідомлень у цій групі.",
+  "You turned off auto-delete.": "Ви вимкнули автовидалення.",
   "You were added to your contact list": "Вас додано до вашого списку контактів",
   "You were logged out": "Ви вийшли з профілю",
   "You were mentioned": "Вас згадали",
@@ -2490,9 +2504,12 @@
   "Your camera": "Ваша камера",
   "Your colours": "Ваші кольори",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Ваш поточний профіль, чати й локальні дані буде замінено. Залишаться лише Tox ID і контакти з файлу .tox. Історія чатів не переноситься.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Тут діє ваш типовий таймер: {1}. Нові повідомлення видаляються через цей час після надсилання.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Тут діє ваш типовий таймер: {1}. Ваші повідомлення в цій групі видаляються через цей час після надсилання.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Відбиток пальця або обличчя, як їх знає телефон, відкриває Khandaq. Khandaq ніколи їх не бачить і не зберігає.",
   "Your messages": "Ваші повідомлення",
   "Your messages are not stored on servers. Enjoy full decentralization": "Ваші повідомлення не зберігаються на серверах. Повна децентралізація",
+  "Your messages in this group are deleted {1} after they are sent.": "Автовидалення ваших повідомлень у цій групі: {1} після надсилання.",
   "Your messages look like theirs": "Ваші повідомлення схожі на чужі",
   "Your name": "Ваше ім’я",
   "Your name contains characters that are not allowed": "Ваше ім’я містить недопустимі символи",
@@ -2772,6 +2789,12 @@
    "one": "{1} дн. тому",
    "other": "{1} дн. тому"
   },
+  "{1} days": {
+   "few": "{1} дні",
+   "many": "{1} днів",
+   "one": "{1} день",
+   "other": "{1} дня"
+  },
   "{1} did not send it again. It may no longer be on their device.": "Файл від {1} не надійшов повторно. Можливо, його вже немає на пристрої співрозмовника.",
   "{1} digits": "{1}-значний",
   "{1} files": {
@@ -2780,6 +2803,7 @@
    "one": "{1} файл",
    "other": "{1} файлу"
   },
+  "{1} gets this when they are online.": "{1} отримає зміну, коли з’явиться в мережі.",
   "{1} h": {
    "few": "{1} год",
    "many": "{1} год",
@@ -2792,8 +2816,15 @@
    "one": "{1} год тому",
    "other": "{1} год тому"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} має автовидалення для нових чатів: {2}. Нові повідомлення тут видаляються через цей час після надсилання.",
   "{1} has joined the group": "{1} приєднується до групи",
   "{1} has left the group": "{1} виходить із групи",
+  "{1} hours": {
+   "few": "{1} години",
+   "many": "{1} годин",
+   "one": "{1} година",
+   "other": "{1} години"
+  },
   "{1} in the group {2}": "{1} у групі «{2}»",
   "{1} in transit": "{1} в дорозі",
   "{1} invitations sent": {
@@ -2872,6 +2903,18 @@
    "one": "{1} хв тому",
    "other": "{1} хв тому"
   },
+  "{1} minutes": {
+   "few": "{1} хвилини",
+   "many": "{1} хвилин",
+   "one": "{1} хвилина",
+   "other": "{1} хвилини"
+  },
+  "{1} months": {
+   "few": "{1} місяці",
+   "many": "{1} місяців",
+   "one": "{1} місяць",
+   "other": "{1} місяця"
+  },
   "{1} moved to {2} so messages stand out": "{1} змінено на {2}, щоб повідомлення вирізнялися",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} змінено на {2}, щоб повідомлення вирізнялися в темній темі",
   "{1} moved to {2} so messages stand out in the light theme": "{1} змінено на {2}, щоб повідомлення вирізнялися у світлій темі",
@@ -2895,6 +2938,8 @@
   },
   "{1} px": "{1} пкс",
   "{1} renamed the group to {2}": "{1} змінює назву групи на {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} вмикає автовидалення повідомлень: {2}.",
+  "{1} turned off auto-delete.": "{1} вимикає автовидалення.",
   "{1} unmuted": "{1}: сповіщення ввімкнено",
   "{1} unread PM": {
    "few": "{1} непрочитані особисті",
@@ -2909,7 +2954,14 @@
    "other": "{1} відео"
   },
   "{1} was removed from the group": "{1} вилучено з групи",
+  "{1} weeks": {
+   "few": "{1} тижні",
+   "many": "{1} тижнів",
+   "one": "{1} тиждень",
+   "other": "{1} тижня"
+  },
   "{1} wrote to you privately": "{1}: особисте повідомлення вам",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1}: застосунок співрозмовника не підтримує автовидалення, повідомлення залишаться на його пристрої.",
   "{1}, from a group you are both in": "{1}, зі спільної групи",
   "{1}, from the group {2}": "{1}, з групи «{2}»",
   "{1}, from the group «{2}»": "{1}, з групи «{2}»",

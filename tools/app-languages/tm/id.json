@@ -119,6 +119,7 @@
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ALAMAT):(PORT)",
   "/me sent a request: \"{1}\"": "/me mengirim permintaan: “{1}”",
   "00.00.0000": "00.00.0000",
+  "1 year": "1 tahun",
   "10": "10",
   "120": "120",
   "15": "15",
@@ -250,8 +251,12 @@
   "Appearance": "Tampilan",
   "Appearance exported": "Tampilan diekspor",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Pemrosesan suara Apple menghilangkan suara speaker dan bising yang konstan dari mikrofon Anda. Berlaku mulai panggilan berikutnya.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Berlaku untuk chat baru dengan seseorang dan untuk pesan Anda di grup yang Anda buat atau ikuti. Chat yang sudah ada tetap seperti semula.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Berlaku untuk pesan baru di chat ini, bagi Anda berdua. Pesan yang dikirim sebelumnya tetap ada.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Berlaku untuk pesan yang Anda kirim di grup ini mulai sekarang, bagi semua anggota. Pesan yang dikirim sebelumnya tetap ada.",
   "Apply": "Terapkan",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Terapkan” akan mengganti tema, warna, wallpaper, dan pengaturan teks Anda. Wallpaper masing-masing chat tidak berubah.",
+  "Apply to chats": "Terapkan ke chat",
   "Arabic": "Arab",
   "Arcs": "Busur",
   "Are you sure you want to remove {1} from your contacts list?": "Anda yakin ingin menghapus {1} dari daftar kontak Anda?",
@@ -278,6 +283,9 @@
   "Author not confirmed": "Penulis belum terkonfirmasi",
   "Auto": "Otomatis",
   "Auto accept files from this friend": "Terima file dari teman ini secara otomatis",
+  "Auto-delete messages": "Hapus pesan otomatis",
+  "Auto-delete my messages": "Hapus pesan saya otomatis",
+  "Auto-delete: {1}": "Hapus otomatis: {1}",
   "Automated client": "Klien otomatis",
   "Automatic microphone level": "Level mikrofon otomatis",
   "Available": "Tersedia",
@@ -627,6 +635,7 @@
   },
   "Deleted contact": "Kontak terhapus",
   "Deleted message": "Pesan terhapus",
+  "Deletes in {1}": "Terhapus dalam {1}",
   "Desktop": "Desktop",
   "Details": "Detail",
   "Diagnostics copied": "Diagnostik disalin",
@@ -1376,6 +1385,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Tautan lama, kode QR, dan ID lama Anda akan berhenti menerima permintaan baru. Kontak Anda tetap ada.",
   "Old password": "Kata sandi lama",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq versi lama dan aplikasi Tox lain tetap menyimpan pesan.",
   "On": "Aktif",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Di ponsel ini, profil terbuka tanpa kata sandi, dengan kunci yang disimpan di sini. Kata sandi bisa diatur nanti di Profil, “Kata sandi dan PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Aktif selama kunci aplikasi aktif: di versi Android ini, menyembunyikan chat dari aplikasi terbaru juga menyembunyikannya dari tangkapan layar.",
@@ -1452,6 +1462,7 @@
   "Originally “{1}”": "Awalnya “{1}”",
   "Other colour": "Warna lain",
   "Other group messages are counted without a sound or a notification.": "Pesan grup lainnya dihitung tanpa suara atau notifikasi.",
+  "Other period": "Durasi lain",
   "Outgoing call": "Panggilan keluar",
   "Outgoing file:": "File keluar:",
   "Owner and developer: Isa Dagestani": "Pemilik dan pengembang: Isa Dagestani",
@@ -2469,7 +2480,10 @@
   "You joined the group": "Anda bergabung ke grup",
   "You left this group.": "Anda telah keluar dari grup ini.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Anda membuka Khandaq tanpa PIN. Pilih PIN baru; Anda juga akan mendapat kunci pemulihan baru.",
+  "You set messages to auto-delete after {1}.": "Anda mengatur pesan agar terhapus otomatis setelah {1}.",
   "You stopped the download.": "Anda menghentikan unduhan.",
+  "You turned off auto-delete for your messages in this group.": "Anda menonaktifkan hapus otomatis untuk pesan Anda di grup ini.",
+  "You turned off auto-delete.": "Anda menonaktifkan hapus otomatis.",
   "You were added to your contact list": "Anda telah ditambahkan ke daftar kontak Anda",
   "You were logged out": "Anda telah dikeluarkan",
   "You were mentioned": "Anda disebut",
@@ -2480,9 +2494,12 @@
   "Your camera": "Kamera Anda",
   "Your colours": "Warna Anda",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profil, chat, dan data lokal Anda saat ini akan diganti. Hanya ID Tox dan kontak dari file .tox yang akan tersisa. Riwayat chat tidak dipindahkan.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Timer default Anda berlaku di sini: pesan baru dihapus {1} setelah dikirim.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Timer default Anda berlaku di sini: pesan Anda di grup ini dihapus {1} setelah dikirim.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Sidik jari atau wajah Anda, sebagaimana dikenali ponsel, membuka Khandaq. Khandaq tidak pernah melihat atau menyimpannya.",
   "Your messages": "Pesan Anda",
   "Your messages are not stored on servers. Enjoy full decentralization": "Pesan Anda tidak disimpan di server. Nikmati desentralisasi penuh",
+  "Your messages in this group are deleted {1} after they are sent.": "Pesan Anda di grup ini dihapus {1} setelah dikirim.",
   "Your messages look like theirs": "Pesan Anda mirip pesan orang lain",
   "Your name": "Nama Anda",
   "Your name contains characters that are not allowed": "Nama Anda berisi karakter yang tidak diizinkan",
@@ -2711,17 +2728,25 @@
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} tidak dapat dibaca. Pastikan file masih ada dan bisa dibuka.",
   "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Lokasi, perangkat, dan tanggal tidak dapat dihapus dari {1}. Sebagai file, semuanya ikut terkirim.",
   "{1} d ago": "{1} hr lalu",
+  "{1} days": {
+   "other": "{1} hari"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} tidak mengirimnya lagi. Mungkin file itu sudah tidak ada di perangkatnya.",
   "{1} digits": "{1} digit",
   "{1} files": {
    "other": "{1} file"
   },
+  "{1} gets this when they are online.": "{1} akan menerima perubahan ini saat online.",
   "{1} h": {
    "other": "{1} jam"
   },
   "{1} h ago": "{1} jam lalu",
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} mengaktifkan hapus otomatis untuk chat baru: pesan baru di sini dihapus {2} setelah dikirim.",
   "{1} has joined the group": "{1} telah bergabung ke grup",
   "{1} has left the group": "{1} telah keluar dari grup",
+  "{1} hours": {
+   "other": "{1} jam"
+  },
   "{1} in the group {2}": "{1} di grup {2}",
   "{1} in transit": "{1} dalam pengiriman",
   "{1} invitations sent": {
@@ -2774,6 +2799,12 @@
    "other": "{1} mnt"
   },
   "{1} min ago": "{1} mnt lalu",
+  "{1} minutes": {
+   "other": "{1} menit"
+  },
+  "{1} months": {
+   "other": "{1} bulan"
+  },
   "{1} moved to {2} so messages stand out": "{1} diubah ke {2} agar pesan lebih menonjol",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} diubah ke {2} agar pesan lebih menonjol di tema gelap",
   "{1} moved to {2} so messages stand out in the light theme": "{1} diubah ke {2} agar pesan lebih menonjol di tema terang",
@@ -2791,6 +2822,8 @@
   },
   "{1} px": "{1} px",
   "{1} renamed the group to {2}": "{1} mengganti nama grup menjadi {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} mengatur pesan agar terhapus otomatis setelah {2}.",
+  "{1} turned off auto-delete.": "{1} menonaktifkan hapus otomatis.",
   "{1} unmuted": "Notifikasi dari {1} dibunyikan lagi",
   "{1} unread PM": {
    "other": "{1} PM belum dibaca"
@@ -2799,8 +2832,12 @@
    "other": "{1} video"
   },
   "{1} was removed from the group": "{1} dikeluarkan dari grup",
+  "{1} weeks": {
+   "other": "{1} minggu"
+  },
   "{1} wrote to you privately": "{1} mengirim pesan pribadi kepada Anda",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Aplikasi {1} tidak mendukung hapus otomatis: pesan tetap ada di perangkatnya.",
   "{1}, from a group you are both in": "{1}, dari grup yang Anda ikuti bersama",
   "{1}, from the group {2}": "{1}, dari grup {2}",
   "{1}, from the group «{2}»": "{1}, dari grup “{2}”",

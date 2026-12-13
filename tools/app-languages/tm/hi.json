@@ -107,6 +107,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! प्रयोग के तौर पर !!\nइससे थोड़ी ज़्यादा बैटरी बचेगी, लेकिन मैसेज भेजने और पाने में ज़्यादा समय लगेगा।\nशायद कुछ और बुरे असर भी होंगे!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(एड्रेस):(पोर्ट)",
   "/me sent a request: \"{1}\"": "/me ने अनुरोध भेजा: “{1}”",
+  "1 year": "1 साल",
   "15 frames per second": "15 फ़्रेम प्रति सेकंड",
   "64 characters, as many as a group key has": "64 अक्षर, जितने ग्रुप की कुंजी में होते हैं",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN वापस नहीं पाया जा सकता। अगर आप इसे भूल जाते हैं, तो Khandaq तभी खुलेगा जब फ़ोन की सेटिंग्स में उसका डेटा साफ़ किया जाए, और इससे इस फ़ोन से प्रोफ़ाइल डिलीट हो जाती है।",
@@ -228,8 +229,12 @@
   "Appearance": "दिखावट",
   "Appearance exported": "दिखावट एक्सपोर्ट हो गई",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple की वॉइस प्रोसेसिंग आपके माइक्रोफ़ोन से स्पीकर की आवाज़ और लगातार होने वाला शोर हटा देती है। अगली कॉल से लागू होगा।",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "किसी व्यक्ति के साथ नई चैट पर और आपके बनाए या जॉइन किए ग्रुप में आपके मैसेज पर लागू होता है। मौजूदा चैट जैसी हैं वैसी रहेंगी।",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "इस चैट के नए मैसेज पर, आप दोनों के लिए लागू होता है। पहले भेजे गए मैसेज बने रहते हैं।",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "अब से इस ग्रुप में आपके भेजे मैसेज पर, सभी सदस्यों के लिए लागू होता है। पहले भेजे गए मैसेज बने रहते हैं।",
   "Apply": "लागू करें",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“लागू करें” आपकी थीम, रंग, वॉलपेपर और टेक्स्ट की सेटिंग्स बदल देगा। अलग-अलग चैट के वॉलपेपर वैसे ही रहेंगे।",
+  "Apply to chats": "चैट पर लागू करें",
   "Arabic": "अरबी",
   "Arcs": "चाप",
   "Are you sure you want to remove {1} from your contacts list?": "क्या आप सच में {1} को अपनी संपर्क सूची से हटाना चाहते हैं?",
@@ -256,6 +261,9 @@
   "Author not confirmed": "लेखक की पुष्टि नहीं हुई",
   "Auto": "ऑटो",
   "Auto accept files from this friend": "इस संपर्क की फ़ाइलें अपने-आप स्वीकार करें",
+  "Auto-delete messages": "मैसेज ऑटो-डिलीट",
+  "Auto-delete my messages": "मेरे मैसेज ऑटो-डिलीट",
+  "Auto-delete: {1}": "ऑटो-डिलीट: {1}",
   "Automated client": "ऑटोमैटिक क्लाइंट",
   "Automatic microphone level": "ऑटोमैटिक माइक्रोफ़ोन लेवल",
   "Available": "उपलब्ध",
@@ -608,6 +616,7 @@
   },
   "Deleted contact": "डिलीट किया गया संपर्क",
   "Deleted message": "डिलीट किया गया मैसेज",
+  "Deletes in {1}": "डिलीट होने में बाकी: {1}",
   "Desktop": "डेस्कटॉप",
   "Details": "विवरण",
   "Diagnostics copied": "डायग्नोस्टिक्स कॉपी हो गए",
@@ -1357,6 +1366,7 @@
   "Ok": "ठीक है",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "पुराने लिंक, QR कोड और आपका पुराना ID नए अनुरोध लेना बंद कर देंगे। आपके संपर्क बने रहेंगे।",
   "Old password": "पुराना पासवर्ड",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq के पुराने वर्शन और दूसरे Tox ऐप मैसेज रखे रहते हैं।",
   "On": "चालू",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "इस फ़ोन पर प्रोफ़ाइल बिना पासवर्ड के, यहाँ रखी कुंजी से खुलती है। पासवर्ड बाद में “प्रोफ़ाइल”, “पासवर्ड और PIN” में सेट किया जा सकता है।",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "लॉक चालू रहने तक चालू रहता है: Android के इस वर्शन पर चैट को हाल के ऐप से बाहर रखने से चैट स्क्रीनशॉट से भी बाहर रहती हैं।",
@@ -1433,6 +1443,7 @@
   "Originally “{1}”": "मूल नाम: “{1}”",
   "Other colour": "दूसरा रंग",
   "Other group messages are counted without a sound or a notification.": "ग्रुप के बाक़ी मैसेज बिना आवाज़ या नोटिफ़िकेशन के गिने जाते हैं।",
+  "Other period": "दूसरी अवधि",
   "Outgoing call": "आउटगोइंग कॉल",
   "Outgoing file:": "भेजी जा रही फ़ाइल:",
   "Owner and developer: Isa Dagestani": "मालिक और डेवलपर: Isa Dagestani",
@@ -2448,7 +2459,10 @@
   "You joined the group": "आपने ग्रुप जॉइन किया",
   "You left this group.": "आपने यह ग्रुप छोड़ दिया है।",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "आपने बिना PIN के Khandaq खोला। नया PIN चुनें; आपको नई रिकवरी कुंजी भी मिलेगी।",
+  "You set messages to auto-delete after {1}.": "आपने मैसेज ऑटो-डिलीट चालू किया: {1}।",
   "You stopped the download.": "आपने डाउनलोड रोक दिया।",
+  "You turned off auto-delete for your messages in this group.": "आपने इस ग्रुप में अपने मैसेज का ऑटो-डिलीट बंद किया।",
+  "You turned off auto-delete.": "आपने ऑटो-डिलीट बंद किया।",
   "You were added to your contact list": "आपको आपकी संपर्क सूची में जोड़ दिया गया",
   "You were logged out": "आपको लॉग आउट कर दिया गया",
   "You were mentioned": "आपको मेंशन किया गया",
@@ -2459,9 +2473,12 @@
   "Your camera": "आपका कैमरा",
   "Your colours": "आपके रंग",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "आपकी मौजूदा प्रोफ़ाइल, चैट और इस डिवाइस का डेटा बदल दिया जाएगा। .tox फ़ाइल से सिर्फ़ Tox ID और संपर्क रहेंगे। चैट हिस्ट्री ट्रांसफ़र नहीं होती।",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "यहाँ आपका डिफ़ॉल्ट टाइमर लागू है: {1}। नए मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "यहाँ आपका डिफ़ॉल्ट टाइमर लागू है: {1}। इस ग्रुप में आपके मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "फ़ोन जिस फ़िंगरप्रिंट या चेहरे को पहचानता है, वही Khandaq को खोलता है। Khandaq उसे कभी नहीं देखता और न ही रखता है।",
   "Your messages": "आपके मैसेज",
   "Your messages are not stored on servers. Enjoy full decentralization": "आपके मैसेज किसी सर्वर पर स्टोर नहीं होते। आपकी बातचीत पूरी तरह आपके डिवाइसों के बीच रहती है",
+  "Your messages in this group are deleted {1} after they are sent.": "इस ग्रुप में आपके मैसेज भेजे जाने के बाद डिलीट हो जाते हैं। अवधि: {1}।",
   "Your messages look like theirs": "आपके मैसेज उनके मैसेज जैसे दिखते हैं",
   "Your name": "आपका नाम",
   "Your name contains characters that are not allowed": "आपके नाम में ऐसे कैरेक्टर हैं जिनकी अनुमति नहीं है",
@@ -2701,12 +2718,17 @@
    "one": "{1} दिन पहले",
    "other": "{1} दिन पहले"
   },
+  "{1} days": {
+   "one": "{1} दिन",
+   "other": "{1} दिन"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ने इसे फिर से नहीं भेजा। हो सकता है यह अब उनके डिवाइस पर न हो।",
   "{1} digits": "{1} अंक",
   "{1} files": {
    "one": "{1} फ़ाइल",
    "other": "{1} फ़ाइलें"
   },
+  "{1} gets this when they are online.": "{1} को यह बदलाव ऑनलाइन आने पर मिलेगा।",
   "{1} h": {
    "one": "{1} घंटा",
    "other": "{1} घंटे"
@@ -2715,8 +2737,13 @@
    "one": "{1} घंटे पहले",
    "other": "{1} घंटे पहले"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ने नई चैट के लिए ऑटो-डिलीट चालू रखा है: {2}। यहाँ नए मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।",
   "{1} has joined the group": "{1} ने ग्रुप जॉइन किया",
   "{1} has left the group": "{1} ने ग्रुप छोड़ दिया",
+  "{1} hours": {
+   "one": "{1} घंटा",
+   "other": "{1} घंटे"
+  },
   "{1} in the group {2}": "“{2}” ग्रुप में {1}",
   "{1} in transit": "{1} रास्ते में",
   "{1} invitations sent": {
@@ -2779,6 +2806,14 @@
    "one": "{1} मिनट पहले",
    "other": "{1} मिनट पहले"
   },
+  "{1} minutes": {
+   "one": "{1} मिनट",
+   "other": "{1} मिनट"
+  },
+  "{1} months": {
+   "one": "{1} महीना",
+   "other": "{1} महीने"
+  },
   "{1} moved to {2} so messages stand out": "{1} को {2} पर किया गया, ताकि मैसेज साफ़ दिखें",
   "{1} moved to {2} so messages stand out in the dark theme": "डार्क थीम में मैसेज साफ़ दिखें, इसलिए {1} को {2} पर किया गया",
   "{1} moved to {2} so messages stand out in the light theme": "लाइट थीम में मैसेज साफ़ दिखें, इसलिए {1} को {2} पर किया गया",
@@ -2797,6 +2832,8 @@
    "other": "{1} निजी मैसेज बिना पढ़े"
   },
   "{1} renamed the group to {2}": "{1} ने ग्रुप का नाम बदलकर {2} कर दिया",
+  "{1} set messages to auto-delete after {2}.": "{1} ने मैसेज ऑटो-डिलीट चालू किया: {2}।",
+  "{1} turned off auto-delete.": "{1} ने ऑटो-डिलीट बंद किया।",
   "{1} unmuted": "{1} के नोटिफ़िकेशन अनम्यूट किए गए",
   "{1} unread PM": {
    "one": "{1} बिना पढ़ा निजी मैसेज",
@@ -2807,7 +2844,12 @@
    "other": "{1} वीडियो"
   },
   "{1} was removed from the group": "{1} को ग्रुप से हटा दिया गया",
+  "{1} weeks": {
+   "one": "{1} हफ़्ता",
+   "other": "{1} हफ़्ते"
+  },
   "{1} wrote to you privately": "{1} ने आपको निजी तौर पर लिखा",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} का ऐप ऑटो-डिलीट सपोर्ट नहीं करता: मैसेज उनके डिवाइस पर बने रहेंगे।",
   "{1}, from a group you are both in": "{1}, आप दोनों के साझा ग्रुप से",
   "{1}, from the group {2}": "{1}, “{2}” ग्रुप से",
   "{1}, from the group «{2}»": "{1}, “{2}” ग्रुप से",

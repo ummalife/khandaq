@@ -73,6 +73,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! تجرباتي !!\nهن سان بيٽري ٿوري وڌيڪ بچندي، پر پيغام موڪلڻ ۽ وصول ڪرڻ ۾ وڌيڪ وقت لڳندو.\nشايد ڪي ٻيا خراب اثر به!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ايڊريس):(پورٽ)",
   "/me sent a request: \"{1}\"": "/me درخواست موڪلي: “{1}”",
+  "1 year": "1 سال",
   "10": "10",
   "120": "120",
   "15": "15",
@@ -204,8 +205,12 @@
   "Appearance": "ڏيک",
   "Appearance exported": "ڏيک ايڪسپورٽ ٿي ويو",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple جي آواز جي پروسيسنگ اسپيڪر جو آواز ۽ مسلسل شور اوهان جي مائڪروفون مان ڪڍي ٿي. ايندڙ ڪال کان لاڳو ٿيندو.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "ڪنهن ماڻهوءَ سان نين چيٽن تي ۽ اوهان جي ٺاهيل يا شامل ٿيل گروپن ۾ اوهان جي پيغامن تي لاڳو ٿئي ٿو. موجوده چيٽون جيئن آهن تيئن رهنديون.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "هن چيٽ جي نون پيغامن تي، اوهان ٻنهي لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "هاڻي کان هن گروپ ۾ اوهان جي موڪليل پيغامن تي، سڀني ميمبرن لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.",
   "Apply": "لاڳو ڪريو",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“لاڳو ڪريو” اوهان جو ٿيم، رنگ، وال پيپر ۽ لکت جون سيٽنگون بدلائي ڇڏيندو. الڳ الڳ چيٽن جا وال پيپر ساڳيا رهندا.",
+  "Apply to chats": "چيٽن تي لاڳو ڪريو",
   "Arabic": "عربي",
   "Arcs": "قوسون",
   "Are you sure you want to remove {1} from your contacts list?": "ڇا اوهان واقعي {1} کي پنهنجي رابطن جي لسٽ مان هٽائڻ چاهيو ٿا؟",
@@ -232,6 +237,9 @@
   "Author not confirmed": "ليکڪ جي تصديق ناهي",
   "Auto": "خودڪار",
   "Auto accept files from this friend": "هن رابطي کان فائلون پاڻمرادو قبول ڪريو",
+  "Auto-delete messages": "پيغامن کي خودڪار ميٽڻ",
+  "Auto-delete my messages": "منهنجن پيغامن کي خودڪار ميٽڻ",
+  "Auto-delete: {1}": "خودڪار ميٽڻ: {1}",
   "Automated client": "خودڪار ڪلائنٽ",
   "Automatic microphone level": "مائڪروفون جي خودڪار سطح",
   "Available": "موجود",
@@ -584,6 +592,7 @@
   },
   "Deleted contact": "ميٽيل رابطو",
   "Deleted message": "ميٽيل پيغام",
+  "Deletes in {1}": "ميٽجڻ ۾ باقي: {1}",
   "Desktop": "ڊيسڪ ٽاپ",
   "Details": "تفصيل",
   "Diagnostics copied": "تشخيص ڪاپي ٿي وئي",
@@ -1337,6 +1346,7 @@
   "Ok": "ٺيڪ",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "پراڻيون لنڪون، QR ڪوڊ ۽ اوهان جي پراڻي ID نيون درخواستون وٺڻ بند ڪري ڇڏينديون. اوهان جا رابطا رهندا.",
   "Old password": "پراڻو پاسورڊ",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپون پيغام رکن ٿيون.",
   "On": "چالو",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "هن فون تي پروفائل پاسورڊ کانسواءِ، هتي رکيل ڪنجي سان کلي ٿو. پاسورڊ پوءِ “پروفائل، پاسورڊ ۽ PIN” ۾ رکي سگھجي ٿو.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "تالو چالو هجڻ دوران چالو: Android جي هن ورزن تي، چيٽن کي تازين ايپن کان پري رکڻ سان اهي اسڪرين شاٽن کان به پري رهن ٿيون.",
@@ -1413,6 +1423,7 @@
   "Originally “{1}”": "اصل ۾ “{1}”",
   "Other colour": "ٻيو رنگ",
   "Other group messages are counted without a sound or a notification.": "گروپ جا ٻيا پيغام آواز يا نوٽيفڪيشن کانسواءِ ڳڻيا وڃن ٿا.",
+  "Other period": "ٻي مدت",
   "Outgoing call": "ڪيل ڪال",
   "Outgoing file:": "موڪليل فائل:",
   "Owner and developer: Isa Dagestani": "مالڪ ۽ ڊولپر: عيسيٰ داغستاني",
@@ -2429,7 +2440,10 @@
   "You joined the group": "اوهان گروپ ۾ شامل ٿيا",
   "You left this group.": "اوهان هي گروپ ڇڏي ڏنو.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "اوهان Khandaq PIN کانسواءِ کوليو. نئون PIN چونڊيو؛ اوهان کي نئين بحالي واري ڪنجي به ملندي.",
+  "You set messages to auto-delete after {1}.": "اوهان پيغامن جو خودڪار ميٽڻ چالو ڪيو: {1}.",
   "You stopped the download.": "اوهان ڊائونلوڊ روڪي ڇڏيو.",
+  "You turned off auto-delete for your messages in this group.": "اوهان هن گروپ ۾ پنهنجن پيغامن جو خودڪار ميٽڻ بند ڪيو.",
+  "You turned off auto-delete.": "اوهان خودڪار ميٽڻ بند ڪيو.",
   "You were added to your contact list": "اوهان کي اوهان جي رابطن جي لسٽ ۾ شامل ڪيو ويو",
   "You were logged out": "اوهان لاگ آئوٽ ٿي ويا",
   "You were mentioned": "اوهان جو ذڪر ڪيو ويو",
@@ -2440,9 +2454,12 @@
   "Your camera": "اوهان جو ڪئميرا",
   "Your colours": "اوهان جا رنگ",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "اوهان جو هاڻوڪو پروفائل، چيٽون ۽ مقامي ڊيٽا بدلجي ويندا. tox فائل مان صرف Tox ID ۽ رابطا رهندا. چيٽ جو رڪارڊ منتقل نٿو ٿئي.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: {1}. نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: {1}. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "اوهان جي آڱر جو نشان يا چهرو، جيئن فون ان کي سڃاڻي ٿو، Khandaq کولي ٿو. Khandaq ان کي ڪڏهن به نٿو ڏسي ۽ نه رکي ٿو.",
   "Your messages": "اوهان جا پيغام",
   "Your messages are not stored on servers. Enjoy full decentralization": "اوهان جا پيغام سرورن تي محفوظ نٿا ٿين. پوري طرح غير مرڪزي نظام جو فائدو وٺو",
+  "Your messages in this group are deleted {1} after they are sent.": "هن گروپ ۾ اوهان جا پيغام موڪلڻ کان پوءِ ميٽجي وڃن ٿا. مدت: {1}.",
   "Your messages look like theirs": "اوهان جا پيغام ٻين جي پيغامن جھڙا لڳن ٿا",
   "Your name": "اوهان جو نالو",
   "Your name contains characters that are not allowed": "اوهان جي نالي ۾ اهڙا اکر آهن جن جي اجازت ناهي",
@@ -2690,12 +2707,17 @@
    "one": "{1} ڏينهن اڳ",
    "other": "{1} ڏينهن اڳ"
   },
+  "{1} days": {
+   "one": "{1} ڏينهن",
+   "other": "{1} ڏينهن"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ان کي ٻيهر نه موڪليو. ٿي سگھي ٿو اهو هاڻي سندن ڊيوائس تي نه هجي.",
   "{1} digits": "{1} انگ",
   "{1} files": {
    "one": "{1} فائل",
    "other": "{1} فائلون"
   },
+  "{1} gets this when they are online.": "{1} کي هي تبديلي آن لائين ٿيڻ تي ملندي.",
   "{1} h": {
    "one": "{1} ڪلاڪ",
    "other": "{1} ڪلاڪ"
@@ -2704,8 +2726,13 @@
    "one": "{1} ڪلاڪ اڳ",
    "other": "{1} ڪلاڪ اڳ"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} نين چيٽن لاءِ خودڪار ميٽڻ چالو رکيو آهي: {2}. هتي نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.",
   "{1} has joined the group": "{1} گروپ ۾ شامل ٿيا",
   "{1} has left the group": "{1} گروپ ڇڏي ويا",
+  "{1} hours": {
+   "one": "{1} ڪلاڪ",
+   "other": "{1} ڪلاڪ"
+  },
   "{1} in the group {2}": "{1} گروپ {2} ۾",
   "{1} in transit": "{1} رستي ۾",
   "{1} invitations sent": {
@@ -2768,6 +2795,14 @@
    "one": "{1} منٽ اڳ",
    "other": "{1} منٽ اڳ"
   },
+  "{1} minutes": {
+   "one": "{1} منٽ",
+   "other": "{1} منٽ"
+  },
+  "{1} months": {
+   "one": "{1} مهينو",
+   "other": "{1} مهينا"
+  },
   "{1} moved to {2} so messages stand out": "{1} کي {2} تي آندو ويو ته جيئن پيغام نمايان ٿين",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} کي {2} تي آندو ويو ته جيئن اونداهي ٿيم ۾ پيغام نمايان ٿين",
   "{1} moved to {2} so messages stand out in the light theme": "{1} کي {2} تي آندو ويو ته جيئن روشن ٿيم ۾ پيغام نمايان ٿين",
@@ -2787,6 +2822,8 @@
   },
   "{1} px": "{1} پڪسل",
   "{1} renamed the group to {2}": "{1} گروپ جو نالو بدلائي {2} رکيو",
+  "{1} set messages to auto-delete after {2}.": "{1} پيغامن جو خودڪار ميٽڻ چالو ڪيو: {2}.",
+  "{1} turned off auto-delete.": "{1} خودڪار ميٽڻ بند ڪيو.",
   "{1} unmuted": "{1}: نوٽيفڪيشن چالو",
   "{1} unread PM": {
    "one": "{1} اڻ پڙهيل نجي پيغام",
@@ -2797,8 +2834,13 @@
    "other": "{1} وڊيوز"
   },
   "{1} was removed from the group": "{1} کي گروپ مان ڪڍيو ويو",
+  "{1} weeks": {
+   "one": "{1} هفتو",
+   "other": "{1} هفتا"
+  },
   "{1} wrote to you privately": "{1}: نجي پيغام",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} جي ايپ خودڪار ميٽڻ کي سپورٽ نٿي ڪري: پيغام سندن ڊوائيس تي رهندا.",
   "{1}, from a group you are both in": "{1}، اهڙي گروپ مان جنهن ۾ اوهان ٻئي آهيو",
   "{1}, from the group {2}": "{1}، گروپ {2} مان",
   "{1}, from the group «{2}»": "{1}، گروپ “{2}” مان",

@@ -466,7 +466,7 @@ final class HelperMessageSeen
         /** Null for one of ours and for an item without an anchor: a text without a msgV3 id, a call note. */
         static Candidate of(final Message m)
         {
-            if (m == null || m.direction != 0 || HelperMessageEdit.isLocalCallLogRow(m))
+            if (m == null || m.direction != 0 || HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m))
             {
                 return null;
             }

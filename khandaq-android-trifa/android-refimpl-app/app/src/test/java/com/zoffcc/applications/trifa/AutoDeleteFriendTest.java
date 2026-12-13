@@ -290,6 +290,53 @@ public class AutoDeleteFriendTest
     }
 
     @Test
+    public void the_choices_say_whether_the_person_has_our_change()
+    {
+        final AutoDeleteBook.Held ours = new AutoDeleteBook.Held(
+                new AutoDelete.Timer(AutoDelete.DAY, 2, AutoDelete.Timer.ME, NOW, false), Boolean.FALSE,
+                new ArrayList<>());
+        assertEquals("not gone yet", AutoDeleteFriend.WAITING, AutoDeleteFriend.unconfirmed(ours, true, 0L, NOW));
+        assertEquals("went 30 s ago", AutoDeleteFriend.WAITING,
+                     AutoDeleteFriend.unconfirmed(ours, true, NOW - 30_000L, NOW));
+        assertEquals("went a minute ago, online, nothing back", AutoDeleteFriend.UNSUPPORTED,
+                     AutoDeleteFriend.unconfirmed(ours, true, NOW - 60_000L, NOW));
+        assertEquals("offline now", AutoDeleteFriend.WAITING,
+                     AutoDeleteFriend.unconfirmed(ours, false, NOW - 600_000L, NOW));
+        assertEquals("sent back", AutoDeleteFriend.CONFIRMED,
+                     AutoDeleteFriend.unconfirmed(ours.confirming(Boolean.TRUE), true, NOW - 600_000L, NOW));
+        final AutoDeleteBook.Held theirs = new AutoDeleteBook.Held(
+                new AutoDelete.Timer(AutoDelete.DAY, 2, AutoDelete.Timer.THEM, NOW, false), Boolean.FALSE,
+                new ArrayList<>());
+        assertEquals("their change says nothing", AutoDeleteFriend.CONFIRMED,
+                     AutoDeleteFriend.unconfirmed(theirs, true, NOW - 600_000L, NOW));
+    }
+
+    @Test
+    public void a_service_line_of_the_timer_is_a_local_row_that_never_ends()
+    {
+        final Message line = theirs(NOW, NOW);
+        line.direction = 1;
+        line.message_id = -1;
+        line.resend_count = AutoDeleteFriend.LINE_RESEND_COUNT;
+        assertTrue(AutoDeleteFriend.isLine(line));
+        final Message text = theirs(NOW, NOW);
+        text.direction = 1;
+        text.message_id = -1;
+        assertFalse(AutoDeleteFriend.isLine(text));
+        final Message call = theirs(NOW, NOW);
+        call.direction = 1;
+        call.message_id = -1;
+        call.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
+        assertFalse(AutoDeleteFriend.isLine(call));
+        // a timer of a day is held: the line still gets no end
+        final byte[] p = AutoDelete.timerPacket(AutoDelete.DAY, 1, 1000L, false, false);
+        AutoDeleteFriend.take(THEM, US_LOWER, p, p.length);
+        line.id = 41;
+        AutoDeleteFriend.inserted(line, 41);
+        assertNull(book.end(AutoDeleteBook.personChat(THEM), 41));
+    }
+
+    @Test
     public void ends_that_wait_are_bounded_for_each_contact()
     {
         final long now = System.currentTimeMillis();

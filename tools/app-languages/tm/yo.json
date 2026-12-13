@@ -106,6 +106,7 @@
   "!! Experimental !!\nadd a Button on Calling Screen to send a fixed Message": "!! Ìdánwò !!\nṣàfikún bọ́tìnì kan sí ojú ìbòjú ìpè láti fi ìfiránṣẹ́ tí a ti pinnu ránṣẹ́",
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Ìdánwò !!\nèyí yóò fi bátírì pamọ́ díẹ̀ sí i, ṣùgbọ́n ìfiránṣẹ́ yóò pẹ́ jù láti lọ àti láti dé.\nÓ ṣeé ṣe kí àwọn ipa búburú mìíràn wà pẹ̀lú!",
   "/me sent a request: \"{1}\"": "/me fi ìbéèrè ránṣẹ́: “{1}”",
+  "1 year": "ọdún 1",
   "15 frames per second": "Férémù 15 ní ìṣẹ́jú-àáyá kan",
   "64 characters, as many as a group key has": "Àmì 64, iye tí kọ́kọ́rọ́ ẹgbẹ́ ní",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "A kò lè gba PIN padà. Tí ẹ bá gbàgbé rẹ̀, Khandaq yóò tún ṣí kìkì lẹ́yìn tí a bá pa dátà rẹ̀ rẹ́ nínú ètò fóònù, èyí sì máa pa profáìlì náà rẹ́ lórí fóònù yìí.",
@@ -227,8 +228,12 @@
   "Appearance": "Ìrísí",
   "Appearance exported": "A ti kó ìrísí jáde",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Ìṣiṣẹ́ ohùn ti Apple ń yọ ìró agbóhùnsókè àti ariwo tí kò dáwọ́ dúró kúrò nínú gbohùngbohùn yín. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Ó kan àwọn ìjíròrò tuntun pẹ̀lú ènìyàn àti àwọn ìfiránṣẹ́ yín nínú àwọn ẹgbẹ́ tí ẹ dá tàbí tí ẹ darapọ̀ mọ́. Àwọn ìjíròrò tí ẹ ní báyìí yóò wà bí wọ́n ṣe wà.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Ó kan àwọn ìfiránṣẹ́ tuntun nínú ìjíròrò yìí, fún ẹ̀yin méjèèjì. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Ó kan àwọn ìfiránṣẹ́ tí ẹ bá fi ránṣẹ́ nínú ẹgbẹ́ yìí láti ìsinsìnyí lọ, fún gbogbo ọmọ ẹgbẹ́. Àwọn ìfiránṣẹ́ tí a ti fi ránṣẹ́ tẹ́lẹ̀ yóò wà.",
   "Apply": "Lò ó",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Lò ó” yóò rọ́pò àkòrí, àwọn àwọ̀, àwòrán ẹ̀yìn àti ètò ọ̀rọ̀ yín. Àwọn àwòrán ẹ̀yìn ìjíròrò kọ̀ọ̀kan kò ní yí padà.",
+  "Apply to chats": "Lò ó fún àwọn ìjíròrò",
   "Arabic": "Lárúbáwá",
   "Arcs": "Àwọn ìtẹ̀",
   "Are you sure you want to remove {1} from your contacts list?": "Ṣé ó dá yín lójú pé ẹ fẹ́ yọ {1} kúrò nínú àkójọ olùbásọ̀rọ̀ yín?",
@@ -255,6 +260,9 @@
   "Author not confirmed": "A kò jẹ́rìí sí ẹni tí ó kọ ọ́",
   "Auto": "Láìfọwọ́yí",
   "Auto accept files from this friend": "Gba fáìlì láti ọ̀dọ̀ ọ̀rẹ́ yìí láìfọwọ́yí",
+  "Auto-delete messages": "Pa àwọn ìfiránṣẹ́ rẹ́ láìfọwọ́yí",
+  "Auto-delete my messages": "Pa àwọn ìfiránṣẹ́ mi rẹ́ láìfọwọ́yí",
+  "Auto-delete: {1}": "Píparẹ́ láìfọwọ́yí: {1}",
   "Automated client": "Ẹ̀rọ aládàáṣe",
   "Automatic microphone level": "Ìpele gbohùngbohùn láìfọwọ́yí",
   "Available": "Ó wà",
@@ -604,6 +612,7 @@
   },
   "Deleted contact": "Olùbásọ̀rọ̀ tí a pa rẹ́",
   "Deleted message": "Ìfiránṣẹ́ tí a pa rẹ́",
+  "Deletes in {1}": "Yóò pa rẹ́ lẹ́yìn {1}",
   "Desktop": "Ojú ìbòjú kọ̀ǹpútà",
   "Details": "Àlàyé",
   "Diagnostics copied": "A ti ṣe ẹ̀dà àyẹ̀wò ìṣòro",
@@ -1343,6 +1352,7 @@
   "Ok": "Ó dáa",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Àwọn ìjápọ̀ àtijọ́, kóòdù QR àti ID àtijọ́ yín kò ní gba ìbéèrè tuntun mọ́. Àwọn olùbásọ̀rọ̀ yín yóò wà níbẹ̀.",
   "Old password": "Ọ̀rọ̀ aṣínà àtijọ́",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn máa ń pa àwọn ìfiránṣẹ́ mọ́.",
   "On": "Títàn",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Lórí fóònù yìí, profáìlì náà ń ṣí láìsí ọ̀rọ̀ aṣínà, pẹ̀lú kọ́kọ́rọ́ tí a tọ́jú síbí. Ẹ lè ṣètò ọ̀rọ̀ aṣínà lẹ́yìn náà nínú “Profáìlì”, “Ọ̀rọ̀ aṣínà àti PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Ó wà ní títàn nígbà tí títìpa bá wà ní títàn: lórí ẹ̀yà Android yìí, fífi ìjíròrò pamọ́ kúrò nínú àwọn áàpù àìpẹ́ tún ń fi wọ́n pamọ́ kúrò nínú àwòrán ìbòjú.",
@@ -1419,6 +1429,7 @@
   "Originally “{1}”": "Ní ìbẹ̀rẹ̀: “{1}”",
   "Other colour": "Àwọ̀ mìíràn",
   "Other group messages are counted without a sound or a notification.": "A ń ka àwọn ìfiránṣẹ́ ẹgbẹ́ mìíràn láìsí ìró tàbí ìfitónilétí.",
+  "Other period": "Àkókò mìíràn",
   "Outgoing call": "Ìpè tí ó jáde",
   "Outgoing file:": "Fáìlì tí ń jáde:",
   "Owner and developer: Isa Dagestani": "Ẹni tí ó ni í àti olùgbéejáde: Isa Dagestani",
@@ -2431,7 +2442,10 @@
   "You joined the group": "Ẹ dara pọ̀ mọ́ ẹgbẹ́",
   "You left this group.": "Ẹ ti fi ẹgbẹ́ yìí sílẹ̀.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Ẹ ṣí Khandaq láìsí PIN. Ẹ yan tuntun; ẹ ó tún gba kọ́kọ́rọ́ ìgbàpadà tuntun.",
+  "You set messages to auto-delete after {1}.": "Ẹ ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn {1}.",
   "You stopped the download.": "Ẹ̀yin ni ẹ dá ìgbàsílẹ̀ náà dúró.",
+  "You turned off auto-delete for your messages in this group.": "Ẹ ti dá píparẹ́ láìfọwọ́yí dúró fún àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí.",
+  "You turned off auto-delete.": "Ẹ ti dá píparẹ́ láìfọwọ́yí dúró.",
   "You were added to your contact list": "A ti fi yín kún àkójọ olùbásọ̀rọ̀ yín",
   "You were logged out": "A ti mú yín jáde",
   "You were mentioned": "A dárúkọ yín",
@@ -2442,9 +2456,12 @@
   "Your camera": "Kámẹ́rà yín",
   "Your colours": "Àwọn àwọ̀ yín",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "A ó fi òmíràn rọ́pò profáìlì yín lọ́wọ́lọ́wọ́, àwọn ìjíròrò àti dátà orí ẹ̀rọ. Tox ID àti àwọn olùbásọ̀rọ̀ láti inú fáìlì .tox nìkan ni yóò kù. A kò ní gbé ìtàn ìjíròrò lọ.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ tuntun rẹ́ ní {1} lẹ́yìn tí a fi wọ́n ránṣẹ́.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní {1} lẹ́yìn tí a fi wọ́n ránṣẹ́.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Àtẹ̀ka tàbí ojú yín, bí fóònù ṣe mọ̀ ọ́, ló ń ṣí Khandaq. Khandaq kì í rí i, kì í sì í tọ́jú u láé.",
   "Your messages": "Ìfiránṣẹ́ yín",
   "Your messages are not stored on servers. Enjoy full decentralization": "A kì í tọ́jú àwọn ìfiránṣẹ́ yín sórí olùpín. Ẹ gbádùn ètò tí kò ní àárín gbùngbùn rárá",
+  "Your messages in this group are deleted {1} after they are sent.": "A máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní {1} lẹ́yìn tí a fi wọ́n ránṣẹ́.",
   "Your messages look like theirs": "Ìfiránṣẹ́ yín jọ tiwọn",
   "Your name": "Orúkọ yín",
   "Your name contains characters that are not allowed": "Orúkọ yín ní àmì tí a kò gbà láàyè",
@@ -2665,19 +2682,27 @@
   "{1} d ago": {
    "other": "ọjọ́ {1} sẹ́yìn"
   },
+  "{1} days": {
+   "other": "ọjọ́ {1}"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.",
   "{1} digits": "Ẹyọ nọ́ńbà {1}",
   "{1} files": {
    "other": "fáìlì {1}"
   },
+  "{1} gets this when they are online.": "{1} yóò gba àyípadà yìí nígbà tí wọ́n bá wà lórí ayélujára.",
   "{1} h": {
    "other": "wákàtí {1}"
   },
   "{1} h ago": {
    "other": "wákàtí {1} sẹ́yìn"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní {2} lẹ́yìn tí a fi wọ́n ránṣẹ́.",
   "{1} has joined the group": "{1} ti dara pọ̀ mọ́ ẹgbẹ́",
   "{1} has left the group": "{1} ti fi ẹgbẹ́ sílẹ̀",
+  "{1} hours": {
+   "other": "wákàtí {1}"
+  },
   "{1} in the group {2}": "{1} nínú ẹgbẹ́ {2}",
   "{1} in transit": "{1} lójú ọ̀nà",
   "{1} invitations sent": {
@@ -2732,6 +2757,12 @@
   "{1} min ago": {
    "other": "ìṣẹ́jú {1} sẹ́yìn"
   },
+  "{1} minutes": {
+   "other": "ìṣẹ́jú {1}"
+  },
+  "{1} months": {
+   "other": "oṣù {1}"
+  },
   "{1} moved to {2} so messages stand out": "A gbé {1} lọ sí {2} kí àwọn ìfiránṣẹ́ lè hàn kedere",
   "{1} moved to {2} so messages stand out in the dark theme": "A gbé {1} lọ sí {2} kí àwọn ìfiránṣẹ́ lè hàn kedere nínú àkòrí òkùnkùn",
   "{1} moved to {2} so messages stand out in the light theme": "A gbé {1} lọ sí {2} kí àwọn ìfiránṣẹ́ lè hàn kedere nínú àkòrí ìmọ́lẹ̀",
@@ -2748,6 +2779,8 @@
    "other": "àdáni tí a kò tíì kà: {1}"
   },
   "{1} renamed the group to {2}": "{1} yí orúkọ ẹgbẹ́ padà sí {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn {2}.",
+  "{1} turned off auto-delete.": "{1} ti dá píparẹ́ láìfọwọ́yí dúró.",
   "{1} unmuted": "Ìfitónilétí {1} ti padà",
   "{1} unread PM": {
    "other": "àdáni tí a kò tíì kà: {1}"
@@ -2756,7 +2789,11 @@
    "other": "fídíò {1}"
   },
   "{1} was removed from the group": "A yọ {1} kúrò nínú ẹgbẹ́",
+  "{1} weeks": {
+   "other": "ọ̀sẹ̀ {1}"
+  },
   "{1} wrote to you privately": "{1} kọ̀wé sí yín ní àdáni",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Áàpù {1} kò ṣe àtìlẹ́yìn fún píparẹ́ láìfọwọ́yí: àwọn ìfiránṣẹ́ yóò wà lórí ẹ̀rọ wọn.",
   "{1}, from a group you are both in": "{1}, láti inú ẹgbẹ́ tí ẹ̀yin méjèèjì wà",
   "{1}, from the group {2}": "{1}, láti inú ẹgbẹ́ {2}",
   "{1}, from the group «{2}»": "{1}, láti inú ẹgbẹ́ “{2}”",

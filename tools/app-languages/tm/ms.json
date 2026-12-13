@@ -94,6 +94,7 @@
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ALAMAT):(PORT)",
   "/me sent a request: \"{1}\"": "/me menghantar permintaan: “{1}”",
   "00.00.0000": "00.00.0000",
+  "1 year": "1 tahun",
   "10": "10",
   "120": "120",
   "15": "15",
@@ -219,8 +220,12 @@
   "Appearance": "Penampilan",
   "Appearance exported": "Penampilan dieksport",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Pemprosesan suara Apple membuang bunyi pembesar suara dan hingar berterusan daripada mikrofon anda. Berkuat kuasa mulai panggilan seterusnya.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Terpakai pada sembang baharu dengan seseorang dan pada mesej Anda dalam kumpulan yang Anda cipta atau sertai. Sembang sedia ada kekal seperti biasa.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Terpakai pada mesej baharu dalam sembang ini, untuk Anda berdua. Mesej yang dihantar sebelum ini kekal.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Terpakai pada mesej yang Anda hantar dalam kumpulan ini mulai sekarang, untuk semua ahli. Mesej yang dihantar sebelum ini kekal.",
   "Apply": "Guna",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Guna” akan menggantikan tema, warna, kertas dinding dan tetapan teks anda. Kertas dinding sembang individu tidak berubah.",
+  "Apply to chats": "Guna pada sembang",
   "Arabic": "Arab",
   "Arcs": "Lengkung",
   "Are you sure you want to remove {1} from your contacts list?": "Adakah anda pasti mahu mengalih keluar {1} daripada senarai kenalan anda?",
@@ -245,6 +250,9 @@
   "Author not confirmed": "Penulis tidak disahkan",
   "Auto": "Automatik",
   "Auto accept files from this friend": "Terima fail daripada rakan ini secara automatik",
+  "Auto-delete messages": "Padam mesej secara automatik",
+  "Auto-delete my messages": "Padam mesej saya secara automatik",
+  "Auto-delete: {1}": "Padam automatik: {1}",
   "Automated client": "Klien automatik",
   "Automatic microphone level": "Paras mikrofon automatik",
   "Available": "Tersedia",
@@ -593,6 +601,7 @@
   },
   "Deleted contact": "Kenalan dipadam",
   "Deleted message": "Mesej dipadam",
+  "Deletes in {1}": "Dipadam dalam {1}",
   "Details": "Butiran",
   "Diagnostics copied": "Diagnostik disalin",
   "Diagnostics copied. Nothing was sent anywhere.": "Diagnostik disalin. Tiada apa-apa dihantar ke mana-mana.",
@@ -1334,6 +1343,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Pautan lama, kod QR dan ID lama anda tidak lagi menerima permintaan baharu. Kenalan anda kekal.",
   "Old password": "Kata laluan lama",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Versi lama Khandaq dan aplikasi Tox lain tetap menyimpan mesej.",
   "On": "Hidup",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Pada telefon ini, profil dibuka tanpa kata laluan, dengan kunci yang disimpan di sini. Kata laluan boleh ditetapkan kemudian dalam Profil, “Kata laluan dan PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Dihidupkan selagi kunci aplikasi dihidupkan: pada versi Android ini, menyembunyikan sembang daripada apl terkini turut menyembunyikannya daripada tangkapan skrin.",
@@ -1410,6 +1420,7 @@
   "Originally “{1}”": "Asalnya “{1}”",
   "Other colour": "Warna lain",
   "Other group messages are counted without a sound or a notification.": "Mesej kumpulan lain dikira tanpa bunyi atau pemberitahuan.",
+  "Other period": "Tempoh lain",
   "Outgoing call": "Panggilan keluar",
   "Outgoing file:": "Fail keluar:",
   "Owner and developer: Isa Dagestani": "Pemilik dan pembangun: Isa Dagestani",
@@ -2423,7 +2434,10 @@
   "You joined the group": "Anda menyertai kumpulan",
   "You left this group.": "Anda telah keluar daripada kumpulan ini.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Anda membuka Khandaq tanpa PIN. Pilih PIN baharu; anda juga mendapat kunci pemulihan baharu.",
+  "You set messages to auto-delete after {1}.": "Anda menetapkan mesej dipadam secara automatik selepas {1}.",
   "You stopped the download.": "Anda telah menghentikan muat turun.",
+  "You turned off auto-delete for your messages in this group.": "Anda mematikan padam automatik untuk mesej Anda dalam kumpulan ini.",
+  "You turned off auto-delete.": "Anda mematikan padam automatik.",
   "You were added to your contact list": "Anda telah ditambah ke senarai kenalan anda",
   "You were logged out": "Anda telah dilog keluar",
   "You were mentioned": "Anda telah disebut",
@@ -2434,9 +2448,12 @@
   "Your camera": "Kamera anda",
   "Your colours": "Warna anda",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Profil, sembang dan data setempat anda yang sedia ada akan digantikan. Hanya ID Tox dan kenalan daripada fail .tox akan kekal. Sejarah sembang tidak dipindahkan.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Pemasa lalai Anda terpakai di sini: mesej baharu dipadam {1} selepas dihantar.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam {1} selepas dihantar.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Cap jari atau wajah anda, seperti yang dikenali telefon, membuka Khandaq. Khandaq tidak pernah melihat atau menyimpannya.",
   "Your messages": "Mesej anda",
   "Your messages are not stored on servers. Enjoy full decentralization": "Mesej anda tidak disimpan pada pelayan. Nikmati sistem yang sepenuhnya tidak berpusat",
+  "Your messages in this group are deleted {1} after they are sent.": "Mesej Anda dalam kumpulan ini dipadam {1} selepas dihantar.",
   "Your messages look like theirs": "Mesej anda kelihatan seperti mesej mereka",
   "Your name": "Nama anda",
   "Your name contains characters that are not allowed": "Nama anda mengandungi aksara yang tidak dibenarkan",
@@ -2662,17 +2679,25 @@
   "{1} could not be read. Check that the file is still there and can be opened.": "{1} tidak dapat dibaca. Pastikan fail itu masih ada dan boleh dibuka.",
   "{1} couldn't be cleaned of its location, device and dates. As a file, it goes with them.": "Lokasi, peranti dan tarikh tidak dapat dibuang daripada {1}. Sebagai fail, ia dihantar bersamanya.",
   "{1} d ago": "{1} hari lalu",
+  "{1} days": {
+   "other": "{1} hari"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.",
   "{1} digits": "{1} digit",
   "{1} files": {
    "other": "{1} fail"
   },
+  "{1} gets this when they are online.": "{1} akan menerima perubahan ini apabila dalam talian.",
   "{1} h": {
    "other": "{1} jam"
   },
   "{1} h ago": "{1} jam lalu",
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} menghidupkan padam automatik untuk sembang baharu: mesej baharu di sini dipadam {2} selepas dihantar.",
   "{1} has joined the group": "{1} telah menyertai kumpulan",
   "{1} has left the group": "{1} telah keluar daripada kumpulan",
+  "{1} hours": {
+   "other": "{1} jam"
+  },
   "{1} in the group {2}": "{1} dalam kumpulan {2}",
   "{1} in transit": "{1} dalam perjalanan",
   "{1} invitations sent": {
@@ -2725,6 +2750,12 @@
    "other": "{1} minit"
   },
   "{1} min ago": "{1} min lalu",
+  "{1} minutes": {
+   "other": "{1} minit"
+  },
+  "{1} months": {
+   "other": "{1} bulan"
+  },
   "{1} moved to {2} so messages stand out": "{1} dialihkan ke {2} supaya mesej lebih menonjol",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} dialihkan ke {2} supaya mesej lebih menonjol pada tema gelap",
   "{1} moved to {2} so messages stand out in the light theme": "{1} dialihkan ke {2} supaya mesej lebih menonjol pada tema cerah",
@@ -2742,6 +2773,8 @@
   },
   "{1} px": "{1} piksel",
   "{1} renamed the group to {2}": "{1} menamakan semula kumpulan kepada {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} menetapkan mesej dipadam secara automatik selepas {2}.",
+  "{1} turned off auto-delete.": "{1} mematikan padam automatik.",
   "{1} unmuted": "Pemberitahuan daripada {1} dinyahsenyapkan",
   "{1} unread PM": {
    "other": "{1} mesej peribadi belum dibaca"
@@ -2750,8 +2783,12 @@
    "other": "{1} video"
   },
   "{1} was removed from the group": "{1} telah dikeluarkan daripada kumpulan",
+  "{1} weeks": {
+   "other": "{1} minggu"
+  },
   "{1} wrote to you privately": "{1} menulis kepada anda secara peribadi",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Aplikasi {1} tidak menyokong padam automatik: mesej kekal pada perantinya.",
   "{1}, from a group you are both in": "{1}, daripada kumpulan yang anda berdua sertai",
   "{1}, from the group {2}": "{1}, daripada kumpulan {2}",
   "{1}, from the group «{2}»": "{1}, daripada kumpulan “{2}”",

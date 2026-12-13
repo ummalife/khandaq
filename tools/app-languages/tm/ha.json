@@ -107,6 +107,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Gwaji !!\nwannan zai ɗan ƙara tanadin batir, amma saƙonni za su ɗauki ƙarin lokaci kafin a aika da karɓa.\nWataƙila da wasu illoli ma!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ADIRESHI):(PORT)",
   "/me sent a request: \"{1}\"": "/me ya aika buƙata: “{1}”",
+  "1 year": "shekara 1",
   "15 frames per second": "Firam 15 a kowace daƙiƙa",
   "64 characters, as many as a group key has": "Haruffa 64, daidai da yawan na maɓallin rukuni",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "Ba za a iya dawo da PIN ba. Idan kun manta shi, Khandaq zai sake buɗewa ne kawai bayan an share bayanansa a saitunan waya, kuma hakan yana goge bayanan martaba daga wannan waya.",
@@ -228,8 +229,12 @@
   "Appearance": "Kamanni",
   "Appearance exported": "An fitar da kamanni",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Sarrafa murya na Apple yana cire sautin lasifika da hayaniya mai ɗorewa daga makirufonku. Yana fara aiki daga kira na gaba.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Yana aiki ga sababbin hirarraki da mutum da kuma saƙonninku a rukunonin da kuka ƙirƙira ko kuka shiga. Hirarrakin da kuke da su yanzu za su kasance yadda suke.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Yana aiki ga sababbin saƙonni a wannan hira, ga ku biyu. Saƙonnin da aka aika a baya suna nan.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Yana aiki ga saƙonnin da kuke aikawa a wannan rukuni daga yanzu, ga kowane memba. Saƙonnin da aka aika a baya suna nan.",
   "Apply": "Aiwatar",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "“Aiwatar” zai maye gurbin yanayinku, launukanku, hoton bangonku da saitunan rubutu. Hotunan bango na hirarraki ɗaya-ɗaya ba za su canza ba.",
+  "Apply to chats": "Aiwatar ga hirarraki",
   "Arabic": "Larabci",
   "Arcs": "Baka-baka",
   "Are you sure you want to remove {1} from your contacts list?": "Kun tabbata kuna son cire {1} daga jerin abokan hulɗarku?",
@@ -256,6 +261,9 @@
   "Author not confirmed": "Ba a tabbatar da marubuci ba",
   "Auto": "Da kansa",
   "Auto accept files from this friend": "Karɓi fayiloli daga wannan aboki da kansu",
+  "Auto-delete messages": "Goge saƙonni da kansu",
+  "Auto-delete my messages": "Goge saƙonnina da kansu",
+  "Auto-delete: {1}": "Gogewa da kanta: {1}",
   "Automated client": "Manhaja mai aiki da kanta",
   "Automatic microphone level": "Daidaita ƙarar makirufo da kansa",
   "Available": "Akwai",
@@ -608,6 +616,7 @@
   },
   "Deleted contact": "Abokin hulɗa da aka goge",
   "Deleted message": "Saƙon da aka goge",
+  "Deletes in {1}": "Za a goge bayan {1}",
   "Desktop": "Allon kwamfuta",
   "Details": "Cikakken bayani",
   "Diagnostics copied": "An kwafi bayanan bincike",
@@ -1354,6 +1363,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Tsofaffin mahaɗai, QR code da tsohon ID ɗinku za su daina karɓar sababbin buƙatu. Abokan hulɗarku za su ci gaba da kasancewa.",
   "Old password": "Tsohuwar kalmar sirri",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Tsofaffin sigogin Khandaq da sauran manhajojin Tox suna ajiye saƙonnin.",
   "On": "A kunne",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "A wannan waya, bayanan martaba suna buɗewa ba tare da kalmar sirri ba, da maɓallin da aka ajiye a nan. Ana iya saka kalmar sirri daga baya a “Bayanan martaba, Kalmar sirri da PIN”.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "A kunne yayin da kullen manhaja yake kunne: a wannan sigar Android, ɓoye hirarraki daga manhajojin baya-bayan nan yana ɓoye su daga hotunan allo ma.",
@@ -1430,6 +1440,7 @@
   "Originally “{1}”": "Asali “{1}”",
   "Other colour": "Wani launi",
   "Other group messages are counted without a sound or a notification.": "Ana ƙirga sauran saƙonnin rukuni ba tare da sauti ko sanarwa ba.",
+  "Other period": "Wani tsawon lokaci",
   "Outgoing call": "Kira mai fita",
   "Outgoing file:": "Fayil mai fita:",
   "Owner and developer: Isa Dagestani": "Mamallaki kuma mai haɓakawa: Isa Dagestani",
@@ -2443,7 +2454,10 @@
   "You joined the group": "Kun shiga rukunin",
   "You left this group.": "Kun fita daga wannan rukuni.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Kun buɗe Khandaq ba tare da PIN ba. Ku zaɓi sabo; za ku kuma samu sabon maɓallin dawowa.",
+  "You set messages to auto-delete after {1}.": "Kun saita saƙonni su goge kansu bayan {1}.",
   "You stopped the download.": "Kun dakatar da saukewa.",
+  "You turned off auto-delete for your messages in this group.": "Kun kashe gogewa da kanta don saƙonninku a wannan rukuni.",
+  "You turned off auto-delete.": "Kun kashe gogewa da kanta.",
   "You were added to your contact list": "An ƙara ku cikin jerin abokan hulɗarku",
   "You were logged out": "An fitar da ku",
   "You were mentioned": "An ambace ku",
@@ -2454,9 +2468,12 @@
   "Your camera": "Kyamararku",
   "Your colours": "Launukanku",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Za a maye gurbin bayanan martabarku na yanzu, hirarraki da bayanan cikin naʼura. Tox ID da abokan hulɗa daga fayil ɗin .tox ne kawai za su rage. Ba a canja wurin tarihin hira.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge sababbin saƙonni {1} bayan an aika su.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni {1} bayan an aika su.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Sawun yatsanku ko fuskarku, yadda waya ta san su, yana buɗe Khandaq. Khandaq ba ya taɓa gani ko adana su.",
   "Your messages": "Saƙonninku",
   "Your messages are not stored on servers. Enjoy full decentralization": "Ba a adana saƙonninku a kan kowace sabar. Ku more sadarwa marar cibiya kwata-kwata",
+  "Your messages in this group are deleted {1} after they are sent.": "Ana goge saƙonninku a wannan rukuni {1} bayan an aika su.",
   "Your messages look like theirs": "Saƙonninku suna kama da na wasu",
   "Your name": "Sunanku",
   "Your name contains characters that are not allowed": "Sunanku yana da haruffan da ba a yarda da su ba",
@@ -2696,12 +2713,17 @@
    "one": "kwana {1} da ya wuce",
    "other": "kwana {1} da suka wuce"
   },
+  "{1} days": {
+   "one": "kwana {1}",
+   "other": "kwana {1}"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.",
   "{1} digits": "lambobi {1}",
   "{1} files": {
    "one": "fayil {1}",
    "other": "fayiloli {1}"
   },
+  "{1} gets this when they are online.": "{1} zai samu wannan canji idan yana kan layi.",
   "{1} h": {
    "one": "awa {1}",
    "other": "awa {1}"
@@ -2710,8 +2732,13 @@
    "one": "awa {1} da ta wuce",
    "other": "awa {1} da suka wuce"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ya kunna gogewa da kanta don sababbin hirarraki: ana goge sababbin saƙonni a nan {2} bayan an aika su.",
   "{1} has joined the group": "{1} ya shiga rukunin",
   "{1} has left the group": "{1} ya fita daga rukunin",
+  "{1} hours": {
+   "one": "awa {1}",
+   "other": "awa {1}"
+  },
   "{1} in the group {2}": "{1} a rukunin {2}",
   "{1} in transit": "{1} suna kan hanya",
   "{1} invitations sent": {
@@ -2774,6 +2801,14 @@
    "one": "minti {1} da ya wuce",
    "other": "minti {1} da suka wuce"
   },
+  "{1} minutes": {
+   "one": "minti {1}",
+   "other": "minti {1}"
+  },
+  "{1} months": {
+   "one": "wata {1}",
+   "other": "wata {1}"
+  },
   "{1} moved to {2} so messages stand out": "An matsar da {1} zuwa {2} domin saƙonni su fito fili",
   "{1} moved to {2} so messages stand out in the dark theme": "An matsar da {1} zuwa {2} domin saƙonni su fito fili a yanayin duhu",
   "{1} moved to {2} so messages stand out in the light theme": "An matsar da {1} zuwa {2} domin saƙonni su fito fili a yanayin haske",
@@ -2792,6 +2827,8 @@
    "other": "saƙonnin sirri {1} da ba a karanta ba"
   },
   "{1} renamed the group to {2}": "{1} ya sake sunan rukunin zuwa {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} ya saita saƙonni su goge kansu bayan {2}.",
+  "{1} turned off auto-delete.": "{1} ya kashe gogewa da kanta.",
   "{1} unmuted": "An kunna sanarwar {1}",
   "{1} unread PM": {
    "one": "saƙon sirri {1} da ba a karanta ba",
@@ -2802,7 +2839,12 @@
    "other": "bidiyo {1}"
   },
   "{1} was removed from the group": "An cire {1} daga rukunin",
+  "{1} weeks": {
+   "one": "mako {1}",
+   "other": "mako {1}"
+  },
   "{1} wrote to you privately": "{1} ya rubuto muku a sirri",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "Manhajar {1} ba ta goyon bayan gogewa da kanta: saƙonnin suna nan a naʼurarsa.",
   "{1}, from a group you are both in": "{1}, daga rukunin da ku biyu kuke ciki",
   "{1}, from the group {2}": "{1}, daga rukunin {2}",
   "{1}, from the group «{2}»": "{1}, daga rukunin “{2}”",

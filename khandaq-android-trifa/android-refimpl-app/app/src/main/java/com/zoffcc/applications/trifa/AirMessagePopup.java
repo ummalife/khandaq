@@ -154,6 +154,8 @@ final class AirMessagePopup
         boolean atEnd;
         AirMessageMenu.Facts facts;
         AirMessageMenu.Footer footer = AirMessageMenu.Footer.NONE;
+        /** KHANDAQ (task 31): the message's auto-delete end (Unix ms), 0 for none: the line of the time left. */
+        long autoDeleteEnd;
         AirConversationModel.EntryStatus status = AirConversationModel.EntryStatus.NONE;
         View row;
         /** The media album the message stands for (owner task 4), or null. */
@@ -185,7 +187,8 @@ final class AirMessagePopup
             return false;
         }
         final boolean saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
-        final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m);
+        // KHANDAQ (task 31): a service line of the timer is no message either: no text, no reply, no forward.
+        final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m);
         final boolean isText = !callRow && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value;
         final boolean isFile = m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
 
@@ -230,6 +233,8 @@ final class AirMessagePopup
                              : AirTranscript.statusOf(m);
         held.footer = AirMessageMenu.footer(m.direction == 1, false, saved, held.status, HelperMessageSeen.seenAt(m),
                                             deliveredAt(m, isText, isFile));
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 4): the time it has left, ours and theirs.
+        held.autoDeleteEnd = AutoDeleteFriend.expiresOf(m);
         return open(activity, held);
     }
 
@@ -862,7 +867,9 @@ final class AirMessagePopup
                                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         final String footer = footerText();
-        if (!footer.isEmpty())
+        final long now = System.currentTimeMillis();
+        final boolean ends = held.autoDeleteEnd > now;
+        if (!footer.isEmpty() || ends)
         {
             final View line = new View(activity);
             line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
@@ -871,8 +878,18 @@ final class AirMessagePopup
             lineParams.topMargin = padding;
             lineParams.bottomMargin = padding;
             card.addView(line, lineParams);
+        }
+        if (!footer.isEmpty())
+        {
             card.addView(footerRow(footer), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (ends)
+        {
+            // KHANDAQ (task 31): a line of its own under the line of delivery, or alone: "Deletes in 6 days".
+            card.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd, now)),
+                         new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         return card;
     }
@@ -931,6 +948,30 @@ final class AirMessagePopup
         markParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
         row.addView(mark, markParams);
 
+        final TextView text = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
+        text.setText(words);
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    /** KHANDAQ (task 31): the line of the time left, the clock in the muted ink, as the line of delivery. */
+    private View autoDeleteRow(final String words)
+    {
+        final Resources res = activity.getResources();
+        final LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        final ImageView clock = new ImageView(activity);
+        clock.setImageResource(R.drawable.kq_ic_clock);
+        clock.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, R.color.kq_ink_3)));
+        clock.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        final LinearLayout.LayoutParams clockParams = new LinearLayout.LayoutParams(size, size);
+        clockParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        row.addView(clock, clockParams);
         final TextView text = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
         text.setText(words);
         row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

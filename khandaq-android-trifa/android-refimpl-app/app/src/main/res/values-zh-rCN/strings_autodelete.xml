@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): auto-delete of messages. A period's name (%1$s or %2$s)
+         is a whole phrase, "1 周", "6 天". -->
+    <string name="air_autodelete_title">自动删除消息</string>
+    <string name="air_autodelete_off">关闭</string>
+    <string name="air_autodelete_other">其他时长</string>
+    <plurals name="air_autodelete_minutes">
+        <item quantity="other">%1$d 分钟</item>
+    </plurals>
+    <plurals name="air_autodelete_hours">
+        <item quantity="other">%1$d 小时</item>
+    </plurals>
+    <plurals name="air_autodelete_days">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <plurals name="air_autodelete_weeks">
+        <item quantity="other">%1$d 周</item>
+    </plurals>
+    <plurals name="air_autodelete_months">
+        <item quantity="other">%1$d 个月</item>
+    </plurals>
+    <string name="air_autodelete_year">1 年</string>
+    <string name="air_autodelete_remaining">%1$s后删除</string>
+    <string name="air_autodelete_note_person">适用于此聊天中的新消息，对你们双方都生效。之前发送的消息会保留。</string>
+    <string name="air_autodelete_note_old">旧版 Khandaq 和其他 Tox 应用会保留这些消息。</string>
+    <string name="air_autodelete_waiting">%1$s 上线后会收到此更改。</string>
+    <string name="air_autodelete_unsupported">%1$s 的应用不支持自动删除：消息会保留在对方的设备上。</string>
+    <string name="air_autodelete_default_note">适用于与他人的新聊天，以及你在自己创建或加入的群组中发送的消息。现有聊天保持不变。</string>
+    <string name="air_autodelete_line_our_set">你将消息设置为 %1$s后自动删除。</string>
+    <string name="air_autodelete_line_our_off">你关闭了自动删除。</string>
+    <string name="air_autodelete_line_our_default">此处使用你的默认计时器：新消息会在发送 %1$s后删除。</string>
+    <string name="air_autodelete_line_their_set">%1$s 将消息设置为 %2$s后自动删除。</string>
+    <string name="air_autodelete_line_their_off">%1$s 关闭了自动删除。</string>
+    <string name="air_autodelete_line_their_default">%1$s 为新聊天开启了自动删除：此处的新消息会在发送 %2$s后删除。</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): auto-delete of messages. A period's name (%1$s or %2$s
+         in the lines) is a whole phrase in the nominative, "1 week", "6 days": the words around it are written so that
+         such a phrase reads right in them. -->
+    <string name="air_autodelete_title">Auto-delete messages</string>
+    <string name="air_autodelete_off">Off</string>
+    <string name="air_autodelete_other">Other period</string>
+    <plurals name="air_autodelete_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="air_autodelete_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="air_autodelete_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="air_autodelete_weeks">
+        <item quantity="one">%1$d week</item>
+        <item quantity="other">%1$d weeks</item>
+    </plurals>
+    <plurals name="air_autodelete_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="air_autodelete_year">1 year</string>
+    <!-- The line under the menu of a message: the time left, a period's name. -->
+    <string name="air_autodelete_remaining">Deletes in %1$s</string>
+    <string name="air_autodelete_note_person">Applies to new messages in this chat, for both of you. Messages sent before stay.</string>
+    <string name="air_autodelete_note_old">Older versions of Khandaq and other Tox apps keep the messages.</string>
+    <!-- %1$s: the person's name. -->
+    <string name="air_autodelete_waiting">%1$s gets this when they are online.</string>
+    <string name="air_autodelete_unsupported">%1$s\'s app does not support auto-delete: messages stay on their device.</string>
+    <string name="air_autodelete_default_note">Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</string>
+    <!-- The service lines of a change (section 5): %1$s a period's name, or the person's name and %2$s a period's. -->
+    <string name="air_autodelete_line_our_set">You set messages to auto-delete after %1$s.</string>
+    <string name="air_autodelete_line_our_off">You turned off auto-delete.</string>
+    <string name="air_autodelete_line_our_default">Your default timer applies here: new messages are deleted %1$s after they are sent.</string>
+    <string name="air_autodelete_line_their_set">%1$s set messages to auto-delete after %2$s.</string>
+    <string name="air_autodelete_line_their_off">%1$s turned off auto-delete.</string>
+    <string name="air_autodelete_line_their_default">%1$s has auto-delete on for new chats: new messages here are deleted %2$s after they are sent.</string>
+</resources>

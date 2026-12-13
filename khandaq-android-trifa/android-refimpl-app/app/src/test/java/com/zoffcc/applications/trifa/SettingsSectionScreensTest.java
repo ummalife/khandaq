@@ -150,8 +150,9 @@ public class SettingsSectionScreensTest
                 + "AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         assertTrue(caseOf("SOUNDS").contains("addSoundRows(context, prefs);"));
         final String privacy = body(tab(), "private void addPrivacyRows(");
+        // KHANDAQ (task 31): the default timer of auto-delete after Show that I'm typing.
         assertTrue(privacy.contains("AirScreenKit.addSection(sectionTop, null, null, "
-                                    + "AirScreenKit.plateOf(context, readReceipts, typing));"));
+                                    + "AirScreenKit.plateOf(context, readReceipts, typing, autoDelete));"));
         // The keys blocked on this device close the section, under the keyboard and the screenshots.
         assertTrue(privacy.contains("AirScreenKit.addSection(sectionBottom, null, "
                                     + "getString(R.string.air_blocked_section_note), "

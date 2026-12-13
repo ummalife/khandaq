@@ -86,6 +86,7 @@
     </string-array>
     <string name="air_update_more">‏khandaq.org پر مزید</string>
     <string name="air_appearance_scan_code">‏QR کوڈ اسکین کریں</string>
+    <string name="air_autodelete_note_old">‏Khandaq کے پرانے ورژن اور دوسری Tox ایپس پیغامات رکھتی ہیں۔</string>
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
     <string name="link_card_hide_id">‏ID چھپائیں</string>

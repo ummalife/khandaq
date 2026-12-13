@@ -71,6 +71,7 @@
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ئادرېس):(ئېغىز)",
   "/me sent a request: \"{1}\"": "/me ئىلتىماس يوللىدى: «{1}»",
   "00.00.0000": "00.00.0000",
+  "1 year": "1 يىل",
   "10": "10",
   "120": "120",
   "15": "15",
@@ -202,8 +203,12 @@
   "Appearance": "كۆرۈنۈش",
   "Appearance exported": "كۆرۈنۈش چىقىرىلدى",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Apple نىڭ ئاۋاز بىر تەرەپ قىلىش ئىقتىدارى مىكروفونىڭىزدىن ياڭراتقۇنىڭ ئاۋازىنى ۋە تۇراقلىق شاۋقۇننى چىقىرىۋېتىدۇ. كېيىنكى چاقىرىقتىن باشلاپ كۈچكە ئىگە.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "بىرەيلەن بىلەن بولغان يېڭى سۆھبەتلەرگە ۋە سىز قۇرغان ياكى قوشۇلغان گۇرۇپپىلاردىكى ئۇچۇرلىرىڭىزغا ئىناۋەتلىك. ھازىرقى سۆھبەتلەر ئەسلىدىكىدەك قالىدۇ.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "بۇ سۆھبەتتىكى يېڭى ئۇچۇرلارغا، ھەر ئىككى تەرەپ ئۈچۈن ئىناۋەتلىك. ئىلگىرى يوللانغان ئۇچۇرلار قالىدۇ.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "بۇندىن كېيىن بۇ گۇرۇپپىدا يوللىغان ئۇچۇرلىرىڭىزغا، بارلىق ئەزالاردا ئىناۋەتلىك. ئىلگىرى يوللانغان ئۇچۇرلار قالىدۇ.",
   "Apply": "قوللىنىش",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "«قوللىنىش» تېما، رەڭ، تام قەغىزى ۋە تېكىست تەڭشەكلىرىڭىزنى ئالماشتۇرىدۇ. ئايرىم سۆھبەتلەرنىڭ تام قەغەزلىرى ئۆزگەرمەيدۇ.",
+  "Apply to chats": "سۆھبەتلەرگە قوللىنىش",
   "Arabic": "ئەرەب يېزىقى",
   "Arcs": "يايلار",
   "Are you sure you want to remove {1} from your contacts list?": "{1} نى ئالاقىداشلار تىزىملىكىڭىزدىن راستتىنلا چىقىرىۋېتەمسىز؟",
@@ -230,6 +235,9 @@
   "Author not confirmed": "ئاپتور دەلىللەنمىگەن",
   "Auto": "ئاپتوماتىك",
   "Auto accept files from this friend": "بۇ ئالاقىداشتىن كەلگەن ھۆججەتلەرنى ئاپتوماتىك قوبۇل قىلىش",
+  "Auto-delete messages": "ئۇچۇرلارنى ئاپتوماتىك ئۆچۈرۈش",
+  "Auto-delete my messages": "ئۇچۇرلىرىمنى ئاپتوماتىك ئۆچۈرۈش",
+  "Auto-delete: {1}": "ئاپتوماتىك ئۆچۈرۈش: {1}",
   "Automated client": "ئاپتوماتىك پروگرامما",
   "Automatic microphone level": "مىكروفون ئاۋازىنى ئاپتوماتىك تەڭشەش",
   "Available": "بار",
@@ -582,6 +590,7 @@
   },
   "Deleted contact": "ئۆچۈرۈلگەن ئالاقىداش",
   "Deleted message": "ئۆچۈرۈلگەن ئۇچۇر",
+  "Deletes in {1}": "ئۆچۈرۈلۈشكە قالدى: {1}",
   "Desktop": "ئۈستەل يۈزى",
   "Details": "تەپسىلات",
   "Diagnostics copied": "دىئاگنوز ئۇچۇرى كۆچۈرۈلدى",
@@ -1335,6 +1344,7 @@
   "Ok": "ماقۇل",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "كونا ئۇلانمىلار، QR كودلار ۋە كونا ID ڭىز يېڭى ئىلتىماسلارنى قوبۇل قىلمايدىغان بولىدۇ. ئالاقىداشلىرىڭىز قالىدۇ.",
   "Old password": "كونا پارول",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Khandaq نىڭ كونا نەشرلىرى ۋە باشقا Tox ئەپلىرى ئۇچۇرلارنى ساقلاپ قالىدۇ.",
   "On": "ئوچۇق",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "بۇ تېلېفوندا ئارخىپ پارولسىز، بۇ يەردە ساقلانغان ئاچقۇچ بىلەن ئېچىلىدۇ. پارولنى كېيىن «ئارخىپ، پارول ۋە PIN كود» بۆلىكىدە قويغىلى بولىدۇ.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "قۇلۇپ قوزغىتىلغان ۋاقىتتا ئوچۇق: Android نىڭ بۇ نەشرىدە سۆھبەتلەرنى يېقىنقى ئەپلەردىن يوشۇرۇش ئۇلارنى ئېكران رەسىملىرىدىنمۇ يوشۇرىدۇ.",
@@ -1411,6 +1421,7 @@
   "Originally “{1}”": "ئەسلى نامى «{1}»",
   "Other colour": "باشقا رەڭ",
   "Other group messages are counted without a sound or a notification.": "باشقا گۇرۇپپا ئۇچۇرلىرى ئاۋاز ۋە ئۇقتۇرۇشسىز سانىلىدۇ.",
+  "Other period": "باشقا مۇددەت",
   "Outgoing call": "چىقىش چاقىرىقى",
   "Outgoing file:": "يوللىنىدىغان ھۆججەت:",
   "Owner and developer: Isa Dagestani": "ئىگىسى ۋە ئاچقۇچىسى: Isa Dagestani",
@@ -2430,7 +2441,10 @@
   "You joined the group": "سىز گۇرۇپپىغا قوشۇلدىڭىز",
   "You left this group.": "سىز بۇ گۇرۇپپىدىن چېكىندىڭىز.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Khandaq نى PIN كودسىز ئاچتىڭىز. يېڭى PIN كود تاللاڭ؛ سىز يەنە يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز.",
+  "You set messages to auto-delete after {1}.": "سىز ئۇچۇرلارنى {1} ئۆتكەندىن كېيىن ئاپتوماتىك ئۆچۈرۈلىدىغان قىلىپ تەڭشىدىڭىز.",
   "You stopped the download.": "چۈشۈرۈشنى سىز توختاتتىڭىز.",
+  "You turned off auto-delete for your messages in this group.": "سىز بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.",
+  "You turned off auto-delete.": "سىز ئاپتوماتىك ئۆچۈرۈشنى تاقىدىڭىز.",
   "You were added to your contact list": "سىز ئالاقىداشلار تىزىملىكىڭىزگە قوشۇلدىڭىز",
   "You were logged out": "سىز ئارخىپتىن چىقىرىلدىڭىز",
   "You were mentioned": "سىز تىلغا ئېلىندىڭىز",
@@ -2441,9 +2455,12 @@
   "Your camera": "كامېراڭىز",
   "Your colours": "رەڭلىرىڭىز",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "ھازىرقى ئارخىپىڭىز، سۆھبەتلەر ۋە يەرلىك سانلىق مەلۇماتلار ئالماشتۇرۇلىدۇ. tox ھۆججىتىدىكى Tox ID ۋە ئالاقىداشلارلا قالىدۇ. سۆھبەت خاتىرىسى يۆتكەلمەيدۇ.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: يېڭى ئۇچۇرلار يوللانغاندىن {1} ئۆتكەندە ئۆچۈرۈلىدۇ.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن {1} ئۆتكەندە ئۆچۈرۈلىدۇ.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "تېلېفون تونۇيدىغان بارماق ئىزىڭىز ياكى چىرايىڭىز Khandaq نى ئاچىدۇ. Khandaq ئۇلارنى ھەرگىز كۆرمەيدۇ ۋە ساقلىمايدۇ.",
   "Your messages": "ئۇچۇرلىرىڭىز",
   "Your messages are not stored on servers. Enjoy full decentralization": "ئۇچۇرلىرىڭىز مۇلازىمېتىرلاردا ساقلانمايدۇ. تولۇق مەركەزسىزلىكتىن بەھرىمەن بولۇڭ",
+  "Your messages in this group are deleted {1} after they are sent.": "بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن {1} ئۆتكەندە ئۆچۈرۈلىدۇ.",
   "Your messages look like theirs": "ئۇچۇرلىرىڭىز باشقىلارنىڭكىگە ئوخشاپ قالىدۇ",
   "Your name": "ئىسمىڭىز",
   "Your name contains characters that are not allowed": "ئىسمىڭىزدا رۇخسەت قىلىنمىغان بەلگىلەر بار",
@@ -2691,12 +2708,17 @@
    "one": "{1} كۈن بۇرۇن",
    "other": "{1} كۈن بۇرۇن"
   },
+  "{1} days": {
+   "one": "{1} كۈن",
+   "other": "{1} كۈن"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} ئۇنى قايتا يوللىمىدى. ئۇ ھۆججەت ئۇنىڭ ئۈسكۈنىسىدە ئەمدى يوق بولۇشى مۇمكىن.",
   "{1} digits": "{1} رەقەم",
   "{1} files": {
    "one": "{1} ھۆججەت",
    "other": "{1} ھۆججەت"
   },
+  "{1} gets this when they are online.": "{1} تورغا چىققاندا بۇ ئۆزگىرىشنى تاپشۇرۇۋالىدۇ.",
   "{1} h": {
    "one": "{1} سائەت",
    "other": "{1} سائەت"
@@ -2705,8 +2727,13 @@
    "one": "{1} سائەت بۇرۇن",
    "other": "{1} سائەت بۇرۇن"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} يېڭى سۆھبەتلەر ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى ئاچقان: بۇ يەردىكى يېڭى ئۇچۇرلار يوللانغاندىن {2} ئۆتكەندە ئۆچۈرۈلىدۇ.",
   "{1} has joined the group": "{1} گۇرۇپپىغا قوشۇلدى",
   "{1} has left the group": "{1} گۇرۇپپىدىن چېكىندى",
+  "{1} hours": {
+   "one": "{1} سائەت",
+   "other": "{1} سائەت"
+  },
   "{1} in the group {2}": "{2} گۇرۇپپىسىدىكى {1}",
   "{1} in transit": "{1} يولدا",
   "{1} invitations sent": {
@@ -2769,6 +2796,14 @@
    "one": "{1} مىنۇت بۇرۇن",
    "other": "{1} مىنۇت بۇرۇن"
   },
+  "{1} minutes": {
+   "one": "{1} مىنۇت",
+   "other": "{1} مىنۇت"
+  },
+  "{1} months": {
+   "one": "{1} ئاي",
+   "other": "{1} ئاي"
+  },
   "{1} moved to {2} so messages stand out": "ئۇچۇرلار ئېنىق كۆرۈنۈشى ئۈچۈن {1} ئۆزگەرتىلدى: {2}",
   "{1} moved to {2} so messages stand out in the dark theme": "قاراڭغۇ تېمىدا ئۇچۇرلار ئېنىق كۆرۈنۈشى ئۈچۈن {1} ئۆزگەرتىلدى: {2}",
   "{1} moved to {2} so messages stand out in the light theme": "يورۇق تېمىدا ئۇچۇرلار ئېنىق كۆرۈنۈشى ئۈچۈن {1} ئۆزگەرتىلدى: {2}",
@@ -2788,6 +2823,8 @@
   },
   "{1} px": "{1} پىكسېل",
   "{1} renamed the group to {2}": "{1} گۇرۇپپىنىڭ نامىنى ئۆزگەرتتى: {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} ئۇچۇرلارنى {2} ئۆتكەندىن كېيىن ئاپتوماتىك ئۆچۈرۈلىدىغان قىلىپ تەڭشىدى.",
+  "{1} turned off auto-delete.": "{1} ئاپتوماتىك ئۆچۈرۈشنى تاقىدى.",
   "{1} unmuted": "{1} نىڭ ئۇقتۇرۇشلىرى ئېچىلدى",
   "{1} unread PM": {
    "one": "{1} ئوقۇلمىغان شەخسىي ئۇچۇر",
@@ -2798,8 +2835,13 @@
    "other": "{1} سىن"
   },
   "{1} was removed from the group": "{1} گۇرۇپپىدىن چىقىرىۋېتىلدى",
+  "{1} weeks": {
+   "one": "{1} ھەپتە",
+   "other": "{1} ھەپتە"
+  },
   "{1} wrote to you privately": "{1} سىزگە شەخسىي يازدى",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1} نىڭ ئەپى ئاپتوماتىك ئۆچۈرۈشنى قوللىمايدۇ: ئۇچۇرلار ئۇنىڭ ئۈسكۈنىسىدە قالىدۇ.",
   "{1}, from a group you are both in": "{1}، ئورتاق گۇرۇپپىدىن",
   "{1}, from the group {2}": "{1}، {2} گۇرۇپپىسىدىن",
   "{1}, from the group «{2}»": "{1}، «{2}» گۇرۇپپىسىدىن",

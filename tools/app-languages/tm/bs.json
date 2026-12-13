@@ -114,6 +114,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Eksperimentalno !!\novo malo više štedi bateriju, ali slanje i primanje poruka trajat će duže.\nVjerovatno i neki drugi loši efekti!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ADRESA):(PORT)",
   "/me sent a request: \"{1}\"": "/me šalje zahtjev: „{1}“",
+  "1 year": "1 godina",
   "15 frames per second": "15 sličica u sekundi",
   "64 characters, as many as a group key has": "64 znaka, koliko ima ključ grupe",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "PIN se ne može vratiti. Ako ga zaboravite, Khandaq će se ponovo otvoriti tek kad se njegovi podaci obrišu u postavkama telefona, a time se profil briše s ovog telefona.",
@@ -234,8 +235,12 @@
   "Appearance": "Izgled",
   "Appearance exported": "Izgled je izvezen",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "Appleova obrada glasa uklanja zvuk zvučnika i stalnu buku iz vašeg mikrofona. Važi od sljedećeg poziva.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Važi za nove razgovore s osobom i za vaše poruke u grupama koje kreirate ili kojima se pridružite. Postojeći razgovori ostaju kakvi jesu.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Važi za nove poruke u ovom razgovoru, za oboje. Ranije poslane poruke ostaju.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Važi za poruke koje od sada šaljete u ovoj grupi, kod svih članova. Ranije poslane poruke ostaju.",
   "Apply": "Primijeni",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "„Primijeni“ zamjenjuje vašu temu, boje, pozadinu i postavke teksta. Pozadine pojedinačnih razgovora ostaju.",
+  "Apply to chats": "Primijeni na razgovore",
   "Arabic": "Arapsko pismo",
   "Arcs": "Lukovi",
   "Are you sure you want to remove {1} from your contacts list?": "Jeste li sigurni da želite ukloniti kontakt {1} sa svog spiska kontakata?",
@@ -260,6 +265,9 @@
   "Author not confirmed": "Autor nije potvrđen",
   "Auto": "Automatski",
   "Auto accept files from this friend": "Automatski prihvataj datoteke od ovog prijatelja",
+  "Auto-delete messages": "Automatsko brisanje poruka",
+  "Auto-delete my messages": "Automatsko brisanje mojih poruka",
+  "Auto-delete: {1}": "Automatsko brisanje: {1}",
   "Automated client": "Automatizovani klijent",
   "Automatic microphone level": "Automatska jačina mikrofona",
   "Available": "Dostupno",
@@ -615,6 +623,7 @@
   },
   "Deleted contact": "Izbrisani kontakt",
   "Deleted message": "Izbrisana poruka",
+  "Deletes in {1}": "Do brisanja: {1}",
   "Desktop": "Radna površina",
   "Details": "Detalji",
   "Diagnostics copied": "Dijagnostika je kopirana",
@@ -1371,6 +1380,7 @@
   "Ok": "U redu",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Stari linkovi, QR kodovi i vaš stari ID više neće primati nove zahtjeve. Vaši kontakti ostaju.",
   "Old password": "Stara lozinka",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Starije verzije Khandaqa i druge Tox aplikacije zadržavaju poruke.",
   "On": "Uključeno",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Na ovom telefonu profil se otvara bez lozinke, ključem koji se čuva ovdje. Lozinku možete postaviti kasnije u „Profil, Lozinka i PIN“.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Uključeno dok je zaključavanje uključeno: na ovoj verziji Androida razgovori skriveni iz nedavnih aplikacija skriveni su i sa snimaka ekrana.",
@@ -1446,6 +1456,7 @@
   "Originally “{1}”": "Prvobitno „{1}“",
   "Other colour": "Druga boja",
   "Other group messages are counted without a sound or a notification.": "Ostale grupne poruke se broje bez zvuka i obavještenja.",
+  "Other period": "Drugi period",
   "Outgoing call": "Odlazni poziv",
   "Outgoing file:": "Odlazna datoteka:",
   "Owner and developer: Isa Dagestani": "Vlasnik i programer: Isa Dagestani",
@@ -2465,7 +2476,10 @@
   "You joined the group": "Pridružili ste se grupi",
   "You left this group.": "Napustili ste ovu grupu.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Otvorili ste Khandaq bez PIN-a. Izaberite novi; dobit ćete i novi ključ za oporavak.",
+  "You set messages to auto-delete after {1}.": "Uključili ste automatsko brisanje poruka: {1}.",
   "You stopped the download.": "Zaustavili ste preuzimanje.",
+  "You turned off auto-delete for your messages in this group.": "Isključili ste automatsko brisanje svojih poruka u ovoj grupi.",
+  "You turned off auto-delete.": "Isključili ste automatsko brisanje.",
   "You were added to your contact list": "Dodani ste na svoj spisak kontakata",
   "You were logged out": "Odjavljeni ste",
   "You were mentioned": "Spomenuti ste",
@@ -2476,9 +2490,12 @@
   "Your camera": "Vaša kamera",
   "Your colours": "Vaše boje",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Vaš trenutni profil, razgovori i lokalni podaci bit će zamijenjeni. Ostat će samo Tox ID i kontakti iz datoteke .tox. Historija razgovora se ne prenosi.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Ovdje važi vaš zadani tajmer: {1}. Nove poruke se brišu nakon tog vremena od slanja.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Ovdje važi vaš zadani tajmer: {1}. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Otisak prsta ili lice, kako ih telefon poznaje, otvara Khandaq. Khandaq ih nikada ne vidi niti čuva.",
   "Your messages": "Vaše poruke",
   "Your messages are not stored on servers. Enjoy full decentralization": "Vaše poruke se ne čuvaju na serverima. Uživajte u potpunoj decentralizaciji",
+  "Your messages in this group are deleted {1} after they are sent.": "Automatsko brisanje vaših poruka u ovoj grupi: {1} nakon slanja.",
   "Your messages look like theirs": "Vaše poruke izgledaju kao tuđe",
   "Your name": "Vaše ime",
   "Your name contains characters that are not allowed": "Vaše ime sadrži nedozvoljene znakove",
@@ -2741,6 +2758,11 @@
    "one": "prije {1} dana",
    "other": "prije {1} dana"
   },
+  "{1} days": {
+   "few": "{1} dana",
+   "one": "{1} dan",
+   "other": "{1} dana"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1}: datoteka nije ponovo poslana. Možda više nije na uređaju te osobe.",
   "{1} digits": "{1} cifara",
   "{1} files": {
@@ -2748,6 +2770,7 @@
    "one": "{1} datoteka",
    "other": "{1} datoteka"
   },
+  "{1} gets this when they are online.": "{1} će dobiti ovu promjenu kad bude na mreži.",
   "{1} h": {
    "few": "{1} sata",
    "one": "{1} sat",
@@ -2758,8 +2781,14 @@
    "one": "prije {1} h",
    "other": "prije {1} h"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1}: automatsko brisanje za nove razgovore je uključeno ({2}). Nove poruke se ovdje brišu nakon tog vremena od slanja.",
   "{1} has joined the group": "{1} je sada u grupi",
   "{1} has left the group": "{1} više nije u grupi",
+  "{1} hours": {
+   "few": "{1} sata",
+   "one": "{1} sat",
+   "other": "{1} sati"
+  },
   "{1} in the group {2}": "{1} u grupi „{2}“",
   "{1} in transit": "{1} u tranzitu",
   "{1} invitations sent": {
@@ -2830,6 +2859,16 @@
    "one": "prije {1} min",
    "other": "prije {1} min"
   },
+  "{1} minutes": {
+   "few": "{1} minute",
+   "one": "{1} minuta",
+   "other": "{1} minuta"
+  },
+  "{1} months": {
+   "few": "{1} mjeseca",
+   "one": "{1} mjesec",
+   "other": "{1} mjeseci"
+  },
   "{1} moved to {2} so messages stand out": "{1}: postavljeno na {2} da bi se poruke isticale",
   "{1} moved to {2} so messages stand out in the dark theme": "{1}: postavljeno na {2} da bi se poruke isticale u tamnoj temi",
   "{1} moved to {2} so messages stand out in the light theme": "{1}: postavljeno na {2} da bi se poruke isticale u svijetloj temi",
@@ -2850,6 +2889,8 @@
    "other": "{1} nepročitanih privatnih"
   },
   "{1} renamed the group to {2}": "{1}: novi naziv grupe je „{2}“",
+  "{1} set messages to auto-delete after {2}.": "{1}: automatsko brisanje poruka je uključeno ({2}).",
+  "{1} turned off auto-delete.": "{1}: automatsko brisanje je isključeno.",
   "{1} unmuted": "{1}: obavještenja su ponovo uključena",
   "{1} unread PM": {
    "few": "{1} nepročitane privatne",
@@ -2862,8 +2903,14 @@
    "other": "{1} video snimaka"
   },
   "{1} was removed from the group": "Iz grupe je uklonjen član {1}",
+  "{1} weeks": {
+   "few": "{1} sedmice",
+   "one": "{1} sedmica",
+   "other": "{1} sedmica"
+  },
   "{1} wrote to you privately": "{1}: privatna poruka",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "{1}: aplikacija ove osobe ne podržava automatsko brisanje, poruke ostaju na njenom uređaju.",
   "{1}, from a group you are both in": "{1}, iz grupe u kojoj ste oboje",
   "{1}, from the group {2}": "{1}, iz grupe „{2}“",
   "{1}, from the group «{2}»": "{1}, iz grupe „{2}“",

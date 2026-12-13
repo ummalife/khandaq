@@ -160,6 +160,7 @@
   "!! Experimental !!\nthis will save a bit more battery, but message will take longer to send and receive.\nProbably some other bad effects too!": "!! Experimenteel !!\ndit spaart iets meer batterij, maar berichten worden trager verstuurd en ontvangen.\nWaarschijnlijk ook nog andere nadelen!",
   "(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)": "(SOCKS5/HTTP/NONE):(ADRES):(POORT)",
   "/me sent a request: \"{1}\"": "/me heeft een verzoek verstuurd: “{1}”",
+  "1 year": "1 jaar",
   "15 frames per second": "15 frames per seconde",
   "64 characters, as many as a group key has": "64 tekens, net zoveel als een groepssleutel heeft",
   "A PIN cannot be recovered. If you forget it, Khandaq opens again only after its data is cleared in the phone's settings, and that deletes the profile from this phone.": "Een pincode kan niet worden hersteld. Vergeet je hem, dan opent Khandaq pas weer nadat de gegevens in de instellingen van de telefoon zijn gewist, en daarmee wordt het profiel van deze telefoon verwijderd.",
@@ -278,8 +279,12 @@
   "Appearance": "Weergave",
   "Appearance exported": "Weergave geëxporteerd",
   "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.": "De spraakverwerking van Apple haalt het geluid van de luidspreker en constante ruis uit je microfoon. Geldt vanaf het volgende gesprek.",
+  "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.": "Geldt voor nieuwe chats met een persoon en voor je berichten in groepen die je maakt of waar je lid van wordt. Je huidige chats blijven zoals ze zijn.",
+  "Applies to new messages in this chat, for both of you. Messages sent before stay.": "Geldt voor nieuwe berichten in deze chat, voor jullie allebei. Eerder verstuurde berichten blijven staan.",
+  "Applies to the messages you send in this group from now on, for every member. Messages sent before stay.": "Geldt vanaf nu voor de berichten die jij in deze groep verstuurt, bij alle leden. Eerder verstuurde berichten blijven staan.",
   "Apply": "Toepassen",
   "Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.": "‘Toepassen’ vervangt je thema, kleuren, achtergrond en tekstinstellingen. Achtergronden van afzonderlijke chats blijven behouden.",
+  "Apply to chats": "Toepassen op chats",
   "Arabic": "Arabisch",
   "Arcs": "Bogen",
   "Are you sure you want to remove {1} from your contacts list?": "Weet je zeker dat je {1} uit je contactenlijst wilt verwijderen?",
@@ -305,6 +310,9 @@
   "Author not confirmed": "Auteur niet bevestigd",
   "Auto": "Automatisch",
   "Auto accept files from this friend": "Bestanden van dit contact automatisch accepteren",
+  "Auto-delete messages": "Berichten automatisch verwijderen",
+  "Auto-delete my messages": "Mijn berichten automatisch verwijderen",
+  "Auto-delete: {1}": "Automatisch verwijderen: {1}",
   "Automated client": "Geautomatiseerde client",
   "Automatic microphone level": "Automatisch microfoonniveau",
   "Available": "Beschikbaar",
@@ -652,6 +660,7 @@
   },
   "Deleted contact": "Verwijderd contact",
   "Deleted message": "Verwijderd bericht",
+  "Deletes in {1}": "Wordt over {1} verwijderd",
   "Desktop": "Bureaublad",
   "Details": "Meer info",
   "Diagnostics copied": "Diagnose gekopieerd",
@@ -1391,6 +1400,7 @@
   "Ok": "OK",
   "Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.": "Oude links, QR-codes en je oude ID nemen geen nieuwe verzoeken meer aan. Je contacten blijven.",
   "Old password": "Oud wachtwoord",
+  "Older versions of Khandaq and other Tox apps keep the messages.": "Oudere versies van Khandaq en andere Tox-apps bewaren de berichten.",
   "On": "Aan",
   "On this phone the profile opens without a password, with a key kept here. A password can be set later in Profile, Password and PIN.": "Op deze telefoon opent het profiel zonder wachtwoord, met een sleutel die hier wordt bewaard. Een wachtwoord kun je later instellen via Profiel, Wachtwoord en pincode.",
   "On while the lock is on: on this version of Android, keeping chats out of recent apps also keeps them out of screenshots.": "Aan zolang de vergrendeling aan staat: op deze versie van Android houdt het weglaten van chats uit recente apps ze ook buiten schermafbeeldingen.",
@@ -1465,6 +1475,7 @@
   "Originally “{1}”": "Oorspronkelijk “{1}”",
   "Other colour": "Andere kleur",
   "Other group messages are counted without a sound or a notification.": "Andere groepsberichten worden geteld zonder geluid of melding.",
+  "Other period": "Andere periode",
   "Outgoing call": "Uitgaande oproep",
   "Outgoing file:": "Uitgaand bestand:",
   "Owner and developer: Isa Dagestani": "Eigenaar en ontwikkelaar: Isa Dagestani",
@@ -2475,7 +2486,10 @@
   "You joined the group": "Je bent lid geworden van de groep",
   "You left this group.": "Je hebt deze groep verlaten.",
   "You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.": "Je hebt Khandaq zonder pincode geopend. Kies een nieuwe; je krijgt ook een nieuwe herstelsleutel.",
+  "You set messages to auto-delete after {1}.": "Je hebt berichten ingesteld om automatisch te verwijderen na {1}.",
   "You stopped the download.": "Je hebt de download gestopt.",
+  "You turned off auto-delete for your messages in this group.": "Je hebt automatisch verwijderen uitgezet voor je berichten in deze groep.",
+  "You turned off auto-delete.": "Je hebt automatisch verwijderen uitgezet.",
   "You were added to your contact list": "Je bent aan je contactenlijst toegevoegd",
   "You were logged out": "Je bent uitgelogd",
   "You were mentioned": "Je bent vermeld",
@@ -2486,9 +2500,12 @@
   "Your camera": "Je camera",
   "Your colours": "Je kleuren",
   "Your current profile, chats and local data will be replaced. Only Tox ID and contacts from the .tox file will remain. Chat history is not transferred.": "Je huidige profiel, chats en lokale gegevens worden vervangen. Alleen de Tox-ID en contacten uit het .tox-bestand blijven over. De chatgeschiedenis wordt niet overgezet.",
+  "Your default timer applies here: new messages are deleted {1} after they are sent.": "Hier geldt je standaardtimer: nieuwe berichten worden {1} na het versturen verwijderd.",
+  "Your default timer applies here: your messages in this group are deleted {1} after they are sent.": "Hier geldt je standaardtimer: je berichten in deze groep worden {1} na het versturen verwijderd.",
   "Your fingerprint or face, as the phone knows it, opens Khandaq. Khandaq never sees or keeps it.": "Je vingerafdruk of gezicht, zoals de telefoon die kent, opent Khandaq. Khandaq ziet of bewaart ze nooit.",
   "Your messages": "Je berichten",
   "Your messages are not stored on servers. Enjoy full decentralization": "Je berichten worden niet op servers bewaard. Geniet van volledige decentralisatie",
+  "Your messages in this group are deleted {1} after they are sent.": "Je berichten in deze groep worden {1} na het versturen verwijderd.",
   "Your messages look like theirs": "Je berichten lijken op die van anderen",
   "Your name": "Je naam",
   "Your name contains characters that are not allowed": "Je naam bevat tekens die niet zijn toegestaan",
@@ -2728,12 +2745,17 @@
    "one": "{1} d geleden",
    "other": "{1} d geleden"
   },
+  "{1} days": {
+   "one": "{1} dag",
+   "other": "{1} dagen"
+  },
   "{1} did not send it again. It may no longer be on their device.": "{1} heeft het niet opnieuw verstuurd. Misschien staat het niet meer op diens apparaat.",
   "{1} digits": "{1} cijfers",
   "{1} files": {
    "one": "{1} bestand",
    "other": "{1} bestanden"
   },
+  "{1} gets this when they are online.": "{1} krijgt deze wijziging zodra die persoon online is.",
   "{1} h": {
    "one": "{1} u",
    "other": "{1} u"
@@ -2742,8 +2764,13 @@
    "one": "{1} u geleden",
    "other": "{1} u geleden"
   },
+  "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} heeft automatisch verwijderen aan voor nieuwe chats: nieuwe berichten worden hier {2} na het versturen verwijderd.",
   "{1} has joined the group": "{1} is lid geworden van de groep",
   "{1} has left the group": "{1} heeft de groep verlaten",
+  "{1} hours": {
+   "one": "{1} uur",
+   "other": "{1} uur"
+  },
   "{1} in the group {2}": "{1} in de groep {2}",
   "{1} in transit": "{1} onderweg",
   "{1} invitations sent": {
@@ -2806,6 +2833,14 @@
    "one": "{1} min geleden",
    "other": "{1} min geleden"
   },
+  "{1} minutes": {
+   "one": "{1} minuut",
+   "other": "{1} minuten"
+  },
+  "{1} months": {
+   "one": "{1} maand",
+   "other": "{1} maanden"
+  },
   "{1} moved to {2} so messages stand out": "{1} is verschoven naar {2} zodat berichten opvallen",
   "{1} moved to {2} so messages stand out in the dark theme": "{1} is verschoven naar {2} zodat berichten opvallen in het donkere thema",
   "{1} moved to {2} so messages stand out in the light theme": "{1} is verschoven naar {2} zodat berichten opvallen in het lichte thema",
@@ -2824,6 +2859,8 @@
    "other": "{1} privé ongelezen"
   },
   "{1} renamed the group to {2}": "{1} heeft de groep hernoemd tot {2}",
+  "{1} set messages to auto-delete after {2}.": "{1} heeft berichten ingesteld om automatisch te verwijderen na {2}.",
+  "{1} turned off auto-delete.": "{1} heeft automatisch verwijderen uitgezet.",
   "{1} unmuted": "{1} niet meer gedempt",
   "{1} unread PM": {
    "one": "{1} ongelezen privébericht",
@@ -2834,8 +2871,13 @@
    "other": "{1} video’s"
   },
   "{1} was removed from the group": "{1} is uit de groep verwijderd",
+  "{1} weeks": {
+   "one": "{1} week",
+   "other": "{1} weken"
+  },
   "{1} wrote to you privately": "{1} heeft je privé geschreven",
   "{1} {2}": "{1} {2}",
+  "{1}'s app does not support auto-delete: messages stay on their device.": "De app van {1} ondersteunt automatisch verwijderen niet: de berichten blijven op dat apparaat staan.",
   "{1}, from a group you are both in": "{1}, uit een groep waarin jullie allebei zitten",
   "{1}, from the group {2}": "{1}, uit de groep {2}",
   "{1}, from the group «{2}»": "{1}, uit de groep “{2}”",

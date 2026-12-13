@@ -39,6 +39,7 @@
 
 #include <QAction>
 #include <QDir>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QRandomGenerator>
@@ -111,8 +112,21 @@ void NotesForm::sendPreparedAlbum(const QStringList& paths, const QString& capti
     saveFiles(paths, caption, asAlbum);
 }
 
-void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool asAlbum)
+void NotesForm::sendCircle(const QString& path, const QByteArray& tag)
 {
+    saveFiles(QStringList{path}, QString(), false, tag);
+}
+
+bool NotesForm::offersCircles() const
+{
+    return true;
+}
+
+void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool asAlbum,
+                          const QByteArray& circleTag)
+{
+    // A circle is one file of ours with its tag: nothing else comes with it.
+    const bool circle = !circleTag.isEmpty() && paths.size() == 1;
     const QLocale locale = Translator::locale();
     const QString savedFolder = dispatcher.savedFolder();
     QStringList refusals;
@@ -154,6 +168,10 @@ void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool
     if (savedFolder.isEmpty()) {
         going.clear();
     }
+    if (circle && going.isEmpty()) {
+        // Refused (no room, no folder): the recording is not kept anywhere (section 6).
+        QFile::remove(paths.first());
+    }
 
     QStringList names;
     for (const Going& file : going) {
@@ -165,7 +183,7 @@ void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool
     for (int i = 0; i < going.size(); ++i) {
         const QString path = going.at(i).path;
         const QString name = grouped ? album.names.at(i) : going.at(i).name;
-        QByteArray fileId = grouped ? album.itemIds.at(i) : QByteArray();
+        QByteArray fileId = grouped ? album.itemIds.at(i) : circle ? circleTag : QByteArray();
         if (fileId.isEmpty()) {
             fileId.resize(32);
             auto* const words = reinterpret_cast<quint32*>(fileId.data());
@@ -177,9 +195,13 @@ void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool
             savingSaid->start();
         }
         const QString folder = savedFolder;
-        savedCopies->read([this, folder, path, name, fileId]() -> Air::FileSteps::Finish {
+        savedCopies->read([this, folder, path, name, fileId, circle]() -> Air::FileSteps::Finish {
             const QString copy = Air::copyIntoFolder(folder, name, path);
             const qint64 size = copy.isEmpty() ? -1 : QFileInfo(copy).size();
+            if (circle) {
+                // The copy is the circle now; the recording does not stay (section 6).
+                QFile::remove(path);
+            }
             return [this, copy, name, size, fileId] {
                 if (!copy.isEmpty()) {
                     dispatcher.addFile(name, copy, size, fileId);

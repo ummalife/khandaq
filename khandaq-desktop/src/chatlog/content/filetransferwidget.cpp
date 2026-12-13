@@ -295,6 +295,20 @@ QImage readPicture(const QString& path, const QSize& pixels)
 }
 
 /**
+ * KHANDAQ (13.12.2026): the pictures of owner still read off the main thread end first. A read
+ * holds its file open, and the edits of photos that did not go are removed as a list or an album
+ * goes (AirPhotoEdits, its child, after its own destructor): Windows removes no file that is open,
+ * and an edit just made stayed on the disk when the dialog closed at once.
+ */
+void waitForPictureReads(QObject& owner)
+{
+    for (QFutureWatcherBase* const loading :
+         owner.findChildren<QFutureWatcherBase*>(QString(), Qt::FindDirectChildrenOnly)) {
+        loading->waitForFinished();
+    }
+}
+
+/**
  * The picture at path as a square of side pixels cut from its middle, as a list shows a photo
  * beside its name (OutgoingFileList); null when it is not to be read. Off the main thread.
  */
@@ -2615,7 +2629,10 @@ void OutgoingFileList::editLine(int index)
     });
 }
 
-OutgoingFileList::~OutgoingFileList() = default;
+OutgoingFileList::~OutgoingFileList()
+{
+    waitForPictureReads(*this);
+}
 
 QString OutgoingFileList::spokenText() const
 {
@@ -2784,7 +2801,10 @@ OutgoingAlbum::OutgoingAlbum(const QStringList& paths_, QWidget* parent, AirPhot
     refresh();
 }
 
-OutgoingAlbum::~OutgoingAlbum() = default;
+OutgoingAlbum::~OutgoingAlbum()
+{
+    waitForPictureReads(*this);
+}
 
 OutgoingAlbum::Tile OutgoingAlbum::makeTile(const QString& path)
 {

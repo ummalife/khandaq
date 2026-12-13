@@ -56,11 +56,13 @@
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
+#include "test/widget/openfiles.h"
 
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -72,6 +74,7 @@
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QtTest/QtTest>
 
 #include <tox/tox.h>
@@ -80,6 +83,7 @@
 #include <cstring>
 #include <limits>
 #include <memory>
+#include <tuple>
 
 extern "C"
 {
@@ -454,6 +458,69 @@ void removeSent(const QString& path)
     AirCirclePlayer::instance().release(path);
     QVERIFY(QFile::remove(path));
 }
+
+/**
+ * KHANDAQ (13.12.2026): while this process holds the file at path open, its folder refuses to
+ * have anything removed: what Windows does for the file itself (there nothing is changed). A
+ * removal tried once while a read still holds the file fails, as it would on Windows; the
+ * folder takes removals again once nothing holds it, or as this goes. As root (a container) a
+ * folder refuses nothing, and the case shows only that the file goes.
+ */
+class RemovalRefusedWhileOpen : public QObject
+{
+public:
+    explicit RemovalRefusedWhileOpen(const QString& path_)
+        : path{path_}
+        , folder{QFileInfo(path_).absolutePath()}
+        , kept{QFile::permissions(folder)}
+    {
+        connect(&poll, &QTimer::timeout, this, &RemovalRefusedWhileOpen::follow);
+        poll.start(5);
+        follow();
+    }
+    ~RemovalRefusedWhileOpen() override
+    {
+        refuse(false);
+    }
+
+private:
+    void follow()
+    {
+        refuse(openHere(path));
+    }
+    void refuse(bool refused)
+    {
+#ifndef Q_OS_WIN
+        if (refused != refusing) {
+            refusing = refused;
+            const QFile::Permissions writes =
+                QFile::WriteOwner | QFile::WriteUser | QFile::WriteGroup | QFile::WriteOther;
+            QFile::setPermissions(folder, refused ? kept & ~writes : kept);
+        }
+#else
+        std::ignore = refused;
+#endif
+    }
+
+    const QString path;
+    const QString folder;
+    const QFile::Permissions kept;
+    bool refusing = false;
+    QTimer poll;
+};
+
+/** KHANDAQ (13.12.2026): every read of a circle lingers ms once open, as long as this lives. */
+struct ReadsLinger
+{
+    explicit ReadsLinger(int ms)
+    {
+        AirCirclePlayer::setReadLingerForTest(ms);
+    }
+    ~ReadsLinger()
+    {
+        AirCirclePlayer::setReadLingerForTest(0);
+    }
+};
 } // namespace
 
 class TestCircleRecording : public QObject
@@ -481,6 +548,7 @@ private slots:
     void underASecondNothingGoes();
     void aLockedCircleIsStoppedShownAndSent();
     void deleteAndSlideToCancelSendNothing();
+    void aPreviewDeletedWhileItsReadLingersGoesAfterIt();
     void aKeyRecordsHandsFree();
     void aCameraThatGivesNoPictureSaysSoAndSendsNothing();
     void accessIsAskedAndTheNextHoldRecords();
@@ -1070,7 +1138,8 @@ void TestCircleRecording::deleteAndSlideToCancelSendNothing()
     auto* const trash = composer()->findChild<QAbstractButton*>(QStringLiteral("composerVoiceCancel"));
     QCOMPARE(trash->accessibleName(), AirStrings::text(Words::CircleDelete));
     trash->click();
-    QVERIFY(!QFile::exists(path));
+    // KHANDAQ (13.12.2026): removed off the window's thread, tried again while held.
+    QTRY_VERIFY(!QFile::exists(path));
     QTRY_VERIFY(!overlay());
     QVERIFY(form->sent.isEmpty());
 
@@ -1099,6 +1168,33 @@ void TestCircleRecording::deleteAndSlideToCancelSendNothing()
              qPrintable(folder.entryList(QDir::Files).join(QStringLiteral(", "))));
 }
 
+/**
+ * KHANDAQ (13.12.2026): a preview deleted while a read of it runs past the player's short wait
+ * (a loaded machine) still goes, once that read lets go of it: its removal is tried again off the
+ * window's thread. Removed once, right after the release, it stayed where an open file cannot be
+ * removed (Windows; here the folder refuses while the file is open).
+ */
+void TestCircleRecording::aPreviewDeletedWhileItsReadLingersGoesAfterIt()
+{
+    holdACircle();
+    moveBy(button(), QPoint(0, -AirRecordGesture::lockDistance - 4));
+    letGo(button());
+    say(1500);
+    // The preview's reads hold its file a second once open, past the release's wait.
+    ReadsLinger linger(1000);
+    composer()->findChild<QAbstractButton*>(QStringLiteral("composerCircleStop"))->click();
+    QTRY_COMPARE_WITH_TIMEOUT(overlay()->stage(), AirCircleRecording::Stage::Preview, 20000);
+    const QString path = overlay()->previewPath();
+    QVERIFY(QFile::exists(path));
+    // Its first read holds it, and lingers.
+    QTRY_VERIFY_WITH_TIMEOUT(openHere(path), 20000);
+    RemovalRefusedWhileOpen refused(path);
+    composer()->findChild<QAbstractButton*>(QStringLiteral("composerVoiceCancel"))->click();
+    QTRY_VERIFY(!overlay());
+    QVERIFY(form->sent.isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(path), 10000);
+}
+
 void TestCircleRecording::aKeyRecordsHandsFree()
 {
     QAbstractButton* const voice = button();
@@ -1115,7 +1211,8 @@ void TestCircleRecording::aKeyRecordsHandsFree()
     QTRY_COMPARE_WITH_TIMEOUT(overlay()->stage(), AirCircleRecording::Stage::Preview, 20000);
     const QString path = overlay()->previewPath();
     QTest::keyClick(composer(), Qt::Key_Escape);
-    QVERIFY(!QFile::exists(path));
+    // KHANDAQ (13.12.2026): removed off the window's thread, tried again while held.
+    QTRY_VERIFY(!QFile::exists(path));
     QVERIFY(form->sent.isEmpty());
 }
 

@@ -48,6 +48,12 @@ QSize mostPixels()
     const int side = qCeil(Air::VideoMessage::grownSide * ratio);
     return QSize(side, side);
 }
+/** KHANDAQ (13.12.2026): setReadLingerForTest. */
+std::atomic<int>& readLingerMs()
+{
+    static std::atomic<int> ms{0};
+    return ms;
+}
 } // namespace
 
 AirCirclePlayer& AirCirclePlayer::instance()
@@ -180,6 +186,11 @@ void AirCirclePlayer::stopAll()
     if (!current.isEmpty()) {
         toRest();
     }
+}
+
+void AirCirclePlayer::setReadLingerForTest(int ms)
+{
+    readLingerMs().store(qMax(0, ms), std::memory_order_relaxed);
 }
 
 void AirCirclePlayer::release(const QString& path)
@@ -332,6 +343,9 @@ void AirCirclePlayer::readOn()
             }
         }
         batch.reader = file;
+        if (const int linger = readLingerMs().load(std::memory_order_relaxed)) {
+            QThread::msleep(static_cast<unsigned long>(linger));
+        }
         batch.lengthMs = file->lengthMs();
         batch.frameRate = file->frameRate();
         if (withSound) {

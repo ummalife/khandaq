@@ -349,9 +349,10 @@ final class VideoMessageWriter {
     }
 }
 
-/// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2 "Upright", vectors `uprights`): a picture as the camera's sensor
-/// gives it stands as the phone is held once it is turned clockwise by the turn the system gives for a capture level with
-/// the horizon; it is never mirrored. The one place the turn is reckoned and made, for the camera and the tests alike.
+/// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 2 "Upright", vectors `uprights`): a picture stands as the phone is
+/// held once it is turned clockwise by the angle for a capture level with the horizon (the rotation coordinator's, or
+/// before iOS 17 that of how the phone is held), less what its connection turned already; it is never mirrored. The one
+/// place the turn is reckoned and made, for the camera and the tests alike.
 enum VideoMessageUpright {
     /// The clockwise quarter turn, 0, 90, 180 or 270, a picture still needs: the rotation coordinator's angle for a
     /// capture level with the horizon, less what the connection that gave the picture turned already (Apple: a
@@ -359,6 +360,25 @@ enum VideoMessageUpright {
     static func turn(horizonLevelAngle: CGFloat, connectionAngle: CGFloat) -> Int {
         let quarters = Int(((horizonLevelAngle - connectionAngle) / 90).rounded())
         return (((quarters % 4) + 4) % 4) * 90
+    }
+
+    /// Before iOS 17, which has no rotation coordinator: the angle for a capture level with the horizon from how the phone
+    /// is held, in the angles of AVCaptureConnection (AirCallCamera.videoOrientation): upright 90, upside down 270, on
+    /// its side with the home button on the right (UIDeviceOrientation.landscapeLeft) 0, the other side 180. Lying flat
+    /// or not known, the last angle stays.
+    static func horizonLevelAngle(holding orientation: UIDeviceOrientation, last: CGFloat) -> CGFloat {
+        switch orientation {
+            case .portrait:
+                return 90
+            case .portraitUpsideDown:
+                return 270
+            case .landscapeLeft:
+                return 0
+            case .landscapeRight:
+                return 180
+            default:
+                return last
+        }
     }
 
     /// `image` turned clockwise by `turn` degrees (a multiple of 90; anything else is no turn), its extent from the

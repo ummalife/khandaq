@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T14:40:56Z",
+  "generated_at": "2026-12-13T12:44:17Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,131 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.110",
+      "date": "2026-12-13",
+      "title": "One choice for automatic downloads on Android; an ID that cannot work said before you send; Leave keeps the history and H.265 plays on Windows on the desktop",
+      "summary": "Android and the desktop get 0.2.110. Android's three older automatic download switches are merged into Download attachments, and declining or cancelling a file asks nothing. An ID that cannot work is called not valid before you send, a file without a name says File, test bots leave group member lists, and HEIC photos show as photos where the device draws them. The desktop keeps or deletes the history when you leave a group, gets the member menu and page of the phones, plays H.265 videos on Windows and formats text by the one rule. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "medium",
+          "title": "Android: the older automatic download switches merged into Download attachments",
+          "description": "The three older automatic download switches in Advanced settings are merged into Download attachments; if you had turned off \"Accept all files automatically\", Download attachments is set to Never. A person's file and a group file now follow the one choice, as on the iPhone and the computer (#1364).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "An ID that cannot work is called not valid before you send",
+          "description": "An ID whose check is right but whose key the network refuses (a typo, or a part not copied) said \"The ID is fine\", and the request then failed with words about a checksum or with no reason. Now New contact says \"The ID is not valid: it has a typo or was not copied whole.\" before Send, the line at the top says \"the ID is not valid\", and a request the network refuses says why (#1321, #1331, #1336).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "HEIC photos as photos where the device draws them",
+          "description": "Android shows a HEIC or HEIF photo as a photo from Android 9 and as a file with its name on Android 8, never an empty box. The desktop shows a HEIC, HEIF or WebP photo as its picture on a Mac, where it stood as the line of a file; Windows and Linux, which cannot draw them, show a file with its name (#1323, #1325).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: declining or cancelling a file asks nothing; dialogs over photos in your theme",
+          "description": "Decline of a person's file and the cross of a file on its way act at once, as on the iPhone and the computer, without a question; a declined file can be asked for again. The dialogs and the Edit menu over the photo and video screens are drawn in your theme, not in the screen's dark (#1317, #1318, #1334, #1335).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: the group password shows whether it is set",
+          "description": "Group password in a group's settings says Set or None as the group holds it, for every member and for a password set on another device or before, where it showed only what this phone had set (GRP-05).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: Leave keeps or deletes the history",
+          "description": "Leave the group asks Leave and keep the history or Leave and delete the history. A group left with its history stays in the list to read, says You left this group and offers Delete; an invitation or a join by its ID brings it back with its history (#1368).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: the member menu and a member's page",
+          "description": "The menu of a group member follows the phones: Write privately (not for an observer), Key and link, which opens the member's own page with their role, presence, link and key with Copy key, and What is this bot? for a test client. A member who is gone when you pick an item is said to be not in the group now (#1367).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Windows: H.265 videos play in the app",
+          "description": "A video in H.265, as the iPhone sends one, opened in the system's player on Windows. It now plays in the app's viewer, with its sound and seek bar, as on macOS and Linux (#1350).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: text formatting by the one rule",
+          "description": "The marks of text formatting are found on the words as on the phones, around links and emoji too, and in album captions, whose links now open; code stands on its plate. Colored names in groups works, and a new choice of either setting redraws the chat at once (#1326, #1327).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Groups: test bots out of member lists",
+          "description": "Automated test clients in public groups no longer count among the members or stand in the list of members and of mentions; their messages still show. On the desktop a member who left while the chat was out of sight is gone from the members and can be invited again (#1362, #1370).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "A file without a name says File",
+          "description": "A file whose name is empty or only an extension (\".pdf\") shows, and is read out, as File with its size. On the desktop a reply to a sound quotes Audio and a reply to such a file File, as on the phones (#1310, #1311, #1366).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a member's request takes their name; \"/me\" lines kept",
+          "description": "A request a member sent from a group before their name was known takes the name once it is known and keeps it after a restart. A member whose messages you hid can still accept a request you sent them. A \"/me\" line from another device keeps its kind, and a backup carries it (#1345, #1360, #1361).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a group file in transit goes after a restart",
+          "description": "A file sent to a group while Khandaq connects now goes on its own after Khandaq is closed and started again, as it says; it showed Not sent and never went (#1358).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: the macOS lock in the system's look; fixes",
+          "description": "On macOS the lock screen takes the system's light or dark appearance, title bar included, whatever the profile chose, and the app's animations step once a frame, 120 times a second on a ProMotion screen. On Windows a deleted preview of a video message, a saved voice note just heard and deleted, and a photo edit cancelled at once no longer stay on the disk. Copy Link on an album's caption copies the link you pressed. The head of an open chat changes language with the app; the cells of a PIN stay visible in a small lock window (#1340, #1341, #1369, #1371, #1374, #1383, #1384, #1385, #1386, #1389).",
+          "platforms": [
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.109",
       "date": "2026-12-12",

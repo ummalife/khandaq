@@ -519,6 +519,11 @@ bool Reader::next(QImage* picture, qint64* ms, bool* ended)
     return true;
 }
 
+void Reader::close()
+{
+    state.reset();
+}
+
 bool Reader::seek(qint64 ms, bool exact)
 {
     if (!state) {

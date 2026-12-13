@@ -93,6 +93,11 @@ public:
      * read from there; it is then read no more.
      */
     bool seek(qint64 ms, bool exact);
+    /**
+     * KHANDAQ (13.12.2026): the file is closed now, not when the last holder of the reader lets it
+     * go; it reads nothing more. Windows removes no file that is open.
+     */
+    void close();
 
 private:
     struct State;

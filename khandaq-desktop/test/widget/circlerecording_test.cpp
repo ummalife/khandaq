@@ -349,6 +349,17 @@ void click(QWidget* button)
     mouse(button, QEvent::MouseButtonPress, button->rect().center());
     mouse(button, QEvent::MouseButtonRelease, button->rect().center());
 }
+
+/**
+ * KHANDAQ (13.12.2026): a circle the test sent goes from the folder, the player letting go of it
+ * first: its preview may still be read, and Windows removes no file that is open. Sent, it stays
+ * in the app; the test removes it so that the next case finds the folder empty.
+ */
+void removeSent(const QString& path)
+{
+    AirCirclePlayer::instance().release(path);
+    QVERIFY(QFile::remove(path));
+}
 } // namespace
 
 class TestCircleRecording : public QObject
@@ -868,7 +879,7 @@ void TestCircleRecording::aHeldCircleGoesWhenLetGoWithItsTag()
     QCOMPARE(read.durationMs, 1666);
     QVERIFY(kindOf(name, QFileInfo(path).size(), tag).isCircle());
     QVERIFY(QFileInfo(path).size() <= capBytes);
-    QFile::remove(path);
+    removeSent(path);
 }
 
 void TestCircleRecording::aHeldCircleThatCannotGoNowWaitsWithSend()
@@ -888,7 +899,7 @@ void TestCircleRecording::aHeldCircleThatCannotGoNowWaitsWithSend()
     emit composer()->voiceSendRequested();
     QCOMPARE(form->sent.size(), 1);
     QVERIFY(readTag(form->sent.first().second).circle);
-    QFile::remove(form->sent.first().first);
+    removeSent(form->sent.first().first);
 }
 
 void TestCircleRecording::underASecondNothingGoes()
@@ -903,7 +914,8 @@ void TestCircleRecording::underASecondNothingGoes()
     QCOMPARE(camera.subscribers, 0);
     // Nothing of it stays on the computer.
     const QDir folder(Air::videoMessageFolder(settings->getPaths().getAppDataDirPath()));
-    QVERIFY(folder.entryList(QDir::Files).isEmpty());
+    QVERIFY2(folder.entryList(QDir::Files).isEmpty(),
+             qPrintable(folder.entryList(QDir::Files).join(QStringLiteral(", "))));
 }
 
 void TestCircleRecording::aLockedCircleIsStoppedShownAndSent()
@@ -945,7 +957,7 @@ void TestCircleRecording::aLockedCircleIsStoppedShownAndSent()
     QTRY_VERIFY(!overlay());
     QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
     QCOMPARE(AirCirclePlayer::instance().mode(path), AirCirclePlayer::Mode::Rest);
-    QFile::remove(path);
+    removeSent(path);
 }
 
 void TestCircleRecording::deleteAndSlideToCancelSendNothing()
@@ -987,7 +999,8 @@ void TestCircleRecording::deleteAndSlideToCancelSendNothing()
     QTest::qWait(300);
     QVERIFY(form->sent.isEmpty());
     const QDir folder(Air::videoMessageFolder(settings->getPaths().getAppDataDirPath()));
-    QVERIFY(folder.entryList(QDir::Files).isEmpty());
+    QVERIFY2(folder.entryList(QDir::Files).isEmpty(),
+             qPrintable(folder.entryList(QDir::Files).join(QStringLiteral(", "))));
 }
 
 void TestCircleRecording::aKeyRecordsHandsFree()
@@ -1083,7 +1096,7 @@ void TestCircleRecording::accessIsAskedAndTheNextHoldRecords()
     say(1100);
     letGo(button());
     QTRY_COMPARE_WITH_TIMEOUT(form->sent.size(), 1, 20000);
-    QFile::remove(form->sent.first().first);
+    removeSent(form->sent.first().first);
     form->sent.clear();
 
     // Refused: the words with Open Settings, and nothing is recorded.
@@ -1187,7 +1200,7 @@ void TestCircleRecording::theGroupTakesTheCircleUnderItsTag()
         if (dialog) {
             QVERIFY(says(dialog, AirStrings::text(Words::FileGroupNotConnected)));
         }
-        QFile::remove(form->sent.first().first);
+        removeSent(form->sent.first().first);
         QSKIP("The group of the test takes no packets now: the queue refused it, as any file");
     }
     QCOMPARE(id, tag);

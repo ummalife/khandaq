@@ -122,6 +122,11 @@ public:
     /** Whatever plays stops: the conversation was left. */
     void stopAll();
     /**
+     * KHANDAQ (13.12.2026): the circle at path stops, and when this returns no read of the player
+     * holds its file open, so that it can be removed: Windows removes no file that is open.
+     */
+    void release(const QString& path);
+    /**
      * KHANDAQ (MED-19, docs/VIDEO-MESSAGES.md section 5): a recording starts: the circle that plays
      * with sound pauses where it stands, as a second tap pauses it (the microphone would hear it,
      * and nothing follows it); a muted autoplay goes on.
@@ -171,6 +176,11 @@ private:
     /** Leaves whatever played for path in mode, from the start. */
     void start(const QString& path, Mode mode);
     void toRest();
+    /**
+     * KHANDAQ (13.12.2026): the last read, once over, keeps its reader in its result; one of an
+     * older start or loop is closed, so a circle that stopped does not keep its file open.
+     */
+    void closeOldRead();
     /** Asks for the next pictures when few wait and none are read now. */
     void readOn();
     void onRead();

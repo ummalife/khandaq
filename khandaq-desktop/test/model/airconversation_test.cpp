@@ -1253,7 +1253,14 @@ void TestAirConversation::everyPluralTextAgreesWithItsNumberInEveryLanguage()
         }
     }
     // KHANDAQ (PRF-02): and the chats, the files and the messages a restored backup counts.
-    QCOMPARE(plurals.size(), 31);
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 1): and the periods of auto-delete, in minutes,
+    // hours, days, weeks and months, which take every pair of every language below.
+    QCOMPARE(plurals.size(), 36);
+    for (AirStrings::Text text : {AirStrings::Text::AutoDeleteMinutes, AirStrings::Text::AutoDeleteHours,
+                                  AirStrings::Text::AutoDeleteDays, AirStrings::Text::AutoDeleteWeeks,
+                                  AirStrings::Text::AutoDeleteMonths}) {
+        QVERIFY(plurals.contains(text));
+    }
 
     using Pairs = QVector<QPair<int, int>>;
     struct Language

@@ -109,11 +109,15 @@ assumed:
   follows the screen. Before 13.12.2026 the connection was turned a fixed quarter from the sensor: right for most
   iPhone cameras held upright, a quarter to the side for a camera mounted otherwise (Apple: the Center Stage front
   camera of the iPhone 17 line) and for a phone held on its side.
-- **Android**: the turn is CameraX's `rotationDegrees` for the target rotation of how the phone is held (an
-  orientation listener sets it while the camera records), applied to the picture as the sensor gives it. A
-  SurfaceTexture fed by the camera carries the camera's own turn in its transform (and, for the front camera, a mirror,
-  as a SurfaceView shows a preview): that part of the transform is taken out first, so the turn is applied once and
-  nothing is mirrored.
+- **Android**: the turn of the file is CameraX's turn of the bound camera for the rotation of how the phone is held
+  (`CameraInfo.getSensorRotationDegrees` of the rotation an orientation listener reads while the camera records),
+  applied to the picture as the sensor gives it; the live circle takes CameraX's turn for the screen (the Preview's
+  target rotation follows the display). A SurfaceTexture fed by the camera carries the camera's own turn in its
+  transform (and, for the front camera, a mirror, as a SurfaceView shows a preview: the camera service's buffer
+  transform with the mirror mode AUTO): that part of the transform is taken out first, so the turn is applied once
+  and nothing is mirrored. Before 13.12.2026 it stayed in and CameraX's turn came on top: a circle of a phone's camera
+  came out turned, the front one mirrored too (the made-up source of debug builds has no transform, so it never
+  showed).
 - **The desktop**: a computer's camera gives its pictures upright; they are taken as they come, never turned.
 - The front camera's picture is shown mirrored in the live circle and never in the file (section 1).
 

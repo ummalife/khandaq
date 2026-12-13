@@ -694,6 +694,58 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertNil(VideoMessage.circleMs(of: plain, isGroup: false), "a video without a tag stays a video")
     }
 
+    // MARK: - Queued for a group, after a start (task 30)
+
+    /// A circle into a group nobody in it could get it from yet waits (groupPendingSend, loading) and goes once somebody
+    /// can. After a start of the app it still waits: the start took it, its bytes all here as every file of ours, for a
+    /// member's group file that had come whole, marked it ready and sent, and the queue passed it over, so it never went
+    /// (the hand pass of 13.12.2026, a circle into a group, the app closed). A member's file whose bytes all came is
+    /// still made ready, and the tag stays.
+    func testACircleQueuedForAGroupStillWaitsAfterAStart() throws {
+        let realmManager = try circleRealmManager()
+        let realm: RLMRealm = realmManager.realm
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 0
+        chat.groupName = "Circles"
+        chat.groupChatIdHex = String(repeating: "5E", count: 32)
+        realmManager.add(chat)
+        let directory = try folder()
+        let oursPath = directory.appendingPathComponent("circle_0a0b0c0d.mp4")
+        let theirsPath = directory.appendingPathComponent("circle_1a1b1c1d.mp4")
+        try Data(repeating: 7, count: 2_000).write(to: oursPath)
+        try Data(repeating: 9, count: 2_000).write(to: theirsPath)
+        let tag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 2_000)).uppercased()
+        let theirTag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 2_000)).uppercased()
+        let ours = try XCTUnwrap(realmManager.addGroupMessage(withFileName: "circle_0a0b0c0d.mp4", fileSize: 2_000,
+                                                              filePath: oursPath.path, fileType: .loading, chat: chat, peerId: 0,
+                                                              fileUTI: nil, groupMsgIdHashHex: tag, groupTransferProgress: 0))
+        let theirs = try XCTUnwrap(realmManager.addGroupMessage(withFileName: "circle_1a1b1c1d.mp4", fileSize: 2_000,
+                                                                filePath: theirsPath.path, fileType: .loading, chat: chat, peerId: 5,
+                                                                fileUTI: nil, groupMsgIdHashHex: theirTag, groupTransferProgress: 0.5))
+        realm.beginWriteTransaction()
+        ours.groupPendingSend = true
+        theirs.messageFile?.groupSenderPubkey = String(repeating: "AB", count: 32)
+        try realm.commitWriteTransaction()
+
+        let storageClass = try GroupTestBed.appClass("OCTDefaultFileStorage", as: OCTDefaultFileStorage.Type.self)
+        let storage = try XCTUnwrap(storageClass.init(baseDirectory: directory.path,
+                                                      temporaryDirectory: directory.appendingPathComponent("tmp").path))
+        let source = StartSweepDataSource(realmManager: realmManager, storage: storage)
+        let files = try GroupTestBed.appClass("OCTSubmanagerFilesImpl", as: NSObject.Type.self).init()
+        files.setValue(source, forKey: "dataSource")
+        kept += [files, source, storage]
+        // The start of the app.
+        files.perform(NSSelectorFromString("configure"))
+        realm.refresh()
+
+        XCTAssertEqual(ours.messageFile?.fileType, .loading, "ours still waits for its group, not taken for sent")
+        XCTAssertTrue(ours.groupPendingSend, "and stays in the queue, to go once somebody can get it")
+        XCTAssertEqual(ours.messageFile?.groupMsgIdHashHex, tag, "with its tag")
+        XCTAssertEqual(VideoMessage.circleMs(of: ours, isGroup: true), 2_000, "still a circle")
+        XCTAssertEqual(theirs.messageFile?.fileType, .ready, "a member's file whose bytes all came is made ready, as before")
+    }
+
     // MARK: - Helpers
 
     /// A database of a profile of the test's own, its manager.
@@ -990,6 +1042,32 @@ struct CirclePixels {
             return (0, 0, 0)
         }
         return (Int(data[offset]), Int(data[offset + 1]), Int(data[offset + 2]))
+    }
+}
+
+/// KHANDAQ (task 30): what objcTox's files ask of their manager at a start: the database, the notification center and
+/// the folders, all of the test's own.
+private final class StartSweepDataSource: NSObject {
+    private let realmManager: OCTRealmManager
+    private let storage: AnyObject
+    private let center = NotificationCenter()
+
+    init(realmManager: OCTRealmManager, storage: AnyObject) {
+        self.realmManager = realmManager
+        self.storage = storage
+        super.init()
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return center
+    }
+
+    @objc func managerGetFileStorage() -> AnyObject {
+        return storage
     }
 }
 

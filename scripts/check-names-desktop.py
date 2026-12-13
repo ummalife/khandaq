@@ -176,6 +176,10 @@ RICH_REVIEWED = {
         "parsed only, to see whether pasted HTML is pictures: never shown",
     ("src/chatlog/content/text.cpp", "doc->setHtml(text);"):
         "a message as the chat log builds it, its text escaped",
+    ("src/chatlog/content/airalbumgrid.cpp",
+     "document->setHtml(QStringLiteral(\"<p>\") + TextFormatter::wordsHtml(shown, anchors, {})"):
+        "the caption of an album as a text of the log: TextFormatter::wordsHtml escapes its words and links "
+        "(test_airentrylayout aNameInTheCaptionOfAnAlbumIsTextNotMarkup)",
 }
 
 # Names put into markup: each of these must stay in its file. file -> pieces.

@@ -376,6 +376,7 @@ private slots:
     void aQuoteLineIsInTheMetaInk();
     void aSearchMatchStandsWhereTheWordsAreDrawn();
     void theCaptionOfAnAlbumIsFormattedAndItsLinksOpen();
+    void aNameInTheCaptionOfAnAlbumIsTextNotMarkup();
     void aNewChoiceOfTextFormattingDrawsTheWordsAgain();
     void coloredNamesInGroupsOffPutsTheNamesInTheInk();
     void theMetaStandsOnTheLastLineWhenItFits();
@@ -960,6 +961,37 @@ void TestAirEntryLayout::theCaptionOfAnAlbumIsFormattedAndItsLinksOpen()
     }
     QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
     settings->setStylePreference(Settings::StyleType::WITH_CHARS);
+}
+
+/**
+ * KHANDAQ (13.12.2026, NAMES.md section 6.1): a name written into the caption of an album, as anybody may write
+ * "<b>Amina</b> & co", stands there as typed: the caption is rich text of its own (the links, the styles of
+ * TEXT-FORMATTING.md), whose words are escaped, so no tag of theirs becomes markup.
+ */
+void TestAirEntryLayout::aNameInTheCaptionOfAnAlbumIsTextNotMarkup()
+{
+    MockSettings coreSettings;
+    MockBootstrapListGenerator noNodes;
+    const ToxCorePtr core = Core::makeToxCore({}, coreSettings, noNodes);
+    if (!core) {
+        QSKIP("No core to take the files of");
+    }
+    const QString caption = QStringLiteral("<b>Amina</b> & co <i>Bilal</i> &amp;");
+    const ChatMessage::Ptr entry = album(*core->getCoreFile(), member(QStringLiteral("Amina"), 2), caption);
+    layOut(*entry, 600);
+    const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
+    QWidget* const words = proxy ? proxy->getWidget()->findChild<QWidget*>(QStringLiteral("albumCaption")) : nullptr;
+    const QTextDocument* const document = words ? words->findChild<QTextDocument*>() : nullptr;
+    if (document == nullptr) {
+        QFAIL("The album shows no caption");
+    }
+    QCOMPARE(document->toPlainText(), caption);
+    for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
+        for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat format = it.fragment().charFormat();
+            QVERIFY2(format.fontWeight() <= QFont::Normal && !format.fontItalic(), qPrintable(it.fragment().text()));
+        }
+    }
 }
 
 /**

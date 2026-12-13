@@ -689,13 +689,15 @@ final class BackupContent
             }
             out.put(name, v);
         }
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of a chat with a person, our own timer in a group; a
-        // value this version cannot read is left out, as an older reader leaves the key.
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of a chat with a person, our own timer in a group (0
+        // for off reads, as in the reference); a value this version cannot read is left out, as an older reader
+        // leaves the key.
         if (person && AutoDeleteBook.fromBackup(obj.get("autoDelete"), (String) obj.get("key")) != null)
         {
             out.put("autoDelete", obj.get("autoDelete"));
         }
-        if (group && AutoDeleteBook.ownFromBackup(obj.get("autoDeleteOwn")) > 0)
+        final Object own = obj.get("autoDeleteOwn");
+        if (group && (AutoDeleteBook.ownFromBackup(own) > 0 || integer(own, 0, 0)))
         {
             out.put("autoDeleteOwn", obj.get("autoDeleteOwn"));
         }

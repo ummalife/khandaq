@@ -710,7 +710,10 @@ labels, a Tox save made from a secret key here):
   the `t` of the messages of each chat) and how many had ended (`autoDeleted`: one an hour before, one at that very
   millisecond, one a millisecond before; the one a millisecond after is written; Saved Messages keep theirs). 20
   mutants of the reader's auto-delete part (each bound, the key of `by` in any case, a timer on the other kind of
-  chat, an end at `now` taken as alive, the count) each make `--check` fail.
+  chat, an end at `now` taken as alive, the count) each make `--check` fail. The desktop reads every line and the
+  backup (`test_profilebackup`) and restores the backup at `now` (`test_profilebackuprestore`, the moment given by
+  `Request::nowMs`): the rows written, their ends and the count; Android reads every line and the backup
+  (`BackupV2Test`).
 
 `made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
 with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of

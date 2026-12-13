@@ -284,6 +284,59 @@ public class BackupV2Test
     }
 
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): every line of the vectors with a key of auto-delete reads as the
+     * reference reads it: what reads is kept, what does not is left out and the line still read (the default of the
+     * profile, which the sink takes as a number, is 0 then: off); and the whole backup of the vectors reads as they
+     * say.
+     */
+    @Test
+    public void every_line_of_auto_delete_reads_as_the_reference_reads_it() throws IOException
+    {
+        final JsonObject autoDelete = vectors.getAsJsonObject("autoDelete");
+        final Gson gson = new Gson();
+        int cases = 0;
+        int kept = 0;
+        for (final JsonElement element : autoDelete.getAsJsonArray("lines"))
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String name = c.get("case").getAsString();
+            final byte[] line = c.get("line").getAsString().getBytes(StandardCharsets.UTF_8);
+            final JsonObject reads = c.getAsJsonObject("reads");
+            switch (c.get("section").getAsString())
+            {
+                case "profile":
+                    assertEquals(name, reads.has("autoDeleteDefault") ? reads.get("autoDeleteDefault").getAsLong()
+                                                                      : 0L,
+                                 BackupContent.checkAutoDeleteDefault(line));
+                    kept += reads.has("autoDeleteDefault") ? 1 : 0;
+                    break;
+                case "chat":
+                    assertSame(name, reads, gson.toJsonTree(BackupContent.checkChatHeader(line)));
+                    kept += reads.has("autoDelete") || reads.has("autoDeleteOwn") ? 1 : 0;
+                    break;
+                default:
+                    assertSame(name, reads,
+                               gson.toJsonTree(BackupContent.checkMessage(line, c.get("chat").getAsString())));
+                    kept += reads.has("expires") ? 1 : 0;
+                    break;
+            }
+            cases++;
+        }
+        assertEquals(34, cases);
+        assertEquals("both ways taken", 10, kept);
+
+        final JsonObject whole = autoDelete.getAsJsonObject("backup");
+        final Recorder reads = new Recorder();
+        try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(hex(whole.get("file").getAsString())),
+                                                          PRIMITIVES, whole.get("password").getAsString()))
+        {
+            final BackupContent.Summary summary = BackupContent.read(reader, reads);
+            reads.out.addProperty("unknownSections", summary.unknownSections);
+        }
+        assertSame(whole.get("case").getAsString(), whole.getAsJsonObject("reads"), reads.out);
+    }
+
+    /**
      * The backups the clients' own writers made (tools/profile-backup/made_by_clients.json: iOS's Export profile by
      * hand and its writer in a test, the desktop's writer and Android's own in a test): Android's reader takes them and
      * reads what the reference reads from them, the same identity and so the same ID, every chat and line (a text not
@@ -400,6 +453,16 @@ public class BackupV2Test
             final JsonObject profile = new JsonObject();
             profile.add("blocked", gson.toJsonTree(blocked));
             out.add("profile", profile);
+        }
+
+        @Override
+        public void autoDeleteDefault(final long seconds)
+        {
+            // The sink is given 0 for a default that is not there or does not read: off either way.
+            if (seconds > 0 && out.get("profile").isJsonObject())
+            {
+                out.getAsJsonObject("profile").addProperty("autoDeleteDefault", seconds);
+            }
         }
 
         @Override

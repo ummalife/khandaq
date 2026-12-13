@@ -127,6 +127,39 @@ def length_text(duration_ms):
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
+CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
+
+
+def turned(corners, turn):
+    """The four corners of a picture (top left, top right, bottom left, bottom right, as its pixels are stored: left is
+    column 0, whatever the language of the interface) once it is turned clockwise by `turn` degrees, 0, 90, 180 or 270."""
+    if turn % 90:
+        raise ValueError("a quarter turn")
+    top_left, top_right, bottom_left, bottom_right = corners
+    for _ in range((turn // 90) % 4):
+        top_left, top_right, bottom_left, bottom_right = bottom_left, top_left, bottom_right, top_right
+    return (top_left, top_right, bottom_left, bottom_right)
+
+
+def mirrored(corners):
+    """The corners of a picture mirrored left to right, as a mirror shows it."""
+    top_left, top_right, bottom_left, bottom_right = corners
+    return (top_right, top_left, bottom_right, bottom_left)
+
+
+def upright(sensor, turn):
+    """Section 2: the file's picture from the picture as the camera's sensor gives it (never turned, never mirrored) and
+    the clockwise turn the platform gives for a picture level with the horizon as the phone is held: the sensor's
+    picture turned by it, never mirrored, whichever camera it is."""
+    return turned(sensor, turn)
+
+
+def preview(sensor, turn, front):
+    """Section 1: what the live circle shows: the file's picture, mirrored for the front camera, as a mirror is."""
+    file = upright(sensor, turn)
+    return mirrored(file) if front else file
+
+
 def _main(argv):
     if len(argv) == 3 and argv[1] == "--tag":
         print(read_tag(bytes.fromhex(argv[2])))

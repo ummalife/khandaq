@@ -11,6 +11,9 @@ What a client's port must give, exactly:
 - "recordings": what happens when a recording ends, and whether it stops by itself.
 - "budgets": the bytes of a circle of a length at a bit rate.
 - "lengths": a length as it is shown and said.
+- "uprights": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise
+  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are
+  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.
 """
 
 import json
@@ -85,6 +88,25 @@ BUDGETS = [(1000, None, None), (12500, None, None), (60000, None, None), (60000,
 
 LENGTHS = [1, 999, 1000, 1999, 12500, 59999, 60000, 61000]
 
+# What the camera looks at, upright and as anyone in front of it sees it: four corners of different colours.
+SCENE = ("red", "green", "blue", "white")
+
+
+def corners(values):
+    return dict(zip(vm.CORNERS, values))
+
+
+def uprights():
+    cases = []
+    for camera in ("back", "front"):
+        for turn in (90, 0, 180, 270):
+            # The sensor gives the scene turned back by the turn the platform says it needs.
+            sensor = vm.turned(SCENE, (360 - turn) % 360)
+            cases.append({"case": f"the {camera} camera, a turn of {turn}", "camera": camera, "turn": turn,
+                          "sensor": corners(sensor), "file": corners(vm.upright(sensor, turn)),
+                          "live": corners(vm.preview(sensor, turn, camera == "front"))})
+    return cases
+
 
 def build():
     return {
@@ -105,6 +127,7 @@ def build():
         "budgets": [{"duration_ms": ms, "video_kbps": v, "audio_kbps": a, "bytes": vm.budget_bytes(ms, v, a)}
                     for ms, v, a in BUDGETS],
         "lengths": [{"duration_ms": ms, "text": vm.length_text(ms)} for ms in LENGTHS],
+        "uprights": uprights(),
     }
 
 
@@ -113,6 +136,10 @@ def main():
     assert vm.budget_bytes(vm.LIMITS["max-ms"], vm.LIMITS["video-max-kbps"]) <= vm.LIMITS["cap-bytes"]
     for item in data["names"]:
         assert vm.NAME.fullmatch(item["name"])
+    for item in data["uprights"]:
+        # The file stands as the scene does and is never mirrored; the front camera's live circle is a mirror.
+        assert tuple(item["file"].values()) == SCENE
+        assert tuple(item["live"].values()) == (vm.mirrored(SCENE) if item["camera"] == "front" else SCENE)
     text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv[1:]:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:

@@ -38,7 +38,8 @@
  * holds sealed into a version 2 file that every reader takes, the files hashed and counted first, each once, those
  * not here left without their hash, one that changes while it is sealed failing the backup, Cancel leaving nothing;
  * and the file restored on the desktop again. KHANDAQ_BACKUP_EXPORT_TO, when set, keeps a copy of the file written
- * for the reference to read (tools/profile-backup/profile_backup.py --show).
+ * for the reference to read (tools/profile-backup/profile_backup.py --show); KHANDAQ_BACKUP_OUT keeps the backup made
+ * for the other clients (aBackupForTheOtherClients, tools/profile-backup/made_by_clients.json).
  */
 namespace {
 using namespace ProfileBackup;
@@ -165,6 +166,132 @@ struct Fixture
     }
 };
 
+/** A member's key as the desktop keeps the actors of reactions it cannot make keys again: by its hash (4.7). */
+QString hashedKey(const QString& key)
+{
+    const QByteArray digest = QCryptographicHash::hash(key.toUpper().toUtf8(), QCryptographicHash::Sha256);
+    return QString::fromLatin1(digest.left(16).toHex()).toUpper();
+}
+
+/**
+ * KHANDAQ (PRF-02, 10.4 step 4): a profile laid out as gather lays out the desktop's (linesOf, by its keys): a person
+ * with a note and a check of their key, a reaction of ours, an edit, a photo of ours pinned, a call, a "/me" line and
+ * a text not sent; a group with a member hidden, a reaction by a member the group no longer knows (by the hash of the
+ * key), ours delivered, a private line and a synced line not confirmed; Saved Messages with a note and a file.
+ */
+struct ForOtherClients
+{
+    QTemporaryDir root;
+    Snapshot snapshot;
+    QByteArray photoBytes = QByteArray(12000, 'g') + QByteArray("end of the garden");
+    QByteArray keptBytes = QByteArray("a list kept as a file");
+
+    ForOtherClients()
+    {
+        const QString photo = root.path() + QStringLiteral("/garden.jpg");
+        const QString kept = root.path() + QStringLiteral("/kept.txt");
+        writeBytes(photo, photoBytes);
+        writeBytes(kept, keptBytes);
+        const QString bilal = person("bilal");
+        const QString member = person("member");
+        const QString other = person("other");
+        snapshot.name = QStringLiteral("Amina");
+        snapshot.app = QStringLiteral("0.2.110");
+        snapshot.madeMs = t0 + 3600000;
+        snapshot.save = save();
+        snapshot.profile = QJsonObject{{QStringLiteral("blocked"), QJsonArray{person("stranger")}}};
+        snapshot.document = AppearanceDocument().json();
+        ExportChat withBilal;
+        withBilal.header = QJsonObject{{QStringLiteral("chat"), QStringLiteral("person")},
+                                       {QStringLiteral("key"), bilal},
+                                       {QStringLiteral("alias"), QStringLiteral("Bilal (work)")},
+                                       {QStringLiteral("note"), QStringLiteral("Met at the Friday class")},
+                                       {QStringLiteral("verified"), double(t0 - 86400000)},
+                                       {QStringLiteral("pinned"), true}};
+        withBilal.lines.append(QJsonObject{
+            {QStringLiteral("t"), double(t0)},
+            {QStringLiteral("from"), bilal},
+            {QStringLiteral("text"), QStringLiteral("Assalamu alaikum")},
+            {QStringLiteral("reactions"),
+             QJsonArray{QJsonObject{{QStringLiteral("e"), QStringLiteral("\u2764\uFE0F")},
+                                    {QStringLiteral("by"), QJsonArray{QStringLiteral("me")}}}}}});
+        withBilal.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 60000)},
+                                           {QStringLiteral("from"), QStringLiteral("me")},
+                                           {QStringLiteral("text"),
+                                            QStringLiteral("Wa alaikum assalam, see you at five")},
+                                           {QStringLiteral("v3"), QString(64, QLatin1Char('A'))},
+                                           {QStringLiteral("state"), QStringLiteral("read")},
+                                           {QStringLiteral("edited"), double(t0 + 120000)}});
+        QJsonObject photoLine = fileLine(t0 + 180000, QStringLiteral("me"), QStringLiteral("garden.jpg"),
+                                         photoBytes.size(), 5);
+        photoLine.insert(QStringLiteral("state"), QStringLiteral("delivered"));
+        photoLine.insert(QStringLiteral("pinned"), true);
+        withBilal.lines.append(photoLine);
+        withBilal.lines.append(QJsonObject{
+            {QStringLiteral("t"), double(t0 + 240000)},
+            {QStringLiteral("from"), bilal},
+            {QStringLiteral("call"),
+             QJsonObject{{QStringLiteral("seconds"), 95.0}, {QStringLiteral("answered"), true}}}});
+        withBilal.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 300000)},
+                                           {QStringLiteral("from"), bilal},
+                                           {QStringLiteral("text"), QStringLiteral("waves from the car park")},
+                                           {QStringLiteral("action"), true}});
+        withBilal.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 400000)},
+                                           {QStringLiteral("from"), QStringLiteral("me")},
+                                           {QStringLiteral("text"), QStringLiteral("On my way")},
+                                           {QStringLiteral("state"), QStringLiteral("unsent")}});
+        snapshot.chats.append(withBilal);
+        ExportChat group;
+        group.header = QJsonObject{{QStringLiteral("chat"), QStringLiteral("group")},
+                                   {QStringLiteral("key"), person("group")},
+                                   {QStringLiteral("name"), QStringLiteral("Study circle")},
+                                   {QStringLiteral("hidden"), QJsonArray{person("stranger")}},
+                                   {QStringLiteral("muted"), -1}};
+        group.lines.append(QJsonObject{
+            {QStringLiteral("t"), double(t0 + 500000)},
+            {QStringLiteral("from"), member},
+            {QStringLiteral("name"), QStringLiteral("Hafsa")},
+            {QStringLiteral("text"), QStringLiteral("Today: Surah Al-Kahf")},
+            {QStringLiteral("gid"), QStringLiteral("0A1B2C3D")},
+            {QStringLiteral("reactions"),
+             QJsonArray{QJsonObject{{QStringLiteral("e"), QStringLiteral("\U0001F44D")},
+                                    {QStringLiteral("by"), QJsonArray{QStringLiteral("me"), hashedKey(other)}}}}}});
+        group.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 560000)},
+                                       {QStringLiteral("from"), QStringLiteral("me")},
+                                       {QStringLiteral("text"), QStringLiteral("I bring the dates")},
+                                       {QStringLiteral("gid"), QStringLiteral("4E5F6A7B")},
+                                       {QStringLiteral("state"), QStringLiteral("delivered")}});
+        group.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 600000)},
+                                       {QStringLiteral("from"), other},
+                                       {QStringLiteral("name"), QStringLiteral("Yusuf")},
+                                       {QStringLiteral("text"), QStringLiteral("Can you bring my book?")},
+                                       {QStringLiteral("private"), other}});
+        group.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 620000)},
+                                       {QStringLiteral("from"), member},
+                                       {QStringLiteral("name"), QStringLiteral("Hafsa")},
+                                       {QStringLiteral("text"), QStringLiteral("Last week: Surah Maryam")},
+                                       {QStringLiteral("gid"), QStringLiteral("0A1B2C3C")},
+                                       {QStringLiteral("synced"), true},
+                                       {QStringLiteral("unconfirmed"), true}});
+        snapshot.chats.append(group);
+        ExportChat notes;
+        notes.header = QJsonObject{{QStringLiteral("chat"), QStringLiteral("saved")}, {QStringLiteral("pinned"), true}};
+        notes.lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 700000)},
+                                       {QStringLiteral("from"), QStringLiteral("me")},
+                                       {QStringLiteral("text"), QStringLiteral("milk, dates")}});
+        notes.lines.append(
+            fileLine(t0 + 710000, QStringLiteral("me"), QStringLiteral("kept.txt"), keptBytes.size(), 6));
+        snapshot.chats.append(notes);
+        snapshot.files.append(FileRef(0, 2, photo, photoBytes.size()));
+        snapshot.files.append(FileRef(2, 1, kept, keptBytes.size()));
+    }
+
+    static QJsonObject fileLine(qint64 t, const QString& from, const QString& name, qint64 size, int id)
+    {
+        return Fixture::fileLine(t, from, name, size, id);
+    }
+};
+
 /** What the content holds, read back by every rule. */
 class Collected : public ContentVisitor
 {
@@ -227,6 +354,7 @@ private slots:
     void cancelStopsTheBackup();
     void aBackupMadeHereRestoresHere();
     void theNameOfABackupIsItsDate();
+    void aBackupForTheOtherClients();
 };
 
 void TestProfileBackupExport::aBackupHoldsTheProfileAndEachFileOnce()
@@ -348,6 +476,37 @@ void TestProfileBackupExport::aBackupMadeHereRestoresHere()
 void TestProfileBackupExport::theNameOfABackupIsItsDate()
 {
     QCOMPARE(fileName(QDate(2026, 12, 12)), QStringLiteral("khandaq-backup-2026-12-12.kbk"));
+}
+
+/**
+ * KHANDAQ (PRF-02, 10.4 step 4): the backup the desktop's writer makes for the other clients to restore
+ * (tools/profile-backup/made_by_clients.json): every line of ForOtherClients, each file once by its hash. With
+ * KHANDAQ_BACKUP_OUT set it takes the writer's own cost (3 passes, 64 MiB, a random salt) and goes there for
+ * made_by_clients.py --add; without it, a cheap cost and nothing kept.
+ */
+void TestProfileBackupExport::aBackupForTheOtherClients()
+{
+    ForOtherClients fixture;
+    const QString out = qEnvironmentVariable("KHANDAQ_BACKUP_OUT");
+    QBuffer file;
+    file.open(QIODevice::WriteOnly);
+    const Made made = out.isEmpty() ? ProfileBackup::write(fixture.snapshot, Choice(), &file, password, nullptr,
+                                                           QByteArray(16, 's'), QByteArray(16, 'p'), 1, 8)
+                                    : ProfileBackup::write(fixture.snapshot, Choice(), &file, password, nullptr);
+    QVERIFY2(!made.refusal.refused(), qPrintable(made.refusal.code + QLatin1Char(' ') + made.refusal.detail));
+    if (!out.isEmpty()) {
+        writeBytes(out, file.data());
+    }
+    Collected collected;
+    const Refusal refusal = readBack(file.data(), &collected);
+    QVERIFY2(!refusal.refused(), qPrintable(refusal.code + QLatin1Char(' ') + refusal.detail));
+    QCOMPARE(collected.metaObject.value(QStringLiteral("client")).toString(), QStringLiteral("desktop"));
+    QCOMPARE(collected.identityBytes, save());
+    QCOMPARE(collected.headers.size(), 3);
+    QCOMPARE(collected.messages.size(), 12);
+    QCOMPARE(collected.files.size(), 2);
+    QCOMPARE(collected.files.value(sha(fixture.photoBytes)), static_cast<qint64>(fixture.photoBytes.size()));
+    QCOMPARE(collected.files.value(sha(fixture.keptBytes)), static_cast<qint64>(fixture.keptBytes.size()));
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupExport)

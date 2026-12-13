@@ -1,0 +1,183 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.zoffcc.applications.sorm.GroupDB;
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.InMemoryOrma;
+import com.zoffcc.applications.sorm.Message;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 10.4 step 4): every chat and line of the backups the other clients' writers
+ * made (tools/profile-backup/made_by_clients.json), as the reference reads them, written into Android's database by its
+ * restore (AndroidBackupImport) in memory: a row for every line in its order and time, the same words, a text not sent
+ * as one whose sending failed (Send again by hand, never sent by itself), each chat with a person and a group in its
+ * table. A call's line is passed over here: its row is written in the words of the app's strings, which a unit test
+ * does not have. The files are sealed in the media store at the start, on a device only.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class)
+public class BackupOtherClientsRestoreTest
+{
+    private static final String MADE_BY_CLIENTS = "../../../tools/profile-backup/made_by_clients.json";
+    private InMemoryOrma db;
+
+    @Before
+    public void setUp()
+    {
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+    }
+
+    @After
+    public void tearDown()
+    {
+        TrifaToxService.orma = null;
+    }
+
+    @Test
+    public void everyLineAnotherClientWroteBecomesARowHere() throws IOException
+    {
+        final File file = new File(MADE_BY_CLIENTS);
+        assertTrue("read from the repository: " + file.getAbsolutePath(), file.isFile());
+        final String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
+        final JsonObject made = JsonParser.parseString(text).getAsJsonObject();
+        final Gson gson = new Gson();
+        int others = 0;
+        int unsent = 0;
+        for (final JsonElement element : made.getAsJsonArray("backups"))
+        {
+            final JsonObject backup = element.getAsJsonObject();
+            if ("android".equals(backup.get("client").getAsString()))
+            {
+                continue;
+            }
+            others++;
+            final String which = backup.get("case").getAsString();
+            for (final JsonElement chatElement : backup.getAsJsonObject("reads").getAsJsonArray("chats"))
+            {
+                db = new InMemoryOrma();
+                TrifaToxService.orma = db;
+                final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+                final JsonObject chat = chatElement.getAsJsonObject();
+                @SuppressWarnings("unchecked")
+                final Map<String, Object> header = numbersWhole(gson.fromJson(chat.get("header"), Map.class));
+                restore.chat(header);
+                final List<Map<String, Object>> lines = new ArrayList<>();
+                for (final JsonElement lineElement : chat.getAsJsonArray("messages"))
+                {
+                    @SuppressWarnings("unchecked")
+                    final Map<String, Object> line = numbersWhole(gson.fromJson(lineElement, Map.class));
+                    if (line.containsKey("call"))
+                    {
+                        continue;
+                    }
+                    restore.message(line);
+                    lines.add(line);
+                }
+                final String kind = (String) header.get("chat");
+                if ("group".equals(kind))
+                {
+                    final List<GroupMessage> rows = db.selectFromGroupMessage().orderBySent_timestampAsc().toList();
+                    assertEquals(which + ": rows of the group", lines.size(), rows.size());
+                    final List<GroupDB> groups = db.selectFromGroupDB().toList();
+                    assertEquals(1, groups.size());
+                    assertEquals(((String) header.get("key")).toLowerCase(Locale.ROOT), groups.get(0).group_identifier);
+                    for (int i = 0; i < lines.size(); i++)
+                    {
+                        final Map<String, Object> line = lines.get(i);
+                        final GroupMessage row = rows.get(i);
+                        assertEquals(which, BackupContent.whole(line.get("t")), row.sent_timestamp);
+                        assertEquals(which, "me".equals(line.get("from")) ? 1 : 0, row.direction);
+                        if (line.containsKey("text"))
+                        {
+                            assertEquals(which, line.get("text"), row.text);
+                        }
+                    }
+                    continue;
+                }
+                final String chatId = "saved".equals(kind) ? FavoritesChatHelper.CHAT_ID : (String) header.get("key");
+                final List<Message> rows = new ArrayList<>();
+                for (final Message m : db.selectFromMessage().orderBySent_timestampAsc().toList())
+                {
+                    if (chatId.equals(m.tox_friendpubkey))
+                    {
+                        rows.add(m);
+                    }
+                }
+                assertEquals(which + ": rows of " + kind, lines.size(), rows.size());
+                if ("person".equals(kind))
+                {
+                    assertEquals(1, db.selectFromFriendList().tox_public_key_stringEq(chatId).toList().size());
+                }
+                for (int i = 0; i < lines.size(); i++)
+                {
+                    final Map<String, Object> line = lines.get(i);
+                    final Message row = rows.get(i);
+                    assertEquals(which, BackupContent.whole(line.get("t")), row.sent_timestamp);
+                    assertEquals(which, "me".equals(line.get("from")) ? 1 : 0, row.direction);
+                    if (line.containsKey("text"))
+                    {
+                        assertEquals(which, line.get("text"), row.text);
+                    }
+                    if ("unsent".equals(line.get("state")))
+                    {
+                        // Failed, outside every loop that sends by itself (MessageDeliveryRetryHelper.isDirectFailed).
+                        assertEquals(which, 0, row.message_id);
+                        assertEquals(which, MessageDeliveryWatchdog.MAX_SEND_RETRIES, row.send_retries);
+                        unsent++;
+                    }
+                    else
+                    {
+                        assertTrue(which, row.message_id != 0);
+                    }
+                }
+            }
+        }
+        assertEquals(3, others);
+        assertEquals(2, unsent);
+    }
+
+    /** Gson reads every JSON number as a double; the reader of a backup gives the whole ones as long. */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> numbersWhole(final Map<String, Object> map)
+    {
+        for (final Map.Entry<String, Object> entry : map.entrySet())
+        {
+            final Object value = entry.getValue();
+            if (value instanceof Double && ((Double) value) == Math.rint((Double) value))
+            {
+                entry.setValue(((Double) value).longValue());
+            }
+            else if (value instanceof Map)
+            {
+                numbersWhole((Map<String, Object>) value);
+            }
+        }
+        return map;
+    }
+}

@@ -284,9 +284,10 @@ public class BackupV2Test
     }
 
     /**
-     * The backups other clients' own writers made (tools/profile-backup/made_by_clients.json: iOS's Export profile by
-     * hand and its writer in a test): Android's reader takes them and reads what the reference reads from them, the
-     * same identity and so the same ID, every chat and line (a text not sent among them) and every file by its hash.
+     * The backups the clients' own writers made (tools/profile-backup/made_by_clients.json: iOS's Export profile by
+     * hand and its writer in a test, the desktop's writer and Android's own in a test): Android's reader takes them and
+     * reads what the reference reads from them, the same identity and so the same ID, every chat and line (a text not
+     * sent among them) and every file by its hash.
      */
     @Test
     public void every_backup_another_client_made_reads_as_the_reference_reads_it() throws IOException
@@ -297,10 +298,12 @@ public class BackupV2Test
                                                                   StandardCharsets.UTF_8)).getAsJsonObject();
         int cases = 0;
         int unsent = 0;
+        final java.util.Set<String> clients = new java.util.TreeSet<>();
         for (final JsonElement element : made.getAsJsonArray("backups"))
         {
             final JsonObject c = element.getAsJsonObject();
             final String name = c.get("case").getAsString();
+            clients.add(c.get("client").getAsString());
             final Recorder reads = new Recorder();
             try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(hex(c.get("file").getAsString())),
                                                               PRIMITIVES, c.get("password").getAsString()))
@@ -323,8 +326,10 @@ public class BackupV2Test
             }
             cases++;
         }
-        assertEquals(2, cases);
-        assertEquals(1, unsent);
+        assertEquals(4, cases);
+        assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("android", "desktop", "ios")), clients);
+        // iOS's Export profile, Android's and the desktop's each hold one.
+        assertEquals(3, unsent);
     }
 
     // ---- helpers ----

@@ -693,11 +693,24 @@ labels, a Tox save made from a secret key here):
 
 `made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
 with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of
-`backups` above. The desktop restores each into a profile folder (`test_profilebackuprestore`: the same ID, every line
-of every chat, a text not sent as failed, the files it holds in the download folder, one it does not as not here);
-Android reads each as the reference does (`BackupV2Test`). Since 12.12.2026: two backups iOS made, its Export profile
-by hand in the simulator (the restored walk profile: two people, a group, Saved Messages, the look, two files, a text
-not sent) and its writer in a test (a person with a file, an edit, a pin and reactions).
+`backups` above. The desktop restores each of the other clients' into a profile folder (`test_profilebackuprestore`:
+the same ID, every line of every chat with its words and time, a text not sent as failed, the files it holds in the
+download folder, one it does not as not here); Android reads each as the reference does (`BackupV2Test`) and writes
+the lines of the other clients' into its database in memory (`BackupOtherClientsRestoreTest`: a row for every line but
+a call, whose row is written in the app's strings, with its words, time and side, a text not sent as failed, never sent
+by itself); iOS stages them in `ProfileBackupRestoreTests` (`testBackupsOfTheOtherClientsRestoreHere`, the paths and
+passwords in `KHANDAQ_BACKUP_CROSS`, on the simulator: Android's and the desktop's every line a row, a text not
+sent a failed send with Send again, as 10.3 keeps it). Since 12.12.2026: two backups iOS made, its Export profile by
+hand in the simulator (the restored walk profile: two people, a group, Saved Messages, the look, two files, a text not
+sent) and its writer in a test (a person with a file, an edit, a pin and reactions). Since 13.12.2026, each at its
+writer's own cost (3 passes, 64 MiB, a random salt): one Android's writer made in a test (`BackupMadeByAndroidTest`:
+AndroidBackupSource on Android's rows, a person with texts both ways, an edit, a reaction, a photo of ours pinned and a
+text not sent, a group with a member's text and ours, Saved Messages; no call, which a unit test cannot read back), and
+one the desktop's writer made in a test (`test_profilebackupexport`, `aBackupForTheOtherClients`: the lines `gather`
+lays out, a person with a note and a check of their key, a reaction, an edit, a photo pinned, a call, a "/me" line and a
+text not sent, a group with a member hidden, a reaction by the hash of a key, a private line and a synced line not
+confirmed, Saved Messages with a note and a file). Neither came out of the apps' own Export profile: `gather` on the
+desktop needs a running toxcore, and Android's needs a device.
 
 How they were checked when made (12.12.2026): every KDF case, the chunks of the whole backup and the save's public key
 against libsodium 1.0.22; the parameters a client writes by the pure-Python Argon2id (`--slow`); the version 1 file

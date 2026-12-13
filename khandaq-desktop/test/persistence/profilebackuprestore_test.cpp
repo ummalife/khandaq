@@ -674,17 +674,24 @@ void TestProfileBackupRestore::aStagingAnEndOfTheAppLeftGoesAtTheNextRestore()
 
 /**
  * The backups other clients' own writers made (made_by_clients.json: iOS's Export profile by hand and its writer in a
- * test) come back here: the same identity and so the same ID, every line of every chat, a text not sent as one that
- * failed (Send again), every file the backup holds in the download folder with its bytes, one it does not hold as not
- * here.
+ * test, Android's writer in a test) come back here: the same identity and so the same ID, every line of every chat, a
+ * text not sent as one that failed (Send again), every file the backup holds in the download folder with its bytes,
+ * one it does not hold as not here. The desktop's own backup there is for the other clients.
  */
 void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
 {
     const QJsonArray backups = madeByClients();
-    QCOMPARE(backups.size(), 2);
+    QSet<QString> clients;
+    int others = 0;
     int unsent = 0;
     for (int index = 0; index < backups.size(); ++index) {
         const QJsonObject made = backups.at(index).toObject();
+        const QString client = made.value(QStringLiteral("client")).toString();
+        clients.insert(client);
+        if (client == QStringLiteral("desktop")) {
+            continue;
+        }
+        ++others;
         const QString which = made.value(QStringLiteral("case")).toString();
         const QJsonObject reads = made.value(QStringLiteral("reads")).toObject();
         const QString self = made.value(QStringLiteral("public")).toString();
@@ -733,8 +740,13 @@ void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
                 const QJsonObject line = lines.at(at).toObject();
                 const Row& row = here.at(at);
                 QCOMPARE(row.time, static_cast<qint64>(line.value(QStringLiteral("t")).toDouble()));
+                if (line.contains(QStringLiteral("text"))) {
+                    // The words as they came, a "/me" line with the prefix the desktop keeps it with.
+                    const QString words = line.value(QStringLiteral("text")).toString();
+                    QCOMPARE(row.text, line.value(QStringLiteral("action")).toBool() ? QStringLiteral("/me ") + words
+                                                                                      : words);
+                }
                 if (line.value(QStringLiteral("state")).toString() == QStringLiteral("unsent")) {
-                    QCOMPARE(row.text, line.value(QStringLiteral("text")).toString());
                     QVERIFY(row.broken);
                     ++unsent;
                 } else {
@@ -762,7 +774,10 @@ void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
             }
         }
     }
-    QCOMPARE(unsent, 1);
+    // iOS's two and Android's one, each with its text not sent.
+    QCOMPARE(clients, (QSet<QString>{QStringLiteral("ios"), QStringLiteral("android"), QStringLiteral("desktop")}));
+    QCOMPARE(others, 3);
+    QCOMPARE(unsent, 2);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupRestore)

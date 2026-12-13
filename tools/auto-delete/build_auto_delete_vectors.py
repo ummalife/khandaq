@@ -1,0 +1,923 @@
+#!/usr/bin/env python3
+"""The shared cases of docs/AUTO-DELETE.md: the auto-delete timer of a chat, as a reference implementation, the cases,
+and auto_delete_vectors.json, which the tests of the clients read.
+
+    python3 -I build_auto_delete_vectors.py [--check] [FILE]     FILE: auto_delete_vectors.json next to this script
+
+"periods" say which periods a packet may carry and how a period is named. "packets" are the four packets of section 4
+from their fields, byte by byte, and what a receiver reads from them; "drops" are packets a receiver drops. "may" says
+who may change the timer of a chat. "person" and "group" take the timer a device holds and a packet that comes, and say
+what it holds then, the service line it shows and, with a person, whether it answers. "set" is a change made on this
+device. "scenarios" run two devices of one conversation through changes and deliveries and say where both end.
+"expiry" takes what a device knows of a message and says when it goes, and whether it is kept at all. "remaining" is
+the line under the menu. "serve" and "backup" say whether a message is served to a member or written to a backup.
+"newChat" is the default timer.
+
+What a case comes to is written by hand and must be what the reference says.
+"""
+import json
+import struct
+import sys
+from pathlib import Path
+
+RULE = "docs/AUTO-DELETE.md"
+
+MINUTE = 60
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
+WEEK = 7 * DAY
+MONTH = 31 * DAY
+YEAR = 365 * DAY
+MIN_PERIOD = MINUTE
+MAX_PERIOD = YEAR
+# The choices the app offers, in order (section 1): Off, then the three of the first page.
+OFFERED = [0, DAY, WEEK, MONTH]
+# Other period: 2 to 6 days, 2 and 3 weeks, 2 to 11 months, 1 year.
+OTHER = ([d * DAY for d in range(2, 7)] + [w * WEEK for w in (2, 3)] + [m * MONTH for m in range(2, 12)] + [YEAR])
+# A served message must have more than this left (section 8).
+SERVE_MARGIN_MS = 60 * 1000
+# A device keeps this many changes of a chat for the messages that come without a tag (section 6).
+KEPT_CHANGES = 16
+# A contact online this long after our change went, without an answer, does not support the timer (section 11).
+UNCONFIRMED_AFTER_MS = 60 * 1000
+
+MAGIC = bytes.fromhex("667788113435")
+PERSON_SETTING_ID = 0xA5   # 165
+PERSON_TAG_ID = 0xA6       # 166
+GROUP_SETTING_ID = 0x67
+GROUP_TAG_ID = 0x68
+KQ = b"KQ"
+PERSON_VERSION = 1
+GROUP_VERSION = 2
+PERSON_SETTING_LENGTH = 21
+PERSON_TAG_LENGTH = 49
+GROUP_SETTING_LENGTH = 57
+GROUP_TAG_LENGTH = 85
+KIND_TEXT = 1
+KIND_FILE = 2
+FLAG_BY_RECEIVER = 0x01
+FLAG_DEFAULT = 0x02
+
+LINES = ("ourSet", "ourOff", "ourDefault", "theirSet", "theirOff", "theirDefault", "relayedOn", "relayedOff")
+ROLES = ("founder", "moderator", "user", "observer")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The reference: periods (section 1).
+
+
+def valid_period(seconds):
+    """A period a packet may carry: whole minutes from 1 minute to 365 days."""
+    return isinstance(seconds, int) and MIN_PERIOD <= seconds <= MAX_PERIOD and seconds % MINUTE == 0
+
+
+def label(seconds):
+    """How a period is named: off, or a count of the largest unit that measures it exactly."""
+    if seconds == 0:
+        return {"unit": "off", "count": 0}
+    if seconds % DAY == 0:
+        days = seconds // DAY
+        if days == 365:
+            return {"unit": "year", "count": 1}
+        if days % 31 == 0:
+            return {"unit": "month", "count": days // 31}
+        if days % 7 == 0:
+            return {"unit": "week", "count": days // 7}
+        return {"unit": "day", "count": days}
+    if seconds % HOUR == 0:
+        return {"unit": "hour", "count": seconds // HOUR}
+    return {"unit": "minute", "count": seconds // MINUTE}
+
+
+def remaining(expires_ms, now_ms):
+    """The words of the line under the menu (section 9): whole days, else hours, else minutes, at least 1."""
+    left = (expires_ms - now_ms) // 1000
+    if left >= DAY:
+        return {"unit": "day", "count": left // DAY}
+    if left >= HOUR:
+        return {"unit": "hour", "count": left // HOUR}
+    return {"unit": "minute", "count": max(1, left // MINUTE)}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The reference: packets (section 4).
+
+
+def person_setting(period, version, at_ms, by_receiver=False, default=False):
+    flags = (FLAG_BY_RECEIVER if by_receiver else 0) | (FLAG_DEFAULT if default else 0)
+    return bytes([PERSON_SETTING_ID]) + KQ + bytes([PERSON_VERSION]) + struct.pack(">IIQB", period, version, at_ms,
+                                                                                    flags)
+
+
+def person_tag(kind, anchor_hex, sent, period):
+    return (bytes([PERSON_TAG_ID]) + KQ + bytes([PERSON_VERSION, kind]) + bytes.fromhex(anchor_hex)
+            + struct.pack(">QI", sent, period))
+
+
+def group_setting(period, version, at_ms, changer_hex, default=False):
+    return (MAGIC + bytes([GROUP_VERSION, GROUP_SETTING_ID]) + struct.pack(">IIQB", period, version, at_ms,
+                                                                           FLAG_DEFAULT if default else 0)
+            + bytes.fromhex(changer_hex))
+
+
+def group_tag(kind, anchor_hex, author_hex, sent, period):
+    return (MAGIC + bytes([GROUP_VERSION, GROUP_TAG_ID, kind]) + bytes.fromhex(anchor_hex) + bytes.fromhex(author_hex)
+            + struct.pack(">QI", sent, period))
+
+
+def text_anchor(message_id):
+    """A group text is named by its message id, big-endian, then 28 zero bytes (docs/PUSH_PREVIEWS.md)."""
+    return struct.pack(">I", message_id).hex().upper() + "00" * 28
+
+
+def read_person_setting(data):
+    if len(data) != PERSON_SETTING_LENGTH or data[0] != PERSON_SETTING_ID or data[1:3] != KQ \
+            or data[3] != PERSON_VERSION:
+        return None
+    period, version, at_ms, flags = struct.unpack(">IIQB", data[4:])
+    if (period != 0 and not valid_period(period)) or version == 0 or at_ms == 0:
+        return None
+    return {"period": period, "version": version, "at": at_ms, "byReceiver": bool(flags & FLAG_BY_RECEIVER),
+            "default": bool(flags & FLAG_DEFAULT)}
+
+
+def read_person_tag(data):
+    if len(data) != PERSON_TAG_LENGTH or data[0] != PERSON_TAG_ID or data[1:3] != KQ or data[3] != PERSON_VERSION:
+        return None
+    kind = data[4]
+    anchor = data[5:37]
+    sent, period = struct.unpack(">QI", data[37:])
+    if kind not in (KIND_TEXT, KIND_FILE) or anchor == bytes(32) or sent == 0 or not valid_period(period):
+        return None
+    return {"kind": kind, "anchor": anchor.hex().upper(), "sent": sent, "period": period}
+
+
+def read_group_setting(data):
+    if len(data) != GROUP_SETTING_LENGTH or data[:6] != MAGIC or data[6] != GROUP_VERSION \
+            or data[7] != GROUP_SETTING_ID:
+        return None
+    period, version, at_ms, flags = struct.unpack(">IIQB", data[8:25])
+    changer = data[25:57]
+    if (period != 0 and not valid_period(period)) or version == 0 or at_ms == 0 or changer == bytes(32):
+        return None
+    return {"period": period, "version": version, "at": at_ms, "default": bool(flags & FLAG_DEFAULT),
+            "changer": changer.hex().upper()}
+
+
+def read_group_tag(data):
+    if len(data) != GROUP_TAG_LENGTH or data[:6] != MAGIC or data[6] != GROUP_VERSION or data[7] != GROUP_TAG_ID:
+        return None
+    kind = data[8]
+    anchor = data[9:41]
+    author = data[41:73]
+    sent, period = struct.unpack(">QI", data[73:])
+    if kind not in (KIND_TEXT, KIND_FILE) or author == bytes(32) or sent == 0 or not valid_period(period):
+        return None
+    if kind == KIND_TEXT and anchor[4:] != bytes(28):
+        return None
+    if anchor == bytes(32):
+        return None
+    return {"kind": kind, "anchor": anchor.hex().upper(), "author": author.hex().upper(), "sent": sent,
+            "period": period}
+
+
+READERS = {"personSetting": read_person_setting, "personTag": read_person_tag, "groupSetting": read_group_setting,
+           "groupTag": read_group_tag}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The reference: who may change it (section 2).
+
+
+def may(facts):
+    """What the chat's info shows of the timer: a control, the value alone, or nothing."""
+    chat = facts["chat"]
+    if chat == "saved" or facts.get("community", False):
+        return "none"
+    if chat == "person":
+        return "control" if facts.get("contact", True) and not facts.get("blocked", False) else "none"
+    if not facts.get("member", True):
+        return "none"
+    if facts["role"] in ("founder", "moderator"):
+        return "control" if facts.get("connected", True) else "value"
+    return "value"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The reference: the timer a device holds (section 5).
+
+EMPTY = {"period": 0, "version": 0, "changer": None, "at": 0, "default": False}
+
+
+def line_of(period, default, ours):
+    if ours:
+        return "ourOff" if period == 0 else ("ourDefault" if default else "ourSet")
+    return "theirOff" if period == 0 else ("theirDefault" if default else "theirSet")
+
+
+def same_change(candidate, held):
+    """One change: the same version, changer and time. A device that lost its timer (a restore) and changes it again
+    makes another change of the same version and changer, at another time."""
+    return all(candidate[k] == held[k] for k in ("version", "changer", "at"))
+
+
+def wins(candidate, held, lower):
+    """Whether a change wins over the one held: the higher version; at one version the later time; at one time the
+    lower key of its changer. lower(a, b) says whether the key of changer a is lower than that of changer b."""
+    if held["version"] == 0:
+        return True
+    if candidate["version"] != held["version"]:
+        return candidate["version"] > held["version"]
+    if candidate["at"] != held["at"]:
+        return candidate["at"] > held["at"]
+    return candidate["changer"] != held["changer"] and lower(candidate["changer"], held["changer"])
+
+
+def person_set(held, period, now_ms, default=False):
+    """A change made on this device in a chat with a person: (held, line, sends)."""
+    if (held["version"] == 0 and period == 0) or (held["version"] > 0 and period == held["period"]):
+        return dict(held), None, False
+    state = {"period": period, "version": held["version"] + 1, "changer": "me", "at": now_ms, "default": default}
+    return state, line_of(period, default, True), True
+
+
+def person_take(held, packet, me_lower):
+    """A packet 165 from the contact: (held, line, answers, confirmed). confirmed: the contact holds what we hold."""
+    read = read_person_setting(packet)
+    if read is None:
+        return dict(held), None, False, None
+    candidate = {"period": read["period"], "version": read["version"],
+                 "changer": "me" if read["byReceiver"] else "them", "at": read["at"],
+                 "default": read["default"]}
+    if same_change(candidate, held):
+        if candidate["period"] != held["period"]:
+            return dict(held), None, False, None
+        return dict(held), None, False, True
+
+    def lower(a, b):
+        return (a == "me") == me_lower
+
+    if wins(candidate, held, lower):
+        return candidate, line_of(candidate["period"], candidate["default"], candidate["changer"] == "me"), True, True
+    return dict(held), None, True, False
+
+
+def person_packet_of(held):
+    """What this device sends to the contact for the timer it holds (on each connection, and as an answer)."""
+    return person_setting(held["period"], held["version"], held["at"], by_receiver=held["changer"] == "them",
+                          default=held["default"])
+
+
+def group_set(held, period, now_ms, me_hex, default=False):
+    if (held["version"] == 0 and period == 0) or (held["version"] > 0 and period == held["period"]):
+        return dict(held), None, False
+    state = {"period": period, "version": held["version"] + 1, "changer": me_hex, "at": now_ms, "default": default}
+    return state, line_of(period, default, True), True
+
+
+def group_take(held, packet, sender_role, sender_hex, me_hex, community=False):
+    """A packet 02 67 from a member of the group: (held, line)."""
+    read = read_group_setting(packet)
+    if read is None or community or sender_role not in ("founder", "moderator"):
+        return dict(held), None
+    candidate = {"period": read["period"], "version": read["version"], "changer": read["changer"],
+                 "at": read["at"], "default": read["default"]}
+    if same_change(candidate, held):
+        return dict(held), None
+
+    def lower(a, b):
+        return bytes.fromhex(a) < bytes.fromhex(b)
+
+    if not wins(candidate, held, lower):
+        return dict(held), None
+    if candidate["changer"] == me_hex:
+        line = line_of(candidate["period"], candidate["default"], True)
+    elif candidate["changer"] == sender_hex:
+        line = line_of(candidate["period"], candidate["default"], False)
+    elif candidate["period"] > 0:
+        line = "relayedOn"
+    elif held["period"] > 0:
+        line = "relayedOff"
+    else:
+        line = None
+    return candidate, line
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The reference: when a message goes (section 6).
+
+
+def period_at(changes, time_ms):
+    """The period of a message that came without a tag: that of the change of the highest version made at or before
+    its time, among the changes this device keeps; none, off."""
+    made = [c for c in changes if c["at"] <= time_ms]
+    if not made:
+        return 0
+    return max(made, key=lambda c: c["version"])["period"]
+
+
+def expiry(facts):
+    """When a message goes (Unix ms), or None; and whether this device keeps it at all."""
+    if facts["chat"] == "saved":
+        return {"expires": None, "keep": True}
+    time_ms = facts["time"]
+    tag = facts.get("tag")
+    changes = facts.get("changes", [])
+    if facts["ours"]:
+        if tag is not None:
+            expires = tag["sent"] * 1000 + tag["period"] * 1000
+        else:
+            period = period_at(changes, time_ms)
+            expires = time_ms + period * 1000 if period else None
+    else:
+        arrived = facts["arrived"]
+        by_history = period_at(changes, time_ms)
+        from_history = min(time_ms, arrived) + by_history * 1000 if by_history else None
+        if tag is None:
+            expires = from_history
+        else:
+            from_tag = min(tag["sent"] * 1000, arrived) + tag["period"] * 1000
+            if tag["firstHand"] or from_history is None:
+                expires = from_tag
+            else:
+                expires = min(from_tag, from_history)
+    keep = expires is None or expires > facts["now"]
+    return {"expires": expires, "keep": keep}
+
+
+def serves(expires_ms, now_ms):
+    """Whether a member serves a message of the group's history (section 8)."""
+    return expires_ms is None or expires_ms - now_ms > SERVE_MARGIN_MS
+
+
+def backup(expires_ms, now_ms):
+    """Whether a backup holds a message, and whether a restore writes it (section 8)."""
+    return expires_ms is None or expires_ms > now_ms
+
+
+def new_chat(kind, default_period, now_ms, me):
+    """The timer of a chat that begins (section 10): the default of this profile for a contact and a group of ours."""
+    if kind not in ("contact", "groupCreated") or default_period == 0:
+        return {"state": dict(EMPTY), "line": None, "sends": False}
+    state = {"period": default_period, "version": 1, "changer": me, "at": now_ms, "default": True}
+    return {"state": state, "line": "ourDefault", "sends": True}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Two devices of one conversation (section 5): A's key is the lower one.
+
+
+def run(steps):
+    devices = {"A": dict(EMPTY), "B": dict(EMPTY)}
+    lines = {"A": [], "B": []}
+    confirmed = {"A": None, "B": None}
+    wire = {"A": [], "B": []}  # packets on their way to the device named
+    other = {"A": "B", "B": "A"}
+    connected = True  # toxcore takes a packet to the contact only while they are online
+    for step in steps:
+        do, who = step["do"], step["who"]
+        now = step["now"]
+        if do == "set":
+            state, line, sends = person_set(devices[who], step["period"], now, step.get("default", False))
+            devices[who] = state
+            if line:
+                lines[who].append(line)
+                confirmed[who] = False
+            if sends and connected:
+                wire[other[who]].append(person_packet_of(state))
+        elif do == "deliver":
+            # who gets the oldest packet on its way to it; nothing on the way, nothing happens
+            if not wire[who]:
+                continue
+            packet = wire[who].pop(0)
+            state, line, answers, conf = person_take(devices[who], packet, who == "A")
+            devices[who] = state
+            if line:
+                lines[who].append(line)
+            if conf is not None:
+                confirmed[who] = conf
+            if answers:
+                wire[other[who]].append(person_packet_of(state))
+        elif do == "forget":
+            # a device that lost its timer: an older backup restored, a profile imported without it
+            devices[who] = dict(EMPTY)
+            confirmed[who] = None
+        elif do == "disconnect":
+            connected = False
+            wire = {"A": [], "B": []}
+        elif do == "connect":
+            # both send what they hold, when they hold a change
+            connected = True
+            for name in ("A", "B"):
+                if devices[name]["version"] > 0:
+                    wire[other[name]].append(person_packet_of(devices[name]))
+        else:
+            raise ValueError(do)
+
+    def named(name):
+        state = devices[name]
+        changer = state["changer"]
+        if changer is not None:
+            changer = name if changer == "me" else other[name]
+        return {"period": state["period"], "version": state["version"], "changer": changer,
+                "lines": lines[name], "confirmed": confirmed[name], "waiting": len(wire[name])}
+
+    return {"A": named("A"), "B": named("B")}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# The cases.
+
+KEY_LOW = "11" * 32
+KEY_MID = "5A" * 32
+KEY_HIGH = "E0" * 32
+MSG_ID = "C0FFEE" + "42" * 29
+FILE_ID = "F1" * 32
+NOW = 1_797_156_000_000  # 13.12.2026 10:00 UTC, in ms; any time does
+
+
+def period_cases():
+    out = []
+    for seconds in [0] + OFFERED[1:] + OTHER + [MINUTE, 90 * MINUTE, HOUR, 36 * HOUR, 28 * DAY]:
+        out.append({"seconds": seconds, "valid": seconds == 0 or valid_period(seconds), "label": label(seconds)})
+    for seconds in (30, 59, 61, MINUTE * 90 + 1, YEAR + DAY, YEAR + MINUTE):
+        out.append({"seconds": seconds, "valid": False, "label": None})
+    return out
+
+
+def packet_cases():
+    out = []
+
+    def add(ident, kind, data, fields):
+        out.append({"id": ident, "kind": kind, "fields": fields, "hex": data.hex().upper(),
+                    "read": READERS[kind](data)})
+
+    add("person-set-week", "personSetting", person_setting(WEEK, 1, NOW), {"period": WEEK, "version": 1, "at": NOW})
+    add("person-off-echo", "personSetting", person_setting(0, 3, NOW, by_receiver=True),
+        {"period": 0, "version": 3, "at": NOW, "byReceiver": True})
+    add("person-default-day", "personSetting", person_setting(DAY, 1, NOW, default=True),
+        {"period": DAY, "version": 1, "at": NOW, "default": True})
+    add("person-tag-text", "personTag", person_tag(KIND_TEXT, MSG_ID, NOW // 1000, WEEK),
+        {"kind": "text", "anchor": MSG_ID, "sent": NOW // 1000, "period": WEEK})
+    add("person-tag-file", "personTag", person_tag(KIND_FILE, FILE_ID, NOW // 1000, MONTH),
+        {"kind": "file", "anchor": FILE_ID, "sent": NOW // 1000, "period": MONTH})
+    add("group-set-month", "groupSetting", group_setting(MONTH, 2, NOW, KEY_MID),
+        {"period": MONTH, "version": 2, "at": NOW, "changer": KEY_MID})
+    add("group-default-week", "groupSetting", group_setting(WEEK, 1, NOW, KEY_LOW, default=True),
+        {"period": WEEK, "version": 1, "at": NOW, "changer": KEY_LOW, "default": True})
+    add("group-off", "groupSetting", group_setting(0, 5, NOW, KEY_HIGH),
+        {"period": 0, "version": 5, "at": NOW, "changer": KEY_HIGH})
+    add("group-tag-text", "groupTag", group_tag(KIND_TEXT, text_anchor(0x1A2B3C4D), KEY_MID, NOW // 1000, DAY),
+        {"kind": "text", "messageId": 0x1A2B3C4D, "author": KEY_MID, "sent": NOW // 1000, "period": DAY})
+    add("group-tag-file", "groupTag", group_tag(KIND_FILE, FILE_ID, KEY_HIGH, NOW // 1000, WEEK),
+        {"kind": "file", "anchor": FILE_ID, "author": KEY_HIGH, "sent": NOW // 1000, "period": WEEK})
+    return out
+
+
+def drop_cases():
+    out = []
+
+    def add(ident, kind, data, why):
+        out.append({"id": ident, "kind": kind, "hex": data.hex().upper(), "read": READERS[kind](data), "why": why})
+
+    good = person_setting(WEEK, 1, NOW)
+    add("person-short", "personSetting", good[:-1], "a length other than 21")
+    add("person-long", "personSetting", good + b"\x00", "a length other than 21")
+    add("person-version-2", "personSetting", good[:3] + b"\x02" + good[4:], "a version this client does not know")
+    add("person-magic", "personSetting", good[:1] + b"KX" + good[3:], "not KQ")
+    add("person-period-30s", "personSetting", person_setting(30, 1, NOW), "a period under 1 minute")
+    add("person-period-odd", "personSetting", person_setting(DAY + 1, 1, NOW), "not whole minutes")
+    add("person-period-over", "personSetting", person_setting(YEAR + DAY, 1, NOW), "over 365 days")
+    add("person-version-0", "personSetting", person_setting(WEEK, 0, NOW), "version 0 names no change")
+    add("person-at-0", "personSetting", person_setting(WEEK, 1, 0), "no time")
+    add("person-flags-ignored", "personSetting", good[:-1] + b"\xFC", "unknown flag bits are ignored, kept")
+    tag = person_tag(KIND_TEXT, MSG_ID, NOW // 1000, WEEK)
+    add("tag-kind-3", "personTag", tag[:4] + b"\x03" + tag[5:], "an unknown kind")
+    add("tag-period-0", "personTag", person_tag(KIND_TEXT, MSG_ID, NOW // 1000, 0), "a tag is sent only with a period")
+    add("tag-anchor-zero", "personTag", person_tag(KIND_FILE, "00" * 32, NOW // 1000, WEEK), "no anchor")
+    add("tag-sent-0", "personTag", person_tag(KIND_TEXT, MSG_ID, 0, WEEK), "no time")
+    add("tag-short", "personTag", tag[:-2], "a length other than 49")
+    gset = group_setting(MONTH, 2, NOW, KEY_MID)
+    add("group-version-1", "groupSetting", gset[:6] + b"\x01" + gset[7:], "version 1 is another family of packets")
+    add("group-changer-zero", "groupSetting", group_setting(MONTH, 2, NOW, "00" * 32), "no changer")
+    add("group-setting-long", "groupSetting", gset + b"\x00", "a length other than 57")
+    gtag = group_tag(KIND_TEXT, text_anchor(7), KEY_MID, NOW // 1000, DAY)
+    add("group-tag-text-tail", "groupTag", gtag[:13] + b"\x01" + gtag[14:], "a text anchor with bytes after its id")
+    add("group-tag-author-zero", "groupTag", group_tag(KIND_FILE, FILE_ID, "00" * 32, NOW // 1000, DAY), "no author")
+    add("group-tag-period-odd", "groupTag", group_tag(KIND_FILE, FILE_ID, KEY_MID, NOW // 1000, 90),
+        "not whole minutes")
+    return out
+
+
+def may_cases():
+    def case(name, expect, **facts):
+        return {"name": name, "facts": facts, "expect": expect}
+
+    return [
+        case("a contact", "control", chat="person"),
+        case("a blocked contact", "none", chat="person", blocked=True),
+        case("a request not answered", "none", chat="person", contact=False),
+        case("Saved Messages", "none", chat="saved"),
+        case("the founder", "control", chat="group", role="founder"),
+        case("a moderator", "control", chat="group", role="moderator"),
+        case("a member", "value", chat="group", role="user"),
+        case("an observer", "value", chat="group", role="observer"),
+        case("the founder while the group is disconnected", "value", chat="group", role="founder", connected=False),
+        case("a group we left", "none", chat="group", role="founder", member=False),
+        case("Khandaq Community, a moderator there", "none", chat="group", role="moderator", community=True),
+    ]
+
+
+def state(period, version, changer, at=NOW - 3_600_000, default=False):
+    return {"period": period, "version": version, "changer": changer, "at": at, "default": default}
+
+
+def person_cases():
+    out = []
+
+    def case(name, held, packet, me_lower, held_after, line, answers, confirmed, now=NOW):
+        got = person_take(held, packet, me_lower)
+        out.append({"name": name, "held": held, "hex": packet.hex().upper(), "now": now, "meKeyLower": me_lower,
+                    "expect": {"held": held_after, "line": line, "answers": answers, "confirmed": confirmed},
+                    "_got": got})
+
+    empty = dict(EMPTY)
+    case("their first change", empty, person_setting(WEEK, 1, NOW - 1000), True,
+         state(WEEK, 1, "them", NOW - 1000), "theirSet", True, True)
+    case("their default", empty, person_setting(DAY, 1, NOW - 1000, default=True), False,
+         state(DAY, 1, "them", NOW - 1000, True), "theirDefault", True, True)
+    case("they turn it off", state(WEEK, 1, "me"), person_setting(0, 2, NOW - 500), True,
+         state(0, 2, "them", NOW - 500), "theirOff", True, True)
+    case("the echo of our change confirms it", state(WEEK, 2, "me"), person_setting(WEEK, 2, NOW - 3_600_000, True),
+         True, state(WEEK, 2, "me"), None, False, True)
+    case("an older change of theirs", state(MONTH, 4, "me"), person_setting(DAY, 3, NOW - 100), True,
+         state(MONTH, 4, "me"), None, True, False)
+    case("at one version the later change wins", state(MONTH, 2, "me"), person_setting(DAY, 2, NOW - 100), True,
+         state(DAY, 2, "them", NOW - 100), "theirSet", True, True)
+    case("at one version the earlier change loses", state(MONTH, 2, "me", NOW - 100),
+         person_setting(DAY, 2, NOW - 3_600_000), False, state(MONTH, 2, "me", NOW - 100), None, True, False)
+    case("at one version and one time our lower key wins", state(MONTH, 2, "me", NOW - 100),
+         person_setting(DAY, 2, NOW - 100), True, state(MONTH, 2, "me", NOW - 100), None, True, False)
+    case("at one version and one time their lower key wins", state(MONTH, 2, "me", NOW - 100),
+         person_setting(DAY, 2, NOW - 100), False, state(DAY, 2, "them", NOW - 100), "theirSet", True, True)
+    case("our own change we lost, from a restore", state(0, 0, None, 0), person_setting(WEEK, 3, NOW - 7_000, True),
+         True, state(WEEK, 3, "me", NOW - 7_000), "ourSet", True, True)
+    case("the change this device holds with another period", state(WEEK, 2, "them"),
+         person_setting(DAY, 2, NOW - 3_600_000), True, state(WEEK, 2, "them"), None, False, None)
+    case("the same changer and version at a later time: a change made after a restore", state(WEEK, 2, "them"),
+         person_setting(DAY, 2, NOW - 60_000), True, state(DAY, 2, "them", NOW - 60_000), "theirSet", True, True)
+    case("a time far ahead is kept as it came", state(0, 0, None, 0), person_setting(WEEK, 1, NOW + 2 * DAY * 1000),
+         True, state(WEEK, 1, "them", NOW + 2 * DAY * 1000), "theirSet", True, True)
+    case("a packet of another version changes nothing", state(WEEK, 1, "me"),
+         person_setting(DAY, 9, NOW)[:3] + b"\x02" + person_setting(DAY, 9, NOW)[4:], True, state(WEEK, 1, "me"),
+         None, False, None)
+    for entry in out:
+        got = entry.pop("_got")
+        entry["got"] = {"held": got[0], "line": got[1], "answers": got[2], "confirmed": got[3]}
+    return out
+
+
+def set_cases():
+    out = []
+
+    def case(name, chat, held, period, held_after, line, sends, default=False):
+        if chat == "person":
+            got = person_set(held, period, NOW, default)
+        else:
+            got = group_set(held, period, NOW, KEY_MID, default)
+        out.append({"name": name, "chat": chat, "held": held, "period": period, "default": default, "now": NOW,
+                    "expect": {"held": held_after, "line": line, "sends": sends},
+                    "got": {"held": got[0], "line": got[1], "sends": got[2]}})
+
+    case("a first change", "person", dict(EMPTY), WEEK, state(WEEK, 1, "me", NOW), "ourSet", True)
+    case("off while off changes nothing", "person", dict(EMPTY), 0, dict(EMPTY), None, False)
+    case("the same period changes nothing", "person", state(DAY, 3, "them"), DAY, state(DAY, 3, "them"), None, False)
+    case("off", "person", state(DAY, 3, "them"), 0, state(0, 4, "me", NOW), "ourOff", True)
+    case("another period", "group", state(DAY, 2, KEY_LOW), MONTH, state(MONTH, 3, KEY_MID, NOW), "ourSet", True)
+    case("off again after off", "group", state(0, 5, KEY_LOW), 0, state(0, 5, KEY_LOW), None, False)
+    return out
+
+
+def group_cases():
+    out = []
+
+    def case(name, held, packet, role, sender, held_after, line, community=False):
+        got = group_take(held, packet, role, sender, KEY_HIGH, community)
+        out.append({"name": name, "held": held, "hex": packet.hex().upper(), "senderRole": role, "sender": sender,
+                    "me": KEY_HIGH, "community": community, "now": NOW,
+                    "expect": {"held": held_after, "line": line}, "got": {"held": got[0], "line": got[1]}})
+
+    empty = dict(EMPTY)
+    case("the founder sets it", empty, group_setting(WEEK, 1, NOW - 10, KEY_LOW), "founder", KEY_LOW,
+         state(WEEK, 1, KEY_LOW, NOW - 10), "theirSet")
+    case("a moderator turns it off", state(WEEK, 1, KEY_LOW), group_setting(0, 2, NOW - 10, KEY_MID), "moderator",
+         KEY_MID, state(0, 2, KEY_MID, NOW - 10), "theirOff")
+    case("a member's packet is dropped", empty, group_setting(DAY, 1, NOW, KEY_MID), "user", KEY_MID, empty, None)
+    case("an observer's packet is dropped", empty, group_setting(DAY, 1, NOW, KEY_MID), "observer", KEY_MID, empty,
+         None)
+    case("a moderator passes on the founder's change to a member who joins", empty,
+         group_setting(MONTH, 3, NOW - 86_400_000, KEY_LOW), "moderator", KEY_MID,
+         state(MONTH, 3, KEY_LOW, NOW - 86_400_000), "relayedOn")
+    case("passed on: off, where it was on here", state(WEEK, 1, KEY_LOW),
+         group_setting(0, 2, NOW - 5000, KEY_LOW), "moderator", KEY_MID, state(0, 2, KEY_LOW, NOW - 5000),
+         "relayedOff")
+    case("passed on: off, where nothing was held", empty, group_setting(0, 2, NOW - 5000, KEY_LOW), "founder",
+         KEY_MID, state(0, 2, KEY_LOW, NOW - 5000), None)
+    case("our own change comes back", empty, group_setting(DAY, 4, NOW - 5000, KEY_HIGH), "founder", KEY_LOW,
+         state(DAY, 4, KEY_HIGH, NOW - 5000), "ourSet")
+    case("an older change", state(MONTH, 6, KEY_HIGH), group_setting(DAY, 5, NOW, KEY_LOW), "founder", KEY_LOW,
+         state(MONTH, 6, KEY_HIGH), None)
+    case("at one version the later change wins", state(MONTH, 6, KEY_LOW), group_setting(DAY, 6, NOW - 1, KEY_MID),
+         "moderator", KEY_MID, state(DAY, 6, KEY_MID, NOW - 1), "theirSet")
+    case("at one version and one time the lower key wins", state(MONTH, 6, KEY_HIGH, NOW - 1),
+         group_setting(DAY, 6, NOW - 1, KEY_LOW), "moderator", KEY_LOW, state(DAY, 6, KEY_LOW, NOW - 1), "theirSet")
+    case("at one version and one time the higher key loses", state(MONTH, 6, KEY_LOW, NOW - 1),
+         group_setting(DAY, 6, NOW - 1, KEY_MID), "moderator", KEY_MID, state(MONTH, 6, KEY_LOW, NOW - 1), None)
+    case("Khandaq Community takes none", empty, group_setting(DAY, 1, NOW, KEY_LOW), "founder", KEY_LOW, empty,
+         None, community=True)
+    case("the default of the founder", empty, group_setting(WEEK, 1, NOW - 9, KEY_LOW, default=True), "founder",
+         KEY_LOW, state(WEEK, 1, KEY_LOW, NOW - 9, True), "theirDefault")
+    return out
+
+
+def scenario_cases():
+    def case(name, steps, expect):
+        return {"name": name, "steps": steps, "expect": expect, "got": run(steps)}
+
+    t = NOW
+
+    def side(period, version, changer, lines, confirmed, waiting=0):
+        return {"period": period, "version": version, "changer": changer, "lines": lines, "confirmed": confirmed,
+                "waiting": waiting}
+
+    return [
+        case("A sets it, B is online",
+             [{"do": "set", "who": "A", "period": WEEK, "now": t},
+              {"do": "deliver", "who": "B", "now": t + 50},
+              {"do": "deliver", "who": "A", "now": t + 100}],
+             {"A": side(WEEK, 1, "A", ["ourSet"], True), "B": side(WEEK, 1, "A", ["theirSet"], True)}),
+        case("both set it at once: the later change wins on both",
+             [{"do": "set", "who": "A", "period": DAY, "now": t},
+              {"do": "set", "who": "B", "period": MONTH, "now": t + 10},
+              {"do": "deliver", "who": "B", "now": t + 60},
+              {"do": "deliver", "who": "A", "now": t + 70},
+              {"do": "deliver", "who": "A", "now": t + 120},
+              {"do": "deliver", "who": "B", "now": t + 130}],
+             {"A": side(MONTH, 1, "B", ["ourSet", "theirSet"], True), "B": side(MONTH, 1, "B", ["ourSet"], True)}),
+        case("both set it in one millisecond: the lower key wins on both",
+             [{"do": "set", "who": "A", "period": DAY, "now": t},
+              {"do": "set", "who": "B", "period": MONTH, "now": t},
+              {"do": "deliver", "who": "B", "now": t + 60},
+              {"do": "deliver", "who": "A", "now": t + 70},
+              {"do": "deliver", "who": "A", "now": t + 120},
+              {"do": "deliver", "who": "B", "now": t + 130}],
+             {"A": side(DAY, 1, "A", ["ourSet"], True), "B": side(DAY, 1, "A", ["ourSet", "theirSet"], True)}),
+        case("B was away: A changed it twice, B gets the last change when it comes",
+             [{"do": "disconnect", "who": "B", "now": t - 1000},
+              {"do": "set", "who": "A", "period": DAY, "now": t},
+              {"do": "set", "who": "A", "period": MONTH, "now": t + 60_000},
+              {"do": "connect", "who": "B", "now": t + 3_600_000},
+              {"do": "deliver", "who": "B", "now": t + 3_600_050},
+              {"do": "deliver", "who": "A", "now": t + 3_600_120}],
+             {"A": side(MONTH, 2, "A", ["ourSet", "ourSet"], True),
+              "B": side(MONTH, 2, "A", ["theirSet"], True)}),
+        case("both changed it while apart: the higher version wins on both",
+             [{"do": "set", "who": "A", "period": DAY, "now": t},
+              {"do": "deliver", "who": "B", "now": t + 50},
+              {"do": "deliver", "who": "A", "now": t + 100},
+              {"do": "disconnect", "who": "B", "now": t + 1000},
+              {"do": "set", "who": "B", "period": WEEK, "now": t + 60_000},
+              {"do": "set", "who": "B", "period": MONTH, "now": t + 120_000},
+              {"do": "set", "who": "A", "period": 0, "now": t + 180_000},
+              {"do": "connect", "who": "A", "now": t + 3_600_000},
+              {"do": "deliver", "who": "A", "now": t + 3_600_050},
+              {"do": "deliver", "who": "B", "now": t + 3_600_060},
+              {"do": "deliver", "who": "B", "now": t + 3_600_100},
+              {"do": "deliver", "who": "A", "now": t + 3_600_110}],
+             {"A": side(MONTH, 3, "B", ["ourSet", "ourOff", "theirSet"], True),
+              "B": side(MONTH, 3, "B", ["theirSet", "ourSet", "ourSet"], True)}),
+        case("B turns it off after it took A's change",
+             [{"do": "set", "who": "A", "period": WEEK, "now": t},
+              {"do": "deliver", "who": "B", "now": t + 40},
+              {"do": "set", "who": "B", "period": 0, "now": t + 41},
+              {"do": "deliver", "who": "A", "now": t + 90},
+              {"do": "deliver", "who": "A", "now": t + 95},
+              {"do": "deliver", "who": "B", "now": t + 150}],
+             {"A": side(0, 2, "B", ["ourSet", "theirOff"], True),
+              "B": side(0, 2, "B", ["theirSet", "ourOff"], True)}),
+        case("A lost its timer and changes it again: its new change wins on both",
+             [{"do": "set", "who": "A", "period": WEEK, "now": t},
+              {"do": "deliver", "who": "B", "now": t + 50},
+              {"do": "deliver", "who": "A", "now": t + 100},
+              {"do": "forget", "who": "A", "now": t + 1000},
+              {"do": "set", "who": "A", "period": DAY, "now": t + 2000},
+              {"do": "deliver", "who": "B", "now": t + 2050},
+              {"do": "deliver", "who": "A", "now": t + 2100}],
+             {"A": side(DAY, 1, "A", ["ourSet", "ourSet"], True),
+              "B": side(DAY, 1, "A", ["theirSet", "theirSet"], True)}),
+        case("a contact that never answers stays unconfirmed",
+             [{"do": "set", "who": "A", "period": DAY, "now": t}],
+             {"A": side(DAY, 1, "A", ["ourSet"], False), "B": side(0, 0, None, [], None, 1)}),
+    ]
+
+
+def change(version, period, at):
+    return {"version": version, "period": period, "at": at}
+
+
+def expiry_cases():
+    out = []
+
+    def case(name, expect_expires, expect_keep, **facts):
+        out.append({"name": name, "facts": facts, "expect": {"expires": expect_expires, "keep": expect_keep},
+                    "got": expiry(facts)})
+
+    s = NOW // 1000  # a whole second
+    sent_ms = s * 1000
+    week_on = [change(1, WEEK, sent_ms - 3_600_000)]
+    case("ours, tagged", sent_ms + WEEK * 1000, True, chat="person", ours=True, time=sent_ms,
+         tag={"sent": s, "period": WEEK}, now=sent_ms + 1000)
+    case("ours, gone", sent_ms + DAY * 1000, False, chat="person", ours=True, time=sent_ms,
+         tag={"sent": s, "period": DAY}, now=sent_ms + DAY * 1000)
+    case("theirs, tagged, came at once", sent_ms + WEEK * 1000, True, chat="person", ours=False, time=sent_ms,
+         arrived=sent_ms + 300, tag={"sent": s, "period": WEEK, "firstHand": True}, changes=week_on,
+         now=sent_ms + 400)
+    case("theirs, tagged, came two days late: still from its sending", sent_ms + WEEK * 1000, True, chat="person",
+         ours=False, time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": WEEK, "firstHand": True},
+         now=sent_ms + 2 * DAY * 1000)
+    case("theirs, tagged, came after its end: never kept", sent_ms + DAY * 1000, False, chat="person", ours=False,
+         time=sent_ms, arrived=sent_ms + 2 * DAY * 1000, tag={"sent": s, "period": DAY, "firstHand": True},
+         now=sent_ms + 2 * DAY * 1000)
+    case("a sender's clock a day ahead counts from its arrival here", sent_ms + WEEK * 1000, True, chat="person",
+         ours=False, time=sent_ms + DAY * 1000, arrived=sent_ms, tag={"sent": s + DAY, "period": WEEK,
+                                                                       "firstHand": True},
+         now=sent_ms + 1000)
+    case("the tag wins over the timer held here (it was turned off meanwhile)", sent_ms + DAY * 1000, True,
+         chat="person", ours=False, time=sent_ms, arrived=sent_ms + 50, tag={"sent": s, "period": DAY,
+                                                                              "firstHand": True},
+         changes=[change(1, DAY, sent_ms - 9_000_000), change(2, 0, sent_ms - 10)], now=sent_ms + 60)
+    case("theirs without a tag takes the change made before it", sent_ms + WEEK * 1000, True, chat="person",
+         ours=False, time=sent_ms, arrived=sent_ms + 80, changes=week_on, now=sent_ms + 100)
+    case("without a tag, written before the timer: kept", None, True, chat="person", ours=False,
+         time=sent_ms - 7_200_000, arrived=sent_ms + 80, changes=week_on, now=sent_ms + 100)
+    case("without a tag: the highest version made before it, not the newest", sent_ms + DAY * 1000, True,
+         chat="group", ours=False, time=sent_ms, arrived=sent_ms,
+         changes=[change(1, DAY, sent_ms - 50_000), change(2, MONTH, sent_ms + 50_000)], now=sent_ms + 1000)
+    case("two changes before it: the higher version, whatever their clocks say", sent_ms + DAY * 1000, True,
+         chat="group", ours=False, time=sent_ms, arrived=sent_ms,
+         changes=[change(1, WEEK, sent_ms - 10_000), change(2, DAY, sent_ms - 60_000)], now=sent_ms + 1000)
+    case("ours without a tag (we did not know yet) takes the change made before it", sent_ms + MONTH * 1000, True,
+         chat="person", ours=True, time=sent_ms, changes=[change(3, MONTH, sent_ms - 500)], now=sent_ms + 1000)
+    case("a resend of a message that ended here is not taken again", sent_ms + DAY * 1000, False, chat="person",
+         ours=False, time=sent_ms, arrived=sent_ms + 3 * DAY * 1000,
+         changes=[change(1, DAY, sent_ms - 1000), change(2, 0, sent_ms + DAY * 1000)],
+         now=sent_ms + 3 * DAY * 1000)
+    case("a group row relayed with a tag, the timer held here shorter", sent_ms + DAY * 1000, True, chat="group",
+         ours=False, time=sent_ms, arrived=sent_ms + 600_000, tag={"sent": s, "period": WEEK, "firstHand": False},
+         changes=[change(1, DAY, sent_ms - 100_000)], now=sent_ms + 600_000)
+    case("a group row relayed with a tag, no timer held here", sent_ms + WEEK * 1000, True, chat="group", ours=False,
+         time=sent_ms, arrived=sent_ms + 600_000, tag={"sent": s, "period": WEEK, "firstHand": False},
+         now=sent_ms + 600_000)
+    case("Saved Messages never", None, True, chat="saved", ours=True, time=sent_ms, changes=week_on,
+         now=sent_ms + 2 * WEEK * 1000)
+    case("an old client's message, no timer known", None, True, chat="person", ours=False, time=sent_ms,
+         arrived=sent_ms + 5, now=sent_ms + 10)
+    return out
+
+
+def remaining_cases():
+    out = []
+    for left in (6 * DAY + 23 * HOUR, DAY, DAY - 1, 5 * HOUR + 59 * MINUTE, HOUR, HOUR - 1, 2 * MINUTE + 30, 59, 1,
+                 364 * DAY + 5):
+        expires = NOW + left * 1000
+        out.append({"expires": expires, "now": NOW, "leftSeconds": left, "expect": remaining(expires, NOW)})
+    return out
+
+
+def serve_cases():
+    return [{"name": name, "expires": expires, "now": NOW, "serves": serves(expires, NOW),
+             "backup": backup(expires, NOW)}
+            for name, expires in (("no timer", None), ("an hour left", NOW + 3_600_000),
+                                  ("61 s left", NOW + 61_000), ("exactly 60 s left", NOW + 60_000),
+                                  ("10 s left", NOW + 10_000), ("ended", NOW), ("ended a day ago", NOW - 86_400_000))]
+
+
+def new_chat_cases():
+    out = []
+    for kind in ("contact", "groupCreated", "groupJoined", "saved", "existing"):
+        for default in (0, WEEK):
+            out.append({"kind": kind, "default": default, "now": NOW, "got": new_chat(kind, default, NOW, "me")})
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# What the hand-written answers must be, checked against the reference.
+
+EXPECT_REMAINING = [{"unit": "day", "count": 6}, {"unit": "day", "count": 1}, {"unit": "hour", "count": 23},
+                    {"unit": "hour", "count": 5}, {"unit": "hour", "count": 1}, {"unit": "minute", "count": 59},
+                    {"unit": "minute", "count": 2}, {"unit": "minute", "count": 1}, {"unit": "minute", "count": 1},
+                    {"unit": "day", "count": 364}]
+EXPECT_SERVE = [(True, True), (True, True), (True, True), (False, True), (False, True), (False, False),
+                (False, False)]
+EXPECT_NEW = {("contact", WEEK): "ourDefault", ("groupCreated", WEEK): "ourDefault"}
+EXPECT_LABELS = {DAY: ("day", 1), WEEK: ("week", 1), MONTH: ("month", 1), YEAR: ("year", 1), 2 * DAY: ("day", 2),
+                 14 * DAY: ("week", 2), 62 * DAY: ("month", 2), 217 * DAY: ("month", 7), 28 * DAY: ("week", 4),
+                 HOUR: ("hour", 1), 36 * HOUR: ("hour", 36), 90 * MINUTE: ("minute", 90), MINUTE: ("minute", 1),
+                 0: ("off", 0)}
+EXPECT_READ_DROPS = {"person-flags-ignored"}
+
+
+def wrong_cases(cases):
+    for entry in cases["periods"]:
+        want = EXPECT_LABELS.get(entry["seconds"])
+        if want is not None and (entry["label"]["unit"], entry["label"]["count"]) != want:
+            yield "period %d: label %s" % (entry["seconds"], entry["label"])
+    for entry in cases["packets"]:
+        if entry["read"] is None:
+            yield "packet %s: the reference drops it" % entry["id"]
+        expected_length = {"personSetting": PERSON_SETTING_LENGTH, "personTag": PERSON_TAG_LENGTH,
+                           "groupSetting": GROUP_SETTING_LENGTH, "groupTag": GROUP_TAG_LENGTH}[entry["kind"]]
+        if len(entry["hex"]) != 2 * expected_length:
+            yield "packet %s: %d bytes" % (entry["id"], len(entry["hex"]) // 2)
+    for entry in cases["drops"]:
+        if (entry["read"] is None) == (entry["id"] in EXPECT_READ_DROPS):
+            yield "drop %s: the reference reads %s" % (entry["id"], entry["read"])
+    for entry in cases["may"]:
+        if may(entry["facts"]) != entry["expect"]:
+            yield "may %s: the reference says %s" % (entry["name"], may(entry["facts"]))
+    for kind in ("person", "group", "set", "expiry", "scenarios"):
+        for entry in cases[kind]:
+            if entry["got"] != entry["expect"]:
+                yield "%s %s: the reference says %s" % (kind, entry["name"], json.dumps(entry["got"]))
+    for entry, want in zip(cases["remaining"], EXPECT_REMAINING):
+        if entry["expect"] != want:
+            yield "remaining %d s: the reference says %s" % (entry["leftSeconds"], entry["expect"])
+    for entry, want in zip(cases["serve"], EXPECT_SERVE):
+        if (entry["serves"], entry["backup"]) != want:
+            yield "serve %s: the reference says %s" % (entry["name"], (entry["serves"], entry["backup"]))
+    for entry in cases["newChat"]:
+        want = EXPECT_NEW.get((entry["kind"], entry["default"]))
+        if entry["got"]["line"] != want:
+            yield "newChat %s %d: the reference says %s" % (entry["kind"], entry["default"], entry["got"]["line"])
+    for entry in cases["scenarios"]:
+        a, b = entry["got"]["A"], entry["got"]["B"]
+        if a["waiting"] == 0 and b["waiting"] == 0 and (a["period"], a["version"], a["changer"]) != (
+                b["period"], b["version"], b["changer"]):
+            yield "scenario %s: the two devices end apart" % entry["name"]
+    for kind in ("may", "person", "group", "set", "expiry", "scenarios", "serve"):
+        names = [entry["name"] for entry in cases[kind]]
+        if len(names) != len(set(names)):
+            yield "%s: two cases with one name" % kind
+    for kind in ("packets", "drops"):
+        names = [entry["id"] for entry in cases[kind]]
+        if len(names) != len(set(names)):
+            yield "%s: two cases with one id" % kind
+
+
+def build():
+    cases = {"periods": period_cases(), "packets": packet_cases(), "drops": drop_cases(), "may": may_cases(),
+             "person": person_cases(), "set": set_cases(), "group": group_cases(), "scenarios": scenario_cases(),
+             "expiry": expiry_cases(), "remaining": remaining_cases(), "serve": serve_cases(),
+             "newChat": new_chat_cases()}
+    return cases
+
+
+def main(argv):
+    check = "--check" in argv
+    files = [a for a in argv[1:] if not a.startswith("--")] or [
+        str(Path(__file__).with_name("auto_delete_vectors.json"))]
+    cases = build()
+    wrong = list(wrong_cases(cases))
+    if wrong:
+        print("\n".join(wrong), file=sys.stderr)
+        return 1
+    # The clients read "expect"; "got" is the reference's own answer, checked equal above, and not written.
+    for kind in ("person", "set", "group", "expiry", "scenarios"):
+        for entry in cases[kind]:
+            entry.pop("got")
+    constants = {"minPeriod": MIN_PERIOD, "maxPeriod": MAX_PERIOD, "day": DAY, "week": WEEK, "month": MONTH,
+                 "year": YEAR, "offered": OFFERED, "other": OTHER, "serveMarginMs": SERVE_MARGIN_MS,
+"keptChanges": KEPT_CHANGES,
+                 "unconfirmedAfterMs": UNCONFIRMED_AFTER_MS, "personSettingId": PERSON_SETTING_ID,
+                 "personTagId": PERSON_TAG_ID, "groupSettingId": GROUP_SETTING_ID, "groupTagId": GROUP_TAG_ID,
+                 "lines": list(LINES), "roles": list(ROLES)}
+    text = json.dumps({"rule": RULE, "constants": constants, "cases": cases}, ensure_ascii=False, indent=1) + "\n"
+    for path in files:
+        if check:
+            try:
+                with open(path, encoding="utf-8") as handle:
+                    if handle.read() != text:
+                        print("%s is not what build_auto_delete_vectors.py writes" % path, file=sys.stderr)
+                        return 1
+            except FileNotFoundError:
+                print("%s is missing" % path, file=sys.stderr)
+                return 1
+        else:
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+    print(", ".join("%d %s" % (len(cases[k]), k) for k in cases))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

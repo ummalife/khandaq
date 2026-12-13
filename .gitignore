@@ -206,6 +206,9 @@ docs/**
 # KHANDAQ (PWR-01, 13.12.2026): the power contract of task 10, what each client measures before and after and when
 # a platform is done; it travels with the code, like the other contracts.
 !docs/POWER.md
+# KHANDAQ (task 31, 13.12.2026): auto-delete of messages, one timer for every client, with tools/auto-delete/ (the
+# reference and the vectors); it travels with the code, like the other contracts.
+!docs/AUTO-DELETE.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

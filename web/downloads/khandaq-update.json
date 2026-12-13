@@ -35,18 +35,18 @@
           "version": "1.4.39"
         },
         "testflight": {
-          "build": 143039,
+          "build": 143040,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Private groups: a person can no longer join a private group through a member's phone without an invitation, and members' phones pass on the messages of the last 130 minutes in public groups only.",
-            "ru": "- Приватные группы: в приватную группу больше нельзя войти через телефон участника без приглашения, а сообщения последних 130 минут телефоны участников передают только в публичных группах."
+            "en": "- Groups with a password: Join takes the password typed; a wrong or missing one is refused and Enter password lets you type it again, and the right one joins.\n- Leave the group, in a group's info and when you hold a group in the chat list, asks Leave and keep the history or Leave and delete the history. Kept: the chat stays in the list with You left this group., with fewer items in its row, and an invitation or a join by its ID brings you back into the same chat.",
+            "ru": "- Группы с паролем: вход в группу берёт введённый пароль; неверный или пустой отклоняется, «Введите пароль» позволяет ввести его снова, а верный пароль впускает в группу.\n- «Выйти из группы» в инфо группы и при долгом нажатии на группу в списке спрашивает «Выйти и сохранить историю» или «Выйти и удалить историю». С историей чат остаётся в списке с надписью «Вы вышли из этой группы.» и меньшим меню строки, а приглашение или вход по ID возвращают вас в тот же чат."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-11",
+          "released": "2026-12-13",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.39"
+          "version": "1.4.40"
         }
       },
       "enabled": true
@@ -138,5 +138,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797173732
+  "serial": 1797181388
 }

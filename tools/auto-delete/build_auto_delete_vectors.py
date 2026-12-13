@@ -799,7 +799,7 @@ def new_chat_cases():
     out = []
     for kind in ("contact", "groupCreated", "groupJoined", "saved", "existing"):
         for default in (0, WEEK):
-            out.append({"kind": kind, "default": default, "now": NOW, "got": new_chat(kind, default, NOW)})
+            out.append({"kind": kind, "default": default, "now": NOW, "expect": new_chat(kind, default, NOW)})
     return out
 
 
@@ -851,8 +851,8 @@ def wrong_cases(cases):
             yield "serve %s: the reference says %s" % (entry["name"], (entry["serves"], entry["backup"]))
     for entry in cases["newChat"]:
         want = EXPECT_NEW.get((entry["kind"], entry["default"]))
-        if entry["got"]["line"] != want:
-            yield "newChat %s %d: the reference says %s" % (entry["kind"], entry["default"], entry["got"]["line"])
+        if entry["expect"]["line"] != want:
+            yield "newChat %s %d: the reference says %s" % (entry["kind"], entry["default"], entry["expect"]["line"])
     for entry in cases["scenarios"]:
         a, b = entry["got"]["A"], entry["got"]["B"]
         if a["waiting"] == 0 and b["waiting"] == 0 and (a["period"], a["version"], a["changer"]) != (

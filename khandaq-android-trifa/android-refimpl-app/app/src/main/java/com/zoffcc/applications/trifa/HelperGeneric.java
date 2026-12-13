@@ -4415,7 +4415,8 @@ public class HelperGeneric
             // m.tox_friendnum = friend_number;
             m.tox_friendpubkey = HelperFriend.tox_friend_get_public_key__wrapper(friend_number);
             m.direction = 0; // msg received
-            m.TOX_MESSAGE_TYPE = 0;
+            // KHANDAQ (PRF-02): a "/me" line keeps its type, so that a backup carries it (ToxVars.TOX_MESSAGE_TYPE.kept).
+            m.TOX_MESSAGE_TYPE = ToxVars.TOX_MESSAGE_TYPE.kept(tox_message_type);
             m.read = false;
             m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
             m.rcvd_timestamp = System.currentTimeMillis();

@@ -540,7 +540,11 @@ Export profile writes version 2 only; Import profile reads both, at the first st
   again. `"unsent"` is restored as a text whose sending failed (Send again by hand), outside every loop; after the
   contact comes online it shows as waiting, never sent by itself. `"read"` is restored as delivered (the seen
   watermark of the conversation is not written).
-- `action` is never written and is restored as a plain text: Android keeps no "/me". `note` has no place on Android.
+- A "/me" line keeps toxcore's action type in its row as it comes (`TOX_MESSAGE_TYPE`: a text from a person, a live
+  text of a group, a private one included), is written as `action` and restored as one (13.12.2026,
+  `ToxVars.TOX_MESSAGE_TYPE.kept`, BackupActionLineTest); it shows as a plain text, as on iOS. A line of a group's
+  history comes without a type and stays a text, as do the rows kept before: they lost the mark as they came, so a
+  "/me" from the desktop or iOS was a text after a backup passed through Android. `note` has no place on Android.
 - `signKey` is written but not restored: the app has no way to make the history-signing key from its seed, so the
   restored profile makes a new key in each group (its signed history goes on verifiable from there).
 - The block list keeps Android's 1000 keys, the hidden members its 2000.

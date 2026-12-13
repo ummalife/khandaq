@@ -642,6 +642,23 @@ public class ToxVars
         {
             this.value = value;
         }
+
+        /**
+         * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 4.7 and 10.1): the type a text that came is kept with in its row
+         * (TOX_MESSAGE_TYPE of Message and GroupMessage): a "/me" line as an action, as iOS and the desktop keep it,
+         * so that a backup carries it as "action"; anything else as a normal text. It is shown as a plain text, as on
+         * iOS; nothing else reads the column.
+         */
+        public static int kept(final int type)
+        {
+            return type == TOX_MESSAGE_TYPE_ACTION.value ? TOX_MESSAGE_TYPE_ACTION.value : TOX_MESSAGE_TYPE_NORMAL.value;
+        }
+
+        /** Whether a row's kept type (see {@link #kept}) is a "/me" line. */
+        public static boolean isAction(final int kept)
+        {
+            return kept == TOX_MESSAGE_TYPE_ACTION.value;
+        }
     }
 
 

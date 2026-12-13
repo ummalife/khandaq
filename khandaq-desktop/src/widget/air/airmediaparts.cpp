@@ -35,6 +35,7 @@
 #include <QAccessibleWidget>
 #include <QDebug>
 #include <QDesktopServices>
+#include <QElapsedTimer>
 #include <QFontMetrics>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -43,6 +44,7 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QThread>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
@@ -593,9 +595,15 @@ void AirVoicePlayer::release(const QString& path)
     if (!path.isEmpty() && path == current) {
         stop();
     }
-    // A read of a note let go may hold its file still: its end is waited for, one piece at most.
-    if (!reading.future().isFinished() && (readingPath.isEmpty() || readingPath != current)) {
-        reading.waitForFinished();
+    // A read of a note let go was cancelled (letGoOfFile) and ends at its next packet: that end is
+    // waited for, briefly.
+    if (readingPath.isEmpty() || readingPath != current) {
+        const QFuture<Piece> under = reading.future();
+        QElapsedTimer waited;
+        waited.start();
+        while (!under.isFinished() && waited.elapsed() < releaseWaitMs) {
+            QThread::msleep(1);
+        }
     }
     closeOldRead();
 }
@@ -679,7 +687,11 @@ void AirVoicePlayer::letGoOfFile()
     buffer.clear();
     bufferStart = 0;
     bufferEnds = false;
-    // A read under way is of the file let go: it is dropped, and its stream closed, as it ends.
+    // A read under way is of the file let go: it is cancelled at its next packet, dropped, and its
+    // stream closed as it ends.
+    if (readingStream && !reading.future().isFinished()) {
+        readingStream->cancel();
+    }
     readingPath.clear();
     closeOldRead();
 }
@@ -695,6 +707,11 @@ void AirVoicePlayer::closeOldRead()
     if (piece.stream && piece.stream != stream) {
         piece.stream->close();
     }
+    // A read that ended before its stream was in its result (cancelled while it opened or sought).
+    if (readingStream && readingStream != stream) {
+        readingStream->close();
+    }
+    readingStream.reset();
 }
 
 bool AirVoicePlayer::opened() const
@@ -760,15 +777,17 @@ void AirVoicePlayer::readFrom(qint64 fromFrame, qint64 fromMs)
     }
     const QString path = current;
     const bool voice = isVoiceFile(path);
-    const std::shared_ptr<AirVoiceDecoder::Stream> open = stream;
+    // KHANDAQ (13.12.2026): a stream made here, so that a read of a note let go can be cancelled.
+    const bool fresh = !stream;
+    const std::shared_ptr<AirVoiceDecoder::Stream> file =
+        fresh ? std::make_shared<AirVoiceDecoder::Stream>() : stream;
     // A voice note is read whole, as before; an audio file a piece at a time.
     const qint64 pieceMs = voice ? -1 : pieceOfFileMs;
     readingPath = path;
-    reading.setFuture(QtConcurrent::run([path, voice, open, fromFrame, fromMs, pieceMs]() {
+    readingStream = file;
+    reading.setFuture(QtConcurrent::run([path, voice, file, fresh, fromFrame, fromMs, pieceMs]() {
         Piece piece;
-        std::shared_ptr<AirVoiceDecoder::Stream> file = open;
-        if (!file) {
-            file = std::make_shared<AirVoiceDecoder::Stream>();
+        if (fresh) {
             const auto source = voice ? AirVoiceDecoder::Source::VoiceNote
                                       : AirVoiceDecoder::Source::AudioFile;
             if (!file->open(path, source)) {

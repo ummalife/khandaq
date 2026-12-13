@@ -85,6 +85,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
@@ -467,6 +468,7 @@ private slots:
     void aSendSaysOnceThatItWent();
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
     void aSavedNoteJustHeardIsDeletedWithItsFile();
+    void aLongSavedNoteIsDeletedAtOnceWhileItIsRead();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
     void theMenuOfANoteRepliesAndReactsOnThisDevice();
@@ -1276,6 +1278,70 @@ void TestNotesForm::aSavedNoteJustHeardIsDeletedWithItsFile()
 
     QVERIFY(dispatcher->removeNote(idx));
     QVERIFY(!openHere(copy));
+    QTRY_VERIFY(!QFileInfo::exists(copy));
+    player.setAudio(nullptr);
+    dispatcher->setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (13.12.2026): a long saved note deleted while it is read goes at once: the deletion
+ * waited for the whole note to be decoded (about a second for 15 minutes) before it let go of the
+ * file. The read is cancelled now, and the deletion takes 100 ms at most.
+ */
+void TestNotesForm::aLongSavedNoteIsDeletedAtOnceWhileItIsRead()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString saved = dir.filePath(QStringLiteral("me.saved"));
+    dispatcher->setSavedFolder(saved);
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> tone(static_cast<size_t>(48000) * 14 * 60);
+    for (size_t index = 0; index < tone.size(); ++index) {
+        const double phase = 2.0 * pi * 440.0 * static_cast<double>(index) / 48000.0;
+        tone[index] = static_cast<int16_t>(6000.0 * std::sin(phase));
+    }
+    const QString voice = dir.filePath(QStringLiteral("voice_10ab5e7e.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(tone, 48000, voice));
+    // 100 ms at most, or a thirtieth of the whole read where it takes longer than 3 s (a machine
+    // emulated and loaded): never the whole of it.
+    QElapsedTimer whole;
+    whole.start();
+    AirVoiceDecoder::Pcm pcm;
+    QVERIFY(AirVoiceDecoder::decode(voice, &pcm));
+    const qint64 wholeMs = whole.elapsed();
+    const qint64 boundMs = qMax<qint64>(100, wholeMs / 30);
+
+    const ChatLogIdx idx = log->getNextIdx();
+    Air::ForwardPiece piece;
+    piece.kind = Air::ForwardPiece::Kind::File;
+    piece.paths = QStringList{voice};
+    QVERIFY(form->takeForward({piece}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(idx.get() + 1));
+    const QString copy = log->at(idx).getContentAsFile().file.filePath;
+    QVERIFY(copy.startsWith(saved + QLatin1Char('/')));
+
+    QuietAudio audio;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+    player.toggle(copy);
+    // Its read is under way: it holds the file (right after the play it may not yet).
+    QTRY_VERIFY_WITH_TIMEOUT(openHere(copy), 20000);
+    QElapsedTimer deleting;
+    deleting.start();
+    QVERIFY(dispatcher->removeNote(idx));
+    const qint64 tookMs = deleting.elapsed();
+    while (openHere(copy) && deleting.elapsed() < 2 * wholeMs) {
+        QTest::qWait(5);
+    }
+    const qint64 letGoMs = deleting.elapsed();
+    QVERIFY2(tookMs <= boundMs && letGoMs <= boundMs,
+             qPrintable(QStringLiteral("deleted in %1 ms, let go at %2 ms, of %3")
+                            .arg(tookMs)
+                            .arg(letGoMs)
+                            .arg(wholeMs)));
     QTRY_VERIFY(!QFileInfo::exists(copy));
     player.setAudio(nullptr);
     dispatcher->setSavedFolder(QString());

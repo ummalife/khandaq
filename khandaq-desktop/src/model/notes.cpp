@@ -31,6 +31,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QThread>
 #include <QtConcurrent/QtConcurrentRun>
 
 void NotesChat::setName(const QString& name_)
@@ -184,9 +185,16 @@ bool NotesDispatcher::removeNote(ChatLogIdx idx)
         AirVoicePlayer::instance().release(path);
         AirCirclePlayer::instance().release(path);
         std::ignore = QtConcurrent::run(&Air::fileReads(), [path] {
-            if (!QFile::remove(path)) {
-                qWarning() << "removeNote: could not delete the copy of a saved file";
+            // KHANDAQ (13.12.2026): a read the players cancelled may still hold it a moment (an
+            // emulated or loaded machine), and Windows removes no file that is open: it is tried
+            // again for two seconds, off the window's thread.
+            for (int attempt = 0; attempt < 40; ++attempt) {
+                if (QFile::remove(path) || !QFileInfo::exists(path)) {
+                    return;
+                }
+                QThread::msleep(50);
             }
+            qWarning() << "removeNote: could not delete the copy of a saved file";
         });
     }
     return true;

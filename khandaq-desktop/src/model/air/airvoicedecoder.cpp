@@ -606,6 +606,9 @@ bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
             *ended = true;
             return true;
         }
+        if (cancelled.load(std::memory_order_relaxed)) {
+            return false;
+        }
         qint64 startSample = -1;
         bool end = false;
         if (!decodeNext(&carry, &startSample, &end)) {
@@ -627,6 +630,11 @@ bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
 void Stream::close()
 {
     session.reset();
+}
+
+void Stream::cancel()
+{
+    cancelled.store(true, std::memory_order_relaxed);
 }
 
 bool Stream::rewind()

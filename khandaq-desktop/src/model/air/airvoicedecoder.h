@@ -21,6 +21,7 @@
 
 #include <QString>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <vector>
@@ -148,6 +149,12 @@ public:
      * go; it reads nothing more. Windows removes no file that is open.
      */
     void close();
+    /**
+     * KHANDAQ (13.12.2026): a read under way on another thread ends at its next packet, as one of a
+     * file that cannot be read on, and so does every read after it. Any thread may call it: a note
+     * deleted does not wait for the whole of it to be decoded.
+     */
+    void cancel();
 
 private:
     struct Session;
@@ -172,6 +179,7 @@ private:
     /** What the decoder gave from next on that no read has taken yet. */
     std::vector<int16_t> carry;
     bool drained = false;
+    std::atomic<bool> cancelled{false};
 };
 
 /**

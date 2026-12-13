@@ -184,10 +184,14 @@ public:
      */
     void stop();
     /**
-     * KHANDAQ (13.12.2026): the note at path stops, and when this returns no read of the player
-     * holds its file open, so that it can be removed: Windows removes no file that is open.
+     * KHANDAQ (13.12.2026): the note at path stops and the player lets go of its file, so that it
+     * can be removed: Windows removes no file that is open. A read under way is cancelled at its
+     * next packet and waited for at most releaseWaitMs, so a note deleted never waits for the
+     * whole of a long one to be decoded; one still running then (a loaded or emulated machine)
+     * closes the file as it ends, and a removal tries again (NotesDispatcher::removeNote).
      */
     void release(const QString& path);
+    static constexpr int releaseWaitMs = 50;
 
     /** The note at path plays, or is about to once it is read. */
     bool isPlaying(const QString& path) const;
@@ -299,6 +303,11 @@ private:
     bool bufferEnds = false;
     QFutureWatcher<Piece> reading;
     QString readingPath;
+    /**
+     * KHANDAQ (13.12.2026): the stream of the read under way, or of the last one: a read of a note
+     * let go is cancelled through it, and closed with it once it ends.
+     */
+    std::shared_ptr<AirVoiceDecoder::Stream> readingStream;
     /** The note should play: it does, or it will once read. */
     bool wanted = false;
     /** Where the note stands while it does not play, or where the sound started from. */

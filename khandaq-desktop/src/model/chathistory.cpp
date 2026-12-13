@@ -321,6 +321,19 @@ void ChatHistory::addSystemMessage(const SystemMessage& message)
 }
 
 
+void ChatHistory::markOursWaiting(const ToxFile& file)
+{
+    // KHANDAQ (LARGE-FILES section 5, 13.12.2026): a file of ours in a group is ours to send in its
+    // row until it went whole, was cancelled or failed (their ends write the row again): read
+    // after a start, it goes again, as on the phones (Widget::resumeWaitingGroupFiles). A row
+    // starts as CANCELED, which said after a start "Not sent" of a file that waited to go on its
+    // own.
+    if (!friendChat && file.direction == ToxFile::SENDING && !file.resumeFileId.isEmpty()) {
+        history->setGroupFileState(chat.getPersistentId(), file.resumeFileId, ToxFile::PAUSED,
+                                   ToxFile::SENDING);
+    }
+}
+
 void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
 {
     if (canUseHistory()) {
@@ -336,6 +349,7 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 && sessionChatLog.findFileEntry(file.resumeFileId, file.direction, nullptr)) {
                 history->reopenFileMessage(chat.getPersistentId(), file.resumeFileId,
                                            file.direction);
+                markOursWaiting(file);
                 break;
             }
             auto selfPk = coreIdHandler.getSelfPublicKey();
@@ -363,6 +377,7 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             if (file.direction == ToxFile::SENDING) {
                 keepFileReply(file.resumeFileId, ToxPk(), file.replyHeader);
             }
+            markOursWaiting(file);
             break;
         }
         case ToxFile::PAUSED:

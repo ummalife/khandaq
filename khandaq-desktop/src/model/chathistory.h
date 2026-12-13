@@ -368,6 +368,11 @@ private slots:
 private:
     /** KHANDAQ (GRP-09): an author of a group this profile hides; never in a chat of a person. */
     bool hidesAuthor(const ToxPk& author) const;
+    /**
+     * KHANDAQ (LARGE-FILES section 5, 13.12.2026): a file of ours in a group stays ours to send in
+     * its row until it ends (History::setGroupFileState, PAUSED); nothing for a person.
+     */
+    void markOursWaiting(const ToxFile& file);
     void ensureIdxInSessionChatLog(ChatLogIdx idx) const;
     void loadHistoryIntoSessionChatLog(ChatLogIdx start) const;
     void dispatchUnsentMessages(IMessageDispatcher& messageDispatcher);

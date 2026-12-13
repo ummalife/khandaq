@@ -250,6 +250,69 @@ public class HelperMessageDelete
         return false;
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a message of a chat with a person at its auto-delete end goes
+     * from this device as a delete for everyone goes here, with what it takes besides: a transfer of its file still
+     * going is cancelled, its files go (MainActivity.delete_files_of_message, as Delete for me takes them), and the
+     * chat's notification is withdrawn while the message was still unread, so that its words are shown nowhere. Its
+     * pin goes with its row (MessagePins resolves pins against the rows there are). No packet goes: every device
+     * deletes its own copy.
+     */
+    static void deleteFriendMessageHere(final Message m)
+    {
+        if (m == null || m.tox_friendpubkey == null)
+        {
+            return;
+        }
+        try
+        {
+            if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value && m.filetransfer_id > 0)
+            {
+                if (m.direction == 0)
+                {
+                    HelperFiletransfer.cancel_incoming_filetransfer(m);
+                }
+                else
+                {
+                    HelperFiletransfer.cancel_outgoing_filetransfer(m);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteFriendMessageHere:cancel:EE:" + e.getMessage());
+        }
+        try
+        {
+            MainActivity.delete_files_of_message(m);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteFriendMessageHere:files:EE:" + e.getMessage());
+        }
+        try
+        {
+            if (m.direction == 0 && m.is_new)
+            {
+                HelperMsgNotification.change_msg_notification(
+                        TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_REMOVE.value, m.tox_friendpubkey,
+                        null, null);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteFriendMessageHere:notification:EE:" + e.getMessage());
+        }
+        deleteLocalFriendMessage(m);
+        try
+        {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(AirPinnedMessageBar::refreshShown);
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
     private static void deleteLocalFriendMessage(final Message m)
     {
         // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted, here as on the device it was deleted on.

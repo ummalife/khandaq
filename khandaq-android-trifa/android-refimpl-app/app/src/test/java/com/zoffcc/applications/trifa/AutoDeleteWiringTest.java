@@ -1,0 +1,145 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): where auto-delete hangs in the code of a chat with a person, read from the
+ * sources: toxcore hands over 165 and 166 and the packet callback passes them on; the timer goes to a friend who comes
+ * online; a message of theirs is refused or given its end where every message is stored; the end of ours goes before
+ * each first send, part send, resend and offer; what ended goes at the start; the database has its table; Delete for
+ * me and auto-delete take the files of a message by one function.
+ */
+public class AutoDeleteWiringTest
+{
+    private static final String JAVA = "com/zoffcc/applications/trifa/";
+
+    private static String code(final String name)
+    {
+        for (final String root : new String[]{"src/main/java/", "app/src/main/java/"})
+        {
+            final File file = new File(root + JAVA + name);
+            if (file.isFile())
+            {
+                try
+                {
+                    return bare(AntispamOnRequestTest.code(
+                            new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)));
+                }
+                catch (final IOException e)
+                {
+                    throw new AssertionError(name, e);
+                }
+            }
+        }
+        throw new AssertionError(name + " not found from " + new File("").getAbsolutePath());
+    }
+
+    private static String bare(final String text)
+    {
+        return text.replaceAll("\\s+", "");
+    }
+
+    private static void has(final String file, final String what)
+    {
+        assertTrue(file + " has " + what, code(file).contains(bare(what)));
+    }
+
+    /** Each place of before comes before the next place of after, every time after is there. */
+    private static void before(final String file, final String before, final String after, final int times)
+    {
+        final String code = code(file);
+        int from = 0;
+        int seen = 0;
+        while (true)
+        {
+            final int at = code.indexOf(bare(after), from);
+            if (at < 0)
+            {
+                break;
+            }
+            final int lead = code.lastIndexOf(bare(before), at);
+            assertTrue(file + ": " + before + " comes before " + after + " #" + (seen + 1), lead >= from && lead >= 0);
+            seen++;
+            from = at + 1;
+        }
+        assertTrue(file + ": " + after + " " + times + " times", seen == times);
+    }
+
+    @Test
+    public void toxcore_hands_over_165_and_166_and_the_callback_passes_them_on()
+    {
+        has("MainActivity.java", "tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_TIMER)");
+        has("MainActivity.java", "tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_END)");
+        has("MainActivity.java", "AutoDeleteFriend.onTimerPacket(friend_number, data, (int) length)");
+        has("MainActivity.java", "AutoDeleteFriend.onEndPacket(friend_number, data, (int) length)");
+        has("MainActivity.java", "AutoDeleteFriend.onFriendOnline(friend_number, f.tox_public_key_string)");
+    }
+
+    @Test
+    public void every_message_is_refused_or_given_its_end_where_it_is_stored()
+    {
+        before("HelperMessage.java", "AutoDeleteFriend.refuses(m)", "row_id = orma.insertIntoMessage(m);", 1);
+        before("HelperMessage.java", "row_id = orma.insertIntoMessage(m);", "AutoDeleteFriend.inserted(m, row_id);", 1);
+    }
+
+    @Test
+    public void the_end_of_ours_goes_before_each_send_and_offer()
+    {
+        // right before each: a resend, a first send in parts, a first send whole
+        has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum, m.tox_friendpubkey, m.msg_idv3_hash,"
+                                  + " m.sent_timestamp / 1000, m.id); long res; if (MessageChunker.needsChunks(m.text))");
+        has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, -1L);"
+                                  + " final boolean sent = MessageChunker.sendChunked(");
+        has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, -1L);"
+                                  + " long res = MainActivity.tox_messagev3_friend_send_message(");
+        before("HelperGeneric.java", "AutoDeleteFriend.beforeText(", "MainActivity.tox_messagev3_friend_send_message(",
+               2);
+        // one end before the two ways toxcore is asked to offer the file
+        before("HelperFiletransfer.java", "AutoDeleteFriend.beforeOffer(",
+               "long file_number = -1; if (TOX_CAPABILITY_DECODE(tox_friend_get_capabilities(friendNum)).ftv2)", 1);
+    }
+
+    @Test
+    public void what_ended_goes_at_the_start_and_the_database_has_its_table()
+    {
+        has("TrifaToxService.java", "AutoDeleteFriend.start();");
+        has("MainActivity.java", "ORMA_CURRENT_DB_SCHEMA_VERSION = 10252;");
+        has("MainActivity.java", "if (new_version == 10252) { run_multi_sql(AutoDeleteBook.SCHEMA_SQL); }");
+    }
+
+    @Test
+    public void a_message_past_its_end_is_left_out_where_it_is_read()
+    {
+        has("MessageListFragment.java", "data_values = AutoDeleteFriend.shown(data_values);");
+        has("MessageListFragment.java", "return AirTranscript.withoutTrayRows(AutoDeleteFriend.shown(ml));");
+        has("AirRepository.java", "if (!bySent.isEmpty() && AutoDeleteFriend.hidden(bySent.get(0)))");
+        has("AirRepository.java", "if (!byReceived.isEmpty() && AutoDeleteFriend.hidden(byReceived.get(0)))");
+        has("AirRepository.java", "|| AutoDeleteFriend.hidden(message))");
+        has("ChatListUiHelper.java", "count = AutoDeleteFriend.unread(friendPubkey, count);");
+        has("ChatListFilterHelper.java", "final int unread = AutoDeleteFriend.unread(friend.tox_public_key_string,");
+        has("FriendListFragment.java", "int new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,");
+        has("FriendListFragment.java", "new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,");
+        has("AirUnreadMark.java", "if (m != null && !AutoDeleteFriend.hidden(m))");
+        has("GlobalSearchActivity.java", "final List<Message> msgs = AutoDeleteFriend.shown(");
+        final String main = code("MainActivity.java");
+        final String notify = bare("if (AutoDeleteFriend.hidden(m)) { do_notification = false; } if (do_notification)");
+        assertTrue("both files of theirs are no notification past their end",
+                   main.indexOf(notify) >= 0 && main.indexOf(notify, main.indexOf(notify) + 1) > 0);
+    }
+
+    @Test
+    public void delete_for_me_and_auto_delete_take_the_files_by_one_function()
+    {
+        has("MainActivity.java", "delete_files_of_message(m_to_delete);");
+        has("HelperMessageDelete.java", "MainActivity.delete_files_of_message(m);");
+    }
+}

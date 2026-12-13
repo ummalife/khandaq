@@ -15,12 +15,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
-import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -82,7 +79,7 @@ public class ChatBadgeBookTest
     private void open()
     {
         db = SQLiteDatabase.openOrCreateDatabase(file, null);
-        OrmaDatabase.sqldb = connection(db);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> statements++);
     }
 
     /** The version step of the app (MainActivity: run_multi_sql, one statement after another). */
@@ -222,16 +219,11 @@ public class ChatBadgeBookTest
         assertEquals("nothing is backfilled (rule 2.1.8, 2.2.8)", 0, rowsOfMarks());
         final String main = new String(Files.readAllBytes(new File(JAVA + "MainActivity.java").toPath()),
                                        StandardCharsets.UTF_8);
-        assertTrue(main.contains("final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10251;"));
-        assertTrue(main.contains("if (new_version == 10251) {"));
-        assertTrue(main.contains("run_multi_sql(ChatBadgeBook.SCHEMA_SQL);"));
-        final Matcher steps = Pattern.compile("new_version == (\\d+)\\)").matcher(main);
-        int last = 0;
-        while (steps.find())
-        {
-            last = Math.max(last, Integer.parseInt(steps.group(1)));
-        }
-        assertEquals("the step of the marks is the last one", 10251, last);
+        // The step of the marks is 10251; later steps may follow it (10252 adds AutoDeleteBook's table).
+        assertTrue(main.contains("if (new_version == 10251) {\n            run_multi_sql(ChatBadgeBook.SCHEMA_SQL);"));
+        final Matcher version = Pattern.compile("ORMA_CURRENT_DB_SCHEMA_VERSION = (\\d+);").matcher(main);
+        assertTrue(version.find());
+        assertTrue("the database has the step of the marks", Integer.parseInt(version.group(1)) >= 10251);
     }
 
     @Test
@@ -322,114 +314,5 @@ public class ChatBadgeBookTest
         // Every message of a group is stored in one place, whatever brought it (live, a relay, the history sync).
         final String group = source("HelperGroup.java");
         assertEquals(1, group.split(Pattern.quote("orma.insertIntoGroupMessage("), -1).length - 1);
-    }
-
-    // ---- a JDBC connection over the SQLite of the test ----
-
-    /**
-     * The statements OrmaDatabase prepares, run on {@code target}: the values bound as the app's driver binds them, the
-     * rows read back as its getObject gives them (Long, String, null).
-     */
-    private Connection connection(final SQLiteDatabase target)
-    {
-        return (Connection) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Connection.class},
-                                                   (proxy, method, args) -> {
-            switch (method.getName())
-            {
-                case "prepareStatement":
-                    return statement(target, (String) args[0]);
-                case "close":
-                    return null;
-                case "isClosed":
-                    return false;
-                default:
-                    throw new UnsupportedOperationException(method.getName());
-            }
-        });
-    }
-
-    private PreparedStatement statement(final SQLiteDatabase target, final String sql)
-    {
-        final Map<Integer, Object> bound = new HashMap<>();
-        return (PreparedStatement) Proxy.newProxyInstance(getClass().getClassLoader(),
-                                                          new Class<?>[]{PreparedStatement.class},
-                                                          (proxy, method, args) -> {
-            switch (method.getName())
-            {
-                case "setQueryTimeout":
-                case "close":
-                    return null;
-                case "setLong":
-                case "setString":
-                    bound.put((Integer) args[0], args[1]);
-                    return null;
-                case "setNull":
-                    bound.put((Integer) args[0], null);
-                    return null;
-                case "executeUpdate":
-                {
-                    statements++;
-                    target.execSQL(sql, values(bound));
-                    try (Cursor c = target.rawQuery("SELECT changes()", null))
-                    {
-                        c.moveToFirst();
-                        return c.getInt(0);
-                    }
-                }
-                case "executeQuery":
-                {
-                    statements++;
-                    final Object[] values = values(bound);
-                    final String[] words = new String[values.length];
-                    for (int i = 0; i < values.length; i++)
-                    {
-                        words[i] = values[i] == null ? null : values[i].toString();
-                    }
-                    return results(target.rawQuery(sql, words));
-                }
-                default:
-                    throw new UnsupportedOperationException(method.getName());
-            }
-        });
-    }
-
-    private static Object[] values(final Map<Integer, Object> bound)
-    {
-        final Object[] values = new Object[bound.size()];
-        for (int i = 0; i < values.length; i++)
-        {
-            values[i] = bound.get(i + 1);
-        }
-        return values;
-    }
-
-    private ResultSet results(final Cursor cursor)
-    {
-        return (ResultSet) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{ResultSet.class},
-                                                  (proxy, method, args) -> {
-            switch (method.getName())
-            {
-                case "next":
-                    return cursor.moveToNext();
-                case "getObject":
-                {
-                    final int column = (Integer) args[0] - 1;
-                    switch (cursor.getType(column))
-                    {
-                        case Cursor.FIELD_TYPE_NULL:
-                            return null;
-                        case Cursor.FIELD_TYPE_INTEGER:
-                            return cursor.getLong(column);
-                        default:
-                            return cursor.getString(column);
-                    }
-                }
-                case "close":
-                    cursor.close();
-                    return null;
-                default:
-                    throw new UnsupportedOperationException(method.getName());
-            }
-        });
     }
 }

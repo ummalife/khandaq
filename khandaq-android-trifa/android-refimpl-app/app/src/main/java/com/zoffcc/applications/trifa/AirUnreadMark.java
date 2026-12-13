@@ -103,7 +103,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
             for (final Message m : orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).
                     is_newEq(true).directionEq(0).toList())
             {
-                if (m != null)
+                // KHANDAQ (task 31): a message past its end is no unread message.
+                if (m != null && !AutoDeleteFriend.hidden(m))
                 {
                     ids.add(m.id);
                 }

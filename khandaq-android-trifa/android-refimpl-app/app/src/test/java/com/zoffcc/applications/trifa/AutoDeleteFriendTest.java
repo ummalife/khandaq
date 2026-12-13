@@ -1,0 +1,310 @@
+package com.zoffcc.applications.trifa;
+
+import com.zoffcc.applications.sorm.Message;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete in a chat with a person on Android (AutoDeleteFriend) over a
+ * book of the test's own: a timer that comes is taken, kept and answered, and the same again is no news; our change
+ * is kept until the contact sends it back; the end of a message of theirs, of ours and of one without an end; a
+ * message of theirs that came after its end is not stored; ends that wait for their message are bounded; Saved
+ * Messages has no timer.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class AutoDeleteFriendTest
+{
+    private static final String THEM = "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A";
+    private static final String US_LOWER = "1111111111111111111111111111111111111111111111111111111111111111";
+    private static final long NOW = 1_797_156_000_000L;
+
+    /** The book, in memory. */
+    static final class Book implements AutoDeleteBook.Store
+    {
+        final Map<String, String> timers = new HashMap<>();
+        final Map<String, long[]> ends = new HashMap<>();
+
+        @Override
+        public String timer(final String chat)
+        {
+            return timers.get(chat);
+        }
+
+        @Override
+        public void putTimer(final String chat, final String line)
+        {
+            timers.put(chat, line);
+        }
+
+        @Override
+        public void putEnd(final String chat, final long messageId, final long expiresMs, final boolean firstHand)
+        {
+            ends.put(chat + "#" + messageId, new long[]{expiresMs, firstHand ? 1 : 0});
+        }
+
+        @Override
+        public void dropEnd(final String chat, final long messageId)
+        {
+            ends.remove(chat + "#" + messageId);
+        }
+
+        @Override
+        public long[] end(final String chat, final long messageId)
+        {
+            return ends.get(chat + "#" + messageId);
+        }
+
+        @Override
+        public List<AutoDeleteBook.Due> due(final long nowMs, final int most)
+        {
+            return new ArrayList<>();
+        }
+
+        @Override
+        public long nearest()
+        {
+            return 0L;
+        }
+
+        @Override
+        public void prune()
+        {
+        }
+
+        @Override
+        public boolean ended(final String chat, final long messageId, final long nowMs)
+        {
+            final long[] e = ends.get(chat + "#" + messageId);
+            return e != null && e[0] <= nowMs;
+        }
+
+        @Override
+        public int endedUnread(final String chat, final String pubkey, final long nowMs)
+        {
+            int n = 0;
+            for (final Map.Entry<String, long[]> e : ends.entrySet())
+            {
+                if (e.getKey().startsWith(chat + "#") && e.getValue()[0] <= nowMs)
+                {
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+
+    private Book book;
+    private final List<byte[]> sent = new ArrayList<>();
+
+    @Before
+    public void book()
+    {
+        book = new Book();
+        AutoDeleteFriend.useStoreForTest(book);
+        AutoDeleteFriend.useSenderForTest((pubkey, packet) -> {
+            assertEquals(THEM, pubkey);
+            sent.add(packet);
+        });
+    }
+
+    @After
+    public void database()
+    {
+        AutoDeleteFriend.useStoreForTest(new AutoDeleteBook.DatabaseStore());
+        AutoDeleteFriend.useSenderForTest(null);
+    }
+
+    private static Message theirs(final long sentMs, final long arrivedMs)
+    {
+        final Message m = new Message();
+        m.tox_friendpubkey = THEM;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.msg_idv3_hash = "C0FFEE4242424242424242424242424242424242424242424242424242424242";
+        m.sent_timestamp = sentMs;
+        m.rcvd_timestamp = arrivedMs;
+        return m;
+    }
+
+    @Test
+    public void a_timer_that_comes_is_taken_kept_and_answered_once()
+    {
+        final byte[] p = AutoDelete.timerPacket(AutoDelete.WEEK, 1, NOW - 1000, false, false);
+        final AutoDelete.Outcome o = AutoDeleteFriend.take(THEM, US_LOWER, p, p.length);
+        assertNotNull(o);
+        assertEquals(AutoDelete.THEIR_SET, o.line);
+        assertTrue("answered, so the contact knows it was taken", o.sends);
+        final AutoDeleteBook.Held held = AutoDeleteFriend.held(THEM);
+        assertEquals(AutoDelete.WEEK, held.timer.period);
+        assertEquals(AutoDelete.Timer.THEM, held.timer.changer);
+        assertEquals(1, held.changes.size());
+        final AutoDelete.Outcome again = AutoDeleteFriend.take(THEM, US_LOWER, p, p.length);
+        assertNull("the same change is no news", again.line);
+        assertFalse("and no answer", again.sends);
+    }
+
+    @Test
+    public void our_change_waits_for_the_contact_to_send_it_back()
+    {
+        final AutoDelete.Outcome made = AutoDeleteFriend.change(THEM, AutoDelete.DAY, false);
+        assertEquals(AutoDelete.OUR_SET, made.line);
+        assertEquals(Boolean.FALSE, AutoDeleteFriend.held(THEM).confirmed);
+        assertEquals("our change went to the person", 1, sent.size());
+        assertEquals(AutoDelete.hex(AutoDelete.timerPacket(made.held)), AutoDelete.hex(sent.get(0)));
+        final byte[] echo = AutoDelete.timerPacket(made.held.period, made.held.version, made.held.atMs, true, false);
+        final AutoDelete.Outcome o = AutoDeleteFriend.take(THEM, US_LOWER, echo, echo.length);
+        assertNull(o.line);
+        assertEquals(Boolean.TRUE, AutoDeleteFriend.held(THEM).confirmed);
+    }
+
+    @Test
+    public void saved_messages_have_no_timer()
+    {
+        final byte[] p = AutoDelete.timerPacket(AutoDelete.WEEK, 1, NOW, false, false);
+        assertNull(AutoDeleteFriend.take(FavoritesChatHelper.CHAT_ID, US_LOWER, p, p.length));
+        assertNull(AutoDeleteFriend.take(THEM, null, p, p.length));
+        final String id = TRIFAGlobals.global_my_toxid;
+        try
+        {
+            TRIFAGlobals.global_my_toxid = US_LOWER + "0000000000AA";
+            assertNull("notes to ourselves have none", AutoDeleteFriend.take(US_LOWER, US_LOWER, p, p.length));
+            assertNotNull(AutoDeleteFriend.take(THEM, US_LOWER, p, p.length));
+        }
+        finally
+        {
+            TRIFAGlobals.global_my_toxid = id;
+        }
+    }
+
+    @Test
+    public void the_lower_key_is_compared_byte_by_byte()
+    {
+        assertTrue(AutoDeleteFriend.meKeyLower(US_LOWER, THEM));
+        assertFalse(AutoDeleteFriend.meKeyLower(THEM, US_LOWER));
+        assertTrue(AutoDeleteFriend.meKeyLower("0a" + THEM.substring(2), THEM));
+    }
+
+    @Test
+    public void the_end_of_a_message()
+    {
+        final List<AutoDelete.Change> changes = new ArrayList<>();
+        changes.add(new AutoDelete.Change(1, AutoDelete.DAY, NOW - 3_600_000L));
+        final AutoDeleteBook.Held on = new AutoDeleteBook.Held(
+                new AutoDelete.Timer(AutoDelete.DAY, 1, AutoDelete.Timer.ME, NOW - 3_600_000L, false), true, changes);
+        // theirs, with the end that came before it: counted from its sending
+        final AutoDelete.EndPacket end = new AutoDelete.EndPacket(AutoDelete.KIND_TEXT, new byte[32], null,
+                                                                  NOW / 1000, AutoDelete.WEEK);
+        long[] got = AutoDeleteFriend.endOf(theirs(NOW, NOW + 2000), on, end);
+        assertEquals(NOW + AutoDelete.WEEK * 1000, got[0]);
+        assertEquals(1, got[1]);
+        // theirs, without one: the kept changes, provisional
+        got = AutoDeleteFriend.endOf(theirs(NOW, NOW + 2000), on, null);
+        assertEquals(NOW + AutoDelete.DAY * 1000, got[0]);
+        assertEquals(0, got[1]);
+        // theirs, written before the timer: none
+        got = AutoDeleteFriend.endOf(theirs(NOW - 7_200_000L, NOW), on, null);
+        assertEquals(0L, got[0]);
+        // ours, under the timer: from its msgV3 stamp in whole seconds, as the person counts it
+        final Message ours = theirs(NOW + 999, 0);
+        ours.direction = 1;
+        got = AutoDeleteFriend.endOf(ours, on, null);
+        assertEquals(NOW + AutoDelete.DAY * 1000, got[0]);
+        assertEquals(1, got[1]);
+        // ours, with no timer
+        got = AutoDeleteFriend.endOf(ours, AutoDeleteBook.Held.NONE, null);
+        assertEquals(0L, got[0]);
+    }
+
+    @Test
+    public void a_message_of_theirs_that_came_after_its_end_is_not_stored()
+    {
+        final byte[] p = AutoDelete.timerPacket(AutoDelete.HOUR, 1, 1000L, false, false);
+        AutoDeleteFriend.take(THEM, US_LOWER, p, p.length);
+        final long now = System.currentTimeMillis();
+        assertTrue("written 2 hours ago under a timer of an hour",
+                   AutoDeleteFriend.refuses(theirs(now - 7_200_000L, now)));
+        assertFalse("written a minute ago", AutoDeleteFriend.refuses(theirs(now - 60_000L, now)));
+        final Message ours = theirs(now - 7_200_000L, now);
+        ours.direction = 1;
+        assertFalse("ours are ours to send", AutoDeleteFriend.refuses(ours));
+        final Message file = theirs(now - 7_200_000L, now);
+        file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        assertFalse("a file is stored with its transfer and goes by the sweep", AutoDeleteFriend.refuses(file));
+    }
+
+    @Test
+    public void the_end_that_came_first_waits_for_its_message_and_decides()
+    {
+        final long now = System.currentTimeMillis();
+        final Message m = theirs(now - 3 * 3_600_000L, now);
+        // no timer here; the end of an hour came before the message: it was gone two hours ago
+        AutoDeleteFriend.hold(THEM, m.msg_idv3_hash,
+                              new AutoDelete.EndPacket(AutoDelete.KIND_TEXT, AutoDelete.unhex(m.msg_idv3_hash), null,
+                                                       m.sent_timestamp / 1000, AutoDelete.HOUR));
+        assertTrue(AutoDeleteFriend.refuses(m));
+        assertFalse("it was used up", AutoDeleteFriend.refuses(m));
+    }
+
+    @Test
+    public void a_message_past_its_end_is_shown_nowhere_before_the_sweep_took_it()
+    {
+        final long now = System.currentTimeMillis();
+        final String chat = AutoDeleteBook.personChat(THEM);
+        book.putEnd(chat, 7, now - 1000, true);
+        book.putEnd(chat, 8, now + 3_600_000L, true);
+        final Message ended = theirs(now - 7_200_000L, now - 7_200_000L);
+        ended.id = 7;
+        final Message going = theirs(now - 60_000L, now - 60_000L);
+        going.id = 8;
+        final Message plain = theirs(now - 60_000L, now - 60_000L);
+        plain.id = 9;
+        assertTrue(AutoDeleteFriend.hidden(ended));
+        assertFalse(AutoDeleteFriend.hidden(going));
+        assertFalse(AutoDeleteFriend.hidden(plain));
+        final List<Message> rows = new ArrayList<>();
+        rows.add(ended);
+        rows.add(going);
+        rows.add(plain);
+        final List<Message> shown = AutoDeleteFriend.shown(rows);
+        assertEquals(2, shown.size());
+        assertEquals(8L, shown.get(0).id);
+        assertEquals("the unread count leaves it out", 2, AutoDeleteFriend.unread(THEM, 3));
+        assertEquals("Saved Messages counts as it counts", 3, AutoDeleteFriend.unread(FavoritesChatHelper.CHAT_ID, 3));
+    }
+
+    @Test
+    public void ends_that_wait_are_bounded_for_each_contact()
+    {
+        final long now = System.currentTimeMillis();
+        for (int i = 0; i < AutoDeleteFriend.PENDING_MOST + 10; i++)
+        {
+            final String anchor = String.format(java.util.Locale.ROOT, "%064X", i + 1);
+            AutoDeleteFriend.hold(THEM, anchor, new AutoDelete.EndPacket(AutoDelete.KIND_TEXT, AutoDelete.unhex(anchor),
+                                                                         null, (now - 7_200_000L) / 1000,
+                                                                         AutoDelete.HOUR));
+        }
+        final Message first = theirs(now - 7_200_000L, now);
+        first.msg_idv3_hash = String.format(java.util.Locale.ROOT, "%064X", 1);
+        assertFalse("the oldest went", AutoDeleteFriend.refuses(first));
+        final Message last = theirs(now - 7_200_000L, now);
+        last.msg_idv3_hash = String.format(java.util.Locale.ROOT, "%064X", AutoDeleteFriend.PENDING_MOST + 10);
+        assertTrue("the newest stays", AutoDeleteFriend.refuses(last));
+    }
+}

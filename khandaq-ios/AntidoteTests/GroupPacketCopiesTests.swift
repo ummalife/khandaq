@@ -16,7 +16,8 @@ import XCTest
  - 0x61 contact offer: an offer declined or accepted here (group, member, nonce; at most 256) asks nothing again, after a
    restart and once the contact is removed; a copy of the offer that waits leaves its card as it is; a contact hears the
    accept again and keeps the link and the ID it has. KHANDAQ (GRP-09): an offer of a member hidden here is not taken,
-   as one of a blocked key, and not answered either: once they are shown again it asks.
+   as one of a blocked key, and not answered either: once they are shown again it asks; their accept of an offer we
+   made is taken.
  - 0x02 history text: a text kept under its author and id, live, proved or edited, takes no second row and the edit
    stays. Rows nobody proved still stay apart (K-01).
  */
@@ -431,6 +432,32 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(requests(in: world).count, 1, "a member not hidden was taken for hidden")
     }
 
+    /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7, decision of 13.12): Bilal's accept of the offer
+    /// we sent him is taken although he is hidden here since: the offer was ours. He becomes the contact with the ID his
+    /// accept carries, our offer is taken, the screens hear of it, and nothing goes back to him.
+    func testTheAcceptOfOurOfferFromAHiddenMemberIsTaken() throws {
+        let world = try copiesWorld()
+        let nonce = "0123456789abcdef"
+        let address = contactAddress(antispam: "0A0B0C0D")
+        let offerClass = try GroupTestBed.appClass("OCTGroupContactPendingOffer", as: OCTGroupContactPendingOffer.Type.self)
+        world.store.save(offerClass.init(groupChatIdHex: world.chatId, memberPublicKeyHex: bilalKey.lowercased(),
+                                         memberName: "Bilal", nonceHex: nonce, sentAt: Date().timeIntervalSince1970))
+        try hide([bilalKey], in: world)
+        let heard = listenForMembers(of: world)
+
+        try world.restart()
+        world.impl.handleGroupContactPacket(try acceptPacket(address: address, nonce: nonce), groupNumber: world.bed.group,
+                                            peerId: bilalPeer)
+
+        XCTAssertNotNil(contactRow(bilalContactKey, in: world), "the accept of our own offer from a hidden member added no contact")
+        XCTAssertEqual(linkAddress(in: world), address)
+        XCTAssertNil(world.store.pendingOffer(toMember: bilalKey.lowercased(), inGroup: world.chatId,
+                                              at: Date().timeIntervalSince1970),
+                     "our offer still waits")
+        XCTAssertEqual(heard.chats, [world.bed.chat.uniqueIdentifier], "the screens did not hear Bilal is the contact")
+        XCTAssertEqual(world.tox.contactPackets.count, 0, "a packet went back to Bilal")
+    }
+
     /// The offers answered stay within 256: the oldest answer goes first, and they are read back after a restart.
     func testTheOffersAnsweredStayWithin256() throws {
         let world = try copiesWorld()
@@ -819,6 +846,10 @@ final class GroupPacketCopiesTests: XCTestCase {
 
     private func offerPacket(address: String, nonce: String) throws -> Data {
         return try XCTUnwrap(OCTGroupContactExchange.packet(with: .offer, addressHex: address, nonceHex: nonce))
+    }
+
+    private func acceptPacket(address: String, nonce: String) throws -> Data {
+        return try XCTUnwrap(OCTGroupContactExchange.packet(with: .accept, addressHex: address, nonceHex: nonce))
     }
 
     /// Bilal's offer, as toxcore hands it over to a start of the app: the submanager made again, so that what it keeps in

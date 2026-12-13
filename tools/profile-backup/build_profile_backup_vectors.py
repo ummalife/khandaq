@@ -282,6 +282,128 @@ def backup_case(case: str, content: bytes, x: bytes, password: str = PASSWORD) -
     return {"case": case, "password": password, "file": data.hex(), "reads": reading(got)}
 
 
+# ---- auto-delete (docs/AUTO-DELETE.md section 8, rule 3) -------------------------------------------------------------
+
+AD = ref.auto_delete
+# The moment the restore of the auto-delete backup runs: a day after the start of the log.
+AD_NOW = T0 + 86_400_000
+
+
+def auto_delete_lines() -> list:
+    """Lines with the keys of auto-delete and what a reader keeps of each: a value that reads is kept, one that does
+    not is left out and the line is read without it."""
+    changes = [{"period": AD.DAY, "version": 1, "at": T0 - 3_600_000, "by": "me", "default": True},
+               {"period": AD.HOUR, "version": 2, "at": T0 - 60_000, "by": BILAL, "default": False}]
+
+    def change(**edit):
+        return [dict(changes[0], **edit)]
+
+    person = {"chat": "person", "key": BILAL}
+    group = {"chat": "group", "key": CHAT_ID}
+    text = {"t": T0, "from": BILAL, "text": "Assalamu alaikum"}
+    cases = [
+        ("profile", None, "a default of a day", {"blocked": [], "autoDeleteDefault": AD.DAY}),
+        ("profile", None, "a default of 0: off", {"blocked": [], "autoDeleteDefault": 0}),
+        ("profile", None, "a default of 30 s, under a minute: left out", {"blocked": [], "autoDeleteDefault": 30}),
+        ("profile", None, "a default of 90 s, not whole minutes: left out", {"blocked": [], "autoDeleteDefault": 90}),
+        ("profile", None, "a default above a year: left out",
+         {"blocked": [], "autoDeleteDefault": AD.YEAR + AD.MINUTE}),
+        ("profile", None, "a default as a string: left out", {"blocked": [], "autoDeleteDefault": "86400"}),
+        ("profile", None, "a default of true: left out", {"blocked": [], "autoDeleteDefault": True}),
+        ("chat", None, "a person's timer: two changes, ours by the default, then theirs",
+         dict(person, autoDelete=changes)),
+        ("chat", None, "a person's timer turned off", dict(person, autoDelete=change(period=0))),
+        ("chat", None, "16 changes", dict(person, autoDelete=[dict(changes[0], version=v + 1) for v in range(16)])),
+        ("chat", None, "17 changes: left out",
+         dict(person, autoDelete=[dict(changes[0], version=v + 1) for v in range(17)])),
+        ("chat", None, "no change: left out", dict(person, autoDelete=[])),
+        ("chat", None, "a change by another key: left out", dict(person, autoDelete=change(by=MEMBER))),
+        ("chat", None, "a change by the person's key in lower case: left out",
+         dict(person, autoDelete=change(by=BILAL.lower()))),
+        ("chat", None, "a change of version 0: left out", dict(person, autoDelete=change(version=0))),
+        ("chat", None, "a change of version 2^32: left out", dict(person, autoDelete=change(version=1 << 32))),
+        ("chat", None, "a change at 0: left out", dict(person, autoDelete=change(at=0))),
+        ("chat", None, "a change of 45 s: left out", dict(person, autoDelete=change(period=45))),
+        ("chat", None, "a change without default: left out",
+         dict(person, autoDelete=[{k: v for k, v in changes[0].items() if k != "default"}])),
+        ("chat", None, "one change of two that does not read leaves out both",
+         dict(person, autoDelete=[changes[0], dict(changes[1], by="them")])),
+        ("chat", None, "a timer as an object, not a list: left out", dict(person, autoDelete=changes[0])),
+        ("chat", None, "a person's timer on a group, though it would read on a person: left out",
+         dict(group, autoDelete=change())),
+        ("chat", None, "our own timer in a group, a week", dict(group, autoDeleteOwn=AD.WEEK)),
+        ("chat", None, "our own timer in a group of 0: off", dict(group, autoDeleteOwn=0)),
+        ("chat", None, "our own timer of -1: left out", dict(group, autoDeleteOwn=-1)),
+        ("chat", None, "our own timer of 61 s: left out", dict(group, autoDeleteOwn=61)),
+        ("chat", None, "our own timer on a person: left out", dict(person, autoDeleteOwn=AD.WEEK)),
+        ("message", "person", "the end of a text", dict(text, expires=T0 + 3_600_000)),
+        ("message", "group", "the end of a file of ours",
+         {"t": T0, "from": "me", "file": {"name": "notes.txt", "size": 12, "id": GROUP_FILE_ID}, "state": "sent",
+          "expires": T0 + 86_400_000}),
+        ("message", "person", "the end of a call", {"t": T0, "from": "me", "call": {"seconds": 5, "answered": True},
+                                                    "expires": T0 + 3_600_000}),
+        ("message", "person", "an end of 0: left out", dict(text, expires=0)),
+        ("message", "person", "an end of 2^53: left out", dict(text, expires=1 << 53)),
+        ("message", "person", "an end as a string: left out", dict(text, expires=str(T0))),
+        ("message", "saved", "an end in Saved Messages: left out",
+         {"t": T0, "from": "me", "text": "Call the clinic", "expires": T0 + 3_600_000}),
+    ]
+    out = []
+    for where, chat, case, obj in cases:
+        line = ref.dump(obj)
+        if where == "profile":
+            reads = ref.read_profile(line)
+        elif where == "chat":
+            reads = ref.read_chat_header(line)
+        else:
+            reads = ref.read_message(line, chat)
+        entry = {"case": case, "section": where, "line": line.decode("utf-8"), "reads": reads}
+        if chat:
+            entry["chat"] = chat
+        out.append(entry)
+    return out
+
+
+def auto_delete_backup(x: bytes) -> dict:
+    """A whole backup with every key of auto-delete, what a restore reads from it, and what a restore at AD_NOW
+    writes: no message whose end is past (counted), the others with their end."""
+    person_head = {"chat": "person", "key": BILAL,
+                   "autoDelete": [{"period": AD.DAY, "version": 1, "at": T0 - 3_600_000, "by": "me", "default": True},
+                                  {"period": AD.HOUR, "version": 2, "at": T0 - 60_000, "by": BILAL,
+                                   "default": False}]}
+    person_lines = [
+        {"t": T0, "from": BILAL, "text": "Before the timer"},
+        {"t": T0 + 1_000, "from": "me", "text": "Ended an hour ago", "state": "read", "expires": AD_NOW - 3_600_000},
+        {"t": T0 + 2_000, "from": BILAL, "text": "Ends right now", "expires": AD_NOW},
+        {"t": T0 + 3_000, "from": BILAL, "text": "A millisecond left", "expires": AD_NOW + 1},
+        {"t": T0 + 4_000, "from": "me", "file": {"name": "garden.jpg", "size": len(PHOTO), "id": FILE_ID,
+                                                 "sha256": PHOTO_SHA}, "state": "delivered",
+         "expires": AD_NOW + 3_600_000},
+        {"t": T0 + 5_000, "from": "me", "call": {"seconds": 40, "answered": True}, "expires": AD_NOW - 1},
+    ]
+    group_head = {"chat": "group", "key": CHAT_ID, "name": "Study circle", "autoDeleteOwn": AD.WEEK}
+    group_lines = [
+        {"t": T0 + 6_000, "from": MEMBER, "name": "Hafsa", "text": "Her timer, a day", "gid": "0A1B2C3D",
+         "expires": T0 + 6_000 + 86_400_000},
+        {"t": T0 + 7_000, "from": "me", "text": "Ours, a week", "gid": "00000102", "state": "delivered",
+         "expires": T0 + 7_000 + 7 * 86_400_000},
+        {"t": T0 + 8_000, "from": OTHER, "name": "Yusuf", "text": "No timer", "gid": "0A1B2C3F"},
+    ]
+    saved_head = {"chat": "saved"}
+    saved_lines = [{"t": T0 + 9_000, "from": "me", "text": "Saved Messages never end", "expires": AD_NOW - 1}]
+    chats = [(person_head, person_lines), (group_head, group_lines), (saved_head, saved_lines)]
+    files = {PHOTO_SHA: PHOTO}
+    content = ref.content(meta(ref.counts_of([lines for _, lines in chats], files), "desktop", "Amina"), ME["bytes"],
+                          profile=ref.dump({"blocked": [], "autoDeleteDefault": AD.DAY}), chats=chats, files=files)
+    case = backup_case("auto-delete: the default, a person's timer, our own timer in a group, the ends of messages",
+                       content, x)
+    got = ref.restore(bytes.fromhex(case["file"]), PASSWORD, x)
+    written, ended = ref.auto_deleted(got["chats"], AD_NOW)
+    case.update({"now": AD_NOW, "written": [[m["t"] for m in chat["messages"]] for chat in written],
+                 "autoDeleted": ended})
+    return case
+
+
 def x_for(data: bytes, password: str, x: bytes):
     """The Argon2id output of the cases' password, salt and parameters when a file's header holds them (it saves the
     run); None makes the reference run Argon2id on what the header says."""
@@ -512,6 +634,10 @@ def build(slow: bool) -> dict:
             "a chunk last), the SHA-256 of the result.",
             "kindOfFile: what Import profile does with a file from its first bytes.",
             "v1: Android's version 1 file and how each client takes it.",
+            "autoDelete (docs/AUTO-DELETE.md 8.3): lines: a line of the profile section, a chat line or a message "
+            "line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not "
+            "read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' "
+            "writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended.",
         ],
         "sealedWith": {"password": PASSWORD, "salt": SALT.hex(), "prefix": PREFIX.hex(), "t": T, "m": M,
                        "x": x.hex()},
@@ -544,6 +670,7 @@ def build(slow: bool) -> dict:
             ref.MAGIC + b"\x02", ref.MAGIC + b"\x01", ME["bytes"][:8], b"toxEsave", b"KHQBK2\n\x02",
             b"\x89PNG\r\n\x1a\n")],
         "v1": v1_cases(),
+        "autoDelete": {"lines": auto_delete_lines(), "backup": auto_delete_backup(x)},
     }
 
 
@@ -590,9 +717,10 @@ def main(argv: list) -> int:
     text = json.dumps(vectors, indent=1, ensure_ascii=False) + "\n"
     sodium = sodium_checks(vectors)
     target = Path(files[0])
-    summary = "%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1 cases; %d checked against libsodium" % (
+    summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line cases; %d checked "
+               "against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
-        len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), sodium)
+        len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
             print("%s is not what the reference makes: run without --check" % target.name)

@@ -250,6 +250,9 @@ profile's password (or plain for a profile the person makes without one, as toda
 `blocked`: the keys this profile blocks, unique, at most 10,000 (Android `air_blocked_keys`, iOS the sealed part of
 `air-local.json`, the desktop's local store). It is replaced as a whole by the restore.
 
+`autoDeleteDefault`: the default timer of auto-delete in seconds (docs/AUTO-DELETE.md 8.3 and 10): 0 for off or a
+period of auto-delete (whole minutes from 1 minute to 365 days).
+
 ### 4.4 avatar
 
 The person's own picture as the profile keeps it, PNG or JPEG, at most 1 MiB. A client decodes it and writes it again
@@ -305,6 +308,8 @@ too), each at most 256 KiB. The first line is the chat; the lines after it are i
 | `pinned` | all | pinned in the chat list |
 | `favourite` | person, group | among the favourites |
 | `draft` | all | the words left in the field, without a reply |
+| `autoDelete` | person | the timer of auto-delete (docs/AUTO-DELETE.md 8.3): its kept changes, oldest first, 1 to 16, each `{"period", "version", "at", "by", "default"}`: `period` 0 (off) or a period of auto-delete, `version` 1 to 2^32 - 1, `at` in Unix ms, `by` `"me"` or the person's key, `default` whether a default made it; the last is the timer of the chat |
+| `autoDeleteOwn` | group | our own timer of auto-delete in the group, in seconds: 0 (off) or a period of auto-delete |
 
 **A message line** is a text, a file or a call: exactly one of the keys `text`, `file`, `call`. A line with none of
 them is a kind of a newer version: it is skipped and counted. A line with two is `damaged`.
@@ -329,6 +334,7 @@ them is a kind of a newer version: it is skipped and counted. A line with two is
 | `action` | text | a "/me" line (Tox's action type) |
 | `pinned` | text, file | pinned in the chat |
 | `reactions` | text, file | `[{"e": emoji, "by": [actor, ...]}]`, one entry an emoji, at most 64; at most 1,000 actors an emoji; an actor is `"me"`, a key, or a key by its hash (32 hexadecimal digits in upper case: the first 16 bytes of SHA-256 of the key in upper case, as the desktop and iOS keep actors in their local stores) when the writer holds no more than that |
+| `expires` | person, group | the end of a message under auto-delete, Unix ms (docs/AUTO-DELETE.md 8.3); a backup never holds a message whose end has passed when it is written |
 
 Rules of a restore:
 
@@ -346,6 +352,11 @@ Rules of a restore:
   and author): a restore makes them again for the rows it wrote.
 - Keys of a line or a chat line that a client has no place for are left out (`note` on the phones); nothing else of a
   line is optional for a client that has the feature.
+- The keys of auto-delete (`autoDeleteDefault`, `autoDelete`, `autoDeleteOwn`, `expires`) are kept when their value
+  reads and left out when it does not, as a reader that does not know them leaves them: never a refusal. A restore
+  writes no message whose `expires` is past at the moment it runs (an end exactly then is past) and says how many had
+  ended ("%1 messages had been auto-deleted"); it writes the others with their end, and the timers as they were
+  (docs/AUTO-DELETE.md 8.3; `auto_deleted` in the reference).
 
 ### 4.8 file
 
@@ -690,6 +701,16 @@ labels, a Tox save made from a secret key here):
 - `kindOfFile`: the first bytes and what Import profile does with them.
 - `v1`: Android's version 1 file (a password with a decomposed letter, read without NFC), its key, manifest and
   digests, and how each client takes it.
+- `autoDelete` (since 14.12.2026): `lines`, 34 lines of the profile section, chat lines and message lines with the
+  keys of auto-delete and what a reader keeps of each (a default, a person's timer and our own timer of 0 and of
+  periods; values under a minute, not whole minutes, above a year, of another type; 16 and 17 changes, none, a change
+  by another key or by the person's key in lower case, of version 0 or 2^32, at 0, without `default`; a person's timer
+  on a group and our own on a person; the end of a text, a file and a call, of 0, of 2^53, in Saved Messages);
+  `backup`, a whole file with every key, what a restore reads from it, and what a restore at `now` writes (`written`,
+  the `t` of the messages of each chat) and how many had ended (`autoDeleted`: one an hour before, one at that very
+  millisecond, one a millisecond before; the one a millisecond after is written; Saved Messages keep theirs). 20
+  mutants of the reader's auto-delete part (each bound, the key of `by` in any case, a timer on the other kind of
+  chat, an end at `now` taken as alive, the count) each make `--check` fail.
 
 `made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
 with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of

@@ -142,6 +142,27 @@ QByteArray stderrOf(const std::function<void()>& run)
     capture.seek(0);
     return capture.readAll();
 }
+
+/**
+ * KHANDAQ (13.12.2026): the vault in folder opened with typed, as the session opens it: a vault
+ * of Windows is bound to the pepper beside it (LockSession reads it), and an unlock without it
+ * opens nothing there.
+ */
+bool unlockIn(const QString& folder, const QString& typed, LockVault::Opened& opened)
+{
+    QFile file(QDir(folder).filePath(LockSession::vaultFile));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return false;
+    }
+    const QByteArray vault = file.readAll();
+    QByteArray pepper;
+    LockVault::Header header;
+    if (LockVault::readHeader(vault, header) && header.binding == LockVault::Binding::Windows
+        && !LockVault::windowsPepper(QDir(folder).filePath(LockSession::pepperFile), pepper)) {
+        return false;
+    }
+    return LockVault::unlock(vault, typed, opened, pepper);
+}
 } // namespace
 
 class TestSpaces : public QObject
@@ -587,8 +608,7 @@ bool TestSpaces::makeSecondSpace(LockVault::Opened& opened)
         || LockSetup::makeSecond(settingsFolder(), spacePin).change != LockSetup::Change::Written) {
         return false;
     }
-    QFile file(QDir(settingsFolder()).filePath(LockSession::vaultFile));
-    return file.open(QIODevice::ReadOnly) && LockVault::unlock(file.readAll(), spacePin, opened) && opened.slot == 1;
+    return unlockIn(settingsFolder(), spacePin, opened) && opened.slot == 1;
 }
 
 void TestSpaces::aSpaceOpensWithItsSlotAndANewIdOfItsOwn()
@@ -719,10 +739,8 @@ void TestSpaces::anImportedProfileBecomesTheSpacesAccount()
     QCOMPARE(made.change, LockSetup::Change::Written);
     // The file outside is as it was; the copy in the space opens only with the space's secret.
     QCOMPARE(fileBytes(file), fileBefore);
-    QFile vault(QDir(settingsFolder()).filePath(LockSession::vaultFile));
-    QVERIFY(vault.open(QIODevice::ReadOnly));
     LockVault::Opened opened;
-    QVERIFY(LockVault::unlock(vault.readAll(), spacePin, opened));
+    QVERIFY(unlockIn(settingsFolder(), spacePin, opened));
     QVERIFY(!Profile::passwordOpens(Spaces::profileName(made.id), donorPassword, settings->getPaths()));
     profile = SpaceProfile::open(*settings, opened.contents, *camera, messages);
     QVERIFY(profile);

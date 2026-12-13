@@ -111,8 +111,9 @@ class ChatInputViewManager: NSObject {
             self?.presentMediaPreview(items: images.map { .image($0, fileName: nil) })
         }
         inputView.voiceButtonEnabled = true
-        // KHANDAQ (task 26): circles go to a person; Saved Messages keeps no file id, so the button stays the microphone.
-        inputView.videoMessagesEnabled = !chat.isSavedMessages
+        // KHANDAQ (task 26): circles go to a person. KHANDAQ (task 30, docs/VIDEO-MESSAGES.md sections 1 and 4): and are
+        // kept in Saved Messages with their tag; the button stayed the microphone there before.
+        inputView.videoMessagesEnabled = true
     }
 
     deinit {
@@ -364,7 +365,8 @@ extension ChatInputViewManager: ChatInputViewDelegate {
     }
 
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle goes as any file does, its tag as its Tox file id,
-    /// with the reply the field holds; to a person who is offline it waits as any file waits.
+    /// with the reply the field holds; to a person who is offline it waits as any file waits. KHANDAQ (task 30, section
+    /// 4): in Saved Messages it is kept as a saved file, its tag the id it is kept under, and nothing is sent.
     fileprivate func sendCircle(_ circle: VideoMessageOutgoing) {
         // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 8): a circle is media: the dates of its container go too.
         guard OutgoingMedia.cleanCircle(atPath: circle.path) else {
@@ -373,6 +375,14 @@ extension ChatInputViewManager: ChatInputViewDelegate {
             return
         }
         let replyHeader = fileReplyHeaderTaker?()
+        if chat.isSavedMessages {
+            // Moved into the saved files off the main thread; its folder goes once it is kept (or could not be).
+            keepInSaved([(.path(circle.path, move: true), (circle.path as NSString).lastPathComponent)],
+                        replyHeader: replyHeader, playsSound: true, fileIdHex: circle.tagHex) {
+                circle.discard()
+            }
+            return
+        }
         var refused = false
         submanagerFiles.sendFile(atPath: circle.path, moveToUploads: true, replyHeader: replyHeader, fileIdHex: circle.tagHex,
                                  to: chat) { error in
@@ -593,7 +603,7 @@ extension ChatInputViewManager {
     /// A file already in the folder of Saved files, recorded as a message of the Saved Messages `chat`; with
     /// `replyHeader` (KHANDAQ 28.11.2026), kept with the reply bar open, it answers that message.
     static func recordSavedFile(atPath path: String, fileName: String, to chat: OCTChat, objects: OCTSubmanagerObjects,
-                                replyHeader: String? = nil) {
+                                replyHeader: String? = nil, fileIdHex: String? = nil) {
         // KHANDAQ (task 18, I8): the size of what it holds, a sealed copy of a sealed file of the space included.
         let size = SpaceMedia.plainSize(path) ?? 0
         let uti = (fileName as NSString).pathExtension.isEmpty ? nil :
@@ -604,7 +614,11 @@ extension ChatInputViewManager {
         if OCTSpaceFiles.isInSpace(path) && !OCTSpaceFiles.isSealedFile(atPath: path) {
             _ = OCTSpaceFiles.sealFile(atPath: path, toPath: path, keepPlainCopy: false)
         }
-        let message: OCTMessageAbstract? = objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
+        // KHANDAQ (task 30): a circle keeps its tag as the id of its row, so it stands round as one sent does.
+        let message: OCTMessageAbstract? = fileIdHex == nil
+            ? objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti, to: chat)
+            : objects.addSavedFileMessage(withPath: path, fileName: fileName, fileSize: size, fileUTI: uti,
+                                          fileIdHex: fileIdHex, to: chat)
         if let replyHeader = replyHeader, let message = message {
             objects.setReplyHeader(replyHeader, onSavedFileMessage: message)
         }
@@ -921,19 +935,23 @@ fileprivate extension ChatInputViewManager {
     /// thread one at a time after those of every send before (SavedMessagesQueue), the first with `replyHeader`, then
     /// `caption` as their caption. "Saving to Saved Messages" while they still copy after 1 s, and how many failed
     /// once they all ended; the sound of a send, when `playsSound`, once any of them is kept. `whenDone` then.
+    /// `fileIdHex` (task 30): the id the first file is kept under, a circle's tag; nil keeps none, as before.
     func keepInSaved(_ files: [(source: SavedMessagesQueue.Step.Source, fileName: String)], replyHeader: String?,
-                     caption: String = "", playsSound: Bool = false, whenDone: (() -> Void)? = nil) {
+                     caption: String = "", playsSound: Bool = false, fileIdHex: String? = nil,
+                     whenDone: (() -> Void)? = nil) {
         guard let chat = self.chat, let objects = submanagerObjects else {
             whenDone?()
             return
         }
         var steps = files.enumerated().map { index, file -> SavedMessagesQueue.Step in
             let reply = index == 0 ? replyHeader : nil
+            let id = index == 0 ? fileIdHex : nil
             return .file(file.source, named: file.fileName) { path in
                 guard let path = path, !chat.isInvalidated else {
                     return
                 }
-                Self.recordSavedFile(atPath: path, fileName: file.fileName, to: chat, objects: objects, replyHeader: reply)
+                Self.recordSavedFile(atPath: path, fileName: file.fileName, to: chat, objects: objects, replyHeader: reply,
+                                     fileIdHex: id)
             }
         }
         let words = caption.trimmingCharacters(in: .whitespacesAndNewlines)

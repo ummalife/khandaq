@@ -462,6 +462,36 @@ final class ForwardVectorsTests: XCTestCase {
         try? FileManager.default.removeItem(atPath: copy)
     }
 
+    /// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 6): a circle forwarded into Saved Messages is a new circle there,
+    /// a new tag of its length and side, as a forward to anyone; it used to be kept as a video, with no id.
+    func testACircleForwardedIntoSavedMessagesIsANewCircleThere() throws {
+        let bed = try ForwardingBed(test: self)
+        let saved = try bed.savedMessages()
+        let amina = try bed.friend(name: "Amina", alias: "", key: String(repeating: "A1", count: 32))
+        let person = try bed.chat(with: amina)
+        let source = try temporaryDirectory().appendingPathComponent("circle_1a2b3c4d.mp4")
+        try Data("a circle".utf8).write(to: source)
+        let circle = try bed.file("circle_1a2b3c4d.mp4", at: source.path, in: person, from: amina)
+        let tag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 4_200))
+        bed.realmManager.realm.beginWriteTransaction()
+        circle.messageFile?.fileIdHex = tag
+        try bed.realmManager.realm.commitWriteTransaction()
+        XCTAssertEqual(VideoMessage.circleMs(of: circle, isGroup: false), 4_200, "a circle of theirs")
+
+        XCTAssertTrue(MessageForwarder.forward(circle, to: saved, manager: bed.manager))
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
+
+        XCTAssertEqual(bed.objects.saved, ["file circle_1a2b3c4d.mp4"])
+        let kept = try XCTUnwrap(bed.objects.savedIds.first ?? nil, "kept under a tag")
+        let read = try XCTUnwrap(VideoMessage.readTag(hex: kept), "a circle's tag")
+        XCTAssertEqual(read.durationMs, 4_200)
+        XCTAssertEqual(read.side, 480)
+        XCTAssertNotEqual(kept.uppercased(), tag.uppercased(), "a new circle, a new tag")
+        try? FileManager.default.removeItem(atPath: try XCTUnwrap(bed.objects.savedPaths.first))
+    }
+
     /// KHANDAQ (02.12.2026, inbox #113): what Saved Messages keep: a row of somebody else with whose it is, a member's
     /// with the group, one whose author nobody confirmed with nobody, and one of ours as ours, without a header. The
     /// words alone were kept, and every row of Saved Messages was ours.
@@ -784,6 +814,8 @@ private final class RecordingObjects: OCTSubmanagerObjectsMock {
     private(set) var saved: [String] = []
     /// KHANDAQ (task 14, part 2): where the copies of the files kept are.
     private(set) var savedPaths: [String] = []
+    /// KHANDAQ (task 30): the id each file was kept under, nil for none.
+    private(set) var savedIds: [String?] = []
 
     override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append(text ?? "")
@@ -794,6 +826,15 @@ private final class RecordingObjects: OCTSubmanagerObjectsMock {
                                       fileUTI: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append("file " + (fileName ?? ""))
         savedPaths.append(filePath ?? "")
+        savedIds.append(nil)
+        return nil
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize,
+                                      fileUTI: String?, fileIdHex: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        saved.append("file " + (fileName ?? ""))
+        savedPaths.append(filePath ?? "")
+        savedIds.append(fileIdHex)
         return nil
     }
 }

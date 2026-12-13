@@ -46,9 +46,18 @@ docker run --rm --platform "$PLATFORM" --network none ${name_args[@]+"${name_arg
     make -k -j"$(nproc)" all
     built=$?
     echo "make-all exit=$built"
+    # The tests run as a user without privileges, as people run the app: root writes into a folder
+    # made read-only, so the tests that make one to see a step refused (test_lockerase) saw it go
+    # through. The image has such a user (uid 1000) or one is made in this container only.
+    tester="$(getent passwd 1000 | cut -d: -f1)"
+    if [[ -z "$tester" ]]; then
+      useradd --create-home --uid 1000 kqtest && tester=kqtest
+    fi
+    chown -R "$tester": /build/out
+    home="$(runuser -u "$tester" -- mktemp -d)"
     # Offscreen, as the tests are written for. Under emulation a Qt test function can take longer
     # than the 300 s Qt gives it by default (a split of a message of 10 MB).
-    QT_QPA_PLATFORM=offscreen QTEST_FUNCTION_TIMEOUT=1800000 \
+    runuser -u "$tester" -- env HOME="$home" QT_QPA_PLATFORM=offscreen QTEST_FUNCTION_TIMEOUT=1800000 \
       ctest -j"$jobs" --output-on-failure --timeout 2400
     tested=$?
     echo "ctest exit=$tested"

@@ -5,7 +5,9 @@ import androidx.annotation.StringRes;
 
 import org.khandaq.messenger.R;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -280,8 +282,7 @@ final class AirGroupSettingsModel
      * for a member the group refused (rule 4); Member limit with its number, no number while toxcore does not know it
      * (0), and no row then for a member; the founder's rows open their fields and are off while the group is
      * disconnected. Under them the founder's note of the password, and to everyone, while the group is full, that it
-     * is. {@code password}: whether toxcore holds one, null while it cannot be read (Android's native library has no
-     * tox_group_get_password_size yet).
+     * is. {@code password}: whether toxcore holds one, null while it cannot be read ({@link #passwordShown}).
      */
     static SettingsView settingsView(final boolean founder, final boolean connected, @Nullable final Boolean password,
                                      final int peerLimit, final long peers, final boolean asksPassword)
@@ -307,6 +308,50 @@ final class AirGroupSettingsModel
             notes.add(NOTE_FULL);
         }
         return new SettingsView(rows, notes);
+    }
+
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): whether toxcore holds a password, from the length
+     * tox_group_get_password_size gave: true for one, false for none, null when toxcore could not say (a negative
+     * answer, or none at all).
+     */
+    @Nullable
+    static Boolean passwordHeld(@Nullable final Long size)
+    {
+        if (size == null || size < 0)
+        {
+            return null;
+        }
+        return size > 0;
+    }
+
+    /**
+     * Set or None as the settings say it: what toxcore holds, to everyone; while toxcore cannot say, the founder's as
+     * this device set it (GroupPasswordJoin.setHere), and a member's nothing.
+     */
+    @Nullable
+    static Boolean passwordShown(@Nullable final Boolean held, final boolean founder, @Nullable final Boolean setHere)
+    {
+        if (held != null)
+        {
+            return held;
+        }
+        return founder ? setHere : null;
+    }
+
+    /**
+     * The founder's password as its field shows it, from the bytes tox_group_get_password gave (UTF-8): "" for none or
+     * when toxcore could not say. The bytes are wiped once read.
+     */
+    static String passwordText(@Nullable final byte[] bytes)
+    {
+        if (bytes == null)
+        {
+            return "";
+        }
+        final String text = new String(bytes, StandardCharsets.UTF_8);
+        Arrays.fill(bytes, (byte) 0);
+        return text;
     }
 
     /**

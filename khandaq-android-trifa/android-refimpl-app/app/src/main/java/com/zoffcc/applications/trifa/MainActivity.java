@@ -5126,6 +5126,20 @@ public class MainActivity extends KqActivity
 
     public static native int tox_group_founder_set_password(long group_number, @Nullable String password);
 
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): the length in bytes of the group's password as toxcore holds
+     * it, 0 for none; negative when toxcore cannot say (AirGroupSettingsModel.passwordHeld).
+     */
+    public static native long tox_group_get_password_size(long group_number);
+
+    /**
+     * KHANDAQ (GRP-05, section 6, rules 1 and 5): the group's password, for the founder who opened its place: its
+     * UTF-8 bytes, empty for none, null when toxcore cannot say. Read when asked, kept nowhere
+     * (AirGroupSettingsModel.passwordText).
+     */
+    @Nullable
+    public static native byte[] tox_group_get_password(long group_number);
+
     public static native int tox_group_founder_set_topic_lock(long group_number, int topic_lock);
 
     public static native int tox_group_founder_set_privacy_state(long group_number, int privacy_state);
@@ -9458,6 +9472,20 @@ public class MainActivity extends KqActivity
         // KHANDAQ (testers' ideas, 0.2.67): who can join now, in the app's words, not toxcore's name of the state.
         add_system_message_to_group_chat(group_identifier, HelperGroup.group_privacy_line(a_TOX_GROUP_PRIVACY_STATE));
         update_savedata_file_wrapper();
+    }
+
+    /**
+     * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): the founder changed the group's password; toxcore tells its
+     * length alone. The settings that show the group read Set or None again.
+     */
+    static void android_tox_callback_group_password_cb_method(long group_number, long length)
+    {
+        if (HelperGroup.is_group_leave_pending(group_number))
+        {
+            return;
+        }
+        HelperGeneric.logI(TAG, "group_password_cb:group_number=" + group_number + " set=" + (length > 0));
+        GroupInfoActivity.passwordChanged(tox_group_by_groupnum__wrapper(group_number));
     }
 
     static void android_tox_callback_group_invite_cb_method(long friend_number, final byte[] invite_data, final long invite_data_length, String group_name)

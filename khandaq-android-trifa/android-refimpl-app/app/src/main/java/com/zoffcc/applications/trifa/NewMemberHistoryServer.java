@@ -204,7 +204,8 @@ final class NewMemberHistoryServer
             final boolean picture = file && NewMemberHistory.isPhoto(gm.file_name);
             // NgcHistoryServePolicy leaves out private, second-hand (F-6), pending and authorless rows, as for every
             // serve; a deleted row is no longer in the database (HelperMessageDelete).
-            final boolean servable = NgcHistoryServePolicy.isServable(gm);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1): nor a row that ended or has 60 s or less left.
+            final boolean servable = NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);
             rows.add(new NewMemberHistory.Row(gm.sent_timestamp / 1000L, text, bytes, gm.file_name,
                                               picture ? NewMemberHistory.PREVIEW_MAX : -1L, servable, false, false,
                                               false, true, gm));
@@ -251,6 +252,12 @@ final class NewMemberHistoryServer
                 return;
             }
             final GroupMessage gm = (GroupMessage) pick.row.tag;
+            // KHANDAQ (task 31): a row that ended since the selection is not sent; one that has an end, after it.
+            if (!AutoDeleteGroup.serves(gm))
+            {
+                continue;
+            }
+            AutoDeleteGroup.beforeServe(groupId, asker, gm);
             final boolean ok;
             switch (pick.form)
             {

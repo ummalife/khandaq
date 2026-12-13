@@ -182,6 +182,10 @@ public class GroupInfoActivity extends AirScreenActivity
         /** KHANDAQ (GRP-10, rule 9.4): who to ask while the join by the group's ID waits; null while none waits. */
         @Nullable
         String waitingLine;
+        /** KHANDAQ (task 31): we left the group: it shows nothing of our own auto-delete timer. */
+        boolean left;
+        /** KHANDAQ (task 31): our own auto-delete timer in the group, in seconds, 0 for off. */
+        long ownPeriod;
 
         boolean founder()
         {
@@ -206,7 +210,7 @@ public class GroupInfoActivity extends AirScreenActivity
                    && topicLock == other.topicLock
                    && privacy == other.privacy && voice == other.voice && peerLimit == other.peerLimit
                    && full() == other.full() && asksPassword == other.asksPassword && connected == other.connected
-                   && unsynced == other.unsynced
+                   && unsynced == other.unsynced && left == other.left && ownPeriod == other.ownPeriod
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
                    && TextUtils.equals(waitingLine, other.waitingLine);
@@ -498,6 +502,9 @@ public class GroupInfoActivity extends AirScreenActivity
                                                       : HelperGroup.tox_group_by_groupid__wrapper(groupId));
         final long num = found == null ? -1 : found;
         s.live = num >= 0;
+        s.left = Boolean.TRUE.equals(ask("left", () -> HelperGroup.is_group_we_left(groupId)));
+        final Long own = ask("auto-delete", () -> AutoDeleteGroup.ownPeriod(groupId));
+        s.ownPeriod = own == null ? 0L : own;
         s.extended = Boolean.TRUE.equals(ask("extended", HelperGroup::is_tox_group_extended_state_jni_supported));
         String topic = null;
         String groupName = null;
@@ -670,6 +677,34 @@ public class GroupInfoActivity extends AirScreenActivity
         buildJoin(s);
         buildWrite(s);
         buildHistory(s);
+        buildAutoDelete(s);
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md sections 2, 5.2 and 9): Auto-delete my messages, after History for new
+     * members: our own timer, for the messages we send here from now on, for every member who may write (no observer),
+     * never Khandaq Community or a group we left. Nothing goes to the group for it, so it changes while the group is
+     * disconnected too; the service line stands on this device only.
+     */
+    private void buildAutoDelete(final State s)
+    {
+        if (!AutoDeleteGroup.offers(groupId, s.selfRole, s.left))
+        {
+            return;
+        }
+        final String title = getString(R.string.air_autodelete_title_own);
+        final AirSettingRow row = new AirSettingRow(this, title, true);
+        row.setId(R.id.air_gs_autodelete_row);
+        row.setValue(AutoDeleteWords.name(this, s.ownPeriod));
+        final String id = groupId;
+        row.setOnClickListener(v -> AutoDeleteWords.choose(
+                this, title, getString(R.string.air_autodelete_note_own) + "\n"
+                             + getString(R.string.air_autodelete_note_old), s.ownPeriod,
+                period -> worker().post(() -> {
+                    AutoDeleteGroup.setOwn(id, period, false);
+                    main.post(() -> refresh(false));
+                })));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row));
     }
 
     /**

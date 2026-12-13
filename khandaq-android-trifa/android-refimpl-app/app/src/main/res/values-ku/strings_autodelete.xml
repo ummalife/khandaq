@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s jêbirina xweber a peyaman vekir: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s jêbirina xweber girt.</string>
     <string name="air_autodelete_line_their_default">%1$s jêbirina xweber ji bo sohbetên nû vekiriye: %2$s. Peyamên nû li vir piştî şandinê bi qasî vê demê têne jêbirin.</string>
+    <string name="air_autodelete_title_own">Jêbirina xweber a peyamên min</string>
+    <string name="air_autodelete_note_own">Ji niha û pê ve ji bo peyamên ku hûn di vê komê de dişînin, li cem hemû endaman derbas dibe. Peyamên berê hatine şandin dimînin.</string>
+    <string name="air_autodelete_line_own_set">Peyamên we di vê komê de piştî şandinê têne jêbirin. Dem: %1$s.</string>
+    <string name="air_autodelete_line_own_off">We jêbirina xweber a peyamên xwe di vê komê de girt.</string>
+    <string name="air_autodelete_line_own_default">Li vir demjimêra we ya jixweber derbas dibe: %1$s. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.</string>
 </resources>

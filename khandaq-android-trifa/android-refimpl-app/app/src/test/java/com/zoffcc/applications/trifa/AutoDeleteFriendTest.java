@@ -36,7 +36,7 @@ public class AutoDeleteFriendTest
     private static final long NOW = 1_797_156_000_000L;
 
     /** The book, in memory. */
-    static final class Book implements AutoDeleteBook.Store
+    static class Book implements AutoDeleteBook.Store
     {
         final Map<String, String> timers = new HashMap<>();
         final Map<String, long[]> ends = new HashMap<>();

@@ -3597,6 +3597,8 @@ public final class NgcGroupFileTransfer
                             // KHANDAQ (owner, 28.11): the reply the file was sent with follows its BEGIN, to the
                             // member the BEGIN went to.
                             HelperFileReply.sendToMember(groupNum, peerId, g);
+                            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and its auto-delete end.
+                            AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);
                         }
                     }
                 }
@@ -3664,6 +3666,7 @@ public final class NgcGroupFileTransfer
                     begun.add(peerId);
                     HelperGeneric.logI(TAG, "send:begin to member that came peer=" + peerId);
                     HelperFileReply.sendToMember(groupNum, peerId, g);
+                    AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);
                 }
             }
             return true;

@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s ने मैसेज ऑटो-डिलीट चालू किया: %2$s।</string>
     <string name="air_autodelete_line_their_off">%1$s ने ऑटो-डिलीट बंद किया।</string>
     <string name="air_autodelete_line_their_default">%1$s ने नई चैट के लिए ऑटो-डिलीट चालू रखा है: %2$s। यहाँ नए मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।</string>
+    <string name="air_autodelete_title_own">मेरे मैसेज ऑटो-डिलीट</string>
+    <string name="air_autodelete_note_own">अब से इस ग्रुप में आपके भेजे मैसेज पर, सभी सदस्यों के लिए लागू होता है। पहले भेजे गए मैसेज बने रहते हैं।</string>
+    <string name="air_autodelete_line_own_set">इस ग्रुप में आपके मैसेज भेजे जाने के बाद डिलीट हो जाते हैं। अवधि: %1$s।</string>
+    <string name="air_autodelete_line_own_off">आपने इस ग्रुप में अपने मैसेज का ऑटो-डिलीट बंद किया।</string>
+    <string name="air_autodelete_line_own_default">यहाँ आपका डिफ़ॉल्ट टाइमर लागू है: %1$s। इस ग्रुप में आपके मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।</string>
 </resources>

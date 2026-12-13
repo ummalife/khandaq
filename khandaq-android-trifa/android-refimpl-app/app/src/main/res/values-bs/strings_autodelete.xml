@@ -42,4 +42,9 @@
     <string name="air_autodelete_line_their_set">%1$s: automatsko brisanje poruka je uključeno (%2$s).</string>
     <string name="air_autodelete_line_their_off">%1$s: automatsko brisanje je isključeno.</string>
     <string name="air_autodelete_line_their_default">%1$s: automatsko brisanje za nove razgovore je uključeno (%2$s). Nove poruke se ovdje brišu nakon tog vremena od slanja.</string>
+    <string name="air_autodelete_title_own">Automatsko brisanje mojih poruka</string>
+    <string name="air_autodelete_note_own">Važi za poruke koje od sada šaljete u ovoj grupi, kod svih članova. Ranije poslane poruke ostaju.</string>
+    <string name="air_autodelete_line_own_set">Automatsko brisanje vaših poruka u ovoj grupi: %1$s nakon slanja.</string>
+    <string name="air_autodelete_line_own_off">Isključili ste automatsko brisanje svojih poruka u ovoj grupi.</string>
+    <string name="air_autodelete_line_own_default">Ovdje važi vaš zadani tajmer: %1$s. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.</string>
 </resources>

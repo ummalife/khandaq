@@ -1306,8 +1306,9 @@ public class FriendListFragment extends Fragment
                 GroupDB n = (GroupDB) GroupDB.deep_copy(groupsm.get(i));
                 try
                 {
-                    int new_messages_count = orma.selectFromGroupMessage().
-                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count();
+                    // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+                    int new_messages_count = AutoDeleteGroup.unread(n.group_identifier, orma.selectFromGroupMessage().
+                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count());
                     if (new_messages_count > 0)
                     {
                         CombinedFriendsAndConferences cfac = new CombinedFriendsAndConferences();
@@ -1407,8 +1408,9 @@ public class FriendListFragment extends Fragment
                 int new_messages_count = 0;
                 try
                 {
-                    new_messages_count = orma.selectFromGroupMessage().
-                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count();
+                    // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+                    new_messages_count = AutoDeleteGroup.unread(n.group_identifier, orma.selectFromGroupMessage().
+                            group_identifierEq(n.group_identifier.toLowerCase()).is_newEq(true).count());
                 }
                 catch (Exception ignored)
                 {

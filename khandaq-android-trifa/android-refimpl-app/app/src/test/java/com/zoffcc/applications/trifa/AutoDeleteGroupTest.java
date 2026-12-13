@@ -1,0 +1,486 @@
+package com.zoffcc.applications.trifa;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete in groups on Android (AutoDeleteGroup) over a book, rows, a
+ * sender and lines of the test's own: our own timer and its line on this device alone, never Khandaq Community or an
+ * observer; the end of our text goes to the group right after it, a waiting text's once it went, nothing under no
+ * timer; a member's end first hand is final, a relayed one only privately and until the author's comes, one for our
+ * message or for Khandaq Community is dropped, one before its message waits (bounded); a text that came after its
+ * end is refused; the ends sent again to a member who joins; the serve leaves out what ends within 60 s and sends the
+ * end before the row; what is past its end is shown nowhere and counted nowhere; the default of a group that begins.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class AutoDeleteGroupTest
+{
+    private static final String GROUP = "7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a";
+    private static final String COMMUNITY = KhandaqCommunity.CHAT_ID.toLowerCase(Locale.ROOT);
+    private static final String US = "1111111111111111111111111111111111111111111111111111111111111111";
+    private static final String AUTHOR = "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A";
+    private static final String SERVER = "6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B6B";
+    private static final String JOINER = "7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C7C";
+
+    /** The book, in memory, with the sent time and period of each end. */
+    static final class Book extends AutoDeleteFriendTest.Book
+    {
+        final Map<String, long[]> facts = new HashMap<>();
+
+        @Override
+        public void putEnd(final String chat, final long messageId, final long expiresMs, final boolean firstHand,
+                           final long sentSeconds, final long period)
+        {
+            putEnd(chat, messageId, expiresMs, firstHand);
+            facts.put(chat + "#" + messageId, new long[]{sentSeconds, period});
+        }
+
+        @Override
+        public long[] facts(final String chat, final long messageId)
+        {
+            return facts.get(chat + "#" + messageId);
+        }
+    }
+
+    /** The rows of the groups, in memory. */
+    static final class Rows implements AutoDeleteGroup.Rows
+    {
+        final Map<Long, GroupMessage> byId = new HashMap<>();
+        long next = 1;
+
+        GroupMessage add(final GroupMessage m)
+        {
+            m.id = next++;
+            byId.put(m.id, m);
+            return m;
+        }
+
+        @Override
+        public GroupMessage byId(final long id)
+        {
+            return byId.get(id);
+        }
+
+        @Override
+        public GroupMessage theirs(final String groupId, final String author, final int kind, final String anchorHex)
+        {
+            for (final GroupMessage m : byId.values())
+            {
+                if (m.direction == 0 && groupId.equalsIgnoreCase(m.group_identifier)
+                    && author.equalsIgnoreCase(m.tox_group_peer_pubkey)
+                    && (kind == AutoDelete.KIND_FILE ? anchorHex.equalsIgnoreCase(m.msg_id_hash)
+                                                     : AutoDeleteGroup.textId(anchorHex).equals(m.message_id_tox)))
+                {
+                    return m;
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public List<GroupMessage> ours(final String groupId, final long sinceMs)
+        {
+            final List<GroupMessage> out = new ArrayList<>();
+            for (final GroupMessage m : byId.values())
+            {
+                if (m.direction == 1 && groupId.equalsIgnoreCase(m.group_identifier) && m.sent_timestamp >= sinceMs)
+                {
+                    out.add(m);
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public GroupMessage ourFile(final String groupId, final String msgIdHash)
+        {
+            for (final GroupMessage m : byId.values())
+            {
+                if (m.direction == 1 && msgIdHash.equalsIgnoreCase(m.msg_id_hash))
+                {
+                    return m;
+                }
+            }
+            return null;
+        }
+    }
+
+    private Book book;
+    private Rows rows;
+    private final List<String> toGroup = new ArrayList<>();
+    private final List<String> toMember = new ArrayList<>();
+    private final List<String> lines = new ArrayList<>();
+    private final List<Long> deleted = new ArrayList<>();
+    private long now;
+
+    @Before
+    public void setUp()
+    {
+        now = System.currentTimeMillis();
+        book = new Book();
+        rows = new Rows();
+        AutoDeleteFriend.useStoreForTest(book);
+        AutoDeleteGroup.useForTest(rows, new AutoDeleteGroup.Sender()
+        {
+            @Override
+            public boolean toGroup(final String groupId, final byte[] packet)
+            {
+                toGroup.add(groupId + " " + AutoDelete.hex(packet));
+                return true;
+            }
+
+            @Override
+            public boolean toMember(final String groupId, final String peerKey, final byte[] packet)
+            {
+                toMember.add(peerKey + " " + AutoDelete.hex(packet));
+                return true;
+            }
+        }, (groupId, key, period) -> lines.add(groupId + " " + key + " " + period), m -> deleted.add(m.id));
+    }
+
+    @After
+    public void tearDown()
+    {
+        AutoDeleteGroup.useForTest(null, null, null, null);
+        AutoDeleteFriend.useStoreForTest(new AutoDeleteBook.DatabaseStore());
+    }
+
+    private static GroupMessage text(final int direction, final String author, final String messageId,
+                                     final long sentMs)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = GROUP;
+        m.direction = direction;
+        m.tox_group_peer_pubkey = author;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.message_id_tox = messageId;
+        m.sent_timestamp = sentMs;
+        m.rcvd_timestamp = sentMs;
+        m.text = "words";
+        m.is_new = direction == 0;
+        return m;
+    }
+
+    private static String chat()
+    {
+        return AutoDeleteBook.groupChat(GROUP);
+    }
+
+    private static String packet(final String author, final String messageId, final long sentSeconds,
+                                 final long period)
+    {
+        return AutoDelete.hex(AutoDelete.groupEndPacket(AutoDelete.KIND_TEXT, AutoDelete.textAnchor(
+                Long.parseLong(messageId, 16)), AutoDelete.unhex(author), sentSeconds, period));
+    }
+
+    private static AutoDelete.EndPacket end(final String author, final String messageId, final long sentSeconds,
+                                            final long period)
+    {
+        final byte[] p = AutoDelete.unhex(packet(author, messageId, sentSeconds, period));
+        return AutoDelete.readGroupEnd(p, p.length);
+    }
+
+    private long insert(final GroupMessage m)
+    {
+        rows.add(m);
+        AutoDeleteGroup.inserted(m, m.id);
+        return m.id;
+    }
+
+    // ---- our own timer ----
+
+    @Test
+    public void our_own_timer_is_kept_its_line_stands_here_and_nothing_goes()
+    {
+        assertEquals(0L, AutoDeleteGroup.ownPeriod(GROUP));
+        assertEquals(AutoDelete.OWN_SET, AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false));
+        assertEquals(AutoDelete.HOUR, AutoDeleteGroup.ownPeriod(GROUP));
+        assertNull("the same again changes nothing", AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false));
+        assertEquals(AutoDelete.OWN_OFF, AutoDeleteGroup.setOwn(GROUP, 0L, false));
+        assertNull("off while off", AutoDeleteGroup.setOwn(GROUP, 0L, false));
+        assertNull("no valid period", AutoDeleteGroup.setOwn(GROUP, 61L, false));
+        assertEquals(Arrays.asList(GROUP + " ownSet 3600", GROUP + " ownOff 0"), lines);
+        assertTrue("nothing goes to the group for it", toGroup.isEmpty() && toMember.isEmpty());
+    }
+
+    @Test
+    public void khandaq_community_an_observer_and_a_group_we_left_have_no_timer()
+    {
+        assertNull(AutoDeleteGroup.setOwn(COMMUNITY, AutoDelete.HOUR, false));
+        assertFalse(AutoDeleteGroup.offers(COMMUNITY, AirGroupModel.ROLE_FOUNDER, false));
+        assertFalse(AutoDeleteGroup.offers(GROUP, AirGroupModel.ROLE_OBSERVER, false));
+        assertFalse(AutoDeleteGroup.offers(GROUP, AirGroupModel.ROLE_FOUNDER, true));
+        assertTrue("the founder", AutoDeleteGroup.offers(GROUP, AirGroupModel.ROLE_FOUNDER, false));
+        assertTrue("a moderator", AutoDeleteGroup.offers(GROUP, AirGroupModel.ROLE_MODERATOR, false));
+        assertTrue("a member", AutoDeleteGroup.offers(GROUP, AirGroupModel.ROLE_USER, false));
+        assertTrue("a role toxcore does not say yet", AutoDeleteGroup.offers(GROUP, -1, false));
+    }
+
+    @Test
+    public void a_group_that_begins_takes_the_default_once()
+    {
+        assertNull("no default", AutoDeleteGroup.beginsWith(GROUP, 0L));
+        assertEquals(AutoDelete.OWN_DEFAULT, AutoDeleteGroup.beginsWith(GROUP, AutoDelete.DAY));
+        assertEquals(AutoDelete.DAY, AutoDeleteGroup.ownPeriod(GROUP));
+        AutoDeleteGroup.setOwn(GROUP, 0L, false);
+        assertNull("a group that holds a timer of its own keeps it", AutoDeleteGroup.beginsWith(GROUP, AutoDelete.WEEK));
+        assertEquals(0L, AutoDeleteGroup.ownPeriod(GROUP));
+        assertNull(AutoDeleteGroup.beginsWith(COMMUNITY, AutoDelete.WEEK));
+        assertEquals(Arrays.asList(GROUP + " ownDefault 86400", GROUP + " ownOff 0"), lines);
+    }
+
+    // ---- the ends of ours ----
+
+    @Test
+    public void the_end_of_our_text_goes_to_the_group_right_after_it()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        final GroupMessage m = text(1, US, "0a0b0c0d", now);
+        final long id = insert(m);
+        final long sent = now / 1000L;
+        assertArrayEquals(new long[]{sent * 1000L + AutoDelete.HOUR * 1000L, 1}, book.end(chat(), id));
+        assertEquals(Arrays.asList(GROUP + " " + packet(US, "0a0b0c0d", sent, AutoDelete.HOUR)), toGroup);
+    }
+
+    @Test
+    public void under_no_timer_nothing_is_kept_and_nothing_goes()
+    {
+        final long id = insert(text(1, US, "0a0b0c0d", now));
+        assertNull(book.end(chat(), id));
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        final GroupMessage synced = text(1, US, "0a0b0c0e", now);
+        synced.was_synced = true;
+        assertNull("a row of ours the history brought back keeps no end", book.end(chat(), insert(synced)));
+        assertTrue(toGroup.isEmpty());
+    }
+
+    @Test
+    public void a_text_that_waits_keeps_its_end_and_sends_it_once_it_went()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        final GroupMessage m = text(1, US, HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, now - 30_000L);
+        final long id = insert(m);
+        assertEquals("its end counts from its writing", ((now - 30_000L) / 1000L) * 1000L + AutoDelete.HOUR * 1000L,
+                     book.end(chat(), id)[0]);
+        assertTrue("no id yet: nothing goes", toGroup.isEmpty());
+        AutoDeleteGroup.setOwn(GROUP, 0L, false);
+        m.message_id_tox = "01020304";
+        AutoDeleteGroup.afterText(GROUP, id);
+        assertEquals("the period it was written under",
+                     Arrays.asList(GROUP + " " + packet(US, "01020304", (now - 30_000L) / 1000L, AutoDelete.HOUR)),
+                     toGroup);
+    }
+
+    @Test
+    public void a_private_message_of_ours_goes_here_and_sends_nothing()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        final GroupMessage m = text(1, US, null, now);
+        m.private_message = 1;
+        assertTrue(book.end(chat(), insert(m)) != null);
+        assertTrue(toGroup.isEmpty() && toMember.isEmpty());
+    }
+
+    @Test
+    public void a_file_of_ours_sends_its_end_after_its_offer()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.DAY, false);
+        final GroupMessage f = text(1, US, "", now);
+        f.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        f.msg_id_hash = "ABCDEF0000000000000000000000000000000000000000000000000000000001";
+        insert(f);
+        assertTrue("a file sends nothing when it is stored", toGroup.isEmpty());
+        final GroupMessage copy = text(1, US, "", now);
+        copy.TRIFA_MESSAGE_TYPE = f.TRIFA_MESSAGE_TYPE;
+        copy.msg_id_hash = f.msg_id_hash;
+        AutoDeleteGroup.afterFile(copy, JOINER);
+        final String expected = AutoDelete.hex(AutoDelete.groupEndPacket(
+                AutoDelete.KIND_FILE, AutoDelete.unhex(f.msg_id_hash), AutoDelete.unhex(US), now / 1000L,
+                AutoDelete.DAY));
+        assertEquals(Arrays.asList(JOINER + " " + expected), toMember);
+        AutoDeleteGroup.afterFile(f);
+        assertEquals(Arrays.asList(GROUP + " " + expected), toGroup);
+    }
+
+    // ---- the ends of theirs ----
+
+    @Test
+    public void the_authors_end_is_taken_from_the_sending_and_is_final()
+    {
+        final GroupMessage m = text(0, AUTHOR, "0a0b0c0d", now);
+        insert(m);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L - 100, AutoDelete.HOUR), false,
+                             now);
+        assertArrayEquals(new long[]{(now / 1000L - 100) * 1000L + AutoDelete.HOUR * 1000L, 1},
+                          book.end(chat(), m.id));
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY), false, now);
+        assertEquals("a later one of the author is dropped",
+                     (now / 1000L - 100) * 1000L + AutoDelete.HOUR * 1000L, book.end(chat(), m.id)[0]);
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.MINUTE), true, now);
+        assertEquals("and a relayed one", (now / 1000L - 100) * 1000L + AutoDelete.HOUR * 1000L,
+                     book.end(chat(), m.id)[0]);
+    }
+
+    @Test
+    public void never_longer_here_than_the_period_from_its_arrival()
+    {
+        final GroupMessage m = text(0, AUTHOR, "0a0b0c0d", now);
+        insert(m);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L + 3600, AutoDelete.HOUR), false,
+                             now);
+        assertEquals("a clock ahead of ours", now + AutoDelete.HOUR * 1000L, book.end(chat(), m.id)[0]);
+    }
+
+    @Test
+    public void a_relayed_end_stands_until_the_authors_comes()
+    {
+        final GroupMessage m = text(0, AUTHOR, "0a0b0c0d", now);
+        insert(m);
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.HOUR), false, now);
+        assertNull("relayed over the group: dropped", book.end(chat(), m.id));
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.HOUR), true, now);
+        assertArrayEquals(new long[]{(now / 1000L) * 1000L + AutoDelete.HOUR * 1000L, 0}, book.end(chat(), m.id));
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY), false, now);
+        assertArrayEquals(new long[]{(now / 1000L) * 1000L + AutoDelete.DAY * 1000L, 1}, book.end(chat(), m.id));
+        AutoDeleteGroup.beforeServe(GROUP, JOINER, m);
+        assertEquals("served on with the sent time and the period it carried",
+                     Arrays.asList(JOINER + " " + packet(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY)), toMember);
+    }
+
+    @Test
+    public void an_end_for_our_message_or_for_khandaq_community_is_dropped()
+    {
+        final GroupMessage ours = text(1, US, "0a0b0c0d", now);
+        insert(ours);
+        AutoDeleteGroup.take(GROUP, US, US, end(US, "0a0b0c0d", now / 1000L, AutoDelete.MINUTE), false, now);
+        assertNull(book.end(chat(), ours.id));
+        assertEquals(0, AutoDeleteGroup.waiting(GROUP));
+        AutoDeleteGroup.take(COMMUNITY, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.HOUR), false, now);
+        assertEquals(0, AutoDeleteGroup.waiting(COMMUNITY));
+        final byte[] p = AutoDelete.unhex(packet(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.HOUR));
+        assertTrue(AutoDeleteGroup.isEnd(p, p.length));
+        assertFalse("version 1", AutoDeleteGroup.isEnd(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35, 1, 0x68},
+                                                       8));
+    }
+
+    @Test
+    public void an_end_before_its_message_waits_for_it_and_a_text_after_its_end_is_refused()
+    {
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L - 10, AutoDelete.HOUR), false,
+                             now);
+        assertEquals(1, AutoDeleteGroup.waiting(GROUP));
+        final GroupMessage m = text(0, AUTHOR, "0a0b0c0d", now);
+        assertFalse(AutoDeleteGroup.refuses(m));
+        insert(m);
+        assertArrayEquals(new long[]{(now / 1000L - 10) * 1000L + AutoDelete.HOUR * 1000L, 1}, book.end(chat(), m.id));
+        assertEquals("taken", 0, AutoDeleteGroup.waiting(GROUP));
+
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "01010101", now / 1000L - 7200, AutoDelete.HOUR), false,
+                             now);
+        final GroupMessage late = text(0, AUTHOR, "01010101", now);
+        assertTrue("it ended before it came", AutoDeleteGroup.refuses(late));
+        assertEquals(0, AutoDeleteGroup.waiting(GROUP));
+        final GroupMessage other = text(0, SERVER, "01010101", now);
+        assertFalse("another author's text of the same id", AutoDeleteGroup.refuses(other));
+    }
+
+    @Test
+    public void ends_that_wait_are_bounded()
+    {
+        for (int i = 0; i < AutoDeleteGroup.PENDING_MOST + 10; i++)
+        {
+            AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, String.format(Locale.ROOT, "%08x", i + 1),
+                                                        now / 1000L, AutoDelete.HOUR), false, now);
+        }
+        assertEquals(AutoDeleteGroup.PENDING_MOST, AutoDeleteGroup.waiting(GROUP));
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "7fffffff", now / 1000L, AutoDelete.HOUR), false,
+                             now + AutoDeleteGroup.PENDING_MS + 1);
+        assertEquals("those older than 10 minutes are forgotten", 1, AutoDeleteGroup.waiting(GROUP));
+    }
+
+    // ---- a member who joins, and the history ----
+
+    @Test
+    public void our_ends_go_again_to_a_member_who_joins_newest_32_oldest_first()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.DAY, false);
+        final List<String> expected = new ArrayList<>();
+        for (int i = 0; i < 40; i++)
+        {
+            final long sent = now - (40 - i) * 60_000L;
+            final String id = String.format(Locale.ROOT, "%08x", 0x100 + i);
+            insert(text(1, US, id, sent));
+            if (i >= 40 - AutoDelete.RESEND_MOST)
+            {
+                expected.add(JOINER + " " + packet(US, id, sent / 1000L, AutoDelete.DAY));
+            }
+        }
+        final GroupMessage old = text(1, US, "00000fff", now - 8L * 86_400_000L);
+        insert(old);
+        AutoDeleteGroup.setOwn(GROUP, 0L, false);
+        insert(text(1, US, "00000ffe", now));
+        toGroup.clear();
+        assertEquals(AutoDelete.RESEND_MOST, AutoDeleteGroup.resendTo(GROUP, JOINER, now));
+        assertEquals(expected, toMember);
+    }
+
+    @Test
+    public void the_history_leaves_out_what_ends_within_a_minute_and_sends_the_end_before_the_row()
+    {
+        final GroupMessage soon = text(0, AUTHOR, "0a0b0c0d", now);
+        final GroupMessage later = text(0, AUTHOR, "0a0b0c0e", now);
+        final GroupMessage plain = text(0, AUTHOR, "0a0b0c0f", now);
+        insert(soon);
+        insert(later);
+        insert(plain);
+        book.putEnd(chat(), soon.id, now + 60_000L, true, now / 1000L - 3540, AutoDelete.HOUR);
+        book.putEnd(chat(), later.id, now + 600_000L, true, now / 1000L - 3000, AutoDelete.HOUR);
+        assertFalse(AutoDeleteGroup.serves(soon));
+        assertTrue(AutoDeleteGroup.serves(later));
+        assertTrue(AutoDeleteGroup.serves(plain));
+        AutoDeleteGroup.beforeServe(GROUP, JOINER, later);
+        AutoDeleteGroup.beforeServe(GROUP, JOINER, plain);
+        assertEquals(Arrays.asList(JOINER + " " + packet(AUTHOR, "0a0b0c0e", now / 1000L - 3000, AutoDelete.HOUR)),
+                     toMember);
+    }
+
+    // ---- what is shown, and the deletion ----
+
+    @Test
+    public void a_message_past_its_end_is_shown_and_counted_nowhere_and_goes()
+    {
+        final GroupMessage ended = text(0, AUTHOR, "0a0b0c0d", now);
+        final GroupMessage going = text(0, AUTHOR, "0a0b0c0e", now);
+        insert(ended);
+        insert(going);
+        book.putEnd(chat(), ended.id, now - 1, true);
+        book.putEnd(chat(), going.id, now + 60_000L, true);
+        assertTrue(AutoDeleteGroup.hidden(ended));
+        assertFalse(AutoDeleteGroup.hidden(going));
+        assertEquals(Arrays.asList(going), AutoDeleteGroup.shown(Arrays.asList(ended, going)));
+        assertEquals(now + 60_000L, AutoDeleteGroup.expiresOf(going));
+        assertEquals(1, AutoDeleteGroup.unread(GROUP, 2));
+        AutoDeleteGroup.goes(ended.id);
+        assertEquals(Arrays.asList(ended.id), deleted);
+    }
+}

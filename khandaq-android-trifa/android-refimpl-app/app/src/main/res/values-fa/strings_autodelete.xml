@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s حذف خودکار پیام‌ها را پس از %2$s تنظیم کرد.</string>
     <string name="air_autodelete_line_their_off">%1$s حذف خودکار را خاموش کرد.</string>
     <string name="air_autodelete_line_their_default">%1$s حذف خودکار را برای گفت‌وگوهای جدید روشن کرده است: پیام‌های جدید اینجا %2$s پس از ارسال حذف می‌شوند.</string>
+    <string name="air_autodelete_title_own">حذف خودکار پیام‌های من</string>
+    <string name="air_autodelete_note_own">از این پس برای پیام‌هایی که در این گروه ارسال می‌کنید و برای همهٔ اعضا اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.</string>
+    <string name="air_autodelete_line_own_set">پیام‌های شما در این گروه %1$s پس از ارسال حذف می‌شوند.</string>
+    <string name="air_autodelete_line_own_off">شما حذف خودکار پیام‌های خود را در این گروه خاموش کردید.</string>
+    <string name="air_autodelete_line_own_default">زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %1$s پس از ارسال حذف می‌شوند.</string>
 </resources>

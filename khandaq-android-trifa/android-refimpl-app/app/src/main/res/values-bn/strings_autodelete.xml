@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s মেসেজ %2$s পরে স্বয়ংক্রিয়ভাবে মুছে যাওয়ার জন্য সেট করেছেন।</string>
     <string name="air_autodelete_line_their_off">%1$s স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।</string>
     <string name="air_autodelete_line_their_default">%1$s নতুন চ্যাটের জন্য স্বয়ংক্রিয়ভাবে মোছা চালু রেখেছেন: এখানে নতুন মেসেজ পাঠানোর %2$s পরে মুছে যায়।</string>
+    <string name="air_autodelete_title_own">আমার মেসেজ স্বয়ংক্রিয়ভাবে মোছা</string>
+    <string name="air_autodelete_note_own">এখন থেকে এই গ্রুপে আপনার পাঠানো মেসেজে, সব সদস্যের জন্য প্রযোজ্য। আগে পাঠানো মেসেজ থেকে যাবে।</string>
+    <string name="air_autodelete_line_own_set">এই গ্রুপে আপনার মেসেজ পাঠানোর %1$s পরে মুছে যায়।</string>
+    <string name="air_autodelete_line_own_off">আপনি এই গ্রুপে আপনার মেসেজের জন্য স্বয়ংক্রিয়ভাবে মোছা বন্ধ করেছেন।</string>
+    <string name="air_autodelete_line_own_default">এখানে আপনার ডিফল্ট টাইমার প্রযোজ্য: এই গ্রুপে আপনার মেসেজ পাঠানোর %1$s পরে মুছে যায়।</string>
 </resources>

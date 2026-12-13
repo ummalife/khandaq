@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s билдирүүлөрдү %2$s өткөндөн кийин автоматтык өчүрүлө турган кылып койду.</string>
     <string name="air_autodelete_line_their_off">%1$s автоматтык өчүрүүнү токтотту.</string>
     <string name="air_autodelete_line_their_default">%1$s жаңы маектер үчүн автоматтык өчүрүүнү күйгүзгөн: бул жердеги жаңы билдирүүлөр жөнөтүлгөндөн %2$s өткөндө өчүрүлөт.</string>
+    <string name="air_autodelete_title_own">Билдирүүлөрүмдү автоматтык өчүрүү</string>
+    <string name="air_autodelete_note_own">Мындан ары бул топко жөнөткөн билдирүүлөрүңүзгө, бардык мүчөлөрдө колдонулат. Мурда жөнөтүлгөн билдирүүлөр калат.</string>
+    <string name="air_autodelete_line_own_set">Бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1$s өткөндө өчүрүлөт.</string>
+    <string name="air_autodelete_line_own_off">Сиз бул топтогу билдирүүлөрүңүз үчүн автоматтык өчүрүүнү токтоттуңуз.</string>
+    <string name="air_autodelete_line_own_default">Бул жерде демейки таймериңиз колдонулат: бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1$s өткөндө өчүрүлөт.</string>
 </resources>

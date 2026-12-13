@@ -21,5 +21,6 @@
     <item name="air_gs_history_visible_row" type="id" />
     <item name="air_gs_history_hidden_row" type="id" />
     <item name="air_gs_history_note" type="id" />
+    <item name="air_gs_autodelete_row" type="id" />
     <item name="air_file_spoken_preview" type="id" />
 </resources>

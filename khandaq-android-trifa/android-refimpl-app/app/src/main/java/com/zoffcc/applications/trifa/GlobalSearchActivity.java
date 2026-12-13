@@ -209,7 +209,9 @@ public class GlobalSearchActivity extends KqActivity
             }
 
             // 4) group messages by text
-            final List<GroupMessage> gmsgs = orma.selectFromGroupMessage().textLike(likePattern).toList();
+            // KHANDAQ (task 31): a message past its auto-delete end is found nowhere.
+            final List<GroupMessage> gmsgs = AutoDeleteGroup.shown(
+                    orma.selectFromGroupMessage().textLike(likePattern).toList());
             if (gmsgs != null)
             {
                 Collections.sort(gmsgs, new Comparator<GroupMessage>()

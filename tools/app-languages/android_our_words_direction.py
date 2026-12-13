@@ -47,7 +47,7 @@ WRITERS = ("AirForward.java", "FavoritesChatHelper.java", "MessageReplyHelper.ja
            "ChatMediaHelper.java", "ChatFileBubbleHelper.java", "HelperMessage.java", "GroupContactExchange.java",
            "GroupMemberActions.java", "SupportActions.java", "AirNetworkActivity.java", "NetworkDiagnosticsReport.java",
            "NetworkDiagnosticsCollector.java", "GroupReportMail.java", "HelperMessageReport.java",
-           "CrashReportFiles.java", "AirErrorDetails.java", "AutoDeleteFriend.java")
+           "CrashReportFiles.java", "AirErrorDetails.java", "AutoDeleteFriend.java", "AutoDeleteGroup.java")
 NAMED = re.compile(r"R\.(?:string|plurals|array)\.(\w+)")
 RLM = "‏"
 ISOLATE_OPEN = "⁦⁧⁨"

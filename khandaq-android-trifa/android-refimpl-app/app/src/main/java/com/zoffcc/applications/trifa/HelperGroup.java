@@ -295,6 +295,9 @@ public class HelperGroup
                 //
                 orma.insertIntoGroupDB(conf_new);
                 HelperGeneric.logI(TAG, "new_or_updated_group:+ADD+");
+                // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): a group this device did not hold begins with the
+                // default timer as our own.
+                AutoDeleteGroup.beginsWithDefault(group_identifier);
 
                 try
                 {
@@ -531,6 +534,13 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "insert_into_group_message_db:deleted here, not stored again");
             return -1;
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 2): nor a member's text that came after its end,
+        // whichever way it came.
+        if (AutoDeleteGroup.refuses(m))
+        {
+            HelperGeneric.logI(TAG, "insert_into_group_message_db:past its auto-delete end, not stored");
+            return -1;
+        }
 
         // KHANDAQ (owner, 28.11): the reply of a member's file may have come before its row (HelperFileReply).
         HelperFileReply.consumeWaitingGroup(m);
@@ -546,6 +556,9 @@ public class HelperGroup
         long row_id = orma.insertIntoGroupMessage(m);
         // KHANDAQ (task 19 B): an unread mention of us, by our key, whichever way the message came.
         ChatBadgeBook.groupMessageStored(m, row_id);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): its auto-delete end: ours by our own timer (a text with
+        // its id sends it now), a member's by the end that waited for it.
+        AutoDeleteGroup.inserted(m, row_id);
 
         try
         {
@@ -7018,6 +7031,15 @@ public class HelperGroup
             }
         }
 
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 4): a text that came after its end is acknowledged and
+        // never stored, shown, notified or counted.
+        if (!is_private_message && AutoDeleteGroup.refuses(m))
+        {
+            HelperGeneric.logI(TAG, "group_message_cb: past its auto-delete end, not stored msg_id=" + m.message_id_tox);
+            send_ngch_delivery_receipt(group_number, peer_id, message_id_);
+            return;
+        }
+
         if (group_message_list_activity != null)
         {
             if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_id.toLowerCase()))
@@ -8042,6 +8064,8 @@ public class HelperGroup
         NgcGroupFileTransfer.spendPace(data_length, members.length, overRelay);
         // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after it, to the group as well.
         HelperFileReply.sendToGroup(groupNum, g);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and its auto-delete end.
+        AutoDeleteGroup.afterFile(g);
         // KHANDAQ (0.2.69, group message wakes): the file's first offer went (here the whole file): the members away
         // who are our contacts wake, once per file.
         PushPreviewSender.wakeForGroupFile(g, groupNum);
@@ -10834,6 +10858,12 @@ public class HelperGroup
                 {
                     continue;
                 }
+                // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 8): a text that ended while it waited is never
+                // sent; the sweep takes it.
+                if (AutoDeleteGroup.hidden(pending_msg))
+                {
+                    continue;
+                }
                 // KHANDAQ (inbox #47): the caption of a batch of files, written with the batch, goes right after its
                 // file's offer (OutgoingAttachmentQueue), not before: a member would get it with no photo to go into.
                 if (GroupCaptionHold.holds(group_identifier, pending_msg.sent_timestamp))
@@ -10851,6 +10881,8 @@ public class HelperGroup
                     orma.updateGroupMessage().idEq(pending_msg.id).
                             message_id_tox(fourbytes_of_long_to_hex(message_id)).
                             execute();
+                    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
+                    AutoDeleteGroup.afterText(group_identifier, pending_msg.id);
                     // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit
                     // mark turns into the sent one as it goes. The header refresh below redraws no message: the row
                     // kept the mark it was drawn with until the chat was opened again.
@@ -13745,6 +13777,12 @@ public class HelperGroup
                             {
                                 continue;
                             }
+                            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1): never a row that ended or has
+                            // 60 s or less left.
+                            if (!AutoDeleteGroup.serves(gm))
+                            {
+                                continue;
+                            }
                             if (!gm.tox_group_peer_pubkey.equalsIgnoreCase("-1"))
                             {
                                 //HelperGeneric.logI(TAG, "sync_group_message_history:sync:sent_ts="
@@ -13762,6 +13800,8 @@ public class HelperGroup
                                     {
                                         continue;
                                     }
+                                    // KHANDAQ (task 31): the row's end before it.
+                                    AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
                                     send_ngch_syncfile(group_identifier, peer_pubkey, gm);
                                 }
                                 else
@@ -13793,6 +13833,8 @@ public class HelperGroup
                                     {
                                         continue;
                                     }
+                                    // KHANDAQ (task 31): the row's end before it.
+                                    AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
                                     // KHANDAQ (0.2.56): a row whose signed copy did not go is sent again by the next
                                     // serve (NgcHistoryServeLedger); a row without one (not ours) is queued as before.
                                     final boolean signed_copy_not_sent =

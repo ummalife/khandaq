@@ -94,6 +94,8 @@ final class ChatListUiHelper
         try
         {
             count = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(lower).is_newEq(true).count();
+            // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+            count = AutoDeleteGroup.unread(lower, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
             count = MediaAlbumUi.countedGroupUnread(lower, count);
         }
@@ -304,11 +306,15 @@ final class ChatListUiHelper
             List<GroupMessage> messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                     group_identifierEq(lower).
                     orderByRcvd_timestampDesc().limit(20).toList(), hidden);
-            if (messages.isEmpty() && !hidden.isEmpty())
+            // KHANDAQ (task 31): nor one past its auto-delete end, before the sweep took it too. With nobody hidden
+            // the first read is whole, so its size says whether there is more to read.
+            final int read = messages.size();
+            messages = AutoDeleteGroup.shown(messages);
+            if (messages.isEmpty() && (!hidden.isEmpty() || read == 20))
             {
-                messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
+                messages = AutoDeleteGroup.shown(GroupHiddenMembers.shown(orma.selectFromGroupMessage().
                         group_identifierEq(lower).
-                        orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden);
+                        orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden));
             }
             if (!messages.isEmpty())
             {

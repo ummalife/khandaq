@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s د پیغامونو اتومات ړنګول فعال کړل: %2$s.</string>
     <string name="air_autodelete_line_their_off">%1$s اتومات ړنګول بند کړل.</string>
     <string name="air_autodelete_line_their_default">%1$s د نویو چټونو لپاره اتومات ړنګول فعال کړي دي: %2$s. دلته نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.</string>
+    <string name="air_autodelete_title_own">زما پیغامونه په اتومات ډول ړنګول</string>
+    <string name="air_autodelete_note_own">له اوس وروسته په دې ګروپ کې ستاسو په لېږل شویو پیغامونو، د ټولو غړو لپاره پلي کېږي. مخکې لېږل شوي پیغامونه پاتې کېږي.</string>
+    <string name="air_autodelete_line_own_set">په دې ګروپ کې ستاسو پیغامونه له لېږلو وروسته ړنګېږي. موده: %1$s.</string>
+    <string name="air_autodelete_line_own_off">تاسو په دې ګروپ کې د خپلو پیغامونو اتومات ړنګول بند کړل.</string>
+    <string name="air_autodelete_line_own_default">دلته ستاسو اصلي ټایمر پلي کېږي: %1$s. په دې ګروپ کې ستاسو پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.</string>
 </resources>

@@ -98,10 +98,11 @@ final class ChatListFilterHelper
                     {
                         continue;
                     }
-                    final int unread = orma.selectFromGroupMessage()
+                    // KHANDAQ (task 31): without the unread messages past their auto-delete end.
+                    final int unread = AutoDeleteGroup.unread(group.group_identifier, orma.selectFromGroupMessage()
                             .group_identifierEq(group.group_identifier.toLowerCase())
                             .is_newEq(true)
-                            .count();
+                            .count());
                     if (unread <= 0)
                     {
                         continue;

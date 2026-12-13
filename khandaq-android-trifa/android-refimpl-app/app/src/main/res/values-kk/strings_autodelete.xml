@@ -37,4 +37,9 @@
     <string name="air_autodelete_line_their_set">%1$s хабарларды %2$s өткен соң автоматты жойылатын етіп қойды.</string>
     <string name="air_autodelete_line_their_off">%1$s автоматты жоюды өшірді.</string>
     <string name="air_autodelete_line_their_default">%1$s жаңа чаттар үшін автоматты жоюды қосқан: мұндағы жаңа хабарлар жіберілгеннен кейін %2$s өткен соң жойылады.</string>
+    <string name="air_autodelete_title_own">Хабарларымды автоматты жою</string>
+    <string name="air_autodelete_note_own">Осы топқа бұдан былай жіберетін хабарларыңызға, барлық қатысушыда қолданылады. Бұрын жіберілген хабарлар қалады.</string>
+    <string name="air_autodelete_line_own_set">Осы топтағы хабарларыңыз жіберілгеннен кейін %1$s өткен соң жойылады.</string>
+    <string name="air_autodelete_line_own_off">Сіз осы топтағы хабарларыңыз үшін автоматты жоюды өшірдіңіз.</string>
+    <string name="air_autodelete_line_own_default">Мұнда әдепкі таймеріңіз қолданылады: осы топтағы хабарларыңыз жіберілгеннен кейін %1$s өткен соң жойылады.</string>
 </resources>

@@ -286,6 +286,8 @@ final class AirMessagePopup
                              || ((held.captionGroup != null) && HelperMessageEdit.menuOffersEdit(
                 HelperMessageEdit.groupEditWay(held.captionGroup, now)));
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 4): the time it has left, ours and a member's.
+        held.autoDeleteEnd = AutoDeleteGroup.expiresOf(m);
         return open(activity, held);
     }
 

@@ -313,6 +313,96 @@ public class HelperMessageDelete
         }
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): a message of a group whose auto-delete end came goes from this
+     * device as a delete for everyone goes here: a file of ours still going stops for good, its files go
+     * (MainActivity.delete_files_of_group_message, as Delete for me takes them), the group's notification is withdrawn
+     * while it was unread, and it is kept deleted (GroupMessageTombstones, as Delete for me keeps it) so that a member
+     * that serves the history without its end does not bring it back. A reply to it says it was deleted; its marks and
+     * its pin go with its row. No packet goes: every device deletes its own copy.
+     */
+    static void deleteGroupMessageHere(final GroupMessage gm)
+    {
+        if (gm == null || gm.group_identifier == null)
+        {
+            return;
+        }
+        try
+        {
+            if (gm.direction == 1 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
+                && gm.msg_id_hash != null)
+            {
+                HelperGroup.cancel_ngc_file_send_by_user(gm.group_identifier, gm.msg_id_hash);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteGroupMessageHere:cancel:EE:" + e.getMessage());
+        }
+        try
+        {
+            MainActivity.delete_files_of_group_message(gm);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteGroupMessageHere:files:EE:" + e.getMessage());
+        }
+        try
+        {
+            if (gm.direction == 0 && gm.is_new)
+            {
+                HelperMsgNotification.change_msg_notification(
+                        TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_REMOVE.value, gm.group_identifier,
+                        null, null);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteGroupMessageHere:notification:EE:" + e.getMessage());
+        }
+        try
+        {
+            GROUP_TOMBSTONES.record(gm, GroupMessageTombstones.Origin.LOCAL, System.currentTimeMillis());
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteGroupMessageHere:tombstone:EE:" + e.getMessage());
+        }
+        HelperReply.rememberDeletedReplyTarget(gm);
+        try
+        {
+            orma.deleteFromGroupMessage().idEq(gm.id).execute();
+            ChatBadgeBook.groupMessageGone(gm.group_identifier, gm.id);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "deleteGroupMessageHere:EE:" + e.getMessage());
+            return;
+        }
+        AirRepository.onGroupMessageDeleted(gm.group_identifier);
+        try
+        {
+            if (MainActivity.group_message_list_activity != null
+                && MainActivity.group_message_list_activity.get_current_group_id() != null
+                && MainActivity.group_message_list_activity.get_current_group_id().equalsIgnoreCase(
+                    gm.group_identifier)
+                && MainActivity.group_message_list_fragment != null)
+            {
+                MainActivity.group_message_list_fragment.update_all_messages_async();
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+        try
+        {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(AirPinnedMessageBar::refreshShown);
+        }
+        catch (Exception ignored)
+        {
+        }
+    }
+
     private static void deleteLocalFriendMessage(final Message m)
     {
         // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted, here as on the device it was deleted on.

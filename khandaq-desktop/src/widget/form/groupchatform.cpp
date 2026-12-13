@@ -54,6 +54,7 @@
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwallpaperpage.h"
+#include "src/widget/air/airwidgets.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/groupwidget.h"
@@ -67,6 +68,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QBuffer>
+#include <QClipboard>
 #include <QCursor>
 #include <QDesktopServices>
 #include <QDir>
@@ -264,7 +266,16 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
             [this] { emit leaveRequested(group->getPersistentId()); });
     connect(dossier, &AirGroupDossier::memberActionRequested, this, &GroupChatForm::applyMemberAction);
     connect(dossier, &AirGroupDossier::writePrivatelyRequested, this,
-            [this](const Air::GroupMember& member) { showPrivate(member.name, member.publicKey); });
+            [this](const Air::GroupMember& member) {
+                // KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 4): found again by their key.
+                if (peerIdOf(member.publicKey) < 0) {
+                    tellNotHere(member);
+                    refreshMembers();
+                    return;
+                }
+                showPrivate(member.name, member.publicKey);
+            });
+    connect(dossier, &AirGroupDossier::memberPageRequested, this, &GroupChatForm::openMemberPage);
     // KHANDAQ (26.11.2026): a member to contacts, from their menu or their private messages.
     connect(dossier, &AirGroupDossier::addContactRequested, this,
             [this](const Air::GroupMember& member) {
@@ -586,6 +597,40 @@ void GroupChatForm::memberMenuForShots(const QString& memberKey)
     });
 }
 
+void GroupChatForm::memberItemForShots(const QString& memberKey, const QString& item)
+{
+    static const QHash<QString, Air::MemberItem> items{
+        {QStringLiteral("write"), Air::MemberItem::Write},
+        {QStringLiteral("open"), Air::MemberItem::Open},
+        {QStringLiteral("add"), Air::MemberItem::Add},
+        {QStringLiteral("mute"), Air::MemberItem::Mute},
+        {QStringLiteral("unmute"), Air::MemberItem::Unmute},
+        {QStringLiteral("hide"), Air::MemberItem::Hide},
+        {QStringLiteral("show"), Air::MemberItem::Show},
+        {QStringLiteral("details"), Air::MemberItem::Details},
+        {QStringLiteral("botInfo"), Air::MemberItem::BotInfo},
+        {QStringLiteral("makeModerator"), Air::MemberItem::MakeModerator},
+        {QStringLiteral("makeMember"), Air::MemberItem::MakeMember},
+        {QStringLiteral("makeObserver"), Air::MemberItem::MakeObserver},
+        {QStringLiteral("remove"), Air::MemberItem::Remove},
+    };
+    if (!items.contains(item)) {
+        qWarning() << "No member item:" << item;
+        return;
+    }
+    // A member named as their row names them stands for their key (a walk does not know the key a
+    // group gave someone).
+    QString key = memberKey;
+    for (const Air::GroupMember& listed : members) {
+        if (!listed.isSelf && listed.name == memberKey) {
+            key = listed.publicKey;
+        }
+    }
+    Air::GroupMember member;
+    memberWithKey(key, group->resolveToxPk(ToxPk(key)), &member);
+    dossier->runMemberItem(member, items.value(item), memberInfo(member));
+}
+
 void GroupChatForm::hideMemberForShots(const QString& memberKey, bool hidden)
 {
     Air::GroupMember member;
@@ -885,6 +930,8 @@ void GroupChatForm::refreshMembers()
     if (dossier->isOpen()) {
         dossier->setInfo(dossierInfo());
     }
+    // KHANDAQ (GRP-02, rule 5): the member's own page follows them.
+    refreshMemberPage();
 }
 
 void GroupChatForm::refreshCounter()
@@ -1140,12 +1187,17 @@ void GroupChatForm::applyMemberAction(const Air::GroupMember& member, Air::Membe
 {
     // The peer number may have changed since the menu opened: the key says who it was.
     const int peerId = peerIdOf(member.publicKey);
+    // KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 4): gone meanwhile, nothing is done.
+    if (peerId < 0) {
+        tellNotHere(member);
+        refreshMembers();
+        return;
+    }
     const int groupNumber = static_cast<int>(group->getId());
     Air::GroupRole role = member.role;
     const bool changesRole = Air::actionRole(action, &role);
-    const bool done = peerId >= 0
-                      && (changesRole ? core.setGroupPeerRole(groupNumber, peerId, toxRole(role))
-                                      : core.kickGroupPeer(groupNumber, peerId));
+    const bool done = changesRole ? core.setGroupPeerRole(groupNumber, peerId, toxRole(role))
+                                  : core.kickGroupPeer(groupNumber, peerId);
     refreshMembers();
     if (!done) {
         // An error is never a toast (E21): the operation is the title, what to do under it.
@@ -2331,27 +2383,109 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
         return;
     }
     Air::GroupMember member;
-    const bool present = Air::memberWithKey(members, key.toString(), &member);
-    if (present && member.isSelf) {
+    const bool present = memberWithKey(key.toString(), absentName, &member);
+    dossier->showMemberMenu(member, globalPos, memberInfo(member), present);
+}
+
+bool GroupChatForm::memberWithKey(const QString& memberKey, const QString& absentName,
+                                  Air::GroupMember* member) const
+{
+    if (Air::memberWithKey(members, memberKey, member)) {
+        return true;
+    }
+    // Gone from the group, or not listed yet: the key still takes a mute and a hide.
+    *member = Air::GroupMember();
+    member->publicKey = memberKey;
+    member->name = Names::keptName(absentName, memberKey, Names::Role::Member);
+    member->listed = false;
+    return false;
+}
+
+AirGroupInfo GroupChatForm::memberInfo(const Air::GroupMember& member) const
+{
+    AirGroupInfo info;
+    info.groupKey = groupKey();
+    info.selfRole = selfRole;
+    info.voice = voice;
+    info.network = selfNetwork;
+    info.members = members;
+    if (member.publicKey.isEmpty()) {
+        return info;
+    }
+    if (airLocal && airLocal->isMuted(ToxPk(member.publicKey))) {
+        info.mutedMembers.insert(member.publicKey);
+    }
+    if (settings.getHiddenMembers().contains(member.publicKey)) {
+        info.hiddenMembers.insert(member.publicKey);
+    }
+    const Air::LocalStore::MemberContact contact =
+        member.isSelf ? Air::LocalStore::MemberContact() : contactOf(member.publicKey);
+    if (!contact.isNull()) {
+        info.memberContacts.insert(member.publicKey, contact);
+    }
+    return info;
+}
+
+void GroupChatForm::openMemberPage(const Air::GroupMember& member)
+{
+    if (memberPageWindow) {
+        memberPageWindow->cancel();
+    }
+    AirDialog* const window =
+        AirDialog::notice(this, AirStrings::text(AirText::GroupMemberPageTitle), QString());
+    if (!window) {
         return;
     }
-    AirGroupInfo info = dossierInfo();
-    if (!present) {
-        // Gone from the group, or not listed yet: the key still takes a mute and a hide.
-        member.publicKey = key.toString();
-        member.name = Names::keptName(absentName, member.publicKey, Names::Role::Member);
-        if (airLocal && airLocal->isMuted(key)) {
-            info.mutedMembers.insert(member.publicKey);
+    auto* const page = new AirMemberPage();
+    window->setContent(page);
+    memberPageWindow = window;
+    memberPage = page;
+    page->setMember(member, true, false, Air::MemberLink::None, {});
+    connect(page, &AirMemberPage::itemChosen, this, [this](Air::MemberItem item) {
+        if (!memberPage) {
+            return;
         }
-        if (settings.getHiddenMembers().contains(member.publicKey)) {
-            info.hiddenMembers.insert(member.publicKey);
+        Air::GroupMember chosen;
+        memberWithKey(memberPage->member().publicKey, memberPage->member().name, &chosen);
+        const AirGroupInfo info = memberInfo(chosen);
+        if (memberPageWindow) {
+            memberPageWindow->cancel();
         }
-        const Air::LocalStore::MemberContact contact = contactOf(member.publicKey);
-        if (!contact.isNull()) {
-            info.memberContacts.insert(member.publicKey, contact);
-        }
+        dossier->runMemberItem(chosen, item, info);
+    });
+    connect(page, &AirMemberPage::keyCopied, this, [this](const QString& key) {
+        QApplication::clipboard()->setText(key);
+        AirToast::post(this, AirStrings::text(AirText::DossierKeyCopied));
+    });
+    refreshMemberPage();
+}
+
+void GroupChatForm::refreshMemberPage()
+{
+    if (!memberPage || !memberPageWindow) {
+        return;
     }
-    dossier->showMemberMenu(member, globalPos, info, present);
+    Air::GroupMember member;
+    const bool present =
+        memberWithKey(memberPage->member().publicKey, memberPage->member().name, &member);
+    const AirGroupInfo info = memberInfo(member);
+    const Air::MemberFacts facts = AirGroupDossier::memberFacts(member, info, present);
+    // KHANDAQ (rule 5): Link while toxcore lists them and this computer reaches them.
+    const int peerId = facts.listed && member.online ? peerIdOf(member.publicKey) : -1;
+    const Air::MemberLink link =
+        peerId >= 0 ? core.getGroupPeerLink(static_cast<int>(group->getId()), peerId)
+                    : Air::MemberLink::None;
+    memberPage->setMember(member, Air::nodeOnline(selfNetwork), facts.muted, link,
+                          Air::memberItems(facts));
+    for (AirButton* const control : memberPage->findChildren<AirButton*>()) {
+        memberPageWindow->addFocusable(control);
+    }
+    memberPageWindow->contentChanged();
+}
+
+void GroupChatForm::tellNotHere(const Air::GroupMember& member)
+{
+    AirToast::post(this, AirStrings::text(AirText::GroupMemberNotHere).arg(Names::isolate(member.name)));
 }
 
 QString GroupChatForm::mentionBlockFor(const QString& words) const

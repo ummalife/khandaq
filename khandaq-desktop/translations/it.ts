@@ -7501,6 +7501,41 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
         <translation>Audio</translation>
     </message>
+    <message>
+        <source>Key and link</source>
+        <comment>member menu: opens the member&apos;s own page, with their key in the group and how this computer reaches them</comment>
+        <translation>Chiave e collegamento</translation>
+    </message>
+    <message>
+        <source>What is this bot?</source>
+        <comment>member menu of an automated test client: says what it is</comment>
+        <translation>Che cos’è questo bot?</translation>
+    </message>
+    <message>
+        <source>Group member</source>
+        <comment>the title of a member&apos;s own page, which Key and link opens</comment>
+        <translation>Membro del gruppo</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <comment>a member&apos;s own page: joined to their role and presence, as in &quot;member, online, muted&quot;</comment>
+        <translation>silenziato</translation>
+    </message>
+    <message>
+        <source>Automated client</source>
+        <comment>the title of What is this bot?</comment>
+        <translation>Client automatico</translation>
+    </message>
+    <message>
+        <source>Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1</source>
+        <comment>What is this bot?: %1 is the client&apos;s key in the group, 64 hexadecimal characters</comment>
+        <translation>Non è un tester umano: è un client TRIfA/CI headless nel gruppo pubblico. Nomi come Cameron Willis vengono dal RandomNameGenerator di TRIfA. Chiave in questo gruppo: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the group now</source>
+        <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
+        <translation>%1 ora non è nel gruppo</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

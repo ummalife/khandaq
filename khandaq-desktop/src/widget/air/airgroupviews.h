@@ -237,3 +237,60 @@ private:
     QVector<AirTile*> tiles;
     int current = 0;
 };
+
+class AirButton;
+class QHBoxLayout;
+
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): the member's own page, which Key and
+ * link opens, titled Group member: their name; their role, presence and "muted" in one line, as
+ * their row says them; Link while this computer reaches them, in the words of a contact's dossier;
+ * Key in this group in groups of four with its sentence and Copy key; then the items of rule 2 but
+ * Key and link, in their order, Remove in the danger colour. It follows the member while it is open:
+ * the chat calls setMember again at each change.
+ */
+class AirMemberPage : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit AirMemberPage(QWidget* parent = nullptr);
+    ~AirMemberPage() override;
+
+    /**
+     * Shows member now: presenceKnown false while our own node is not online (the role alone),
+     * muted whether their messages come without a notification, link how this computer reaches
+     * them, items what their menu offers (Key and link is left out here).
+     */
+    void setMember(const Air::GroupMember& member, bool presenceKnown, bool muted,
+                   Air::MemberLink link, const QVector<Air::MemberItem>& items);
+    const Air::GroupMember& member() const;
+    /** The items its buttons offer now, in their order. */
+    QVector<Air::MemberItem> items() const;
+
+signals:
+    /** A button of an item was pressed. */
+    void itemChosen(Air::MemberItem item);
+    /** Copy key was pressed: the member's key in the group goes to the clipboard. */
+    void keyCopied(const QString& key);
+
+private:
+    void restyle();
+    void retranslate();
+    void showItems(const QVector<Air::MemberItem>& next);
+
+    Air::GroupMember shown;
+    bool presenceKnown = true;
+    bool muted = false;
+    Air::MemberLink link = Air::MemberLink::None;
+    QVector<Air::MemberItem> offered;
+    AirTile* tile = nullptr;
+    QLabel* nameLabel = nullptr;
+    QLabel* statusLabel = nullptr;
+    QLabel* linkTitle = nullptr;
+    QLabel* linkText = nullptr;
+    QLabel* keyTitle = nullptr;
+    QLabel* keyText = nullptr;
+    QLabel* keyNote = nullptr;
+    AirButton* copyKey = nullptr;
+    QVBoxLayout* itemsColumn = nullptr;
+};

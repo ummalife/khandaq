@@ -88,6 +88,7 @@ private slots:
     void onlyWhoMaySetTheTopicRenamesTheGroup();
     void founderAndModeratorsChangeRolesWithinTheirRights();
     void everyChangeIsAskedInOneSentenceAndToldOnceDone();
+    void theMemberMenuIsWhatTheMenuVectorsSay();
     void invitationListPutsThoseOnlineFirst();
     void sentInvitationsAreCounted();
     void invitationsForOfflineContactsWaitOnThisDevice();
@@ -1082,6 +1083,11 @@ void TestAirGroup::aMemberIsReachableDirectlyOrThroughARelayOfTheGroups()
     QVERIFY(Air::groupPeerReachable(tcp, 1));
     QVERIFY(!Air::groupPeerReachable(tcp, 0));
     QVERIFY(!Air::groupPeerReachable(none, 3));
+    // KHANDAQ (GRP-02, rule 5): what the member's own page says under Link.
+    QCOMPARE(Air::memberLinkOf(udp, 0), Air::MemberLink::Direct);
+    QCOMPARE(Air::memberLinkOf(tcp, 2), Air::MemberLink::Relay);
+    QCOMPARE(Air::memberLinkOf(tcp, 0), Air::MemberLink::None);
+    QCOMPARE(Air::memberLinkOf(none, 2), Air::MemberLink::None);
 
     // What the head and the line under the field say then: one of the two others online.
     const Air::GroupReach reach = Air::GroupReach::make(3, 3, 1, true);
@@ -1257,6 +1263,98 @@ void TestAirGroup::founderAndModeratorsChangeRolesWithinTheirRights()
     QCOMPARE(role, GroupRole::Observer);
     QVERIFY(!Air::actionRole(MemberAction::Remove, &role));
 }
+
+namespace {
+Air::GroupRole roleOfCase(const QString& word)
+{
+    using Air::GroupRole;
+    if (word == QLatin1String("founder")) {
+        return GroupRole::Founder;
+    }
+    if (word == QLatin1String("moderator")) {
+        return GroupRole::Moderator;
+    }
+    return word == QLatin1String("observer") ? GroupRole::Observer : GroupRole::Member;
+}
+
+QString itemWord(Air::MemberItem item)
+{
+    switch (item) {
+    case Air::MemberItem::Write:
+        return QStringLiteral("write");
+    case Air::MemberItem::Open:
+        return QStringLiteral("open");
+    case Air::MemberItem::Add:
+        return QStringLiteral("add");
+    case Air::MemberItem::CopyId:
+        return QStringLiteral("copyId");
+    case Air::MemberItem::Mute:
+        return QStringLiteral("mute");
+    case Air::MemberItem::Unmute:
+        return QStringLiteral("unmute");
+    case Air::MemberItem::Hide:
+        return QStringLiteral("hide");
+    case Air::MemberItem::Show:
+        return QStringLiteral("show");
+    case Air::MemberItem::Details:
+        return QStringLiteral("details");
+    case Air::MemberItem::BotInfo:
+        return QStringLiteral("botInfo");
+    case Air::MemberItem::MakeModerator:
+        return QStringLiteral("makeModerator");
+    case Air::MemberItem::MakeMember:
+        return QStringLiteral("makeMember");
+    case Air::MemberItem::MakeObserver:
+        return QStringLiteral("makeObserver");
+    case Air::MemberItem::Remove:
+        return QStringLiteral("remove");
+    }
+    return QString();
+}
+} // namespace
+
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 2): every `menu` case of version 2 of the
+ * vectors, the items and their order; the actions of rule 3 are the role items.
+ */
+void TestAirGroup::theMemberMenuIsWhatTheMenuVectorsSay()
+{
+    const QJsonArray cases = settingsV2Cases(QStringLiteral("menu"));
+    QVERIFY(cases.size() >= 21);
+    for (const QJsonValue value : cases) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject fields = one.value(QStringLiteral("member")).toObject();
+        Air::MemberFacts member;
+        member.self = fields.value(QStringLiteral("self")).toBool();
+        member.groupLeft = fields.value(QStringLiteral("groupLeft")).toBool();
+        member.listed = fields.value(QStringLiteral("listed")).toBool();
+        member.key = fields.value(QStringLiteral("key")).toBool();
+        member.contact = fields.value(QStringLiteral("contact")).toBool();
+        member.id = fields.value(QStringLiteral("id")).toBool();
+        member.muted = fields.value(QStringLiteral("muted")).toBool();
+        member.hidden = fields.value(QStringLiteral("hidden")).toBool();
+        member.name = fields.value(QStringLiteral("name")).toString();
+        member.role = roleOfCase(fields.value(QStringLiteral("role")).toString());
+        member.selfRole = roleOfCase(fields.value(QStringLiteral("selfRole")).toString());
+        QStringList said;
+        for (const Air::MemberItem item : Air::memberItems(member)) {
+            said.append(itemWord(item));
+        }
+        QStringList expected;
+        for (const QJsonValue word : one.value(QStringLiteral("expect")).toArray()) {
+            expected.append(word.toString());
+        }
+        const QString name = one.value(QStringLiteral("name")).toString();
+        QVERIFY2(said == expected, qPrintable(name + QStringLiteral(": ") + said.join(QLatin1Char(','))));
+    }
+    Air::MemberAction action = Air::MemberAction::MakeMember;
+    QVERIFY(Air::memberItemAction(Air::MemberItem::Remove, &action));
+    QCOMPARE(action, Air::MemberAction::Remove);
+    QVERIFY(Air::memberItemAction(Air::MemberItem::MakeModerator, &action));
+    QCOMPARE(action, Air::MemberAction::MakeModerator);
+    QVERIFY(!Air::memberItemAction(Air::MemberItem::Details, &action));
+}
+
 
 void TestAirGroup::everyChangeIsAskedInOneSentenceAndToldOnceDone()
 {

@@ -590,6 +590,13 @@ const Source sources[] = {
     {Text::GroupMemberMuted, QT_TRANSLATE_NOOP3("Air", "%1 muted in this group", "toast: %1 is the member")},
     {Text::GroupMemberUnmuted, QT_TRANSLATE_NOOP3("Air", "%1 unmuted", "toast: %1 is the member")},
     {Text::GroupMemberHide, QT_TRANSLATE_NOOP3("Air", "Hide their messages", "member menu: this device stops showing the member's messages and voice")},
+    {Text::GroupMemberDetails, QT_TRANSLATE_NOOP3("Air", "Key and link", "member menu: opens the member's own page, with their key in the group and how this computer reaches them")},
+    {Text::GroupMemberBotInfo, QT_TRANSLATE_NOOP3("Air", "What is this bot?", "member menu of an automated test client: says what it is")},
+    {Text::GroupMemberPageTitle, QT_TRANSLATE_NOOP3("Air", "Group member", "the title of a member's own page, which Key and link opens")},
+    {Text::GroupMemberMutedWord, QT_TRANSLATE_NOOP3("Air", "muted", "a member's own page: joined to their role and presence, as in \"member, online, muted\"")},
+    {Text::GroupMemberBotTitle, QT_TRANSLATE_NOOP3("Air", "Automated client", "the title of What is this bot?")},
+    {Text::GroupMemberBotBody, QT_TRANSLATE_NOOP3("Air", "Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1", "What is this bot?: %1 is the client's key in the group, 64 hexadecimal characters")},
+    {Text::GroupMemberNotHere, QT_TRANSLATE_NOOP3("Air", "%1 is not in the group now", "toast: an item of a member's menu found them gone from the group, and did nothing; %1 is their name")},
     {Text::GroupMemberShow, QT_TRANSLATE_NOOP3("Air", "Show their messages", "member menu")},
     {Text::GroupMemberHidden, QT_TRANSLATE_NOOP3("Air", "%1: messages hidden on this device", "toast: %1 is the member")},
     {Text::GroupMemberShown, QT_TRANSLATE_NOOP3("Air", "%1: messages shown again", "toast: %1 is the member")},
@@ -3254,6 +3261,47 @@ QString memberActionText(Air::MemberAction action)
         return text(Text::GroupRemove);
     }
     return QString();
+}
+
+QString memberItemText(Air::MemberItem item)
+{
+    switch (item) {
+    case Air::MemberItem::Write:
+        return text(Text::GroupWritePrivately);
+    case Air::MemberItem::Open:
+        return text(Text::GroupContactOpen);
+    case Air::MemberItem::Add:
+        return text(Text::GroupContactAdd);
+    case Air::MemberItem::CopyId:
+        return text(Text::YouCopyId);
+    case Air::MemberItem::Mute:
+        return text(Text::GroupMemberMute);
+    case Air::MemberItem::Unmute:
+        return text(Text::GroupMemberUnmute);
+    case Air::MemberItem::Hide:
+        return text(Text::GroupMemberHide);
+    case Air::MemberItem::Show:
+        return text(Text::GroupMemberShow);
+    case Air::MemberItem::Details:
+        return text(Text::GroupMemberDetails);
+    case Air::MemberItem::BotInfo:
+        return text(Text::GroupMemberBotInfo);
+    case Air::MemberItem::MakeModerator:
+        return memberActionText(Air::MemberAction::MakeModerator);
+    case Air::MemberItem::MakeMember:
+        return memberActionText(Air::MemberAction::MakeMember);
+    case Air::MemberItem::MakeObserver:
+        return memberActionText(Air::MemberAction::MakeObserver);
+    case Air::MemberItem::Remove:
+        return memberActionText(Air::MemberAction::Remove);
+    }
+    return QString();
+}
+
+QString groupMemberPageStatusText(const Air::GroupMember& member, bool presenceKnown, bool muted)
+{
+    const QString status = groupMemberStatusText(member, presenceKnown);
+    return muted ? text(Text::GroupMemberStatus).arg(status, text(Text::GroupMemberMutedWord)) : status;
 }
 
 QString memberActionTitle(Air::MemberAction action, const QString& name)

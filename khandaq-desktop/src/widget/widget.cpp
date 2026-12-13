@@ -8764,6 +8764,13 @@ void Widget::runShotScript(const QString& path)
                 if (const QSharedPointer<GroupChatForm> form = openGroupForm()) {
                     form->memberMenuForShots(rest.trimmed());
                 }
+            } else if (command == QStringLiteral("memberitem")) {
+                // memberitem <key or name>|<item>: KHANDAQ (GRP-02) an item of that member's menu in
+                // the open group, by the word of the vectors (details opens their own page).
+                if (const QSharedPointer<GroupChatForm> form = openGroupForm()) {
+                    form->memberItemForShots(rest.section('|', 0, 0).trimmed(),
+                                             rest.section('|', 1).trimmed());
+                }
             } else if (command == QStringLiteral("hidemember")
                        || command == QStringLiteral("showmember")) {
                 // hidemember|showmember <group title>|<key>: KHANDAQ (GRP-09) as the member's menu

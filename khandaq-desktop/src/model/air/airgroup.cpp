@@ -416,6 +416,16 @@ bool groupPeerReachable(int peerConnection, int groupRelays)
     return peerConnection == udp || (peerConnection == tcp && groupRelays > 0);
 }
 
+MemberLink memberLinkOf(int peerConnection, int groupRelays)
+{
+    // TOX_CONNECTION_UDP: a direct path.
+    constexpr int udp = 2;
+    if (!groupPeerReachable(peerConnection, groupRelays)) {
+        return MemberLink::None;
+    }
+    return peerConnection == udp ? MemberLink::Direct : MemberLink::Relay;
+}
+
 GroupHint GroupHint::make(const GroupReach& reach, NetworkState self)
 {
     // No amber dot where Send waits instead (sendWaits): nothing waits in transit then.
@@ -520,6 +530,83 @@ QVector<MemberAction> memberActions(GroupRole target, GroupRole actor)
         actions.append(MemberAction::Remove);
     }
     return actions;
+}
+
+QVector<MemberItem> memberItems(const MemberFacts& member)
+{
+    QVector<MemberItem> items;
+    if (member.self || member.groupLeft) {
+        return items;
+    }
+    // toxcore refuses an observer's private message (gc_send_private_message).
+    if (member.listed && member.selfRole != GroupRole::Observer) {
+        items.append(MemberItem::Write);
+    }
+    if (member.contact) {
+        items.append(MemberItem::Open);
+    } else if (member.key) {
+        items.append(MemberItem::Add);
+    }
+    if (member.contact && member.id) {
+        items.append(MemberItem::CopyId);
+    }
+    if (member.key) {
+        items.append(member.muted ? MemberItem::Unmute : MemberItem::Mute);
+        items.append(member.hidden ? MemberItem::Show : MemberItem::Hide);
+        items.append(MemberItem::Details);
+    }
+    if (!member.contact && isAutomatedTestName(member.name)) {
+        items.append(MemberItem::BotInfo);
+    }
+    if (member.listed) {
+        for (const MemberAction action : memberActions(member.role, member.selfRole)) {
+            switch (action) {
+            case MemberAction::MakeModerator:
+                items.append(MemberItem::MakeModerator);
+                break;
+            case MemberAction::MakeMember:
+                items.append(MemberItem::MakeMember);
+                break;
+            case MemberAction::MakeObserver:
+                items.append(MemberItem::MakeObserver);
+                break;
+            case MemberAction::Remove:
+                items.append(MemberItem::Remove);
+                break;
+            }
+        }
+    }
+    return items;
+}
+
+bool memberItemAction(MemberItem item, MemberAction* action)
+{
+    switch (item) {
+    case MemberItem::MakeModerator:
+        *action = MemberAction::MakeModerator;
+        return true;
+    case MemberItem::MakeMember:
+        *action = MemberAction::MakeMember;
+        return true;
+    case MemberItem::MakeObserver:
+        *action = MemberAction::MakeObserver;
+        return true;
+    case MemberItem::Remove:
+        *action = MemberAction::Remove;
+        return true;
+    case MemberItem::Write:
+    case MemberItem::Open:
+    case MemberItem::Add:
+    case MemberItem::CopyId:
+    case MemberItem::Mute:
+    case MemberItem::Unmute:
+    case MemberItem::Hide:
+    case MemberItem::Show:
+    case MemberItem::Details:
+    case MemberItem::BotInfo:
+        break;
+    }
+    return false;
 }
 
 QString cleanGroupName(const QString& text)

@@ -7466,6 +7466,41 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>the quote of a reply to an audio file (an mp3): the kind of file it answers, as the phones say it</comment>
         <translation>Audio</translation>
     </message>
+    <message>
+        <source>Key and link</source>
+        <comment>member menu: opens the member&apos;s own page, with their key in the group and how this computer reaches them</comment>
+        <translation>Kunci dan koneksi</translation>
+    </message>
+    <message>
+        <source>What is this bot?</source>
+        <comment>member menu of an automated test client: says what it is</comment>
+        <translation>Bot apa ini?</translation>
+    </message>
+    <message>
+        <source>Group member</source>
+        <comment>the title of a member&apos;s own page, which Key and link opens</comment>
+        <translation>Anggota grup</translation>
+    </message>
+    <message>
+        <source>muted</source>
+        <comment>a member&apos;s own page: joined to their role and presence, as in &quot;member, online, muted&quot;</comment>
+        <translation>dibisukan</translation>
+    </message>
+    <message>
+        <source>Automated client</source>
+        <comment>the title of What is this bot?</comment>
+        <translation>Klien otomatis</translation>
+    </message>
+    <message>
+        <source>Not a human tester: a headless TRIfA/CI client in the public group. Names like Cameron Willis come from RandomNameGenerator in TRIfA. Its key in this group: %1</source>
+        <comment>What is this bot?: %1 is the client&apos;s key in the group, 64 hexadecimal characters</comment>
+        <translation>Bukan penguji manusia: klien TRIfA/CI tanpa antarmuka di grup publik. Nama seperti Cameron Willis berasal dari RandomNameGenerator di TRIfA. Kunci di grup ini: %1</translation>
+    </message>
+    <message>
+        <source>%1 is not in the group now</source>
+        <comment>toast: an item of a member&apos;s menu found them gone from the group, and did nothing; %1 is their name</comment>
+        <translation>%1 sedang tidak ada di grup</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

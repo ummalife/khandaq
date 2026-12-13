@@ -19,6 +19,7 @@
 
 #include "airgroupviews.h"
 
+#include "src/model/air/airconversation.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airchatparts.h"
@@ -876,3 +877,178 @@ void AirMentionList::paintEvent(QPaintEvent*)
                           QFontMetrics(handleFont).elidedText(handle, Qt::ElideRight, handleWidth));
     }
 }
+
+// ---- AirMemberPage ----
+namespace {
+QLabel* pageLabel(TextRole role, QWidget* parent)
+{
+    auto* const label = new QLabel(parent);
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    label->setProperty("textRole", static_cast<int>(role));
+    return label;
+}
+} // namespace
+
+AirMemberPage::AirMemberPage(QWidget* parent)
+    : QWidget(parent)
+{
+    setObjectName(QStringLiteral("groupMemberPage"));
+    auto* const column = new QVBoxLayout(this);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(Space::s12);
+
+    auto* const top = new QHBoxLayout();
+    top->setSpacing(Space::s12);
+    tile = new AirTile(Size::field, this);
+    top->addWidget(tile, 0, Qt::AlignTop);
+    auto* const names = new QVBoxLayout();
+    names->setSpacing(Space::s2);
+    nameLabel = pageLabel(TextRole::Heading, this);
+    nameLabel->setObjectName(QStringLiteral("groupMemberPageName"));
+    statusLabel = pageLabel(TextRole::Caption, this);
+    statusLabel->setObjectName(QStringLiteral("groupMemberPageStatus"));
+    names->addWidget(nameLabel);
+    names->addWidget(statusLabel);
+    top->addLayout(names, 1);
+    column->addLayout(top);
+
+    linkTitle = pageLabel(TextRole::Label, this);
+    linkText = pageLabel(TextRole::Body, this);
+    linkText->setObjectName(QStringLiteral("groupMemberPageLink"));
+    column->addWidget(linkTitle);
+    column->addWidget(linkText);
+
+    keyTitle = pageLabel(TextRole::Label, this);
+    keyText = pageLabel(TextRole::Mono, this);
+    keyText->setObjectName(QStringLiteral("groupMemberPageKey"));
+    keyText->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    keyNote = pageLabel(TextRole::Caption, this);
+    copyKey = new AirButton(AirButton::Kind::Plain, this);
+    copyKey->setObjectName(QStringLiteral("groupMemberPageCopyKey"));
+    column->addWidget(keyTitle);
+    column->addWidget(keyText);
+    column->addWidget(keyNote);
+    column->addWidget(copyKey, 0, Qt::AlignLeading);
+    connect(copyKey, &AirButton::clicked, this, [this] { emit keyCopied(shown.publicKey); });
+
+    itemsColumn = new QVBoxLayout();
+    itemsColumn->setSpacing(Space::s6);
+    column->addLayout(itemsColumn);
+
+    connect(&AirStyle::instance(), &AirStyle::changed, this, &AirMemberPage::restyle);
+    Translator::registerHandler(std::bind(&AirMemberPage::retranslate, this), this);
+    restyle();
+    retranslate();
+}
+
+AirMemberPage::~AirMemberPage()
+{
+    Translator::unregister(this);
+}
+
+void AirMemberPage::setMember(const Air::GroupMember& member, bool presenceKnown_, bool muted_,
+                              Air::MemberLink link_, const QVector<Air::MemberItem>& items)
+{
+    shown = member;
+    presenceKnown = presenceKnown_;
+    muted = muted_;
+    link = link_;
+    QVector<Air::MemberItem> next;
+    for (const Air::MemberItem item : items) {
+        // The page is what Key and link opens.
+        if (item != Air::MemberItem::Details) {
+            next.append(item);
+        }
+    }
+    showItems(next);
+    retranslate();
+}
+
+const Air::GroupMember& AirMemberPage::member() const
+{
+    return shown;
+}
+
+QVector<Air::MemberItem> AirMemberPage::items() const
+{
+    return offered;
+}
+
+void AirMemberPage::showItems(const QVector<Air::MemberItem>& next)
+{
+    if (next == offered && itemsColumn->count() == next.size()) {
+        return;
+    }
+    offered = next;
+    while (QLayoutItem* const item = itemsColumn->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    for (const Air::MemberItem item : offered) {
+        Air::MemberAction action = Air::MemberAction::Remove;
+        const bool removes = Air::memberItemAction(item, &action) && action == Air::MemberAction::Remove;
+        auto* const button =
+            new AirButton(removes ? AirButton::Kind::Danger : AirButton::Kind::Plain, this);
+        button->setObjectName(QStringLiteral("groupMemberPageItem"));
+        button->setProperty("memberItem", static_cast<int>(item));
+        button->setText(AirStrings::memberItemText(item));
+        connect(button, &AirButton::clicked, this, [this, item] { emit itemChosen(item); });
+        itemsColumn->addWidget(button, 0, Qt::AlignLeading);
+    }
+}
+
+void AirMemberPage::retranslate()
+{
+    tile->setPerson(shown.name, Air::toneIndex(shown.toneKey()));
+    nameLabel->setText(shown.name);
+    statusLabel->setText(AirStrings::groupMemberPageStatusText(shown, presenceKnown, muted));
+    // Link only while this computer reaches them now.
+    const bool reached = presenceKnown && shown.online && link != Air::MemberLink::None;
+    linkTitle->setText(AirStrings::text(Text::DossierLinkTitle));
+    linkText->setText(AirStrings::text(link == Air::MemberLink::Direct ? Text::DossierLinkDirect
+                                                                        : Text::DossierLinkRelay));
+    linkTitle->setVisible(reached);
+    linkText->setVisible(reached);
+    const bool keyed = !shown.publicKey.isEmpty();
+    keyTitle->setText(AirStrings::text(Text::GroupMemberKeyTitle));
+    keyText->setText(keyed ? Air::keyLines(shown.publicKey) : QString());
+    keyText->setAccessibleName(AirStrings::text(Text::GroupMemberKeyTitle));
+    keyText->setAccessibleDescription(
+        keyed ? Air::keyGroups(shown.publicKey).join(QLatin1Char(' ')) : QString());
+    keyNote->setText(AirStrings::text(Text::GroupMemberKeyNote));
+    copyKey->setText(AirStrings::text(Text::DossierCopyKey));
+    for (QWidget* const part : {static_cast<QWidget*>(keyTitle), static_cast<QWidget*>(keyText),
+                                static_cast<QWidget*>(keyNote), static_cast<QWidget*>(copyKey)}) {
+        part->setVisible(keyed);
+    }
+    for (int index = 0; index < itemsColumn->count(); ++index) {
+        if (auto* const button = qobject_cast<AirButton*>(itemsColumn->itemAt(index)->widget())) {
+            button->setText(AirStrings::memberItemText(
+                static_cast<Air::MemberItem>(button->property("memberItem").toInt())));
+        }
+    }
+    const Qt::Alignment start =
+        QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
+    for (QLabel* const label : findChildren<QLabel*>()) {
+        label->setAlignment(start);
+    }
+}
+
+void AirMemberPage::restyle()
+{
+    for (QLabel* const label : findChildren<QLabel*>()) {
+        const QVariant role = label->property("textRole");
+        if (!role.isValid()) {
+            continue;
+        }
+        const auto textRole = static_cast<TextRole>(role.toInt());
+        label->setFont(air().font(textRole));
+        const Color color = textRole == TextRole::Heading || textRole == TextRole::Mono
+                                ? Color::Ink
+                                : textRole == TextRole::Label ? Color::Ink3 : Color::Ink2;
+        AirPaint::textColor(label, air().color(color));
+    }
+    update();
+}
+

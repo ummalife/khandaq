@@ -555,6 +555,13 @@ enum class Text
     GroupMemberUnmuted,
     GroupMemberHide,
     GroupMemberShow,
+    GroupMemberDetails,
+    GroupMemberBotInfo,
+    GroupMemberPageTitle,
+    GroupMemberMutedWord,
+    GroupMemberBotTitle,
+    GroupMemberBotBody,
+    GroupMemberNotHere,
     GroupMemberHidden,
     GroupMemberShown,
     GroupMembersCount,
@@ -2067,6 +2074,16 @@ QString groupCounterText(int left);
 QString groupMemberStatusText(const Air::GroupMember& member, bool presenceKnown = true);
 /** The verb of an action on a member, as the menu and the confirmation button say it. */
 QString memberActionText(Air::MemberAction action);
+/**
+ * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 2): the words of an item of a member's
+ * menu and of their own page, those of the `words` of the vectors.
+ */
+QString memberItemText(Air::MemberItem item);
+/**
+ * KHANDAQ (GRP-02, rule 5): the one line of the member's own page: their role, their presence and
+ * "Muted", as their row says the first two (groupMemberStatusText).
+ */
+QString groupMemberPageStatusText(const Air::GroupMember& member, bool presenceKnown, bool muted);
 /** The question before it, starting with the name so no language has to decline it. */
 QString memberActionTitle(Air::MemberAction action, const QString& name);
 /** Its consequence in one sentence. */

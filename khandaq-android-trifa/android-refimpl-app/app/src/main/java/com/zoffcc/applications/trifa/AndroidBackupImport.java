@@ -68,6 +68,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     // What waits for the end of the swap (ProfileRestore: the payload).
     private final JSONObject after = new JSONObject();
     private int skipped = 0;
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the messages left out because their end had passed. */
+    private int autoDeleted = 0;
+    /** Where what auto-delete keeps is written: the database being restored, or a test's own. */
+    AutoDeleteBook.Restore autoDeleteWrites = AutoDeleteBook.RESTORE_DATABASE;
     private boolean lookNewer = false;
     private boolean filesMissing = false;
     private String vfsRoot;
@@ -126,6 +130,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             notes.put("lookNewer", lookNewer);
             notes.put("noFiles", filesMissing);
             notes.put("skipped", skipped);
+            notes.put("autoDeleted", autoDeleted);
             after.put("notes", notes);
             return new ProfileRestore.Built(key, save, after.toString().getBytes(StandardCharsets.UTF_8));
         }
@@ -183,6 +188,54 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             entries.add(new AirBlockList.Entry(key, System.currentTimeMillis()));
         }
         HelperGeneric.set_g_opts(AirBlockList.OPTS_KEY, AirBlockList.encode(entries));
+    }
+
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats, as it was. */
+    @Override
+    public void autoDeleteDefault(final long seconds)
+    {
+        if (seconds > 0)
+        {
+            autoDeleteWrites.defaultPeriod(seconds);
+        }
+    }
+
+    /** How many messages of the backup this restore left out because their end had passed. */
+    int autoDeleted()
+    {
+        return autoDeleted;
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): a message whose end has passed is not written at all; it is counted
+     * for the words after the restore.
+     */
+    private boolean ended(final Map<String, Object> line)
+    {
+        final Object expires = line.get("expires");
+        if (expires instanceof Number && !AutoDelete.keeps(BackupContent.whole(expires), System.currentTimeMillis()))
+        {
+            autoDeleted++;
+            return true;
+        }
+        return false;
+    }
+
+    /** The end a message of the backup carries goes back with its row, as it was. */
+    private void endOf(final Map<String, Object> line, final String chat, final long rowId)
+    {
+        final Object expires = line.get("expires");
+        if (expires instanceof Number && rowId >= 0)
+        {
+            try
+            {
+                autoDeleteWrites.end(chat, rowId, BackupContent.whole(expires));
+            }
+            catch (Exception e)
+            {
+                Log.w(TAG, "auto-delete end: " + e.getClass().getSimpleName());
+            }
+        }
     }
 
     /** The person's own picture decoded and written again as Android writes one the person chose (a JPEG). */
@@ -307,6 +360,12 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         row.notification_silent = ChatMute.isForever(row.muted_until);
         row.chat_sound = h.containsKey("sound") ? (String) h.get("sound") : "";
         orma.insertIntoFriendList(row);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the chat's auto-delete timer and the changes kept for it.
+        final AutoDeleteBook.Held timer = AutoDeleteBook.fromBackup(h.get("autoDelete"), chatKey);
+        if (timer != null)
+        {
+            autoDeleteWrites.timer(AutoDeleteBook.personChat(chatKey), AutoDeleteBook.encode(timer));
+        }
         if (h.containsKey("verified"))
         {
             verified.put(chatKey, BackupContent.whole(h.get("verified")));
@@ -330,6 +389,12 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         g.notification_silent = ChatMute.isForever(g.muted_until);
         g.chat_sound = h.containsKey("sound") ? (String) h.get("sound") : "";
         orma.insertIntoGroupDB(g);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): our own auto-delete timer in the group.
+        final long own = AutoDeleteBook.ownFromBackup(h.get("autoDeleteOwn"));
+        if (own > 0)
+        {
+            autoDeleteWrites.timer(AutoDeleteBook.groupChat(chatId), Long.toString(own));
+        }
         if (h.containsKey("selfName"))
         {
             HelperGeneric.set_g_opts(GroupOwnNames.rowKey(chatId), (String) h.get("selfName"));
@@ -387,6 +452,11 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         final boolean saved = SAVED.equals(chatId);
         final boolean ours = "me".equals(line.get("from"));
         final long t = BackupContent.whole(line.get("t"));
+        if (!saved && ended(line))
+        {
+            return;
+        }
+        final String autoDeleteChat = saved ? null : AutoDeleteBook.personChat(chatId);
         if (line.containsKey("call"))
         {
             final Map<?, ?> call = (Map<?, ?>) line.get("call");
@@ -395,7 +465,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             final String words = HelperCall.callEntryText(context, !ours, answered ? t : 0,
                                                           answered ? t + seconds * 1000L : 0);
             final Message m = HelperCall.callEntry(chatId, words, !ours, t);
-            orma.insertIntoMessage(m);
+            endOf(line, autoDeleteChat, orma.insertIntoMessage(m));
             return;
         }
         final Message m = new Message();
@@ -453,6 +523,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             row.is_in_VFS = vfs;
             m.filedb_id = orma.insertIntoFileDB(row);
             final long id = orma.insertIntoMessage(m);
+            if (!saved)
+            {
+                endOf(line, autoDeleteChat, id);
+            }
             if (sha != null)
             {
                 target(sha, new Target(false, id, path, vfs));
@@ -471,6 +545,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.msg_idv3_hash = (String) line.get("v3");
         }
         final long id = orma.insertIntoMessage(m);
+        if (!saved)
+        {
+            endOf(line, autoDeleteChat, id);
+        }
         pinned(line, id, MessagePins.directKey(chatId));
     }
 
@@ -478,6 +556,10 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     {
         final boolean ours = "me".equals(line.get("from"));
         final long t = BackupContent.whole(line.get("t"));
+        if (ended(line))
+        {
+            return;
+        }
         final GroupMessage m = new GroupMessage();
         m.group_identifier = chatId;
         m.tox_group_peer_pubkey = ours ? "" : (String) line.get("from");
@@ -526,6 +608,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.text = name;
             m.reply_header = line.containsKey("reply") ? (String) line.get("reply") : null;
             final long id = orma.insertIntoGroupMessage(m);
+            endOf(line, AutoDeleteBook.groupChat(chatId), id);
             if (sha != null)
             {
                 target(sha, new Target(true, id, path, vfs));
@@ -541,6 +624,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         m.text = (String) line.get("text");
         m.message_id_tox = line.containsKey("gid") ? ((String) line.get("gid")).toLowerCase(Locale.ROOT) : "";
         final long id = orma.insertIntoGroupMessage(m);
+        endOf(line, AutoDeleteBook.groupChat(chatId), id);
         pinned(line, id, MessagePins.groupKey(chatId));
     }
 

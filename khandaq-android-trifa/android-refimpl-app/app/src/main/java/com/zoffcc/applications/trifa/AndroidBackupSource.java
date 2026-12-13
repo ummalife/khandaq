@@ -108,6 +108,13 @@ final class AndroidBackupSource implements BackupExport.Source
         }
     }
 
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats. */
+    @Override
+    public long autoDeleteDefault()
+    {
+        return AutoDeleteFriend.defaultPeriod();
+    }
+
     @Override
     public List<String> blocked()
     {
@@ -266,6 +273,12 @@ final class AndroidBackupSource implements BackupExport.Source
             }
             putText(h, "draft", ChatDraftHelper.load_friend_draft(friend.tox_public_key_string),
                     BackupContent.TEXT_MAX);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of the chat, with the changes kept for it.
+            final List<Object> autoDelete = AutoDeleteBook.toBackup(AutoDeleteFriend.held(key), key);
+            if (autoDelete != null)
+            {
+                h.put("autoDelete", autoDelete);
+            }
             return h;
         }
 
@@ -313,6 +326,8 @@ final class AndroidBackupSource implements BackupExport.Source
                                                                     MessagePins.directKey(chatId)));
         Message previous = null;
         long last = 0;
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): a backup never holds a message that has ended when it is written.
+        final long now = System.currentTimeMillis();
         for (int offset = 0; ; offset += PAGE)
         {
             final List<Message> rows = orma.selectFromMessage().tox_friendpubkeyEq(chatId).orderBySent_timestampAsc()
@@ -329,6 +344,15 @@ final class AndroidBackupSource implements BackupExport.Source
                 if (AutoDeleteFriend.isLine(m))
                 {
                     continue;
+                }
+                final long expires = saved ? 0L : AutoDeleteFriend.expiresOf(m);
+                if (!AutoDelete.keeps(expires, now))
+                {
+                    continue;
+                }
+                if (expires > 0)
+                {
+                    line.put("expires", expires);
                 }
                 if (!saved && HelperMessageEdit.isLocalCallLogRow(m))
                 {
@@ -493,6 +517,12 @@ final class AndroidBackupSource implements BackupExport.Source
                 h.put("favourite", true);
             }
             putText(h, "draft", ChatDraftHelper.load_group_draft(gid), BackupContent.TEXT_MAX);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): our own auto-delete timer in the group.
+            final long own = AutoDeleteGroup.ownPeriod(gid);
+            if (own > 0)
+            {
+                h.put("autoDeleteOwn", own);
+            }
             return h;
         }
 
@@ -503,6 +533,8 @@ final class AndroidBackupSource implements BackupExport.Source
             final Set<Long> pins = new HashSet<>(MessagePins.pinnedIds(MessagePins.prefs(context),
                                                                         MessagePins.groupKey(gid)));
             long last = 0;
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): never a message that has ended when the backup is written.
+            final long now = System.currentTimeMillis();
             for (int offset = 0; ; offset += PAGE)
             {
                 final List<GroupMessage> rows = orma.selectFromGroupMessage().group_identifierEq(gid)
@@ -516,10 +548,19 @@ final class AndroidBackupSource implements BackupExport.Source
                     {
                         continue; // a line of the group itself (joins, leaves, names): not in a backup
                     }
+                    final long expires = AutoDeleteGroup.expiresOf(m);
+                    if (!AutoDelete.keeps(expires, now))
+                    {
+                        continue;
+                    }
                     final long t = Math.max(last, Math.max(0, m.sent_timestamp));
                     final Map<String, Object> line = new LinkedHashMap<>();
                     line.put("t", t);
                     line.put("from", ours ? "me" : author);
+                    if (expires > 0)
+                    {
+                        line.put("expires", expires);
+                    }
                     putText(line, "name", m.tox_group_peername, BackupContent.NAME_MAX);
                     BackupExport.FileBytes bytes = null;
                     if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)

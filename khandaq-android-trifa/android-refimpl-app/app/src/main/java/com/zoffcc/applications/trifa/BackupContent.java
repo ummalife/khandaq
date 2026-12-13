@@ -95,6 +95,11 @@ final class BackupContent
 
         void profile(List<String> blocked) throws IOException;
 
+        /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of the profile, 0 for none. */
+        default void autoDeleteDefault(final long seconds) throws IOException
+        {
+        }
+
         /** The person's own picture, "png" or "jpeg", as its bytes came: decode it before anything keeps it. */
         void avatar(byte[] picture, String kind) throws IOException;
 
@@ -261,7 +266,9 @@ final class BackupContent
             switch (kind)
             {
                 case PROFILE:
-                    sink.profile(checkProfile(body(content, head)));
+                    final byte[] profile = body(content, head);
+                    sink.profile(checkProfile(profile));
+                    sink.autoDeleteDefault(checkAutoDeleteDefault(profile));
                     break;
                 case AVATAR:
                 {
@@ -471,6 +478,15 @@ final class BackupContent
         return out;
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): "autoDeleteDefault" of the profile section, in seconds; 0 when it is
+     * not there or is no period this version takes (an older reader skips the key as well).
+     */
+    static long checkAutoDeleteDefault(final byte[] body) throws BackupV2.Refused
+    {
+        return AutoDeleteBook.ownFromBackup(object(body, "profile").get("autoDeleteDefault"));
+    }
+
     static Map<String, Object> checkChatLooks(final byte[] body) throws BackupV2.Refused
     {
         final Map<String, Object> obj = object(body, "chat-looks");
@@ -673,6 +689,16 @@ final class BackupContent
             }
             out.put(name, v);
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timer of a chat with a person, our own timer in a group; a
+        // value this version cannot read is left out, as an older reader leaves the key.
+        if (person && AutoDeleteBook.fromBackup(obj.get("autoDelete"), (String) obj.get("key")) != null)
+        {
+            out.put("autoDelete", obj.get("autoDelete"));
+        }
+        if (group && AutoDeleteBook.ownFromBackup(obj.get("autoDeleteOwn")) > 0)
+        {
+            out.put("autoDeleteOwn", obj.get("autoDeleteOwn"));
+        }
         return out;
     }
 
@@ -811,6 +837,11 @@ final class BackupContent
                 throw damaged("message " + name);
             }
             out.put(name, v);
+        }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the end of a message under an auto-delete timer, Unix ms.
+        if (!"saved".equals(chat) && integer(obj.get("expires"), 1, SAFE_INTEGER))
+        {
+            out.put("expires", obj.get("expires"));
         }
         return out;
     }

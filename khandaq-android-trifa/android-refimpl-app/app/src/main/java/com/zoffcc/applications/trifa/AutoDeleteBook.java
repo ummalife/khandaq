@@ -124,7 +124,8 @@ final class AutoDeleteBook
         Held taking(final AutoDelete.Timer taken, @Nullable final Boolean confirmedNow)
         {
             return new Held(taken, confirmedNow,
-                            AutoDelete.keep(changes, new AutoDelete.Change(taken.version, taken.period, taken.atMs)));
+                            AutoDelete.keep(changes, new AutoDelete.Change(taken.version, taken.period, taken.atMs,
+                                                                           taken.changer, taken.byDefault)));
         }
 
         Held confirming(@Nullable final Boolean confirmedNow)
@@ -133,7 +134,10 @@ final class AutoDeleteBook
         }
     }
 
-    /** "v1;period,version,changer,at,default,confirmed;version:period:at,..." (confirmed: 1, 0 or -1 for null). */
+    /**
+     * "v1;period,version,changer,at,default,confirmed;version:period:at:changer:default,..." (confirmed: 1, 0 or -1
+     * for null). A kept change of three fields (written before its changer was kept) reads with nobody as changer.
+     */
     static String encode(final Held held)
     {
         final StringBuilder s = new StringBuilder(FORMAT).append(';');
@@ -149,7 +153,8 @@ final class AutoDeleteBook
                 s.append(',');
             }
             first = false;
-            s.append(c.version).append(':').append(c.period).append(':').append(c.atMs);
+            s.append(c.version).append(':').append(c.period).append(':').append(c.atMs).append(':').append(c.changer)
+             .append(':').append(c.byDefault ? 1 : 0);
         }
         return s.toString();
     }
@@ -186,7 +191,16 @@ final class AutoDeleteBook
                 for (final String one : parts[2].split(","))
                 {
                     final String[] f = one.split(":");
-                    changes.add(new AutoDelete.Change(Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2])));
+                    if ((f.length != 3 && f.length != 5)
+                        || (f.length == 5 && (Integer.parseInt(f[3]) < AutoDelete.Timer.NOBODY
+                                              || Integer.parseInt(f[3]) > AutoDelete.Timer.THEM)))
+                    {
+                        return Held.NONE;
+                    }
+                    changes.add(f.length == 3
+                                ? new AutoDelete.Change(Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2]))
+                                : new AutoDelete.Change(Long.parseLong(f[0]), Long.parseLong(f[1]), Long.parseLong(f[2]),
+                                                        Integer.parseInt(f[3]), "1".equals(f[4])));
                 }
             }
             return new Held(timer, c < 0 ? null : c == 1, changes);
@@ -196,6 +210,126 @@ final class AutoDeleteBook
             return Held.NONE;
         }
     }
+
+    // =============================================================================================
+    // The backup (docs/AUTO-DELETE.md section 8.3)
+    // =============================================================================================
+
+    /**
+     * The "autoDelete" of the chat line of a person: the kept changes, oldest first, each {"period", "version", "at",
+     * "by", "default"} ("by" is "me" or the person's key); the last is the timer of the chat. Null when the chat had no
+     * change. A kept change whose changer this device did not keep is left out.
+     */
+    @Nullable
+    static List<Object> toBackup(final Held held, final String personKey)
+    {
+        if (held == null || held.timer.version == 0)
+        {
+            return null;
+        }
+        final List<Object> out = new ArrayList<>();
+        for (final AutoDelete.Change c : held.changes)
+        {
+            if (c.changer != AutoDelete.Timer.ME && c.changer != AutoDelete.Timer.THEM)
+            {
+                continue;
+            }
+            final java.util.Map<String, Object> one = new java.util.LinkedHashMap<>();
+            one.put("period", c.period);
+            one.put("version", c.version);
+            one.put("at", c.atMs);
+            one.put("by", c.changer == AutoDelete.Timer.ME ? "me" : personKey.toUpperCase(Locale.ROOT));
+            one.put("default", c.byDefault);
+            out.add(one);
+        }
+        return out.isEmpty() ? null : out;
+    }
+
+    /**
+     * What a restore keeps of a person's "autoDelete": its changes, and the last as the timer of the chat (confirmed:
+     * nothing said); null when it does not read (a restore then leaves the chat without a timer, as an older backup).
+     */
+    @Nullable
+    static Held fromBackup(@Nullable final Object value, @Nullable final String personKey)
+    {
+        if (!(value instanceof List) || personKey == null || ((List<?>) value).isEmpty()
+            || ((List<?>) value).size() > AutoDelete.KEPT_CHANGES)
+        {
+            return null;
+        }
+        final List<AutoDelete.Change> changes = new ArrayList<>();
+        for (final Object one : (List<?>) value)
+        {
+            if (!(one instanceof java.util.Map))
+            {
+                return null;
+            }
+            final java.util.Map<?, ?> m = (java.util.Map<?, ?>) one;
+            final Object by = m.get("by");
+            if (!BackupContent.integer(m.get("period"), 0, AutoDelete.MAX_PERIOD)
+                || !BackupContent.integer(m.get("version"), 1, 0xFFFFFFFFL)
+                || !BackupContent.integer(m.get("at"), 1, BackupContent.SAFE_INTEGER)
+                || !(m.get("default") instanceof Boolean)
+                || !("me".equals(by) || (by instanceof String && personKey.equalsIgnoreCase((String) by))))
+            {
+                return null;
+            }
+            final long period = BackupContent.whole(m.get("period"));
+            if (period != 0 && !AutoDelete.validPeriod(period))
+            {
+                return null;
+            }
+            changes.add(new AutoDelete.Change(BackupContent.whole(m.get("version")), period,
+                                              BackupContent.whole(m.get("at")),
+                                              "me".equals(by) ? AutoDelete.Timer.ME : AutoDelete.Timer.THEM,
+                                              Boolean.TRUE.equals(m.get("default"))));
+        }
+        final AutoDelete.Change last = changes.get(changes.size() - 1);
+        return new Held(new AutoDelete.Timer(last.period, last.version, last.changer, last.atMs, last.byDefault), null,
+                        changes);
+    }
+
+    /** Our own period of a group as a backup carries it ("autoDeleteOwn"): 0 for none or one that does not read. */
+    static long ownFromBackup(@Nullable final Object value)
+    {
+        if (!BackupContent.integer(value, 0, AutoDelete.MAX_PERIOD))
+        {
+            return 0L;
+        }
+        final long p = BackupContent.whole(value);
+        return AutoDelete.validPeriod(p) ? p : 0L;
+    }
+
+    /** Where a restore writes what auto-delete keeps: the database being restored, or a test's own. */
+    interface Restore
+    {
+        void timer(String chat, String line);
+
+        void end(String chat, long messageId, long expiresMs);
+
+        void defaultPeriod(long seconds);
+    }
+
+    static final Restore RESTORE_DATABASE = new Restore()
+    {
+        @Override
+        public void timer(final String chat, final String line)
+        {
+            HelperGeneric.set_g_opts(timerKey(chat), line);
+        }
+
+        @Override
+        public void end(final String chat, final long messageId, final long expiresMs)
+        {
+            OrmaDatabase.run_update_with_args(PUT_SQL, chat, messageId, expiresMs, 1L, 0L, 0L);
+        }
+
+        @Override
+        public void defaultPeriod(final long seconds)
+        {
+            HelperGeneric.set_g_opts(AutoDeleteFriend.DEFAULT_KEY, Long.toString(seconds));
+        }
+    };
 
     // =============================================================================================
     // The ends of messages

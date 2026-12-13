@@ -76,6 +76,12 @@ final class BackupExport
         /** The keys this profile blocks, upper case. */
         List<String> blocked();
 
+        /** KHANDAQ (task 31): the default auto-delete timer of the profile, in seconds; 0 for none. */
+        default long autoDeleteDefault()
+        {
+            return 0L;
+        }
+
         /** The person's own picture, PNG or JPEG, or null. */
         byte[] avatar() throws IOException;
 
@@ -207,10 +213,19 @@ final class BackupExport
         BackupContent.writeSection(out, BackupContent.IDENTITY, source.identity());
 
         final List<String> blocked = source.blocked();
-        if (!blocked.isEmpty())
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): and the default auto-delete timer.
+        final long autoDeleteDefault = source.autoDeleteDefault();
+        if (!blocked.isEmpty() || autoDeleteDefault > 0)
         {
             final Map<String, Object> profile = new LinkedHashMap<>();
-            profile.put("blocked", new ArrayList<Object>(blocked));
+            if (!blocked.isEmpty())
+            {
+                profile.put("blocked", new ArrayList<Object>(blocked));
+            }
+            if (autoDeleteDefault > 0)
+            {
+                profile.put("autoDeleteDefault", autoDeleteDefault);
+            }
             BackupContent.writeSection(out, BackupContent.PROFILE, BackupContent.json(profile));
         }
         final byte[] avatar = source.avatar();

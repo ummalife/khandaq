@@ -529,12 +529,22 @@ final class AutoDelete
         final long version;
         final long period;
         final long atMs;
+        /** Who made it ({@link Timer#ME}, {@link Timer#THEM}; {@link Timer#NOBODY} when not kept), for the backup. */
+        final int changer;
+        final boolean byDefault;
 
         Change(final long version, final long period, final long atMs)
+        {
+            this(version, period, atMs, Timer.NOBODY, false);
+        }
+
+        Change(final long version, final long period, final long atMs, final int changer, final boolean byDefault)
         {
             this.version = version;
             this.period = period;
             this.atMs = atMs;
+            this.changer = changer;
+            this.byDefault = byDefault;
         }
     }
 

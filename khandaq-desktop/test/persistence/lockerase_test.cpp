@@ -355,6 +355,14 @@ void TestLockErase::aHomeNamedKhandaqMakesNoFolderUnderItTheApps()
     QVERIFY(QDir().mkpath(userHome));
     qputenv("HOME", QFile::encodeName(userHome));
     const bool homeTaken = QDir::cleanPath(QDir::homePath()) == QDir::cleanPath(userHome);
+#ifdef Q_OS_WIN
+    // KHANDAQ (13.12.2026): HOME does not move the home of Windows (the user's profile): the folders of a home
+    // named khandaq are those of Linux and macOS.
+    if (!homeTaken) {
+        qputenv("HOME", homeBefore);
+        QSKIP("HOME does not move the home on Windows");
+    }
+#endif
     settings = QDir(userHome).filePath(QStringLiteral(".config/khandaq"));
     cache = QDir(userHome).filePath(QStringLiteral(".cache"));
     data = QDir(userHome).filePath(QStringLiteral(".local/share"));

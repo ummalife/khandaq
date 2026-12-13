@@ -1,0 +1,491 @@
+/*
+    Copyright © 2026 by The Khandaq Project
+
+    This file is part of Khandaq, a Qt-based graphical interface for Tox.
+
+    Khandaq is libre software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Khandaq is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete in the chats with a person on this device, on
+// a store in memory and in the tables of the history: the timer and its packets between two
+// devices, the ends of ours and of theirs, a message refused after its end, the sweep at the ends.
+
+#include "src/model/air/airautodeletepeople.h"
+#include "src/persistence/autodeletebook.h"
+#include "src/persistence/db/rawdatabase.h"
+#include "src/persistence/db/upgrades/dbupgrader.h"
+
+#include <QTemporaryFile>
+#include <QtTest/QtTest>
+
+#include <memory>
+
+namespace AD = Air::AutoDelete;
+
+namespace {
+const QString keyA = QStringLiteral("1111111111111111111111111111111111111111111111111111111111111111");
+const QString keyB = QStringLiteral("2222222222222222222222222222222222222222222222222222222222222222");
+constexpr qint64 t0 = 1797156000000;
+
+class MemoryStore : public AD::Store
+{
+public:
+    QHash<QString, AD::Held> timers() override
+    {
+        return held;
+    }
+    void saveTimer(const QString& chat, const AD::Held& made) override
+    {
+        held.insert(chat, made);
+    }
+    QVector<AD::End> ends() override
+    {
+        return kept.values().toVector();
+    }
+    void putEnd(const AD::End& end) override
+    {
+        kept.insert(end.entry, end);
+    }
+    void dropEnd(const QString& entry) override
+    {
+        kept.remove(entry);
+    }
+    QHash<QString, AD::Held> held;
+    QHash<QString, AD::End> kept;
+};
+
+/** One device: its engine, what it sent and what went from it. */
+struct Device
+{
+    explicit Device(const QString& self_)
+        : self{self_}
+    {
+        AD::People::Hooks hooks;
+        hooks.send = [this](const QString& chat, const QByteArray& packet) {
+            sent.append(qMakePair(chat, packet));
+            return online;
+        };
+        hooks.find = [this](const QString& chat, int kind, const QByteArray& anchor, AD::Message& found) {
+            for (const AD::Message& message : messages) {
+                if (message.chat == chat && message.kind == kind && message.anchor == anchor) {
+                    found = message;
+                    return true;
+                }
+            }
+            return false;
+        };
+        hooks.since = [this](const QString& chat, qint64 fromMs) {
+            QVector<AD::Message> found;
+            for (const AD::Message& message : messages) {
+                if (message.chat == chat && message.timeMs >= fromMs) {
+                    found.append(message);
+                }
+            }
+            return found;
+        };
+        hooks.goes = [this](const AD::End& end) { gone.append(end.entry); };
+        hooks.now = [this] { return now; };
+        engine.reset(new AD::People(store, self, hooks));
+        engine->start();
+    }
+
+    AD::Message message(const QString& chat, const QString& entry, bool ours, qint64 timeMs,
+                        char anchorByte, int kind = AD::kindText)
+    {
+        AD::Message made;
+        made.entry = entry;
+        made.chat = chat;
+        made.kind = kind;
+        made.author = ours ? self : chat;
+        made.ours = ours;
+        made.timeMs = timeMs;
+        made.arrivedMs = timeMs;
+        made.anchor = QByteArray(32, anchorByte);
+        return made;
+    }
+
+    void keep(const AD::Message& made)
+    {
+        messages.append(made);
+        engine->stored(made);
+    }
+
+    QString self;
+    MemoryStore store;
+    std::unique_ptr<AD::People> engine;
+    QList<QPair<QString, QByteArray>> sent;
+    QVector<AD::Message> messages;
+    QStringList gone;
+    qint64 now = t0;
+    bool online = true;
+};
+} // namespace
+
+class TestAirAutoDeletePeople : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void aChangeGoesToThePersonAndIsConfirmed();
+    void theSameChangeIsNoNews();
+    void oursCarryTheEndOfTheirTime();
+    void theirsTakeTheEndThatCame();
+    void aTextAfterItsEndIsNeverKept();
+    void withoutAnEndTheKeptChangesDecide();
+    void theSweepTakesWhatEnded();
+    void anEndWaitsForItsMessageUntilTheConnectionEnds();
+    void noTimerOutsideAChatWithAPerson();
+    void aFileOfTheirsKeepsWhereItCame();
+    void aFileOfOursCarriesOneEndAtEveryOffer();
+    void theBookKeepsWhatTheEngineHolds();
+};
+
+void TestAirAutoDeletePeople::initTestCase()
+{
+    qRegisterMetaType<Air::AutoDelete::Line>();
+}
+
+void TestAirAutoDeletePeople::aChangeGoesToThePersonAndIsConfirmed()
+{
+    Device a(keyA);
+    Device b(keyB);
+    QSignalSpy taken(b.engine.get(), &AD::People::timerTaken);
+    const AD::Outcome made = a.engine->change(keyB, AD::week, false);
+    QCOMPARE(made.line, AD::Line::OurSet);
+    QCOMPARE(a.sent.size(), 1);
+    QCOMPARE(a.sent.first().first, keyB);
+    QVERIFY(!a.engine->held(keyB).confirmed);
+    // Toxcore took it: the time it went is kept, for "unsupported" (section 11, rule 3).
+    QCOMPARE(a.engine->held(keyB).sentAtMs, t0);
+    QCOMPARE(a.store.held.value(keyB).timer.period, AD::week);
+
+    b.now = t0 + 50;
+    b.engine->takeTimer(keyA, a.sent.takeFirst().second);
+    QCOMPARE(b.engine->held(keyA).timer.period, AD::week);
+    QCOMPARE(b.engine->held(keyA).timer.changer, AD::Changer::Them);
+    QCOMPARE(taken.size(), 1);
+    QCOMPARE(taken.first().at(1).value<AD::Line>(), AD::Line::TheirSet);
+    // The answer: the change taken, made by the receiver.
+    QCOMPARE(b.sent.size(), 1);
+    a.engine->takeTimer(keyB, b.sent.takeFirst().second);
+    QVERIFY(a.engine->held(keyB).confirmed);
+    QCOMPARE(a.engine->held(keyB).sentAtMs, qint64{0});
+    // The same change is no answer: the two settled.
+    QVERIFY(a.sent.isEmpty());
+}
+
+void TestAirAutoDeletePeople::theSameChangeIsNoNews()
+{
+    Device a(keyA);
+    a.engine->change(keyB, AD::day, false);
+    a.sent.clear();
+    const AD::Outcome again = a.engine->change(keyB, AD::day, false);
+    QCOMPARE(again.line, AD::Line::None);
+    QVERIFY(a.sent.isEmpty());
+    QCOMPARE(a.engine->held(keyB).timer.version, qint64{1});
+}
+
+void TestAirAutoDeletePeople::oursCarryTheEndOfTheirTime()
+{
+    Device a(keyA);
+    const AD::Message before = a.message(keyB, QStringLiteral("before"), true, t0 - 1000, 'b');
+    a.keep(before);
+    a.engine->change(keyB, AD::day, false);
+    a.now = t0 + 5000;
+    const AD::Message under = a.message(keyB, QStringLiteral("under"), true, t0 + 5432, 'u');
+    a.keep(under);
+    // Counted from its stamp in whole seconds, as the person counts it from the end that goes.
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("under")), t0 + 5000 + AD::day * 1000);
+    // Written before the timer: it stays.
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("before")), qint64{0});
+    // Its end goes before it, the same at every send, also once the timer is off.
+    const QByteArray packet = a.engine->endBefore(under);
+    AD::EndPacket read;
+    QVERIFY(AD::readEnd(packet, read));
+    QCOMPARE(read.sentSeconds, (t0 + 5432) / 1000);
+    QCOMPARE(read.period, AD::day);
+    QCOMPARE(read.anchor, QByteArray(32, 'u'));
+    a.engine->change(keyB, 0, false);
+    QCOMPARE(a.engine->endBefore(under), packet);
+    QVERIFY(a.engine->endBefore(before).isEmpty());
+}
+
+void TestAirAutoDeletePeople::theirsTakeTheEndThatCame()
+{
+    Device b(keyB);
+    // The end comes first, then its text.
+    const QByteArray first = AD::endPacket(AD::kindText, QByteArray(32, 'x'), t0 / 1000, AD::hour);
+    b.engine->takeEnd(keyA, first);
+    b.now = t0 + 2000;
+    AD::Message text = b.message(keyA, QStringLiteral("text"), false, t0, 'x');
+    text.arrivedMs = t0 + 2000;
+    QVERIFY(!b.engine->refuses(text));
+    b.keep(text);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("text")), t0 + AD::hour * 1000);
+    // The author's first end is final.
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'x'), t0 / 1000, AD::week));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("text")), t0 + AD::hour * 1000);
+
+    // A file whose end comes after it: kept for it.
+    AD::Message file = b.message(keyA, QStringLiteral("file"), false, t0 + 3000, 'f', AD::kindFile);
+    b.keep(file);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("file")), qint64{0});
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindFile, QByteArray(32, 'f'), (t0 + 3000) / 1000, AD::day));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("file")), t0 + 3000 + AD::day * 1000);
+
+    // An end that names a message of ours is dropped.
+    const AD::Message ours = b.message(keyA, QStringLiteral("ours"), true, t0 + 4000, 'o');
+    b.keep(ours);
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'o'), (t0 + 4000) / 1000, AD::hour));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("ours")), qint64{0});
+
+    // A sender's clock ahead: never longer here than the period from its arrival.
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'z'), (t0 + 3600000) / 1000, AD::day));
+    AD::Message ahead = b.message(keyA, QStringLiteral("ahead"), false, t0 + 3600000, 'z');
+    ahead.arrivedMs = t0 + 5000;
+    b.keep(ahead);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("ahead")), t0 + 5000 + AD::day * 1000);
+}
+
+void TestAirAutoDeletePeople::aTextAfterItsEndIsNeverKept()
+{
+    Device b(keyB);
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'l'), t0 / 1000, AD::hour));
+    b.now = t0 + 2 * AD::hour * 1000;
+    AD::Message late = b.message(keyA, QStringLiteral("late"), false, t0, 'l');
+    late.arrivedMs = b.now;
+    QVERIFY(b.engine->refuses(late));
+    // A file is kept with its transfer and goes at the sweep.
+    AD::Message file = b.message(keyA, QStringLiteral("late file"), false, t0, 'm', AD::kindFile);
+    QVERIFY(!b.engine->refuses(file));
+    // Without an end of its own and under no timer: kept.
+    AD::Message plain = b.message(keyA, QStringLiteral("plain"), false, t0, 'p');
+    QVERIFY(!b.engine->refuses(plain));
+}
+
+void TestAirAutoDeletePeople::withoutAnEndTheKeptChangesDecide()
+{
+    Device b(keyB);
+    // An older client's text, before any change: it stays.
+    AD::Message old = b.message(keyA, QStringLiteral("old"), false, t0 + 1000, 'q');
+    b.keep(old);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("old")), qint64{0});
+    // A change of theirs made before it comes later: the text is judged again.
+    b.engine->takeTimer(keyA, AD::timerPacket(AD::day, 1, t0, false, false));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("old")), t0 + 1000 + AD::day * 1000);
+    // And again when the timer is turned off by a change made before it: none.
+    b.engine->takeTimer(keyA, AD::timerPacket(0, 2, t0 + 500, false, false));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("old")), qint64{0});
+    // One with an end of its own keeps it.
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'e'), (t0 + 2000) / 1000, AD::hour));
+    AD::Message tagged = b.message(keyA, QStringLiteral("tagged"), false, t0 + 2000, 'e');
+    b.keep(tagged);
+    b.engine->takeTimer(keyA, AD::timerPacket(AD::week, 3, t0 + 600, false, false));
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("tagged")), t0 + 2000 + AD::hour * 1000);
+}
+
+void TestAirAutoDeletePeople::theSweepTakesWhatEnded()
+{
+    Device a(keyA);
+    a.engine->change(keyB, AD::hour, false);
+    const AD::Message ours = a.message(keyB, QStringLiteral("ours"), true, t0, 'a');
+    a.keep(ours);
+    a.now = t0 + AD::hour * 1000 - 1;
+    QVERIFY(!a.engine->hidden(QStringLiteral("ours")));
+    a.engine->sweep();
+    QVERIFY(a.gone.isEmpty());
+    a.now = t0 + AD::hour * 1000;
+    // Past its end it is shown nowhere, even before the sweep took it.
+    QVERIFY(a.engine->hidden(QStringLiteral("ours")));
+    a.engine->sweep();
+    QCOMPARE(a.gone, QStringList{QStringLiteral("ours")});
+    QVERIFY(!a.store.kept.contains(QStringLiteral("ours")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("ours")), qint64{0});
+
+    // By the clock of the system: an end a moment ahead goes by itself.
+    Device b(keyB);
+    b.now = QDateTime::currentMSecsSinceEpoch();
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 's'), b.now / 1000, AD::minute));
+    AD::Message soon = b.message(keyA, QStringLiteral("soon"), false, b.now, 's');
+    b.keep(soon);
+    b.now += AD::minute * 1000;
+    // The planned sweep waits the minute; the clock moved, so the next one takes it.
+    b.engine->sweep();
+    QCOMPARE(b.gone, QStringList{QStringLiteral("soon")});
+}
+
+void TestAirAutoDeletePeople::anEndWaitsForItsMessageUntilTheConnectionEnds()
+{
+    Device b(keyB);
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 'w'), t0 / 1000, AD::hour));
+    // The person went and came back: the end is forgotten; the timer held goes to them.
+    b.engine->takeTimer(keyA, AD::timerPacket(AD::week, 1, t0 - 1000, false, false));
+    b.sent.clear();
+    b.engine->friendOnline(keyA);
+    QCOMPARE(b.sent.size(), 1);
+    AD::TimerPacket read;
+    QVERIFY(AD::readTimer(b.sent.first().second, read));
+    QVERIFY(read.byReceiver);
+    AD::Message text = b.message(keyA, QStringLiteral("text"), false, t0, 'w');
+    b.keep(text);
+    // No end of its own: the kept change judges it.
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("text")), t0 + AD::week * 1000);
+    // At most 64 wait for a contact: the oldest go.
+    for (int i = 0; i < AD::People::pendingMost + 1; ++i) {
+        b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(31, 'n') + static_cast<char>(i + 1),
+                                              t0 / 1000, AD::hour));
+    }
+    AD::Message first = b.message(keyA, QStringLiteral("first"), false, t0, 'n');
+    first.anchor = QByteArray(31, 'n') + static_cast<char>(1);
+    b.keep(first);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("first")), t0 + AD::week * 1000);
+    AD::Message last = b.message(keyA, QStringLiteral("last"), false, t0, 'n');
+    last.anchor = QByteArray(31, 'n') + static_cast<char>(AD::People::pendingMost + 1);
+    b.keep(last);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("last")), t0 + AD::hour * 1000);
+}
+
+void TestAirAutoDeletePeople::noTimerOutsideAChatWithAPerson()
+{
+    Device a(keyA);
+    for (const QString& chat : {QStringLiteral("saved"), QString(), keyA}) {
+        const AD::Outcome made = a.engine->change(chat, AD::week, false);
+        QCOMPARE(made.line, AD::Line::None);
+    }
+    QVERIFY(a.sent.isEmpty());
+    a.engine->takeTimer(keyA, AD::timerPacket(AD::week, 1, t0, false, false));
+    QCOMPARE(a.engine->held(keyA).timer.version, qint64{0});
+}
+
+void TestAirAutoDeletePeople::aFileOfTheirsKeepsWhereItCame()
+{
+    Device b(keyB);
+    b.engine->takeTimer(keyA, AD::timerPacket(AD::day, 1, t0 - 1000, false, false));
+    AD::Message file = b.message(keyA, QStringLiteral("file"), false, t0, 'f', AD::kindFile);
+    b.keep(file);
+    QCOMPARE(b.engine->expiresOf(QStringLiteral("file")), t0 + AD::day * 1000);
+    b.engine->fileKept(QStringLiteral("file"), QStringLiteral("/downloads/photo.jpg"), 4000, t0 + 900);
+    QCOMPARE(b.store.kept.value(QStringLiteral("file")).filePath, QStringLiteral("/downloads/photo.jpg"));
+    // A later change judges its end again; where the file came stays with it.
+    b.engine->takeTimer(keyA, AD::timerPacket(AD::hour, 2, t0 - 500, false, false));
+    const AD::End end = b.store.kept.value(QStringLiteral("file"));
+    QCOMPARE(end.expiresMs, t0 + AD::hour * 1000);
+    QCOMPARE(end.filePath, QStringLiteral("/downloads/photo.jpg"));
+    QCOMPARE(end.fileBytes, qint64{4000});
+    QCOMPARE(end.fileModifiedMs, t0 + 900);
+    // A file without an end now keeps nothing of where it came.
+    b.engine->fileKept(QStringLiteral("none"), QStringLiteral("/downloads/other.jpg"), 1, 1);
+    QVERIFY(!b.store.kept.contains(QStringLiteral("none")));
+    // At the end it goes with what was kept of it.
+    b.now = t0 + AD::hour * 1000;
+    b.engine->sweep();
+    QCOMPARE(b.gone, QStringList{QStringLiteral("file")});
+}
+
+void TestAirAutoDeletePeople::aFileOfOursCarriesOneEndAtEveryOffer()
+{
+    Device a(keyA);
+    a.engine->change(keyB, AD::hour, false);
+    // Its first offer: the end goes before it, then its entry keeps the same end.
+    const AD::Message offered = a.message(keyB, QStringLiteral("file"), true, t0 + 7250, 'f', AD::kindFile);
+    const QByteArray first = a.engine->endBefore(offered);
+    a.keep(offered);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("file")), t0 + 7000 + AD::hour * 1000);
+    // Offered again ten minutes later, as the person comes back, and kept again (Send again): the
+    // same packet, the same end.
+    const AD::Message again = a.message(keyB, QStringLiteral("file"), true, t0 + 607250, 'f', AD::kindFile);
+    QCOMPARE(a.engine->endBefore(again), first);
+    a.keep(again);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("file")), t0 + 7000 + AD::hour * 1000);
+    AD::EndPacket read;
+    QVERIFY(AD::readEnd(first, read));
+    QCOMPARE(read.kind, AD::kindFile);
+    QCOMPARE(read.sentSeconds, (t0 + 7250) / 1000);
+    QCOMPARE(read.period, AD::hour);
+}
+
+void TestAirAutoDeletePeople::theBookKeepsWhatTheEngineHolds()
+{
+    QTemporaryFile file;
+    QVERIFY(file.open());
+    file.close();
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{file.fileName(), {}, {}}};
+    QVERIFY(DbUpgrader::createCurrentSchema(*db));
+    {
+        AutoDeleteBook book(db);
+        AD::People::Hooks hooks;
+        hooks.send = [](const QString&, const QByteArray&) { return true; };
+        hooks.now = [] { return t0; };
+        AD::People engine(book, keyA, hooks);
+        engine.start();
+        engine.change(keyB, AD::week, false);
+        AD::Message ours;
+        ours.entry = QStringLiteral("entry 'one'");
+        ours.chat = keyB;
+        ours.author = keyA;
+        ours.ours = true;
+        ours.timeMs = t0 + 1000;
+        ours.arrivedMs = t0 + 1000;
+        ours.anchor = QByteArray(32, '\x01');
+        engine.stored(ours);
+    }
+    // Written through, read at the next start.
+    AutoDeleteBook book(db);
+    const QHash<QString, AD::Held> timers = book.timers();
+    QCOMPARE(timers.size(), 1);
+    const AD::Held held = timers.value(keyB);
+    QCOMPARE(held.timer.period, AD::week);
+    QCOMPARE(held.timer.version, qint64{1});
+    QCOMPARE(held.timer.changer, AD::Changer::Me);
+    QCOMPARE(held.timer.atMs, t0);
+    QVERIFY(!held.confirmed);
+    QCOMPARE(held.changes.size(), 1);
+    QCOMPARE(held.changes.first().version, qint64{1});
+    QCOMPARE(held.changes.first().period, AD::week);
+    QCOMPARE(held.changes.first().atMs, t0);
+    const QVector<AD::End> ends = book.ends();
+    QCOMPARE(ends.size(), 1);
+    QCOMPARE(ends.first().entry, QStringLiteral("entry 'one'"));
+    QCOMPARE(ends.first().chat, keyB);
+    QCOMPARE(ends.first().author, keyA);
+    QCOMPARE(ends.first().anchor, QByteArray(32, '\x01'));
+    QCOMPARE(ends.first().expiresMs, t0 + 1000 + AD::week * 1000);
+    QVERIFY(ends.first().isFinal);
+    // A file's place and stamp are kept with its end.
+    AD::End fileEnd = ends.first();
+    fileEnd.entry = QStringLiteral("file");
+    fileEnd.kind = AD::kindFile;
+    fileEnd.filePath = QStringLiteral("/Downloads/фото 'x'.jpg");
+    fileEnd.fileBytes = 4000;
+    fileEnd.fileModifiedMs = t0 + 900;
+    book.putEnd(fileEnd);
+    bool seen = false;
+    for (const AD::End& end : book.ends()) {
+        if (end.entry == QStringLiteral("file")) {
+            seen = true;
+            QCOMPARE(end.filePath, fileEnd.filePath);
+            QCOMPARE(end.fileBytes, qint64{4000});
+            QCOMPARE(end.fileModifiedMs, t0 + 900);
+        }
+    }
+    QVERIFY(seen);
+    book.dropEnd(QStringLiteral("file"));
+    book.dropEnd(QStringLiteral("entry 'one'"));
+    QVERIFY(book.ends().isEmpty());
+    QCOMPARE(AutoDeleteBook::changesOf(QStringLiteral("1:60:5 bad 2:120:7")).size(), 2);
+}
+
+QTEST_GUILESS_MAIN(TestAirAutoDeletePeople)
+#include "airautodeletepeople_test.moc"

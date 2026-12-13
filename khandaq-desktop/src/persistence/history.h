@@ -41,6 +41,7 @@
 #include "src/model/brokenmessagereason.h"
 #include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
+#include "src/persistence/autodeletebook.h"
 #include "src/persistence/outbox.h"
 #include "src/widget/searchtypes.h"
 
@@ -359,6 +360,8 @@ public:
                                const QDateTime& time, ExtensionSet extensions, const QString& dispName,
                                qint64 outboxId, const QByteArray& msgV3Id = QByteArray());
     Outbox* getOutbox();
+    /** KHANDAQ (task 31): the timers and the ends of auto-delete; null without a history. */
+    AutoDeleteBook* getAutoDeleteBook();
     SavedNotes* getSavedNotes();
 
     /**
@@ -556,6 +559,26 @@ public:
     void addDeletedTarget(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
     /** The messages of the chat addDeletedTarget kept, the oldest first. */
     QVector<Air::DeletedTarget> deletedTargets(const ChatId& chatId);
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md): a message of the history, as auto-delete names it. */
+    struct AnchoredItem
+    {
+        qint64 timeMs = 0;
+        ToxPk author;
+        /** Air::AutoDelete::kindText or kindFile. */
+        int kind = 0;
+        /** A text's msgv3_id, a file's id; empty for a text without one. */
+        QByteArray anchor;
+    };
+    /**
+     * KHANDAQ (task 31): the texts and the files of the chat still here (not erased) at or after a
+     * time, oldest first: what a change of the timer judges again (section 6, rule 6).
+     */
+    QVector<AnchoredItem> anchoredSince(const ChatId& chatId, qint64 sinceMs);
+    /**
+     * KHANDAQ (task 31): the texts of the author at that time in the chat lose their words, as
+     * setMessageText with empty words does, whatever they say: a message at its end goes (section 7).
+     */
+    void eraseTextAt(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
     /** KHANDAQ (beta feedback 2026-11-22): a text of the history as it is kept. */
     struct KeptText
     {
@@ -797,5 +820,6 @@ private:
     bool deletionsLoaded = false;
     Settings& settings;
     std::unique_ptr<Outbox> outbox;
+    std::unique_ptr<AutoDeleteBook> autoDeleteBook;
     std::unique_ptr<SavedNotes> savedNotes;
 };

@@ -40,6 +40,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 
 struct Tox;
@@ -64,6 +65,14 @@ public:
                   const QByteArray& fileId = QByteArray(),
                   const QString& replyHeader = QString());
     void sendAvatarFile(uint32_t friendId, const QByteArray& data);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): what goes to the friend right
+     * before each offer of a file of ours (the end of a file sent under the timer); empty for
+     * nothing. With it set, a new file takes an id made here, so that its end can name it first.
+     */
+    using BeforeOffer =
+        std::function<QByteArray(const ToxPk& friendPk, const QByteArray& fileId, qint64 offeredMs)>;
+    void setBeforeOffer(BeforeOffer before);
     void pauseResumeFile(uint32_t friendId, uint32_t fileId);
     void cancelFileSend(uint32_t friendId, uint32_t fileId);
 
@@ -174,6 +183,10 @@ signals:
 
 private:
     CoreFile(Tox* core_, CompatibleRecursiveMutex& coreLoopLock_);
+    /** Sends what goes before an offer of this file made at offeredMs, under the core loop's lock. */
+    void sendBeforeOffer(uint32_t friendId, const QByteArray& fileId, qint64 offeredMs);
+
+    BeforeOffer beforeOffer;
 
     ToxFile* findFile(uint32_t friendId, uint32_t fileId);
     void addFile(uint32_t friendId, uint32_t fileId, const ToxFile& file);

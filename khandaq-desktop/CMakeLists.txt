@@ -348,6 +348,10 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airalbum.h
   src/model/air/airattachments.cpp
   src/model/air/airattachments.h
+  src/model/air/airautodelete.cpp
+  src/model/air/airautodelete.h
+  src/model/air/airautodeletepeople.cpp
+  src/model/air/airautodeletepeople.h
   src/model/air/airchatbadges.cpp
   src/model/air/airchatbadges.h
   src/model/air/airchatchoice.cpp
@@ -612,6 +616,8 @@ set(${PROJECT_NAME}_SOURCES
   src/persistence/lockvault.h
   src/persistence/offlinemsgengine.cpp
   src/persistence/offlinemsgengine.h
+  src/persistence/autodeletebook.cpp
+  src/persistence/autodeletebook.h
   src/persistence/outbox.cpp
   src/persistence/outbox.h
   src/persistence/paths.cpp

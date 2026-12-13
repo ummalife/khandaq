@@ -30,7 +30,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 19;
+constexpr int SCHEMA_VERSION = 20;
 
 /**
  * @brief The tables of schema 12.
@@ -252,6 +252,42 @@ QVector<RawDatabase::Query> notesFilesSchema()
     queries +=
         RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_size INTEGER;"));
     queries += RawDatabase::Query(QStringLiteral("ALTER TABLE notes ADD COLUMN file_id BLOB;"));
+    return queries;
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): schema 20, the tables of auto-delete. auto_delete_timer
+ * holds the timer of a chat with a person (section 5.1: the change taken last, who made it, whether
+ * the contact confirmed our change, when it last went to them) with the last 16 changes taken, as
+ * "version:period:at" separated by spaces, and our own period in a group (own_period, section 5.2);
+ * a chat is the hexadecimal key of the person or the group. auto_delete_end holds the end of each
+ * message that has one, by the key the marks of an entry are kept by (Air::textEntryKey,
+ * Air::fileEntryKey), with what names the entry (its kind, author and time) and the anchor it has
+ * on the wire (a msgV3 id, a file id), so an end that comes later finds it, whether the end is
+ * final (its author's, section 6 rule 1), and of a file of theirs the place, length and last change
+ * it had when it came whole, so that only a file still as the app left it goes (section 7, rule 2).
+ * The tables of messages do not change.
+ */
+QVector<RawDatabase::Query> autoDeleteSchema()
+{
+    QVector<RawDatabase::Query> queries;
+    queries += RawDatabase::Query(QStringLiteral(
+        "CREATE TABLE auto_delete_timer (chat TEXT PRIMARY KEY NOT NULL, "
+        "period INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 0, "
+        "changer INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL DEFAULT 0, "
+        "by_default INTEGER NOT NULL DEFAULT 0, confirmed INTEGER NOT NULL DEFAULT 1, "
+        "sent_at INTEGER NOT NULL DEFAULT 0, changes TEXT NOT NULL DEFAULT '', "
+        "own_period INTEGER NOT NULL DEFAULT 0);"));
+    queries += RawDatabase::Query(QStringLiteral(
+        "CREATE TABLE auto_delete_end (entry TEXT PRIMARY KEY NOT NULL, chat TEXT NOT NULL, "
+        "kind INTEGER NOT NULL DEFAULT 1, author TEXT NOT NULL DEFAULT '', "
+        "time INTEGER NOT NULL DEFAULT 0, anchor BLOB, expires INTEGER NOT NULL, "
+        "final INTEGER NOT NULL DEFAULT 0, path BLOB, bytes INTEGER NOT NULL DEFAULT -1, "
+        "modified INTEGER NOT NULL DEFAULT -1);"));
+    queries += RawDatabase::Query(
+        QStringLiteral("CREATE INDEX auto_delete_end_expires ON auto_delete_end (expires);"));
+    queries += RawDatabase::Query(
+        QStringLiteral("CREATE INDEX auto_delete_end_anchor ON auto_delete_end (chat, anchor);"));
     return queries;
 }
 
@@ -482,7 +518,7 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  dbSchema12to13,         dbSchema13to14,
                                                  dbSchema14to15,         dbSchema15to16,
                                                  dbSchema16to17,         dbSchema17to18,
-                                                 dbSchema18to19};
+                                                 dbSchema18to19,         dbSchema19to20};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -575,6 +611,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += chatBadgesSchema();
     queries += firstHandSchema();
     queries += notesFilesSchema();
+    queries += autoDeleteSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -931,6 +968,13 @@ bool DbUpgrader::dbSchema18to19(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = notesFilesSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 19;"));
+    return db.execNow(upgradeQueries);
+}
+
+bool DbUpgrader::dbSchema19to20(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = autoDeleteSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 20;"));
     return db.execNow(upgradeQueries);
 }
 

@@ -912,6 +912,9 @@ signals:
     void friendMessageEffect(uint32_t friendId, const QByteArray& packet);
     /** KHANDAQ (0.2.57): a read receipt a friend sent, lossless packet 189, as it came. */
     void friendSeenReceived(uint32_t friendId, const QByteArray& packet);
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): the timer of the chat (165) or the end of a
+     * message (166) a friend sent, as it came. */
+    void friendAutoDeleteReceived(uint32_t friendId, const QByteArray& packet);
     /**
      * KHANDAQ (28.11.2026): the reply a file of a friend was sent as, lossless packet 191, as it
      * came (Air::readFriendFileReplyPacket reads it).

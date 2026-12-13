@@ -385,6 +385,12 @@ auto_test(model airstart "" "")
 auto_test(model airplaybackspeed "" "")
 # KHANDAQ (task 29): voice notes and circles one after another, against the vectors every client reads
 # (docs/PLAY-NEXT.md).
+# KHANDAQ (task 31, docs/AUTO-DELETE.md): the rules of auto-delete against every case the clients read.
+auto_test(model airautodelete "" "")
+target_compile_definitions(test_airautodelete PRIVATE
+  KHANDAQ_AUTO_DELETE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/auto-delete/auto_delete_vectors.json")
+# KHANDAQ (task 31): auto-delete in the chats with a person on this device, and its tables.
+auto_test(model airautodeletepeople "" "")
 auto_test(model airplaynext "" "")
 target_compile_definitions(test_airplaynext PRIVATE
   KHANDAQ_PLAY_NEXT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/play-next/play_next_vectors.json")

@@ -35,6 +35,7 @@
 #include <QBuffer>
 #include <QDateTime>
 #include <QDebug>
+#include <QRandomGenerator>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -223,9 +224,19 @@ void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
     file.stamp = Air::fileStampAt(filePath);
     file.replyHeader = replyHeader;
     Tox_Err_File_Send sendErr;
+    // KHANDAQ (task 31): a new file named here, so that its end goes before its offer.
+    QByteArray offeredId = fileId;
+    if (beforeOffer && offeredId.size() != TOX_FILE_ID_LENGTH) {
+        offeredId.resize(TOX_FILE_ID_LENGTH);
+        QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(offeredId.data()),
+                                              TOX_FILE_ID_LENGTH / 4);
+    }
+    // Its offer's time is the time of its end (ChatHistory::onFileUpdated).
+    const qint64 offeredMs = QDateTime::currentMSecsSinceEpoch();
+    sendBeforeOffer(friendId, offeredId, offeredMs);
     const uint8_t* const sameId = toxFileId(fileId);
     uint32_t fileNum = tox_file_send(tox, friendId, TOX_FILE_KIND_DATA, filesize,
-                                     sameId, fileName.data(), fileName.size(), &sendErr);
+                                     toxFileId(offeredId), fileName.data(), fileName.size(), &sendErr);
 
     if (!PARSE_ERR(sendErr)) {
         emit fileSendFailed(friendId, fileName.getQString());
@@ -243,11 +254,40 @@ void CoreFile::sendFile(uint32_t friendId, QString filename, QString filePath,
         return;
     }
 
-    file.offeredAtMs = QDateTime::currentMSecsSinceEpoch();
+    file.offeredAtMs = offeredMs;
     addFile(friendId, fileNum, file);
     sendFileReply(friendId, file);
 
     emit fileSendStarted(file);
+}
+
+void CoreFile::setBeforeOffer(BeforeOffer before)
+{
+    QMutexLocker locker{coreLoopLock};
+    beforeOffer = std::move(before);
+}
+
+void CoreFile::sendBeforeOffer(uint32_t friendId, const QByteArray& fileId, qint64 offeredMs)
+{
+    if (!beforeOffer || fileId.size() != TOX_FILE_ID_LENGTH) {
+        return;
+    }
+    // The friend by their key, read here under the lock: the hook touches nothing of the window's.
+    uint8_t key[TOX_PUBLIC_KEY_SIZE];
+    Tox_Err_Friend_Get_Public_Key keyError;
+    if (!tox_friend_get_public_key(tox, friendId, key, &keyError)) {
+        return;
+    }
+    const QByteArray packet = beforeOffer(ToxPk(key), fileId, offeredMs);
+    if (packet.isEmpty()) {
+        return;
+    }
+    Tox_Err_Friend_Custom_Packet error;
+    if (!tox_friend_send_lossless_packet(tox, friendId,
+                                         reinterpret_cast<const uint8_t*>(packet.constData()),
+                                         static_cast<size_t>(packet.size()), &error)) {
+        qDebug() << "sendBeforeOffer: the packet before the offer did not go, error" << error;
+    }
 }
 
 void CoreFile::sendFileReply(uint32_t friendId, const ToxFile& file)
@@ -1157,6 +1197,8 @@ void CoreFile::offerAgain(uint32_t friendId, qint64 backMs)
         }
         ToxString fileName(file.fileName);
         Tox_Err_File_Send sendErr;
+        // KHANDAQ (task 31): its end goes again before each new offer (docs/LARGE-FILES.md 10).
+        sendBeforeOffer(friendId, file.resumeFileId, QDateTime::currentMSecsSinceEpoch());
         const uint32_t fileNum =
             tox_file_send(tox, friendId, TOX_FILE_KIND_DATA, file.progress.getFileSize(),
                           toxFileId(file.resumeFileId), fileName.data(), fileName.size(), &sendErr);

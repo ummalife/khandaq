@@ -255,6 +255,11 @@ void FriendMessageDispatcher::setSelfOnline(bool online)
     }
 }
 
+void FriendMessageDispatcher::setBeforeSend(std::function<void(const Message& message)> before)
+{
+    beforeSend = std::move(before);
+}
+
 bool FriendMessageDispatcher::reachable() const
 {
     return selfOnline && Status::isOnline(f.getStatus());
@@ -362,6 +367,9 @@ void FriendMessageDispatcher::sendCoreProcessedMessage(Message const& message,
     auto sendFn = message.isAction ? std::mem_fn(&ICoreFriendMessageSender::sendAction)
                                    : std::mem_fn(&ICoreFriendMessageSender::sendMessage);
 
+    if (beforeSend) {
+        beforeSend(message);
+    }
     // The same id and time on every send of the message: a receipt that did not come, a reconnect
     // or a later launch sends it again as itself, and the friend keeps one copy.
     const auto messageSent =

@@ -301,6 +301,18 @@ std::vector<int16_t> toneOf(int seconds)
     return samples;
 }
 
+/**
+ * KHANDAQ (13.12.2026): the time, on since, at which the file at path is no more open, polled
+ * every 5 ms; past twice limitMs it is given up, and that time is said.
+ */
+qint64 letGoOf(const QString& path, const QElapsedTimer& since, qint64 limitMs)
+{
+    while (openHere(path) && since.elapsed() < 2 * limitMs) {
+        QTest::qWait(5);
+    }
+    return since.elapsed();
+}
+
 /** KHANDAQ (media speed, 30.11.2026): seconds of a tone that rises 40 Hz a second from 200 Hz. */
 std::vector<int16_t> chirpOf(int seconds)
 {
@@ -373,6 +385,7 @@ private slots:
     void theKnobGoesWithTheSoundAndANoteThatPlaysPlaysOnFromTheKnob();
     void theSpeedGoesOnFromWhereTheNoteIsAndTheNoteMovesAtIt();
     void aNoteThatStopsLetsGoOfItsFileAndPlaysAgain();
+    void aLongNoteLetGoWhileItIsReadWaitsForNoneOfIt();
     void anAudioFilePlaysInItsEntryFromAnyPoint();
     void anAudioFileSaysItsNameAndWhereItIsOfItsLength();
     void aNoteThatIsNotHereShowsItsSizeAndWaits();
@@ -1093,9 +1106,71 @@ void TestAirMediaParts::aNoteThatStopsLetsGoOfItsFileAndPlaysAgain()
         QTRY_VERIFY2_WITH_TIMEOUT(openHere(longer), qPrintable(said), letGoMs);
         player.release(longer);
         QVERIFY(!player.isPlaying(longer));
-        QVERIFY2(!openHere(longer), qPrintable(said));
+        // KHANDAQ (13.12.2026): the read is cancelled and waited for a moment; one that runs longer
+        // (an emulated machine under load) lets go of the file as it ends.
+        QTRY_VERIFY2_WITH_TIMEOUT(!openHere(longer), qPrintable(said), letGoMs);
     }
     QVERIFY(QFile::remove(longer));
+}
+
+/**
+ * KHANDAQ (13.12.2026): a long note let go while it is read waits for none of it. A voice note is
+ * read whole; release() waited for that read, about a second for a note of 15 minutes, and a note
+ * deleted hung the window as long. The read is cancelled at its next packet now, and release()
+ * waits for its end a few milliseconds at most. A stop cancels it too.
+ */
+void TestAirMediaParts::aLongNoteLetGoWhileItIsReadWaitsForNoneOfIt()
+{
+    if (!AirVoiceEncoder::canEncode() || !AirVoiceDecoder::canDecode()) {
+        QSKIP("This FFmpeg cannot write or read a note: the system's player plays them");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("voice_1009ab1e.file.m4a"));
+    QVERIFY(AirVoiceEncoder::encode(toneOf(14 * 60), 48000, path));
+    // Read whole, it takes longer than a deletion may: the case would show no wait otherwise.
+    QElapsedTimer whole;
+    whole.start();
+    AirVoiceDecoder::Pcm pcm;
+    QVERIFY(AirVoiceDecoder::decode(path, &pcm));
+    const qint64 wholeMs = whole.elapsed();
+    QVERIFY2(wholeMs > 150, qPrintable(QString::number(wholeMs)));
+    SilentAudio audio;
+    PlayerReset reset;
+    AirVoicePlayer& player = AirVoicePlayer::instance();
+    player.setAudio(&audio);
+
+    // 100 ms at most, or a thirtieth of the whole read where it takes longer than 3 s (a machine
+    // emulated and loaded, whose threads may not run for a while): never the whole of it.
+    const qint64 boundMs = qMax<qint64>(100, wholeMs / 30);
+    for (int round = 0; round < 3; ++round) {
+        player.toggle(path);
+        QVERIFY(player.isPlaying(path));
+        // Its read is under way: it holds the file (right after the play it may not yet).
+        QTRY_VERIFY_WITH_TIMEOUT(openHere(path), 20000);
+        QElapsedTimer released;
+        released.start();
+        player.release(path);
+        const qint64 tookMs = released.elapsed();
+        const qint64 letGoMs = letGoOf(path, released, wholeMs);
+        QVERIFY2(tookMs <= boundMs && letGoMs <= boundMs,
+                 qPrintable(QStringLiteral("round %1: release %2 ms, let go at %3 ms, of %4")
+                                .arg(round)
+                                .arg(tookMs)
+                                .arg(letGoMs)
+                                .arg(wholeMs)));
+    }
+
+    // Stopped while it is read: let go as soon as the read stops, not once the whole note is read.
+    player.toggle(path);
+    QTRY_VERIFY_WITH_TIMEOUT(openHere(path), 20000);
+    QElapsedTimer stopped;
+    stopped.start();
+    player.stop();
+    const qint64 letGoMs = letGoOf(path, stopped, wholeMs);
+    QVERIFY2(letGoMs <= boundMs,
+             qPrintable(QStringLiteral("%1 ms of %2").arg(letGoMs).arg(wholeMs)));
+    QVERIFY(QFile::remove(path));
 }
 
 /**

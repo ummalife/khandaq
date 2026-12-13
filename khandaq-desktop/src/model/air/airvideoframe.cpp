@@ -271,7 +271,7 @@ int openVideo(Session& session, int threads)
         || !sizeAllowed(parameters->width, parameters->height)) {
         return -1;
     }
-    // None for H.265 on Windows, whose FFmpeg has no such decoder.
+    // KHANDAQ (MED-04): every build has the H.265 decoder since Windows got it (build_ffmpeg.sh).
     const AVCodec* const decoder = avcodec_find_decoder(parameters->codec_id);
     if (!decoder) {
         return -1;

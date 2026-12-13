@@ -626,6 +626,9 @@ void TestAirVideoViewer::escClosesTheViewerAndStopsTheVideo()
  */
 void TestAirVideoViewer::aVideoClosedLetsGoOfItsFile()
 {
+    // KHANDAQ (13.12.2026): a read under way of a video closed ends by itself, which may take
+    // seconds where the machine is emulated (the Linux image on an ARM Mac).
+    constexpr int letGoMs = 20000;
     const QString copy = dir.filePath(QStringLiteral("market clip.mp4"));
     QFile::remove(copy);
     QVERIFY(QFile::copy(clip, copy));
@@ -635,7 +638,7 @@ void TestAirVideoViewer::aVideoClosedLetsGoOfItsFile()
     // While it plays its file is open, which the check sees.
     QVERIFY(openHere(copy));
     player().close();
-    QTRY_VERIFY(!openHere(copy));
+    QTRY_VERIFY_WITH_TIMEOUT(!openHere(copy), letGoMs);
     // Closed while it stands paused, its pictures read ahead and no read under way to end.
     player().open(copy, QSize(640, 360), false);
     QTRY_VERIFY(player().isReady());
@@ -643,12 +646,16 @@ void TestAirVideoViewer::aVideoClosedLetsGoOfItsFile()
     QVERIFY(!player().isPlaying());
     QVERIFY(openHere(copy));
     player().close();
-    QTRY_VERIFY(!openHere(copy));
-    // Closed right after it opened, while its first read is under way.
+    QTRY_VERIFY_WITH_TIMEOUT(!openHere(copy), letGoMs);
+    // Closed soon after it opened, while it is read. The read is seen to hold the file first: right
+    // after the open it may not have opened it yet, and "let go" was seen before it held it (the
+    // Linux image under load).
     for (int round = 0; round < 5; ++round) {
+        const QString said = QStringLiteral("round %1").arg(round);
         player().open(copy, QSize(640, 360), true);
+        QTRY_VERIFY2_WITH_TIMEOUT(openHere(copy), qPrintable(said), letGoMs);
         player().close();
-        QTRY_VERIFY2(!openHere(copy), qPrintable(QStringLiteral("round %1").arg(round)));
+        QTRY_VERIFY2_WITH_TIMEOUT(!openHere(copy), qPrintable(said), letGoMs);
     }
     QVERIFY(QFile::remove(copy));
 }

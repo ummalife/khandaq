@@ -63,7 +63,9 @@
    "moderator",
    "user",
    "observer"
-  ]
+  ],
+  "kindPrivate": 3,
+  "privateBindMs": 60000
  },
  "cases": {
   "periods": [
@@ -2826,6 +2828,290 @@
      "line": null,
      "sends": false
     }
+   }
+  ],
+  "privateEnds": [
+   {
+    "type": "packet",
+    "name": "a private text, kind 3",
+    "kind": "groupTag",
+    "hex": "6677881134350268035EC2E7A1000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
+    "read": {
+     "kind": 3,
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "author": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "sent": 1797156000,
+     "period": 86400
+    },
+    "why": "the anchor the author gave it"
+   },
+   {
+    "type": "packet",
+    "name": "kind 3 with bytes after its id",
+    "kind": "groupTag",
+    "hex": "6677881134350268035EC2E7A1010000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
+    "read": null,
+    "why": "a text anchor with bytes after its id"
+   },
+   {
+    "type": "packet",
+    "name": "kind 3 with id 0",
+    "kind": "groupTag",
+    "hex": "66778811343502680300000000000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
+    "read": null,
+    "why": "no anchor"
+   },
+   {
+    "type": "packet",
+    "name": "kind 4 in a group",
+    "kind": "groupTag",
+    "hex": "6677881134350268045EC2E7A1000000000000000000000000000000000000000000000000000000005A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A000000006B1E6CA000015180",
+    "read": null,
+    "why": "an unknown kind"
+   },
+   {
+    "type": "packet",
+    "name": "kind 3 to a person",
+    "kind": "personTag",
+    "hex": "A64B5101035EC2E7A100000000000000000000000000000000000000000000000000000000000000006B1E6CA000015180",
+    "read": null,
+    "why": "a person's end has no kind 3"
+   },
+   {
+    "type": "bind",
+    "name": "the newest text without an anchor, 2 s before",
+    "texts": [
+     {
+      "arrived": 1797155970000,
+      "anchor": null
+     },
+     {
+      "arrived": 1797155998000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": 1,
+     "takesAnchor": true
+    }
+   },
+   {
+    "type": "bind",
+    "name": "the text its anchor names, older",
+    "texts": [
+     {
+      "arrived": 1797155960000,
+      "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000"
+     },
+     {
+      "arrived": 1797155999000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": 0,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "bind",
+    "name": "a text with another anchor is passed over",
+    "texts": [
+     {
+      "arrived": 1797155995000,
+      "anchor": null
+     },
+     {
+      "arrived": 1797155999000,
+      "anchor": "00C0FFEE00000000000000000000000000000000000000000000000000000000"
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": 0,
+     "takesAnchor": true
+    }
+   },
+   {
+    "type": "bind",
+    "name": "exactly 60 s before",
+    "texts": [
+     {
+      "arrived": 1797155940000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": 0,
+     "takesAnchor": true
+    }
+   },
+   {
+    "type": "bind",
+    "name": "61 s before: none, dropped",
+    "texts": [
+     {
+      "arrived": 1797155939000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": null,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "bind",
+    "name": "no private text: dropped, it does not wait",
+    "texts": [],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": null,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "bind",
+    "name": "every text has its anchor: dropped",
+    "texts": [
+     {
+      "arrived": 1797155997000,
+      "anchor": "00C0FFEE00000000000000000000000000000000000000000000000000000000"
+     },
+     {
+      "arrived": 1797155999000,
+      "anchor": "7A3B000100000000000000000000000000000000000000000000000000000000"
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": null,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "bind",
+    "name": "two texts that came in one second: the later",
+    "texts": [
+     {
+      "arrived": 1797155999000,
+      "anchor": null
+     },
+     {
+      "arrived": 1797155999000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": 1,
+     "takesAnchor": true
+    }
+   },
+   {
+    "type": "bind",
+    "name": "to the group, not privately: dropped",
+    "texts": [
+     {
+      "arrived": 1797155999000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": false,
+     "firstHand": true
+    },
+    "expect": {
+     "binds": null,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "bind",
+    "name": "relayed by another member: dropped",
+    "texts": [
+     {
+      "arrived": 1797155999000,
+      "anchor": null
+     }
+    ],
+    "end": {
+     "anchor": "5EC2E7A100000000000000000000000000000000000000000000000000000000",
+     "arrived": 1797156000000,
+     "privately": true,
+     "firstHand": false
+    },
+    "expect": {
+     "binds": null,
+     "takesAnchor": false
+    }
+   },
+   {
+    "type": "resend",
+    "name": "a private message's end does not go again",
+    "own": [
+     {
+      "id": "private",
+      "sent": 1797152400,
+      "expires": 1797238800000,
+      "private": true
+     },
+     {
+      "id": "public",
+      "sent": 1797148800,
+      "expires": 1797235200000
+     }
+    ],
+    "now": 1797156000000,
+    "expect": [
+     "public"
+    ]
    }
   ]
  }

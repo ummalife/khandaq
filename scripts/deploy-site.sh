@@ -610,12 +610,41 @@ fi
 # 90%. Dropping the unchanged files from the staging directory first leaves only what this deploy
 # really changes to be replaced, the way the snapshot above was meant to work. Then the versioned
 # packages dropped above leave the live site, signatures with them.
+#
+# KHANDAQ (0.2.110, the order of a release's downloads): the desktop apps download a fixed name per
+# platform (UpdateManifest::fileFor) and refuse bytes that are not the size and SHA-256 the signed
+# manifest gives ("the download is announced as larger than the signed manifest says", seen four
+# times in an owner's log of 0.2.107). So, before anything goes live, every download that came up is
+# checked on the server against the SHA256SUMS.txt that came with it, and each one listed; then the
+# downloads are renamed into place one by one (a reader gets the old file or the new one, never half
+# of one or none, and the snapshot keeps the old inode), the files before their signatures and the
+# list last; the update manifests go after all of them, below. The rest of the site is copied as
+# before.
 ssh "$REMOTE" "set -e
   mkdir -p '$REMOTE_SITE_DIR/downloads' '$REMOTE_SITE_DIR/.well-known'
+  cd '$INCOMING/downloads'
+  if [ -f SHA256SUMS.txt ]; then
+    sha256sum -c --quiet --ignore-missing SHA256SUMS.txt
+    for f in *; do
+      [ -f \"\$f\" ] || continue
+      case \"\$f\" in SHA256SUMS.txt|*.sig) continue ;; esac
+      cut -c67- SHA256SUMS.txt | grep -q -x -F -- \"\$f\" || { echo \"\$f is not in SHA256SUMS.txt\" >&2; exit 1; }
+    done
+    echo '    the downloads that came up are the bytes SHA256SUMS.txt lists'
+  fi
   cd '$INCOMING'
   find . -type f -print0 | while IFS= read -r -d '' f; do
     if [ -f '$REMOTE_SITE_DIR/'\"\$f\" ] && cmp -s \"\$f\" '$REMOTE_SITE_DIR/'\"\$f\"; then rm -f \"\$f\"; fi
   done
+  for f in downloads/*; do
+    [ -f \"\$f\" ] || continue
+    case \"\${f##*/}\" in SHA256SUMS.txt|*.sig) continue ;; esac
+    mv -f \"\$f\" '$REMOTE_SITE_DIR/downloads/'
+  done
+  for f in downloads/*.sig; do
+    if [ -f \"\$f\" ]; then mv -f \"\$f\" '$REMOTE_SITE_DIR/downloads/'; fi
+  done
+  if [ -f downloads/SHA256SUMS.txt ]; then mv -f downloads/SHA256SUMS.txt '$REMOTE_SITE_DIR/downloads/'; fi
   cd /
   cp -a --remove-destination '$INCOMING/.' '$REMOTE_SITE_DIR/'
   for name in $PRUNED_DEBS; do

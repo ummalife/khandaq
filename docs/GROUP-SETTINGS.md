@@ -11,7 +11,7 @@ privacy of a group (who can join) has its own rules in design/DESIGN.md.
 | File | What |
 |---|---|
 | `docs/GROUP-SETTINGS.md` | this document |
-| `tools/groups/group_settings_vectors.json` | the 73 vectors of version 1: 41 member limits as typed, 7 full groups, 17 passwords, 8 runs of refusals |
+| `tools/groups/group_settings_vectors.json` | the 73 vectors of version 1: 41 member limits as typed, 7 full groups, 17 passwords (with the UTF-8 bytes toxcore gets, `utf8`), 8 runs of refusals |
 | `tools/groups/group_settings_vectors_check.py` | their reference (Python, standard library); `python3 -I tools/groups/group_settings_vectors_check.py` checks every vector |
 | `tools/groups/group_settings_v2_vectors.json` | the 87 vectors of version 2: 16 invitations step by step (section 4, rules 8 and 9), 11 views of the password and the limit (section 6), 21 member menus, 19 names of test clients and 11 counts with test clients among the members (section 7 and docs/MEMBERS.md), 9 runs of leaving (section 8); and `words`, the English words of the keys they use |
 | `tools/groups/build_group_settings_v2.py` | their reference, which takes the password and the waits from the one of version 1, and their cases; `python3 -I tools/groups/build_group_settings_v2.py --check` checks the file against it |
@@ -40,7 +40,9 @@ win and the contract gets fixed.
 ## 2. The password
 
 1. At most **32 bytes** of UTF-8. A longer one MUST be refused as it is typed, never cut: cut, it is
-   another password on another client.
+   another password on another client. The bytes toxcore gets are the password's standard UTF-8, the
+   same on every client (`utf8` of each password case): never the modified UTF-8 that Java's
+   `GetStringUTFChars` promises, where an emoji is 6 bytes of CESU (Android used it before 0.2.111).
 2. White space around it is taken off, when it is set and when a group is joined with it (Unicode
    `Zs`, `Zl`, `Zp`, and U+0009 to U+000D). Inside it, the spaces, the case and the composition of the
    characters stay as typed.

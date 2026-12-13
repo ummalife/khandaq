@@ -5074,7 +5074,14 @@ public class MainActivity extends KqActivity
      * @param my_peer_name   The name of the peer joining the group.
      * @return group_number on success, UINT32_MAX on failure.
      */
-    public static native long tox_group_join(@NonNull ByteBuffer chat_id_buffer, long chat_id_length, @NonNull String my_peer_name, String password);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native long tox_group_join(@NonNull ByteBuffer chat_id_buffer, long chat_id_length, @NonNull String my_peer_name, @Nullable byte[] password);
+
+    public static long tox_group_join(@NonNull ByteBuffer chat_id_buffer, long chat_id_length, @NonNull String my_peer_name, @Nullable String password)
+    {
+        return tox_group_join(chat_id_buffer, chat_id_length, my_peer_name, GroupTextBytes.of(password));
+    }
 
     public static native int tox_group_leave(long group_number, String part_message);
 
@@ -5124,7 +5131,14 @@ public class MainActivity extends KqActivity
 
     public static native int tox_group_founder_set_peer_limit(long group_number, int max_peers);
 
-    public static native int tox_group_founder_set_password(long group_number, @Nullable String password);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native int tox_group_founder_set_password(long group_number, @Nullable byte[] password);
+
+    public static int tox_group_founder_set_password(long group_number, @Nullable String password)
+    {
+        return tox_group_founder_set_password(group_number, GroupTextBytes.of(password));
+    }
 
     /**
      * KHANDAQ (GRP-05, docs/GROUP-SETTINGS.md section 6): the length in bytes of the group's password as toxcore holds
@@ -5204,7 +5218,14 @@ public class MainActivity extends KqActivity
      *                           containing the message text.
      * @return message_id on success. return < 0 on error.
      */
-    public static native long tox_group_send_message(long group_number, int a_TOX_MESSAGE_TYPE, @NonNull String message);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native long tox_group_send_message(long group_number, int a_TOX_MESSAGE_TYPE, @NonNull byte[] message);
+
+    public static long tox_group_send_message(long group_number, int a_TOX_MESSAGE_TYPE, @NonNull String message)
+    {
+        return tox_group_send_message(group_number, a_TOX_MESSAGE_TYPE, GroupTextBytes.of(message));
+    }
 
     /**
      * Send a text chat message to the specified peer in the specified group.
@@ -5222,7 +5243,14 @@ public class MainActivity extends KqActivity
      *                     containing the message text.
      * @return 0 on success. return < 0 on error.
      */
-    public static native int tox_group_send_private_message(long group_number, long peer_id, int a_TOX_MESSAGE_TYPE, @NonNull String message);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native int tox_group_send_private_message(long group_number, long peer_id, int a_TOX_MESSAGE_TYPE, @NonNull byte[] message);
+
+    public static int tox_group_send_private_message(long group_number, long peer_id, int a_TOX_MESSAGE_TYPE, @NonNull String message)
+    {
+        return tox_group_send_private_message(group_number, peer_id, a_TOX_MESSAGE_TYPE, GroupTextBytes.of(message));
+    }
 
     /**
      * Send a text chat message to the specified peer in the specified group.
@@ -5241,7 +5269,14 @@ public class MainActivity extends KqActivity
      *                               containing the message text.
      * @return 0 on success. return < 0 on error.
      */
-    public static native int tox_group_send_private_message_by_peerpubkey(long group_number, @NonNull String peer_public_key_string, int a_TOX_MESSAGE_TYPE, @NonNull String message);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native int tox_group_send_private_message_by_peerpubkey(long group_number, @NonNull String peer_public_key_string, int a_TOX_MESSAGE_TYPE, @NonNull byte[] message);
+
+    public static int tox_group_send_private_message_by_peerpubkey(long group_number, @NonNull String peer_public_key_string, int a_TOX_MESSAGE_TYPE, @NonNull String message)
+    {
+        return tox_group_send_private_message_by_peerpubkey(group_number, peer_public_key_string, a_TOX_MESSAGE_TYPE, GroupTextBytes.of(message));
+    }
 
     /**
      * Accept an invite to a group chat that the client previously received from a friend. The invite
@@ -5252,7 +5287,14 @@ public class MainActivity extends KqActivity
      * @param password           The password required to join the group. Set to NULL if no password is required.
      * @return the group_number on success, UINT32_MAX on failure.
      */
-    public static native long tox_group_invite_accept(long friend_number, @NonNull ByteBuffer invite_data_buffer, long invite_data_length, @NonNull String my_peer_name, String password);
+    // KHANDAQ (batch 0.2.111): the text goes to the native layer as the UTF-8 bytes GroupTextBytes makes, never as a
+    // String it would read with GetStringUTFChars (modified UTF-8 by the JNI contract); the String forms convert.
+    public static native long tox_group_invite_accept(long friend_number, @NonNull ByteBuffer invite_data_buffer, long invite_data_length, @NonNull String my_peer_name, @Nullable byte[] password);
+
+    public static long tox_group_invite_accept(long friend_number, @NonNull ByteBuffer invite_data_buffer, long invite_data_length, @NonNull String my_peer_name, @Nullable String password)
+    {
+        return tox_group_invite_accept(friend_number, invite_data_buffer, invite_data_length, my_peer_name, GroupTextBytes.of(password));
+    }
 
     public static native int toxav_ngc_video_encode(int vbitrate, int max_quantizer, int width, int height, byte[] y, int y_bytes, byte[] u, int u_bytes, byte[] v, int v_bytes, byte[] encoded_frame_bytes);
 

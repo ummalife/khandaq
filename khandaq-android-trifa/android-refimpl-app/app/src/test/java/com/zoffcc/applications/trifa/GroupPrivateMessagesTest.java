@@ -127,9 +127,12 @@ public class GroupPrivateMessagesTest
             while (found.find())
             {
                 final String line = text.substring(text.lastIndexOf('\n', found.start()) + 1, found.start());
-                if (line.contains(" native "))
+                if (line.contains(" native ") || ("MainActivity.java".equals(source.getFileName().toString())
+                                                  && (line.contains("public static int ")
+                                                      || "return".equals(line.trim()))))
                 {
-                    // MainActivity's declarations of the JNI functions.
+                    // MainActivity's declarations of the JNI functions, and their String forms that pass the UTF-8
+                    // bytes on (batch 0.2.111, GroupTextBytesTest).
                     continue;
                 }
                 calls++;

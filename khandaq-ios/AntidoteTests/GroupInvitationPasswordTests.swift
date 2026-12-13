@@ -44,6 +44,8 @@ final class GroupInvitationPasswordTests: XCTestCase {
             let clean = OCTGroupPasswordJoin.cleanPassword(typed, fits: &fits)
             XCTAssertEqual(clean, expect["clean"] as? String, id)
             XCTAssertEqual(clean.utf8.count, expect["bytes"] as? Int, id)
+            // KHANDAQ (batch 0.2.111): the bytes toxcore gets, the same on every client (Android read them with GetStringUTFChars before).
+            XCTAssertEqual(clean.utf8.map { String(format: "%02x", $0) }.joined(), expect["utf8"] as? String, id)
             XCTAssertEqual(fits.boolValue, expect["fits"] as? Bool, id)
         }
     }

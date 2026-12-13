@@ -50,7 +50,8 @@ def is_full(peers: int, limit: int) -> bool:
 def password(typed: str) -> dict:
     clean = trim(typed)
     size = len(clean.encode("utf-8"))
-    return {"clean": clean, "bytes": size, "fits": size <= PASSWORD_LIMIT_BYTES}
+    # utf8: the bytes every client gives toxcore, standard UTF-8 (Android read them with GetStringUTFChars before 0.2.111).
+    return {"clean": clean, "bytes": size, "utf8": clean.encode("utf-8").hex(), "fits": size <= PASSWORD_LIMIT_BYTES}
 
 
 def refusals(reasons: list, member: bool) -> dict:

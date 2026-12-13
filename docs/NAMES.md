@@ -247,6 +247,12 @@ ASCII form) is what is saved.
   **modified UTF-8**: anything outside the BMP goes out as 6-byte CESU and the 128-byte check is
   done on the wrong bytes. MUST use `jni_get_java_utf8_bytes` as `tox_self_set_name` already does.
   (With the new rule an own name has no emoji, but group names still can, and legacy names exist.)
+- Since 0.2.111 the rest of a group's text goes the same way: the password (set, join, invitation taken)
+  and every message and private message of a group reach toxcore as the UTF-8 bytes Java makes
+  (`GroupTextBytes`, `jni_get_java_bytes`), no longer through `GetStringUTFChars`, which the JNI contract
+  makes modified UTF-8. Android 13's runtime gave the 4 bytes of an emoji there all the same (an emulator,
+  13.12.2026: the Mac peer got `f09f9880 f09f958c` for 😀🕌 before and after the change); other versions
+  were not checked. What comes in was never touched: the callbacks hand Java the bytes (`safe_string`).
 
 ### 3.5 A legacy own name that breaks the rule
 

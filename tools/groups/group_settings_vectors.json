@@ -274,6 +274,7 @@
    "expect": {
     "clean": "secret",
     "bytes": 6,
+    "utf8": "736563726574",
     "fits": true
    }
   },
@@ -283,6 +284,7 @@
    "expect": {
     "clean": "",
     "bytes": 0,
+    "utf8": "",
     "fits": true
    }
   },
@@ -292,6 +294,7 @@
    "expect": {
     "clean": "",
     "bytes": 0,
+    "utf8": "",
     "fits": true
    }
   },
@@ -301,6 +304,7 @@
    "expect": {
     "clean": "two words",
     "bytes": 9,
+    "utf8": "74776f20776f726473",
     "fits": true
    }
   },
@@ -310,6 +314,7 @@
    "expect": {
     "clean": "key",
     "bytes": 3,
+    "utf8": "6b6579",
     "fits": true
    }
   },
@@ -319,6 +324,7 @@
    "expect": {
     "clean": "a  b",
     "bytes": 4,
+    "utf8": "61202062",
     "fits": true
    }
   },
@@ -328,6 +334,7 @@
    "expect": {
     "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "bytes": 32,
+    "utf8": "7878787878787878787878787878787878787878787878787878787878787878",
     "fits": true
    }
   },
@@ -337,6 +344,7 @@
    "expect": {
     "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "bytes": 33,
+    "utf8": "787878787878787878787878787878787878787878787878787878787878787878",
     "fits": false
    }
   },
@@ -346,6 +354,7 @@
    "expect": {
     "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "bytes": 32,
+    "utf8": "7878787878787878787878787878787878787878787878787878787878787878",
     "fits": true
    }
   },
@@ -355,6 +364,7 @@
    "expect": {
     "clean": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
     "bytes": 32,
+    "utf8": "d0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bf",
     "fits": true
    }
   },
@@ -364,6 +374,7 @@
    "expect": {
     "clean": "\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f\u043f",
     "bytes": 34,
+    "utf8": "d0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bfd0bf",
     "fits": false
    }
   },
@@ -373,6 +384,7 @@
    "expect": {
     "clean": "\u0633\u0631",
     "bytes": 4,
+    "utf8": "d8b3d8b1",
     "fits": true
    }
   },
@@ -382,6 +394,7 @@
    "expect": {
     "clean": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
     "bytes": 32,
+    "utf8": "f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491",
     "fits": true
    }
   },
@@ -391,6 +404,7 @@
    "expect": {
     "clean": "\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11\ud83d\udd11",
     "bytes": 36,
+    "utf8": "f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491f09f9491",
     "fits": false
    }
   },
@@ -400,6 +414,7 @@
    "expect": {
     "clean": "PaSs",
     "bytes": 4,
+    "utf8": "50615373",
     "fits": true
    }
   },
@@ -409,6 +424,7 @@
    "expect": {
     "clean": "\u00e9",
     "bytes": 2,
+    "utf8": "c3a9",
     "fits": true
    }
   },
@@ -418,6 +434,7 @@
    "expect": {
     "clean": "e\u0301",
     "bytes": 3,
+    "utf8": "65cc81",
     "fits": true
    }
   }

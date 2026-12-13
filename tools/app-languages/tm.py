@@ -393,7 +393,8 @@ def seed_from_clients(root: Path, code: str, units: list[Unit]) -> dict:
 
 
 def seed_from_site(root: Path, tm: dict, units: list[Unit]) -> int:
-    """The site's translation of every app text whose English is a site string, where the TM has none yet."""
+    """The site's translation of every app text whose English is a site string, where the TM has none yet. A text the
+    TM keeps as rightly the English (same_as_english) has one: the apps' reader chose it, as es and pt did "Emoji"."""
     path = root / SITE_DIR / (tm["language"] + ".json")
     if not path.is_file():
         return 0
@@ -403,7 +404,7 @@ def seed_from_site(root: Path, tm: dict, units: list[Unit]) -> int:
         value = site.get(text)
         if not value or text in SITE_AMBIGUOUS or text.startswith("@") or re.search(r"<t\d|\{\d", value):
             continue
-        if text not in tm["texts"]:
+        if text not in tm["texts"] and text not in tm.get("same_as_english", ()):
             tm["texts"][text] = value
             tm["from"][text] = "site"
             if value == text:
@@ -1103,6 +1104,11 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(tm["texts"], {"Send": "ارسال", "Never": "Never"})
         self.assertEqual(tm["from"], {"Send": "site", "Never": "site"})
         self.assertEqual(tm["same_as_english"], ["Never"])
+        # A text the TM keeps as rightly the English is translated already: the site does not take its place.
+        tm = load_tm(root, "fa")
+        tm["same_as_english"] = ["Send"]
+        self.assertEqual(seed_from_site(root, tm, units), 1)
+        self.assertEqual(tm["texts"], {"Never": "Never"})
 
     def test_export_lists_what_is_missing_with_its_context(self):
         root = self.tree()

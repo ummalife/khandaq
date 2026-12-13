@@ -27,12 +27,14 @@
 #include "src/model/friend.h"
 #include "src/model/imessagedispatcher.h"
 #include "src/model/message.h"
+#include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/profile.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
 #include "src/video/camerasource.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtray.h"
@@ -41,6 +43,7 @@
 #include "src/widget/contentlayout.h"
 #include "src/widget/form/chatform.h"
 #include "src/widget/style.h"
+#include "src/widget/tool/croppinglabel.h"
 #include "src/widget/tool/imessageboxmanager.h"
 #include "src/widget/translator.h"
 #include "test/widget/deadlockwatch.h"
@@ -133,6 +136,10 @@ private:
 constexpr uint32_t personNumber = 7;
 const ToxPk personKey(QByteArray::fromHex(
     "6A1F0B33E1D3C4B5A69788796A5B4C3D2E1F00112233445566778899AABBCCDD"));
+/** A person who gave no name: the app calls them "Contact #739B55". */
+constexpr uint32_t namelessNumber = 8;
+const ToxPk namelessKey(QByteArray::fromHex(
+    "739B5510C2D3E4F5A6B7C8D9E0F1A2B3C4D5E6F708192A3B4C5D6E7F8091A2B3"));
 /** A change of language takes a moment; only a deadlock takes this long. */
 constexpr std::chrono::milliseconds changeLimit{10000};
 
@@ -158,6 +165,7 @@ private slots:
     void cleanupTestCase();
 
     void theTrayFollowsAChangeOfLanguageAndTheWindowGoesOn();
+    void theHeadCallsAPersonWithNoNameInTheNewLanguage();
 
 private:
     /** The rows of the tray that show now (a rebuilt row waits hidden for its deletion). */
@@ -367,6 +375,63 @@ void TestChatTrayLanguage::theTrayFollowsAChangeOfLanguageAndTheWindowGoesOn()
     QCOMPARE(AirStrings::text(AirStrings::Text::TrayItemHint), englishHint);
     QCOMPARE(form->layoutDirection(), Qt::LeftToRight);
 #undef STEP
+}
+
+/**
+ * KHANDAQ (13.12.2026): a person who gave no name is called by the fallback label of the language
+ * in force (NAMES.md §5.2). The chat of such a person was made while the profile opened in Russian;
+ * after a change to English the list said "Contact #739B55", while the head of the open chat kept
+ * "Контакт #739B55" and its tile the initial of the Russian word. The head takes the label of each
+ * language now, its title and its tile.
+ */
+void TestChatTrayLanguage::theHeadCallsAPersonWithNoNameInTheNewLanguage()
+{
+    changeLanguage(QStringLiteral("ru"));
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    Friend* const nameless = friendList->addFriend(namelessNumber, namelessKey, *settings);
+    ChatHistory namelessLog(*nameless, profile->getHistory(), profile->getCore(), *settings,
+                            *dispatcher, *friendList, groupList);
+    std::unique_ptr<ChatForm> namelessForm(new ChatForm(
+        *profile, nameless, namelessLog, *dispatcher, *documents, *smileys, *camera, *settings,
+        style, messages, *dialogs, *friendList, groupList));
+    QWidget namelessColumn;
+    ContentLayout* const namelessLayout = new ContentLayout(*settings, style, &namelessColumn);
+    namelessColumn.resize(720, 600);
+    namelessForm->show(namelessLayout);
+    namelessColumn.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&namelessColumn));
+    ChatFormHeader* const head = namelessColumn.findChild<ChatFormHeader*>();
+    QVERIFY(head);
+    CroppingLabel* const title = head->findChild<CroppingLabel*>(QStringLiteral("nameLabel"));
+    AirTile* const tile = head->findChild<AirTile*>();
+    QVERIFY(title);
+    QVERIFY(tile);
+
+    const QString key = namelessKey.toString();
+    const QString russian = Names::fallbackLabel(key, Names::Role::Contact);
+    QCOMPARE(title->fullText(), russian);
+    QCOMPARE(tile->title(), russian);
+
+    const QStringList languages = {QStringLiteral("en"), QStringLiteral("ar"),
+                                   QStringLiteral("ru")};
+    for (const QString& language : languages) {
+        changeLanguage(language);
+        if (QTest::currentTestFailed()) {
+            break;
+        }
+        const QString label = Names::fallbackLabel(key, Names::Role::Contact);
+        QVERIFY2(language == QStringLiteral("ru") || label != russian, qPrintable(language));
+        QCOMPARE(nameless->getDisplayedName(), label);
+        QCOMPARE(title->fullText(), label);
+        QCOMPARE(tile->title(), label);
+    }
+
+    namelessLayout->clear();
+    // The head is no child of the form: whoever showed it deletes it.
+    delete head;
+    namelessForm.reset();
 }
 
 int main(int argc, char* argv[])

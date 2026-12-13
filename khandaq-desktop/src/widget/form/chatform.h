@@ -153,6 +153,13 @@ private:
     void updateMuteMicButton();
     void updateMuteVolButton();
     void retranslateUi();
+    /**
+     * KHANDAQ (13.12.2026): the person's name wherever the conversation shows it: the head's
+     * title and its tile's initial, the file entries and a waiting call. A person who gave no name
+     * is called by the fallback label in the language in force ("Contact #A1B2C3", NAMES.md
+     * §5.2), so it is made again when the language changes as well as when the name does.
+     */
+    void refreshName();
     void startCounter();
     void stopCounter();
     void updateCallButtons();

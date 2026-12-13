@@ -86,6 +86,8 @@ public:
     explicit AirTile(int side = AirTokens::Size::tileDesk, QWidget* parent = nullptr);
 
     void setPerson(const QString& title, int tone);
+    /** Whose initials the tile draws (setPerson). */
+    QString title() const;
     void setKind(Kind kind);
     /** A null pixmap goes back to the initials. */
     void setPhoto(const QPixmap& photo);

@@ -221,7 +221,8 @@ auto_test(model airfilesteps "" "")
 # repository keeps them (docs/MEMBERS.md).
 set(KHANDAQ_MEMBER_VECTORS "${CMAKE_SOURCE_DIR}/../tools/members/member_vectors.json")
 auto_test(model airgroup "" "")
-target_compile_definitions(test_airgroup PRIVATE KHANDAQ_MEMBER_VECTORS="${KHANDAQ_MEMBER_VECTORS}")
+target_compile_definitions(test_airgroup PRIVATE KHANDAQ_MEMBER_VECTORS="${KHANDAQ_MEMBER_VECTORS}"
+  KHANDAQ_GROUP_SETTINGS_V2_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_settings_v2_vectors.json")
 auto_test(model airgroupcontact "" "")
 # KHANDAQ (GRP-09): the rule of the exchange read where the widget asks it.
 target_compile_definitions(test_airgroupcontact PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")

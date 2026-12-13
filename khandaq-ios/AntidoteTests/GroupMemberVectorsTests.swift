@@ -48,6 +48,31 @@ final class GroupMemberVectorsTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (GRP-11, docs/MEMBERS.md v2): the 11 `members` cases of tools/groups/group_settings_v2_vectors.json: test
+    /// clients among the members are left out of the list and of every number, the others counted as before.
+    func testTestClientsAreInNoListAndNoNumber() throws {
+        let cases = try XCTUnwrap(try Self.vectors(at: "tools/groups/group_settings_v2_vectors.json")["cases"] as? [String: Any])
+        let members = try XCTUnwrap(cases["members"] as? [[String: Any]])
+        XCTAssertEqual(members.count, 11)
+        for vector in members {
+            let name = vector["name"] as? String ?? "?"
+            let counts = try Self.counts(of: vector)
+            let expect = try XCTUnwrap(vector["expect"] as? [String: Any], name)
+            XCTAssertEqual(counts.testClients.map { $0.publicKey.uppercased() }.sorted(), expect["testClients"] as? [String],
+                           "test clients: \(name)")
+            XCTAssertEqual(Self.header(counts.reach), expect["header"] as? NSDictionary, "header: \(name)")
+            XCTAssertEqual(Self.hint(counts.reach), expect["hint"] as? NSDictionary, "hint: \(name)")
+            XCTAssertEqual(Self.note(counts.reach), expect["note"] as? NSDictionary, "note: \(name)")
+            XCTAssertEqual(Self.heading(counts), expect["heading"] as? NSDictionary, "heading: \(name)")
+            XCTAssertEqual(counts.current.map { $0.publicKey.uppercased() }, expect["current"] as? [String], "current: \(name)")
+            XCTAssertEqual(counts.old.map { $0.publicKey.uppercased() }, expect["old"] as? [String], "old: \(name)")
+            // An author, a reply or a mention typed by hand still finds them.
+            XCTAssertEqual(Set(counts.everyone.map { $0.publicKey.uppercased() }),
+                           Set(counts.members.map { $0.publicKey.uppercased() }).union(expect["testClients"] as? [String] ?? []),
+                           "everyone: \(name)")
+        }
+    }
+
     /// The words a case says, in English, for the kinds that are new: a public group says who is online and no total,
     /// and its list is headed by the members this device has seen.
     func testAPublicGroupSaysWhoIsOnlineAndNoTotal() throws {
@@ -136,7 +161,8 @@ final class GroupMemberVectorsTests: XCTestCase {
                                          known: kept,
                                          gone: Set(vector["gone"] as? [String] ?? []),
                                          ownPrevious: Set(vector["ownPrevious"] as? [String] ?? []),
-                                         peerCount: (vector["peerCount"] as? Int) ?? 1 + live.count)
+                                         peerCount: (vector["peerCount"] as? Int) ?? 1 + live.count,
+                                         contacts: Set(vector["contacts"] as? [String] ?? []))
     }
 
     private static func member(_ entry: [String: Any], peerId: UInt32, online: Bool, lastSeen: TimeInterval,
@@ -220,11 +246,16 @@ final class GroupMemberVectorsTests: XCTestCase {
 
     /// tools/members/member_vectors.json in the checkout the tests were built from.
     private static func vectors() throws -> [String: Any] {
+        return try vectors(at: "tools/members/member_vectors.json")
+    }
+
+    /// A file of vectors by its path in the checkout the tests were built from.
+    private static func vectors(at path: String) throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios
             .deletingLastPathComponent()      // repository
-            .appendingPathComponent("tools/members/member_vectors.json")
+            .appendingPathComponent(path)
         let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
         return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }

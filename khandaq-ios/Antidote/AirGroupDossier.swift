@@ -1455,9 +1455,11 @@ enum AirInviteCandidates {
 /// The members of a group as the group screens show them, read from the submanager: the peers it lists,
 /// with their roles and presence, and your own row whether or not toxcore lists you among them.
 enum AirGroupMembers {
-    /// The members of the group, the current ones first, then those not seen for a long time (counts).
+    /// The members of the group, the current ones first, then those not seen for a long time (counts), and the test
+    /// clients after them (GRP-11): to find an author, a mention or a member's page by. The list and the numbers leave the
+    /// test clients out (`counts`).
     static func load(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> [AirGroupMember] {
-        return counts(chat: chat, submanagerGroups: submanagerGroups).members
+        return counts(chat: chat, submanagerGroups: submanagerGroups).everyone
     }
 
     /// KHANDAQ (inbox #105, docs/MEMBERS.md): the members by the rule of every client: you, the members toxcore lists
@@ -1488,6 +1490,14 @@ enum AirGroupMembers {
         let shownListed = apart.prefix(listed.count)
         // The kept rows of the listed keys give their date only.
         let dated = known.filter { listedKeys.contains($0.publicKey) } + apart.suffix(unlisted.count)
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): a member the group exchange links to a contact is never a test client.
+        var contacts = Set<String>()
+        if !chat.isInvalidated {
+            for key in Set((listed + known).map { $0.publicKey.uppercased() }.filter { !$0.isEmpty })
+                where submanagerGroups.contactPublicKey(forMemberPublicKeyHex: key, in: chat) != nil {
+                contacts.insert(key)
+            }
+        }
         return AirGroupMemberCounts.make(isPublic: isPublic,
                                          connected: connected,
                                          now: now,
@@ -1495,7 +1505,8 @@ enum AirGroupMembers {
                                          live: shownListed.filter { !$0.isSelf },
                                          known: dated,
                                          peerCount: chat.isInvalidated ? 1 : Int(submanagerGroups.peerCount(for: chat)),
-                                         ownNode: ownNode)
+                                         ownNode: ownNode,
+                                         contacts: contacts)
     }
 
     /// You and the members toxcore lists now, one row per key; you when toxcore does not list you yet too.

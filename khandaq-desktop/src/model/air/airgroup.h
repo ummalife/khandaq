@@ -23,6 +23,7 @@
 
 #include <QString>
 #include <QStringList>
+#include <QSet>
 #include <QVector>
 
 /**
@@ -173,6 +174,28 @@ QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members);
  * online now, then, offline, the most recently seen, then by name, by key, by peer number.
  */
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members);
+
+/**
+ * KHANDAQ (GRP-11, docs/GROUP-SETTINGS.md section 7, rule 6): a name of an automated test client in
+ * a public group (Android's HelperGroup.is_automated_test_name, the `bot` cases): with the characters
+ * up to U+0020 off both ends, "tt2" or "uh2" (any case), white space and ASCII digits; "TrifaMaterial"
+ * or "envsh" anywhere; "zzzzzoffline" at the start; "0seid0" (any case) and a hyphen or an underscore
+ * at the start; "venom-ngc" (any case) at the start.
+ */
+bool isAutomatedTestName(const QString& name);
+
+/**
+ * KHANDAQ (GRP-11, docs/MEMBERS.md v2, "Automated test clients"): the keys of the test clients among
+ * a group's members, upper case: not selfKey, not a member the group exchange links to a contact
+ * (contacts), whose name is a test client's: the name toxcore lists them by (listed), else the one
+ * kept (known). A test client is left out as a gone key is: in no part of the list and no number.
+ */
+QSet<QString> testClientKeys(const QString& selfKey, const QVector<KnownMember>& listed,
+                             const QVector<KnownMember>& known, const QSet<QString>& contacts);
+
+/** The members but those whose key is one of testKeys (testClientKeys): the list and its numbers. */
+QVector<GroupMember> withoutTestClients(const QVector<GroupMember>& members,
+                                        const QSet<QString>& testKeys);
 
 /**
  * KHANDAQ (UX-1, 03.12.2026): the members as this device may say them while our own node is online

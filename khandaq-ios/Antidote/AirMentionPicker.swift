@@ -241,7 +241,8 @@ extension ChatGroupController {
             mentionPicker.hide()
             return
         }
-        mentionPicker.show(GroupMentionHelper.candidates(from: groupMembers, handles: groupMentionHandles, query: typed.query),
+        let offered = groupMembers.filter { !groupTestClientKeys.contains($0.publicKey.uppercased()) }
+        mentionPicker.show(GroupMentionHelper.candidates(from: offered, handles: groupMentionHandles, query: typed.query),
                            photos: groupMemberPhotos.byMember)
     }
 

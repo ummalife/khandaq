@@ -30,6 +30,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QTranslator>
 #include <QtTest/QtTest>
 
@@ -38,6 +39,9 @@
 
 #ifndef KHANDAQ_MEMBER_VECTORS
 #error "KHANDAQ_MEMBER_VECTORS names tools/members/member_vectors.json (cmake/Testing.cmake)"
+#endif
+#ifndef KHANDAQ_GROUP_SETTINGS_V2_VECTORS
+#error "KHANDAQ_GROUP_SETTINGS_V2_VECTORS names tools/groups/group_settings_v2_vectors.json (cmake/Testing.cmake)"
 #endif
 
 /**
@@ -73,6 +77,9 @@ private slots:
     void aMemberIsRecentForAsLongAsTheRuleSays();
     void countsOfTheClients_data();
     void countsOfTheClients();
+    void testClientsAreInNoListAndNoNumber_data();
+    void testClientsAreInNoListAndNoNumber();
+    void aTestClientIsKnownByItsName();
     void anOpenGroupSaysWhoIsOnlineAndNoTotal();
     void aTextGoesOnlyOnceTheGroupConfirmedSomeoneElse();
     void aMemberIsReachableDirectlyOrThroughARelayOfTheGroups();
@@ -103,6 +110,7 @@ private slots:
 
 private:
     void use(const QString& language);
+    static void checkMembersCase(const QJsonObject& item);
     static Air::GroupMember member(quint32 peerId, const QString& name, Air::GroupRole role,
                                    bool online = false, bool isSelf = false,
                                    const QString& key = QString());
@@ -164,6 +172,21 @@ QJsonObject memberVectors()
         return QJsonObject();
     }
     return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+/** KHANDAQ (GRP-11): the cases of tools/groups/group_settings_v2_vectors.json of one kind. */
+QJsonArray settingsV2Cases(const QString& kind)
+{
+    QFile file(QStringLiteral(KHANDAQ_GROUP_SETTINGS_V2_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonArray();
+    }
+    return QJsonDocument::fromJson(file.readAll())
+        .object()
+        .value(QStringLiteral("cases"))
+        .toObject()
+        .value(kind)
+        .toArray();
 }
 
 QString wordIn(const QJsonObject& object, const QString& name)
@@ -260,6 +283,135 @@ QString hintSaying(const QJsonObject& hint)
     return live.contains(kind) ? QString() : kind;
 }
 } // namespace
+
+/**
+ * One case of the members, as GroupChatForm::refreshMembers puts it together (countsOfTheClients). KHANDAQ
+ * (GRP-11, docs/MEMBERS.md v2): with the names, a member who is a test client is left out as a gone key
+ * is, out of toxcore's count too; the cases of version 1 have none.
+ */
+void TestAirGroup::checkMembersCase(const QJsonObject& item)
+{
+    const qint64 now = timeIn(item, QStringLiteral("now"));
+    const bool connected = item.value(QStringLiteral("connected")).toBool();
+    const QJsonObject self = item.value(QStringLiteral("self")).toObject();
+    const QJsonArray live = item.value(QStringLiteral("live")).toArray();
+    const QStringList gone = keysIn(item, QStringLiteral("gone"));
+    // As Core::getGroupPreviousSelfKeys has them (OwnGroupKeys::previous): never our key now.
+    QStringList previous = keysIn(item, QStringLiteral("ownPrevious"));
+    previous.removeAll(keyIn(self));
+
+    // KHANDAQ (GRP-11): the names toxcore lists, and the ones kept, say who is a test client.
+    QVector<Air::KnownMember> listedNames;
+    for (const QJsonValue& value : live) {
+        const QJsonObject one = value.toObject();
+        if (keyIn(one) != keyIn(self)) {
+            listedNames.append(knownMember(keyIn(one), wordIn(one, QStringLiteral("name")), roleIn(one), 0));
+        }
+    }
+    QVector<Air::KnownMember> keptNames;
+    for (const QJsonValue& value : item.value(QStringLiteral("known")).toArray()) {
+        const QJsonObject one = value.toObject();
+        keptNames.append(knownMember(wordIn(one, QStringLiteral("key")), wordIn(one, QStringLiteral("name")),
+                                     roleIn(one), 0));
+    }
+    QSet<QString> contacts;
+    for (const QString& contact : keysIn(item, QStringLiteral("contacts"))) {
+        contacts.insert(contact);
+    }
+    const QSet<QString> testKeys = Air::testClientKeys(keyIn(self), listedNames, keptNames, contacts);
+
+    QVector<Air::GroupMember> roster{member(0, wordIn(self, QStringLiteral("name")), roleIn(self),
+                                            true, true, keyIn(self))};
+    int leftOut = 0;
+    for (const QJsonValue& value : live) {
+        const QJsonObject one = value.toObject();
+        if (gone.contains(keyIn(one)) || previous.contains(keyIn(one))
+            || (keyIn(one) != keyIn(self) && testKeys.contains(keyIn(one).toUpper()))) {
+            ++leftOut;
+            continue;
+        }
+        if (keyIn(one) == keyIn(self)) {
+            // toxcore lists us too: we are the first row already, as the form takes us once.
+            continue;
+        }
+        roster.append(member(static_cast<quint32>(roster.size()),
+                             wordIn(one, QStringLiteral("name")), roleIn(one),
+                             one.value(QStringLiteral("online")).toBool(), false, keyIn(one)));
+    }
+    QVector<Air::KnownMember> known;
+    for (const QJsonValue& value : item.value(QStringLiteral("known")).toArray()) {
+        const QJsonObject one = value.toObject();
+        if (!gone.contains(keyIn(one))) {
+            known.append(knownMember(wordIn(one, QStringLiteral("key")),
+                                     wordIn(one, QStringLiteral("name")), roleIn(one),
+                                     timeIn(one, QStringLiteral("lastSeen"))));
+        }
+    }
+    roster = Air::withKnownMembers(roster, known, previous + QStringList{keyIn(self)}, now);
+    for (Air::GroupMember& one : roster) {
+        one.online = connected && one.online;
+    }
+    const QVector<Air::GroupMember> members =
+        Air::withoutTestClients(Air::sortedRoster(roster), testKeys);
+    int online = 0;
+    QStringList listed;
+    QStringList current;
+    QStringList old;
+    for (const Air::GroupMember& one : members) {
+        online += one.online && !one.isSelf;
+        listed.append(one.publicKey);
+        (one.old ? old : current).append(one.publicKey);
+    }
+    const int peerCount = item.contains(QStringLiteral("peerCount"))
+                              ? numberIn(item, QStringLiteral("peerCount"))
+                              : 1 + live.size();
+    const Air::GroupReach reach =
+        Air::GroupReach::make(peerCount - leftOut, current.size(), online, connected,
+                              privacyIn(item), !old.isEmpty());
+    const Air::GroupHint hint = Air::GroupHint::make(reach);
+
+    const QJsonObject expect = item.value(QStringLiteral("expect")).toObject();
+    QCOMPARE(AirStrings::groupHeaderText(reach),
+             headerSaying(expect.value(QStringLiteral("header")).toObject()));
+    const QJsonObject line = expect.value(QStringLiteral("hint")).toObject();
+    QCOMPARE(AirStrings::groupHintText(hint), hintSaying(line));
+    // Send waits while nobody would get the message, as before the rule.
+    const QStringList waits{QStringLiteral("offline"), QStringLiteral("alone"),
+                            QStringLiteral("nobody")};
+    QCOMPARE(hint.sendWaits(), waits.contains(wordIn(line, QStringLiteral("kind"))));
+
+    const QJsonObject heading = expect.value(QStringLiteral("heading")).toObject();
+    const QString rows = QStringLiteral("Members this device has seen: ")
+                         + QString::number(numberIn(heading, QStringLiteral("count")));
+    const bool seen = wordIn(heading, QStringLiteral("kind")) == QStringLiteral("seen");
+    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), true),
+             seen ? rows : QStringLiteral("Who gets a message now"));
+    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), false),
+             seen ? rows : QStringLiteral("Members"));
+
+    const QJsonObject note = expect.value(QStringLiteral("note")).toObject();
+    const QString noteKind = wordIn(note, QStringLiteral("kind"));
+    QString count = QString::number(numberIn(note, QStringLiteral("online")));
+    if (noteKind == QStringLiteral("online_of")) {
+        count += QStringLiteral(" of ") + QString::number(numberIn(note, QStringLiteral("of")));
+    }
+    QCOMPARE(AirStrings::groupMembersNote(reach),
+             noteKind == QStringLiteral("hint")
+                 ? hintSaying(line)
+                 : QStringLiteral("Online now: ") + count
+                       + QStringLiteral(", not counting you. The others get messages when they "
+                                        "come online."));
+
+    if (expect.contains(QStringLiteral("testClients"))) {
+        QStringList found = testKeys.values();
+        found.sort();
+        QCOMPARE(found, keysIn(expect, QStringLiteral("testClients")));
+    }
+    QCOMPARE(current, keysIn(expect, QStringLiteral("current")));
+    QCOMPARE(old, keysIn(expect, QStringLiteral("old")));
+    // The old ones come last.
+    QCOMPARE(listed, current + old);
+}
 
 void TestAirGroup::initTestCase()
 {
@@ -802,99 +954,41 @@ void TestAirGroup::countsOfTheClients_data()
 void TestAirGroup::countsOfTheClients()
 {
     QFETCH(QJsonObject, item);
-    const qint64 now = timeIn(item, QStringLiteral("now"));
-    const bool connected = item.value(QStringLiteral("connected")).toBool();
-    const QJsonObject self = item.value(QStringLiteral("self")).toObject();
-    const QJsonArray live = item.value(QStringLiteral("live")).toArray();
-    const QStringList gone = keysIn(item, QStringLiteral("gone"));
-    // As Core::getGroupPreviousSelfKeys has them (OwnGroupKeys::previous): never our key now.
-    QStringList previous = keysIn(item, QStringLiteral("ownPrevious"));
-    previous.removeAll(keyIn(self));
+    checkMembersCase(item);
+}
 
-    QVector<Air::GroupMember> roster{member(0, wordIn(self, QStringLiteral("name")), roleIn(self),
-                                            true, true, keyIn(self))};
-    int leftOut = 0;
-    for (const QJsonValue& value : live) {
-        const QJsonObject one = value.toObject();
-        if (gone.contains(keyIn(one)) || previous.contains(keyIn(one))) {
-            ++leftOut;
-            continue;
-        }
-        if (keyIn(one) == keyIn(self)) {
-            // toxcore lists us too: we are the first row already, as the form takes us once.
-            continue;
-        }
-        roster.append(member(static_cast<quint32>(roster.size()),
-                             wordIn(one, QStringLiteral("name")), roleIn(one),
-                             one.value(QStringLiteral("online")).toBool(), false, keyIn(one)));
+void TestAirGroup::testClientsAreInNoListAndNoNumber_data()
+{
+    QTest::addColumn<QJsonObject>("item");
+    const QJsonArray cases = settingsV2Cases(QStringLiteral("members"));
+    QCOMPARE(cases.size(), 11);
+    for (const QJsonValue& value : cases) {
+        const QJsonObject item = value.toObject();
+        QTest::newRow(qPrintable(wordIn(item, QStringLiteral("name")))) << item;
     }
-    QVector<Air::KnownMember> known;
-    for (const QJsonValue& value : item.value(QStringLiteral("known")).toArray()) {
-        const QJsonObject one = value.toObject();
-        if (!gone.contains(keyIn(one))) {
-            known.append(knownMember(wordIn(one, QStringLiteral("key")),
-                                     wordIn(one, QStringLiteral("name")), roleIn(one),
-                                     timeIn(one, QStringLiteral("lastSeen"))));
-        }
-    }
-    roster = Air::withKnownMembers(roster, known, previous + QStringList{keyIn(self)}, now);
-    for (Air::GroupMember& one : roster) {
-        one.online = connected && one.online;
-    }
-    const QVector<Air::GroupMember> members = Air::sortedRoster(roster);
-    int online = 0;
-    QStringList listed;
-    QStringList current;
-    QStringList old;
-    for (const Air::GroupMember& one : members) {
-        online += one.online && !one.isSelf;
-        listed.append(one.publicKey);
-        (one.old ? old : current).append(one.publicKey);
-    }
-    const int peerCount = item.contains(QStringLiteral("peerCount"))
-                              ? numberIn(item, QStringLiteral("peerCount"))
-                              : 1 + live.size();
-    const Air::GroupReach reach =
-        Air::GroupReach::make(peerCount - leftOut, current.size(), online, connected,
-                              privacyIn(item), !old.isEmpty());
-    const Air::GroupHint hint = Air::GroupHint::make(reach);
+}
 
-    const QJsonObject expect = item.value(QStringLiteral("expect")).toObject();
-    QCOMPARE(AirStrings::groupHeaderText(reach),
-             headerSaying(expect.value(QStringLiteral("header")).toObject()));
-    const QJsonObject line = expect.value(QStringLiteral("hint")).toObject();
-    QCOMPARE(AirStrings::groupHintText(hint), hintSaying(line));
-    // Send waits while nobody would get the message, as before the rule.
-    const QStringList waits{QStringLiteral("offline"), QStringLiteral("alone"),
-                            QStringLiteral("nobody")};
-    QCOMPARE(hint.sendWaits(), waits.contains(wordIn(line, QStringLiteral("kind"))));
+/**
+ * KHANDAQ (GRP-11, docs/MEMBERS.md v2): the 11 `members` cases of version 2: test clients among the
+ * members are in no part of the list and in no number, the others counted as before.
+ */
+void TestAirGroup::testClientsAreInNoListAndNoNumber()
+{
+    QFETCH(QJsonObject, item);
+    checkMembersCase(item);
+}
 
-    const QJsonObject heading = expect.value(QStringLiteral("heading")).toObject();
-    const QString rows = QStringLiteral("Members this device has seen: ")
-                         + QString::number(numberIn(heading, QStringLiteral("count")));
-    const bool seen = wordIn(heading, QStringLiteral("kind")) == QStringLiteral("seen");
-    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), true),
-             seen ? rows : QStringLiteral("Who gets a message now"));
-    QCOMPARE(AirStrings::groupMembersTitle(reach, members.size(), false),
-             seen ? rows : QStringLiteral("Members"));
-
-    const QJsonObject note = expect.value(QStringLiteral("note")).toObject();
-    const QString noteKind = wordIn(note, QStringLiteral("kind"));
-    QString count = QString::number(numberIn(note, QStringLiteral("online")));
-    if (noteKind == QStringLiteral("online_of")) {
-        count += QStringLiteral(" of ") + QString::number(numberIn(note, QStringLiteral("of")));
+/** KHANDAQ (GRP-11, GROUP-SETTINGS.md section 7, rule 6): the 19 `bot` cases of the name rule. */
+void TestAirGroup::aTestClientIsKnownByItsName()
+{
+    const QJsonArray cases = settingsV2Cases(QStringLiteral("bot"));
+    QCOMPARE(cases.size(), 19);
+    for (const QJsonValue& value : cases) {
+        const QJsonObject item = value.toObject();
+        QVERIFY2(Air::isAutomatedTestName(wordIn(item, QStringLiteral("text")))
+                     == item.value(QStringLiteral("expect")).toBool(),
+                 qPrintable(wordIn(item, QStringLiteral("name"))));
     }
-    QCOMPARE(AirStrings::groupMembersNote(reach),
-             noteKind == QStringLiteral("hint")
-                 ? hintSaying(line)
-                 : QStringLiteral("Online now: ") + count
-                       + QStringLiteral(", not counting you. The others get messages when they "
-                                        "come online."));
-
-    QCOMPARE(current, keysIn(expect, QStringLiteral("current")));
-    QCOMPARE(old, keysIn(expect, QStringLiteral("old")));
-    // The old ones come last.
-    QCOMPARE(listed, current + old);
 }
 
 /**

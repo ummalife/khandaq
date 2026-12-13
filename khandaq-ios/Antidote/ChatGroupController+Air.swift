@@ -136,7 +136,10 @@ extension ChatGroupController {
         // KHANDAQ (inbox #105, docs/MEMBERS.md): the members and the numbers of the header and the hint by the rule of
         // every client.
         let counts = AirGroupMembers.counts(chat: chat, submanagerGroups: submanagerGroups)
-        let members = counts.members
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): authors, replies and a mention typed by hand find a test client too; the
+        // list of @mentions and the numbers leave them out.
+        let members = counts.everyone
+        groupTestClientKeys = Set(counts.testClients.map { $0.publicKey.uppercased() })
         // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
         let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)

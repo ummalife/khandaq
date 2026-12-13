@@ -35,6 +35,7 @@
 #include <QHash>
 #include <QMap>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 
 #include <functional>
@@ -298,6 +299,8 @@ private:
      * KHANDAQ (26.11.2026): the contact a member is: kept so on this device and a contact still;
      * a null one otherwise.
      */
+    /** KHANDAQ (GRP-11): the members but the test clients: the dossier's list, its numbers, @mentions. */
+    QVector<Air::GroupMember> shownMembers() const;
     Air::LocalStore::MemberContact contactOf(const QString& memberKey) const;
     /**
      * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
@@ -421,6 +424,12 @@ private:
     AirPrivateThread* privateThread = nullptr;
     /** The roster toxcore gave last, by role, online first. */
     QVector<Air::GroupMember> members;
+    /**
+     * KHANDAQ (GRP-11, docs/MEMBERS.md v2): the keys of the test clients among members, upper case:
+     * authors, replies and a mention typed by hand find them in members; the list of the dossier,
+     * its numbers and the list of @mentions leave them out (shownMembers).
+     */
+    QSet<QString> testClients;
     /** KHANDAQ (inbox #81): the contacts behind the members, looked up once each (memberPhotos). */
     mutable Air::MemberContactCache memberContactCache;
     Air::GroupReach reach;

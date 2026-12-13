@@ -165,6 +165,72 @@ QVector<GroupMember> withSharedNamesMarked(QVector<GroupMember> members)
     return members;
 }
 
+bool isAutomatedTestName(const QString& name)
+{
+    // Java's String.trim(): every character up to U+0020 off both ends, and nothing else.
+    int start = 0;
+    int end = name.size();
+    while (start < end && name.at(start).unicode() <= 0x20) {
+        ++start;
+    }
+    while (end > start && name.at(end - 1).unicode() <= 0x20) {
+        --end;
+    }
+    const QString n = name.mid(start, end - start);
+    // The reference's \s and \d are ASCII only, and its .* takes no line feed.
+    static const QRegularExpression numbered(
+        QStringLiteral("\\A(?:tt2|uh2)[\\t\\n\\v\\f\\r ]+[0-9]+\\z"),
+        QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression seid(QStringLiteral("\\A0seid0[-_][^\\n]*\\z"),
+                                         QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression venom(QStringLiteral("\\Avenom-ngc[^\\n]*\\z"),
+                                          QRegularExpression::CaseInsensitiveOption);
+    return numbered.match(n).hasMatch() || n.contains(QStringLiteral("TrifaMaterial"))
+           || n.contains(QStringLiteral("envsh")) || n.startsWith(QStringLiteral("zzzzzoffline"))
+           || seid.match(n).hasMatch() || venom.match(n).hasMatch();
+}
+
+QSet<QString> testClientKeys(const QString& selfKey, const QVector<KnownMember>& listed,
+                             const QVector<KnownMember>& known, const QSet<QString>& contacts)
+{
+    const QString you = selfKey.toUpper();
+    QSet<QString> linked;
+    for (const QString& contact : contacts) {
+        linked.insert(contact.toUpper());
+    }
+    // The name toxcore lists a member by wins over the one kept.
+    QHash<QString, QString> names;
+    for (const KnownMember& member : known) {
+        if (!member.key.isEmpty()) {
+            names.insert(member.key.toUpper(), member.name);
+        }
+    }
+    for (const KnownMember& member : listed) {
+        if (!member.key.isEmpty()) {
+            names.insert(member.key.toUpper(), member.name);
+        }
+    }
+    QSet<QString> keys;
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
+        if (it.key() != you && !linked.contains(it.key()) && isAutomatedTestName(it.value())) {
+            keys.insert(it.key());
+        }
+    }
+    return keys;
+}
+
+QVector<GroupMember> withoutTestClients(const QVector<GroupMember>& members,
+                                        const QSet<QString>& testKeys)
+{
+    QVector<GroupMember> kept;
+    for (const GroupMember& member : members) {
+        if (member.isSelf || !testKeys.contains(member.publicKey.toUpper())) {
+            kept.append(member);
+        }
+    }
+    return kept;
+}
+
 QVector<GroupMember> sortedRoster(QVector<GroupMember> members)
 {
     std::stable_sort(members.begin(), members.end(),

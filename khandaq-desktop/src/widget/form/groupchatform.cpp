@@ -755,6 +755,8 @@ void GroupChatForm::refreshMembers()
     // this device, and the others it knew are shown from there: offline, under the name they had
     // last, not counted online, and with no private message or role to change until they
     // reconnect (Air::GroupMember::listed).
+    // KHANDAQ (GRP-11): the members kept here, whose names say a test client when toxcore lists them not.
+    QVector<Air::KnownMember> keptNow;
     if (airLocal) {
         QStringList ownKeys{core.getGroupSelfPublicKey(groupNumber).toString()};
         for (const ToxPk& previous : previousKeys) {
@@ -762,6 +764,7 @@ void GroupChatForm::refreshMembers()
         }
         airLocal->rememberMembers(groupKey(), listedNow, ownKeys);
         const QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
+        keptNow = known;
         // KHANDAQ (names, 30.11.2026): kept as they came, shown cleaned (withKnownMembers), a
         // contact as the contacts show them.
         roster = Air::withKnownMembers(roster, known, ownKeys, QDateTime::currentMSecsSinceEpoch());
@@ -791,8 +794,26 @@ void GroupChatForm::refreshMembers()
     roster = Air::membersWhileOwnNode(roster, Air::nodeOnline(selfNetwork));
     // Our files that wait say whether they wait for our node or for the members.
     chatWidget->setNetwork(selfNetwork);
+    // KHANDAQ (GRP-11, docs/MEMBERS.md v2, "Automated test clients"): a member who is not us, not
+    // linked to a contact by the group exchange, and has the name of an automated test client is left
+    // out of the list and of every number, toxcore's count of the peers too.
+    QSet<QString> linked;
+    for (const QVector<Air::KnownMember>* part : {&listedNow, &keptNow}) {
+        for (const Air::KnownMember& one : *part) {
+            if (!contactOf(one.key).isNull()) {
+                linked.insert(one.key.toUpper());
+            }
+        }
+    }
+    testClients = Air::testClientKeys(core.getGroupSelfPublicKey(groupNumber).toString(), listedNow,
+                                      keptNow, linked);
+    int testClientsListed = 0;
+    for (const Air::KnownMember& one : listedNow) {
+        testClientsListed += testClients.contains(one.key.toUpper()) ? 1 : 0;
+    }
     // KHANDAQ (names, 30.11.2026): two members of one name are both listed, told apart by key.
     members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
+    const QVector<Air::GroupMember> shown = shownMembers();
     // KHANDAQ (names, 30.11.2026, NAMES.md §4, §9): the mentions and the quotes of the transcript
     // name them so. KHANDAQ (01.12.2026, #102): and the tiles beside their messages wear their
     // photos.
@@ -801,7 +822,7 @@ void GroupChatForm::refreshMembers()
 
     int online = 0;
     int counted = 0;
-    for (const Air::GroupMember& member : members) {
+    for (const Air::GroupMember& member : shown) {
         online += member.online && !member.isSelf;
         counted += !member.old;
     }
@@ -814,10 +835,11 @@ void GroupChatForm::refreshMembers()
     const uint32_t peerCount = core.getGroupNumberPeers(groupNumber);
     reach = Air::GroupReach::make(peerCount == std::numeric_limits<uint32_t>::max()
                                       ? 0
-                                      : static_cast<int>(peerCount) - previousListed,
+                                      : static_cast<int>(peerCount) - previousListed
+                                            - testClientsListed,
                                   counted, online, connected,
                                   airPrivacy(core.getGroupPrivacyState(groupNumber)),
-                                  counted < members.size());
+                                  counted < shown.size());
     right = Air::composeRight(selfRole, voice);
     // KHANDAQ (UX-1, 03.12.2026, #110): our private messages that waited for our own node.
     followPrivateReturn(peerCount == std::numeric_limits<uint32_t>::max()
@@ -977,7 +999,8 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.setup.newMemberHistory =
         airLocal ? airLocal->newMemberHistorySetting(group->getPersistentId().getByteArray())
                  : Air::NewMemberHistory::settingUnknown;
-    info.members = members;
+    // KHANDAQ (GRP-11): the list of the dossier and its search leave the test clients out.
+    info.members = shownMembers();
     const QStringList hiddenMembers = settings.getHiddenMembers();
     for (const Air::GroupMember& member : members) {
         if (member.publicKey.isEmpty()) {
@@ -1018,6 +1041,11 @@ QString GroupChatForm::joinWaitsText() const
     const Friend* const inviter =
         inviterKey.isEmpty() ? nullptr : friendList.findFriend(ToxPk(inviterKey));
     return AirStrings::groupJoinWaitsText(inviter ? inviter->getDisplayedName() : QString());
+}
+
+QVector<Air::GroupMember> GroupChatForm::shownMembers() const
+{
+    return Air::withoutTestClients(members, testClients);
 }
 
 Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey) const
@@ -2370,7 +2398,9 @@ void GroupChatForm::refreshMentions()
         return;
     }
     mentionDismissedAt = -1;
-    mentionList->setChoices(Air::mentionChoices(members, query), memberPhotos(members));
+    // KHANDAQ (GRP-11): the list of @mentions leaves the test clients out; one typed by hand stays a mention.
+    const QVector<Air::GroupMember> offered = shownMembers();
+    mentionList->setChoices(Air::mentionChoices(offered, query), memberPhotos(offered));
     if (mentionList->isVisible()) {
         placeMentions();
         mentionList->raise();

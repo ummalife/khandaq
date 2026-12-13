@@ -414,10 +414,36 @@ struct AirGroupMemberCounts {
     let current: [AirGroupMember]
     /// The other members this device knows, in the order of the list.
     let old: [AirGroupMember]
+    /// KHANDAQ (GRP-11, docs/MEMBERS.md v2, "Automated test clients"): the test clients among the members, listed or
+    /// kept: in no part of the list and in no number, but an author, a mention typed by hand and their own page still
+    /// find them.
+    var testClients: [AirGroupMember] = []
 
     /// Both parts of the list, one after the other.
     var members: [AirGroupMember] {
         return current + old
+    }
+
+    /// Every member this device knows of the group, the test clients too: to find an author, a mention or a page by.
+    var everyone: [AirGroupMember] {
+        return members + testClients
+    }
+
+    /// KHANDAQ (GRP-11, docs/MEMBERS.md v2): the keys of the test clients among the members: not you, not a member the
+    /// group exchange links to a contact (`contacts`), whose name is one of an automated test client (AirAutomatedClient):
+    /// the name toxcore lists them by, else the one kept. Upper case.
+    static func testClientKeys(you: String, live: [AirGroupMember], known: [AirGroupMember],
+                               contacts: Set<String>) -> Set<String> {
+        let youKey = you.uppercased()
+        let linked = Set(contacts.map { $0.uppercased() })
+        var names: [String: String] = [:]
+        for member in known where !member.publicKey.isEmpty {
+            names[member.publicKey.uppercased()] = member.cleanName ?? member.name
+        }
+        for member in live where !member.publicKey.isEmpty {
+            names[member.publicKey.uppercased()] = member.cleanName ?? member.name
+        }
+        return Set(names.filter { key, name in key != youKey && !linked.contains(key) && AirAutomatedClient.isName(name) }.keys)
     }
 
     /// What heads the list: in a public group how many rows it has, you and the old ones among them; in an invite-only
@@ -440,6 +466,7 @@ struct AirGroupMemberCounts {
     ///   - ownPrevious: the keys you had in the group before this one.
     ///   - peerCount: toxcore's count of the peers, you included.
     ///   - ownNode: our own node; while it is not online nobody is online in the group, you neither (NET-01).
+    ///   - contacts: the keys of the members the group exchange links to a contact: never test clients (GRP-11).
     static func make(isPublic: Bool,
                      connected groupConnected: Bool,
                      now: TimeInterval,
@@ -449,7 +476,8 @@ struct AirGroupMemberCounts {
                      gone: Set<String> = [],
                      ownPrevious: Set<String> = [],
                      peerCount: Int,
-                     ownNode: AirNetworkState = .direct) -> AirGroupMemberCounts {
+                     ownNode: AirNetworkState = .direct,
+                     contacts: Set<String> = []) -> AirGroupMemberCounts {
         // KHANDAQ (UX-1, NET-01): toxcore counts a group connected, and its members online, for a while after the network
         // goes; with our own node not online none of that is known.
         let connected = groupConnected && ownNode.isOnline
@@ -459,6 +487,15 @@ struct AirGroupMemberCounts {
             leftOut.remove(youKey)
         }
         leftOut.formUnion(gone.map { $0.uppercased() })
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): a test client is left out as a gone key is.
+        let testKeys = testClientKeys(you: youKey, live: live, known: known, contacts: contacts)
+        leftOut.formUnion(testKeys)
+        var testRows: [String: AirGroupMember] = [:]
+        for member in known + live where testKeys.contains(member.publicKey.uppercased()) {
+            // The row toxcore lists wins over the one kept.
+            testRows[member.publicKey.uppercased()] = member.with(isOnline: connected && member.isOnline && member.isListed,
+                                                                  lastSeen: member.lastSeen)
+        }
         var kept: [String: AirGroupMember] = [:]
         for member in known where kept[member.publicKey.uppercased()] == nil {
             kept[member.publicKey.uppercased()] = member
@@ -514,7 +551,8 @@ struct AirGroupMemberCounts {
                                   ownNode: ownNode)
         return AirGroupMemberCounts(reach: reach,
                                     current: AirGroupRoster.sorted(current),
-                                    old: AirGroupRoster.sorted(old))
+                                    old: AirGroupRoster.sorted(old),
+                                    testClients: testRows.keys.sorted().compactMap { testRows[$0] })
     }
 }
 

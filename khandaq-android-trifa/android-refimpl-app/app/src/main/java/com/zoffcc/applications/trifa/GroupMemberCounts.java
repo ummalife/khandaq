@@ -139,6 +139,48 @@ final class GroupMemberCounts
                 current, old);
     }
 
+    /**
+     * KHANDAQ (GRP-11, docs/MEMBERS.md v2, "Automated test clients"): a member who is not you, not linked to a contact by
+     * the group exchange, whose name is one of an automated test client (HelperGroup.is_automated_test_name): left out
+     * of the list and of every number, as a gone key is.
+     */
+    static boolean isTestClient(final String name, final boolean self, final boolean contact)
+    {
+        return !self && !contact && HelperGroup.is_automated_test_name(name);
+    }
+
+    /**
+     * KHANDAQ (GRP-11): the keys of the test clients among the members, upper case, sorted: the name toxcore lists a
+     * member by, else the one kept; `contacts` the keys the group exchange links to a contact (the `members` cases).
+     */
+    static List<String> testClients(final AirGroupModel.Member self, final List<AirGroupModel.Member> live,
+                                    final List<AirGroupModel.Member> known, final Collection<String> contacts)
+    {
+        final Set<String> linked = new HashSet<>();
+        addKeys(contacts, linked);
+        final Map<String, String> names = new LinkedHashMap<>();
+        for (final AirGroupModel.Member member : known)
+        {
+            names.put(member.publicKey, member.name);
+        }
+        for (final AirGroupModel.Member member : live)
+        {
+            names.put(member.publicKey, member.name);
+        }
+        final List<String> keys = new ArrayList<>();
+        for (final Map.Entry<String, String> one : names.entrySet())
+        {
+            if (!one.getKey().isEmpty()
+                && isTestClient(one.getValue(), self != null && self.publicKey.equals(one.getKey()),
+                                linked.contains(one.getKey())))
+            {
+                keys.add(one.getKey());
+            }
+        }
+        Collections.sort(keys);
+        return keys;
+    }
+
     /** The keys in the letter case of a member's key (AirGroupModel.Member). */
     private static void addKeys(final Collection<String> from, final Set<String> to)
     {

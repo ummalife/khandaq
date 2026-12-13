@@ -1576,7 +1576,7 @@ public class HelperGroup
                 {
                     continue;
                 }
-                if (should_hide_peer_from_member_lists(db_peer.peer_name, db_peer.tox_group_peer_pubkey))
+                if (should_hide_peer_from_member_lists(group_identifier, db_peer.peer_name, db_peer.tox_group_peer_pubkey))
                 {
                     continue;
                 }
@@ -2972,11 +2972,14 @@ public class HelperGroup
         TrifaToxService.wakeup_tox_thread();
     }
 
-    static boolean is_likely_automated_test_peer(final String name, final String pubkey)
+    static boolean is_likely_automated_test_peer(final String group_identifier, final String name, final String pubkey)
     {
         // KHANDAQ (inbox #105): the contacts are read for such a name only, not for every row of a member list.
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): the contact is the one the group exchange links to the member, not the
+        // friend list, where a key in a group never is (GroupMemberCounts.isTestClient).
         return is_automated_test_name(name)
-               && (pubkey == null || lookup_friendlist_by_pubkey(pubkey.trim()) == null);
+               && GroupMemberCounts.isTestClient(name, false,
+                                                 GroupContactExchange.contactOfMember(group_identifier, pubkey) != null);
     }
 
     /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 6): the names of automated test clients, the bot cases. */
@@ -3006,9 +3009,10 @@ public class HelperGroup
         return false;
     }
 
-    static boolean should_hide_peer_from_member_lists(final String name, final String pubkey)
+    static boolean should_hide_peer_from_member_lists(final String group_identifier, final String name,
+                                                      final String pubkey)
     {
-        return is_likely_automated_test_peer(name, pubkey);
+        return is_likely_automated_test_peer(group_identifier, name, pubkey);
     }
 
     static boolean is_valid_group_peer_pubkey(@Nullable final String pubkey)
@@ -3475,7 +3479,7 @@ public class HelperGroup
                             String raw_name = is_self
                                     ? resolve_group_self_raw_name(group_num)
                                     : tox_group_peer_get_name(group_num, peer);
-                            if (!is_self && should_hide_peer_from_member_lists(raw_name, pubkey))
+                            if (!is_self && should_hide_peer_from_member_lists(group_identifier, raw_name, pubkey))
                             {
                                 if (read != null)
                                 {
@@ -3963,7 +3967,7 @@ public class HelperGroup
                 seen_pubkeys.add(key);
 
                 final String peer_name = db_peer.peer_name;
-                if (should_hide_peer_from_member_lists(peer_name, pubkey))
+                if (should_hide_peer_from_member_lists(group_identifier, peer_name, pubkey))
                 {
                     continue;
                 }

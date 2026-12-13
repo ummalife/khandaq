@@ -29,6 +29,7 @@ import static org.junit.Assert.assertTrue;
 public class GroupMemberCountsTest
 {
     private static final String VECTORS = "../../../tools/members/member_vectors.json";
+    private static final String V2 = "../../../tools/groups/group_settings_v2_vectors.json";
     private static final long NOW = 1_764_604_800_000L;
 
     private static JsonObject doc;
@@ -57,33 +58,60 @@ public class GroupMemberCountsTest
         for (final JsonElement element : cases)
         {
             final JsonObject c = element.getAsJsonObject();
-            final String name = c.get("name").getAsString();
-            final GroupMemberCounts counts = counts(c);
-            final JsonObject expect = c.getAsJsonObject("expect");
-
-            final JsonObject header = expect.getAsJsonObject("header");
-            assertEquals(name, header.get("kind").getAsString(), kind(counts.reach.header()));
-            number(name, header, "members", counts.reach.total);
-            number(name, header, "online", counts.reach.online);
-
-            final JsonObject hint = expect.getAsJsonObject("hint");
-            assertEquals(name, hint.get("kind").getAsString(), kind(counts.reach.hint()));
-            number(name, hint, "online", counts.reach.online);
-            number(name, hint, "of", counts.reach.recipients());
-
-            final JsonObject heading = expect.getAsJsonObject("heading");
-            assertEquals(name, heading.get("kind").getAsString(), kind(counts.reach.heading()));
-            number(name, heading, "count", counts.members().size());
-
-            final JsonObject note = expect.getAsJsonObject("note");
-            assertEquals(name, note.get("kind").getAsString(), kind(counts.reach.note()));
-            number(name, note, "online", counts.reach.online);
-            number(name, note, "of", counts.reach.recipients());
-
-            assertEquals(name, strings(expect.getAsJsonArray("current")), keys(counts.current));
-            assertEquals(name, strings(expect.getAsJsonArray("old")), keys(counts.old));
-            assertEquals(name, !counts.old.isEmpty(), counts.reach.hasOld);
+            check(c.get("name").getAsString(), counts(c), c.getAsJsonObject("expect"));
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-11, docs/MEMBERS.md v2): the 11 `members` cases of tools/groups/group_settings_v2_vectors.json: the
+     * test clients among the members (isTestClient, by the contact the group exchange links), left out as a gone key
+     * is, and what the header, the hint, the heading, the note and the list say then.
+     */
+    @Test
+    public void the_test_clients_are_in_no_list_and_no_number() throws Exception
+    {
+        final File file = new File(V2);
+        assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
+        final JsonArray cases = JsonParser.parseString(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
+                                          .getAsJsonObject().getAsJsonObject("cases").getAsJsonArray("members");
+        assertEquals(11, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String name = c.get("name").getAsString();
+            final List<String> testClients = GroupMemberCounts.testClients(you(c), live(c), known(c),
+                                                                           strings(c.getAsJsonArray("contacts")));
+            assertEquals(name, strings(c.getAsJsonObject("expect").getAsJsonArray("testClients")), testClients);
+            final List<String> gone = new ArrayList<>(strings(c.getAsJsonArray("gone")));
+            gone.addAll(testClients);
+            check(name, counts(c, gone), c.getAsJsonObject("expect"));
+        }
+    }
+
+    private static void check(final String name, final GroupMemberCounts counts, final JsonObject expect)
+    {
+        final JsonObject header = expect.getAsJsonObject("header");
+        assertEquals(name, header.get("kind").getAsString(), kind(counts.reach.header()));
+        number(name, header, "members", counts.reach.total);
+        number(name, header, "online", counts.reach.online);
+
+        final JsonObject hint = expect.getAsJsonObject("hint");
+        assertEquals(name, hint.get("kind").getAsString(), kind(counts.reach.hint()));
+        number(name, hint, "online", counts.reach.online);
+        number(name, hint, "of", counts.reach.recipients());
+
+        final JsonObject heading = expect.getAsJsonObject("heading");
+        assertEquals(name, heading.get("kind").getAsString(), kind(counts.reach.heading()));
+        number(name, heading, "count", counts.members().size());
+
+        final JsonObject note = expect.getAsJsonObject("note");
+        assertEquals(name, note.get("kind").getAsString(), kind(counts.reach.note()));
+        number(name, note, "online", counts.reach.online);
+        number(name, note, "of", counts.reach.recipients());
+
+        assertEquals(name, strings(expect.getAsJsonArray("current")), keys(counts.current));
+        assertEquals(name, strings(expect.getAsJsonArray("old")), keys(counts.old));
+        assertEquals(name, !counts.old.isEmpty(), counts.reach.hasOld);
     }
 
     @Test
@@ -148,7 +176,20 @@ public class GroupMemberCountsTest
 
     private static GroupMemberCounts counts(final JsonObject c)
     {
-        final JsonObject self = c.getAsJsonObject("self");
+        return counts(c, strings(c.getAsJsonArray("gone")));
+    }
+
+    private static GroupMemberCounts counts(final JsonObject c, final List<String> gone)
+    {
+        final List<AirGroupModel.Member> live = live(c);
+        return GroupMemberCounts.of(privacy(c.get("privacy").getAsString()), c.get("connected").getAsBoolean(),
+                                    c.get("now").getAsLong(), you(c), live, known(c), gone,
+                                    strings(c.getAsJsonArray("ownPrevious")),
+                                    c.has("peerCount") ? c.get("peerCount").getAsLong() : 1L + live.size());
+    }
+
+    private static List<AirGroupModel.Member> live(final JsonObject c)
+    {
         final List<AirGroupModel.Member> live = new ArrayList<>();
         for (final JsonElement element : c.getAsJsonArray("live"))
         {
@@ -157,6 +198,11 @@ public class GroupMemberCountsTest
                                               role(one.get("role").getAsString()), one.get("online").getAsBoolean(), 0L,
                                               false));
         }
+        return live;
+    }
+
+    private static List<AirGroupModel.Member> known(final JsonObject c)
+    {
         final List<AirGroupModel.Member> known = new ArrayList<>();
         for (final JsonElement element : c.getAsJsonArray("known"))
         {
@@ -165,13 +211,14 @@ public class GroupMemberCountsTest
                                                role(one.get("role").getAsString()), false,
                                                one.get("lastSeen").getAsLong(), false));
         }
-        final AirGroupModel.Member you = new AirGroupModel.Member(
-                self.get("key").getAsString(), self.get("name").getAsString(),
-                role(self.get("role").getAsString()), true, 0L, true);
-        return GroupMemberCounts.of(privacy(c.get("privacy").getAsString()), c.get("connected").getAsBoolean(),
-                                    c.get("now").getAsLong(), you, live, known, strings(c.getAsJsonArray("gone")),
-                                    strings(c.getAsJsonArray("ownPrevious")),
-                                    c.has("peerCount") ? c.get("peerCount").getAsLong() : 1L + live.size());
+        return known;
+    }
+
+    private static AirGroupModel.Member you(final JsonObject c)
+    {
+        final JsonObject self = c.getAsJsonObject("self");
+        return new AirGroupModel.Member(self.get("key").getAsString(), self.get("name").getAsString(),
+                                        role(self.get("role").getAsString()), true, 0L, true);
     }
 
     private static int privacy(final String word)

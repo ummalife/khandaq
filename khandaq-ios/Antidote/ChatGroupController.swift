@@ -170,6 +170,8 @@ class ChatGroupController: PortraitChatController {
     var groupAudioItem: UIBarButtonItem?
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
+    /// KHANDAQ (GRP-11): the keys of the test clients among `groupMembers`, upper case: not in the list of @mentions.
+    var groupTestClientKeys: Set<String> = []
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.
     /// KHANDAQ (02.12.2026, inbox #115): every member by their key, "" for one known by the label of the key alone.
     var replyAuthorNames: ReplyAuthorNames {

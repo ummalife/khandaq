@@ -105,8 +105,10 @@ public class GroupMemberCountsWiringTest
     public void the_contacts_are_read_for_the_name_of_a_test_peer_only() throws Exception
     {
         final String filter = bare(body(code("HelperGroup.java"), "static boolean is_likely_automated_test_peer("));
+        // KHANDAQ (GRP-11): the contact the group exchange links to the member, never the friend list.
         assertEquals("returnis_automated_test_name(name)"
-                     + "&&(pubkey==null||lookup_friendlist_by_pubkey(pubkey.trim())==null);", filter);
+                     + "&&GroupMemberCounts.isTestClient(name,false,"
+                     + "GroupContactExchange.contactOfMember(group_identifier,pubkey)!=null);", filter);
     }
 
     private static String code(final String name) throws IOException

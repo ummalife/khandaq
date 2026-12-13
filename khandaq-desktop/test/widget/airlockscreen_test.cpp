@@ -230,6 +230,7 @@ private slots:
     void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
     void aCallRingsOverTheLockAndItsButtonsActOnTheChat();
     void theWordsKeepTheLocksColoursInEveryTheme();
+    void theLockTakesTheSystemsAppearanceWhateverTheProfileChose();
     void theLockFitsTheLeastWindow();
     void theLongestWaitFitsTheLeastWindow();
 
@@ -666,6 +667,43 @@ void TestAirLockScreen::aCallRingsOverTheLockAndItsButtonsActOnTheChat()
     // The chat goes: its call goes from the lock.
     chat.reset();
     QVERIFY(!strip->isVisible());
+}
+
+/**
+ * KHANDAQ (SET-05, task 18; design/DESIGN.md, "Before a profile is open"): while the lock is up
+ * the app asks the system's appearance, so the title bar of its window on macOS is the system's as
+ * the lock is, whatever mode the profile chose, and also when that mode changes under the lock;
+ * down, the profile's mode again. Before, the title bar kept the profile's light over the dark
+ * lock.
+ */
+void TestAirLockScreen::theLockTakesTheSystemsAppearanceWhateverTheProfileChose()
+{
+    const QString home = QDir::cleanPath(QDir::homePath());
+    if (!QDir::cleanPath(Paths().getSettingsDirPath()).startsWith(home + QLatin1Char('/'))
+        || !QStandardPaths::isTestModeEnabled()) {
+        QSKIP("The settings would not stay in the test's home");
+    }
+    // One Settings at a time: its thread is one for all (Settings::settingsThread), so a second
+    // made while the first lives would lose it when the first goes. A test's before are taken on.
+    if (!themeSettings) {
+        themeSettings.reset(new Settings(messages));
+        themeStyle.reset(new Style);
+    }
+    AirStyle& air = AirStyle::instance();
+    air.follow(*themeSettings, *themeStyle, nullptr);
+    themeSettings->setThemeMode(Settings::ThemeMode::Light);
+    QCOMPARE(air.applicationAppearance(), SystemAppearance::Appearance::Light);
+
+    air.setLocked(true);
+    QCOMPARE(air.applicationAppearance(), SystemAppearance::Appearance::System);
+    // The profile's mode changes under the lock: still the system's.
+    themeSettings->setThemeMode(Settings::ThemeMode::Dark);
+    QCOMPARE(air.applicationAppearance(), SystemAppearance::Appearance::System);
+
+    air.setLocked(false);
+    QCOMPARE(air.applicationAppearance(), SystemAppearance::Appearance::Dark);
+    themeSettings->setThemeMode(Settings::ThemeMode::System);
+    QCOMPARE(air.applicationAppearance(), SystemAppearance::Appearance::System);
 }
 
 /**

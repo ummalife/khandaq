@@ -1132,6 +1132,9 @@ bool Widget::isLocked() const
 
 void Widget::refreshLock()
 {
+    // KHANDAQ (SET-05, task 18): while the lock is up, the app's appearance and the title bar are
+    // the system's, as the lock is (design/DESIGN.md, "Before a profile is open").
+    AirStyle::instance().setLocked(lockCover->locked());
     const bool lockSet = LockSession::exists(settings.getPaths().getSettingsDirPath());
     lockAction->setVisible(lockSet);
     showLockPlace();

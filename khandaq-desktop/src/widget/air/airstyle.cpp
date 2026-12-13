@@ -607,6 +607,23 @@ void AirStyle::follow(Settings& settings_, Style& style_, QWidget* window_)
     apply(false);
 }
 
+void AirStyle::setLocked(bool locked)
+{
+    if (lockUp == locked) {
+        return;
+    }
+    lockUp = locked;
+    SystemAppearance::setApplicationAppearance(applicationAppearance());
+}
+
+SystemAppearance::Appearance AirStyle::applicationAppearance() const
+{
+    if (lockUp || settings == nullptr) {
+        return SystemAppearance::Appearance::System;
+    }
+    return appearanceFor(settings->getThemeMode());
+}
+
 void AirStyle::pollSystem()
 {
     if (settings == nullptr) {
@@ -628,7 +645,7 @@ void AirStyle::apply(bool animate)
     if (settings == nullptr || style == nullptr) {
         return;
     }
-    SystemAppearance::setApplicationAppearance(appearanceFor(settings->getThemeMode()));
+    SystemAppearance::setApplicationAppearance(applicationAppearance());
     reduced = SystemAppearance::prefersReducedMotion();
 
     const bool nextDark = Style::isDarkTheme(*settings);

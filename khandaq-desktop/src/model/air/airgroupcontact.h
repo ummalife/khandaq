@@ -85,6 +85,13 @@ bool isGroupContactPacket(const uint8_t* data, size_t length);
 bool readGroupContactPacket(const uint8_t* data, size_t length, GroupContactPacket* packet);
 /** Eight bytes from the system's random source, for a new offer. */
 QByteArray newContactOfferNonce();
+/**
+ * KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): whether a packet of the
+ * exchange a member sent is taken. An offer goes the way the requests of a blocked key go, and one
+ * of a member hidden here is not taken either; an accept of an offer we made is taken from anyone,
+ * hidden or blocked, since the offer was ours.
+ */
+bool takesGroupContactPacket(GroupContactPacket::Kind kind, bool senderBlocked, bool memberHidden);
 
 /**
  * The first line of the Tox friend request that accepts an offer: "[KQ|c|" and the nonce of the

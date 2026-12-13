@@ -80,6 +80,11 @@ bool isGroupContactPacket(const uint8_t* data, size_t length)
            && (data[7] == groupContactOfferId || data[7] == groupContactAcceptId);
 }
 
+bool takesGroupContactPacket(GroupContactPacket::Kind kind, bool senderBlocked, bool memberHidden)
+{
+    return kind == GroupContactPacket::Kind::Accept || (!senderBlocked && !memberHidden);
+}
+
 bool readGroupContactPacket(const uint8_t* data, size_t length, GroupContactPacket* packet)
 {
     if (!packet || length != groupContactPacketSize || !isGroupContactPacket(data, length)) {

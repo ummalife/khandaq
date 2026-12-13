@@ -223,6 +223,8 @@ set(KHANDAQ_MEMBER_VECTORS "${CMAKE_SOURCE_DIR}/../tools/members/member_vectors.
 auto_test(model airgroup "" "")
 target_compile_definitions(test_airgroup PRIVATE KHANDAQ_MEMBER_VECTORS="${KHANDAQ_MEMBER_VECTORS}")
 auto_test(model airgroupcontact "" "")
+# KHANDAQ (GRP-09): the rule of the exchange read where the widget asks it.
+target_compile_definitions(test_airgroupcontact PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 auto_test(model airgroupfilequeue "" "")
 auto_test(model airgroupfilerepair "" "")
 auto_test(model airgroupleave "" "")

@@ -38,6 +38,9 @@ public class GroupHiddenMembersTest
     private static final String OTHER_GROUP = repeat("5e", 32);
     private static final String MEMBER = repeat("B2", 32);
     private static final String OTHER = repeat("C3", 32);
+    /** A whole ID with a correct check, as GroupContactPacketsTest has it. */
+    private static final String CONTACT_ADDRESS =
+            "56A1ADE4B65B86BCD51CC73E2CD4E542179F47959FE3E0E21B4B0ACDADE51855D34D34D37CB5";
 
     private final String[] stored = new String[1];
 
@@ -263,6 +266,40 @@ public class GroupHiddenMembersTest
         assertTrue(PushPreviewSender.mentionedKeys("hi @isa").isEmpty());
     }
 
+    // ---- the contact exchange (3.3 rule 7) ----
+
+    /**
+     * An offer of a member hidden here to become a contact is not taken, as one of a blocked key; their accept of an
+     * offer we made is, since the offer was ours (decision of 13.12). An offer of another member, of the member in another
+     * group, and of the member shown again goes on.
+     */
+    @Test
+    public void an_offer_of_a_hidden_member_is_not_taken_and_their_accept_of_ours_is()
+    {
+        final byte[] address = GroupContactPackets.fromHex(CONTACT_ADDRESS, GroupContactPackets.ADDRESS_BYTES);
+        final byte[] nonce = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, (byte) 0xAB};
+        final byte[] offer = GroupContactPackets.build(GroupContactPackets.PKT_OFFER, address, nonce);
+        final byte[] accept = GroupContactPackets.build(GroupContactPackets.PKT_ACCEPT, address, nonce);
+        assertTrue(GroupContactPackets.isContactPacket(offer, offer.length));
+        assertTrue(GroupContactPackets.isContactPacket(accept, accept.length));
+        assertTrue(GroupContactPackets.isOfferPacket(offer, offer.length));
+        assertFalse(GroupContactPackets.isOfferPacket(accept, accept.length));
+        assertTrue(GroupHiddenMembers.takesContactPacket(GROUP, MEMBER, offer, offer.length));
+
+        assertTrue(GroupHiddenMembers.setHidden(GROUP, MEMBER, true));
+        assertFalse("an offer of a hidden member was taken",
+                    GroupHiddenMembers.takesContactPacket(GROUP.toUpperCase(Locale.ROOT), MEMBER.toLowerCase(Locale.ROOT),
+                                                          offer, offer.length));
+        assertTrue("the accept of our own offer was dropped",
+                   GroupHiddenMembers.takesContactPacket(GROUP, MEMBER, accept, accept.length));
+        assertTrue(GroupHiddenMembers.takesContactPacket(GROUP, OTHER, offer, offer.length));
+        assertTrue(GroupHiddenMembers.takesContactPacket(OTHER_GROUP, MEMBER, offer, offer.length));
+
+        assertTrue(GroupHiddenMembers.setHidden(GROUP, MEMBER, false));
+        assertTrue("an offer of a member shown again was dropped",
+                   GroupHiddenMembers.takesContactPacket(GROUP, MEMBER, offer, offer.length));
+    }
+
     // ---- where the app asks them ----
 
     @Test
@@ -293,8 +330,15 @@ public class GroupHiddenMembersTest
                 "ngc_incoming_download_allowed(groupId, msgIdHex, displayFilename, totalSize, beginFromPubkey)"));
         assertTrue(read("HelperMessageReaction.java").contains("if (GroupHiddenMembers.isHidden(groupIdentifier, "
                                                                + "senderPubkey))"));
-        assertTrue(read("MainActivity.java").contains("if (!GroupHiddenMembers.isHidden(HelperGroup."
-                                                      + "tox_group_by_groupnum__wrapper(group_number),"));
+        // The contact exchange asks the rule of 3.3 rule 7 (takesContactPacket), never the list alone, which would drop
+        // the member's accept of our own offer too.
+        final String exchange = between(squeezed(read("MainActivity.java")),
+                                        "if (GroupContactPackets.isContactPacket(data, length))",
+                                        "GroupContactExchange.onPacket(group_number, peer_id, data, length);");
+        assertTrue(exchange.contains("if (GroupHiddenMembers.takesContactPacket( HelperGroup.tox_group_by_groupnum__wrapper("
+                                     + "group_number), HelperGroup.tox_group_peer_get_public_key__wrapper(group_number, "
+                                     + "peer_id), data, length))"));
+        assertFalse(exchange.contains("GroupHiddenMembers.isHidden("));
         final String calls = read("GroupMessageListActivity.java");
         assertEquals(2, count(calls, "if (GroupHiddenMembers.isHidden(group_id, tox_group_peer_get_public_key__wrapper("
                                      + "group_number, peer_id)))"));

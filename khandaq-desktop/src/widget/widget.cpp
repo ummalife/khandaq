@@ -4780,6 +4780,14 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     }
     const ToxId contactId(address);
     const ToxPk contactPk = contactId.getPublicKey();
+    // An offer from a blocked person goes the way their requests go. KHANDAQ (GRP-09): one of a
+    // member hidden here is not taken either, while their accept of an offer we made is
+    // (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7).
+    if (!Air::takesGroupContactPacket(accept ? Air::GroupContactPacket::Kind::Accept
+                                             : Air::GroupContactPacket::Kind::Offer,
+                                      airLocal->isBlocked(contactPk), hidesMember(member))) {
+        return;
+    }
     const QString groupKey = groupId.toString();
     // KHANDAQ (CNT-11, inbox #141): one toxcore lists by no name yet is named as the group knows
     // them otherwise: as it listed them last, or in its history.
@@ -4810,11 +4818,7 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
         return;
     }
 
-    // An offer: from a blocked person it goes the way their requests go. KHANDAQ (GRP-09): one of
-    // a member hidden here is not taken either (docs/DESIGN-group-mentions-hidden.md 3.3 rule 7).
-    if (airLocal->isBlocked(contactPk) || hidesMember(member)) {
-        return;
-    }
+    // An offer the check above took.
     if (friendList->findFriend(contactPk)) {
         // A contact already: the accept goes back at once, and nothing is asked.
         Air::LocalStore::MemberContact contact;

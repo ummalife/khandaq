@@ -10421,10 +10421,10 @@ public class MainActivity extends KqActivity
             if (GroupContactPackets.isContactPacket(data, length))
             {
                 // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): an offer of a member hidden
-                // here is not taken, as one of a blocked key.
-                if (!GroupHiddenMembers.isHidden(HelperGroup.tox_group_by_groupnum__wrapper(group_number),
-                                                 HelperGroup.tox_group_peer_get_public_key__wrapper(group_number,
-                                                                                                    peer_id)))
+                // here is not taken, as one of a blocked key; their accept of an offer we made is.
+                if (GroupHiddenMembers.takesContactPacket(
+                        HelperGroup.tox_group_by_groupnum__wrapper(group_number),
+                        HelperGroup.tox_group_peer_get_public_key__wrapper(group_number, peer_id), data, length))
                 {
                     GroupContactExchange.onPacket(group_number, peer_id, data, length);
                 }

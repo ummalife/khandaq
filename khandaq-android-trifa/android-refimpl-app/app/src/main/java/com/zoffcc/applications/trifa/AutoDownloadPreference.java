@@ -4,33 +4,32 @@ import android.content.SharedPreferences;
 
 import java.util.Locale;
 
-import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_IMAGE_SIZE_IN_MB;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.AUTO_ACCEPT_FT_MAX_VIDEO_SIZE_IN_MB;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
 
 /**
  * KHANDAQ (0.2.57, SPEC-network part 3): a 1:1 file up to 200 MB downloads by itself, and the person can turn
- * that off in Settings. The three switches there (pictures, videos, all files) are on for a new install, and they
- * are turned on once for an install that had them off, at its first start of 0.2.57; what the person sets after
- * that is read as it is. The attachment download mode (Never, Wi-Fi only, Always) is left as the person set it:
- * groups read it too, and their files keep their own rules. A voice note downloads by itself whatever the
- * switches say, as before. The caps of TRIFAGlobals stay.
+ * that off in Settings.
  *
  * <p>KHANDAQ (task 14, docs/LARGE-FILES.md section 2, automatic download): one rule for a person's file and a group
  * file, {@link #comesByItself}: up to 200 MiB by the mode, a voice note up to 4 MiB under every mode, Khandaq
- * Community on a tap. The three switches only narrow it, for a person's file.
+ * Community on a tap. KHANDAQ (SET-10, 13.12.2026): with nothing beside it: the three older switches of Advanced
+ * (pictures up to 12 MiB, videos and all files up to 200 MiB), which narrowed a person's file alone, are gone into
+ * the choice once ({@link #mergeOlderSwitchesOnce}).
  */
 final class AutoDownloadPreference
 {
+    /** The three older switches of Advanced (0.2.57 to 0.2.109), read once to merge them, then removed. */
     static final String KEY_PICTURES = "auto_accept_image";
     static final String KEY_VIDEOS = "auto_accept_video";
     static final String KEY_ALL_FILES = "auto_accept_all_upto";
-    /** Set once the three switches were turned on for this install. */
+    /** Set once 0.2.57 turned the three switches on for this install. */
     static final String APPLIED_KEY = "auto_download_default_v0257_applied";
-    static final boolean DEFAULT = true;
+    /** Set once the three switches went into the choice (SET-10). */
+    static final String MERGED_KEY = "auto_download_older_switches_merged";
+    /** The choice: 0 never, 1 Wi-Fi only, 2 always (the default). */
+    static final String MODE_KEY = "attachment_download_mode";
+    static final int MODE_DEFAULT = 2;
 
-    private static final long MB = 1024L * 1024L;
     /** The most a phone takes without a tap (vectors: phoneAutoBytes): the v1 cap of a group file, said "200 MB". */
     static final long PHONE_AUTO_BYTES = KHANDAQ_V1_FILE_TRANSFER_BYTES;
     /** A voice note comes by itself up to this, under every mode (vectors: voiceAutoBytes). */
@@ -42,18 +41,38 @@ final class AutoDownloadPreference
     {
     }
 
-    /** Turns the three switches on, once for this install, before they are read; true when it did so now. */
-    static boolean applyDefaultOnce(final SharedPreferences settings)
+    /**
+     * The choice an install keeps once its older switches are gone (vectors: olderSwitches): all files on, the choice
+     * as it was; all files off, Never (0), whatever pictures and videos said, so that nobody gets by itself more than
+     * they chose (decision of 13.12.2026).
+     */
+    static int mergedMode(final int mode, final boolean pictures, final boolean videos, final boolean allFiles)
     {
-        if (settings.getBoolean(APPLIED_KEY, false))
+        return allFiles ? mode : 0;
+    }
+
+    /**
+     * Merges the three older switches into the choice, once for this install, before the choice is read; true when it
+     * did so now. An install that never started 0.2.57 had them turned on there: all on.
+     */
+    static boolean mergeOlderSwitchesOnce(final SharedPreferences settings)
+    {
+        if (settings.getBoolean(MERGED_KEY, false))
         {
             return false;
         }
+        final boolean applied = settings.getBoolean(APPLIED_KEY, false);
+        final boolean pictures = !applied || settings.getBoolean(KEY_PICTURES, true);
+        final boolean videos = !applied || settings.getBoolean(KEY_VIDEOS, true);
+        final boolean allFiles = !applied || settings.getBoolean(KEY_ALL_FILES, true);
+        final int mode = settings.getInt(MODE_KEY, MODE_DEFAULT);
         settings.edit().
-                putBoolean(KEY_PICTURES, true).
-                putBoolean(KEY_VIDEOS, true).
-                putBoolean(KEY_ALL_FILES, true).
-                putBoolean(APPLIED_KEY, true).
+                putInt(MODE_KEY, mergedMode(mode, pictures, videos, allFiles)).
+                remove(KEY_PICTURES).
+                remove(KEY_VIDEOS).
+                remove(KEY_ALL_FILES).
+                remove(APPLIED_KEY).
+                putBoolean(MERGED_KEY, true).
                 apply();
         return true;
     }
@@ -87,49 +106,5 @@ final class AutoDownloadPreference
             return false;
         }
         return size <= PHONE_AUTO_BYTES;
-    }
-
-    /**
-     * Whether a 1:1 file of theirs downloads by itself, with the caps of TRIFAGlobals. {@code mode}: 0 never,
-     * 1 Wi-Fi only, 2 always; {@code onWifi} counts for mode 1 only; {@code mime} may be null; {@code voice}: its name
-     * is a voice note's (isVoiceNoteName).
-     */
-    static boolean allows(final int mode, final boolean onWifi, final boolean pictures, final boolean videos,
-                          final boolean allFiles, final long size, final String mime, final boolean voice)
-    {
-        return allows(mode, onWifi, pictures, videos, allFiles, size, mime, voice,
-                      AUTO_ACCEPT_FT_MAX_IMAGE_SIZE_IN_MB * MB, AUTO_ACCEPT_FT_MAX_VIDEO_SIZE_IN_MB * MB,
-                      AUTO_ACCEPT_FT_MAX_ANYKIND_SIZE_IN_MB * MB);
-    }
-
-    /** The rule with its caps in bytes (JVM tests cannot load TRIFAGlobals, whose colours need Android). */
-    static boolean allows(final int mode, final boolean onWifi, final boolean pictures, final boolean videos,
-                          final boolean allFiles, final long size, final String mime, final boolean voice,
-                          final long pictureCap, final long videoCap, final long anyCap)
-    {
-        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the rule first; a file over 200 MiB, which a person may
-        // send now up to 2 GiB, never comes without a tap. A voice note up to 4 MiB comes under every mode; then the
-        // switches narrow the rest.
-        if (!comesByItself(mode, onWifi, size, voice, false))
-        {
-            return false;
-        }
-        if (voice && (size <= VOICE_AUTO_BYTES))
-        {
-            return true;
-        }
-        if (allFiles && (size <= anyCap))
-        {
-            return true;
-        }
-        if (mime == null)
-        {
-            return false;
-        }
-        if (pictures && mime.startsWith("image/") && (size <= pictureCap))
-        {
-            return true;
-        }
-        return videos && mime.startsWith("video/") && (size <= videoCap);
     }
 }

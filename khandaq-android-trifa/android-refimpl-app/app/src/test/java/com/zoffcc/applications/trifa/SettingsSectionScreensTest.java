@@ -237,8 +237,6 @@ public class SettingsSectionScreensTest
         assertEquals(SettingsSection.CHATS,
                      SettingsActivity.GeneralPreferenceFragment.sectionOf("conference_show_system_messages"));
         assertEquals(SettingsSection.DATA_AND_STORAGE,
-                     SettingsActivity.GeneralPreferenceFragment.sectionOf("auto_accept_image"));
-        assertEquals(SettingsSection.DATA_AND_STORAGE,
                      SettingsActivity.GeneralPreferenceFragment.sectionOf("allow_file_sharing_to_trifa_via_intent"));
         assertEquals(SettingsSection.PRIVACY, SettingsActivity.GeneralPreferenceFragment.sectionOf("window_security"));
         assertEquals(SettingsSection.PRIVACY,

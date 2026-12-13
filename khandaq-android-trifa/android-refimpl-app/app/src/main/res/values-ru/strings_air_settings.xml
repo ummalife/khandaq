@@ -34,12 +34,6 @@
     <string name="air_pref_group_notes_title">Системные сообщения групп</string>
     <string name="air_pref_group_notes_summary">Кто вошёл, вышел и сменил имя</string>
     <string name="air_settings_attachments_note">Файлы, которые не загрузились сами, ждут «Принять» в чате.</string>
-    <string name="air_pref_accept_pictures_title">Автоприём изображений</string>
-    <string name="air_pref_accept_pictures_summary">Изображения до 12 МБ загружаются без вопроса.</string>
-    <string name="air_pref_accept_videos_title">Автоприём видео</string>
-    <string name="air_pref_accept_videos_summary">Видео до 200 МБ загружаются без вопроса.</string>
-    <string name="air_pref_accept_files_title">Автоприём всех файлов</string>
-    <string name="air_pref_accept_files_summary">Любой файл до 200 МБ загружается без вопроса, а это место на телефоне и трафик.</string>
     <string name="air_pref_share_in_title">Отправка из других приложений</string>
     <string name="air_pref_share_in_summary">Можно отправлять фото и файлы в чат через меню «Поделиться» другого приложения.</string>
     <string name="air_pref_open_out_title">Открытие в других приложениях</string>

@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Peyamên pergalê yên komê</string>
     <string name="air_pref_group_notes_summary">Kî tevlî bû, derket an navê xwe guherand</string>
     <string name="air_settings_attachments_note">Pelên ku bi serê xwe nayên daxistin di sohbetê de li benda «Qebûl bikin» dimînin.</string>
-    <string name="air_pref_accept_pictures_title">Wêneyan bixweber qebûl bikin</string>
-    <string name="air_pref_accept_pictures_summary">Wêneyên heta 12 MB bê pirsîn tên daxistin.</string>
-    <string name="air_pref_accept_videos_title">Vîdyoyan bixweber qebûl bikin</string>
-    <string name="air_pref_accept_videos_summary">Vîdyoyên heta 200 MB bê pirsîn tên daxistin.</string>
-    <string name="air_pref_accept_files_title">Hemû pelan bixweber qebûl bikin</string>
-    <string name="air_pref_accept_files_summary">Her pelê heta 200 MB bê pirsîn tê daxistin, ku cih û daneyan digire.</string>
     <string name="air_pref_share_in_title">Parvekirina ji sepanên din</string>
     <string name="air_pref_share_in_summary">Dihêle ku hûn ji menûya «Share» ya sepaneke din wêne û pelan bişînin sohbetekê.</string>
     <string name="air_pref_open_out_title">Pelan di sepanên din de vekin</string>

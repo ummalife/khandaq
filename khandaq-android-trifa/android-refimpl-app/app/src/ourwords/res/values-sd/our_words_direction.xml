@@ -71,9 +71,6 @@
     <string name="air_lock_erase_failed">‏Khandaq ميٽڻ شروع نه ڪري سگھيو. ٻيهر ڪوشش ڪريو.</string>
     <string name="air_pref_boot_message">‏Android 10 ۽ ان کان پوءِ وارا ورزن ڪنهن ايپ کي فون ٻيهر شروع ٿيڻ کان پوءِ پاڻ کلڻ نٿا ڏين، تنهنڪري هن فون تي هي سوئچ ڪجھ به نٿو بدلائي. ٻيهر شروع ٿيڻ کان پوءِ، آن لائين ٿيڻ لاءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string name="air_cmd_paste_id">‏ID پيسٽ ڪريو</string>
-    <string name="air_pref_accept_pictures_summary">‏12 MB تائين تصويرون پڇڻ کانسواءِ ڊائونلوڊ ٿين ٿيون.</string>
-    <string name="air_pref_accept_videos_summary">‏200 MB تائين وڊيوز پڇڻ کانسواءِ ڊائونلوڊ ٿين ٿيون.</string>
-    <string name="air_pref_accept_files_summary">‏200 MB تائين ڪا به فائل پڇڻ کانسواءِ ڊائونلوڊ ٿئي ٿي، جيڪا اسٽوريج ۽ ڊيٽا خرچ ڪري ٿي.</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سڌو ڪنيڪٽ ٿئي ٿو، ڪڏهن به وچولي ذريعي نه، تنهنڪري سڌا رستا بند ڪندڙ نيٽ ورڪن تي رابطن تائين پهچ نه ٿيندي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_tor_title">‏Tor ذريعي ڪنيڪٽ ٿيو</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq اوهان جي هلايل پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، جھڙوڪ v2rayNG، NekoBox يا Hiddify جو مقامي پورٽ، ۽ پوءِ صرف وچولن ذريعي. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>

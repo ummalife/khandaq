@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Топтың жүйелік хабарлары</string>
     <string name="air_pref_group_notes_summary">Кім қосылды, шықты немесе атын өзгертті</string>
     <string name="air_settings_attachments_note">Өздігінен жүктеп алынбайтын файлдар чатта «Қабылдау» түймесін күтеді.</string>
-    <string name="air_pref_accept_pictures_title">Суреттерді автоматты қабылдау</string>
-    <string name="air_pref_accept_pictures_summary">12 МБ-қа дейінгі суреттер сұраусыз жүктеп алынады.</string>
-    <string name="air_pref_accept_videos_title">Бейнелерді автоматты қабылдау</string>
-    <string name="air_pref_accept_videos_summary">200 МБ-қа дейінгі бейнелер сұраусыз жүктеп алынады.</string>
-    <string name="air_pref_accept_files_title">Барлық файлдарды автоматты қабылдау</string>
-    <string name="air_pref_accept_files_summary">200 МБ-қа дейінгі кез келген файл сұраусыз жүктеп алынады, бұл жад пен трафикті алады.</string>
     <string name="air_pref_share_in_title">Басқа қолданбалардан бөлісу</string>
     <string name="air_pref_share_in_summary">Басқа қолданбаның «Бөлісу» мәзірінен әңгімеге фото мен файлдарды жіберуге мүмкіндік береді.</string>
     <string name="air_pref_open_out_title">Файлдарды басқа қолданбаларда ашу</string>

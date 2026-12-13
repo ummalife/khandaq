@@ -152,12 +152,17 @@ names, order and place) belong to the settings work (task 19C); this is what eac
   10.12.2026).
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
   section 7.
-- Android's older switches (Advanced > Files: pictures up to 12 MiB, videos and all files up to 200 MiB) can only
-  narrow this for a person's file. Whether they stay is the settings work's.
+- **The choice (SET-10, 13.12.2026).** One choice a client, for a person's file and a group file alike, and nothing
+  beside it: from least to most, Never, Wi-Fi only, Always on a phone, Always the default; Never, Small files, Always
+  on a computer, Small files the default with its size at 200 MB (a field of 1 to 4000 MB). Vectors: `downloadChoice`.
+- **Android's older switches** (Advanced > Files: pictures up to 12 MiB, videos and all files up to 200 MiB) narrowed
+  a person's file alone, so a person's file and a group file followed two rules. They are gone into the choice
+  (decision of 13.12.2026): an install with all files on keeps its choice; one with all files off gets Never, whatever
+  pictures and videos said, so that nobody gets by itself more than they chose. Vectors: `olderSwitches`.
 - A folder chosen for a contact on the desktop takes that contact's files by itself under every choice, up to the
   computer's limit.
 
-Vectors: `autoDownload` (the phone limit and the voice note size are in `constants`).
+Vectors: `autoDownload` (the phone limit and the voice note size are in `constants`), `downloadChoice`, `olderSwitches`.
 
 | Client | Today | Changes |
 |---|---|---|

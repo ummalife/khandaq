@@ -31,12 +31,6 @@
     <string name="air_pref_group_notes_title">Sistemske poruke u grupama</string>
     <string name="air_pref_group_notes_summary">Ko se pridružio, otišao ili promijenio ime</string>
     <string name="air_settings_attachments_note">Datoteke koje se ne preuzimaju same čekaju na „Prihvati“ u razgovoru.</string>
-    <string name="air_pref_accept_pictures_title">Automatski prihvataj slike</string>
-    <string name="air_pref_accept_pictures_summary">Slike do 12 MB preuzimaju se bez pitanja.</string>
-    <string name="air_pref_accept_videos_title">Automatski prihvataj video snimke</string>
-    <string name="air_pref_accept_videos_summary">Video snimci do 200 MB preuzimaju se bez pitanja.</string>
-    <string name="air_pref_accept_files_title">Automatski prihvataj sve datoteke</string>
-    <string name="air_pref_accept_files_summary">Svaka datoteka do 200 MB preuzima se bez pitanja, što troši prostor i podatke.</string>
     <string name="air_pref_share_in_title">Dijeljenje iz drugih aplikacija</string>
     <string name="air_pref_share_in_summary">Omogućava slanje fotografija i datoteka u razgovor iz menija „Podijeli“ druge aplikacije.</string>
     <string name="air_pref_open_out_title">Otvaranje datoteka u drugim aplikacijama</string>

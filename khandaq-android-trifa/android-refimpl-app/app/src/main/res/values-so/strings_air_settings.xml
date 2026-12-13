@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Fariimaha nidaamka ee kooxaha</string>
     <string name="air_pref_group_notes_summary">Cidda ku biirtay, baxday ama magaca beddeshay</string>
     <string name="air_settings_attachments_note">Faylasha aan iskood u soo degin waxay sugaan “Aqbal” ee wada-sheekaysiga.</string>
-    <string name="air_pref_accept_pictures_title">Si otomaatig ah u aqbal sawirrada</string>
-    <string name="air_pref_accept_pictures_summary">Sawirrada ilaa 12 MB waxaa la soo dejiyaa iyadoo aan la weydiin.</string>
-    <string name="air_pref_accept_videos_title">Si otomaatig ah u aqbal fiidiyowyada</string>
-    <string name="air_pref_accept_videos_summary">Fiidiyowyada ilaa 200 MB waxaa la soo dejiyaa iyadoo aan la weydiin.</string>
-    <string name="air_pref_accept_files_title">Si otomaatig ah u aqbal dhammaan faylasha</string>
-    <string name="air_pref_accept_files_summary">Fayl kasta oo ilaa 200 MB ah waxaa la soo dejiyaa iyadoo aan la weydiin, taas oo qaadata kayd iyo xog.</string>
     <string name="air_pref_share_in_title">Ka wadaagista app-yada kale</string>
     <string name="air_pref_share_in_summary">Wuxuu kuu oggolaanayaa inaad sawirro iyo faylal u dirto wada-sheekaysi adigoo ka isticmaalaya liiska “Share” ee app kale.</string>
     <string name="air_pref_open_out_title">Ku fur faylasha app-yo kale</string>

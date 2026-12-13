@@ -646,11 +646,15 @@ final class AirDataStorageController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_data_storage")
         view.accessibilityIdentifier = "settings.data.screen"
-        let choices: [(UserDefaultsManager.AutodownloadImages, String, String)] = [
-            (.Never, "settings_never", "never"),
-            (.UsingWiFi, "settings_using_wifi", "wifi"),
-            (.Always, "settings_always", "always"),
+        // KHANDAQ (SET-10): the choices of a phone from least to most (AutodownloadImages.inOrder, vectors downloadChoice).
+        let words: [UserDefaultsManager.AutodownloadImages: (String, String)] = [
+            .Never: ("settings_never", "never"),
+            .UsingWiFi: ("settings_using_wifi", "wifi"),
+            .Always: ("settings_always", "always"),
         ]
+        let choices = UserDefaultsManager.AutodownloadImages.inOrder.compactMap { choice in
+            words[choice].map { (choice, $0.0, $0.1) }
+        }
         attachmentRows = choices.map { choice, key, name in
             let row = AirChoiceRow(title: String(localized: key))
             row.accessibilityIdentifier = "settings.attachments.\(name)"

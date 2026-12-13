@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Saƙonnin tsarin a rukuni</string>
     <string name="air_pref_group_notes_summary">Wanda ya shiga, ya fita ko ya canza suna</string>
     <string name="air_settings_attachments_note">Fayilolin da ba sa sauka da kansu suna jiran “Karɓa” a cikin hira.</string>
-    <string name="air_pref_accept_pictures_title">Karɓi hotuna da kansu</string>
-    <string name="air_pref_accept_pictures_summary">Hotuna har zuwa 12 MB suna sauka ba tare da tambaya ba.</string>
-    <string name="air_pref_accept_videos_title">Karɓi bidiyo da kansu</string>
-    <string name="air_pref_accept_videos_summary">Bidiyo har zuwa 200 MB suna sauka ba tare da tambaya ba.</string>
-    <string name="air_pref_accept_files_title">Karɓi dukkan fayiloli da kansu</string>
-    <string name="air_pref_accept_files_summary">Kowane fayil har zuwa 200 MB yana sauka ba tare da tambaya ba, wanda ke cin maʼajiya da data.</string>
     <string name="air_pref_share_in_title">Rabawa daga wasu manhajoji</string>
     <string name="air_pref_share_in_summary">Yana ba ku damar aika hotuna da fayiloli zuwa hira daga menu na “Share” na wata manhaja.</string>
     <string name="air_pref_open_out_title">Buɗe fayiloli a wasu manhajoji</string>

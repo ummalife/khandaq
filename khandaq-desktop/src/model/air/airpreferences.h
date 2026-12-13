@@ -50,6 +50,14 @@ constexpr qint64 bytesPerMegabyte = 1000 * 1000;
 constexpr qint64 smallAttachmentDefault = 200 * bytesPerMegabyte;
 /** The largest limit the field takes, in megabytes. */
 constexpr int smallAttachmentMaxMegabytes = 4000;
+/** The smallest limit the field takes, in megabytes. */
+constexpr int smallAttachmentMinMegabytes = 1;
+/**
+ * KHANDAQ (SET-10, docs/LARGE-FILES.md section 2, vectors downloadChoice): a computer's choices from least to most,
+ * Never, Small files, Always, as the settings page shows them (K5).
+ */
+constexpr AttachmentMode attachmentModesInOrder[] = {AttachmentMode::Never, AttachmentMode::Small,
+                                                     AttachmentMode::Always};
 /**
  * Whether a new installation saves the files contacts send by itself: yes, up to
  * smallAttachmentDefault (Small, 200 MB); a bigger one waits for Accept in the chat. The owner

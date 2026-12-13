@@ -29,12 +29,6 @@
     <string name="air_pref_group_notes_title">Ìfiránṣẹ́ sístẹ́mù nínú ẹgbẹ́</string>
     <string name="air_pref_group_notes_summary">Ẹni tí ó dara pọ̀, tí ó jáde tàbí tí ó yí orúkọ rẹ̀ padà</string>
     <string name="air_settings_attachments_note">Àwọn fáìlì tí a kò gbà sílẹ̀ láìfọwọ́yí ń dúró de “Gbà” nínú ìjíròrò.</string>
-    <string name="air_pref_accept_pictures_title">Gba àwọn àwòrán láìfọwọ́yí</string>
-    <string name="air_pref_accept_pictures_summary">A ń gba àwọn àwòrán tí kò ju 12 MB lọ sílẹ̀ láìbéèrè.</string>
-    <string name="air_pref_accept_videos_title">Gba àwọn fídíò láìfọwọ́yí</string>
-    <string name="air_pref_accept_videos_summary">A ń gba àwọn fídíò tí kò ju 200 MB lọ sílẹ̀ láìbéèrè.</string>
-    <string name="air_pref_accept_files_title">Gba gbogbo fáìlì láìfọwọ́yí</string>
-    <string name="air_pref_accept_files_summary">A ń gba fáìlì èyíkéyìí tí kò ju 200 MB lọ sílẹ̀ láìbéèrè, èyí tí ó ń gba ààyè ìpamọ́ àti dátà.</string>
     <string name="air_pref_share_in_title">Pínpín láti àwọn áàpù mìíràn</string>
     <string name="air_pref_share_in_summary">Ó ń jẹ́ kí ẹ fi fọ́tò àti fáìlì ránṣẹ́ sí ìjíròrò kan láti inú mẹ́nù “Share” ti áàpù mìíràn.</string>
     <string name="air_pref_open_out_title">Ṣí fáìlì nínú àwọn áàpù mìíràn</string>

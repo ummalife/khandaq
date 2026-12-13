@@ -29,12 +29,6 @@
     <string name="air_pref_group_notes_title">Паёмҳои системавии гурӯҳҳо</string>
     <string name="air_pref_group_notes_summary">Кӣ ҳамроҳ шуд, баромад ё номашро иваз кард</string>
     <string name="air_settings_attachments_note">Файлҳое, ки худ ба худ боргирӣ намешаванд, дар чат интизори «Қабул кардан» мемонанд.</string>
-    <string name="air_pref_accept_pictures_title">Қабули худкори тасвирҳо</string>
-    <string name="air_pref_accept_pictures_summary">Тасвирҳо то 12 МБ бе пурсиш боргирӣ мешаванд.</string>
-    <string name="air_pref_accept_videos_title">Қабули худкори видеоҳо</string>
-    <string name="air_pref_accept_videos_summary">Видеоҳо то 200 МБ бе пурсиш боргирӣ мешаванд.</string>
-    <string name="air_pref_accept_files_title">Қабули худкори ҳамаи файлҳо</string>
-    <string name="air_pref_accept_files_summary">Ҳар файл то 200 МБ бе пурсиш боргирӣ мешавад, ки хотира ва трафикро сарф мекунад.</string>
     <string name="air_pref_share_in_title">Фиристодан аз барномаҳои дигар</string>
     <string name="air_pref_share_in_summary">Имкон медиҳад, ки аксҳо ва файлҳоро аз менюи «Мубодила»-и барномаи дигар ба сӯҳбат фиристед.</string>
     <string name="air_pref_open_out_title">Кушодани файлҳо дар барномаҳои дигар</string>

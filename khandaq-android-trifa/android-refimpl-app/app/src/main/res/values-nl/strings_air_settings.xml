@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Systeemberichten in groepen</string>
     <string name="air_pref_group_notes_summary">Wie deelnam, vertrok of de naam wijzigde</string>
     <string name="air_settings_attachments_note">Bestanden die niet vanzelf worden gedownload, wachten in de chat op “Accepteren”.</string>
-    <string name="air_pref_accept_pictures_title">Afbeeldingen automatisch accepteren</string>
-    <string name="air_pref_accept_pictures_summary">Afbeeldingen tot 12 MB worden zonder vragen gedownload.</string>
-    <string name="air_pref_accept_videos_title">Video’s automatisch accepteren</string>
-    <string name="air_pref_accept_videos_summary">Video’s tot 200 MB worden zonder vragen gedownload.</string>
-    <string name="air_pref_accept_files_title">Alle bestanden automatisch accepteren</string>
-    <string name="air_pref_accept_files_summary">Elk bestand tot 200 MB wordt zonder vragen gedownload, wat opslag en data kost.</string>
     <string name="air_pref_share_in_title">Delen vanuit andere apps</string>
     <string name="air_pref_share_in_summary">Hiermee kun je foto’s en bestanden naar een gesprek versturen via het deelmenu van een andere app.</string>
     <string name="air_pref_open_out_title">Bestanden openen in andere apps</string>

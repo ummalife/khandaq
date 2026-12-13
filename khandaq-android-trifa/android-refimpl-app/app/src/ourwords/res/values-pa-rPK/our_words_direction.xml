@@ -74,9 +74,6 @@
     <string name="air_pref_ok">‏OK</string>
     <string name="air_pref_boot_message">‏Android 10 تے بعد والے کسے ایپ نوں فون ری سٹارٹ ہوݨ مگروں آپے کھلݨ نہیں دیندے، ایس لئی ایس فون اُتے ایہہ سوئچ کجھ نہیں بدلدا۔ ری سٹارٹ مگروں آن لائن ہوݨ لئی اک واری Khandaq کھولو۔</string>
     <string name="air_cmd_paste_id">‏ID پیسٹ کرو</string>
-    <string name="air_pref_accept_pictures_summary">‏12 MB تک دیاں تصویراں بغیر پچھے ڈاؤن لوڈ ہوندیاں نیں۔</string>
-    <string name="air_pref_accept_videos_summary">‏200 MB تک دیاں ویڈیو بغیر پچھے ڈاؤن لوڈ ہوندیاں نیں۔</string>
-    <string name="air_pref_accept_files_summary">‏200 MB تک دی ہر فائل بغیر پچھے ڈاؤن لوڈ ہوندی اے، جیہدے نال سٹوریج تے ڈیٹا لگدا اے۔</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سدھا جڑدا اے، کدے ریلے راہیں نہیں، ایس لئی سدھے رستے بند کرن والے نیٹ ورکاں اُتے رابطیاں تک نہیں اپڑیا جا سکدا۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
     <string name="air_pref_tor_title">‏Tor راہیں جڑو</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq تہاڈی چلائی پراکسی راہیں جڑدا اے، جیویں v2rayNG، NekoBox یا Hiddify دا لوکل پورٹ، تے فیر صرف ریلیاں راہیں۔ پراکسی پاس ورڈ نہ منگے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>

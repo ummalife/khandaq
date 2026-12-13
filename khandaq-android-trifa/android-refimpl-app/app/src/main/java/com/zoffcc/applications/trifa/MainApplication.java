@@ -677,21 +677,6 @@ public class MainApplication extends Application
     private final SharedPreferences.OnSharedPreferenceChangeListener sp_change_listener = (sharedPreferences, key) -> {
         // The key is null when the preferences are cleared (Android 11 and later). KHANDAQ (task 16, stage 4): the
         // text size is the profile's now (ProfileAppearance.chooseMessageSize); global_font_size is never written.
-        if (AutoDownloadPreference.KEY_PICTURES.equals(key))
-        {
-            // KHANDAQ (0.2.57, SPEC-network part 3): the file switches decide every 1:1 file now: a switch turned in
-            // Advanced counted only once the main screen came back, so a file sent right after it still followed the
-            // old one.
-            MainActivity.PREF__auto_accept_image = autoDownloadSwitch(sharedPreferences, key);
-        }
-        else if (AutoDownloadPreference.KEY_VIDEOS.equals(key))
-        {
-            MainActivity.PREF__auto_accept_video = autoDownloadSwitch(sharedPreferences, key);
-        }
-        else if (AutoDownloadPreference.KEY_ALL_FILES.equals(key))
-        {
-            MainActivity.PREF__auto_accept_all_upto = autoDownloadSwitch(sharedPreferences, key);
-        }
         if (PrivacyPreference.concerns(key))
         {
             PrivacyPreference.load(sharedPreferences);
@@ -715,20 +700,6 @@ public class MainApplication extends Application
             NotificationPreference.load(sharedPreferences);
         }
     };
-
-    /** A file switch of Settings as MainActivity reads it (AutoDownloadPreference). */
-    private static boolean autoDownloadSwitch(final SharedPreferences sharedPreferences, final String key)
-    {
-        try
-        {
-            return sharedPreferences.getBoolean(key, AutoDownloadPreference.DEFAULT);
-        }
-        catch (Exception e)
-        {
-            Log.w(TAG, "autoDownloadSwitch:EE:" + e.getMessage());
-            return AutoDownloadPreference.DEFAULT;
-        }
-    }
 
     /**
      * KHANDAQ (sounds, 29.11): the channel of the wake notifications rings with the message sound, the Khandaq one

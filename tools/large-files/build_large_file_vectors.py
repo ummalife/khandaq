@@ -155,6 +155,28 @@ def auto_download(device, choice, on_wifi, size, voice=False, community=False, l
     return "auto" if size <= most else "tap"
 
 
+# SET-10 (section 2, "The choice"): one set of choices a kind of device, for a person's file and a group file alike,
+# from least to most; its default; the size of Small files on a computer. Android's older switches (Advanced > Files)
+# are gone into the choice (decision of 13.12.2026): all files on keeps the choice, all files off makes it Never.
+DOWNLOAD_CHOICE = {
+    "phone": {"choices": ["never", "wifiOnly", "always"], "default": "always", "limitBytes": PHONE_AUTO_BYTES},
+    "computer": {"choices": ["never", "small", "always"], "default": "small", "smallDefaultBytes": 200_000_000,
+                 "smallMinMegabytes": 1, "smallMaxMegabytes": 4000, "megabyteBytes": 1_000_000},
+}
+
+
+def older_switches(choice, pictures, videos, all_files):
+    """The choice an Android install keeps once its three older switches are gone (Advanced > Files: pictures up to
+    12 MiB, videos and all files up to 200 MiB, which narrowed a person's file alone): all files on, the choice as it
+    was; all files off, Never, whatever the other two say, so that nobody gets by itself more than they chose."""
+    return choice if all_files else "never"
+
+
+OLDER_SWITCH_CASES = [(c, p, v, a) for c in ("never", "wifiOnly", "always")
+                      for p, v, a in [(True, True, True), (False, False, False), (True, True, False),
+                                      (True, False, False), (False, True, False), (False, False, True)]]
+
+
 def long_send_seconds(size, members, relayed):
     """The seconds a send to a group of `size` bytes in all takes at the pace of the sender, to `members` members (at
     least 1), over a relay to one of them or not: an estimate."""
@@ -445,6 +467,9 @@ def build():
         "autoDownload": [{"device": d, "choice": c, "onWifi": w, "size": z, "voice": vo, "community": cm, "limit": lm,
                           "expect": auto_download(d, c, w, z, vo, cm, lm)}
                          for d, c, w, z, vo, cm, lm in AUTO_CASES],
+        "downloadChoice": DOWNLOAD_CHOICE,
+        "olderSwitches": [{"choice": c, "pictures": p, "videos": v, "allFiles": a, "expect": older_switches(c, p, v, a)}
+                          for c, p, v, a in OLDER_SWITCH_CASES],
         "longSendAsk": [{"size": z, "members": m, "relayed": r, "expect": long_send_ask(z, m, r)}
                         for z, m, r in LONG_SEND_ASK_CASES],
         "reofferPacket": {"fileIdHex": msg_id.hex(), "expectHex": reoffer_packet(msg_id).hex()},
@@ -648,6 +673,10 @@ REOFFER_BUDGET_CASES = [
 
 
 HAND = {
+    # all three on, all off, all but all files, pictures alone, videos alone, all files alone: per choice
+    "olderSwitches": ["never", "never", "never", "never", "never", "never",
+                      "wifiOnly", "never", "never", "never", "never", "wifiOnly",
+                      "always", "never", "never", "never", "never", "always"],
     "reofferHex": "a44b5101000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
     "reofferParse": ["000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f", None, None, None, None, None],
     "reofferServes": [True, False, False, False, False, False, False],
@@ -697,6 +726,7 @@ def check_hand(v):
     same("nack.first", v["nack"][0]["expect"], HAND["nack.first"])
     same("beginLength", v["beginV2"]["expectLength"], HAND["beginLength"])
     same("autoDownload", [c["expect"] for c in v["autoDownload"]], HAND["autoDownload"])
+    same("olderSwitches", [c["expect"] for c in v["olderSwitches"]], HAND["olderSwitches"])
     same("longSendAsk.ask", [c["expect"]["ask"] for c in v["longSendAsk"]], HAND["longSendAsk.ask"])
     same("longSendAsk.seconds", [c["expect"]["seconds"] for c in v["longSendAsk"]], HAND["longSendAsk.seconds"])
     same("longSendAsk.words", [c["expect"]["words"] for c in v["longSendAsk"]], HAND["longSendAsk.words"])

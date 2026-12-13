@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">Mesazhet e sistemit në grupe</string>
     <string name="air_pref_group_notes_summary">Kush hyri, doli ose ndryshoi emrin</string>
     <string name="air_settings_attachments_note">Skedarët që nuk shkarkohen vetë presin „Prano“ në bisedë.</string>
-    <string name="air_pref_accept_pictures_title">Prano automatikisht imazhet</string>
-    <string name="air_pref_accept_pictures_summary">Imazhet deri në 12 MB shkarkohen pa pyetur.</string>
-    <string name="air_pref_accept_videos_title">Prano automatikisht videot</string>
-    <string name="air_pref_accept_videos_summary">Videot deri në 200 MB shkarkohen pa pyetur.</string>
-    <string name="air_pref_accept_files_title">Prano automatikisht të gjithë skedarët</string>
-    <string name="air_pref_accept_files_summary">Çdo skedar deri në 200 MB shkarkohet pa pyetur, gjë që zë hapësirë dhe të dhëna.</string>
     <string name="air_pref_share_in_title">Ndarja nga aplikacione të tjera</string>
     <string name="air_pref_share_in_summary">Ju lejon të dërgoni foto dhe skedarë në një bisedë nga menyja „Ndaj“ e një aplikacioni tjetër.</string>
     <string name="air_pref_open_out_title">Hap skedarët në aplikacione të tjera</string>

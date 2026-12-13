@@ -32,12 +32,6 @@
     <string name="air_pref_group_notes_title">Системні повідомлення груп</string>
     <string name="air_pref_group_notes_summary">Входи, виходи й зміни імен</string>
     <string name="air_settings_attachments_note">Файли, які не завантажуються самі, чекають у чаті, поки ви натиснете «Прийняти».</string>
-    <string name="air_pref_accept_pictures_title">Автоматично приймати зображення</string>
-    <string name="air_pref_accept_pictures_summary">Зображення до 12 МБ завантажуються без запиту.</string>
-    <string name="air_pref_accept_videos_title">Автоматично приймати відео</string>
-    <string name="air_pref_accept_videos_summary">Відео до 200 МБ завантажуються без запиту.</string>
-    <string name="air_pref_accept_files_title">Автоматично приймати всі файли</string>
-    <string name="air_pref_accept_files_summary">Будь-який файл до 200 МБ завантажується без запиту, а це займає пам’ять і трафік.</string>
     <string name="air_pref_share_in_title">Надсилання з інших застосунків</string>
     <string name="air_pref_share_in_summary">Дозволяє надсилати фото й файли в розмову з меню «Поділитися» іншого застосунку.</string>
     <string name="air_pref_open_out_title">Відкривати файли в інших застосунках</string>

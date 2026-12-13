@@ -31,12 +31,6 @@
     <string name="air_pref_group_notes_title">Messages système des groupes</string>
     <string name="air_pref_group_notes_summary">Qui a rejoint, quitté ou changé de nom</string>
     <string name="air_settings_attachments_note">Les fichiers qui ne se téléchargent pas d’eux-mêmes attendent « Accepter » dans la conversation.</string>
-    <string name="air_pref_accept_pictures_title">Accepter les images automatiquement</string>
-    <string name="air_pref_accept_pictures_summary">Les images jusqu’à 12 Mo se téléchargent sans demander.</string>
-    <string name="air_pref_accept_videos_title">Accepter les vidéos automatiquement</string>
-    <string name="air_pref_accept_videos_summary">Les vidéos jusqu’à 200 Mo se téléchargent sans demander.</string>
-    <string name="air_pref_accept_files_title">Accepter tous les fichiers automatiquement</string>
-    <string name="air_pref_accept_files_summary">Tout fichier jusqu’à 200 Mo se télécharge sans demander, ce qui consomme de l’espace et des données.</string>
     <string name="air_pref_share_in_title">Partage depuis d’autres applications</string>
     <string name="air_pref_share_in_summary">Vous permet d’envoyer des photos et des fichiers dans une conversation depuis le menu « Partager » d’une autre application.</string>
     <string name="air_pref_open_out_title">Ouvrir les fichiers dans d’autres applications</string>

@@ -30,12 +30,6 @@
     <string name="air_pref_group_notes_title">গ্রুপের সিস্টেম মেসেজ</string>
     <string name="air_pref_group_notes_summary">কে যোগ দিলেন, ছেড়ে গেলেন বা নাম বদলালেন</string>
     <string name="air_settings_attachments_note">যে ফাইল নিজে থেকে ডাউনলোড হয় না, সেগুলো চ্যাটে “গ্রহণ করুন”-এর অপেক্ষায় থাকে।</string>
-    <string name="air_pref_accept_pictures_title">ছবি স্বয়ংক্রিয়ভাবে গ্রহণ করুন</string>
-    <string name="air_pref_accept_pictures_summary">12 MB পর্যন্ত ছবি জিজ্ঞেস না করেই ডাউনলোড হয়।</string>
-    <string name="air_pref_accept_videos_title">ভিডিও স্বয়ংক্রিয়ভাবে গ্রহণ করুন</string>
-    <string name="air_pref_accept_videos_summary">200 MB পর্যন্ত ভিডিও জিজ্ঞেস না করেই ডাউনলোড হয়।</string>
-    <string name="air_pref_accept_files_title">সব ফাইল স্বয়ংক্রিয়ভাবে গ্রহণ করুন</string>
-    <string name="air_pref_accept_files_summary">200 MB পর্যন্ত যেকোনো ফাইল জিজ্ঞেস না করেই ডাউনলোড হয়, এতে স্টোরেজ ও ডেটা খরচ হয়।</string>
     <string name="air_pref_share_in_title">অন্য অ্যাপ থেকে শেয়ার</string>
     <string name="air_pref_share_in_summary">অন্য অ্যাপের “শেয়ার” মেনু থেকে কথোপকথনে ছবি ও ফাইল পাঠাতে দেয়।</string>
     <string name="air_pref_open_out_title">অন্য অ্যাপে ফাইল খুলুন</string>

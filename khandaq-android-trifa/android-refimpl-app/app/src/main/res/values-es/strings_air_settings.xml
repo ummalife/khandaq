@@ -31,12 +31,6 @@
     <string name="air_pref_group_notes_title">Mensajes del sistema de los grupos</string>
     <string name="air_pref_group_notes_summary">Quién se ha unido, ha salido o ha cambiado de nombre</string>
     <string name="air_settings_attachments_note">Los archivos que no se descargan solos esperan a que elijas «Aceptar» en el chat.</string>
-    <string name="air_pref_accept_pictures_title">Aceptar imágenes automáticamente</string>
-    <string name="air_pref_accept_pictures_summary">Las imágenes de hasta 12 MB se descargan sin preguntar.</string>
-    <string name="air_pref_accept_videos_title">Aceptar videos automáticamente</string>
-    <string name="air_pref_accept_videos_summary">Los videos de hasta 200 MB se descargan sin preguntar.</string>
-    <string name="air_pref_accept_files_title">Aceptar todos los archivos automáticamente</string>
-    <string name="air_pref_accept_files_summary">Cualquier archivo de hasta 200 MB se descarga sin preguntar, lo que ocupa almacenamiento y datos.</string>
     <string name="air_pref_share_in_title">Compartir desde otras apps</string>
     <string name="air_pref_share_in_summary">Te permite enviar fotos y archivos a una conversación desde el menú Compartir de otra app.</string>
     <string name="air_pref_open_out_title">Abrir archivos en otras apps</string>

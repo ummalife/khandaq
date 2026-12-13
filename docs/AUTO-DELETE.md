@@ -192,6 +192,13 @@ A member's own timer in a group has **no packet**: the others learn it from the 
      message, still gets our ends.
 
    A message sent while the timer is off carries no end and no packet.
+
+   **Known limit of Android** (13.12.2026, until the next build of its native library): the JNI of the toxcore of
+   Android gives no message id for a private message of a group, neither for one it sends
+   (`tox_group_send_private_message`) nor for one that comes, so such a message has no anchor there. Android keeps
+   the end of a private message of its own and deletes it on its own device at that end, but sends no `02 68` for it,
+   and a private message that comes to it never goes by an end. The member it went to keeps it unless their client
+   holds an id. The next build of the library gives the id (main, 13.12.2026), and the limit goes with it.
 3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person,
    a message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand),
    or a row a server sends in its serve (relayed, section 8). An end that names a message of ours is dropped. An end

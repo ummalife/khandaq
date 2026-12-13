@@ -1081,13 +1081,26 @@ void GroupChatForm::refreshCounter()
     // Send waits while nobody would get the message: see Air::GroupHint::sendWaits. KHANDAQ
     // (parity MSG-03): Save of a text that never left changes it where it waits, and sends nothing.
     const bool inPlace = isEditing() && editWayOf(editedEntry()) == Air::EditWay::InPlace;
-    composer->setSendBlocked(Air::GroupHint::make(reach, selfNetwork).sendWaits() && !inPlace);
+    // KHANDAQ (MED-19, 13.12.2026): a circle in its preview goes into the group's queue.
+    const bool circleGoes = showsCirclePreview() && canSendCircleNow();
+    composer->setSendBlocked(Air::GroupHint::make(reach, selfNetwork).sendWaits() && !inPlace
+                             && !circleGoes);
 }
 
 bool GroupChatForm::canSendNow() const
 {
     return right == Air::ComposeRight::Write
            && !Air::GroupHint::make(reach, selfNetwork).sendWaits();
+}
+
+bool GroupChatForm::canSendCircleNow() const
+{
+    return right == Air::ComposeRight::Write;
+}
+
+void GroupChatForm::circlePreviewChanged()
+{
+    refreshCounter();
 }
 
 void GroupChatForm::showEvent(QShowEvent* event)

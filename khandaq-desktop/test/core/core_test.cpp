@@ -29,8 +29,10 @@
 #include "src/core/corefile.h"
 #include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airvideomessage.h"
 #include "src/model/groupinvite.h"
 
+#include <QDateTime>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <QtGlobal>
@@ -75,6 +77,7 @@ private slots:
     void group_file_waits_for_a_member_in_the_core_loop();
     void group_file_goes_to_a_member_in_the_core_loop();
     void a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes();
+    void a_circle_that_waited_goes_under_its_tag_after_a_start();
     void a_group_being_left_takes_no_text();
     void a_group_goes_by_its_topic_else_by_its_name();
     void a_member_tells_who_invited_them_their_key_in_the_group();
@@ -847,6 +850,67 @@ void TestCore::a_file_of_one_packet_waits_for_a_member_and_goes_once_one_comes()
     // Each went whole: no BEGIN, and the words after the one that went at once wait for none.
     QVERIFY(queued.isEmpty());
     QCOMPARE(offered.count(), 0);
+}
+
+/**
+ * KHANDAQ (MED-19, 13.12.2026): a circle of ours queued into a group where nobody could get it yet
+ * kept its row across a start (History::waitingSentFiles), and goes into the group's queue again
+ * under its tag (Core::queueWaitingGroupFile, as Widget::resumeWaitingGroupFiles calls it): it
+ * waits while Alice is alone and goes, under that tag, once Bob is there. A file changed since it
+ * went is not queued again.
+ */
+void TestCore::a_circle_that_waited_goes_under_its_tag_after_a_start()
+{
+    const int group =
+        alice->createGroup(QStringLiteral("A circle for Bob"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString name = QStringLiteral("circle_0a0b0c0d.mp4");
+    const QString path = dir.filePath(name);
+    // Of one packet: a longer one of a video waits for the tail of its BEGIN, made from its
+    // picture, which these bytes are not (Air::LargeFiles::kindBeforeBytes).
+    const QByteArray bytes = fileBytes(static_cast<int>(NGC_SINGLE_PKT_MAX_FILESIZE), 30);
+    QVERIFY(writeFile(path, bytes));
+    const QByteArray tag = Air::VideoMessage::writeTag(
+        2000, Air::VideoMessage::sidePx, QByteArray(Air::VideoMessage::randomBytes, '\x5e'));
+    QCOMPARE(tag.size(), 32);
+    // As the history keeps it: sent once it was written.
+    const qint64 sentMs = QDateTime::currentMSecsSinceEpoch();
+
+    QSignalSpy started(alice.get(), &Core::groupFileSendStarted);
+    QSignalSpy waiting(alice.get(), &Core::groupFileSendWaiting);
+    QSignalSpy sent(alice.get(), &Core::groupFileSent);
+    QSignalSpy failed(alice.get(), &Core::groupFileSendFailed);
+    // Not the circle that waited (another length, or changed since it went): it stays.
+    QVERIFY(!alice->queueWaitingGroupFile(group, name, path, bytes.size() + 1, sentMs, QString(),
+                                          tag));
+    QVERIFY(!alice->queueWaitingGroupFile(group, name, path, bytes.size(),
+                                          sentMs - 60 * 1000, QString(), tag));
+    QCOMPARE(started.count(), 0);
+
+    QVERIFY(alice->queueWaitingGroupFile(group, name, path, bytes.size(), sentMs, QString(), tag));
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(started.at(0).at(0).toInt(), group);
+    QCOMPARE(started.at(0).at(1).toString(), name);
+    QCOMPARE(started.at(0).at(4).toByteArray(), tag);
+    // Alone: it waits.
+    QTRY_VERIFY_WITH_TIMEOUT(waiting.count() >= 1, connected_message_wait);
+    QCOMPARE(waiting.at(0).at(0).toByteArray(), tag);
+    QCOMPARE(waiting.at(0).at(1).toBool(), true);
+    QCOMPARE(sent.count(), 0);
+
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    inviteBob(group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(sent.count(), 1, connected_message_wait);
+    QCOMPARE(sent.at(0).at(0).toInt(), group);
+    QCOMPARE(sent.at(0).at(1).toString(), name);
+    QCOMPARE(sent.at(0).at(3).toLongLong(), static_cast<qint64>(bytes.size()));
+    QCOMPARE(sent.at(0).at(4).toByteArray(), tag);
+    QCOMPARE(failed.count(), 0);
 }
 
 void TestCore::a_group_being_left_takes_no_text()

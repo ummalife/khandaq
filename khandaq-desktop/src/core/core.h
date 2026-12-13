@@ -654,6 +654,16 @@ public slots:
     bool queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
                              const QString& replyHeader, const QByteArray& fileId);
     /**
+     * KHANDAQ (MED-19, 13.12.2026): a file of ours that a run before did not send whole, as the
+     * history keeps it (History::waitingSentFiles), into the queue of the group's files again
+     * under fileId, its id of before: a circle under its tag. Only while the file is the one that
+     * was sent (Air::sentFileServable: there, as long, and not changed since sentMs); false, and
+     * nothing queued, otherwise or as queueGroupAlbumItem refuses.
+     */
+    bool queueWaitingGroupFile(int groupId, const QString& fileName, const QString& localPath,
+                               qint64 size, qint64 sentMs, const QString& replyHeader,
+                               const QByteArray& fileId);
+    /**
      * KHANDAQ (0.2.60): the answer of the history to sentGroupFileWanted. A file of ours that the
      * group with that number and chat id has: kept again for the members that ask for chunks of
      * it, and the requests that waited for it are answered. KHANDAQ (28.11.2026): replyHeader, the

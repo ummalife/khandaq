@@ -5861,22 +5861,17 @@ void Widget::resumeWaitingGroupFiles(const GroupId& groupId)
         // Its entry of before, to go on in, also when the conversation has not loaded it.
         chatHistory->holdsSentFileEntry(waiting.fileId, waiting.sentMs);
         // The file it was, by the rule a member's request for it again follows: where it went from,
-        // as long, and not changed since.
-        const QFileInfo file(waiting.filePath);
-        bool queued = false;
-        if (!waiting.filePath.isEmpty()
-            && Air::sentFileServable(file.isFile(), file.size(),
-                                     file.lastModified().toMSecsSinceEpoch(), waiting.size,
-                                     waiting.sentMs)) {
-            const QString replyHeader = airLocal ? Air::keptFileReply(*airLocal, groupId.toString(),
-                                                                      waiting.fileId, QString())
-                                                 : QString();
-            resentGroupFiles.insert(waiting.fileId);
-            queued = core->queueGroupAlbumItem(number, waiting.fileName, waiting.filePath,
-                                               replyHeader, waiting.fileId);
-            if (!queued) {
-                resentGroupFiles.remove(waiting.fileId);
-            }
+        // as long, and not changed since (Core::queueWaitingGroupFile); under its id of before, a
+        // circle under its tag.
+        const QString replyHeader = airLocal ? Air::keptFileReply(*airLocal, groupId.toString(),
+                                                                  waiting.fileId, QString())
+                                             : QString();
+        resentGroupFiles.insert(waiting.fileId);
+        const bool queued =
+            core->queueWaitingGroupFile(number, waiting.fileName, waiting.filePath, waiting.size,
+                                        waiting.sentMs, replyHeader, waiting.fileId);
+        if (!queued) {
+            resentGroupFiles.remove(waiting.fileId);
         }
         if (queued) {
             qDebug() << "A file of ours a run before did not send whole goes again into group"
@@ -9230,7 +9225,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * caption <text> |
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
- * voicefile <path>|off |
+ * voicefile <path>|off | circlepreview <title>|<mp4>|<ms> | selfid <path> |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
@@ -9893,6 +9888,26 @@ void Widget::runShotScript(const QString& path)
                 } else {
                     form->sendCircleForShots(rest.section('|', 1, 1),
                                              rest.section('|', 2, 2).toLongLong());
+                }
+            } else if (command == QStringLiteral("circlepreview")) {
+                // KHANDAQ (MED-19, 13.12.2026): circlepreview <chat title>|<mp4>|<ms>: a circle of
+                // ours from that file in its preview, as a recording stopped there; "click
+                // composerSend" then sends it as a person would
+                // (GenericChatForm::showCirclePreviewForShots).
+                GenericChatForm* const form = formOfEntry(entryByTitle(rest.section('|', 0, 0)));
+                if (!form) {
+                    qWarning() << "No chat for a circle:" << rest;
+                } else {
+                    form->showCirclePreviewForShots(rest.section('|', 1, 1),
+                                                    rest.section('|', 2, 2).toLongLong());
+                }
+            } else if (command == QStringLiteral("selfid")) {
+                // KHANDAQ (13.12.2026): selfid <path>: our Tox ID into a file, for a second
+                // instance of a walk to add us (newcontact), never through the clipboard.
+                QFile out(rest);
+                if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                    || out.write(core->getSelfId().toString().toUtf8()) < 0) {
+                    qWarning() << "Own ID not saved:" << rest;
                 }
             } else if (command == QStringLiteral("voicefile")) {
                 // voicefile <path>|off: the sound of a voice note from a file, not the microphone.

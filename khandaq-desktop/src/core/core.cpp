@@ -4367,11 +4367,16 @@ void ngcUnseeFile(const QByteArray& msgId)
     }
 }
 
-/** Where the chunks of a file that comes are put together (ngcOpenScratch). */
+/**
+ * Where the chunks of a file that comes are put together (ngcOpenScratch). KHANDAQ (13.12.2026): a path
+ * of Qt, "/" between its parts on every system, as QStandardPaths gives its start: QDir::separator() made
+ * "…/AppData/Roaming/Khandaq\ngc_files\<id>.whole" on Windows, the path a file of a group came in and
+ * was kept by, two kinds of separators in one (the Windows tests under wine).
+ */
 QString ngcScratchFolder()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QDir::separator()
-           + QStringLiteral("ngc_files");
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+           + QStringLiteral("/ngc_files");
 }
 
 /**
@@ -4398,7 +4403,7 @@ bool ngcOpenScratch(NgcIncomingAssembly& asm_, const QByteArray& msgId)
     const QString saveDir = ngcScratchFolder();
     QDir().mkpath(saveDir);
     asm_.outPath =
-        saveDir + QDir::separator() + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
+        saveDir + QLatin1Char('/') + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
     QFile outFile(asm_.outPath);
     if (!outFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return false;

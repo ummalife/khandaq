@@ -5235,7 +5235,8 @@ QString Widget::groupDownloadDir(const Group* g) const
     if (groupPart.isEmpty()) {
         groupPart = g->getPersistentId().toString().left(16);
     }
-    return base + QDir::separator() + QStringLiteral("Khandaq Groups") + QDir::separator() + groupPart;
+    // A path of Qt, "/" between its parts, as the folder of downloads it starts with (ngcScratchFolder).
+    return base + QStringLiteral("/Khandaq Groups/") + groupPart;
 }
 
 void Widget::dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender,

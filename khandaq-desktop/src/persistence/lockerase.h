@@ -52,9 +52,10 @@ struct Folders
     QString appData;
     QString appCache;
     /**
-     * KHANDAQ (task 16, stage 3, part 3): the folders of every profile's photos (WallpaperPhotos::root(), under the
-     * local application data, which on Windows and in a portable copy lies outside the three above). Removed whole
-     * when it is surely the app's own, a portable copy's too.
+     * KHANDAQ (task 16, stage 3, part 3): the folders of every profile's photos (WallpaperPhotos::root: under the
+     * local application data, which on Windows lies outside the three above; KHANDAQ (13.12.2026) a portable copy's
+     * in its data folder, beside its profiles). Removed whole when it is surely the app's own: a portable copy's
+     * wallpapers in its data folder, or a folder of the app's name.
      */
     QString wallpapers;
     /** The folders are those of the program itself (a portable copy). */

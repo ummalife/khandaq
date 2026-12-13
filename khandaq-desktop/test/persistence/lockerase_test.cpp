@@ -102,6 +102,7 @@ private slots:
     void whatCouldNotGoKeepsTheMarker();
     void aPortableCopyKeepsItsProgramAndStaysPortable();
     void anEraseLeavesNoPhoto();
+    void aPortableCopysPhotosGoFromBesideItsProfiles();
     void aFolderNotSurelyTheAppsLosesOnlyWhatTheAppMade();
     void aHomeNamedKhandaqMakesNoFolderUnderItTheApps();
     void theAppComesBackToItsFirstStart();
@@ -329,6 +330,42 @@ void TestLockErase::anEraseLeavesNoPhoto()
     QVERIFY(LockErase::begin(made));
     QVERIFY(LockErase::finish(made).isEmpty());
     QCOMPARE(entries(elsewhere), QStringList{QStringLiteral("keep.txt")});
+}
+
+/**
+ * KHANDAQ (13.12.2026): a portable copy keeps its photos beside its profiles, in its data folder, which the erase takes
+ * whatever the copy's folder is called; the local application data of the computer it runs on is not touched.
+ */
+void TestLockErase::aPortableCopysPhotosGoFromBesideItsProfiles()
+{
+    const QString program = root->filePath(QStringLiteral("Apps/Travel copy"));
+    settings = program;
+    data = program;
+    cache = program;
+    fill();
+    write(QDir(program).filePath(QStringLiteral("khandaq.exe")), "program");
+    const QString key = QStringLiteral("A1B2C3D4").repeated(8);
+    const QString photos = QDir(program).filePath(QStringLiteral("wallpapers"));
+    write(QDir(photos).filePath(key + QStringLiteral("/0123456789abcdef.jpg")), "a photo");
+    write(QDir(photos).filePath(key + QStringLiteral(".owner")), "Amina.tox\n");
+    // An installed Khandaq's photos on the same computer.
+    const QString installed = root->filePath(QStringLiteral("local/Khandaq/Khandaq/wallpapers"));
+    write(QDir(installed).filePath(key + QStringLiteral("/fedcba9876543210.jpg")), "its photo");
+    LockErase::Folders portable = folders();
+    portable.portable = true;
+    portable.wallpapers = photos;
+    QVERIFY(LockErase::begin(portable));
+    QVERIFY(LockErase::finish(portable).isEmpty());
+    QVERIFY(!QFileInfo::exists(photos));
+    QCOMPARE(entries(program), (QStringList{QStringLiteral("khandaq.exe"), QStringLiteral("khandaq.ini")}));
+    QCOMPARE(entries(QDir(installed).filePath(key)), QStringList{QStringLiteral("fedcba9876543210.jpg")});
+    // Installed, the same folder name beside a folder not named for the app is not taken.
+    write(QDir(photos).filePath(QStringLiteral("keep.txt")));
+    LockErase::Folders notPortable = folders();
+    notPortable.wallpapers = photos;
+    QVERIFY(LockErase::begin(notPortable));
+    QVERIFY(LockErase::finish(notPortable).isEmpty());
+    QCOMPARE(entries(photos), QStringList{QStringLiteral("keep.txt")});
 }
 
 void TestLockErase::aFolderNotSurelyTheAppsLosesOnlyWhatTheAppMade()

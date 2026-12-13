@@ -20,6 +20,7 @@
 #include "wallpaperphotos.h"
 
 #include "src/model/air/airphoto.h"
+#include "src/persistence/paths.h"
 #include "src/platform/backupexclusion.h"
 
 #include <QDebug>
@@ -61,7 +62,76 @@ bool removeEntry(const QFileInfo& entry)
 }
 } // namespace
 
-QString WallpaperPhotos::root()
+std::function<bool(const QString& from, const QString& to)> WallpaperPhotos::renameFolder =
+    [](const QString& from, const QString& to) { return QDir().rename(from, to); };
+
+QString WallpaperPhotos::root(const Paths& paths)
+{
+    // A portable copy keeps its photos beside its profiles, as everything of it, never in the
+    // local application data of the person whose computer it runs on.
+    if (paths.isPortable()) {
+        return QDir(paths.getAppDataDirPath()).filePath(QStringLiteral("wallpapers"));
+    }
+    return systemRoot();
+}
+
+bool WallpaperPhotos::installedHas(const QString& toxFile)
+{
+    return !toxFile.isEmpty()
+           && QFileInfo::exists(QDir(Paths::systemSettingsDirPath()).filePath(toxFile));
+}
+
+bool WallpaperPhotos::bringOver(const QString& oldRoot, const QString& newRoot,
+                                const QString& publicKey, const QString& toxFile, bool shared)
+{
+    if (oldRoot.isEmpty() || newRoot.isEmpty() || toxFile.isEmpty()
+        || QDir::cleanPath(QDir(oldRoot).absolutePath())
+               == QDir::cleanPath(QDir(newRoot).absolutePath())) {
+        return true;
+    }
+    const QString from = folderOf(oldRoot, publicKey);
+    const QString to = folderOf(newRoot, publicKey);
+    if (from.isEmpty() || !QFileInfo(from).isDir() || ownerIn(ownerOf(from)) != toxFile
+        || QFileInfo::exists(to)) {
+        return true;
+    }
+    if (!QDir().mkpath(newRoot)) {
+        qWarning() << "Wallpaper photos: the folder of a portable copy could not be made";
+        return false;
+    }
+    // Surely the copy's: the same volume renames it at once, owner file and all.
+    if (!shared && renameFolder && renameFolder(from, to)) {
+        if (!QFile::rename(ownerOf(from), ownerOf(to))) {
+            writeOwner(ownerOf(to), toxFile);
+            QFile::remove(ownerOf(from));
+        }
+        return true;
+    }
+    // Another volume, or a folder an installed Khandaq may use: its photos are copied, one by one.
+    bool copied = QDir().mkpath(to);
+    const QFileInfoList photos = QDir(from).entryInfoList(QDir::Files | QDir::Hidden);
+    for (const QFileInfo& photo : photos) {
+        if (!copied) {
+            break;
+        }
+        if (photo.isSymLink() || photo.fileName().endsWith(partEnding)) {
+            continue;
+        }
+        copied = QFile::copy(photo.absoluteFilePath(), QDir(to).filePath(photo.fileName()));
+    }
+    copied = copied && writeOwner(ownerOf(to), toxFile);
+    if (!copied) {
+        qWarning() << "Wallpaper photos: the photos of a portable copy could not be brought over";
+        removeFolder(to);
+        return false;
+    }
+    if (!shared && !removeFolder(from)) {
+        qWarning() << "Wallpaper photos: the folder they were brought from stays";
+    }
+    return true;
+}
+
+QString WallpaperPhotos::systemRoot()
 {
     const QString base = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
     return base.isEmpty() ? QString() : QDir(base).filePath(QStringLiteral("wallpapers"));

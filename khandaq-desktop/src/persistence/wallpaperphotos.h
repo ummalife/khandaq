@@ -28,11 +28,14 @@
 
 #include <functional>
 
+class Paths;
+
 /**
  * KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos (design/DESIGN.md, "Your
  * photo"): wallpapers/<the profile's public key, upper case hex> under the local application data
  * (QStandardPaths::AppLocalDataLocation: on Windows the local application data, which does not
- * roam), left out of Time Machine on macOS. A photo is written as <id>.jpg.part and renamed to
+ * roam), left out of Time Machine on macOS; a portable copy keeps the folder wallpapers beside its
+ * profiles, in its own data folder (13.12.2026). A photo is written as <id>.jpg.part and renamed to
  * <id>.jpg, and the document is written while the folder is held, so the sweep, which takes the
  * folder too, never comes between them; the sweep deletes every name the document does not keep.
  *
@@ -44,8 +47,35 @@
 class WallpaperPhotos
 {
 public:
-    /** Where the folders of every profile lie: wallpapers under the local application data. */
-    static QString root();
+    /**
+     * Where the folders of every profile lie: wallpapers in the data folder of a portable copy,
+     * beside its profiles, as everything of it; else systemRoot.
+     */
+    static QString root(const Paths& paths);
+    /**
+     * wallpapers under the local application data: an installed Khandaq's root, and where a
+     * portable copy kept its photos before 13.12.2026.
+     */
+    static QString systemRoot();
+    /** Whether an installed Khandaq has a profile whose .tox file is toxFile (its settings folder). */
+    static bool installedHas(const QString& toxFile);
+    /**
+     * KHANDAQ (13.12.2026): the photos an earlier version of a portable copy left in oldRoot (the
+     * local application data) come into newRoot (beside the copy's profiles): the folder of
+     * publicKey whose owner file names toxFile, when newRoot has no folder of that key yet. It moves,
+     * owner file and all; when shared (an installed Khandaq has a profile of that file name, whose
+     * folder it may be: installedHas), its photos are copied, a partial .part left out, and the
+     * folder stays. A folder of any other owner or key is not touched. False when something could
+     * not come; nothing then stays half made in newRoot. The sweep of the opening follows, as
+     * always.
+     */
+    static bool bringOver(const QString& oldRoot, const QString& newRoot, const QString& publicKey,
+                          const QString& toxFile, bool shared);
+    /**
+     * How bringOver renames a folder (QDir::rename); a test stands in for another volume, where no
+     * rename holds and the photos are copied, then removed from where they were.
+     */
+    static std::function<bool(const QString& from, const QString& to)> renameFolder;
     /** The folder of a profile in root: its public key in upper case hexadecimal. */
     static QString folderOf(const QString& root, const QString& publicKey);
     /** The owner file beside a folder: "<folder>.owner". */

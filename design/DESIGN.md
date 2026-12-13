@@ -2821,7 +2821,10 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
   `data_extraction_rules.xml` as it is). The desktop: `wallpapers/<the profile's public key, upper case hex>` under
   `QStandardPaths::AppLocalDataLocation` (on Windows the local application data, which does not roam), the folder
   excluded from Time Machine on macOS (`CSBackupSetItemExcluded`, sticky); Windows and Linux have no system rule to
-  mark. Removing a profile removes its folder.
+  mark. Removing a profile removes its folder. A portable copy keeps `wallpapers` beside its profiles, in its own data
+  folder, never in the local application data of the computer it runs on (13.12.2026); at the opening of a profile it
+  takes from there the folder an earlier version of it left, its own only (its key, and its owner file naming its
+  `.tox` file), moved, or copied when an installed Khandaq has a profile of that file name.
 - **The sweep.** One rule for every case: after each write of the document (Apply, Reset for this chat, a chat that
   goes, Restore default appearance) and at each opening of the profile, every name in the folder that is not
   `<id>.jpg` for an id the document names is deleted, a partial `.part`, an upper case spelling or any other file

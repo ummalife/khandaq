@@ -43,4 +43,5 @@
     <string name="air_autodelete_line_own_off">تسیں ایس گروپ وچ اپݨے سنیہیاں دا آپوں آپ مٹاؤ بند کر دتا۔</string>
     <string name="air_autodelete_line_own_default">ایتھے تہاڈا اصل ٹائمر لاگو اے: %1$s۔ ایس گروپ وچ تہاڈے سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔</string>
     <string name="air_autodelete_apply">چیٹاں اُتے لاگو کرو</string>
+    <string name="air_autodelete_spoken">آپوں آپ مٹاؤ: %1$s</string>
 </resources>

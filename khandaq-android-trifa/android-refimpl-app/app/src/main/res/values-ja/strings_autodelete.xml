@@ -38,4 +38,5 @@
     <string name="air_autodelete_line_own_off">このグループでの自分のメッセージの自動削除をオフにしました。</string>
     <string name="air_autodelete_line_own_default">ここではデフォルトのタイマーが適用されます：このグループでのあなたのメッセージは送信から%1$s後に削除されます。</string>
     <string name="air_autodelete_apply">チャットに適用</string>
+    <string name="air_autodelete_spoken">自動削除：%1$s</string>
 </resources>

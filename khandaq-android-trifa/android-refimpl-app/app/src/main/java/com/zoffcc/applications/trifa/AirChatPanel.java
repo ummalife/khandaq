@@ -298,6 +298,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private final Toolbar toolbar;
     private final View profileTap;
     private final AirTileView tile;
+    /** KHANDAQ (task 31): the small timer at the picture while the chat's auto-delete timer is on. */
+    private final ImageView autoDeleteMark;
     private final TextView name;
     private final View chevron;
     private final ImageButton phone;
@@ -409,6 +411,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         toolbar = activity.findViewById(R.id.toolbar);
         profileTap = activity.findViewById(R.id.ml_header_profile_tap);
         tile = activity.findViewById(R.id.air_chat_tile);
+        autoDeleteMark = activity.findViewById(R.id.air_chat_autodelete);
         name = activity.findViewById(R.id.ml_maintext);
         // One line that ends in an ellipsis: with maxLines alone a name cut at a space shows its first word
         // and nothing after it, as if that were the whole name.
@@ -1053,9 +1056,29 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());
         setText(presence, spokenPresence);
         presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): a small timer at the picture while the chat's
+        // auto-delete timer is on; a screen reader says it after the presence.
+        final long autoDelete = saved || publicKey == null ? 0L : AutoDeleteFriend.held(publicKey).timer.period;
+        final String spokenTimer = autoDelete > 0
+                                   ? activity.getString(R.string.air_autodelete_spoken,
+                                                        AutoDeleteWords.name(activity, autoDelete))
+                                   : "";
+        if (autoDeleteMark != null)
+        {
+            autoDeleteMark.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, R.color.kq_ink_3)));
+            autoDeleteMark.setVisibility(autoDelete > 0 ? View.VISIBLE : View.GONE);
+        }
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
-        setDescription(profileTap, spokenPresence.isEmpty() ? s.name
-                                                            : NameRules.isolate(s.name) + ". " + spokenPresence);
+        final StringBuilder spoken = new StringBuilder(spokenPresence.isEmpty() && spokenTimer.isEmpty()
+                                                       ? s.name : NameRules.isolate(s.name));
+        for (final String part : new String[]{spokenPresence, spokenTimer})
+        {
+            if (!part.isEmpty())
+            {
+                spoken.append(". ").append(part);
+            }
+        }
+        setDescription(profileTap, spoken.toString());
         final boolean opens = hasDossier();
         if (headerOpens == null || headerOpens != opens)
         {
@@ -2391,6 +2414,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (dossier != null && publicKey != null)
         {
             dossier.showAutoDelete(AutoDeleteWords.name(activity, AutoDeleteFriend.held(publicKey).timer.period));
+        }
+        if (shown != null)
+        {
+            // The header's timer follows the row (section 9 rule 3).
+            bindHeader(shown);
         }
     }
 

@@ -43,4 +43,5 @@
     <string name="air_autodelete_line_own_off">आपने इस ग्रुप में अपने मैसेज का ऑटो-डिलीट बंद किया।</string>
     <string name="air_autodelete_line_own_default">यहाँ आपका डिफ़ॉल्ट टाइमर लागू है: %1$s। इस ग्रुप में आपके मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।</string>
     <string name="air_autodelete_apply">चैट पर लागू करें</string>
+    <string name="air_autodelete_spoken">ऑटो-डिलीट: %1$s</string>
 </resources>

@@ -274,6 +274,9 @@ final class AutoDeleteBook
     {
         /** chat "#" message id -> end: every end, read once at the first look, kept as the book changes. */
         private java.util.Map<String, Long> ends = null;
+        /** chat -> its timer line as kept ("" for none), read once a chat, kept as the book changes: the header of a
+         *  chat asks at each redraw. */
+        private final java.util.Map<String, String> timers = new java.util.concurrent.ConcurrentHashMap<>();
 
         private java.util.Map<String, Long> ends()
         {
@@ -316,14 +319,25 @@ final class AutoDeleteBook
         @Override
         public String timer(final String chat)
         {
-            final String line = HelperGeneric.get_g_opts(timerKey(chat));
-            return line == null || line.isEmpty() ? null : line;
+            String line = timers.get(chat);
+            if (line == null)
+            {
+                line = HelperGeneric.get_g_opts(timerKey(chat));
+                line = line == null ? "" : line;
+                if (TrifaToxService.orma != null)
+                {
+                    // Not before a profile is open: nothing could be read then.
+                    timers.put(chat, line);
+                }
+            }
+            return line.isEmpty() ? null : line;
         }
 
         @Override
         public void putTimer(final String chat, final String line)
         {
             HelperGeneric.set_g_opts(timerKey(chat), line);
+            timers.put(chat, line == null ? "" : line);
         }
 
         @Override
@@ -407,6 +421,8 @@ final class AutoDeleteBook
             OrmaDatabase.run_update_with_args(PRUNE_SQL);
             OrmaDatabase.run_update_with_args(PRUNE_GROUP_SQL);
             ends = null;
+            // At a start: the profile open now may be another one.
+            timers.clear();
         }
     }
 }

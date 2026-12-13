@@ -43,4 +43,5 @@
     <string name="air_autodelete_line_own_off">Kun kashe gogewa da kanta don saƙonninku a wannan rukuni.</string>
     <string name="air_autodelete_line_own_default">Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %1$s bayan an aika su.</string>
     <string name="air_autodelete_apply">Aiwatar ga hirarraki</string>
+    <string name="air_autodelete_spoken">Gogewa da kanta: %1$s</string>
 </resources>

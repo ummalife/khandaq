@@ -48,4 +48,5 @@
     <string name="air_autodelete_line_own_off">Has desactivado la eliminación automática de tus mensajes en este grupo.</string>
     <string name="air_autodelete_line_own_default">Aquí se aplica tu temporizador predeterminado: tus mensajes en este grupo se eliminan %1$s después de enviarse.</string>
     <string name="air_autodelete_apply">Aplicar a chats</string>
+    <string name="air_autodelete_spoken">Eliminación automática: %1$s</string>
 </resources>

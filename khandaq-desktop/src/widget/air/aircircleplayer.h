@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <QVector>
 
+#include <atomic>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -122,10 +123,14 @@ public:
     /** Whatever plays stops: the conversation was left. */
     void stopAll();
     /**
-     * KHANDAQ (13.12.2026): the circle at path stops, and when this returns no read of the player
-     * holds its file open, so that it can be removed: Windows removes no file that is open.
+     * KHANDAQ (13.12.2026): the circle at path stops and the player lets go of its file, so that
+     * it can be removed: Windows removes no file that is open. A read under way is cancelled at its
+     * next picture or packet of sound and waited for at most releaseWaitMs, so a circle deleted
+     * never waits for the whole of a long sound; one still running then (a loaded or emulated
+     * machine) closes the file as it ends.
      */
     void release(const QString& path);
+    static constexpr int releaseWaitMs = 50;
     /**
      * KHANDAQ (MED-19, docs/VIDEO-MESSAGES.md section 5): a recording starts: the circle that plays
      * with sound pauses where it stands, as a second tap pauses it (the microphone would hear it,
@@ -219,6 +224,11 @@ private:
     bool soundWanted = false;
     QFutureWatcher<Batch> reading;
     int readingGeneration = -1;
+    /**
+     * KHANDAQ (13.12.2026): set, the read under way ends at its next picture or packet of sound: a
+     * read of an older start is cancelled (closeOldRead), so a circle let go waits for none of it.
+     */
+    std::shared_ptr<std::atomic<bool>> readingCancel;
     std::deque<Frame> waiting;
     QImage shown;
     qint64 fileLengthMs = -1;

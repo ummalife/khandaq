@@ -333,12 +333,18 @@ bool canReadAudioFile(const QString& fileName)
 
 bool decode(const QString& path, Pcm* out)
 {
+    return decode(path, out, nullptr);
+}
+
+bool decode(const QString& path, Pcm* out, const std::atomic<bool>* cancel)
+{
     out->samples.clear();
     out->sampleRate = 0;
     if (!canDecode()) {
         return false;
     }
     Stream stream;
+    stream.cancelOn(cancel);
     if (!stream.open(path, Source::VoiceNote)) {
         return false;
     }
@@ -375,6 +381,11 @@ bool Stream::open(const QString& path_, Source source_)
     outChannels = 1;
     length = -1;
     originSample = 0;
+    // KHANDAQ (13.12.2026): a read cancelled before it began does not open the file at all.
+    if (cancelled.load(std::memory_order_relaxed)
+        || (cancelFlag && cancelFlag->load(std::memory_order_relaxed))) {
+        return false;
+    }
     if (source == Source::AudioFile ? !canReadAudioFile(path) : !canDecode()) {
         return false;
     }
@@ -606,7 +617,8 @@ bool Stream::read(qint64 frames, std::vector<int16_t>* out, bool* ended)
             *ended = true;
             return true;
         }
-        if (cancelled.load(std::memory_order_relaxed)) {
+        if (cancelled.load(std::memory_order_relaxed)
+            || (cancelFlag && cancelFlag->load(std::memory_order_relaxed))) {
             return false;
         }
         qint64 startSample = -1;
@@ -635,6 +647,11 @@ void Stream::close()
 void Stream::cancel()
 {
     cancelled.store(true, std::memory_order_relaxed);
+}
+
+void Stream::cancelOn(const std::atomic<bool>* flag)
+{
+    cancelFlag = flag;
 }
 
 bool Stream::rewind()

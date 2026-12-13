@@ -11,7 +11,7 @@ every device deletes its own copy at the same moment, by the end each message ca
 |---|---|
 | `docs/AUTO-DELETE.md` | this document |
 | `tools/auto-delete/build_auto_delete_vectors.py` | the reference (Python, standard library) and the cases; `python3 -I tools/auto-delete/build_auto_delete_vectors.py --check` checks the file below |
-| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 11 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats |
+| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 11 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats, 16 cases of the ends of private messages |
 
 The words MUST / SHOULD are used as usual. Where this contract and the vectors disagree, the vectors win and the
 contract gets fixed. Paths: A = `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`,
@@ -98,16 +98,18 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    - `at`: when the change was made, Unix milliseconds, on the clock of its changer, carried as it came.
    - `flags`: bit 0, **made by the receiver** of this packet (a device sends back the change the other side made);
      bit 1, **made by a default** (section 10). Other bits are 0 when sent and ignored when read.
-   - `kind`: `1` a text, `2` a file. `anchor`: what names the message as the edits and deletions of
-     design/DESIGN.md name it: a text to a person by its msgV3 id (32 bytes), a file to a person by its Tox file id; a
-     text of a group by its message id (4 bytes) followed by 28 zero bytes, a file of a group by its 32-byte id (the
-     anchors of docs/PUSH_PREVIEWS.md, "Event key").
+   - `kind`: `1` a text, `2` a file, and in `02 68` only `3` a private text of a group (section 6, rules 2 and 3a).
+     `anchor`: what names the message as the edits and deletions of design/DESIGN.md name it: a text to a person by
+     its msgV3 id (32 bytes), a file to a person by its Tox file id; a text of a group by its message id (4 bytes)
+     followed by 28 zero bytes, a file of a group by its 32-byte id (the anchors of docs/PUSH_PREVIEWS.md, "Event
+     key"); a private text of a group by the id its author gave it (4 bytes, not all zero) followed by 28 zero bytes.
    - `author`: the key in the group of the message's author.
    - `sent`: when the message was sent (section 3, rule 3), Unix seconds.
 2. **A receiver drops**, without a word: a packet of another length, `'K' 'Q'`, version, magic or id; a period that
-   is not 0 or a valid one (section 1, rule 2); in an end, a period of 0, a kind other than 1 and 2, an anchor of zero
-   bytes, a text anchor of a group with any of its last 28 bytes not zero, a `sent` of 0, an `author` of zero bytes; in
-   a timer a `version` or an `at` of 0. The `drops` cases hold them.
+   is not 0 or a valid one (section 1, rule 2); in an end, a period of 0, a kind other than 1 and 2 (166) or 1, 2 and
+   3 (`02 68`), an anchor of zero bytes, a text anchor of a group (kind 1 or 3) with any of its last 28 bytes not zero,
+   a `sent` of 0, an `author` of zero bytes; in a timer a `version` or an `at` of 0. The `drops` cases hold them, and
+   the `packet` cases of `privateEnds` those of kind 3.
 3. **Android** registers 165 and 166 with `tox_callback_friend_lossless_packet_per_pktid`, as it does 184 to 191
    (A MainActivity.java, `register_khandaq_lossless_pktids`): toxcore drops an id nobody registered. iOS and the
    desktop take every custom id through `tox_callback_friend_lossless_packet` and drop an id they do not know.
@@ -182,8 +184,9 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    - to a person, **right before** the text or the file's offer (`tox_file_send`), on the same connection, and again
      before each resend of the text and each new offer of the file (docs/LARGE-FILES.md section 10); a text
      acknowledged by the person was so preceded by its end, which travels in order with it;
-   - in a group, **right after** the text (toxcore gives its message id when it sends it), to the group; after a
-     private message, to that member alone; right after each BEGIN of a file, as the reply of a file goes
+   - in a group, **right after** the text (toxcore gives its message id when it sends it), to the group; right after
+     a private message, to that member alone, private and lossless, as kind 3 (below); right after each BEGIN of a
+     file, as the reply of a file goes
      (`sendGroupFileReply` on the desktop);
    - **again to each member who joins** the group, private and lossless, after 5 + random(0..6) s (as the history
      request goes, docs/DESIGN-history-new-members.md rule 16): the ends of our own messages in the group sent within
@@ -193,19 +196,30 @@ A member's own timer in a group has **no packet**: the others learn it from the 
 
    A message sent while the timer is off carries no end and no packet.
 
-   **Known limit of Android** (13.12.2026, until the next build of its native library): the JNI of the toxcore of
-   Android gives no message id for a private message of a group, neither for one it sends
-   (`tox_group_send_private_message`) nor for one that comes, so such a message has no anchor there. Android keeps
-   the end of a private message of its own and deletes it on its own device at that end, but sends no `02 68` for it,
-   and a private message that comes to it never goes by an end. The member it went to keeps it unless their client
-   holds an id. The next build of the library gives the id (main, 13.12.2026), and the limit goes with it.
+   **A private message of a group** (main, 14.12.2026). toxcore gives a private message of a group no id, on any
+   client: `tox_group_send_private_message` returns none, `tox_group_private_message_cb` gives none, and its packet
+   carries none (`GM_PRIVATE_MESSAGE`, its type, then the text). So its author gives it one: 4 random bytes, not all
+   zero, kept here as the message's id and sent as the anchor of its end, of kind 3, to the member it went to alone,
+   private and lossless, right after the text. toxcore hands one member's lossless packets on in the order they were
+   sent, so the end comes after its text, which the member binds it to (rule 3a). Nothing changes in toxcore or in a
+   native library: a member whose client lacks rule 3a drops kind 3 (section 4, rule 2) and keeps the message, as an
+   older client does (section 11). The end of a private message does not go again to a member who joins (the `resend`
+   above): that member was not its receiver, and its receiver could not bind an end that comes without its text.
 3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person,
    a message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand),
    or a row a server sends in its serve (relayed, section 8). An end that names a message of ours is dropped. An end
    that comes before its message waits for it: to a person until the connection ends, at most 64 a contact; in a group
-   10 minutes, at most 256 a group. Its end here is `min(sent, arrived) + period`, `arrived` when the message came
-   here: counted from its sending, but never longer here than the period from its arrival (a sender's clock ahead of
-   ours does not keep it longer).
+   10 minutes, at most 256 a group (never one of kind 3, rule 3a). Its end here is `min(sent, arrived) + period`,
+   `arrived` when the message came here: counted from its sending, but never longer here than the period from its
+   arrival (a sender's clock ahead of ours does not keep it longer).
+
+   **3a. Their private message, with an end** (kind 3, rule 2). Taken only privately and first hand: from the
+   author's own peer, to us alone; any other is dropped. When its anchor names a private text of the author here, it
+   is that text's end (rule 1 for a second one). Else it names the **newest private text** the author sent us that
+   **has no anchor** and **came at most 60 s before it** (by this device's clock, both times its own); that text
+   takes the anchor as its id and the end as its own. With none such the end is dropped: it never waits, as its text
+   comes before it. An end of another kind never names a private text, nor an end of kind 3 a message of the group.
+   The `bind` cases of `privateEnds`.
 4. **A message that comes after its end** is acknowledged as every message is (its receipt goes, so that its sender
    stops sending it) and is never stored, shown, notified or counted.
 5. **In a group, without an end:** a message of a group goes only by the end its author gave it. One without (an older
@@ -342,7 +356,9 @@ And the service lines of sections 5.1, rule 8 and 5.2, rule 3.
 
 ## 11. Older clients and other Tox apps
 
-1. **What they do.** They drop the three packets (section 4), keep every message and send theirs without an end.
+1. **What they do.** They drop the three packets (section 4), keep every message and send theirs without an end. A
+   Khandaq that has this contract without rule 3a of section 6 drops an end of kind 3 and keeps the private messages
+   it got.
 2. **What we do** (the owner, 13.12.2026). In a chat with a person, their messages go on our devices by section 6,
    rule 6, and ours by their ends: our devices keep the timer, their copies stay with them, and the person is told
    (rule 3). In a group, an older member's messages never go (section 6, rule 5); ours go on every device that knows
@@ -390,6 +406,11 @@ unit tests (Android JUnit, iOS XCTest, desktop ctest). docs/PARITY.md MSG-34 fol
 - `ends`: the end a device holds for a message and one that comes (`firstHand`, `expires`), and the one it keeps.
 - `resend`: our own messages of a group (`id`, `sent` in Unix seconds, `expires`) and a time; the ids whose ends go
   again to a member who joins, in their order.
+- `privateEnds` (section 6, rules 2 and 3a; a family of its own, which a client reads once it takes kind 3): `packet`,
+  an end of kind 3 read (`read`) and those a receiver drops (`read` null, `why`); `bind`, the private texts an author
+  sent us in the order they came (`arrived` ms, `anchor` or null), an end of kind 3 (`anchor`, `arrived`,
+  `privately`, `firstHand`), and which text it names (`binds`, an index, or null: dropped) and whether that text takes
+  the anchor (`takesAnchor`); `resend`, our own messages with `private` set on one, whose end does not go again.
 - `remaining`: an end and a time, and the words of the line under the menu.
 - `serve`: section 8, rule 4.
 - `newChat`: how a chat begins (`contact`, `groupCreated`, `groupJoined`, `saved`, `existing`), the default, and the
@@ -433,6 +454,12 @@ both at one moment, are used by hand before a client's commit is done (docs/PARI
 8. **No mark on the bubbles**; the time left is in the line under the menu, and the header of a chat with a person has
    a small timer.
 9. **Apply to chats** reuses the picker of forwards. **Call lines** end too; **service lines** do not.
+10. **A private message of a group** (main, 14.12.2026, section 6 rules 2 and 3a): its author gives it an id and the
+    order of the lossless packets binds its end to it, under a kind of its own (3) so that no end of a message of the
+    group, sent again at a join or relayed, is ever bound to a private text. toxcore has no id for it on any client;
+    version 2 of this contract named it a limit of Android until a new native library, which no library can lift.
+    Rejected: an id inside toxcore's packet (every released client would show its 4 bytes before the text) and the
+    number toxcore gives a lossless packet (it starts again with each connection).
 
 ## 16. Not in this version
 

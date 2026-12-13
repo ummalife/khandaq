@@ -12,7 +12,10 @@ of the timer of a chat with a person or of our own timer in a group. "scenarios"
 through changes and deliveries and say where both end. "expiry" takes what a device knows of a message and says when
 it goes, and whether it is kept at all; "ends" say which of two ends of one message a device keeps. "resend" is what a
 member sends again to a member who joins. "remaining" is the line under the menu. "serve" and "backup" say whether a
-message is served to a member or written to a backup. "newChat" is the default timer.
+message is served to a member or written to a backup. "newChat" is the default timer. "privateEnds" are the ends of the
+private messages of a group (section 6, rules 2 and 3a): the packet of kind 3 and the packets a receiver drops
+("packet"), which private text of its author an end names ("bind"), and that none goes again to a member who joins
+("resend"); a family of its own, so that a client reads it once it takes kind 3.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -46,6 +49,9 @@ RESEND_MOST = 32
 RESEND_WINDOW_MS = 7 * DAY * 1000
 # A contact online this long after our change went, without an answer, does not support the timer (section 11).
 UNCONFIRMED_AFTER_MS = 60 * 1000
+# An end of a private message of a group names a private text of its author that came at most this long before it
+# (section 6, rule 3a).
+PRIVATE_BIND_MS = 60 * 1000
 
 MAGIC = bytes.fromhex("667788113435")
 PERSON_SETTING_ID = 0xA5   # 165
@@ -59,6 +65,7 @@ PERSON_TAG_LENGTH = 49
 GROUP_TAG_LENGTH = 85
 KIND_TEXT = 1
 KIND_FILE = 2
+KIND_PRIVATE = 3
 FLAG_BY_RECEIVER = 0x01
 FLAG_DEFAULT = 0x02
 
@@ -157,9 +164,9 @@ def read_group_tag(data):
     anchor = data[9:41]
     author = data[41:73]
     sent, period = struct.unpack(">QI", data[73:])
-    if kind not in (KIND_TEXT, KIND_FILE) or author == bytes(32) or sent == 0 or not valid_period(period):
+    if kind not in (KIND_TEXT, KIND_FILE, KIND_PRIVATE) or author == bytes(32) or sent == 0 or not valid_period(period):
         return None
-    if kind == KIND_TEXT and anchor[4:] != bytes(28):
+    if kind in (KIND_TEXT, KIND_PRIVATE) and anchor[4:] != bytes(28):
         return None
     if anchor == bytes(32):
         return None
@@ -319,9 +326,28 @@ def resend(own, now_ms):
     """The ends of our own messages a member sends again to a member who joins (section 6, rule 2): those of the last
     7 days with more than 60 s left, the newest 32, oldest first."""
     alive = [m for m in own
-             if m["sent"] * 1000 >= now_ms - RESEND_WINDOW_MS and m["expires"] - now_ms > SERVE_MARGIN_MS]
+             if not m.get("private") and m["sent"] * 1000 >= now_ms - RESEND_WINDOW_MS
+             and m["expires"] - now_ms > SERVE_MARGIN_MS]
     alive.sort(key=lambda m: (m["sent"], m["id"]))
     return [m["id"] for m in alive[-RESEND_MOST:]]
+
+
+def bind_private(texts, end):
+    """Which private text of its author an end of kind 3 names (section 6, rule 3a). texts: the private texts that
+    author sent us, in the order they came, each {"arrived": ms here, "anchor": hex or None}; end: {"anchor", "arrived",
+    "privately", "firstHand"}. The text its anchor names; else the newest without an anchor that came at most 60 s
+    before it, which takes the anchor; else none, and the end is dropped (it never waits)."""
+    if not end["privately"] or not end["firstHand"]:
+        return {"binds": None, "takesAnchor": False}
+    for i, text in enumerate(texts):
+        if text["anchor"] == end["anchor"]:
+            return {"binds": i, "takesAnchor": False}
+    best = None
+    for i, text in enumerate(texts):
+        if text["anchor"] is None and end["arrived"] - PRIVATE_BIND_MS <= text["arrived"] <= end["arrived"]:
+            if best is None or text["arrived"] >= texts[best]["arrived"]:
+                best = i
+    return {"binds": best, "takesAnchor": best is not None}
 
 
 def serves(expires_ms, now_ms):
@@ -778,6 +804,61 @@ def resend_cases():
     return out
 
 
+def private_cases():
+    out = []
+    anchor = text_anchor(0x5EC2E7A1)
+    other = text_anchor(0x00C0FFEE)
+    third = text_anchor(0x7A3B0001)
+
+    def packet(name, kind, data, why):
+        out.append({"type": "packet", "name": name, "kind": kind, "hex": data.hex().upper(),
+                    "read": READERS[kind](data), "why": why})
+
+    good = group_tag(KIND_PRIVATE, anchor, KEY_MID, NOW // 1000, DAY)
+    packet("a private text, kind 3", "groupTag", good, "the anchor the author gave it")
+    packet("kind 3 with bytes after its id", "groupTag", good[:13] + b"\x01" + good[14:],
+           "a text anchor with bytes after its id")
+    packet("kind 3 with id 0", "groupTag", group_tag(KIND_PRIVATE, text_anchor(0), KEY_MID, NOW // 1000, DAY),
+           "no anchor")
+    packet("kind 4 in a group", "groupTag", good[:8] + b"\x04" + good[9:], "an unknown kind")
+    packet("kind 3 to a person", "personTag", person_tag(KIND_PRIVATE, anchor, NOW // 1000, DAY),
+           "a person's end has no kind 3")
+
+    def bind(name, expect, texts, end_anchor=anchor, arrived=NOW, privately=True, first_hand=True):
+        end = {"anchor": end_anchor, "arrived": arrived, "privately": privately, "firstHand": first_hand}
+        out.append({"type": "bind", "name": name, "texts": texts, "end": end, "expect": expect,
+                    "got": bind_private(texts, end)})
+
+    named = {"binds": 0, "takesAnchor": False}
+    bind("the newest text without an anchor, 2 s before", {"binds": 1, "takesAnchor": True},
+         [{"arrived": NOW - 30_000, "anchor": None}, {"arrived": NOW - 2_000, "anchor": None}])
+    bind("the text its anchor names, older", named,
+         [{"arrived": NOW - 40_000, "anchor": anchor}, {"arrived": NOW - 1_000, "anchor": None}])
+    bind("a text with another anchor is passed over", {"binds": 0, "takesAnchor": True},
+         [{"arrived": NOW - 5_000, "anchor": None}, {"arrived": NOW - 1_000, "anchor": other}])
+    bind("exactly 60 s before", {"binds": 0, "takesAnchor": True}, [{"arrived": NOW - 60_000, "anchor": None}])
+    bind("61 s before: none, dropped", {"binds": None, "takesAnchor": False},
+         [{"arrived": NOW - 61_000, "anchor": None}])
+    bind("no private text: dropped, it does not wait", {"binds": None, "takesAnchor": False}, [])
+    bind("every text has its anchor: dropped", {"binds": None, "takesAnchor": False},
+         [{"arrived": NOW - 3_000, "anchor": other}, {"arrived": NOW - 1_000, "anchor": third}])
+    bind("two texts that came in one second: the later", {"binds": 1, "takesAnchor": True},
+         [{"arrived": NOW - 1_000, "anchor": None}, {"arrived": NOW - 1_000, "anchor": None}])
+    bind("to the group, not privately: dropped", {"binds": None, "takesAnchor": False},
+         [{"arrived": NOW - 1_000, "anchor": None}], privately=False)
+    bind("relayed by another member: dropped", {"binds": None, "takesAnchor": False},
+         [{"arrived": NOW - 1_000, "anchor": None}], first_hand=False)
+
+    own = [{"id": "private", "sent": (NOW - HOUR * 1000) // 1000, "expires": NOW + 23 * HOUR * 1000, "private": True},
+           {"id": "public", "sent": (NOW - 2 * HOUR * 1000) // 1000, "expires": NOW + 22 * HOUR * 1000}]
+    out.append({"type": "resend", "name": "a private message's end does not go again", "own": own, "now": NOW,
+                "expect": ["public"], "got": resend(own, NOW)})
+    return out
+
+
+EXPECT_PRIVATE_READ = {"a private text, kind 3"}
+
+
 def remaining_cases():
     out = []
     for left in (6 * DAY + 23 * HOUR, DAY, DAY - 1, 5 * HOUR + 59 * MINUTE, HOUR, HOUR - 1, 2 * MINUTE + 30, 59, 1,
@@ -843,6 +924,13 @@ def wrong_cases(cases):
         for entry in cases[kind]:
             if entry["got"] != entry["expect"]:
                 yield "%s %s: the reference says %s" % (kind, entry["name"], json.dumps(entry["got"]))
+    for entry in cases["privateEnds"]:
+        if entry["type"] == "packet" and (entry["read"] is not None) != (entry["name"] in EXPECT_PRIVATE_READ):
+            yield "privateEnds %s: the reference reads %s" % (entry["name"], entry["read"])
+        if entry["type"] == "packet" and entry["read"] is not None and entry["read"]["kind"] != KIND_PRIVATE:
+            yield "privateEnds %s: kind %s" % (entry["name"], entry["read"]["kind"])
+        if entry["type"] in ("bind", "resend") and entry["got"] != entry["expect"]:
+            yield "privateEnds %s: the reference says %s" % (entry["name"], json.dumps(entry["got"]))
     for entry, want in zip(cases["remaining"], EXPECT_REMAINING):
         if entry["expect"] != want:
             yield "remaining %d s: the reference says %s" % (entry["leftSeconds"], entry["expect"])
@@ -858,7 +946,7 @@ def wrong_cases(cases):
         if a["waiting"] == 0 and b["waiting"] == 0 and (a["period"], a["version"], a["changer"]) != (
                 b["period"], b["version"], b["changer"]):
             yield "scenario %s: the two devices end apart" % entry["name"]
-    for kind in ("may", "person", "set", "expiry", "scenarios", "serve", "ends", "resend"):
+    for kind in ("may", "person", "set", "expiry", "scenarios", "serve", "ends", "resend", "privateEnds"):
         names = [entry["name"] for entry in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -872,7 +960,7 @@ def build():
     cases = {"periods": period_cases(), "packets": packet_cases(), "drops": drop_cases(), "may": may_cases(),
              "person": person_cases(), "set": set_cases(), "scenarios": scenario_cases(), "expiry": expiry_cases(),
              "ends": end_cases(), "resend": resend_cases(), "remaining": remaining_cases(), "serve": serve_cases(),
-             "newChat": new_chat_cases()}
+             "newChat": new_chat_cases(), "privateEnds": private_cases()}
     return cases
 
 
@@ -886,15 +974,15 @@ def main(argv):
         print("\n".join(wrong), file=sys.stderr)
         return 1
     # The clients read "expect"; "got" is the reference's own answer, checked equal above, and not written.
-    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend"):
+    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend", "privateEnds"):
         for entry in cases[kind]:
-            entry.pop("got")
+            entry.pop("got", None)
     constants = {"minPeriod": MIN_PERIOD, "maxPeriod": MAX_PERIOD, "hour": HOUR, "day": DAY, "week": WEEK,
                  "month": MONTH, "year": YEAR, "offered": OFFERED, "other": OTHER, "serveMarginMs": SERVE_MARGIN_MS,
                  "keptChanges": KEPT_CHANGES, "resendMost": RESEND_MOST, "resendWindowMs": RESEND_WINDOW_MS,
                  "unconfirmedAfterMs": UNCONFIRMED_AFTER_MS, "personSettingId": PERSON_SETTING_ID,
                  "personTagId": PERSON_TAG_ID, "groupTagId": GROUP_TAG_ID, "lines": list(LINES),
-                 "roles": list(ROLES)}
+                 "roles": list(ROLES), "kindPrivate": KIND_PRIVATE, "privateBindMs": PRIVATE_BIND_MS}
     text = json.dumps({"rule": RULE, "constants": constants, "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

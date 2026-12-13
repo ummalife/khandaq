@@ -147,6 +147,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
     NSSet<NSString *> *waiting = [self keepTransfersOfLastRunWaitingForTheConnection];
+    NSSet<NSString *> *waitingForTheirGroup = [self groupFilesOfOursWaitingForTheirGroup];
 
     OCTLogInfo(@"cancelling pending files...");
 
@@ -156,6 +157,15 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     [realmManager updateObjectsWithClass:[OCTMessageFile class] predicate:predicate updateBlock:^(OCTMessageFile *file) {
         // KHANDAQ (0.2.57): a 1:1 transfer of the last run waits for the connection now (see above).
         if ([waiting containsObject:file.uniqueIdentifier]) {
+            return;
+        }
+
+        // KHANDAQ (task 30, 13.12.2026): a file of ours queued for a group nobody in it could get it from yet (pending:
+        // OCTSubmanagerGroupsImpl sends it once somebody can) keeps waiting as it is. Its bytes are all on this device,
+        // as every file of ours: the salvage below took it for a group file that had come whole, marked it ready and
+        // sent, and the queue then passed it over, so it never went (a circle into a group, then the app closed).
+        if ([waitingForTheirGroup containsObject:file.uniqueIdentifier]) {
+            OCTLogInfo(@"keeping a group file of ours waiting for its group %@", file);
             return;
         }
 
@@ -2148,6 +2158,24 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         }];
     }
 
+    return kept;
+}
+
+/// KHANDAQ (task 30): the files of ours that wait for their group (groupPendingSend): they are sent once somebody in
+/// the group can get them, after a start too, and nothing of a start changes them.
+- (NSSet<NSString *> *)groupFilesOfOursWaitingForTheirGroup
+{
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"groupPendingSend == YES AND senderUniqueIdentifier == nil "
+                              @"AND groupSenderPeerId == 0 AND messageFile != nil AND messageFile.fileType == %d",
+                              OCTMessageFileTypeLoading];
+    RLMResults *results = [[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    NSMutableSet<NSString *> *kept = [NSMutableSet new];
+    for (OCTMessageAbstract *message in results) {
+        if (message.messageFile.groupMsgIdHashHex.length > 0 && message.messageFile.groupSenderPubkey.length == 0) {
+            [kept addObject:message.messageFile.uniqueIdentifier];
+        }
+    }
     return kept;
 }
 

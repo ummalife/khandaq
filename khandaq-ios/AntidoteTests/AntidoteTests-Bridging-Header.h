@@ -111,6 +111,16 @@
 // to a friend as objcTox stores one it sent.
 - (OCTChat *)getOrCreateSavedMessagesChat;
 - (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text toChat:(OCTChat *)chat;
+// Task 30: a file of a group as objcTox stores one, ours (peer 0) or a member's.
+- (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
+                                           fileSize:(uint64_t)fileSize
+                                           filePath:(NSString *)filePath
+                                           fileType:(OCTMessageFileType)fileType
+                                               chat:(OCTChat *)chat
+                                             peerId:(uint32_t)peerId
+                                            fileUTI:(nullable NSString *)fileUTI
+                                 groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                              groupTransferProgress:(float)groupTransferProgress;
 // Task 30 (docs/VIDEO-MESSAGES.md section 4): a file of Saved Messages, and one kept under an id (a circle's tag).
 - (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
                                            fileName:(NSString *)fileName

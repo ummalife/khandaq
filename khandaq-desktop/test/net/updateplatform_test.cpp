@@ -157,7 +157,8 @@ void TestUpdatePlatform::installerArgumentsEndWithAnUnquotedFolder()
 void TestUpdatePlatform::plansEverythingBesideTheCopy()
 {
     using UpdatePlatform::Kind;
-    const QString parent = QStringLiteral("/data/") + awkwardName;
+    // The root of this system: "/" on Linux and macOS, the drive's on Windows, where a path from "/" takes it.
+    const QString parent = QDir::rootPath() + QStringLiteral("data/") + awkwardName;
     const UpdatePlatform::Swap windows =
         UpdatePlatform::plan(Kind::WindowsZip, parent + QStringLiteral("/Khandaq/"), 42);
     QCOMPARE(windows.root, parent + QStringLiteral("/Khandaq"));
@@ -345,14 +346,17 @@ void TestUpdatePlatform::macScriptTakesPathsOnlyAsQuotedArguments()
     QVERIFY(script.contains(QStringLiteral("PATH=/usr/bin:/bin:/usr/sbin:/sbin")));
     // The rollback.
     QVERIFY(script.contains(QStringLiteral("mv \"$old\" \"$app\"")));
+    // The folder from the root of this system, which a plan keeps as it is (on Windows with its drive).
+    const QString folder = QDir::rootPath() + QStringLiteral("A b");
     const QStringList arguments = UpdatePlatform::macArguments(
         QStringLiteral("/tmp/s.sh"), UpdatePlatform::plan(UpdatePlatform::Kind::MacZip,
-                                                          QStringLiteral("/A b/khandaq.app"), 3),
+                                                          folder + QStringLiteral("/khandaq.app"), 3),
         77, QStringLiteral("khandaq"), QStringLiteral("/usr/bin/open"));
     QCOMPARE(arguments,
-             (QStringList{QStringLiteral("/tmp/s.sh"), QStringLiteral("77"), QStringLiteral("/A b/khandaq.app"),
-                          QStringLiteral("/A b/.khandaq.app.update-3/khandaq.app"),
-                          QStringLiteral("/A b/.khandaq.app.old-3"), QStringLiteral("/A b/.khandaq.app.update-3"),
+             (QStringList{QStringLiteral("/tmp/s.sh"), QStringLiteral("77"), folder + QStringLiteral("/khandaq.app"),
+                          folder + QStringLiteral("/.khandaq.app.update-3/khandaq.app"),
+                          folder + QStringLiteral("/.khandaq.app.old-3"),
+                          folder + QStringLiteral("/.khandaq.app.update-3"),
                           QStringLiteral("khandaq"), QStringLiteral("/usr/bin/open")}));
 }
 

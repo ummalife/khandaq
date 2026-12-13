@@ -353,7 +353,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10251; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10252; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2905,6 +2905,11 @@ public class MainActivity extends KqActivity
         if (new_version == 10251) {
             run_multi_sql(ChatBadgeBook.SCHEMA_SQL);
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md): the ends of messages under an auto-delete timer (AutoDeleteBook).
+        // The table starts empty: no message from before has an end.
+        if (new_version == 10252) {
+            run_multi_sql(AutoDeleteBook.SCHEMA_SQL);
+        }
     }
 
     /** KHANDAQ (task 16, stage 2): the profile's database into orma (ProfileStore.open, on its thread). */
@@ -3645,8 +3650,12 @@ public class MainActivity extends KqActivity
             // KHANDAQ (29.11.2026, inbox #70): and which member of a group a contact we invited is (162,
             // GroupInviteMembers, DESIGN-group-invite-members.md).
             last_res = tox_callback_friend_lossless_packet_per_pktid(GroupInviteMembers.PKT_INVITE_MEMBER);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md): the auto-delete timer of the chat (165) and the end of a
+            // message (166), AutoDeleteFriend.
+            last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_TIMER);
+            last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_END);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 184-191, last_res=" + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 165, 166, 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -6733,6 +6742,8 @@ public class MainActivity extends KqActivity
                     HelperMessageSeen.onFriendOnline(friend_number);
                     // KHANDAQ (inbox #106, task 14): the asks for their files again that wait for them
                     HelperFileReoffer.onFriendOnline(f.tox_public_key_string);
+                    // KHANDAQ (task 31): the auto-delete timer this device holds for the chat
+                    AutoDeleteFriend.onFriendOnline(friend_number, f.tox_public_key_string);
                 }
             }
 
@@ -7304,6 +7315,16 @@ public class MainActivity extends KqActivity
             {
                 // KHANDAQ (29.11.2026): the friend's whole ID, what Copy on them puts (DESIGN-contact-ids.md)
                 ContactIds.onPacket(friend_number, data, length);
+            }
+            else if (data[0] == (byte) AutoDelete.PKT_TIMER)
+            {
+                // KHANDAQ (task 31): the auto-delete timer of the chat (docs/AUTO-DELETE.md section 5.1)
+                AutoDeleteFriend.onTimerPacket(friend_number, data, (int) length);
+            }
+            else if (data[0] == (byte) AutoDelete.PKT_END)
+            {
+                // KHANDAQ (task 31): the end of a message of theirs (docs/AUTO-DELETE.md section 6)
+                AutoDeleteFriend.onEndPacket(friend_number, data, (int) length);
             }
             else if (data[0] == (byte) GroupInviteMembers.PKT_INVITE_MEMBER)
             {
@@ -8482,6 +8503,12 @@ public class MainActivity extends KqActivity
             // --- notification ---
             // --- notification ---
             // --- notification ---
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 4): a file of theirs that came after its end is no
+            // notification; the sweep takes it at once.
+            if (AutoDeleteFriend.hidden(m))
+            {
+                do_notification = false;
+            }
             if (do_notification)
             {
                 // KHANDAQ (0.2.64): with the event, so that a file a push preview already told of does not sound again.
@@ -8632,6 +8659,12 @@ public class MainActivity extends KqActivity
             // --- notification ---
             // --- notification ---
             // --- notification ---
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 4): a file of theirs that came after its end is no
+            // notification; the sweep takes it at once.
+            if (AutoDeleteFriend.hidden(m))
+            {
+                do_notification = false;
+            }
             if (do_notification)
             {
                 // KHANDAQ (0.2.64): with the event, so that a file a push preview already told of does not sound again.
@@ -11358,6 +11391,88 @@ public class MainActivity extends KqActivity
 
     final static char[] hexArray = "0123456789ABCDEF".toCharArray();
 
+    /**
+     * The files of a message of a chat with a person that go with it from this device: the copy made of a file of
+     * ours for sending, and a file of theirs in the encrypted store, each with its FileDB row. Delete for me and
+     * auto-delete (docs/AUTO-DELETE.md section 7) take them so. The person's own original is never touched.
+     */
+    static void delete_files_of_message(final Message m_to_delete)
+    {
+        // ---------- delete fileDB if this message is an outgoing file ----------
+        if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            if (m_to_delete.direction == 1)
+            {
+                try
+                {
+                    // cleanup duplicated outgoing files from provider here ************
+                    if (m_to_delete.storage_frame_work == false)
+                    {
+                        if (m_to_delete.filename_fullpath.startsWith(SD_CARD_FILES_OUTGOING_WRAPPER_DIR))
+                        {
+                            // HINT: real file (no storage framework) and correct directory, delete the file now
+                            try
+                            {
+                                // KHANDAQ (0.2.56): a copy still being written for sending stops first.
+                                HelperFiletransfer.stop_outgoing_copy(m_to_delete);
+                                // KHANDAQ (QA live, F4): with the copy goes the folder of its own it lies in.
+                                HelperFiletransfer.delete_outgoing_copy(m_to_delete.filename_fullpath);
+                            }
+                            catch (Exception e)
+                            {
+                            }
+                        }
+                    }
+                    // FileDB file_ = orma.selectFromFileDB().idEq(m_to_delete.filedb_id).get(0);
+                    orma.deleteFromFileDB().idEq(m_to_delete.filedb_id).execute();
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                    HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
+                }
+            }
+        }
+        // ---------- delete fileDB if this message is an outgoing file ----------
+
+        // ---------- delete fileDB and VFS file if this message is an incoming file ----------
+        if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            if (m_to_delete.direction == 0)
+            {
+                try
+                {
+                    FileDB file_ = (FileDB) orma.selectFromFileDB().idEq(m_to_delete.filedb_id).get(0);
+
+                    try
+                    {
+                        info.guardianproject.iocipher.File f_vfs = new info.guardianproject.iocipher.File(
+                                file_.path_name + "/" + file_.file_name);
+
+                        if (f_vfs.exists())
+                        {
+                            f_vfs.delete();
+                        }
+                    }
+                    catch (Exception e6)
+                    {
+                        e6.printStackTrace();
+                        HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE5:" + e6.getMessage());
+                    }
+
+                    orma.deleteFromFileDB().idEq(m_to_delete.filedb_id).execute();
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                    HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
+                }
+            }
+        }
+
+        // ---------- delete fileDB and VFS file if this message is an incoming file ----------
+    }
+
     static class delete_selected_messages_asynchtask extends AsyncTask<Void, Void, String>
     {
         ProgressDialog progressDialog2;
@@ -11427,79 +11542,8 @@ public class MainActivity extends KqActivity
                         }
                     }
 
-                    // ---------- delete fileDB if this message is an outgoing file ----------
-                    if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                    {
-                        if (m_to_delete.direction == 1)
-                        {
-                            try
-                            {
-                                // cleanup duplicated outgoing files from provider here ************
-                                if (m_to_delete.storage_frame_work == false)
-                                {
-                                    if (m_to_delete.filename_fullpath.startsWith(SD_CARD_FILES_OUTGOING_WRAPPER_DIR))
-                                    {
-                                        // HINT: real file (no storage framework) and correct directory, delete the file now
-                                        try
-                                        {
-                                            // KHANDAQ (0.2.56): a copy still being written for sending stops first.
-                                            HelperFiletransfer.stop_outgoing_copy(m_to_delete);
-                                            // KHANDAQ (QA live, F4): with the copy goes the folder of its own it lies in.
-                                            HelperFiletransfer.delete_outgoing_copy(m_to_delete.filename_fullpath);
-                                        }
-                                        catch (Exception e)
-                                        {
-                                        }
-                                    }
-                                }
-                                // FileDB file_ = orma.selectFromFileDB().idEq(m_to_delete.filedb_id).get(0);
-                                orma.deleteFromFileDB().idEq(m_to_delete.filedb_id).execute();
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                                HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
-                            }
-                        }
-                    }
-                    // ---------- delete fileDB if this message is an outgoing file ----------
-
-                    // ---------- delete fileDB and VFS file if this message is an incoming file ----------
-                    if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                    {
-                        if (m_to_delete.direction == 0)
-                        {
-                            try
-                            {
-                                FileDB file_ = (FileDB) orma.selectFromFileDB().idEq(m_to_delete.filedb_id).get(0);
-
-                                try
-                                {
-                                    info.guardianproject.iocipher.File f_vfs = new info.guardianproject.iocipher.File(
-                                            file_.path_name + "/" + file_.file_name);
-
-                                    if (f_vfs.exists())
-                                    {
-                                        f_vfs.delete();
-                                    }
-                                }
-                                catch (Exception e6)
-                                {
-                                    e6.printStackTrace();
-                                    HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE5:" + e6.getMessage());
-                                }
-
-                                orma.deleteFromFileDB().idEq(m_to_delete.filedb_id).execute();
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                                HelperGeneric.logI(TAG, "delete_selected_messages_asynchtask:EE4:" + e.getMessage());
-                            }
-                        }
-                    }
-
-                    // ---------- delete fileDB and VFS file if this message is an incoming file ----------
+                    // KHANDAQ (task 31): its files, as an auto-delete takes them too (delete_files_of_message).
+                    delete_files_of_message(m_to_delete);
 
                     // ---------- delete the message itself ----------
                     try

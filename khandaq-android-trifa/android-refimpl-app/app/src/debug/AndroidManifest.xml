@@ -43,6 +43,17 @@
             android:resizeableActivity="true"
             android:theme="@style/FullscreenTheme" />
 
+        <!-- KHANDAQ (task 31): sets the auto-delete timer of a chat from adb, for walks by hand
+             (AutoDeleteDebugReceiver). Not exported, and not in a release build (AutoDeleteDebugHookTest). -->
+        <receiver
+            android:name="com.zoffcc.applications.trifa.AutoDeleteDebugReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.khandaq.qa.AUTO_DELETE" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="com.zoffcc.applications.trifa.AirDemoWorldInstaller"
             android:authorities="${applicationId}.airdemoworld"

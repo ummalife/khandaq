@@ -184,7 +184,8 @@ public class GlobalSearchActivity extends KqActivity
             }
 
             // 3) 1:1 messages by text
-            final List<Message> msgs = orma.selectFromMessage().textLike(likePattern).toList();
+            // KHANDAQ (task 31): a message past its end is found nowhere.
+            final List<Message> msgs = AutoDeleteFriend.shown(orma.selectFromMessage().textLike(likePattern).toList());
             if (msgs != null)
             {
                 Collections.sort(msgs, new Comparator<Message>()

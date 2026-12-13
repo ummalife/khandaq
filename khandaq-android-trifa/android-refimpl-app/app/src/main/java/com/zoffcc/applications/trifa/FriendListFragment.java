@@ -1245,8 +1245,10 @@ public class FriendListFragment extends Fragment
                 }
                 try
                 {
-                    int new_messages_count = orma.selectFromMessage().tox_friendpubkeyEq(
-                            n.tox_public_key_string).is_newEq(true).count();
+                    // KHANDAQ (task 31): without the unread messages past their end.
+                    int new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,
+                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newEq(true)
+                                .count());
                     if (new_messages_count > 0)
                     {
                         CombinedFriendsAndConferences cfac = new CombinedFriendsAndConferences();
@@ -1340,8 +1342,10 @@ public class FriendListFragment extends Fragment
                 int new_messages_count = 0;
                 try
                 {
-                    new_messages_count = orma.selectFromMessage().tox_friendpubkeyEq(
-                            n.tox_public_key_string).is_newEq(true).count();
+                    // KHANDAQ (task 31): without the unread messages past their end.
+                    new_messages_count = AutoDeleteFriend.unread(n.tox_public_key_string,
+                            orma.selectFromMessage().tox_friendpubkeyEq(n.tox_public_key_string).is_newEq(true)
+                                .count());
                 }
                 catch (Exception ignored)
                 {

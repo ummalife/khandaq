@@ -1336,6 +1336,8 @@ public class HelperFiletransfer
             FileTransferDebug.logPeerConnectionStatus(friendNum);
             FileTransferDebug.logToxFileSendCall(friendNum, ft.filesize);
 
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end goes before each offer of it.
+            AutoDeleteFriend.beforeOffer(friendNum, m, file_id_buffer_hex);
             long file_number = -1;
             if (TOX_CAPABILITY_DECODE(tox_friend_get_capabilities(friendNum)).ftv2)
             {

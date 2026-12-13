@@ -749,6 +749,13 @@ public class HelperMessage
         {
         }
 
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 4): a message of theirs that came after its end is
+        // never stored; its sender still gets its receipt (the caller acknowledges a row that was not stored).
+        if (AutoDeleteFriend.refuses(m))
+        {
+            return -1;
+        }
+
         // KHANDAQ (owner, 28.11): the reply of a file of theirs may have come before its row (HelperFileReply).
         HelperFileReply.consumeWaitingDirect(m);
 
@@ -761,6 +768,9 @@ public class HelperMessage
         {
             return -1;
         }
+
+        // KHANDAQ (task 31): its end under the chat's auto-delete timer, and its deletion planned.
+        AutoDeleteFriend.inserted(m, row_id);
 
         // KHANDAQ (#1): a read-ACK for this outgoing message may have arrived before this insert
         // committed (both peers online). Apply it now so the row renders ✓✓ instead of a clock.

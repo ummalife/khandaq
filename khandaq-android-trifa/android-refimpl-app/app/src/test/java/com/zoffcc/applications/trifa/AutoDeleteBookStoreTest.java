@@ -1,0 +1,185 @@
+package com.zoffcc.applications.trifa;
+
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+
+import com.zoffcc.applications.sorm.OrmaDatabase;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): the ends of messages in the database (AutoDeleteBook.DatabaseStore) on a
+ * real SQLite file, through the statements of OrmaDatabase: the step of the database adds the table empty and runs
+ * twice unharmed and is the last step; an end is put, read, replaced and dropped; what is due comes earliest first,
+ * and the nearest end; an end whose message went by another way goes at the start; and what is past its end while
+ * still here (the read-time filter) with the unread among it.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class AutoDeleteBookStoreTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String CHAT = "f:5A5A";
+    private static final String KEY = "5A5A";
+
+    @Rule
+    public final TemporaryFolder folder = new TemporaryFolder();
+
+    private SQLiteDatabase db;
+    private Connection savedConnection;
+
+    @Before
+    public void setUp()
+    {
+        savedConnection = OrmaDatabase.sqldb;
+        db = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "main.db"), null);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+        });
+        db.execSQL("CREATE TABLE IF NOT EXISTS `Message` (`id` INTEGER PRIMARY KEY AUTOINCREMENT,"
+                   + " `tox_friendpubkey` TEXT, `is_new` BOOLEAN)");
+        step();
+    }
+
+    @After
+    public void tearDown()
+    {
+        OrmaDatabase.sqldb = savedConnection;
+        db.close();
+    }
+
+    private void step()
+    {
+        for (final String one : AutoDeleteBook.SCHEMA_SQL.split(";"))
+        {
+            if (!one.trim().isEmpty())
+            {
+                db.execSQL(one);
+            }
+        }
+    }
+
+    private long message(final boolean isNew)
+    {
+        db.execSQL("INSERT INTO `Message` (`tox_friendpubkey`, `is_new`) VALUES (?, ?)",
+                   new Object[]{KEY, isNew ? 1 : 0});
+        try (Cursor c = db.rawQuery("SELECT last_insert_rowid()", null))
+        {
+            c.moveToFirst();
+            return c.getLong(0);
+        }
+    }
+
+    @Test
+    public void the_step_of_the_database_adds_the_table_empty_runs_twice_and_is_the_last() throws Exception
+    {
+        step();
+        final List<String> columns = new ArrayList<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(`" + AutoDeleteBook.TABLE + "`)", null))
+        {
+            while (c.moveToNext())
+            {
+                columns.add(c.getString(1));
+            }
+        }
+        assertEquals(Arrays.asList("id", "chat_key", "message_id", "expires_ms", "first_hand"), columns);
+        assertEquals(0L, new AutoDeleteBook.DatabaseStore().nearest());
+        final String main = new String(Files.readAllBytes(new File(JAVA + "MainActivity.java").toPath()),
+                                       StandardCharsets.UTF_8);
+        assertTrue(main.contains("final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10252;"));
+        final Matcher steps = Pattern.compile("new_version == (\\d+)\\)").matcher(main);
+        int last = 0;
+        while (steps.find())
+        {
+            last = Math.max(last, Integer.parseInt(steps.group(1)));
+        }
+        assertEquals("the step of the ends is the last one", 10252, last);
+    }
+
+    @Test
+    public void an_end_is_put_read_replaced_and_dropped()
+    {
+        final AutoDeleteBook.DatabaseStore store = new AutoDeleteBook.DatabaseStore();
+        final long id = message(false);
+        store.putEnd(CHAT, id, 5_000L, false);
+        assertEquals(5_000L, store.end(CHAT, id)[0]);
+        assertEquals(0L, store.end(CHAT, id)[1]);
+        store.putEnd(CHAT, id, 7_000L, true);
+        assertEquals(7_000L, store.end(CHAT, id)[0]);
+        assertEquals(1L, store.end(CHAT, id)[1]);
+        store.dropEnd(CHAT, id);
+        assertNull(store.end(CHAT, id));
+    }
+
+    @Test
+    public void what_is_due_comes_earliest_first_and_the_nearest_end_is_known()
+    {
+        final AutoDeleteBook.DatabaseStore store = new AutoDeleteBook.DatabaseStore();
+        final long a = message(false);
+        final long b = message(false);
+        final long c = message(false);
+        store.putEnd(CHAT, a, 3_000L, true);
+        store.putEnd(CHAT, b, 1_000L, true);
+        store.putEnd(CHAT, c, 9_000L, true);
+        final List<AutoDeleteBook.Due> due = store.due(5_000L, 10);
+        assertEquals(2, due.size());
+        assertEquals(b, due.get(0).messageId);
+        assertEquals(a, due.get(1).messageId);
+        assertEquals(1, store.due(5_000L, 1).size());
+        assertEquals(1_000L, store.nearest());
+    }
+
+    @Test
+    public void an_end_whose_message_went_by_another_way_goes_at_the_start()
+    {
+        final AutoDeleteBook.DatabaseStore store = new AutoDeleteBook.DatabaseStore();
+        final long kept = message(false);
+        final long gone = message(false);
+        store.putEnd(CHAT, kept, 1_000L, true);
+        store.putEnd(CHAT, gone, 2_000L, true);
+        db.execSQL("DELETE FROM `Message` WHERE `id` = " + gone);
+        store.prune();
+        assertTrue(store.end(CHAT, kept) != null);
+        assertNull(store.end(CHAT, gone));
+        assertFalse("its read-time mark went too", store.ended(CHAT, gone, 10_000L));
+    }
+
+    @Test
+    public void what_is_past_its_end_while_here_and_the_unread_among_it()
+    {
+        final AutoDeleteBook.DatabaseStore store = new AutoDeleteBook.DatabaseStore();
+        final long readEnded = message(false);
+        final long unreadEnded = message(true);
+        final long unreadGoing = message(true);
+        store.putEnd(CHAT, readEnded, 1_000L, true);
+        store.putEnd(CHAT, unreadEnded, 2_000L, true);
+        store.putEnd(CHAT, unreadGoing, 9_000L, true);
+        assertTrue(store.ended(CHAT, readEnded, 5_000L));
+        assertTrue(store.ended(CHAT, unreadEnded, 5_000L));
+        assertFalse(store.ended(CHAT, unreadGoing, 5_000L));
+        assertEquals(1, store.endedUnread(CHAT, KEY, 5_000L));
+        assertEquals("a store opened later reads the ends from the database", true,
+                     new AutoDeleteBook.DatabaseStore().ended(CHAT, unreadEnded, 5_000L));
+    }
+}

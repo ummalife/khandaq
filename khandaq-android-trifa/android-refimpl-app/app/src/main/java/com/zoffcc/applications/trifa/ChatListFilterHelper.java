@@ -48,10 +48,11 @@ final class ChatListFilterHelper
                     {
                         continue;
                     }
-                    final int unread = orma.selectFromMessage()
+                    // KHANDAQ (task 31): without the unread messages past their end.
+                    final int unread = AutoDeleteFriend.unread(friend.tox_public_key_string, orma.selectFromMessage()
                             .tox_friendpubkeyEq(friend.tox_public_key_string)
                             .is_newEq(true)
-                            .count();
+                            .count());
                     if (unread <= 0)
                     {
                         continue;

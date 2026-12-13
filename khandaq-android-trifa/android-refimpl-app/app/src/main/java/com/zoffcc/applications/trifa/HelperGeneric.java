@@ -3791,6 +3791,8 @@ public class HelperGeneric
             return false;
         }
         final long friendnum = tox_friend_by_public_key__wrapper(m.tox_friendpubkey);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end, as kept, before every resend.
+        AutoDeleteFriend.beforeText(friendnum, m.tox_friendpubkey, m.msg_idv3_hash, m.sent_timestamp / 1000, m.id);
         long res;
         if (MessageChunker.needsChunks(m.text))
         {
@@ -3939,6 +3941,9 @@ public class HelperGeneric
             // waits as unsent (message_id -1) and goes out whole again.
             final ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
             new_msgv3_id(hash_bytes, preset_msgv3_id);
+            // KHANDAQ (task 31): its end goes before its parts, as before a whole text.
+            AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey, bytebuffer_to_hexstring(hash_bytes, true),
+                                        timestamp_unixtime_seconds, -1L);
             final boolean sent = MessageChunker.sendChunked(friendnum_to_use, message,
                                                             bytebuffer_to_bytearray(hash_bytes),
                                                             timestamp_unixtime_seconds);
@@ -4001,6 +4006,10 @@ public class HelperGeneric
             // TRIfA msgV3 peers
             ByteBuffer hash_bytes = ByteBuffer.allocateDirect(TOX_HASH_LENGTH);
             new_msgv3_id(hash_bytes, preset_msgv3_id);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end under the chat's timer goes right
+            // before it, on the same connection.
+            AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey, bytebuffer_to_hexstring(hash_bytes, true),
+                                        timestamp_unixtime_seconds, -1L);
             long res = MainActivity.tox_messagev3_friend_send_message(friendnum_to_use, a_TOX_MESSAGE_TYPE, message,
                                                                       hash_bytes, timestamp_unixtime_seconds);
 

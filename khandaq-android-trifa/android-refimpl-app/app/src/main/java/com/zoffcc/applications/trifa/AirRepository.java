@@ -929,10 +929,22 @@ final class AirRepository
      */
     private static Message lastDirectMessage(final String publicKey)
     {
-        final List<Message> bySent = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+        List<Message> bySent = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
                 .orderBySent_timestampDesc().limit(1).toList();
-        final List<Message> byReceived = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+        List<Message> byReceived = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
                 .orderByRcvd_timestampDesc().limit(1).toList();
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 4): a message past its end is no preview, before the
+        // sweep took it too: the newest one still shown is.
+        if (!bySent.isEmpty() && AutoDeleteFriend.hidden(bySent.get(0)))
+        {
+            bySent = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+                                        .orderBySent_timestampDesc().limit(HIDDEN_LOOKAHEAD).toList());
+        }
+        if (!byReceived.isEmpty() && AutoDeleteFriend.hidden(byReceived.get(0)))
+        {
+            byReceived = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+                                            .orderByRcvd_timestampDesc().limit(HIDDEN_LOOKAHEAD).toList());
+        }
         final Message first = bySent.isEmpty() ? null : bySent.get(0);
         final Message second = byReceived.isEmpty() ? null : byReceived.get(0);
         if (first == null)
@@ -944,6 +956,15 @@ final class AirRepository
             return first;
         }
         return effectiveTimeMs(second) > effectiveTimeMs(first) ? second : first;
+    }
+
+    /** How far a preview looks past messages that ended and wait for the sweep (task 31). */
+    static final int HIDDEN_LOOKAHEAD = 64;
+
+    private static List<Message> firstShown(final List<Message> newestFirst)
+    {
+        final List<Message> shown = AutoDeleteFriend.shown(newestFirst);
+        return shown.isEmpty() ? shown : shown.subList(0, 1);
     }
 
     private static long effectiveTimeMs(final Message message)
@@ -1316,7 +1337,9 @@ final class AirRepository
             for (final Message message : TrifaToxService.orma.selectFromMessage().textLike(pattern)
                     .orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList())
             {
-                if (TextUtils.isEmpty(message.tox_friendpubkey) || HelperMessageEdit.isLocalCallLogRow(message))
+                // KHANDAQ (task 31): a message past its end is found nowhere.
+                if (TextUtils.isEmpty(message.tox_friendpubkey) || HelperMessageEdit.isLocalCallLogRow(message)
+                    || AutoDeleteFriend.hidden(message))
                 {
                     continue;
                 }

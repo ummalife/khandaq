@@ -64,6 +64,8 @@ final class ChatListUiHelper
         try
         {
             count = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newEq(true).count();
+            // KHANDAQ (task 31): without the unread messages past their end.
+            count = AutoDeleteFriend.unread(friendPubkey, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
             count = MediaAlbumUi.countedFriendUnread(friendPubkey, count);
         }

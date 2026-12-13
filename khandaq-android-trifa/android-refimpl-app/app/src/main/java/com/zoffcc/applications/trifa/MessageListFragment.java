@@ -378,6 +378,9 @@ public class MessageListFragment extends Fragment
         // --------------
         // --------------
         // --------------
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 8): a message past its end is not shown, before the
+        // sweep took it too.
+        data_values = AutoDeleteFriend.shown(data_values);
         adapter = new MessagelistAdapter(view.getContext(), data_values);
         // Log.i(TAG, "onCreateView:adapter=" + adapter);
         listingsView = (com.l4digital.fastscroll.FastScrollRecyclerView) view.findViewById(R.id.msg_rv_list);
@@ -1155,7 +1158,8 @@ public class MessageListFragment extends Fragment
         }
         // KHANDAQ (redesign, stage 2): while the person is away, our texts that wait for them stand in the
         // tray, not in the log.
-        return AirTranscript.withoutTrayRows(ml);
+        // KHANDAQ (task 31): a message past its end is not shown, before the sweep took it too.
+        return AirTranscript.withoutTrayRows(AutoDeleteFriend.shown(ml));
     }
 
     private int get_messages_count_full()

@@ -144,7 +144,7 @@
   <main id="main">
     <article class="wrap doc">
   <h1>Política de privacidad</h1>
-  <p class="doc-date">Última actualización: 12 de diciembre de 2026</p>
+  <p class="doc-date">Última actualización: 13 de diciembre de 2026</p>
   <p class="small">Esta es una traducción de la <a href="/privacy.html" hreflang="en">versión en inglés</a>. Si hay diferencias entre ambas, prevalece la versión en inglés.</p>
 
   <p>Khandaq es una app de mensajería gratuita, de código abierto y entre pares, construida sobre el protocolo <a href="https://tox.chat/" target="_blank" rel="noopener">Tox</a>. Está diseñada para que <strong>no podamos leer tus mensajes aunque quisiéramos</strong>. Esta política explica, con palabras sencillas, qué significa eso.</p>
@@ -172,10 +172,10 @@
     <li><strong>Cifrado en reposo.</strong> En Android e iOS, tu perfil y tu historial de mensajes se guardan siempre cifrados, y en Android también los archivos recibidos. Si pones una contraseña, la clave se deriva de ella; si continúas sin contraseña, la app genera una clave aleatoria y la guarda en el almacén protegido de claves del teléfono (el Android Keystore; en iOS, el llavero, solo en este dispositivo). La app de escritorio cifra tu perfil y tu historial solo si pones una contraseña. Si activas el bloqueo y eliges que tu perfil se abra solo con el PIN, esa clave (o, en el escritorio, esa contraseña) solo se guarda sellada bajo el PIN o la contraseña del bloqueo, y la clave de recuperación que la app te muestra una sola vez también la abre. Khandaq nunca transmite tu contraseña, tu PIN, tu clave de recuperación ni esa clave a ningún sitio.</li>
   </ul>
 
-  <!-- MED-25 (docs/MEDIA-METADATA.md section 9, the same text): true from Android 0.2.108, iOS 1.4.39 and the
-       desktop app 0.2.108, the first releases that clean what they send as a photo or a video. -->
+  <!-- MED-26 (docs/MEDIA-METADATA.md section 9, version 2, the same text): true from Android 0.2.109, iOS 1.4.40
+       and the desktop app 0.2.109, the first releases of the three that ship version 2 of the contract. -->
   <h2 id="media">Fotos y videos que envías</h2>
-  <p>Una foto o un video que envías como foto o video (desde tu galería o tu cámara, en un álbum, después de recortarlo o de dibujar en él, compartido en Khandaq desde otra app, o reenviado) sale de tu dispositivo sin la información que las cámaras y los teléfonos escriben en el archivo: sin ubicación, sin marca, modelo ni número de serie del teléfono, la cámara o la lente, sin el nombre del propietario, sin fecha ni hora de la toma, sin software de edición, sin comentarios ni otros datos incrustados como XMP, y sin miniatura ni otras imágenes guardadas dentro de un JPEG. Solo se conserva lo necesario para mostrarlo: su orientación y su perfil de color. Una foto HEIC o AVIF conserva además las copias más pequeñas y otras imágenes guardadas con ella (como su mapa de profundidad o su mapa HDR) y un título o una descripción escritos en ella, y un video en WebM, Matroska o AVI se envía tal cual. Un archivo que envías como archivo (con «Archivo» en el teléfono, con «Enviar como archivos» en el escritorio) no se limpia de esa información y puede llevar todo lo que contenga. A partir de Android 0.2.108, iOS 1.4.39 y la app de escritorio 0.2.108.</p>
+  <p>Una foto o un video que envías como foto o video (desde tu galería o tu cámara, en un álbum, después de recortarlo o de dibujar en él, compartido en Khandaq desde otra app, o reenviado) sale de tu dispositivo sin la información que las cámaras y los teléfonos escriben en el archivo: sin ubicación, sin marca, modelo ni número de serie del teléfono, la cámara o la lente, sin el nombre del propietario, sin fecha ni hora de la toma, sin software de edición, sin título, descripción, comentarios ni otros datos incrustados como XMP, y sin miniatura ni otras imágenes guardadas dentro de él, como un mapa de profundidad o un mapa HDR. Solo se conserva lo necesario para mostrarlo: su orientación y su perfil de color. Un archivo que envías como archivo (con «Archivo» en el teléfono, con «Enviar como archivos» en el escritorio, o cuando Khandaq no puede limpiar una foto o un video y eliges enviarlo como archivo) no se limpia de esa información y puede llevar todo lo que contenga. A partir de Android 0.2.109, iOS 1.4.40 y la app de escritorio 0.2.109.</p>
 
   <h2>Cómo funciona la red</h2>
   <ul>

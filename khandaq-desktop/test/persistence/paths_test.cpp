@@ -24,6 +24,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 #include <QString>
@@ -202,8 +203,17 @@ void TestPaths::aTestWithAHomeOfItsOwnKeepsTheSettingsThere()
  */
 void TestPaths::noCodeOfTheAppTurnsTheTestModeOn()
 {
-    const QString source = QStringLiteral(KHANDAQ_SOURCE) + QStringLiteral("/src");
-    QVERIFY2(QDir(source).exists(), qPrintable(source));
+    // KHANDAQ (13.12.2026): the sources are read where the build took them. The tests run elsewhere (a package of
+    // them copied to a Windows computer) have none to read: skipped, with the reason. A folder there that is not
+    // the tree of the app (empty, or the sources moved) would hide the check: it fails.
+    const QDir tree(QStringLiteral(KHANDAQ_SOURCE));
+    if (!tree.exists()) {
+        QSKIP(qPrintable(QStringLiteral("No sources at %1, where the build took them").arg(tree.path())));
+    }
+    const QString marker = tree.filePath(QStringLiteral("src/persistence/paths.cpp"));
+    QVERIFY2(QFileInfo::exists(marker),
+             qPrintable(QStringLiteral("%1 is there but is not the tree of the app: no %2").arg(tree.path(), marker)));
+    const QString source = tree.filePath(QStringLiteral("src"));
     int read = 0;
     QDirIterator files(source, {QStringLiteral("*.cpp"), QStringLiteral("*.h"), QStringLiteral("*.mm")}, QDir::Files,
                        QDirIterator::Subdirectories);

@@ -54,6 +54,15 @@ constexpr int fileReadsEndWaitMs = 2000;
  * @return Whether every read that ran ended within waitMs
  */
 bool endFileReads(int waitMs);
+/**
+ * KHANDAQ (13.12.2026): removes the file at path on fileReads, tried again every heldFileTryMs for
+ * heldFileTries times while it cannot be removed and is still there: a read a player cancelled may
+ * hold it a moment yet (a loaded or emulated machine), and Windows removes no file that is open.
+ * warning is said when it stays.
+ */
+void removeHeldFile(const QString& path, const QString& warning);
+constexpr int heldFileTries = 40;
+constexpr int heldFileTryMs = 50;
 
 /**
  * KHANDAQ (0.2.91): the work of a window with the files of the user, in the order it is asked, as

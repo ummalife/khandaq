@@ -24,9 +24,11 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QThread>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <tuple>
 #include <utility>
 
 namespace Air {
@@ -53,6 +55,19 @@ bool endFileReads(int waitMs)
     QThreadPool& reads = fileReads();
     reads.clear();
     return reads.waitForDone(waitMs);
+}
+
+void removeHeldFile(const QString& path, const QString& warning)
+{
+    std::ignore = QtConcurrent::run(&fileReads(), [path, warning] {
+        for (int attempt = 0; attempt < heldFileTries; ++attempt) {
+            if (QFile::remove(path) || !QFileInfo::exists(path)) {
+                return;
+            }
+            QThread::msleep(heldFileTryMs);
+        }
+        qWarning().noquote() << warning;
+    });
 }
 
 FileSteps::FileSteps(QObject* parent)

@@ -132,6 +132,12 @@ public:
     void release(const QString& path);
     static constexpr int releaseWaitMs = 50;
     /**
+     * KHANDAQ (13.12.2026): for a test, every read of a circle holds its file ms longer once open,
+     * and a cancel does not shorten it: a read that runs past releaseWaitMs, as on a loaded
+     * machine. 0, as the app has it, for none.
+     */
+    static void setReadLingerForTest(int ms);
+    /**
      * KHANDAQ (MED-19, docs/VIDEO-MESSAGES.md section 5): a recording starts: the circle that plays
      * with sound pauses where it stands, as a second tap pauses it (the microphone would hear it,
      * and nothing follows it); a muted autoplay goes on.

@@ -29,6 +29,7 @@
 
 #include "src/chatlog/chatwidget.h"
 #include "src/model/air/aircircleencoder.h"
+#include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airvideomessage.h"
@@ -477,10 +478,14 @@ void GenericChatForm::dropCirclePreview()
 {
     ++circleWrites;
     if (!circlePreviewPath.isEmpty()) {
-        // Nothing of a circle stays but what was sent (section 6). KHANDAQ (13.12.2026): the player
-        // lets go of the file first; Windows removes no file that is open, and the preview stayed.
+        // Nothing of a circle stays but what was sent (section 6). KHANDAQ (13.12.2026): the
+        // player lets go of the file first; Windows removes no file that is open, and the preview
+        // stayed. A read it cancelled may hold it a moment yet: the removal is tried again, off
+        // this thread.
         AirCirclePlayer::instance().release(circlePreviewPath);
-        QFile::remove(circlePreviewPath);
+        const QString warning =
+            QStringLiteral("dropCirclePreview: could not delete the preview of a circle");
+        Air::removeHeldFile(circlePreviewPath, warning);
     }
     circlePreviewPath.clear();
     circlePreviewTag.clear();

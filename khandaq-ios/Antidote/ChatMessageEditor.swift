@@ -5,45 +5,118 @@
 import UIKit
 
 /// KHANDAQ (28.11.2026): which of your messages may be edited (groups-2811 SPEC, item 1, the rules of Android
-/// HelperMessageEdit): your own text, not a place, within 48 hours of sending, once the others can find it by its id.
+/// HelperMessageEdit). KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 3.1, MSG-03): and how, by the rule
+/// of the 23 edit cases of tools/message-time-edit: a note of Saved Messages on this device at any age (`local`); a
+/// text that never left, to a person or a group, changed where it waits at any age (`inPlace`); a text that reached
+/// them as the edit packet within 48 hours (`packet`); a text that left without its receipt yet, never.
 /// A reply, or a message that mentions members, is edited too: its markup stays as it is (ChatMessageEditor).
 enum ChatMessageEditRules {
     /// How long after it went a message may still be edited.
     static let window: TimeInterval = 48 * 60 * 60
 
-    /// A message to one person carries its msgV3 hash, by which the person finds it; iOS never sends a text to one
-    /// person in chunks (a long one goes as several messages, each with its own hash). A note of Saved Messages stays
-    /// on this device and is edited at any age.
-    static func canEdit(_ message: OCTMessageAbstract, inSavedMessages isSaved: Bool, now: Date = Date()) -> Bool {
-        guard isOwnText(message) else {
-            return false
+    /// How an edit goes (section 3.1).
+    enum How: String, Equatable {
+        /// A note of Saved Messages: it changes on this device only.
+        case local
+        /// A text that never left: its words change where it waits, and it goes with them later, no packet, no mark.
+        case inPlace
+        /// A text that reached them: the edit packet, within 48 hours.
+        case packet
+    }
+
+    enum Chat: String {
+        case person, group, saved
+    }
+
+    enum Kind: String {
+        case text, caption, location, call
+    }
+
+    /// Where a text of ours stands: to a person queued, left (no receipt yet), delivered, read or failed; in a group
+    /// queued, sent or failed; a note of Saved Messages, saved.
+    enum State: String {
+        case queued, left, delivered, read, failed, sent, saved
+    }
+
+    /// What the rule reads of a message (the facts of the edit cases).
+    struct Facts {
+        var chat: Chat
+        var ours = true
+        var kind: Kind = .text
+        var state: State
+        var groupPrivate = false
+        /// A long text that went in pieces under one id; iOS sends every piece as a message of its own.
+        var chunked = false
+        /// Whether this client tells the words from the markup before them; iOS keeps markup it cannot read as markup.
+        var wordsApart = true
+        var age: TimeInterval
+    }
+
+    /// The rule of section 3.1.
+    static func how(_ facts: Facts) -> How? {
+        // Ours first, a note too: a message kept in Saved Messages from someone else is not ours to change.
+        guard facts.ours, facts.kind == .text || facts.kind == .caption, facts.wordsApart else {
+            return nil
         }
+        if facts.chat == .saved {
+            return .local
+        }
+        guard !(facts.chat == .group && facts.groupPrivate) else {
+            return nil
+        }
+        switch facts.state {
+            case .queued:
+                return .inPlace
+            case .delivered, .read, .sent:
+                return !facts.chunked && facts.age < window ? .packet : nil
+            case .left, .failed, .saved:
+                return nil
+        }
+    }
+
+    /// How a message of a chat with one person, or a note of Saved Messages, may be edited; nil for none. A text that
+    /// reached the person is found by its msgV3 hash, so one without a whole hash takes no packet.
+    static func how(of message: OCTMessageAbstract, inSavedMessages isSaved: Bool, now: Date = Date()) -> How? {
+        guard let kind = kind(of: message), let text = message.messageText else {
+            return nil
+        }
+        let age = now.timeIntervalSince1970 - message.outgoingSentDateInterval()
         if isSaved {
-            return true
+            return how(Facts(chat: .saved, ours: message.isOutgoing(), kind: kind, state: .saved, age: age))
         }
-        return (message.messageText?.msgv3HashHex ?? "").count == 64 && isRecent(message, now: now)
+        let state: State = text.isDelivered ? .delivered : text.messageId == -1 ? .queued : .left
+        if state == .delivered && (text.msgv3HashHex ?? "").count != 64 {
+            return nil
+        }
+        return how(Facts(chat: .person, ours: message.isOutgoing(), kind: kind, state: state, age: age))
     }
 
-    /// A group message has the message id toxcore gave it; a private message to one member of the group is not edited.
+    /// How a group message may be edited; nil for none. One waiting for the group is queued, one with the message id
+    /// toxcore gave it went; a private message to one member of the group is not edited.
+    static func howInGroup(of message: OCTMessageAbstract, now: Date = Date()) -> How? {
+        guard let kind = kind(of: message), let text = message.messageText, !message.groupSystemMessage else {
+            return nil
+        }
+        let state: State = message.groupPendingSend ? .queued : text.messageId != 0 ? .sent : .failed
+        return how(Facts(chat: .group, ours: message.isOutgoing() && message.groupSenderPeerId == 0, kind: kind,
+                         state: state, groupPrivate: message.groupPrivateMessage,
+                         age: now.timeIntervalSince1970 - message.outgoingSentDateInterval()))
+    }
+
+    static func canEdit(_ message: OCTMessageAbstract, inSavedMessages isSaved: Bool, now: Date = Date()) -> Bool {
+        return how(of: message, inSavedMessages: isSaved, now: now) != nil
+    }
+
     static func canEditGroupMessage(_ message: OCTMessageAbstract, now: Date = Date()) -> Bool {
-        guard isOwnText(message),
-              message.groupSenderPeerId == 0,
-              !message.groupPrivateMessage,
-              (message.messageText?.messageId ?? 0) != 0 else {
-            return false
-        }
-        return isRecent(message, now: now)
+        return howInGroup(of: message, now: now) != nil
     }
 
-    private static func isOwnText(_ message: OCTMessageAbstract) -> Bool {
-        guard !message.isInvalidated, message.isOutgoing(), let text = message.messageText?.text else {
-            return false
+    /// A text (a place is a text that parses as one); nil for anything without words.
+    private static func kind(of message: OCTMessageAbstract) -> Kind? {
+        guard !message.isInvalidated, let text = message.messageText?.text else {
+            return nil
         }
-        return LocationMessage.parse(GroupMentionHelper.parse(text).bodyText) == nil
-    }
-
-    private static func isRecent(_ message: OCTMessageAbstract, now: Date) -> Bool {
-        return now.timeIntervalSince1970 - message.outgoingSentDateInterval() < window
+        return LocationMessage.parse(GroupMentionHelper.parse(text).bodyText) == nil ? .text : .location
     }
 }
 
@@ -76,6 +149,12 @@ final class ChatMessageEditor {
         case gone
         /// The 48 hours ran out meanwhile: the edit ends, and the field keeps the words to send as a new message.
         case expired
+        /// KHANDAQ (13.12.2026, MSG-03): no way now (it left and waits for its receipt): the edit ends, the field keeps
+        /// the words to send as a new message.
+        case notNow
+        /// KHANDAQ (13.12.2026, MSG-03): a text that never left is being changed where it waits; the edit ends once the
+        /// queue has taken the change, or takes the way the text has then (section 3.2).
+        case changingInPlace
         case notEditing
     }
 
@@ -104,6 +183,11 @@ final class ChatMessageEditor {
     private let rules: Rules
     private let now: () -> Date
     private let save: (OCTMessageAbstract, String) -> Void
+    /// KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03): changes the words of a text that never left
+    /// where it waits, in one step with its queue, and says whether it still waited there (true) or had left (false).
+    private let inPlace: ((OCTMessageAbstract, String, @escaping (Bool) -> Void) -> Void)?
+    /// A change in place under way: the send button waits for it.
+    private var changing = false
     /// Says why an edit was not saved; the field keeps the words.
     var onRefused: ((String) -> Void)?
     /// KHANDAQ (task 24): deletes a caption saved empty, for everyone, as Delete does: an edit carries words, and Android
@@ -118,6 +202,7 @@ final class ChatMessageEditor {
          message: @escaping (String) -> OCTMessageAbstract?,
          rules: Rules,
          now: @escaping () -> Date = Date.init,
+         inPlace: ((OCTMessageAbstract, String, @escaping (Bool) -> Void) -> Void)? = nil,
          save: @escaping (OCTMessageAbstract, String) -> Void) {
         self.inputView = inputView
         self.replyController = replyController
@@ -125,6 +210,7 @@ final class ChatMessageEditor {
         self.message = message
         self.rules = rules
         self.now = now
+        self.inPlace = inPlace
         self.save = save
         replyController.onCloseEditing = { [weak self] in
             self?.cancel()
@@ -154,6 +240,9 @@ final class ChatMessageEditor {
         guard let session = session, let inputView = inputView else {
             return .notEditing
         }
+        guard !changing else {
+            return .changingInPlace
+        }
         let body = inputView.text.trimmingCharacters(in: .whitespacesAndNewlines)
         // KHANDAQ (task 27): the field keeps the words without the removed emoji (EmojiRules.typed); so is the original.
         let original = EmojiRules.typed(session.parts.body).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -171,10 +260,15 @@ final class ChatMessageEditor {
             onRefused?(String(localized: "chat_edit_gone"))
             return .gone
         }
-        guard isStillEditable(message, session: session) else {
+        // KHANDAQ (13.12.2026, MSG-03): the way it has now (section 3.2).
+        guard let how = way(of: message, session: session) else {
             end(keepingWords: true)
-            onRefused?(String(localized: "chat_edit_expired"))
-            return .expired
+            if now().timeIntervalSince1970 - message.outgoingSentDateInterval() >= ChatMessageEditRules.window {
+                onRefused?(String(localized: "chat_edit_expired"))
+                return .expired
+            }
+            onRefused?(String(localized: "air_tray_edit_unavailable"))
+            return .notNow
         }
         if removes, let remove = remove {
             remove(message)
@@ -182,8 +276,47 @@ final class ChatMessageEditor {
             return .removed
         }
         let text = session.parts.markup + body
+        // KHANDAQ (13.12.2026, MSG-03): a text changed in place goes later as a message, by the limit of one; it never
+        // left, so nobody has its words to change.
+        if how == .inPlace {
+            guard let inPlace = inPlace else {
+                // No queue to change here: never an edit packet for a text nobody has.
+                end(keepingWords: true)
+                onRefused?(String(localized: "air_tray_edit_unavailable"))
+                return .notNow
+            }
+            if text.utf8.count > Int(kOCTToxMaxMessageLength) {
+                onRefused?(String(localized: "chat_edit_too_long"))
+                return .tooLong
+            }
+            changing = true
+            let id = session.messageId
+            inPlace(message, text) { [weak self] changed in
+                guard let self = self else {
+                    return
+                }
+                self.changing = false
+                guard self.session?.messageId == id else {
+                    return
+                }
+                if changed {
+                    self.end()
+                }
+                else if let left = self.message(id), !left.isInvalidated, let current = self.session,
+                        self.way(of: left, session: current) == .packet, text.utf8.count <= Int(kOCTMaxEditTextBytes) {
+                    // It left and its receipt came meanwhile: the packet in place of the change in place.
+                    self.save(left, text)
+                    self.end()
+                }
+                else {
+                    self.end(keepingWords: true)
+                    self.onRefused?(String(localized: "air_tray_edit_unavailable"))
+                }
+            }
+            return .changingInPlace
+        }
         // The edit goes in one packet, its markup counted with it; a note of Saved Messages goes nowhere.
-        if !session.isSaved, text.utf8.count > Int(kOCTMaxEditTextBytes) {
+        if how == .packet, text.utf8.count > Int(kOCTMaxEditTextBytes) {
             onRefused?(String(localized: "chat_edit_too_long"))
             return .tooLong
         }
@@ -197,12 +330,12 @@ final class ChatMessageEditor {
         end()
     }
 
-    private func isStillEditable(_ message: OCTMessageAbstract, session: Session) -> Bool {
+    private func way(of message: OCTMessageAbstract, session: Session) -> ChatMessageEditRules.How? {
         switch rules {
             case .direct:
-                return ChatMessageEditRules.canEdit(message, inSavedMessages: session.isSaved, now: now())
+                return ChatMessageEditRules.how(of: message, inSavedMessages: session.isSaved, now: now())
             case .group:
-                return ChatMessageEditRules.canEditGroupMessage(message, now: now())
+                return ChatMessageEditRules.howInGroup(of: message, now: now())
         }
     }
 

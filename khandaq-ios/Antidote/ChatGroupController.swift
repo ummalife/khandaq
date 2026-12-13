@@ -483,6 +483,12 @@ class ChatGroupController: PortraitChatController {
                                               self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
                                           },
                                           rules: .group,
+                                          // KHANDAQ (13.12.2026, MSG-03): a text waiting for the group changes where it
+                                          // waits.
+                                          inPlace: { [weak self] message, text, done in
+                                              let groups = self?.submanagerGroups
+                                              done(groups?.changeQueuedGroupMessage(message, toText: text) ?? false)
+                                          },
                                           save: { [weak self] message, text in
                                               guard let self = self else {
                                                   return

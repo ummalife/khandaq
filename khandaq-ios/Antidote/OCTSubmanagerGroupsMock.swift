@@ -14,6 +14,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     private(set) var sentAgainMessages: [OCTMessageAbstract] = []
     /// The edits the group asked for, the message's id and its whole new text, in order.
     private(set) var editedMessages: [(messageId: String, text: String)] = []
+    /// KHANDAQ (13.12.2026, MSG-03): the texts changed where they waited for the group.
+    private(set) var changedQueuedMessages: [(messageId: String, text: String)] = []
     /// The private messages the group asked to send, in order: the key each one was for, and the number of the member
     /// it went to, nil for one that was refused.
     private(set) var privateSends: [(text: String, publicKey: String, peerId: UInt32?)] = []
@@ -94,6 +96,24 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
 
     func removeGroupMessages(_ messages: [OCTMessageAbstract]!, in chat: OCTChat!) {
         deletedHere += (messages ?? []).compactMap { $0.uniqueIdentifier }
+    }
+
+    /// KHANDAQ (13.12.2026, MSG-03): a text waiting for its group changes where it waits.
+    func changeQueuedGroupMessage(_ message: OCTMessageAbstract, toText text: String) -> Bool {
+        guard !message.isInvalidated, message.groupPendingSend, let messageText = message.messageText,
+              messageText.messageId == 0 else {
+            return false
+        }
+        changedQueuedMessages.append((messageId: message.uniqueIdentifier, text: text))
+        if let realm = realm, message.realm != nil {
+            realm.beginWriteTransaction()
+            messageText.text = text
+            try? realm.commitWriteTransaction()
+        }
+        else {
+            messageText.text = text
+        }
+        return true
     }
 
     func editGroupMessage(_ message: OCTMessageAbstract!, in chat: OCTChat!, newText: String!) {

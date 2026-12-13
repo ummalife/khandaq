@@ -26,15 +26,20 @@ private func storedText(_ text: String,
                         before now: Date = Date(),
                         hash: String? = String(repeating: "AB", count: 32),
                         messageId: OCTToxMessageId = 7,
+                        delivered: Bool = true,
+                        waitsForGroup: Bool = false,
                         sender: String? = nil) throws -> OCTMessageAbstract {
     let messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
     messageText.text = text
     messageText.msgv3HashHex = hash
     messageText.messageId = messageId
+    // KHANDAQ (13.12.2026, MSG-03): where it stands: its receipt came, or it waits for its group.
+    messageText.isDelivered = delivered
     let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
     message.dateInterval = now.timeIntervalSince1970 - ago
     message.sortTimestamp = message.dateInterval
     message.senderUniqueIdentifier = sender
+    message.groupPendingSend = waitsForGroup
     message.messageText = messageText
     return message
 }
@@ -224,10 +229,64 @@ final class ChatMessageEditRulesTests: XCTestCase {
         XCTAssertFalse(ChatMessageEditRules.canEdit(file, inSavedMessages: true, now: now))
     }
 
+    // MARK: - KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03)
+
+    /// Every edit case of tools/message-time-edit says whether Edit is offered and how it goes.
+    func testEveryEditCaseSaysWhetherAndHow() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+        XCTAssertEqual((vectors["windowMs"] as? NSNumber)?.doubleValue, ChatMessageEditRules.window * 1000)
+        let cases = try XCTUnwrap((vectors["cases"] as? [String: Any])?["edit"] as? [[String: Any]])
+        for item in cases {
+            let name = item["name"] as? String ?? ""
+            let facts = try XCTUnwrap(item["facts"] as? [String: Any])
+            let expect = try XCTUnwrap(item["expect"] as? [String: Any])
+            let chat = try XCTUnwrap(ChatMessageEditRules.Chat(rawValue: facts["chat"] as? String ?? ""), name)
+            let kind = try XCTUnwrap(ChatMessageEditRules.Kind(rawValue: facts["kind"] as? String ?? ""), name)
+            let state = try XCTUnwrap(ChatMessageEditRules.State(rawValue: facts["state"] as? String ?? ""), name)
+            let rule = ChatMessageEditRules.Facts(chat: chat,
+                                                  ours: facts["ours"] as? Bool ?? true,
+                                                  kind: kind,
+                                                  state: state,
+                                                  groupPrivate: facts["groupPrivate"] as? Bool ?? false,
+                                                  chunked: facts["chunked"] as? Bool ?? false,
+                                                  wordsApart: facts["wordsApart"] as? Bool ?? true,
+                                                  age: ((facts["ageMs"] as? NSNumber)?.doubleValue ?? 0) / 1000)
+            let how = ChatMessageEditRules.how(rule)
+            XCTAssertEqual(how != nil, expect["editable"] as? Bool, name)
+            XCTAssertEqual(how?.rawValue, expect["how"] as? String, name)
+        }
+        XCTAssertEqual(cases.count, 23)
+    }
+
+    /// A text to a person that never left (message id -1) is changed in place at any age; one that left without its
+    /// receipt has no Edit (its stored hash made it editable); once its receipt came, the packet within 48 hours.
+    func testATextToAPersonIsChangedInPlaceUntilItLeavesAndByThePacketOnceItCame() throws {
+        let queued = try storedText("Salam", sentAgo: 5 * 24 * hour, before: now, messageId: -1, delivered: false)
+        XCTAssertEqual(ChatMessageEditRules.how(of: queued, inSavedMessages: false, now: now), .inPlace)
+        let left = try storedText("Salam", before: now, messageId: 7, delivered: false)
+        XCTAssertNil(ChatMessageEditRules.how(of: left, inSavedMessages: false, now: now), "a text without its receipt")
+        let delivered = try storedText("Salam", before: now)
+        XCTAssertEqual(ChatMessageEditRules.how(of: delivered, inSavedMessages: false, now: now), .packet)
+        let note = try storedText("Buy dates", sentAgo: 400 * hour, before: now, messageId: -1, delivered: false)
+        XCTAssertEqual(ChatMessageEditRules.how(of: note, inSavedMessages: true, now: now), .local)
+    }
+
+    /// A text waiting for its group is changed where it waits, at any age; one with the group's id by the packet.
+    func testATextWaitingForItsGroupIsChangedInPlace() throws {
+        let waiting = try storedText("Salam all", sentAgo: 3 * 24 * hour, before: now, messageId: 0,
+                                     waitsForGroup: true)
+        XCTAssertEqual(ChatMessageEditRules.howInGroup(of: waiting, now: now), .inPlace)
+        XCTAssertTrue(ChatMessageEditRules.canEditGroupMessage(waiting, now: now))
+        XCTAssertEqual(ChatMessageEditRules.howInGroup(of: try storedText("Salam all", before: now), now: now), .packet)
+        let privateOne = try storedText("Only to you", before: now, messageId: 0, waitsForGroup: true)
+        privateOne.groupPrivateMessage = true
+        XCTAssertNil(ChatMessageEditRules.howInGroup(of: privateOne, now: now), "a private message inside the group")
+    }
+
     func testAGroupTextOfYoursIsEditedOnceItHasTheGroupsId() throws {
         XCTAssertTrue(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", before: now), now: now))
         XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", before: now, messageId: 0), now: now),
-                       "a text still waiting for its id")
+                       "a text with no id that waits no more")
         XCTAssertFalse(ChatMessageEditRules.canEditGroupMessage(try storedText("Salam", sentAgo: 49 * hour, before: now), now: now))
 
         let theirs = try storedText("Salam", before: now)
@@ -256,6 +315,9 @@ final class ChatMessageEditorTests: XCTestCase {
     private var messages: [String: OCTMessageAbstract] = [:]
     private var saved: [(id: String, text: String)] = []
     private var refusals: [String] = []
+    /// KHANDAQ (13.12.2026, MSG-03): the changes in place asked of the queue, and what the queue answers.
+    private var changedInPlace: [(id: String, text: String)] = []
+    private var queueAnswers: (OCTMessageAbstract) -> Bool = { _ in true }
     /// The editor's clock: the rules are asked by it at Save.
     private var clock = Date()
 
@@ -288,6 +350,8 @@ final class ChatMessageEditorTests: XCTestCase {
         messages = [:]
         saved = []
         refusals = []
+        changedInPlace = []
+        queueAnswers = { _ in true }
         super.tearDown()
     }
 
@@ -438,8 +502,100 @@ final class ChatMessageEditorTests: XCTestCase {
         let privateOne = try begin("Only to you")
         privateOne.groupPrivateMessage = true
         input.text = "Only to you two"
-        XCTAssertEqual(editor.submit(), .expired, "a private message inside the group was saved")
+        XCTAssertEqual(editor.submit(), .notNow, "a private message inside the group was saved")
         XCTAssertTrue(saved.isEmpty)
+    }
+
+    // MARK: - KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1 and 3.2, MSG-03)
+
+    /// A text that never left changes where it waits: no packet, the edit ends, the draft comes back.
+    func testATextThatNeverLeftChangesWhereItWaits() throws {
+        let message = try begin(replyHeader + "On my way", sentAgo: 5 * 24 * 60 * 60, messageId: -1, delivered: false)
+        input.text = "At the gate"
+
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+
+        XCTAssertEqual(changedInPlace.map { $0.id }, [message.uniqueIdentifier])
+        XCTAssertEqual(changedInPlace.first?.text, replyHeader + "At the gate", "the markup stays with the new words")
+        XCTAssertTrue(saved.isEmpty, "an edit packet went for a text nobody has")
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertEqual(input.text, "A draft")
+    }
+
+    /// A text waiting for its group changes where it waits too.
+    func testATextWaitingForItsGroupChangesWhereItWaits() throws {
+        editor = makeEditor(rules: .group, theme: try defaultTheme())
+        let message = try begin("Salam all", messageId: 0, waitsForGroup: true)
+        input.text = "Salam everyone"
+
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+
+        XCTAssertEqual(changedInPlace.map { $0.text }, ["Salam everyone"])
+        XCTAssertEqual(changedInPlace.map { $0.id }, [message.uniqueIdentifier])
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertFalse(editor.isEditing)
+    }
+
+    /// It left and its receipt came while the change was asked: the packet in place of the change in place (3.2).
+    func testATextThatReachedThemMeanwhileTakesThePacket() throws {
+        let message = try begin("See you at six", messageId: -1, delivered: false)
+        queueAnswers = { message in
+            message.messageText?.messageId = 9
+            message.messageText?.isDelivered = true
+            return false
+        }
+        input.text = "See you at seven"
+
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+
+        XCTAssertEqual(saved.map { $0.id }, [message.uniqueIdentifier])
+        XCTAssertEqual(saved.first?.text, "See you at seven")
+        XCTAssertFalse(editor.isEditing)
+    }
+
+    /// It left and waits for its receipt: nothing goes, the edit ends and the field keeps the words (3.2).
+    func testATextThatLeftWithoutItsReceiptMeanwhileKeepsTheWords() throws {
+        _ = try begin("See you at six", messageId: -1, delivered: false)
+        queueAnswers = { message in
+            message.messageText?.messageId = 9
+            return false
+        }
+        input.text = "See you at seven"
+
+        XCTAssertEqual(editor.submit(), .changingInPlace)
+
+        XCTAssertTrue(saved.isEmpty)
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertEqual(input.text, "See you at seven", "the words of the edit were lost")
+        XCTAssertEqual(refusals, [String(localized: "air_tray_edit_unavailable")])
+    }
+
+    /// A text changed in place goes later as a message: by the limit of one, not the 1300 bytes of an edit.
+    func testATextChangedInPlaceKeepsTheLimitOfAMessage() throws {
+        _ = try begin("See you", messageId: -1, delivered: false)
+        input.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 20)
+        XCTAssertEqual(editor.submit(), .changingInPlace, "a text of a message's length was refused")
+
+        _ = try begin("See you", messageId: -1, delivered: false)
+        input.text = String(repeating: "a", count: Int(kOCTToxMaxMessageLength) + 1)
+        XCTAssertEqual(editor.submit(), .tooLong)
+        XCTAssertTrue(editor.isEditing)
+    }
+
+    /// A text that left without its receipt is refused at Save, and never a packet; one with no queue to change it in
+    /// neither.
+    func testNoWayNowSendsNothing() throws {
+        _ = try begin("See you at six", messageId: 7, delivered: false)
+        input.text = "See you at seven"
+        XCTAssertEqual(editor.submit(), .notNow)
+        XCTAssertEqual(input.text, "See you at seven")
+
+        editor = makeEditor(rules: .direct, theme: try defaultTheme(), changesInPlace: false)
+        _ = try begin("See you at six", messageId: -1, delivered: false)
+        input.text = "See you at seven"
+        XCTAssertEqual(editor.submit(), .notNow)
+        XCTAssertTrue(saved.isEmpty, "a text nobody has went as an edit packet")
+        XCTAssertTrue(changedInPlace.isEmpty)
     }
 
     /// The 48 hours count for a note of Saved Messages no more at Save than when the edit opens.
@@ -531,20 +687,35 @@ final class ChatMessageEditorTests: XCTestCase {
     // MARK: - Helpers
 
     @discardableResult
-    private func begin(_ text: String, sentAgo ago: TimeInterval = 60, isSaved: Bool = false) throws -> OCTMessageAbstract {
-        let message = try storedText(text, sentAgo: ago, before: clock)
+    private func begin(_ text: String,
+                       sentAgo ago: TimeInterval = 60,
+                       isSaved: Bool = false,
+                       messageId: OCTToxMessageId = 7,
+                       delivered: Bool = true,
+                       waitsForGroup: Bool = false) throws -> OCTMessageAbstract {
+        let message = try storedText(text, sentAgo: ago, before: clock, messageId: messageId, delivered: delivered,
+                                     waitsForGroup: waitsForGroup)
         messages[message.uniqueIdentifier] = message
         editor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: isSaved)
         return message
     }
 
-    private func makeEditor(rules: ChatMessageEditor.Rules, theme: Theme) -> ChatMessageEditor {
+    private func makeEditor(rules: ChatMessageEditor.Rules,
+                            theme: Theme,
+                            changesInPlace: Bool = true) -> ChatMessageEditor {
+        let inPlace: ((OCTMessageAbstract, String, @escaping (Bool) -> Void) -> Void)? = changesInPlace
+            ? { [unowned self] message, text, done in
+                self.changedInPlace.append((message.uniqueIdentifier, text))
+                done(self.queueAnswers(message))
+            }
+            : nil
         let editor = ChatMessageEditor(inputView: input,
                                        replyController: replyController,
                                        theme: theme,
                                        message: { [unowned self] id in self.messages[id] },
                                        rules: rules,
                                        now: { [unowned self] in self.clock },
+                                       inPlace: inPlace,
                                        save: { [unowned self] message, text in self.saved.append((message.uniqueIdentifier, text)) })
         editor.onRefused = { [unowned self] notice in
             self.refusals.append(notice)

@@ -597,6 +597,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (void)editGroupMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat newText:(NSString *)newText;
 
 /**
+ * KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03): the words of a text of ours that waits for its
+ * group (groupPendingSend, no message id yet) changed where it waits, on the main queue, where the queue of the group
+ * is sent from: it goes with the new words, no packet, no "edited" mark. YES when it still waited and changed; NO when
+ * it had left meanwhile or is gone.
+ */
+- (BOOL)changeQueuedGroupMessage:(OCTMessageAbstract *)message toText:(NSString *)text;
+
+/**
  * KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): "Add to contacts" on a member. A member's key is
  * theirs in this group only, so it never makes a contact: the offer asks the member over the group to exchange IDs,
  * and they accept it as a contact request. To a member who is not online in the group (29.11.2026,

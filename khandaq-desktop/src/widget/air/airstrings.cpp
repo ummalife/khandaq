@@ -21,6 +21,7 @@
 
 #include "src/model/names/namerules.h"
 #include "src/persistence/emojishown.h"
+#include "src/model/air/airautodelete.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
@@ -1682,6 +1683,31 @@ const Source sources[] = {
     {Text::RestoreNewer, QT_TRANSLATE_NOOP3("Air", "This backup was made by a newer version of Khandaq. Update the app first.", "restoring a backup: why it is not restored")},
     {Text::RestoreDamaged, QT_TRANSLATE_NOOP3("Air", "The backup is damaged and cannot be restored.", "restoring a backup: why it is not restored; Details give the code")},
     {Text::RestoreNoRoom, QT_TRANSLATE_NOOP3("Air", "Not enough space: the backup needs %1, %2 free.", "restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB")},
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9). A period's name (%1, %2 in the lines) is a whole phrase in the
+    // nominative, "1 week", "6 days": the words around it are written so that such a phrase reads right in them.
+    {Text::AutoDeleteTitle, QT_TRANSLATE_NOOP3("Air", "Auto-delete messages", "the row of a chat's info and of Settings, Privacy: a timer after which new messages are deleted")},
+    {Text::AutoDeleteOff, QT_TRANSLATE_NOOP3("Air", "Off", "auto-delete: no timer, the value of its row and the first choice")},
+    {Text::AutoDeleteOther, QT_TRANSLATE_NOOP3("Air", "Other period", "auto-delete: the choice that opens the list of the other periods")},
+    {Text::AutoDeleteMinutes, QT_TRANSLATE_N_NOOP3("Air", "%n minute(s)", "auto-delete: a period, a whole phrase in the nominative"), true},
+    {Text::AutoDeleteHours, QT_TRANSLATE_N_NOOP3("Air", "%n hour(s)", "auto-delete: a period, a whole phrase in the nominative"), true},
+    {Text::AutoDeleteDays, QT_TRANSLATE_N_NOOP3("Air", "%n day(s)", "auto-delete: a period, a whole phrase in the nominative"), true},
+    {Text::AutoDeleteWeeks, QT_TRANSLATE_N_NOOP3("Air", "%n week(s)", "auto-delete: a period, a whole phrase in the nominative"), true},
+    {Text::AutoDeleteMonths, QT_TRANSLATE_N_NOOP3("Air", "%n month(s)", "auto-delete: a period, a whole phrase in the nominative"), true},
+    {Text::AutoDeleteYear, QT_TRANSLATE_NOOP3("Air", "1 year", "auto-delete: the longest period")},
+    {Text::AutoDeleteRemaining, QT_TRANSLATE_NOOP3("Air", "Deletes in %1", "the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days")},
+    {Text::AutoDeleteSpoken, QT_TRANSLATE_NOOP3("Air", "Auto-delete: %1", "what a screen reader says of the timer in the header of a chat, %1 a period as 1 week")},
+    {Text::AutoDeleteNotePerson, QT_TRANSLATE_NOOP3("Air", "Applies to new messages in this chat, for both of you. Messages sent before stay.", "auto-delete in a chat with a person: under its choices")},
+    {Text::AutoDeleteNoteOld, QT_TRANSLATE_NOOP3("Air", "Older versions of Khandaq and other Tox apps keep the messages.", "auto-delete: under its choices")},
+    {Text::AutoDeleteWaiting, QT_TRANSLATE_NOOP3("Air", "%1 gets this when they are online.", "auto-delete: under the row while the person has not been online since the change, %1 their name")},
+    {Text::AutoDeleteUnsupported, QT_TRANSLATE_NOOP3("Air", "%1's app does not support auto-delete: messages stay on their device.", "auto-delete: under the row when the person's app never answered the change, %1 their name")},
+    {Text::AutoDeleteDefaultNote, QT_TRANSLATE_NOOP3("Air", "Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.", "Settings, Privacy: under the default timer of auto-delete")},
+    {Text::AutoDeleteApply, QT_TRANSLATE_NOOP3("Air", "Apply to chats", "Settings, Privacy: opens the chats to give the default timer of auto-delete")},
+    {Text::AutoDeleteLineOurSet, QT_TRANSLATE_NOOP3("Air", "You set messages to auto-delete after %1.", "service line of a chat: you turned on the timer, %1 a period as 1 week")},
+    {Text::AutoDeleteLineOurOff, QT_TRANSLATE_NOOP3("Air", "You turned off auto-delete.", "service line of a chat")},
+    {Text::AutoDeleteLineOurDefault, QT_TRANSLATE_NOOP3("Air", "Your default timer applies here: new messages are deleted %1 after they are sent.", "service line of a new chat, %1 a period as 1 week")},
+    {Text::AutoDeleteLineTheirSet, QT_TRANSLATE_NOOP3("Air", "%1 set messages to auto-delete after %2.", "service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week")},
+    {Text::AutoDeleteLineTheirOff, QT_TRANSLATE_NOOP3("Air", "%1 turned off auto-delete.", "service line of a chat, %1 the person's name")},
+    {Text::AutoDeleteLineTheirDefault, QT_TRANSLATE_NOOP3("Air", "%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.", "service line of a new chat, %1 the person's name, %2 a period as 1 week")},
 };
 // clang-format on
 
@@ -1970,6 +1996,68 @@ QString appNumber(qint64 value)
 QString durationText(qint64 seconds)
 {
     return appDigits(Air::clockText(seconds));
+}
+
+namespace {
+QString autoDeleteName(const Air::AutoDelete::Name& name)
+{
+    using Air::AutoDelete::Unit;
+    const int count = static_cast<int>(name.count);
+    switch (name.unit) {
+    case Unit::Off:
+        break;
+    case Unit::Minute:
+        return text(Text::AutoDeleteMinutes, count);
+    case Unit::Hour:
+        return text(Text::AutoDeleteHours, count);
+    case Unit::Day:
+        return text(Text::AutoDeleteDays, count);
+    case Unit::Week:
+        return text(Text::AutoDeleteWeeks, count);
+    case Unit::Month:
+        return text(Text::AutoDeleteMonths, count);
+    case Unit::Year:
+        // A year is the longest period (section 1): there is only "1 year".
+        return text(Text::AutoDeleteYear);
+    }
+    return text(Text::AutoDeleteOff);
+}
+} // namespace
+
+QString autoDeletePeriod(qint64 seconds)
+{
+    return autoDeleteName(Air::AutoDelete::name(seconds));
+}
+
+QString autoDeleteRemaining(qint64 expiresMs, qint64 nowMs)
+{
+    return text(Text::AutoDeleteRemaining)
+        .arg(autoDeleteName(Air::AutoDelete::remaining(expiresMs, nowMs)));
+}
+
+QString autoDeleteLinePattern(const QString& lineKey)
+{
+    using Air::AutoDelete::Line;
+    switch (Air::AutoDelete::lineNamed(lineKey)) {
+    case Line::OurSet:
+        return text(Text::AutoDeleteLineOurSet);
+    case Line::OurOff:
+        return text(Text::AutoDeleteLineOurOff);
+    case Line::OurDefault:
+        return text(Text::AutoDeleteLineOurDefault);
+    case Line::TheirSet:
+        return text(Text::AutoDeleteLineTheirSet);
+    case Line::TheirOff:
+        return text(Text::AutoDeleteLineTheirOff);
+    case Line::TheirDefault:
+        return text(Text::AutoDeleteLineTheirDefault);
+    case Line::OwnSet:
+    case Line::OwnOff:
+    case Line::OwnDefault:
+    case Line::None:
+        break;
+    }
+    return QString();
 }
 
 QString byteSizeText(qint64 bytes, const QLocale& locale)

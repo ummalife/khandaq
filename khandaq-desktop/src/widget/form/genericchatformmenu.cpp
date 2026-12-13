@@ -529,6 +529,12 @@ Air::MessageFooter GenericChatForm::menuFooter(ChatLogIdx idx) const
     return Air::MessageFooter();
 }
 
+qint64 GenericChatForm::menuExpires(ChatLogIdx idx) const
+{
+    std::ignore = idx;
+    return 0;
+}
+
 void GenericChatForm::localStoreSet() {}
 
 AirLocal* GenericChatForm::localStore() const
@@ -549,6 +555,13 @@ void GenericChatForm::showMenuFooter(AirMessagePopup& popup, ChatLogIdx idx) con
                     AirStrings::messageFooterText(footer, QDateTime::currentDateTime(),
                                                   Translator::locale()),
                     markInk(footer.mark));
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 4): a line of its own under the line of
+    // delivery, or alone, with the time left when the menu opens.
+    const qint64 expires = menuExpires(idx);
+    if (expires > 0) {
+        popup.setExpiry(QStringLiteral("clock"),
+                        AirStrings::autoDeleteRemaining(expires, QDateTime::currentMSecsSinceEpoch()));
+    }
 }
 
 void GenericChatForm::showMessageMenu(ChatLogIdx idx, const QPoint& globalPos, const QString& link)

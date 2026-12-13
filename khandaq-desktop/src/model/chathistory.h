@@ -95,6 +95,12 @@ public:
      */
     int unreadOf(const ToxPk& member, int unread) const;
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 4): of a chat with a person, whether
+     * the entry at gone, which its author deleted or whose end came, is one of the newest unread
+     * entries of the person the count of the chat stands for.
+     */
+    bool countedUnread(ChatLogIdx gone, int unread) const;
+    /**
      * KHANDAQ (28.11.2026, inbox #10): those the history keeps (History::addDeletedTarget) and
      * those of this run, a deletion of a text not loaded among them.
      */
@@ -299,7 +305,8 @@ public:
      * KHANDAQ (task 31, section 7): the entry at its end goes from this device as a delete for
      * everyone goes here; one of ours that waits leaves the queue and never goes.
      */
-    void autoDeleteEntry(const Air::AutoDelete::End& end);
+    /** True when the entry was in the log of this run, at gone; false when only the history held it. */
+    bool autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone = nullptr);
     /** KHANDAQ (task 31): the same from the history alone, for a chat this run did not load. */
     static void autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end);
     /** KHANDAQ (task 31): the message as auto-delete names it. */

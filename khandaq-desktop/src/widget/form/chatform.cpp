@@ -33,6 +33,8 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airautodeletepeople.h"
+#include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
 #include "src/model/chathistory.h"
@@ -48,6 +50,7 @@
 #include "src/platform/mediaaccess.h"
 #include "src/video/netcamview.h"
 #include "src/widget/air/airattachmentspanel.h"
+#include "src/widget/air/airautodeletemenu.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airdossier.h"
 #include "src/widget/air/airlocal.h"
@@ -274,6 +277,9 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
         AirMuteMenu::fill(muteMenu, AirMuteMenu::Chat{airLocal, f->getPublicKey()}, dossier);
         muteMenu.exec(globalPos);
     });
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 2): Auto-delete messages opens its
+    // choices under the row.
+    connect(dossier, &AirDossier::autoDeleteMenuRequested, this, &ChatForm::chooseAutoDelete);
     // KHANDAQ (task 19C, CNT-12): Clear history, asked in the dossier: the log takes what waits
     // for the person with it (ChatHistory::clearHistory).
     connect(dossier, &AirDossier::clearHistoryRequested, this, [this] {
@@ -671,6 +677,87 @@ QLocale ChatForm::interfaceLocale() const
     return code.isEmpty() ? QLocale::system() : QLocale(code);
 }
 
+void ChatForm::setAutoDelete(Air::AutoDelete::People* people)
+{
+    autoDelete = people;
+    if (people) {
+        // A change taken here or from the person, or our change confirmed: the row and the head
+        // say it at once.
+        connect(people, &Air::AutoDelete::People::heldChanged, this, [this](const QString& chat) {
+            if (chat.compare(f->getPublicKey().toString(), Qt::CaseInsensitive) != 0) {
+                return;
+            }
+            showAutoDeleteTimer();
+            if (dossier->isOpen()) {
+                dossier->setInfo(dossierInfo());
+            }
+        });
+    }
+    showAutoDeleteTimer();
+}
+
+void ChatForm::chooseAutoDelete(const QPoint& globalPos)
+{
+    if (!autoDelete) {
+        return;
+    }
+    const QString chat = f->getPublicKey().toString();
+    const Air::AutoDelete::Held held = autoDelete->held(chat);
+    const qint64 current = held.timer.version > 0 ? held.timer.period : 0;
+    // Under the choices, always the note of older clients; while our change waits, what the
+    // person is told under the row (section 11, rule 3).
+    QStringList notes{AirStrings::text(AirStrings::Text::AutoDeleteNotePerson),
+                      AirStrings::text(AirStrings::Text::AutoDeleteNoteOld)};
+    switch (Air::AutoDelete::noticeOf(held, QDateTime::currentMSecsSinceEpoch())) {
+    case Air::AutoDelete::Notice::None:
+        break;
+    case Air::AutoDelete::Notice::Waiting:
+        notes.append(AirStrings::text(AirStrings::Text::AutoDeleteWaiting)
+                         .arg(Names::isolate(f->getDisplayedName())));
+        break;
+    case Air::AutoDelete::Notice::Unsupported:
+        notes.append(AirStrings::text(AirStrings::Text::AutoDeleteUnsupported)
+                         .arg(Names::isolate(f->getDisplayedName())));
+        break;
+    }
+    const qint64 chosen = AirAutoDeleteMenu::choose(dossier, globalPos, current, notes);
+    if (chosen >= 0 && autoDelete) {
+        autoDelete->change(chat, chosen, false);
+    }
+}
+
+void ChatForm::showAutoDeleteTimer()
+{
+    qint64 period = 0;
+    if (autoDelete) {
+        const Air::AutoDelete::Held held = autoDelete->held(f->getPublicKey().toString());
+        period = held.timer.version > 0 ? held.timer.period : 0;
+    }
+    headWidget->setAutoDeleteTimer(period > 0 ? AirStrings::text(AirStrings::Text::AutoDeleteSpoken)
+                                                    .arg(AirStrings::autoDeletePeriod(period))
+                                              : QString());
+}
+
+qint64 ChatForm::menuExpires(ChatLogIdx idx) const
+{
+    if (!autoDelete || idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return 0;
+    }
+    const ChatLogItem& item = chatLog.at(idx);
+    const QString chat = f->getPublicKey().toString();
+    switch (item.getContentType()) {
+    case ChatLogItem::ContentType::message:
+        return autoDelete->expiresOf(Air::textEntryKey(chat, item.getSender().toString(),
+                                                       item.getTimestamp().toMSecsSinceEpoch()));
+    case ChatLogItem::ContentType::fileTransfer:
+        return autoDelete->expiresOf(
+            Air::fileEntryKey(chat, item.getContentAsFile().file.resumeFileId));
+    case ChatLogItem::ContentType::systemMessage:
+        break;
+    }
+    return 0;
+}
+
 AirDossierInfo ChatForm::dossierInfo() const
 {
     const ToxPk& friendPk = f->getPublicKey();
@@ -697,6 +784,14 @@ AirDossierInfo ChatForm::dossierInfo() const
     }
     info.wallpaper = AirWallpaperPage::chatValueOf(settings.getDrawnChatWallpaperOf(wallpaperKey()));
     info.waiting = queueLog ? static_cast<int>(queueLog->queuedMessages().size()) : 0;
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 9 and 11): the timer and the notice under it.
+    if (autoDelete) {
+        const Air::AutoDelete::Held held = autoDelete->held(friendPk.toString());
+        info.autoDelete = held.timer.version > 0 ? held.timer.period : 0;
+        info.autoDeleteNotice = Air::AutoDelete::noticeOf(held, QDateTime::currentMSecsSinceEpoch());
+        info.autoDeleteNoticeTurnsAtMs =
+            !held.confirmed && held.sentAtMs > 0 ? held.sentAtMs + Air::AutoDelete::unconfirmedAfterMs : 0;
+    }
     const QDateTime verified = airLocal ? airLocal->verifiedAt(friendPk) : QDateTime();
     if (verified.isValid()) {
         const QString date =

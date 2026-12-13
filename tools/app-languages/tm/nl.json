@@ -2937,6 +2937,10 @@
    "one": "{n} d geleden",
    "other": "{n} d geleden"
   },
+  "{n} day(s)": {
+   "one": "{n} dag",
+   "other": "{n} dagen"
+  },
   "{n} file(s)": {
    "one": "{n} bestand",
    "other": "{n} bestanden"
@@ -2948,6 +2952,10 @@
   "{n} h ago": {
    "one": "{n} u geleden",
    "other": "{n} u geleden"
+  },
+  "{n} hour(s)": {
+   "one": "{n} uur",
+   "other": "{n} uur"
   },
   "{n} invitation(s) sent": {
    "one": "{n} uitnodiging verstuurd",
@@ -2981,6 +2989,14 @@
    "one": "{n} min geleden",
    "other": "{n} min geleden"
   },
+  "{n} minute(s)": {
+   "one": "{n} minuut",
+   "other": "{n} minuten"
+  },
+  "{n} month(s)": {
+   "one": "{n} maand",
+   "other": "{n} maanden"
+  },
   "{n} more file(s)": {
    "one": "Nog {n} bestand",
    "other": "Nog {n} bestanden"
@@ -3008,6 +3024,10 @@
   "{n} video(s)": {
    "one": "{n} video",
    "other": "{n} video’s"
+  },
+  "{n} week(s)": {
+   "one": "{n} week",
+   "other": "{n} weken"
   },
   "«{1}» in the group «{2}»": "“{1}” in de groep “{2}”",
   "«{1}» is already in the group": "“{1}” zit al in de groep",

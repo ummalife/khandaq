@@ -149,6 +149,7 @@ private slots:
     void noTimerOutsideAChatWithAPerson();
     void aFileOfTheirsKeepsWhereItCame();
     void aFileOfOursCarriesOneEndAtEveryOffer();
+    void theNoticeWaitsThenSaysUnsupported();
     void theBookKeepsWhatTheEngineHolds();
 };
 
@@ -414,6 +415,49 @@ void TestAirAutoDeletePeople::aFileOfOursCarriesOneEndAtEveryOffer()
     QCOMPARE(read.kind, AD::kindFile);
     QCOMPARE(read.sentSeconds, (t0 + 7250) / 1000);
     QCOMPARE(read.period, AD::hour);
+}
+
+/**
+ * Section 11, rule 3: while our change is not confirmed, the person is told `waiting` until they
+ * were online for a minute after toxcore took it, then `unsupported`; an answer takes it away, and
+ * each change of what a chat holds is said (the row and the head follow it).
+ */
+void TestAirAutoDeletePeople::theNoticeWaitsThenSaysUnsupported()
+{
+    Device a(keyA);
+    QSignalSpy changed(a.engine.get(), &AD::People::heldChanged);
+    a.online = false;
+    a.engine->change(keyB, AD::day, false);
+    QCOMPARE(changed.size(), 1);
+    QCOMPARE(changed.first().at(0).toString(), keyB);
+    // Offline: toxcore took nothing, and nothing turns it.
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 3600 * 1000), AD::Notice::Waiting);
+    // Online: it went; a minute later with no answer, their app does not support it.
+    a.online = true;
+    a.now = t0 + 1000;
+    a.engine->friendOnline(keyB);
+    QCOMPARE(a.engine->held(keyB).sentAtMs, t0 + 1000);
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 60999), AD::Notice::Waiting);
+    // Gone again before the minute: it waits for their next connection.
+    a.now = t0 + 30000;
+    a.engine->friendOffline(keyB);
+    QCOMPARE(a.engine->held(keyB).sentAtMs, qint64{0});
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 3600 * 1000), AD::Notice::Waiting);
+    a.now = t0 + 40000;
+    a.engine->friendOnline(keyB);
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 100000), AD::Notice::Unsupported);
+    // Offline after the minute: it stays unsupported.
+    a.now = t0 + 200000;
+    a.engine->friendOffline(keyB);
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 200000), AD::Notice::Unsupported);
+    // Their answer confirms it, and the words go.
+    Device b(keyB);
+    b.engine->takeTimer(keyA, a.sent.last().second);
+    a.engine->takeTimer(keyB, b.sent.takeFirst().second);
+    QCOMPARE(AD::noticeOf(a.engine->held(keyB), t0 + 200000), AD::Notice::None);
+    QVERIFY(changed.size() >= 4);
+    // A chat without a change of ours says nothing.
+    QCOMPARE(AD::noticeOf(b.engine->held(keyA), t0 + 200000), AD::Notice::None);
 }
 
 void TestAirAutoDeletePeople::theBookKeepsWhatTheEngineHolds()

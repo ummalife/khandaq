@@ -93,6 +93,7 @@ private slots:
     void aRowOfBeforeNamesItsMemberWithoutAKey();
     void aTitleAndAStatusAreIsolatedButAreNotNames();
     void rowsThatNameNobodyReadAsTheyDid();
+    void aChangeOfAutoDeleteNamesThePersonAndThePeriod();
 };
 
 void TestAirSystemRow::initTestCase()
@@ -501,6 +502,61 @@ void TestAirSystemRow::rowsThatNameNobodyReadAsTheyDid()
     QCOMPARE(file.plainText(), QStringLiteral("Failed to send file \"notes %1.txt\""));
     QCOMPARE(file.text(), QStringLiteral("Failed to send file \"") + open
                               + QStringLiteral("notes %1.txt") + close + QStringLiteral("\""));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.1, rule 8): the service line of a change of
+ * auto-delete: ours names the period, theirs the person (a contact, isolated, with their key) and
+ * the period, which is named in the language of the moment it shows.
+ */
+void TestAirSystemRow::aChangeOfAutoDeleteNamesThePersonAndThePeriod()
+{
+    // English takes its plural forms from en.ts, as the app does with English chosen.
+    QTranslator english;
+    QVERIFY(english.load(QStringLiteral("en"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&english);
+    const QString week = QString::number(7 * 24 * 3600);
+    const SystemRow ours = systemRow(
+        row(SystemMessageType::autoDeleteChanged, withMemberKey({QStringLiteral("ourSet"), week, QStringLiteral("Bilal")}, bilal)));
+    QCOMPARE(ours.plainText(), QStringLiteral("You set messages to auto-delete after 1 week."));
+    QVERIFY(ours.names().isEmpty());
+
+    const SystemRow off = systemRow(
+        row(SystemMessageType::autoDeleteChanged, withMemberKey({QStringLiteral("ourOff"), QStringLiteral("0"), QStringLiteral("Bilal")}, bilal)));
+    QCOMPARE(off.plainText(), QStringLiteral("You turned off auto-delete."));
+
+    const SystemRow theirs = systemRow(row(
+        SystemMessageType::autoDeleteChanged,
+        withMemberKey({QStringLiteral("theirSet"), QString::number(3600), QStringLiteral("Bilal")}, bilal)));
+    QCOMPARE(theirs.plainText(), QStringLiteral("Bilal set messages to auto-delete after 1 hour."));
+    QCOMPARE(theirs.names().size(), 1);
+    QCOMPARE(theirs.names().at(0).key, bilal.toString());
+    QCOMPARE(shownName(theirs, 0), open + QStringLiteral("Bilal") + close);
+
+    const SystemRow theirDefault = systemRow(row(
+        SystemMessageType::autoDeleteChanged,
+        withMemberKey({QStringLiteral("theirDefault"), QString::number(31 * 24 * 3600), QStringLiteral("Bilal")}, bilal)));
+    QCOMPARE(theirDefault.plainText(),
+             QStringLiteral("Bilal has auto-delete on for new chats: new messages here are deleted 1 month after they are sent."));
+    const SystemRow ourDefault = systemRow(row(
+        SystemMessageType::autoDeleteChanged,
+        withMemberKey({QStringLiteral("ourDefault"), QString::number(2 * 24 * 3600), QStringLiteral("Bilal")}, bilal)));
+    QCOMPARE(ourDefault.plainText(),
+             QStringLiteral("Your default timer applies here: new messages are deleted 2 days after they are sent."));
+    // The words of the row are what toString gives the log and a copy.
+    QCOMPARE(theirs.text(), row(SystemMessageType::autoDeleteChanged,
+                                withMemberKey({QStringLiteral("theirSet"), QString::number(3600), QStringLiteral("Bilal")}, bilal))
+                                .toString());
+
+    QCoreApplication::removeTranslator(&english);
+    // In Russian, the period in its plural form.
+    QTranslator russian;
+    QVERIFY(russian.load(QStringLiteral("ru"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&russian);
+    const SystemRow ru = systemRow(row(SystemMessageType::autoDeleteChanged,
+                                       withMemberKey({QStringLiteral("ourSet"), QString::number(5 * 24 * 3600), QString()}, bilal)));
+    QCoreApplication::removeTranslator(&russian);
+    QCOMPARE(ru.plainText(), QStringLiteral("Вы включили автоудаление сообщений: 5 дней."));
 }
 
 QTEST_GUILESS_MAIN(TestAirSystemRow)

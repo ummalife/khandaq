@@ -2910,6 +2910,10 @@
    "one": "{n} ditë më parë",
    "other": "{n} ditë më parë"
   },
+  "{n} day(s)": {
+   "one": "{n} ditë",
+   "other": "{n} ditë"
+  },
   "{n} file(s)": {
    "one": "{n} skedar",
    "other": "{n} skedarë"
@@ -2921,6 +2925,10 @@
   "{n} h ago": {
    "one": "{n} orë më parë",
    "other": "{n} orë më parë"
+  },
+  "{n} hour(s)": {
+   "one": "{n} orë",
+   "other": "{n} orë"
   },
   "{n} invitation(s) sent": {
    "one": "U dërgua {n} ftesë",
@@ -2954,6 +2962,14 @@
    "one": "{n} min më parë",
    "other": "{n} min më parë"
   },
+  "{n} minute(s)": {
+   "one": "{n} minutë",
+   "other": "{n} minuta"
+  },
+  "{n} month(s)": {
+   "one": "{n} muaj",
+   "other": "{n} muaj"
+  },
   "{n} more file(s)": {
    "one": "Edhe {n} skedar",
    "other": "Edhe {n} skedarë"
@@ -2981,6 +2997,10 @@
   "{n} video(s)": {
    "one": "{n} video",
    "other": "{n} video"
+  },
+  "{n} week(s)": {
+   "one": "{n} javë",
+   "other": "{n} javë"
   },
   "«{1}» in the group «{2}»": "„{1}“ në grupin „{2}“",
   "«{1}» is already in the group": "„{1}“ është tashmë në grup",

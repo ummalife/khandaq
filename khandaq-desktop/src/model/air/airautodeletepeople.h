@@ -84,6 +84,21 @@ struct Held
     qint64 ownPeriod = 0;
 };
 
+/**
+ * What the person is told under the row and the choices while our change is not confirmed
+ * (section 11, rule 3): nothing, `waiting` while the person has not been online since it was made,
+ * `unsupported` once they were online for a minute after toxcore took it and nothing came back.
+ */
+enum class Notice
+{
+    None,
+    Waiting,
+    Unsupported,
+};
+
+/** The notice of a chat holding held, at nowMs. */
+Notice noticeOf(const Held& held, qint64 nowMs);
+
 class Store
 {
 public:
@@ -143,6 +158,11 @@ public:
     Outcome takeTimer(const QString& chat, const QByteArray& packet);
     /** The person came online: the timer held goes to them, and the ends that waited are forgotten. */
     void friendOnline(const QString& chat);
+    /**
+     * The person went offline: a change that went less than a minute before waits for their next
+     * connection (section 11, rule 3: `unsupported` only after a minute online).
+     */
+    void friendOffline(const QString& chat);
     /** A packet 166 that came from the person: kept for their message, or until it comes. */
     void takeEnd(const QString& chat, const QByteArray& packet);
 
@@ -170,6 +190,8 @@ public:
 signals:
     /** A change taken here or from the person, with the service line it shows (section 5.1, rule 8). */
     void timerTaken(const QString& chat, Air::AutoDelete::Line line, qint64 period);
+    /** What a chat holds changed: its timer, or whether our change is confirmed (the row, the header). */
+    void heldChanged(const QString& chat);
 
 private:
     void save(const QString& chat, const Held& held);

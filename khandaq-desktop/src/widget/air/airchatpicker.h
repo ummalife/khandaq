@@ -114,6 +114,11 @@ public:
      * comment (Send in a personal chat): a click moves the mark (Air::oneChatTap).
      */
     void setOneChat(bool one);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3): no comment under the names of the
+     * chats chosen (Apply to chats sends nothing).
+     */
+    void setCommentShown(bool shown);
 
 signals:
     /** A chat was chosen or no longer is: Send counts them. */
@@ -140,6 +145,7 @@ private:
     QString privateOf;
     QStringList chosen;
     bool oneChat = false;
+    bool commentShown = true;
     QString query;
     QHash<QString, AirChatPickerRow*> rowsById;
     AirTextField* search = nullptr;

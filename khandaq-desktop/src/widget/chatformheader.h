@@ -128,6 +128,12 @@ public:
      */
     void setNotificationsMuted(bool muted);
     bool notificationsMuted() const;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 3): a small timer at the picture while
+     * the chat's timer of auto-delete is on, which a screen reader hears as spoken ("Auto-delete:
+     * 1 week"); empty takes it away.
+     */
+    void setAutoDeleteTimer(const QString& spoken);
 
     // TODO: Remove
     void addWidget(QWidget* widget, int stretch = 0, Qt::Alignment alignment = Qt::Alignment());
@@ -163,6 +169,8 @@ private:
 
     Mode mode;
     AirTile* tile;
+    /** KHANDAQ (task 31): the timer over the end corner of the tile (setAutoDeleteTimer). */
+    QWidget* timerMark = nullptr;
     ChatFormHeaderParts::Title* title;
     QVBoxLayout* headTextLayout;
     CroppingLabel* nameLabel;

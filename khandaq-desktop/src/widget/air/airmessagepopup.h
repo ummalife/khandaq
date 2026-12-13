@@ -118,6 +118,11 @@ public:
      * The line under the actions: an icon of the set and the words; empty words, no line.
      * KHANDAQ (parity MSG-30): the icon in ink, the colour of the mark it stands for in the log.
      */
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 4): a line of its own under the line
+     * of delivery, or alone where there is none: a timer and "Deletes in 6 days".
+     */
+    void setExpiry(const QString& iconName, const QString& words);
     void setFooter(const QString& iconName, const QString& words,
                    AirTokens::Color ink = AirTokens::Color::Ink3);
 
@@ -155,6 +160,8 @@ private:
     std::function<void(const QString&)> onReact;
     QString footerIcon;
     QString footerWords;
+    QString expiryIcon;
+    QString expiryWords;
     AirTokens::Color footerInk = AirTokens::Color::Ink3;
 
     QWidget* reactionPlate = nullptr;

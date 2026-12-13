@@ -7596,6 +7596,136 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>ڪئميرا چالو نه ٿي سگھيو</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>پيغامن کي خودڪار ميٽڻ</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>بند</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>ٻي مدت</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n منٽ</numerusform>
+            <numerusform>%n منٽ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n ڪلاڪ</numerusform>
+            <numerusform>%n ڪلاڪ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n ڏينهن</numerusform>
+            <numerusform>%n ڏينهن</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n هفتو</numerusform>
+            <numerusform>%n هفتا</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n مهينو</numerusform>
+            <numerusform>%n مهينا</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>1 سال</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>ميٽجڻ ۾ باقي: %1</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>خودڪار ميٽڻ: %1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>هن چيٽ جي نون پيغامن تي، اوهان ٻنهي لاءِ لاڳو ٿئي ٿو. اڳ موڪليل پيغام رهن ٿا.</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپون پيغام رکن ٿيون.</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1 کي هي تبديلي آن لائين ٿيڻ تي ملندي.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>%1 جي ايپ خودڪار ميٽڻ کي سپورٽ نٿي ڪري: پيغام سندن ڊوائيس تي رهندا.</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>ڪنهن ماڻهوءَ سان نين چيٽن تي ۽ اوهان جي ٺاهيل يا شامل ٿيل گروپن ۾ اوهان جي پيغامن تي لاڳو ٿئي ٿو. موجوده چيٽون جيئن آهن تيئن رهنديون.</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>چيٽن تي لاڳو ڪريو</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>اوهان پيغامن جو خودڪار ميٽڻ چالو ڪيو: %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>اوهان خودڪار ميٽڻ بند ڪيو.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %1. نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1 پيغامن جو خودڪار ميٽڻ چالو ڪيو: %2.</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1 خودڪار ميٽڻ بند ڪيو.</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1 نين چيٽن لاءِ خودڪار ميٽڻ چالو رکيو آهي: %2. هتي نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

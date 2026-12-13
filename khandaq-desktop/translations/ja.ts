@@ -7561,6 +7561,131 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>カメラをオンにできませんでした</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>メッセージの自動削除</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>オフ</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>その他の期間</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n分</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n時間</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n日</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n週間</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%nか月</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>1年</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>%1後に削除</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>自動削除：%1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>このチャットの新しいメッセージに適用され、双方に反映されます。以前に送信されたメッセージは残ります。</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>古いバージョンのKhandaqやほかのToxアプリでは、メッセージは残ります。</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1がオンラインになると、この変更が届きます。</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>%1のアプリは自動削除に対応していません：相手のデバイスにはメッセージが残ります。</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>相手との新しいチャットと、あなたが作成または参加するグループでの自分のメッセージに適用されます。今あるチャットはそのままです。</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>チャットに適用</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>メッセージが%1後に自動削除されるように設定しました。</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>自動削除をオフにしました。</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>ここではデフォルトのタイマーが適用されます：新しいメッセージは送信から%1後に削除されます。</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1がメッセージを%2後に自動削除するよう設定しました。</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1が自動削除をオフにしました。</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1は新しいチャットで自動削除をオンにしています：ここでの新しいメッセージは送信から%2後に削除されます。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

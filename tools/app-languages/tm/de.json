@@ -2954,6 +2954,10 @@
    "one": "vor {n} Tg.",
    "other": "vor {n} Tg."
   },
+  "{n} day(s)": {
+   "one": "{n} Tag",
+   "other": "{n} Tage"
+  },
   "{n} file(s)": {
    "one": "{n} Datei",
    "other": "{n} Dateien"
@@ -2965,6 +2969,10 @@
   "{n} h ago": {
    "one": "vor {n} Std.",
    "other": "vor {n} Std."
+  },
+  "{n} hour(s)": {
+   "one": "{n} Stunde",
+   "other": "{n} Stunden"
   },
   "{n} invitation(s) sent": {
    "one": "{n} Einladung gesendet",
@@ -2998,6 +3006,14 @@
    "one": "vor {n} Min.",
    "other": "vor {n} Min."
   },
+  "{n} minute(s)": {
+   "one": "{n} Minute",
+   "other": "{n} Minuten"
+  },
+  "{n} month(s)": {
+   "one": "{n} Monat",
+   "other": "{n} Monate"
+  },
   "{n} more file(s)": {
    "one": "{n} weitere Datei",
    "other": "{n} weitere Dateien"
@@ -3025,6 +3041,10 @@
   "{n} video(s)": {
    "one": "{n} Video",
    "other": "{n} Videos"
+  },
+  "{n} week(s)": {
+   "one": "{n} Woche",
+   "other": "{n} Wochen"
   },
   "«{1}» in the group «{2}»": "„{1}“ in der Gruppe „{2}“",
   "«{1}» is already in the group": "„{1}“ ist bereits in der Gruppe",

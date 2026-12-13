@@ -7596,6 +7596,136 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>the camera gave no picture while a QR code was to be read</comment>
         <translation>Kamera konnte nicht eingeschaltet werden</translation>
     </message>
+    <message>
+        <source>Auto-delete messages</source>
+        <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
+        <translation>Nachrichten automatisch löschen</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <comment>auto-delete: no timer, the value of its row and the first choice</comment>
+        <translation>Aus</translation>
+    </message>
+    <message>
+        <source>Other period</source>
+        <comment>auto-delete: the choice that opens the list of the other periods</comment>
+        <translation>Andere Dauer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minute(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n Minute</numerusform>
+            <numerusform>%n Minuten</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n hour(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n Stunde</numerusform>
+            <numerusform>%n Stunden</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n day(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n Tag</numerusform>
+            <numerusform>%n Tage</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n week(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n Woche</numerusform>
+            <numerusform>%n Wochen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n month(s)</source>
+        <comment>auto-delete: a period, a whole phrase in the nominative</comment>
+        <translation>
+            <numerusform>%n Monat</numerusform>
+            <numerusform>%n Monate</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 year</source>
+        <comment>auto-delete: the longest period</comment>
+        <translation>1 Jahr</translation>
+    </message>
+    <message>
+        <source>Deletes in %1</source>
+        <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
+        <translation>Bis zum Löschen: %1</translation>
+    </message>
+    <message>
+        <source>Auto-delete: %1</source>
+        <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
+        <translation>Automatisches Löschen: %1</translation>
+    </message>
+    <message>
+        <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
+        <comment>auto-delete in a chat with a person: under its choices</comment>
+        <translation>Gilt für neue Nachrichten in diesem Chat, für Sie beide. Bereits gesendete Nachrichten bleiben erhalten.</translation>
+    </message>
+    <message>
+        <source>Older versions of Khandaq and other Tox apps keep the messages.</source>
+        <comment>auto-delete: under its choices</comment>
+        <translation>Ältere Versionen von Khandaq und andere Tox-Apps behalten die Nachrichten.</translation>
+    </message>
+    <message>
+        <source>%1 gets this when they are online.</source>
+        <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
+        <translation>%1 erhält die Änderung, sobald die Person online ist.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
+        <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
+        <translation>Die App von %1 unterstützt kein automatisches Löschen: Dort bleiben die Nachrichten erhalten.</translation>
+    </message>
+    <message>
+        <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
+        <comment>Settings, Privacy: under the default timer of auto-delete</comment>
+        <translation>Gilt für neue Chats mit einer Person und für Ihre Nachrichten in Gruppen, die Sie erstellen oder denen Sie beitreten. Bestehende Chats bleiben unverändert.</translation>
+    </message>
+    <message>
+        <source>Apply to chats</source>
+        <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
+        <translation>Auf Chats anwenden</translation>
+    </message>
+    <message>
+        <source>You set messages to auto-delete after %1.</source>
+        <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
+        <translation>Sie haben automatisches Löschen eingestellt: %1.</translation>
+    </message>
+    <message>
+        <source>You turned off auto-delete.</source>
+        <comment>service line of a chat</comment>
+        <translation>Sie haben das automatische Löschen ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
+        <comment>service line of a new chat, %1 a period as 1 week</comment>
+        <translation>Hier gilt Ihr Standard-Timer: Neue Nachrichten werden %1 nach dem Senden gelöscht.</translation>
+    </message>
+    <message>
+        <source>%1 set messages to auto-delete after %2.</source>
+        <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
+        <translation>%1 hat automatisches Löschen eingestellt: %2.</translation>
+    </message>
+    <message>
+        <source>%1 turned off auto-delete.</source>
+        <comment>service line of a chat, %1 the person&apos;s name</comment>
+        <translation>%1 hat das automatische Löschen ausgeschaltet.</translation>
+    </message>
+    <message>
+        <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
+        <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
+        <translation>%1 hat automatisches Löschen für neue Chats eingeschaltet: Neue Nachrichten werden hier %2 nach dem Senden gelöscht.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -320,6 +320,11 @@ protected:
      */
     virtual Air::MessageFooter menuFooter(ChatLogIdx idx) const;
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 4): the end of the message at idx, in ms
+     * since 1970, for the line "Deletes in" under its menu; 0, none, by default.
+     */
+    virtual qint64 menuExpires(ChatLogIdx idx) const;
+    /**
      * KHANDAQ (parity MSG-29): setPinStore gave the form the store of this device; a form that
      * keeps something there reads it now. Nothing by default.
      */

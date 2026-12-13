@@ -22,6 +22,7 @@
 #include "emojishown.h"
 #include "src/core/core.h"
 #include "src/core/corefile.h"
+#include "src/model/air/airautodelete.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airplaybackspeed.h"
@@ -683,6 +684,8 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
     {
         typingNotification = ps.value("typingNotification", true).toBool();
         sendReadReceipts = ps.value("sendReadReceipts", true).toBool();
+        const qint64 autoDelete = ps.value("autoDeleteDefault", 0).toLongLong();
+        autoDeleteDefault = Air::AutoDelete::validPeriod(autoDelete) ? autoDelete : 0;
         // KHANDAQ (task 18, D7; DESIGN-spaces.md 9.7, F17): on in a new second space, off in the main one.
         blockScreenshots = ps.value("blockScreenshots", space).toBool();
         const int interval = ps.value("lockInterval", 60).toInt();
@@ -1253,6 +1256,7 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
     {
         ps.setValue("typingNotification", typingNotification);
         ps.setValue("sendReadReceipts", sendReadReceipts);
+        ps.setValue("autoDeleteDefault", autoDeleteDefault);
         ps.setValue("blockScreenshots", blockScreenshots);
         ps.setValue("lockInterval", lockInterval);
         ps.setValue("enableLogging", enableLogging);
@@ -2575,6 +2579,20 @@ void Settings::setSendReadReceipts(bool enabled)
 {
     if (setVal(sendReadReceipts, enabled)) {
         emit sendReadReceiptsChanged(enabled);
+    }
+}
+
+qint64 Settings::getAutoDeleteDefault() const
+{
+    QMutexLocker locker{&bigLock};
+    return autoDeleteDefault;
+}
+
+void Settings::setAutoDeleteDefault(qint64 seconds)
+{
+    const qint64 taken = Air::AutoDelete::validPeriod(seconds) ? seconds : 0;
+    if (setVal(autoDeleteDefault, taken)) {
+        emit autoDeleteDefaultChanged(taken);
     }
 }
 

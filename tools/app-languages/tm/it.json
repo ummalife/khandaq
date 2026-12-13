@@ -2995,6 +2995,11 @@
    "one": "{n} g fa",
    "other": "{n} g fa"
   },
+  "{n} day(s)": {
+   "many": "{n} giorni",
+   "one": "{n} giorno",
+   "other": "{n} giorni"
+  },
   "{n} file(s)": {
    "many": "{n} file",
    "one": "{n} file",
@@ -3009,6 +3014,11 @@
    "many": "{n} h fa",
    "one": "{n} h fa",
    "other": "{n} h fa"
+  },
+  "{n} hour(s)": {
+   "many": "{n} ore",
+   "one": "{n} ora",
+   "other": "{n} ore"
   },
   "{n} invitation(s) sent": {
    "many": "{n} inviti inviati",
@@ -3050,6 +3060,16 @@
    "one": "{n} min fa",
    "other": "{n} min fa"
   },
+  "{n} minute(s)": {
+   "many": "{n} minuti",
+   "one": "{n} minuto",
+   "other": "{n} minuti"
+  },
+  "{n} month(s)": {
+   "many": "{n} mesi",
+   "one": "{n} mese",
+   "other": "{n} mesi"
+  },
   "{n} more file(s)": {
    "many": "Ancora {n} file",
    "one": "Ancora {n} file",
@@ -3084,6 +3104,11 @@
    "many": "{n} video",
    "one": "{n} video",
    "other": "{n} video"
+  },
+  "{n} week(s)": {
+   "many": "{n} settimane",
+   "one": "{n} settimana",
+   "other": "{n} settimane"
   },
   "«{1}» in the group «{2}»": "“{1}” nel gruppo “{2}”",
   "«{1}» is already in the group": "“{1}” è già nel gruppo",

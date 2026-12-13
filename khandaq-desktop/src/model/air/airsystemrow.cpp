@@ -20,6 +20,8 @@
 #include "airsystemrow.h"
 
 #include "src/core/toxpk.h"
+#include "src/model/air/airautodelete.h"
+#include "src/widget/air/airstrings.h"
 
 #include <algorithm>
 
@@ -188,6 +190,8 @@ bool namesMember(SystemMessageType type)
     case SystemMessageType::peerNameChanged:
     case SystemMessageType::titleChanged:
     case SystemMessageType::peerStateChange:
+    // KHANDAQ (task 31): a change of the person's names them, one of ours keeps no key.
+    case SystemMessageType::autoDeleteChanged:
         return true;
     case SystemMessageType::fileSendFailed:
     case SystemMessageType::cleared:
@@ -259,8 +263,39 @@ SystemRow systemRow(const SystemMessage& message)
     case SystemMessageType::selfJoinedGroup:
     case SystemMessageType::selfLeftGroup:
         break;
+    case SystemMessageType::autoDeleteChanged: {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.1, rule 8): the person's name in their
+        // lines (a contact's), then the period, named in the language of now.
+        const QString period = AirStrings::autoDeletePeriod(args[1].toLongLong());
+        switch (AutoDelete::lineNamed(args[0])) {
+        case AutoDelete::Line::TheirSet:
+        case AutoDelete::Line::TheirOff:
+        case AutoDelete::Line::TheirDefault:
+            filled = {name(args[2], key, Names::Role::Contact), words(period)};
+            break;
+        case AutoDelete::Line::OurSet:
+        case AutoDelete::Line::OurOff:
+        case AutoDelete::Line::OurDefault:
+        case AutoDelete::Line::OwnSet:
+        case AutoDelete::Line::OwnOff:
+        case AutoDelete::Line::OwnDefault:
+        case AutoDelete::Line::None:
+            filled = {words(period)};
+            break;
+        }
+        break;
+    }
     }
     return fillSystemRow(message.pattern(), filled);
 }
+
+} // namespace Air
+
+QString SystemMessage::autoDeleteText() const
+{
+    return Air::systemRow(*this).text();
+}
+
+namespace Air {
 
 } // namespace Air

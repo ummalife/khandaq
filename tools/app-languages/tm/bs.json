@@ -2979,6 +2979,11 @@
    "one": "prije {n} dana",
    "other": "prije {n} dana"
   },
+  "{n} day(s)": {
+   "few": "{n} dana",
+   "one": "{n} dan",
+   "other": "{n} dana"
+  },
   "{n} file(s)": {
    "few": "{n} datoteke",
    "one": "{n} datoteka",
@@ -2993,6 +2998,11 @@
    "few": "prije {n} h",
    "one": "prije {n} h",
    "other": "prije {n} h"
+  },
+  "{n} hour(s)": {
+   "few": "{n} sata",
+   "one": "{n} sat",
+   "other": "{n} sati"
   },
   "{n} invitation(s) sent": {
    "few": "Poslane su {n} pozivnice",
@@ -3034,6 +3044,16 @@
    "one": "prije {n} min",
    "other": "prije {n} min"
   },
+  "{n} minute(s)": {
+   "few": "{n} minute",
+   "one": "{n} minuta",
+   "other": "{n} minuta"
+  },
+  "{n} month(s)": {
+   "few": "{n} mjeseca",
+   "one": "{n} mjesec",
+   "other": "{n} mjeseci"
+  },
   "{n} more file(s)": {
    "few": "Još {n} datoteke",
    "one": "Još {n} datoteka",
@@ -3068,6 +3088,11 @@
    "few": "{n} video snimka",
    "one": "{n} video snimak",
    "other": "{n} video snimaka"
+  },
+  "{n} week(s)": {
+   "few": "{n} sedmice",
+   "one": "{n} sedmica",
+   "other": "{n} sedmica"
   },
   "«{1}» in the group «{2}»": "„{1}“ u grupi „{2}“",
   "«{1}» is already in the group": "„{1}“ je već u grupi",

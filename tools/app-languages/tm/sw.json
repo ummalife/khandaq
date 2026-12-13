@@ -2909,6 +2909,10 @@
    "one": "siku {n} iliyopita",
    "other": "siku {n} zilizopita"
   },
+  "{n} day(s)": {
+   "one": "siku {n}",
+   "other": "siku {n}"
+  },
   "{n} file(s)": {
    "one": "faili {n}",
    "other": "faili {n}"
@@ -2920,6 +2924,10 @@
   "{n} h ago": {
    "one": "saa {n} iliyopita",
    "other": "saa {n} zilizopita"
+  },
+  "{n} hour(s)": {
+   "one": "saa {n}",
+   "other": "saa {n}"
   },
   "{n} invitation(s) sent": {
    "one": "Mwaliko {n} umetumwa",
@@ -2953,6 +2961,14 @@
    "one": "dak. {n} iliyopita",
    "other": "dak. {n} zilizopita"
   },
+  "{n} minute(s)": {
+   "one": "dakika {n}",
+   "other": "dakika {n}"
+  },
+  "{n} month(s)": {
+   "one": "mwezi {n}",
+   "other": "miezi {n}"
+  },
   "{n} more file(s)": {
    "one": "Faili nyingine {n}",
    "other": "Faili nyingine {n}"
@@ -2980,6 +2996,10 @@
   "{n} video(s)": {
    "one": "video {n}",
    "other": "video {n}"
+  },
+  "{n} week(s)": {
+   "one": "wiki {n}",
+   "other": "wiki {n}"
   },
   "«{1}» in the group «{2}»": "“{1}” kwenye kikundi “{2}”",
   "«{1}» is already in the group": "“{1}” tayari yuko kwenye kikundi",

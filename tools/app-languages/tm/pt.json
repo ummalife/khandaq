@@ -2989,6 +2989,11 @@
    "one": "há {n} d",
    "other": "há {n} d"
   },
+  "{n} day(s)": {
+   "many": "{n} dias",
+   "one": "{n} dia",
+   "other": "{n} dias"
+  },
   "{n} file(s)": {
    "many": "{n} arquivos",
    "one": "{n} arquivo",
@@ -3003,6 +3008,11 @@
    "many": "há {n} h",
    "one": "há {n} h",
    "other": "há {n} h"
+  },
+  "{n} hour(s)": {
+   "many": "{n} horas",
+   "one": "{n} hora",
+   "other": "{n} horas"
   },
   "{n} invitation(s) sent": {
    "many": "{n} convites enviados",
@@ -3044,6 +3054,16 @@
    "one": "há {n} min",
    "other": "há {n} min"
   },
+  "{n} minute(s)": {
+   "many": "{n} minutos",
+   "one": "{n} minuto",
+   "other": "{n} minutos"
+  },
+  "{n} month(s)": {
+   "many": "{n} meses",
+   "one": "{n} mês",
+   "other": "{n} meses"
+  },
   "{n} more file(s)": {
    "many": "Mais {n} arquivos",
    "one": "Mais {n} arquivo",
@@ -3078,6 +3098,11 @@
    "many": "{n} vídeos",
    "one": "{n} vídeo",
    "other": "{n} vídeos"
+  },
+  "{n} week(s)": {
+   "many": "{n} semanas",
+   "one": "{n} semana",
+   "other": "{n} semanas"
   },
   "«{1}» in the group «{2}»": "“{1}” no grupo “{2}”",
   "«{1}» is already in the group": "“{1}” já está no grupo",

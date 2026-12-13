@@ -888,6 +888,11 @@ int AirSource::unreadCount(const QString& entryId) const
     return unread.value(entryId, 0);
 }
 
+bool AirSource::anyUnread() const
+{
+    return !unread.isEmpty();
+}
+
 void AirSource::dropUnread(const QString& entryId, int count)
 {
     const auto it = unread.find(entryId);

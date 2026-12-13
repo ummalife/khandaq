@@ -2841,6 +2841,9 @@
   "{n} d ago": {
    "other": "{n} рӯз пеш"
   },
+  "{n} day(s)": {
+   "other": "{n} рӯз"
+  },
   "{n} file(s)": {
    "other": "{n} файл"
   },
@@ -2849,6 +2852,9 @@
   },
   "{n} h ago": {
    "other": "{n} соат пеш"
+  },
+  "{n} hour(s)": {
+   "other": "{n} соат"
   },
   "{n} invitation(s) sent": {
    "other": "{n} даъватнома фиристода шуд"
@@ -2874,6 +2880,12 @@
   "{n} min ago": {
    "other": "{n} дақ. пеш"
   },
+  "{n} minute(s)": {
+   "other": "{n} дақиқа"
+  },
+  "{n} month(s)": {
+   "other": "{n} моҳ"
+  },
   "{n} more file(s)": {
    "other": "Боз {n} файл"
   },
@@ -2894,6 +2906,9 @@
   },
   "{n} video(s)": {
    "other": "{n} видео"
+  },
+  "{n} week(s)": {
+   "other": "{n} ҳафта"
   },
   "«{1}» in the group «{2}»": "«{1}» дар гурӯҳи «{2}»",
   "«{1}» is already in the group": "«{1}» аллакай дар гурӯҳ аст",

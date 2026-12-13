@@ -691,6 +691,8 @@ QDateTime GenericChatForm::getLatestTime() const
             case SystemMessageType::messageSendFailed:
             case SystemMessageType::selfJoinedGroup:
             case SystemMessageType::selfLeftGroup:
+            // KHANDAQ (task 31): a change of auto-delete does not move the conversation.
+            case SystemMessageType::autoDeleteChanged:
                 return false;
         }
 

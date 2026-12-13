@@ -62,7 +62,11 @@ QString AutoDeleteBook::changesText(const QVector<AD::Change>& changes)
 QVector<AD::Change> AutoDeleteBook::changesOf(const QString& text)
 {
     QVector<AD::Change> changes;
-    for (const QString& part : text.split(QLatin1Char(' '), QString::SkipEmptyParts)) {
+    // split() and a check rather than Qt::SkipEmptyParts, which Qt 5.12 lacks.
+    for (const QString& part : text.split(QLatin1Char(' '))) {
+        if (part.isEmpty()) {
+            continue;
+        }
         const QStringList fields = part.split(QLatin1Char(':'));
         if (fields.size() != 3) {
             continue;

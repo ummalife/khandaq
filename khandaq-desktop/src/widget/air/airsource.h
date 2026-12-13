@@ -163,6 +163,8 @@ public:
     void noteUnread(const QString& entryId);
     /** KHANDAQ (GRP-09): how many arrived in the conversation as its row counts them; 0 for none. */
     int unreadCount(const QString& entryId) const;
+    /** KHANDAQ (task 31): whether any conversation has unread messages: the tray's mark stands for them. */
+    bool anyUnread() const;
     /**
      * KHANDAQ (GRP-09, 10.12.2026): count of those it counts are read now (the messages of a
      * member hidden here, docs/DESIGN-group-mentions-hidden.md 3.3 rule 2); with none left, the row

@@ -433,6 +433,12 @@ void AirMessagePopup::setFooter(const QString& iconName, const QString& words,
     footerInk = ink;
 }
 
+void AirMessagePopup::setExpiry(const QString& iconName, const QString& words)
+{
+    expiryIcon = iconName;
+    expiryWords = words;
+}
+
 QVector<AirMessageMenuRow*> AirMessagePopup::actionRows() const
 {
     return rows;
@@ -495,6 +501,16 @@ void AirMessagePopup::build()
         auto* const footer = new FooterLine(footerIcon, footerWords, footerInk, menuPlate);
         widest = std::max(widest, footer->sizeHint().width());
         column->addWidget(footer);
+    }
+    if (!expiryWords.isEmpty()) {
+        if (footerWords.isEmpty()) {
+            column->addWidget(new Hairline(menuPlate));
+        }
+        auto* const expiry =
+            new FooterLine(expiryIcon, expiryWords, AirTokens::Color::Ink3, menuPlate);
+        expiry->setObjectName(QStringLiteral("messageMenuExpiry"));
+        widest = std::max(widest, expiry->sizeHint().width());
+        column->addWidget(expiry);
     }
     menuPlate->setFixedWidth(std::min(widest, widestMenu));
     outer->addWidget(menuPlate);

@@ -2839,6 +2839,9 @@
   "{n} d ago": {
    "other": "{n} hari lalu"
   },
+  "{n} day(s)": {
+   "other": "{n} hari"
+  },
   "{n} file(s)": {
    "other": "{n} fail"
   },
@@ -2847,6 +2850,9 @@
   },
   "{n} h ago": {
    "other": "{n} jam lalu"
+  },
+  "{n} hour(s)": {
+   "other": "{n} jam"
   },
   "{n} invitation(s) sent": {
    "other": "{n} jemputan dihantar"
@@ -2872,6 +2878,12 @@
   "{n} min ago": {
    "other": "{n} min lalu"
   },
+  "{n} minute(s)": {
+   "other": "{n} minit"
+  },
+  "{n} month(s)": {
+   "other": "{n} bulan"
+  },
   "{n} more file(s)": {
    "other": "{n} fail lagi"
   },
@@ -2892,6 +2904,9 @@
   },
   "{n} video(s)": {
    "other": "{n} video"
+  },
+  "{n} week(s)": {
+   "other": "{n} minggu"
   },
   "«{1}» in the group «{2}»": "“{1}” dalam kumpulan “{2}”",
   "«{1}» is already in the group": "“{1}” sudah dalam kumpulan",

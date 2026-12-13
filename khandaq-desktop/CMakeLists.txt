@@ -688,6 +688,8 @@ set(${PROJECT_NAME}_SOURCES
   src/video/videosurface.h
   src/widget/air/airattachmentspanel.cpp
   src/widget/air/airattachmentspanel.h
+  src/widget/air/airautodeletemenu.cpp
+  src/widget/air/airautodeletemenu.h
   src/widget/air/airbackup.cpp
   src/widget/air/airbackup.h
   src/widget/air/airband.cpp

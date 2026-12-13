@@ -46,6 +46,7 @@
 #include "src/platform/traynotify.h"
 #endif
 #include "src/widget/air/airappearanceexchange.h"
+#include "src/widget/air/airautodeletemenu.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
@@ -2329,6 +2330,43 @@ void AirSettingsPage::buildPrivacy()
             settings.setTypingNotification(on);
             settings.savePersonal();
         });
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): the default timer of auto-delete, after
+    // Show that I'm typing (no row of who sees that we are online here): the choices of a chat's
+    // row, Off at first, the note of what it applies to under its title; kept with the profile at
+    // once. Apply to chats under it.
+    menuRow(
+        first, words(Text::AutoDeleteTitle),
+        [this] {
+            const qint64 period = settings.getAutoDeleteDefault();
+            return period > 0 ? AirStrings::autoDeletePeriod(period) : AirStrings::text(Text::AutoDeleteOff);
+        },
+        [this](QWidget* anchor) {
+            const qint64 chosen =
+                AirAutoDeleteMenu::choose(anchor, menuPoint(anchor), settings.getAutoDeleteDefault(),
+                                          {AirStrings::text(Text::AutoDeleteNoteOld)});
+            if (chosen >= 0 && chosen != settings.getAutoDeleteDefault()) {
+                settings.setAutoDeleteDefault(chosen);
+                settings.savePersonal();
+                refresh();
+            }
+        },
+        words(Text::AutoDeleteDefaultNote));
+    auto* const applyLine = new QWidget(first->parentWidget() ? first->parentWidget() : this);
+    auto* const applyBox = new QHBoxLayout(applyLine);
+    applyBox->setContentsMargins(0, 0, 0, 0);
+    auto* const apply = new AirButton(AirButton::Kind::Plain, applyLine);
+    apply->setObjectName(QStringLiteral("settingsAutoDeleteApply"));
+    applyBox->addWidget(apply, 0, Qt::AlignLeading);
+    applyBox->addStretch(1);
+    first->addWidget(applyLine);
+    wordings.push_back([apply] { apply->setText(AirStrings::text(Text::AutoDeleteApply)); });
+    // Off has nothing to give the chats.
+    readers.push_back([this, apply] { apply->setEnabled(settings.getAutoDeleteDefault() > 0); });
+    connect(apply, &AirButton::clicked, this, [this, apply] {
+        if (applyAutoDeleteToChats) {
+            applyAutoDeleteToChats(apply);
+        }
+    });
     switchRow(
         first, words(Text::SettingsHistory), words(Text::SettingsHistoryDetail),
         [this] { return settings.getEnableLogging(); },

@@ -61,6 +61,9 @@ class Style;
 class Profile;
 namespace Air {
 struct Reach;
+namespace AutoDelete {
+class People;
+}
 }
 class IMessageBoxManager;
 class ContentDialogManager;
@@ -85,6 +88,11 @@ public:
      * what this device remembers about them (online hours, mute, verification).
      */
     void setAir(AirSource* source, AirLocal* local);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): the timers and ends of auto-delete: the row
+     * of the dossier, the timer in the head and the line under the menu of a message with an end.
+     */
+    void setAutoDelete(Air::AutoDelete::People* people);
 
     void show(ContentLayout* contentLayout_) final;
     /** KHANDAQ (task 18, D4b): the band of a call of this chat, which the lock screen carries while locked. */
@@ -280,6 +288,7 @@ protected:
     void deleteEntries(const std::vector<ChatLogIdx>& entries, bool everyone) override;
     /** KHANDAQ (wave 1, 30.11.2026): read, delivered or sending, with their times when known. */
     Air::MessageFooter menuFooter(ChatLogIdx idx) const override;
+    qint64 menuExpires(ChatLogIdx idx) const override;
     /**
      * KHANDAQ (parity MSG-29): a text of ours that waits in the queue is taken back (as Cancel in
      * the tray takes it), a file of ours on its way is cancelled, one of theirs not here declined
@@ -343,6 +352,12 @@ private:
     std::set<ChatLogIdx> onItsWay;
     /** Many changes come in bursts; the head is read once after them. */
     QTimer headLater;
+    /** KHANDAQ (task 31): the chat's timers and ends; null without them. */
+    QPointer<Air::AutoDelete::People> autoDelete;
+    /** The choices of Auto-delete messages, from the dossier (section 9, rule 2). */
+    void chooseAutoDelete(const QPoint& globalPos);
+    /** The timer at the picture of the head while the chat's timer is on (section 9, rule 3). */
+    void showAutoDeleteTimer();
     QPixmap photo;
     std::unique_ptr<NetCamView> netcam;
     CameraSource& cameraSource;

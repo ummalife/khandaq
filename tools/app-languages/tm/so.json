@@ -2904,6 +2904,10 @@
    "one": "{n} maalin ka hor",
    "other": "{n} maalmood ka hor"
   },
+  "{n} day(s)": {
+   "one": "{n} maalin",
+   "other": "{n} maalmood"
+  },
   "{n} file(s)": {
    "one": "{n} fayl",
    "other": "{n} fayl"
@@ -2915,6 +2919,10 @@
   "{n} h ago": {
    "one": "{n} saacad ka hor",
    "other": "{n} saacadood ka hor"
+  },
+  "{n} hour(s)": {
+   "one": "{n} saac",
+   "other": "{n} saacadood"
   },
   "{n} invitation(s) sent": {
    "one": "{n} casuumaad ayaa la diray",
@@ -2948,6 +2956,14 @@
    "one": "{n} daqiiqo ka hor",
    "other": "{n} daqiiqo ka hor"
   },
+  "{n} minute(s)": {
+   "one": "{n} daqiiqo",
+   "other": "{n} daqiiqo"
+  },
+  "{n} month(s)": {
+   "one": "{n} bil",
+   "other": "{n} bilood"
+  },
   "{n} more file(s)": {
    "one": "{n} fayl oo kale",
    "other": "{n} fayl oo kale"
@@ -2975,6 +2991,10 @@
   "{n} video(s)": {
    "one": "{n} fiidiyow",
    "other": "{n} fiidiyow"
+  },
+  "{n} week(s)": {
+   "one": "{n} toddobaad",
+   "other": "{n} toddobaad"
   },
   "«{1}» in the group «{2}»": "“{1}” ee kooxda “{2}”",
   "«{1}» is already in the group": "“{1}” horay ayuu ugu jiray kooxda",

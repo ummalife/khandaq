@@ -1901,6 +1901,7 @@ void Core::acceptFriendRequest(const ToxPk& friendPk)
     if (PARSE_ERR(error)) {
         emit saveRequest();
         emit friendAdded(friendId, friendPk);
+        emit friendBegun(friendId, friendPk);
         const QString username = getFriendUsername(friendId);
         if (!username.isEmpty()) {
             emit friendUsernameChanged(friendId, username);
@@ -1986,6 +1987,7 @@ void Core::requestFriendship(const ToxId& friendId, const QString& message)
         qDebug() << "Requested friendship from " << friendNumber;
         emit saveRequest();
         emit friendAdded(friendNumber, friendPk);
+        emit friendBegun(friendNumber, friendPk);
         emit requestSent(friendPk, requestMessage);
         // KHANDAQ (29.11.2026): the ID the request went to is theirs (DESIGN-contact-ids.md §1).
         emit friendAddressKnown(friendNumber, friendId.toString());

@@ -43,6 +43,14 @@ DesktopNotify::DesktopNotify(Settings& settings_)
     connect(&notifyCore, &Snore::SnoreCore::notificationClosed, this, &DesktopNotify::onNotificationClose);
 }
 
+void DesktopNotify::closeShown()
+{
+    if (lastNotification.isValid()) {
+        notifyCore.requestCloseNotification(lastNotification, Snore::Notification::CloseReasons::Dismissed);
+        lastNotification = Snore::Notification();
+    }
+}
+
 void DesktopNotify::notifyMessage(const NotificationData& notificationData)
 {
     if(!(settings.getNotify() && settings.getDesktopNotify())) {

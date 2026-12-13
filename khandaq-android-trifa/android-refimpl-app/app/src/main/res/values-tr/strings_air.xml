@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">bu sizin ID’niz</string>
     <string name="air_cmd_id_bad">sağlama toplamı tutmuyor</string>
+    <string name="air_cmd_id_not_valid">ID geçerli değil</string>
     <string name="air_cmd_id_contact">zaten kişilerde</string>
     <string name="air_nc_clear">Temizle</string>
     <string name="air_invite_tag">Grup daveti</string>

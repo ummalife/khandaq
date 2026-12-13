@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "die Prüfsumme stimmt nicht";
 
+"air_cmd_id_not_valid" = "die ID ist ungültig";
+
 "air_cmd_id_contact" = "bereits in den Kontakten";
 
 "air_nc_clear" = "Leeren";

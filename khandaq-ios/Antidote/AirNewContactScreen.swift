@@ -1036,10 +1036,12 @@ final class AirCommandIdRow: UIControl {
         switch AirIdVerdict.of(hex: hex, ownAddress: ownAddress, isContact: isContact, hasRequest: { _ in false }, isBlocked: { _ in false }) {
             case .empty, .partial:
                 return String(localized: "air_cmd_id_left", max(0, AirToxId.length - hex.count))
-            // The command line's one short note for an ID that cannot go, as on Android and the desktop; New contact
-            // says which (.badKey).
-            case .badCheck, .badKey:
+            case .badCheck:
                 return String(localized: "air_cmd_id_bad")
+            // The check holds: it is the key toxcore refuses (CNT-13), so the note says the ID is not valid, not that
+            // the check fails.
+            case .badKey:
+                return String(localized: "air_cmd_id_not_valid")
             case .own:
                 return String(localized: "air_cmd_id_own")
             case .contact:

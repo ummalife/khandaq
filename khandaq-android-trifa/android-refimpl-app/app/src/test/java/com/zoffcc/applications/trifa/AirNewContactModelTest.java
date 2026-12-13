@@ -271,7 +271,9 @@ public class AirNewContactModelTest
         assertEquals(AirNewContactModel.Verdict.Kind.BAD_KEY, verdict.kind);
         assertNull(verdict.address());
         assertEquals(AirNewContactModel.RulerState.GOOD, verdict.checkState());
-        assertEquals(AirNewContactModel.CommandNote.BAD, AirNewContactModel.commandNote(id, OWN, key -> false));
+        // The command line says the ID is not valid, not that the check fails: the check holds.
+        assertEquals(AirNewContactModel.CommandNote.NOT_VALID, AirNewContactModel.commandNote(id, OWN, key -> false));
+        assertEquals(AirNewContactModel.CommandNote.BAD, AirNewContactModel.commandNote(refused + "0000", OWN, key -> false));
         // The bit, at its edge: 0x80 is refused, 0x7F is a key.
         final String edge = KEY.substring(0, 62) + "80" + "914537A3";
         assertEquals(AirNewContactModel.Verdict.Kind.BAD_KEY, verdict(edge + checkFor(edge)).kind);

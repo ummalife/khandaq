@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "چیک سم میل نہیں کھاتا";
 
+"air_cmd_id_not_valid" = "ID درست نہیں";
+
 "air_cmd_id_contact" = "پہلے سے رابطوں میں";
 
 "air_nc_clear" = "صاف کریں";

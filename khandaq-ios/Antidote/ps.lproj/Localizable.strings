@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "کنټرولي کوډ سمون نه خوري";
 
+"air_cmd_id_not_valid" = "ID سم نه دی";
+
 "air_cmd_id_contact" = "له مخکې په اړیکو کې";
 
 "air_nc_clear" = "پاکول";

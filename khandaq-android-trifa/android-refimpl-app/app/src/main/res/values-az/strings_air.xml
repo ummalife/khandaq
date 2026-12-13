@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">bu sizin ID-nizdir</string>
     <string name="air_cmd_id_bad">yoxlama cəmi uyğun gəlmir</string>
+    <string name="air_cmd_id_not_valid">ID düzgün deyil</string>
     <string name="air_cmd_id_contact">artıq kontaktlardadır</string>
     <string name="air_nc_clear">Təmizlə</string>
     <string name="air_invite_tag">Qrupa dəvət</string>

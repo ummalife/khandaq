@@ -1627,6 +1627,11 @@
         <translation>চেকসাম মেলেনি</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID সঠিক নয়</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>আগে থেকেই কন্টাক্টে আছেন</translation>

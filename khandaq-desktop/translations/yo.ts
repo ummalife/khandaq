@@ -1611,6 +1611,11 @@
         <translation>àròpọ̀ àyẹ̀wò kò bá a mu</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID náà kò tọ̀nà</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>ó ti wà nínú olùbásọ̀rọ̀</translation>

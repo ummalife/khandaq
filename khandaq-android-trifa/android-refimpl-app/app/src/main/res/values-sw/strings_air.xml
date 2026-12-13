@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">hii ni ID yako</string>
     <string name="air_cmd_id_bad">jumla ya ukaguzi hailingani</string>
+    <string name="air_cmd_id_not_valid">ID si sahihi</string>
     <string name="air_cmd_id_contact">tayari yuko kwenye waasiliani</string>
     <string name="air_nc_clear">Futa</string>
     <string name="air_invite_tag">Mwaliko wa kikundi</string>

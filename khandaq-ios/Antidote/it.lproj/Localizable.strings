@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "il checksum non corrisponde";
 
+"air_cmd_id_not_valid" = "l’ID non è valido";
+
 "air_cmd_id_contact" = "già nei contatti";
 
 "air_nc_clear" = "Cancella";

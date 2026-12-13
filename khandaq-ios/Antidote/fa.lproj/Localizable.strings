@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "چک‌سام مطابقت ندارد";
 
+"air_cmd_id_not_valid" = "ID نامعتبر است";
+
 "air_cmd_id_contact" = "از قبل در مخاطبان";
 
 "air_nc_clear" = "پاک کردن";

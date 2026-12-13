@@ -416,6 +416,7 @@
     </plurals>
     <string name="air_cmd_id_own">это ваш ID</string>
     <string name="air_cmd_id_bad">проверка не сошлась</string>
+    <string name="air_cmd_id_not_valid">ID неверный</string>
     <string name="air_cmd_id_contact">уже в контактах</string>
     <string name="air_nc_clear">Очистить</string>
     <string name="air_invite_tag">Приглашение в группу</string>

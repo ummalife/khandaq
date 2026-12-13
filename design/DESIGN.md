@@ -836,7 +836,10 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   from one not answered yet.
 - **Command line (E3):** 12 to 76 hex characters with at least one digit, spaces and a "tox:" prefix
   aside, read as the start of an ID. A "New contact with this ID" row above the matches says how many
-  characters are missing or what is wrong and opens New contact with them.
+  characters are missing or what is wrong and opens New contact with them. Its note, short and in lower
+  case, follows the verdicts: "N characters missing", "the check does not match", "the ID is not valid"
+  (a key toxcore refuses: its check holds, so it is never said to fail; 13.12.2026), "this is your ID",
+  "already in contacts", "the ID is fine".
 - **Requests and invitations (E12)** are cards above the sections until they are answered. A request
   shows the time, the message, the start of the key and that the name comes once it is accepted. An
   invitation names the group and the contact who invites. toxcore hands an invitation over once, so

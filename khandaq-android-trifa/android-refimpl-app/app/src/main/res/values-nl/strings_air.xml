@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">dit is je ID</string>
     <string name="air_cmd_id_bad">de controlesom klopt niet</string>
+    <string name="air_cmd_id_not_valid">de ID is niet geldig</string>
     <string name="air_cmd_id_contact">al in contacten</string>
     <string name="air_nc_clear">Wissen</string>
     <string name="air_invite_tag">Groepsuitnodiging</string>

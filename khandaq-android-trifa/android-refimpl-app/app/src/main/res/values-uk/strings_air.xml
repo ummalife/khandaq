@@ -399,6 +399,7 @@
     </plurals>
     <string name="air_cmd_id_own">це ваш ID</string>
     <string name="air_cmd_id_bad">контрольна сума не збігається</string>
+    <string name="air_cmd_id_not_valid">ID недійсний</string>
     <string name="air_cmd_id_contact">уже в контактах</string>
     <string name="air_nc_clear">Очистити</string>
     <string name="air_invite_tag">Запрошення до групи</string>

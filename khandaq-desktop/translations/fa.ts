@@ -1611,6 +1611,11 @@
         <translation>چک‌سام مطابقت ندارد</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID نامعتبر است</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>از قبل در مخاطبان</translation>

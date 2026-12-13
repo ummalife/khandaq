@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "تەكشۈرۈش ماس كەلمىدى";
 
+"air_cmd_id_not_valid" = "ID ئىناۋەتسىز";
+
 "air_cmd_id_contact" = "ئاللىقاچان ئالاقىداشلار ئىچىدە";
 
 "air_nc_clear" = "تازىلاش";

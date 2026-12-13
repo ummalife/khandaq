@@ -363,6 +363,7 @@
     </plurals>
     <string name="air_cmd_id_own">ini ID Anda</string>
     <string name="air_cmd_id_bad">checksum tidak cocok</string>
+    <string name="air_cmd_id_not_valid">ID tidak valid</string>
     <string name="air_cmd_id_contact">sudah ada di kontak</string>
     <string name="air_nc_clear">Bersihkan</string>
     <string name="air_invite_tag">Undangan grup</string>

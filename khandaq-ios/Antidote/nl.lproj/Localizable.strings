@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "de controlesom klopt niet";
 
+"air_cmd_id_not_valid" = "de ID is niet geldig";
+
 "air_cmd_id_contact" = "al in contacten";
 
 "air_nc_clear" = "Wissen";

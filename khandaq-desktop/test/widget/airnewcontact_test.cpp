@@ -422,10 +422,14 @@ void TestAirNewContact::aKeyToxcoreRefusesIsNamedBeforeSend()
     QCOMPARE(window.verdict(), AirStrings::text(Text::NcVerdictOk));
     QVERIFY(window.canSend());
 
+    // The command line says the ID is not valid, not that the check fails: the check holds.
     Air::IdVerdict verdict;
     verdict.kind = Air::IdVerdict::Kind::BadKey;
     QCOMPARE(AirCommandIdRow::noteFor(verdict, Air::toxAddressHexLength),
-             AirStrings::text(Text::CmdIdBad));
+             AirStrings::text(Text::CmdIdNotValid));
+    verdict.kind = Air::IdVerdict::Kind::BadCheck;
+    QCOMPARE(AirCommandIdRow::noteFor(verdict, Air::toxAddressHexLength), AirStrings::text(Text::CmdIdBad));
+    QVERIFY(AirStrings::text(Text::CmdIdNotValid) != AirStrings::text(Text::CmdIdBad));
 }
 
 /**

@@ -394,6 +394,7 @@
     </plurals>
     <string name="air_cmd_id_own">this is your ID</string>
     <string name="air_cmd_id_bad">the check does not match</string>
+    <string name="air_cmd_id_not_valid">the ID is not valid</string>
     <string name="air_cmd_id_contact">already in contacts</string>
     <string name="air_nc_clear">Clear</string>
     <string name="air_invite_tag">Group invitation</string>

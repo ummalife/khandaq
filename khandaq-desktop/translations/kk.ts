@@ -1627,6 +1627,11 @@
         <translation>бақылау сомасы сәйкес келмейді</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID жарамсыз</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>контактілерде бар</translation>

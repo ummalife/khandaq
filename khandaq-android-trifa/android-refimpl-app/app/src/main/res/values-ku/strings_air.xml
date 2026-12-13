@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">ev ID-ya we ye</string>
     <string name="air_cmd_id_bad">berhevoka kontrolê li hev nayê</string>
+    <string name="air_cmd_id_not_valid">ID ne derbasdar e</string>
     <string name="air_cmd_id_contact">jixwe di têkiliyan de ye</string>
     <string name="air_nc_clear">Paqij bikin</string>
     <string name="air_invite_tag">Vexwendina komê</string>

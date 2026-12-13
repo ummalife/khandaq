@@ -363,6 +363,7 @@
     </plurals>
     <string name="air_cmd_id_own">あなたのIDです</string>
     <string name="air_cmd_id_bad">チェックサムが一致しません</string>
+    <string name="air_cmd_id_not_valid">IDが無効です</string>
     <string name="air_cmd_id_contact">連絡先に登録済み</string>
     <string name="air_nc_clear">消去</string>
     <string name="air_invite_tag">グループへの招待</string>

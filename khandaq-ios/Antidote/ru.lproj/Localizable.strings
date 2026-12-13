@@ -962,6 +962,7 @@
 "air_cmd_id_left" = "не хватает %d знаков";
 "air_cmd_id_own" = "это ваш ID";
 "air_cmd_id_bad" = "проверка не сошлась";
+"air_cmd_id_not_valid" = "ID неверный";
 "air_cmd_id_contact" = "уже в контактах";
 "air_nc_clear" = "Очистить";
 

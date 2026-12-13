@@ -1627,6 +1627,11 @@
         <translation>die Prüfsumme stimmt nicht</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>die ID ist ungültig</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>bereits in den Kontakten</translation>

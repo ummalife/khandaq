@@ -1611,6 +1611,11 @@
         <translation>チェックサムが一致しません</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>IDが無効です</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>連絡先に登録済み</translation>

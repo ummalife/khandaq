@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">بۇ سىزنىڭ ID ڭىز</string>
     <string name="air_cmd_id_bad">تەكشۈرۈش ماس كەلمىدى</string>
+    <string name="air_cmd_id_not_valid">ID ئىناۋەتسىز</string>
     <string name="air_cmd_id_contact">ئاللىقاچان ئالاقىداشلار ئىچىدە</string>
     <string name="air_nc_clear">تازىلاش</string>
     <string name="air_invite_tag">گۇرۇپپا تەكلىپى</string>

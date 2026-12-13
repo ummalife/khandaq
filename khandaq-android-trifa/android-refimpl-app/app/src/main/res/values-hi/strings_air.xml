@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">यह आपका ID है</string>
     <string name="air_cmd_id_bad">चेकसम मेल नहीं खाता</string>
+    <string name="air_cmd_id_not_valid">ID सही नहीं है</string>
     <string name="air_cmd_id_contact">पहले से संपर्कों में</string>
     <string name="air_nc_clear">साफ़ करें</string>
     <string name="air_invite_tag">ग्रुप का आमंत्रण</string>

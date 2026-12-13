@@ -363,6 +363,7 @@
     </plurals>
     <string name="air_cmd_id_own">ID tiyín nìyí</string>
     <string name="air_cmd_id_bad">àròpọ̀ àyẹ̀wò kò bá a mu</string>
+    <string name="air_cmd_id_not_valid">ID náà kò tọ̀nà</string>
     <string name="air_cmd_id_contact">ó ti wà nínú olùbásọ̀rọ̀</string>
     <string name="air_nc_clear">Pa á rẹ́</string>
     <string name="air_invite_tag">Ìkésíni ẹgbẹ́</string>

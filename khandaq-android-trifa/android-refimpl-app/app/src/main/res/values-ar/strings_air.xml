@@ -440,6 +440,7 @@
     </plurals>
     <string name="air_cmd_id_own">هذا معرّفك</string>
     <string name="air_cmd_id_bad">لم يتطابق التحقق</string>
+    <string name="air_cmd_id_not_valid">المعرّف غير صالح</string>
     <string name="air_cmd_id_contact">موجود في جهات الاتصال</string>
     <string name="air_nc_clear">مسح</string>
     <string name="air_invite_tag">دعوة إلى مجموعة</string>

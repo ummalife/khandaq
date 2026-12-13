@@ -1627,6 +1627,11 @@
         <translation>کنټرولي کوډ سمون نه خوري</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>ID سم نه دی</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>له مخکې په اړیکو کې</translation>

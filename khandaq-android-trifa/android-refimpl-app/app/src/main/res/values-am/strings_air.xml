@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">ይህ የእርስዎ ID ነው</string>
     <string name="air_cmd_id_bad">የማረጋገጫ ድምሩ አይዛመድም</string>
+    <string name="air_cmd_id_not_valid">IDው ልክ አይደለም</string>
     <string name="air_cmd_id_contact">አስቀድሞ በእውቂያዎች ውስጥ</string>
     <string name="air_nc_clear">አጽዳ</string>
     <string name="air_invite_tag">የቡድን ግብዣ</string>

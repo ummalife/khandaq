@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "چیک سم نہیں ملدا";
 
+"air_cmd_id_not_valid" = "ID ٹھیک نہیں";
+
 "air_cmd_id_contact" = "پہلاں ای رابطیاں وچ";
 
 "air_nc_clear" = "صاف کرو";

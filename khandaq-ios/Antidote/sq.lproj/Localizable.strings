@@ -1673,6 +1673,8 @@
 
 "air_cmd_id_bad" = "shuma e kontrollit nuk përputhet";
 
+"air_cmd_id_not_valid" = "ID-ja nuk është e vlefshme";
+
 "air_cmd_id_contact" = "tashmë në kontakte";
 
 "air_nc_clear" = "Pastro";

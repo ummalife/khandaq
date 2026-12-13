@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">бул сиздин ID</string>
     <string name="air_cmd_id_bad">текшерүү суммасы дал келбейт</string>
+    <string name="air_cmd_id_not_valid">ID жараксыз</string>
     <string name="air_cmd_id_contact">контакттарда мурунтан эле бар</string>
     <string name="air_nc_clear">Тазалоо</string>
     <string name="air_invite_tag">Топко чакыруу</string>

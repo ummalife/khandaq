@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">kani waa ID-gaaga</string>
     <string name="air_cmd_id_bad">wadarta hubintu isma waafaqdo</string>
+    <string name="air_cmd_id_not_valid">ID-gu ma saxna</string>
     <string name="air_cmd_id_contact">horay ugu jiray xiriirrada</string>
     <string name="air_nc_clear">Nadiifi</string>
     <string name="air_invite_tag">Casuumaad koox</string>

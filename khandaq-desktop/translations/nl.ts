@@ -1627,6 +1627,11 @@
         <translation>de controlesom klopt niet</translation>
     </message>
     <message>
+        <source>the ID is not valid</source>
+        <comment>command line: note of the New contact row</comment>
+        <translation>de ID is niet geldig</translation>
+    </message>
+    <message>
         <source>already in contacts</source>
         <comment>command line: note of the New contact row</comment>
         <translation>al in contacten</translation>

@@ -36,6 +36,7 @@
     <string name="air_nc_scan">‏QR سکن کړئ</string>
     <string name="air_nc_copied">‏ID کاپي شو</string>
     <string name="air_cmd_id_ok">‏ID سم دی</string>
+    <string name="air_cmd_id_not_valid">‏ID سم نه دی</string>
     <string name="air_size_kb_format">‏%1$s KB</string>
     <string name="air_size_mb_format">‏%1$s MB</string>
     <string name="air_size_gb_format">‏%1$s GB</string>

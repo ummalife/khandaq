@@ -790,9 +790,11 @@ QString AirCommandIdRow::noteFor(const Air::IdVerdict& verdict, int hexCount)
     case Air::IdVerdict::Kind::Partial:
         return AirStrings::text(Text::CmdIdLeft, std::max(0, Air::toxAddressHexLength - hexCount));
     case Air::IdVerdict::Kind::BadCheck:
-    // The command line's one short note for an ID that cannot go; New contact says which.
-    case Air::IdVerdict::Kind::BadKey:
         return AirStrings::text(Text::CmdIdBad);
+    // The check holds: it is the key toxcore refuses (CNT-13), so the note says the ID is not valid, not that the check
+    // fails.
+    case Air::IdVerdict::Kind::BadKey:
+        return AirStrings::text(Text::CmdIdNotValid);
     case Air::IdVerdict::Kind::Own:
         return AirStrings::text(Text::CmdIdOwn);
     case Air::IdVerdict::Kind::Contact:

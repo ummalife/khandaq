@@ -375,6 +375,7 @@
     </plurals>
     <string name="air_cmd_id_own">bu sizning ID’ingiz</string>
     <string name="air_cmd_id_bad">nazorat summasi mos kelmadi</string>
+    <string name="air_cmd_id_not_valid">ID yaroqsiz</string>
     <string name="air_cmd_id_contact">allaqachon kontaktlarda</string>
     <string name="air_nc_clear">Tozalash</string>
     <string name="air_invite_tag">Guruhga taklif</string>

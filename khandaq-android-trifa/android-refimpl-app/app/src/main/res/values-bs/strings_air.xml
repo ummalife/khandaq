@@ -387,6 +387,7 @@
     </plurals>
     <string name="air_cmd_id_own">ovo je vaš ID</string>
     <string name="air_cmd_id_bad">kontrolni zbir se ne podudara</string>
+    <string name="air_cmd_id_not_valid">ID nije ispravan</string>
     <string name="air_cmd_id_contact">već u kontaktima</string>
     <string name="air_nc_clear">Očisti</string>
     <string name="air_invite_tag">Pozivnica u grupu</string>

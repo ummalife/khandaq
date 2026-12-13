@@ -103,6 +103,21 @@ public class FriendAddErrorWordsTest
     }
 
     /**
+     * The command line's row says a refused key in words of its own, "the ID is not valid", and a failed check as "the
+     * check does not match": the check of a refused key holds (CNT-13).
+     */
+    @Test
+    public void the_command_line_says_a_refused_key_is_not_valid() throws IOException
+    {
+        assertEquals(R.string.air_cmd_id_not_valid, AirFragment.commandNoteWords(AirNewContactModel.CommandNote.NOT_VALID));
+        assertEquals(R.string.air_cmd_id_bad, AirFragment.commandNoteWords(AirNewContactModel.CommandNote.BAD));
+        final String air = new String(Files.readAllBytes(new File("src/main/res/values/strings_air.xml").toPath()),
+                                      StandardCharsets.UTF_8);
+        assertTrue(air.contains("<string name=\"air_cmd_id_not_valid\">the ID is not valid</string>"));
+        assertTrue(air.contains("<string name=\"air_cmd_id_bad\">the check does not match</string>"));
+    }
+
+    /**
      * The JNI hands toxcore's own number of the error up, negated (jni-c-toxcore.c, tox_1friend_1add), and the words
      * are chosen by the place of a name in ToxVars: the two orders are the same as toxcore's tox.h.
      */

@@ -10358,6 +10358,25 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
  * NO when something stays waiting for that (the group is not ready, or toxcore said it is not); YES
  * otherwise, also when nothing waited.
  */
+- (BOOL)changeQueuedGroupMessage:(OCTMessageAbstract *)message toText:(NSString *)text
+{
+    NSAssert([NSThread isMainThread], @"the queue of a group is sent from the main queue");
+    if (! message || message.isInvalidated || text.length == 0) {
+        return NO;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTMessageAbstract *current = [realmManager objectWithUniqueIdentifier:message.uniqueIdentifier
+                                                                     class:[OCTMessageAbstract class]];
+    if (! current || current.isInvalidated || ! current.groupPendingSend || ! current.messageText
+        || current.messageText.messageId != 0) {
+        return NO;
+    }
+    [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
+        theMessage.messageText.text = text;
+    }];
+    return YES;
+}
+
 - (BOOL)flushPendingGroupMessagesForChat:(OCTChat *)chat
 {
     if (! chat || chat.isInvalidated) {

@@ -14,6 +14,10 @@ typedef void (^OCTSendMessageOperationFailureBlock)(NSError *error);
 
 @interface OCTSendMessageOperation : NSOperation
 
+/// KHANDAQ (13.12.2026, MSG-03): the msgV3 hash of the text it sends, by which a change in place finds a send of that
+/// text still waiting with its old words.
+@property (copy, nonatomic, readonly, nullable) NSString *msgv3HashHex;
+
 /**
  * Create operation.
  *

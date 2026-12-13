@@ -248,6 +248,16 @@ NS_ASSUME_NONNULL_END
 - (void)tickDeliveryWatchdog;
 
 /**
+ * KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03): the words of a text of ours to a person that never
+ * left (its message id still -1, no receipt) changed where it waits, in one step with the queue that sends it: no send
+ * of its old words may leave after it. completion (main queue): YES when it still waited there and changed, NO when it
+ * had left meanwhile or is gone.
+ */
+- (void)changeQueuedText:(OCTMessageAbstract *)message
+                  toText:(NSString *)text
+              completion:(void (^)(BOOL changed))completion;
+
+/**
  * KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md section 3): the keys (64 hex) of the members of groups whose
  * messages this device hides, as the app keeps its list; asked on the main thread. The rows of such a member are kept
  * as they come; here their files wait for a tap, their offers to become a contact are not taken, their reactions to ours

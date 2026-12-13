@@ -1558,6 +1558,56 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     });
 }
 
+- (void)changeQueuedText:(OCTMessageAbstract *)message
+                  toText:(NSString *)text
+              completion:(void (^)(BOOL changed))completion
+{
+    NSString *messageIdentifier = message.uniqueIdentifier;
+    NSString *hash = message.messageText.msgv3HashHex;
+    __weak OCTSubmanagerChatsImpl *weakSelf = self;
+
+    // A barrier on the serial send queue: every send queued before it has handed its words to toxcore, and its success,
+    // which sets the message id, went to the main queue before this block's turn there. While the block runs on the
+    // main queue, nothing behind it on the send queue starts.
+    NSBlockOperation *barrier = [NSBlockOperation blockOperationWithBlock:^{
+        __block BOOL changed = NO;
+
+        dispatch_sync(dispatch_get_main_queue(), ^{
+            __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
+            if (! strongSelf) {
+                return;
+            }
+            OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
+            OCTMessageAbstract *current = [realmManager objectWithUniqueIdentifier:messageIdentifier
+                                                                             class:[OCTMessageAbstract class]];
+            if (! current || current.isInvalidated || ! current.messageText || current.messageText.isDelivered
+                || current.messageText.messageId != -1) {
+                return;
+            }
+            // A send of it queued behind the barrier holds the old words: it goes no more, and the next resend
+            // (the watchdog's, or the person's link coming up) takes the new ones.
+            for (NSOperation *operation in strongSelf.sendMessageQueue.operations) {
+                if ([operation isKindOfClass:[OCTSendMessageOperation class]] && ! operation.isExecuting
+                    && ! operation.isFinished && hash.length > 0
+                    && [((OCTSendMessageOperation *)operation).msgv3HashHex isEqualToString:hash]) {
+                    [operation cancel];
+                }
+            }
+            [realmManager updateObject:current withBlock:^(OCTMessageAbstract *theMessage) {
+                theMessage.messageText.text = text;
+            }];
+            changed = YES;
+        });
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (completion) {
+                completion(changed);
+            }
+        });
+    }];
+    [self.sendMessageQueue addOperation:barrier];
+}
+
 - (void)resendUndeliveredMessagesToFriend:(OCTFriend *)friend
 {
     // KHANDAQ: flush queued files/voice BEFORE queued texts. The receiver pins a file bubble's

@@ -2679,6 +2679,16 @@ private extension ChatPrivateController {
                                               self?.submanagerObjects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract
                                           },
                                           rules: .direct,
+                                          // KHANDAQ (13.12.2026, MSG-03): a text that never left changes where it
+                                          // waits.
+                                          inPlace: { [weak self] message, text, done in
+                                              guard let self = self else {
+                                                  done(false)
+                                                  return
+                                              }
+                                              self.submanagerChats.changeQueuedText(message, toText: text,
+                                                                                    completion: done)
+                                          },
                                           save: { [weak self] message, text in
                                               self?.submanagerChats.editMessage(message, newText: text)
                                           })

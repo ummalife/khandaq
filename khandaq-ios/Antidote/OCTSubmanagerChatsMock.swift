@@ -42,6 +42,24 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         // nop
     }
 
+    /// KHANDAQ (13.12.2026, MSG-03): a text still waiting (message id -1, no receipt) changes where it waits.
+    func changeQueuedText(_ message: OCTMessageAbstract, toText text: String, completion: @escaping (Bool) -> Void) {
+        guard !message.isInvalidated, let messageText = message.messageText, !messageText.isDelivered,
+              messageText.messageId == -1 else {
+            completion(false)
+            return
+        }
+        if let realm = realm, message.realm != nil {
+            realm.beginWriteTransaction()
+            messageText.text = text
+            try? realm.commitWriteTransaction()
+        }
+        else {
+            messageText.text = text
+        }
+        completion(true)
+    }
+
     var groupHiddenMemberKeys: (() -> [String])?
 
     func isGroupMemberHidden(_ memberPublicKeyHex: String?) -> Bool {

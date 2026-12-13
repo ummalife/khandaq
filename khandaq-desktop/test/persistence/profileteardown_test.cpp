@@ -101,6 +101,11 @@ void TestProfileTeardown::initTestCase()
     // lies in the home of the test, so that no real profile is ever touched.
     const QString folder = QDir::cleanPath(Paths().getSettingsDirPath());
     if (home.isEmpty() || !folder.startsWith(home + QLatin1Char('/'))) {
+        // KHANDAQ (13.12.2026): on Windows the settings are in the AppData of the user who runs the test (Paths: its
+        // home location), which no home of a test can hold: skipped there, with its reason, rather than failed.
+#ifdef Q_OS_WIN
+        QSKIP("On Windows the settings are in the user's own AppData, which a home of the test cannot hold");
+#endif
         QFAIL(qPrintable(QStringLiteral("The settings would not stay in the test's home: ") + folder));
     }
     QVERIFY(QDir().mkpath(folder));

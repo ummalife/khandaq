@@ -2973,6 +2973,10 @@
    "one": "{n} bericht van {1}",
    "other": "{n} berichten van {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} bericht was al automatisch verwijderd.",
+   "other": "{n} berichten waren al automatisch verwijderd."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} bericht dat nog niet is verstuurd, wordt niet meer verstuurd.",
    "other": "{n} berichten die nog niet zijn verstuurd, worden niet meer verstuurd."

@@ -96,6 +96,11 @@ struct Request
     bool replace = false;
     /** The lock file of profileName (ProfileLocker::lockPathFromName): a replace waits for no one holding it. */
     QString lockPath;
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the moment the ends of messages are judged at, Unix
+     * ms; 0 for the clock when the restore starts. A test gives the moment of the vectors.
+     */
+    qint64 nowMs = 0;
 };
 
 struct Outcome

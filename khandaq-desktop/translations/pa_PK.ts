@@ -7466,6 +7466,14 @@ Opening it can run a program on your computer. Links in messages come from other
             <numerusform>نویں قسم دے %n میسج چھڈ دتے گئے۔</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n سنیہا پہلاں ای آپوں آپ مٹ چکیا سی۔</numerusform>
+            <numerusform>%n سنیہے پہلاں ای آپوں آپ مٹ چکے سن۔</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

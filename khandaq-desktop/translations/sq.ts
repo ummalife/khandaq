@@ -7466,6 +7466,14 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
             <numerusform>%n mesazhe të një lloji më të ri u lanë jashtë.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>%n mesazh ishte fshirë tashmë automatikisht.</numerusform>
+            <numerusform>%n mesazhe ishin fshirë tashmë automatikisht.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

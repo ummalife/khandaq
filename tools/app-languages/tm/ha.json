@@ -2935,6 +2935,10 @@
    "one": "Saƙo {n} daga {1}",
    "other": "Saƙonni {n} daga {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "An riga an goge saƙo {n} da kansa.",
+   "other": "An riga an goge saƙonni {n} da kansu."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Saƙo {n} da ba a aika ba tukuna ba za a aika shi ba.",
    "other": "Saƙonni {n} da ba a aika ba tukuna ba za a aika su ba."

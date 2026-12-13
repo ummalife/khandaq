@@ -3037,6 +3037,11 @@
    "one": "{n} mensaje de {1}",
    "other": "{n} mensajes de {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "many": "{n} mensajes ya se habían eliminado automáticamente.",
+   "one": "{n} mensaje ya se había eliminado automáticamente.",
+   "other": "{n} mensajes ya se habían eliminado automáticamente."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "many": "{n} mensajes aún no enviados no se enviarán.",
    "one": "{n} mensaje aún no enviado no se enviará.",

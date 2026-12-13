@@ -189,6 +189,7 @@ public:
         , folder{folder_}
         , reportProgress{progress_}
         , fileSize{fileSize_}
+        , nowMs{request_.nowMs > 0 ? request_.nowMs : QDateTime::currentMSecsSinceEpoch()}
     {
         QDir().mkpath(folder + QStringLiteral("/files"));
         QDir().mkpath(folder + QStringLiteral("/saved"));
@@ -419,18 +420,18 @@ public:
         if (chat.kind == ChatKind::Group && !ours && message.contains(QStringLiteral("name"))) {
             chat.memberNames.insert(from, memberName);
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): a message whose end has passed, a
+        // call too, is written nowhere, and counted. Saved Messages carry no end (the reader left it out).
+        const qint64 expires = static_cast<qint64>(message.value(QStringLiteral("expires")).toDouble());
+        if (expires > 0 && !Air::AutoDelete::keeps(expires, nowMs)) {
+            ++autoDeleted;
+            return true;
+        }
         if (message.contains(QStringLiteral("call"))) {
             return call(message, time, ours);
         }
         if (chat.kind == ChatKind::Saved) {
             return note(message, time);
-        }
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): a message whose end has passed is
-        // written nowhere, and counted.
-        const qint64 expires = static_cast<qint64>(message.value(QStringLiteral("expires")).toDouble());
-        if (expires > 0 && !Air::AutoDelete::keeps(expires, QDateTime::currentMSecsSinceEpoch())) {
-            ++autoDeleted;
-            return true;
         }
         const QString dispName = chat.kind == ChatKind::Group ? (ours ? chat.selfName : memberName)
                                  : ours                        ? selfName
@@ -1035,6 +1036,8 @@ private:
     const QString folder;
     const std::function<bool(double)> reportProgress;
     const qint64 fileSize;
+    /** The moment the ends of messages are judged at: one for the whole restore. */
+    const qint64 nowMs;
 
     ToxPk self;
     QString selfName;

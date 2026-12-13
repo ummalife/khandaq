@@ -21,6 +21,7 @@
 
 #include "src/core/toxpk.h"
 #include "src/model/systemmessage.h"
+#include "src/widget/air/airstrings.h"
 
 #include <QTranslator>
 #include <QtTest/QtTest>
@@ -94,6 +95,7 @@ private slots:
     void aTitleAndAStatusAreIsolatedButAreNotNames();
     void rowsThatNameNobodyReadAsTheyDid();
     void aChangeOfAutoDeleteNamesThePersonAndThePeriod();
+    void aRestoreSaysHowManyMessagesHadBeenAutoDeleted();
 };
 
 void TestAirSystemRow::initTestCase()
@@ -570,6 +572,33 @@ void TestAirSystemRow::aChangeOfAutoDeleteNamesThePersonAndThePeriod()
                                        withMemberKey({QStringLiteral("ourSet"), QString::number(5 * 24 * 3600), QString()}, bilal)));
     QCoreApplication::removeTranslator(&russian);
     QCOMPARE(ru.plainText(), QStringLiteral("Вы включили автоудаление сообщений: 5 дней."));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the words a restore says of the messages whose end had
+ * passed, in their plural forms.
+ */
+void TestAirSystemRow::aRestoreSaysHowManyMessagesHadBeenAutoDeleted()
+{
+    QTranslator english;
+    QVERIFY(english.load(QStringLiteral("en"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&english);
+    const QString one = AirStrings::text(AirStrings::Text::RestoreAutoDeleted, 1);
+    const QString three = AirStrings::text(AirStrings::Text::RestoreAutoDeleted, 3);
+    QCoreApplication::removeTranslator(&english);
+    QCOMPARE(one, QStringLiteral("1 message had been auto-deleted."));
+    QCOMPARE(three, QStringLiteral("3 messages had been auto-deleted."));
+
+    QTranslator russian;
+    QVERIFY(russian.load(QStringLiteral("ru"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&russian);
+    const QString ruOne = AirStrings::text(AirStrings::Text::RestoreAutoDeleted, 1);
+    const QString ruThree = AirStrings::text(AirStrings::Text::RestoreAutoDeleted, 3);
+    const QString ruFive = AirStrings::text(AirStrings::Text::RestoreAutoDeleted, 5);
+    QCoreApplication::removeTranslator(&russian);
+    QCOMPARE(ruOne, QStringLiteral("1 сообщение уже было удалено автоудалением."));
+    QCOMPARE(ruThree, QStringLiteral("3 сообщения уже были удалены автоудалением."));
+    QCOMPARE(ruFive, QStringLiteral("5 сообщений уже были удалены автоудалением."));
 }
 
 QTEST_GUILESS_MAIN(TestAirSystemRow)

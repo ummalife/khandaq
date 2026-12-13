@@ -7466,6 +7466,14 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
             <numerusform>Jumbe %n za aina mpya zaidi zimeachwa.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%n message(s) had been auto-deleted.</source>
+        <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
+        <translation>
+            <numerusform>Ujumbe %n ulikuwa umeshafutwa kiotomatiki.</numerusform>
+            <numerusform>Jumbe %n zilikuwa zimeshafutwa kiotomatiki.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>

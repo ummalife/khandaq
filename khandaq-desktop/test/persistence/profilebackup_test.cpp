@@ -228,6 +228,23 @@ Refusal restore(const QByteArray& data, const QString& password, QJsonObject* re
     return refusal;
 }
 
+/** The first key whose value differs between what was read and what the vectors say, with both; empty for none. */
+QString differenceOf(const QJsonObject& got, const QJsonObject& want)
+{
+    QStringList keys = got.keys() + want.keys();
+    keys.removeDuplicates();
+    for (const QString& key : keys) {
+        if (got.value(key) != want.value(key)) {
+            return key + QStringLiteral("\n got ")
+                   + QString::fromUtf8(QJsonDocument(QJsonObject{{key, got.value(key)}}).toJson(QJsonDocument::Compact))
+                   + QStringLiteral("\n want ")
+                   + QString::fromUtf8(
+                       QJsonDocument(QJsonObject{{key, want.value(key)}}).toJson(QJsonDocument::Compact));
+        }
+    }
+    return {};
+}
+
 QString problemName(Air::NewPasswordProblem problem)
 {
     switch (problem) {
@@ -277,6 +294,7 @@ private slots:
     void aVersionOneFileIsRefusedOnTheDesktop();
     void aContentWrittenHereReadsBack();
     void aWrongPasswordReadsNothingOfTheContent();
+    void theKeysOfAutoDeleteReadAsTheVectorsSay();
 };
 
 void TestProfileBackup::theVectorsAreThere()
@@ -592,6 +610,86 @@ void TestProfileBackup::aWrongPasswordReadsNothingOfTheContent()
     char one = 0;
     Refusal after;
     QVERIFY(!reader.read(&one, 1, &after));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): each line of the vectors with a key of auto-delete, in a
+ * content of its own, reads as the reference reads it: a value that does not read is left out, the line still read;
+ * and the whole backup of the vectors reads as they say.
+ */
+void TestProfileBackup::theKeysOfAutoDeleteReadAsTheVectorsSay()
+{
+    const QJsonObject autoDelete = vectors().value(QStringLiteral("autoDelete")).toObject();
+    const QJsonArray lines = autoDelete.value(QStringLiteral("lines")).toArray();
+    QCOMPARE(lines.size(), 34);
+    const QJsonObject people = vectors().value(QStringLiteral("people")).toObject();
+    const QByteArray save = hex(people.value(QStringLiteral("me")).toObject().value(QStringLiteral("save")));
+    const auto head = [&people](const char* chat, const char* key) {
+        QJsonObject made{{QStringLiteral("chat"), QLatin1String(chat)}};
+        if (key) {
+            made.insert(QStringLiteral("key"), people.value(QLatin1String(key)));
+        }
+        return made;
+    };
+    const QJsonObject heads{{QStringLiteral("person"), head("person", "bilal")},
+                            {QStringLiteral("group"), head("group", "group")},
+                            {QStringLiteral("saved"), head("saved", nullptr)}};
+    int kept = 0;
+    for (const QJsonValue& value : lines) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("case")).toString();
+        const QString section = one.value(QStringLiteral("section")).toString();
+        const QByteArray line = one.value(QStringLiteral("line")).toString().toUtf8();
+        Counts counts;
+        QByteArray body;
+        Kind kind = Kind::Profile;
+        if (section == QLatin1String("profile")) {
+            body = line;
+        } else {
+            kind = Kind::Chat;
+            counts.chats = 1;
+            if (section == QLatin1String("chat")) {
+                body = line + '\n';
+            } else {
+                counts.messages = 1;
+                body = jsonBytes(heads.value(one.value(QStringLiteral("chat")).toString())) + '\n' + line + '\n';
+            }
+        }
+        const QByteArray meta =
+            metaBody(1765503600000, QStringLiteral("desktop"), QStringLiteral("0.2.110"), {}, counts);
+        const QByteArray content =
+            sectionHead(static_cast<int>(Kind::Meta), static_cast<quint64>(meta.size()), true) + meta
+            + sectionHead(static_cast<int>(Kind::Identity), static_cast<quint64>(save.size()), true) + save
+            + sectionHead(static_cast<int>(kind), static_cast<quint64>(body.size())) + body;
+        QJsonObject reads;
+        const Refusal refusal =
+            restore(seal(content), sealedWith().value(QStringLiteral("password")).toString(), &reads);
+        QVERIFY2(!refusal.refused(), qPrintable(name + QStringLiteral(": ") + refusal.code + QLatin1Char(' ')
+                                                + refusal.detail));
+        QJsonObject got;
+        if (section == QLatin1String("profile")) {
+            got = reads.value(QStringLiteral("profile")).toObject();
+        } else {
+            const QJsonObject chat = reads.value(QStringLiteral("chats")).toArray().at(0).toObject();
+            got = section == QLatin1String("chat")
+                      ? chat.value(QStringLiteral("header")).toObject()
+                      : chat.value(QStringLiteral("messages")).toArray().at(0).toObject();
+        }
+        const QString difference = differenceOf(got, one.value(QStringLiteral("reads")).toObject());
+        QVERIFY2(difference.isEmpty(), qPrintable(name + QStringLiteral(": ") + difference));
+        kept += got.contains(QStringLiteral("autoDeleteDefault")) || got.contains(QStringLiteral("autoDelete"))
+                || got.contains(QStringLiteral("autoDeleteOwn")) || got.contains(QStringLiteral("expires"));
+    }
+    // Both ways are taken: what reads is kept, the rest left out.
+    QCOMPARE(kept, 10);
+
+    const QJsonObject whole = autoDelete.value(QStringLiteral("backup")).toObject();
+    QJsonObject reads;
+    const Refusal refusal =
+        restore(hex(whole.value(QStringLiteral("file"))), whole.value(QStringLiteral("password")).toString(), &reads);
+    QVERIFY2(!refusal.refused(), qPrintable(refusal.code + QLatin1Char(' ') + refusal.detail));
+    const QString difference = differenceOf(reads, whole.value(QStringLiteral("reads")).toObject());
+    QVERIFY2(difference.isEmpty(), qPrintable(difference));
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackup)

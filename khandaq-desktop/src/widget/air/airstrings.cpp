@@ -1679,6 +1679,7 @@ const Source sources[] = {
     {Text::RestoreLookNewer, QT_TRANSLATE_NOOP3("Air", "Your appearance was not restored: it was made by a newer version of Khandaq.", "once a backup is restored: what did not come")},
     {Text::RestoreNoFiles, QT_TRANSLATE_NOOP3("Air", "Some files were not in the backup; they show as not on this device.", "once a backup is restored: what did not come")},
     {Text::RestoreNewerMessages, QT_TRANSLATE_N_NOOP3("Air", "%n message(s) of a newer kind were left out.", "once a backup is restored: what did not come"), true},
+    {Text::RestoreAutoDeleted, QT_TRANSLATE_N_NOOP3("Air", "%n message(s) had been auto-deleted.", "once a backup is restored: messages whose auto-delete time had passed, not restored"), true},
     {Text::RestoreAndroidV1, QT_TRANSLATE_NOOP3("Air", "This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.", "restoring a backup: why one made by an older Android app is not restored")},
     {Text::RestoreNewer, QT_TRANSLATE_NOOP3("Air", "This backup was made by a newer version of Khandaq. Update the app first.", "restoring a backup: why it is not restored")},
     {Text::RestoreDamaged, QT_TRANSLATE_NOOP3("Air", "The backup is damaged and cannot be restored.", "restoring a backup: why it is not restored; Details give the code")},

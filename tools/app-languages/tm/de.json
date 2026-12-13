@@ -2990,6 +2990,10 @@
    "one": "{n} Nachricht von {1}",
    "other": "{n} Nachrichten von {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} Nachricht war bereits automatisch gelöscht.",
+   "other": "{n} Nachrichten waren bereits automatisch gelöscht."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "{n} noch nicht gesendete Nachricht wird nicht mehr gesendet.",
    "other": "{n} noch nicht gesendete Nachrichten werden nicht mehr gesendet."

@@ -2947,6 +2947,10 @@
    "one": "{1}: {n} ta xabar",
    "other": "{1}: {n} ta xabar"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "one": "{n} ta xabar allaqachon avtomatik oʻchirilgan edi.",
+   "other": "{n} ta xabar allaqachon avtomatik oʻchirilgan edi."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "one": "Hali yuborilmagan {n} ta xabar yuborilmaydi.",
    "other": "Hali yuborilmagan {n} ta xabar yuborilmaydi."

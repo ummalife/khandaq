@@ -2868,6 +2868,9 @@
   "{n} message(s) from {1}": {
    "other": "{n} паём аз {1}"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "other": "{n} паём аллакай худкор нест карда шуда буд."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "other": "{n} паёми ҳанӯз фиристоданашуда фиристода намешавад."
   },

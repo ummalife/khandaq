@@ -3024,6 +3024,11 @@
    "one": "{1}: {n} poruka",
    "other": "{1}: {n} poruka"
   },
+  "{n} message(s) had been auto-deleted.": {
+   "few": "{n} poruke su već bile automatski izbrisane.",
+   "one": "{n} poruka je već bila automatski izbrisana.",
+   "other": "{n} poruka je već bilo automatski izbrisano."
+  },
   "{n} message(s) not sent yet will not be sent.": {
    "few": "{n} poruke koje još nisu poslane neće biti poslane.",
    "one": "{n} poruka koja još nije poslana neće biti poslana.",

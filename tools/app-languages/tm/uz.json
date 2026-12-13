@@ -2793,6 +2793,10 @@
    "one": "{1} ta xabar",
    "other": "{1} ta xabar"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} ta xabar allaqachon avtomatik oʻchirilgan edi.",
+   "other": "{1} ta xabar allaqachon avtomatik oʻchirilgan edi."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "Yangiroq turdagi {1} ta xabar tushirib qoldirildi.",
    "other": "Yangiroq turdagi {1} ta xabar tushirib qoldirildi."

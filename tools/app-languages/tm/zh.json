@@ -2844,6 +2844,9 @@
   "{1} members": "{1}名成员",
   "{1} members, {2} online": "{1}名成员，{2}人在线",
   "{1} messages": "{1} 条消息",
+  "{1} messages had been auto-deleted.": {
+   "other": "{1} 条消息已被自动删除。"
+  },
   "{1} messages of a newer kind were left out.": "略过了 {1} 条新类型的消息。",
   "{1} min": "{1} 分钟",
   "{1} min ago": "{1} 分钟前",

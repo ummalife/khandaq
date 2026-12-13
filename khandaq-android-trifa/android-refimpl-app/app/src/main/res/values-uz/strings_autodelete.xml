@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %1$s oʻtgach oʻchiriladi.</string>
     <string name="air_autodelete_apply">Chatlarga qoʻllash</string>
     <string name="air_autodelete_spoken">Avtomatik oʻchirish: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d ta xabar allaqachon avtomatik oʻchirilgan edi.</item>
+        <item quantity="other">%1$d ta xabar allaqachon avtomatik oʻchirilgan edi.</item>
+    </plurals>
 </resources>

@@ -274,8 +274,8 @@ device deletes its own copy.
      "by", "default"}` (`by` is `"me"` or the person's key); the last is the timer of the chat. The chat line of a group
      gains `autoDeleteOwn`, our own period there in seconds.
    - The profile section gains `autoDeleteDefault`, the default timer in seconds (section 10).
-   - A restore writes no message whose `expires` is past, and says how many had ended at its end ("%1 messages had
-     been auto-deleted"); it writes `expires`, `autoDelete` and `autoDeleteOwn` back as they were. An older reader
+   - A restore writes no message whose `expires` is past, and says how many had ended at its end (the word `restored`,
+     section 9); it writes `expires`, `autoDelete` and `autoDeleteOwn` back as they were. An older reader
      skips the keys it does not know (section 6, rule 10 there): it restores the messages without their end, as an
      older client keeps them.
 4. The `serve` cases: an end, a time, whether a member serves the row and whether a backup holds it.
@@ -320,7 +320,7 @@ device deletes its own copy.
 | `defaultTitle` | Auto-delete messages (row of Settings > Privacy) |
 | `defaultNote` | Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are. |
 | `applyToChats` | Apply to chats |
-| `restored` | %1 messages had been auto-deleted |
+| `restored` | %1 messages had been auto-deleted. (the notes after a restore; "1 message had been auto-deleted." in the singular) |
 
 And the service lines of sections 5.1, rule 8 and 5.2, rule 3.
 

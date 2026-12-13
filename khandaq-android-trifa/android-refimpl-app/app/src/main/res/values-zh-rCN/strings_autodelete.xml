@@ -40,4 +40,7 @@
     <string name="air_autodelete_line_own_default">此处使用你的默认计时器：你在此群组中的消息会在发送 %1$s后删除。</string>
     <string name="air_autodelete_apply">应用到聊天</string>
     <string name="air_autodelete_spoken">自动删除：%1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="other">%1$d 条消息已被自动删除。</item>
+    </plurals>
 </resources>

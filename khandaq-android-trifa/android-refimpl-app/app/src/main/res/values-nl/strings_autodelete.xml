@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Hier geldt je standaardtimer: je berichten in deze groep worden %1$s na het versturen verwijderd.</string>
     <string name="air_autodelete_apply">Toepassen op chats</string>
     <string name="air_autodelete_spoken">Automatisch verwijderen: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d bericht was al automatisch verwijderd.</item>
+        <item quantity="other">%1$d berichten waren al automatisch verwijderd.</item>
+    </plurals>
 </resources>

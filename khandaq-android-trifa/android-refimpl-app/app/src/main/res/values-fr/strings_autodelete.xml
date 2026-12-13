@@ -49,4 +49,9 @@
     <string name="air_autodelete_line_own_default">Votre minuteur par défaut s’applique ici : vos messages dans ce groupe sont supprimés %1$s après leur envoi.</string>
     <string name="air_autodelete_apply">Appliquer aux conversations</string>
     <string name="air_autodelete_spoken">Suppression automatique : %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d message avait déjà été supprimé automatiquement.</item>
+        <item quantity="many">%1$d messages avaient déjà été supprimés automatiquement.</item>
+        <item quantity="other">%1$d messages avaient déjà été supprimés automatiquement.</item>
+    </plurals>
 </resources>

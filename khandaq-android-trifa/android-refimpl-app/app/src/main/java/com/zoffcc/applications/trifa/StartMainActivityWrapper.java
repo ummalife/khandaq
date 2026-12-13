@@ -278,6 +278,14 @@ public class StartMainActivityWrapper extends KqActivity
             {
                 out.append(getResources().getQuantityString(R.plurals.restore_skipped, skipped, skipped)).append('\n');
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8.3): the messages a restore left out as ended.
+            final int autoDeleted = notes.optInt("autoDeleted");
+            if (autoDeleted > 0)
+            {
+                out.append(AirUi.localDigits(this, getResources().getQuantityString(R.plurals.air_autodelete_restored,
+                                                                                     autoDeleted, autoDeleted)))
+                   .append('\n');
+            }
         }
         catch (org.json.JSONException ignored)
         {

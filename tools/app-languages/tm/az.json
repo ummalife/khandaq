@@ -2791,6 +2791,10 @@
    "one": "{1} mesaj",
    "other": "{1} mesaj"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} mesaj artıq avtomatik silinmişdi.",
+   "other": "{1} mesaj artıq avtomatik silinmişdi."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "Daha yeni növdən {1} mesaj buraxıldı.",
    "other": "Daha yeni növdən {1} mesaj buraxıldı."

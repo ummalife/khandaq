@@ -2858,6 +2858,11 @@
    "one": "{1} message",
    "other": "{1} messages"
   },
+  "{1} messages had been auto-deleted.": {
+   "many": "{1} messages avaient déjà été supprimés automatiquement.",
+   "one": "{1} message avait déjà été supprimé automatiquement.",
+   "other": "{1} messages avaient déjà été supprimés automatiquement."
+  },
   "{1} messages of a newer kind were left out.": {
    "many": "{1} messages d’un type plus récent ont été ignorés.",
    "one": "{1} message d’un type plus récent a été ignoré.",

@@ -2794,6 +2794,10 @@
    "one": "{1} fariin",
    "other": "{1} fariimood"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} fariin ayaa horay si toos ah loo tirtiray.",
+   "other": "{1} fariimood ayaa horay si toos ah loo tirtiray."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "{1} fariin oo nooc cusub ah ayaa laga reebay.",
    "other": "{1} fariimood oo nooc cusub ah ayaa laga reebay."

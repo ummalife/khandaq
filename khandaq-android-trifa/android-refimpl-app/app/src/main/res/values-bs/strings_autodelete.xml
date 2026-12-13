@@ -49,4 +49,9 @@
     <string name="air_autodelete_line_own_default">Ovdje važi vaš zadani tajmer: %1$s. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.</string>
     <string name="air_autodelete_apply">Primijeni na razgovore</string>
     <string name="air_autodelete_spoken">Automatsko brisanje: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d poruka je već bila automatski izbrisana.</item>
+        <item quantity="few">%1$d poruke su već bile automatski izbrisane.</item>
+        <item quantity="other">%1$d poruka je već bilo automatski izbrisano.</item>
+    </plurals>
 </resources>

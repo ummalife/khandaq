@@ -2836,6 +2836,10 @@
    "one": "{1} Nachricht",
    "other": "{1} Nachrichten"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} Nachricht war bereits automatisch gelöscht.",
+   "other": "{1} Nachrichten waren bereits automatisch gelöscht."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "{1} Nachricht einer neueren Art wurde ausgelassen.",
    "other": "{1} Nachrichten einer neueren Art wurden ausgelassen."

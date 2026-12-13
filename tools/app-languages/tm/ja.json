@@ -2752,6 +2752,9 @@
   "{1} messages": {
    "other": "{1}件のメッセージ"
   },
+  "{1} messages had been auto-deleted.": {
+   "other": "{1}件のメッセージはすでに自動削除されていました。"
+  },
   "{1} messages of a newer kind were left out.": {
    "other": "新しい種類のメッセージ{1}件を省きました。"
   },

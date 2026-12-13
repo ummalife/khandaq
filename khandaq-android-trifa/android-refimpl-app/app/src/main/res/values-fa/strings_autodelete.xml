@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %1$s پس از ارسال حذف می‌شوند.</string>
     <string name="air_autodelete_apply">اعمال روی گفت‌وگوها</string>
     <string name="air_autodelete_spoken">حذف خودکار: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d پیام پیش‌تر به‌طور خودکار حذف شده بود.</item>
+        <item quantity="other">%1$d پیام پیش‌تر به‌طور خودکار حذف شده بود.</item>
+    </plurals>
 </resources>

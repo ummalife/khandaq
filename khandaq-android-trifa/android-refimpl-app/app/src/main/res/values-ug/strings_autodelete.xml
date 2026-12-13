@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %1$s ئۆتكەندە ئۆچۈرۈلىدۇ.</string>
     <string name="air_autodelete_apply">سۆھبەتلەرگە قوللىنىش</string>
     <string name="air_autodelete_spoken">ئاپتوماتىك ئۆچۈرۈش: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d ئۇچۇر ئاللىبۇرۇن ئاپتوماتىك ئۆچۈرۈلگەن ئىدى.</item>
+        <item quantity="other">%1$d ئۇچۇر ئاللىبۇرۇن ئاپتوماتىك ئۆچۈرۈلگەن ئىدى.</item>
+    </plurals>
 </resources>

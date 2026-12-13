@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Varsayılan zamanlayıcınız burada geçerli: bu gruptaki mesajlarınız gönderildikten %1$s sonra silinir.</string>
     <string name="air_autodelete_apply">Sohbetlere uygula</string>
     <string name="air_autodelete_spoken">Otomatik silme: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d mesaj zaten otomatik olarak silinmişti.</item>
+        <item quantity="other">%1$d mesaj zaten otomatik olarak silinmişti.</item>
+    </plurals>
 </resources>

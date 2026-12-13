@@ -39,4 +39,7 @@
     <string name="air_autodelete_line_own_default">Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1$s lẹ́yìn tí a fi wọ́n ránṣẹ́.</string>
     <string name="air_autodelete_apply">Lò ó fún àwọn ìjíròrò</string>
     <string name="air_autodelete_spoken">Píparẹ́ láìfọwọ́yí: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="other">Wọ́n ti pa ìfiránṣẹ́ %1$d rẹ́ láìfọwọ́yí tẹ́lẹ̀.</item>
+    </plurals>
 </resources>

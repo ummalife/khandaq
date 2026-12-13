@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ%1$s በኋላ ይሰረዛሉ።</string>
     <string name="air_autodelete_apply">በውይይቶች ላይ ተግብር</string>
     <string name="air_autodelete_spoken">በራስ-ሰር መሰረዝ፦ %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d መልእክት በራስ-ሰር ተሰርዞ ነበር።</item>
+        <item quantity="other">%1$d መልእክቶች በራስ-ሰር ተሰርዘው ነበር።</item>
+    </plurals>
 </resources>

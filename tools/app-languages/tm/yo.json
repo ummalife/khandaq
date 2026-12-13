@@ -2748,6 +2748,9 @@
   "{1} messages": {
    "other": "ìfiránṣẹ́ {1}"
   },
+  "{1} messages had been auto-deleted.": {
+   "other": "Wọ́n ti pa ìfiránṣẹ́ {1} rẹ́ láìfọwọ́yí tẹ́lẹ̀."
+  },
   "{1} messages of a newer kind were left out.": {
    "other": "A fi ìfiránṣẹ́ {1} ti irú tuntun sílẹ̀."
   },

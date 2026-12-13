@@ -2862,6 +2862,11 @@
    "one": "{1} mensaje",
    "other": "{1} mensajes"
   },
+  "{1} messages had been auto-deleted.": {
+   "many": "{1} mensajes ya se habían eliminado automáticamente.",
+   "one": "{1} mensaje ya se había eliminado automáticamente.",
+   "other": "{1} mensajes ya se habían eliminado automáticamente."
+  },
   "{1} messages of a newer kind were left out.": {
    "many": "Se omitieron {1} mensajes de un tipo más reciente.",
    "one": "Se omitió {1} mensaje de un tipo más reciente.",

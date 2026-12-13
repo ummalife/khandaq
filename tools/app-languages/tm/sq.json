@@ -2800,6 +2800,10 @@
    "one": "{1} mesazh",
    "other": "{1} mesazhe"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} mesazh ishte fshirë tashmë automatikisht.",
+   "other": "{1} mesazhe ishin fshirë tashmë automatikisht."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "{1} mesazh i një lloji më të ri u la jashtë.",
    "other": "{1} mesazhe të një lloji më të ri u lanë jashtë."

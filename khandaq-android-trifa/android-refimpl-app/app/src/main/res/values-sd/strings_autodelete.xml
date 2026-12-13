@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %1$s. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</string>
     <string name="air_autodelete_apply">چيٽن تي لاڳو ڪريو</string>
     <string name="air_autodelete_spoken">خودڪار ميٽڻ: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d پيغام اڳ ۾ ئي خودڪار طور ميٽجي چڪو هو.</item>
+        <item quantity="other">%1$d پيغام اڳ ۾ ئي خودڪار طور ميٽجي چڪا هئا.</item>
+    </plurals>
 </resources>

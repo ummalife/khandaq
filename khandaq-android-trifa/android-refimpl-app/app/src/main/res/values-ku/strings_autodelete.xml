@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Li vir demjimêra we ya jixweber derbas dibe: %1$s. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.</string>
     <string name="air_autodelete_apply">Li ser sohbetan bisepînin</string>
     <string name="air_autodelete_spoken">Jêbirina xweber: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d peyam berê bi xweber hatibû jêbirin.</item>
+        <item quantity="other">%1$d peyam berê bi xweber hatibûn jêbirin.</item>
+    </plurals>
 </resources>

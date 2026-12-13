@@ -2791,6 +2791,10 @@
    "one": "{1} habar",
    "other": "{1} habar"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "{1} hat eýýäm awtomatik pozulypdy.",
+   "other": "{1} hat eýýäm awtomatik pozulypdy."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "Has täze görnüşdäki {1} hat goýberildi.",
    "other": "Has täze görnüşdäki {1} hat goýberildi."

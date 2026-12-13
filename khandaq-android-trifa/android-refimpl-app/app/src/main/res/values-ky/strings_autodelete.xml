@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Бул жерде демейки таймериңиз колдонулат: бул топтогу билдирүүлөрүңүз жөнөтүлгөндөн %1$s өткөндө өчүрүлөт.</string>
     <string name="air_autodelete_apply">Маектерге колдонуу</string>
     <string name="air_autodelete_spoken">Автоматтык өчүрүү: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d билдирүү буга чейин автоматтык түрдө өчүрүлгөн.</item>
+        <item quantity="other">%1$d билдирүү буга чейин автоматтык түрдө өчүрүлгөн.</item>
+    </plurals>
 </resources>

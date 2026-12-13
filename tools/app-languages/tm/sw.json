@@ -2791,6 +2791,10 @@
    "one": "ujumbe {1}",
    "other": "jumbe {1}"
   },
+  "{1} messages had been auto-deleted.": {
+   "one": "Ujumbe {1} ulikuwa umeshafutwa kiotomatiki.",
+   "other": "Jumbe {1} zilikuwa zimeshafutwa kiotomatiki."
+  },
   "{1} messages of a newer kind were left out.": {
    "one": "Ujumbe {1} wa aina mpya zaidi umeachwa.",
    "other": "Jumbe {1} za aina mpya zaidi zimeachwa."

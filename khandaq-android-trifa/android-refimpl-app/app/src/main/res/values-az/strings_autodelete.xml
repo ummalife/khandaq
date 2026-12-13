@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Burada standart taymeriniz tətbiq olunur: %1$s. Bu qrupdakı mesajlarınız göndərildikdən bu qədər vaxt sonra silinir.</string>
     <string name="air_autodelete_apply">Çatlara tətbiq et</string>
     <string name="air_autodelete_spoken">Avtomatik silmə: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">%1$d mesaj artıq avtomatik silinmişdi.</item>
+        <item quantity="other">%1$d mesaj artıq avtomatik silinmişdi.</item>
+    </plurals>
 </resources>

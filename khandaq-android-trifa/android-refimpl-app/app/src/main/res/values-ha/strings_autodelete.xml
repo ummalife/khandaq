@@ -44,4 +44,8 @@
     <string name="air_autodelete_line_own_default">Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %1$s bayan an aika su.</string>
     <string name="air_autodelete_apply">Aiwatar ga hirarraki</string>
     <string name="air_autodelete_spoken">Gogewa da kanta: %1$s</string>
+    <plurals name="air_autodelete_restored">
+        <item quantity="one">An riga an goge saƙo %1$d da kansa.</item>
+        <item quantity="other">An riga an goge saƙonni %1$d da kansu.</item>
+    </plurals>
 </resources>

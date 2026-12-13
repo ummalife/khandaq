@@ -2792,6 +2792,9 @@
   "{1} messages": {
    "other": "{1} pesan"
   },
+  "{1} messages had been auto-deleted.": {
+   "other": "{1} pesan sudah terhapus otomatis."
+  },
   "{1} messages of a newer kind were left out.": {
    "other": "{1} pesan jenis yang lebih baru dilewati."
   },

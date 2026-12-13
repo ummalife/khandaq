@@ -32,6 +32,7 @@
 
 #include <QApplication>
 #include <QFile>
+#include <QFontDatabase>
 #include <QFontMetricsF>
 #include <QGlyphRun>
 #include <QJsonArray>
@@ -73,10 +74,12 @@ QStringList stringsOf(const QJsonValue& value)
 }
 
 /** The face of the vectors a family of the machine is: text, arabic, naskh, or system for any other. */
-QString faceOf(const QString& family)
+QString faceOf(const QString& named)
 {
     // KHANDAQ (task 16, stage 4): ui, the interface face the tests stand in with or the system's;
-    // the family of a glyph run names it as its raw font does.
+    // the family of a glyph run names it as its raw font does. Under fontconfig (Linux) the first
+    // face of a font names its run with every family the font lists: the first is the face.
+    const QString family = named.section(QLatin1Char(','), 0, 0);
     const QString ui = AirStyle::interfaceFamily();
     if (family == ui || family == QRawFont::fromFont(QFont(ui)).familyName()) {
         return QStringLiteral("ui");
@@ -91,6 +94,24 @@ QString faceOf(const QString& family)
         return QStringLiteral("naskh");
     }
     return QStringLiteral("system");
+}
+
+/**
+ * Whether a face of this system, none of the faces the app brings (Plex, Naskh), has the letter point. Where none
+ * has it, the system's fallback decides how it is drawn: a box on macOS, a face the app brings under fontconfig
+ * (Linux), which falls back on the app's faces too (the Linux builder image, DejaVu Sans alone, has no Heh Goal).
+ */
+bool aFaceOfTheSystemHas(uint point)
+{
+    for (const QString& family : QFontDatabase().families()) {
+        if (family.startsWith(QStringLiteral("IBM Plex")) || family.startsWith(QStringLiteral("Noto Naskh Arabic"))) {
+            continue;
+        }
+        if (QRawFont::fromFont(QFont(family)).supportsCharacter(point)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /** Spaces, joiners and variation selectors draw nothing of their own: the vectors do not assert them. */
@@ -319,7 +340,18 @@ void TestAirFontCascade::everyPieceOfTheVectorsIsDrawnByItsFace()
                                               .arg(point, 4, 16, QLatin1Char('0'))
                                               .arg(piece, got, font.familyName(), face);
                     if (face == QStringLiteral("system") && got != face) {
-                        // No face of this machine has it: the box of a missing glyph, never a bundled face's own.
+                        if (got == QStringLiteral("ui")) {
+                            // A face of the system draws it: here the interface face is the system's own, and
+                            // one may have the letter (DejaVu Sans, a Linux's, has Urdu).
+                            ++checked;
+                            continue;
+                        }
+                        if (!aFaceOfTheSystemHas(point)) {
+                            // No face of this system has it: the system's fallback decides.
+                            continue;
+                        }
+                        // A face of the system has it: never a bundled face's own instead, at most the box of a
+                        // missing glyph.
                         QVERIFY2(!font.supportsCharacter(point), qPrintable(where));
                         continue;
                     }

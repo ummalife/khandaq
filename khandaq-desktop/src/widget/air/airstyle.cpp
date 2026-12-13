@@ -32,6 +32,7 @@
 #include <QDebug>
 #include <QFile>
 #include <QFontDatabase>
+#include <QFontInfo>
 #include <QGraphicsOpacityEffect>
 #include <QGuiApplication>
 #include <QLabel>
@@ -393,8 +394,14 @@ QString& interfaceFamilyOverride()
 QString AirStyle::interfaceFamily()
 {
     const QString& standIn = interfaceFamilyOverride();
-    return standIn.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont).family()
-                             : standIn;
+    if (!standIn.isEmpty()) {
+        return standIn;
+    }
+    // KHANDAQ (12.12.2026): the family the system's font is drawn in, not the name it asks for. Without a desktop of
+    // its own a Linux names "DejaVu LGC Sans", which is not there, and fontconfig draws DejaVu Sans; in a list of
+    // families Qt passes over a family that is not there, so Latin in the system's face came out in the next one,
+    // Plex Sans Arabic.
+    return QFontInfo(QFontDatabase::systemFont(QFontDatabase::GeneralFont)).family();
 }
 
 void AirStyle::setInterfaceFamily(const QString& family)

@@ -208,8 +208,10 @@ private extension ChatAttachmentsController {
         let size = AirByteSize.text(file.fileSize)
         let formatter = DateFormatter()
         formatter.locale = AppLanguage.locale
-        formatter.dateStyle = .medium
-        formatter.timeStyle = .short
+        // KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.3, MSG-31): its time on the system's clock; the short
+        // time style took the clock of the app's language.
+        formatter.setLocalizedDateFormatFromTemplate(
+            "yMMMd" + MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours()))
         return "\(size) · \(formatter.string(from: message.date()))"
     }
 

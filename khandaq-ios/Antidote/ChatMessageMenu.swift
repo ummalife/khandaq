@@ -739,17 +739,20 @@ struct ChatMessageMenuFooter: Equatable {
                      deliveredAt: Date?,
                      now: Date = Date(),
                      calendar: Calendar = Calendar.current,
-                     locale: Locale = AppLanguage.locale) -> ChatMessageMenuFooter? {
+                     locale: Locale = AppLanguage.locale,
+                     twentyFourHours: Bool = MessageClock.twentyFourHours()) -> ChatMessageMenuFooter? {
         guard let line = line(status: status, seenAt: seenAt, deliveredAt: deliveredAt, now: now, calendar: calendar) else {
             return nil
         }
-        return ChatMessageMenuFooter(status: line.status, text: text(of: line, calendar: calendar, locale: locale))
+        return ChatMessageMenuFooter(status: line.status, text: text(of: line, calendar: calendar, locale: locale,
+                                                                     twentyFourHours: twentyFourHours))
     }
 
     /// The words of `line` in the app's language: "delivered at 15:32", "yesterday at 15:32", "12 Nov at 15:32",
     /// "12 Nov 2025 at 15:32".
-    static func text(of line: Line, calendar: Calendar, locale: Locale) -> String {
-        let time = line.at.map { clock($0, calendar: calendar, locale: locale) } ?? ""
+    static func text(of line: Line, calendar: Calendar, locale: Locale,
+                     twentyFourHours: Bool = MessageClock.twentyFourHours()) -> String {
+        let time = line.at.map { clock($0, calendar: calendar, locale: locale, twentyFourHours: twentyFourHours) } ?? ""
         let date = line.at.map { dayAndMonth($0, withYear: line.day == .otherYear, calendar: calendar, locale: locale) } ?? ""
         switch line.words {
             case .sending:
@@ -776,10 +779,12 @@ struct ChatMessageMenuFooter: Equatable {
     }
 
     /// "today at 15:32", "yesterday at 15:32", "12 Nov at 15:32", "12 Nov 2025 at 15:32".
-    static func moment(_ date: Date, now: Date, calendar: Calendar, locale: Locale) -> String {
+    static func moment(_ date: Date, now: Date, calendar: Calendar, locale: Locale,
+                       twentyFourHours: Bool = MessageClock.twentyFourHours()) -> String {
         let day = self.day(of: date, now: now, calendar: calendar)
         let words: Words = day == .today ? .readToday : day == .yesterday ? .readYesterday : .readOn
-        return text(of: Line(status: .seen, words: words, day: day, at: date), calendar: calendar, locale: locale)
+        return text(of: Line(status: .seen, words: words, day: day, at: date), calendar: calendar, locale: locale,
+                    twentyFourHours: twentyFourHours)
     }
 
     /// Which day `date` was, seen from `now`, by the clock and the time zone of `calendar` (section 3.4): the same
@@ -804,12 +809,12 @@ struct ChatMessageMenuFooter: Equatable {
         return formatter.string(from: date)
     }
 
-    private static func clock(_ date: Date, calendar: Calendar, locale: Locale) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
+    /// KHANDAQ (13.12.2026, MSG-31): the bubble's time, on the system's clock (MessageClock); "jmm" took the clock
+    /// of the app's language, which knows nothing of the phone's 24-Hour Time switch.
+    private static func clock(_ date: Date, calendar: Calendar, locale: Locale, twentyFourHours: Bool) -> String {
+        let formatter = MessageClock.formatter(language: locale, twentyFourHours: twentyFourHours)
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate("jmm")
         return formatter.string(from: date)
     }
 }

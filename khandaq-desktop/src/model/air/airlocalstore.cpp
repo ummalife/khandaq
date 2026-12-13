@@ -158,6 +158,9 @@ const QString groupEditsField = QStringLiteral("groupEdits");
 // the hash of the group. Optional too: a store without it reads as before, and an older desktop
 // skips it.
 const QString knownMembersField = QStringLiteral("knownMembers");
+// KHANDAQ (GRP-19): the groups left with their history (LeftGroup).
+const QString leftGroupsField = QStringLiteral("leftGroups");
+const QString sharesKeyField = QStringLiteral("sharesKey");
 const QString nameField = QStringLiteral("name");
 const QString roleField = QStringLiteral("role");
 const QString seenField = QStringLiteral("seen");
@@ -569,6 +572,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
+    leftGroups.clear();
     if (data.isEmpty()) {
         return;
     }
@@ -848,6 +852,11 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
     }
     limitKnownMembers(QString());
+    for (const QJsonValue value : root.value(leftGroupsField).toArray()) {
+        const QJsonObject fields = value.toObject();
+        keepLeftGroup(fields.value(keyField).toString(), fields.value(nameField).toString(),
+                      fields.value(sharesKeyField).toBool());
+    }
     // KHANDAQ (inbox #110): the list of each chat, and the one pin kept where an earlier version
     // reads it, which joins the list when it is not there (ChatPins::joined).
     const QJsonObject keptLists = root.value(pinListsField).toObject();
@@ -1238,6 +1247,17 @@ QByteArray LocalStore::save() const
             kept.insert(it.key(), members);
         }
         root.insert(knownMembersField, kept);
+    }
+    if (!leftGroups.isEmpty()) {
+        QJsonArray left;
+        for (const LeftGroup& group : leftGroups) {
+            QJsonObject fields;
+            fields.insert(keyField, group.groupKey);
+            fields.insert(nameField, group.name);
+            fields.insert(sharesKeyField, group.sharesKey);
+            left.append(fields);
+        }
+        root.insert(leftGroupsField, left);
     }
     if (!pins.isEmpty()) {
         // KHANDAQ (inbox #110): the latest pin of each chat where an earlier version reads its one.
@@ -2560,7 +2580,56 @@ bool LocalStore::privateLineWent(const PrivateLine& line)
     return false;
 }
 
-bool LocalStore::forgetGroup(const QString& groupKey)
+bool LocalStore::LeftGroup::operator==(const LeftGroup& other) const
+{
+    return groupKey == other.groupKey && name == other.name && sharesKey == other.sharesKey;
+}
+
+bool LocalStore::keepLeftGroup(const QString& groupKey, const QString& name, bool sharesKey)
+{
+    LeftGroup kept;
+    kept.groupKey = normalizedKey(groupKey);
+    if (!isPublicKey(kept.groupKey)) {
+        return false;
+    }
+    kept.name = name;
+    kept.sharesKey = sharesKey;
+    for (LeftGroup& group : leftGroups) {
+        if (group.groupKey == kept.groupKey) {
+            if (group == kept) {
+                return false;
+            }
+            group = kept;
+            return true;
+        }
+    }
+    leftGroups.append(kept);
+    return true;
+}
+
+bool LocalStore::forgetLeftGroup(const QString& groupKey)
+{
+    const QString key = normalizedKey(groupKey);
+    const int before = leftGroups.size();
+    leftGroups.erase(std::remove_if(leftGroups.begin(), leftGroups.end(),
+                                    [&key](const LeftGroup& group) { return group.groupKey == key; }),
+                     leftGroups.end());
+    return leftGroups.size() != before;
+}
+
+bool LocalStore::isLeftGroup(const QString& groupKey) const
+{
+    const QString key = normalizedKey(groupKey);
+    return std::any_of(leftGroups.cbegin(), leftGroups.cend(),
+                       [&key](const LeftGroup& group) { return group.groupKey == key; });
+}
+
+QVector<LocalStore::LeftGroup> LocalStore::leftGroupList() const
+{
+    return leftGroups;
+}
+
+bool LocalStore::forgetGroup(const QString& groupKey, bool keepMembers)
 {
     const QString group = normalizedKey(groupKey);
     const int before = privateMessages.size();
@@ -2570,8 +2639,8 @@ bool LocalStore::forgetGroup(const QString& groupKey)
                                          }),
                           privateMessages.end());
     const bool changed = privateMessages.size() != before;
-    // KHANDAQ (inbox #50): and the members known in it.
-    const bool membersGone = knownGroups.remove(hashedKey(group)) > 0;
+    // KHANDAQ (inbox #50): and the members known in it, unless its history stays (GRP-19).
+    const bool membersGone = !keepMembers && knownGroups.remove(hashedKey(group)) > 0;
     listedGroups.remove(hashedKey(group));
     // KHANDAQ (inbox #137, 04.12.2026): and what History for new members kept of it: the setting
     // heard, the choice, the join and its attempt, the members served, the previews. A join again

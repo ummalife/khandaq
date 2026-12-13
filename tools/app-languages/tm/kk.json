@@ -973,7 +973,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Оның аккаунты, чаттары, контактілері, файлдары мен баптаулары, PIN-коды мен қалпына келтіру кілті осы құрылғыдан жойылады. Мұны болдырмау мүмкін емес.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Оның чаттары, контактілері, файлдары және баптаулары жойылады, ал Khandaq құлыпталған күйде басқа кеңістігіңізге оралады.",
   "Its files on this device are damaged or missing.": "Оның осы құрылғыдағы файлдары зақымдалған немесе жоқ.",
-  "Its messages stop coming, and the history leaves this device.": "Топтың хабарлары келуін тоқтатады, ал тарих осы құрылғыдан жойылады.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Топтың хабарлары келуін тоқтатады. Оның тарихы осы құрылғыда қала ма, соны өзіңіз таңдайсыз.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Өз чаттары, контактілері және Khandaq ID-і бар, сол құлып экранында өз PIN-кодымен ашылады.",
   "JNI commit": "JNI коммиті",

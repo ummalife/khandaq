@@ -107,6 +107,10 @@ QVector<GroupToDisplay> FriendChatroom::getGroups() const
 {
     QVector<GroupToDisplay> groups;
     for (const auto group : groupList.getAllGroups()) {
+        // KHANDAQ (GRP-19): nobody is invited into a group we left.
+        if (group->isLeft()) {
+            continue;
+        }
         const auto name = getShortName(group->getDisplayedName());
         const GroupToDisplay groupToDisplay = { name, group };
         groups.push_back(groupToDisplay);

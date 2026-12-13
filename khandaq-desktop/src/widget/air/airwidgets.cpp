@@ -689,6 +689,11 @@ void AirButton::setOwnWords(bool ownWords_)
     update();
 }
 
+AirButton::Kind AirButton::currentKind() const
+{
+    return kind;
+}
+
 void AirButton::setKind(Kind kind_)
 {
     if (kind == kind_) {

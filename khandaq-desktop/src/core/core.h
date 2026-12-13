@@ -185,6 +185,11 @@ public:
      * when the group is unknown.
      */
     QVector<ToxPk> getGroupPreviousSelfKeys(int groupId) const;
+    /**
+     * KHANDAQ (GRP-19): every key we had in the group with this chat id, the oldest first, as the history
+     * kept them: a group we left still knows our own entries by them.
+     */
+    QVector<ToxPk> getOwnGroupKeys(const QByteArray& chatId) const;
     /** KHANDAQ (inbox #74): whether key is one we had in the group before the one we have now. */
     bool isGroupPreviousSelfKey(int groupId, const ToxPk& key) const;
     /**

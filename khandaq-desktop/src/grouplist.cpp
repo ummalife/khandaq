@@ -60,6 +60,14 @@ void GroupList::updateGroupNumber(uint32_t groupNum, const GroupId& groupId)
     id2key[groupNum] = groupId;
 }
 
+void GroupList::unbindGroupNumber(uint32_t groupNum, const GroupId& groupId)
+{
+    const auto bound = id2key.find(groupNum);
+    if (bound != id2key.end() && bound.value() == groupId) {
+        id2key.erase(bound);
+    }
+}
+
 void GroupList::removeGroup(const GroupId& groupId, bool /*fake*/)
 {
     auto g_it = groupList.find(groupId);

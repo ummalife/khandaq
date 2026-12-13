@@ -153,4 +153,82 @@ private:
     QVector<Leave> leaves;
 };
 
+/**
+ * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8): what this device holds of a group as it is left,
+ * deleted and joined again: whether we are a member, whether its row is in the chat list, and how many of
+ * its messages stay here. A group left with its history stays in the list, read only (rule 2).
+ */
+struct GroupLeaveState
+{
+    bool member = true;
+    bool row = true;
+    int history = 0;
+
+    bool operator==(const GroupLeaveState& other) const;
+};
+
+/** What happens to the group: Leave the group, Delete (rule 5), or a join again (rule 4). */
+enum class GroupLeaveEvent
+{
+    Leave,
+    Delete,
+    JoinAgain,
+};
+
+/** The choice made in the question an event asks: Leave and keep the history, ... and delete it, Cancel. */
+enum class GroupLeaveChoice
+{
+    Keep,
+    Delete,
+    Cancel,
+};
+
+/**
+ * The question an event asks: "Leave %1?" with Leave and keep the history, Leave and delete the history
+ * and Cancel (rule 1); "Delete %1?" with Delete and Cancel (rule 5); none for a join again.
+ */
+enum class GroupLeaveAsk
+{
+    None,
+    Leave,
+    Delete,
+};
+
+/** One step of section 8: the question asked, what the client does, and what stays. */
+struct GroupLeaveStep
+{
+    GroupLeaveAsk ask = GroupLeaveAsk::None;
+    /** The client leaves the group in toxcore now: the leave notice, then tox_group_leave. */
+    bool leaves = false;
+    /** The chat, its history and its files go from this device, as Delete takes them (rules 3 and 5). */
+    bool deletes = false;
+    GroupLeaveState after;
+};
+
+/**
+ * The step an event takes the group through, with the choice made in its question (none is read for
+ * a join again). Leave is asked only of a group we are in; Delete of a group we are in leaves it first;
+ * a group joined again is the same chat while its row stayed, a new one with no history otherwise.
+ */
+GroupLeaveStep groupLeaveStep(const GroupLeaveState& before, GroupLeaveEvent event,
+                              GroupLeaveChoice choice);
+
+/** In place of the field: the field while we are a member, "You left this group." while the row stays. */
+enum class GroupFieldShown
+{
+    Write,
+    LeftBar,
+    None,
+};
+GroupFieldShown groupFieldShown(const GroupLeaveState& state);
+
+/** The last action of the group's dossier: Leave the group while we are a member, Delete once left. */
+enum class GroupDossierEnd
+{
+    Leave,
+    Delete,
+    None,
+};
+GroupDossierEnd groupDossierEnd(const GroupLeaveState& state);
+
 } // namespace Air

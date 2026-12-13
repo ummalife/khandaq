@@ -59,6 +59,11 @@ public:
      * across its refreshes.
      */
     bool setMember(const Air::GroupMember& member, bool presenceKnown);
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 7, rule 1): a row of a group we left opens nothing,
+     * as our own row does: no focus, no pointer, no hint.
+     */
+    void setInert(bool inert);
     /** Says the row again in the words of the language now. */
     void retranslate();
     /** KHANDAQ (inbox #81): the photo of the contact behind the member; null for the initials. */
@@ -86,6 +91,7 @@ private:
 
     Air::GroupMember shown;
     bool presenceKnown = true;
+    bool inert = false;
     AirTile* tile = nullptr;
     QWidget* dot = nullptr;
     /** The photo on the tile now (QPixmap::cacheKey), 0 for none. */

@@ -1019,7 +1019,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Son compte, ses conversations, contacts, fichiers et paramètres, son code PIN et sa clé de récupération sont effacés de cet appareil. Cette action est irréversible.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Ses conversations, contacts, fichiers et paramètres sont effacés, et Khandaq revient à votre autre espace, verrouillé.",
   "Its files on this device are damaged or missing.": "Ses fichiers sur cet appareil sont endommagés ou manquants.",
-  "Its messages stop coming, and the history leaves this device.": "Ses messages n’arrivent plus, et l’historique est supprimé de cet appareil.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Ses messages n’arrivent plus. Vous choisissez si son historique reste sur cet appareil.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Ses propres conversations, contacts et ID Khandaq, ouverts par son propre code PIN sur le même écran de verrouillage.",
   "JNI commit": "Commit JNI",

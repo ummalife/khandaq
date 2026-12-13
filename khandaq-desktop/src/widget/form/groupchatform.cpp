@@ -262,8 +262,11 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                                   dossier);
                 muteMenu.exec(globalPos);
             });
-    connect(dossier, &AirGroupDossier::leaveRequested, this,
-            [this] { emit leaveRequested(group->getPersistentId()); });
+    connect(dossier, &AirGroupDossier::leaveRequested, this, [this](bool keepHistory) {
+        emit leaveRequested(group->getPersistentId(), keepHistory);
+    });
+    connect(dossier, &AirGroupDossier::deleteRequested, this,
+            [this] { emit deleteRequested(group->getPersistentId()); });
     connect(dossier, &AirGroupDossier::memberActionRequested, this, &GroupChatForm::applyMemberAction);
     connect(dossier, &AirGroupDossier::writePrivatelyRequested, this,
             [this](const Air::GroupMember& member) {
@@ -434,6 +437,8 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     connect(&editsLater, &QTimer::timeout, this, &GroupChatForm::sendPendingEdits);
     const auto later = [this] { refreshLater.start(); };
     connect(group, &Group::numPeersChanged, this, later);
+    // KHANDAQ (GRP-19): left with its history, or joined again.
+    connect(group, &Group::leftChanged, this, later);
     // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): a file of a member that stopped says why
     // by whether its sender is online now.
     chatWidget->setMemberOnline(
@@ -677,6 +682,10 @@ void GroupChatForm::refreshMembersIfChanged()
     // KHANDAQ (task 19A, 03.12.2026): presence has no signal and is asked every tick while the
     // conversation shows; one question under one lock tells whether anything the members show
     // changed, before the four questions for each member that refreshMembers asks.
+    // KHANDAQ (GRP-19): nothing of a group we left changes.
+    if (group->isLeft()) {
+        return;
+    }
     ++quietTicks;
     if (quietTicks < fullRefreshTicks
         && core.getGroupPresenceStamp(static_cast<int>(group->getId())) == shownStamp) {
@@ -696,7 +705,8 @@ void GroupChatForm::refreshMembersIfShown()
 
 void GroupChatForm::keepListedMembers()
 {
-    if (!airLocal) {
+    // KHANDAQ (GRP-19): a group we left keeps the members it saw last as they are.
+    if (!airLocal || group->isLeft()) {
         return;
     }
     const int groupNumber = static_cast<int>(group->getId());
@@ -721,8 +731,71 @@ void GroupChatForm::keepListedMembers()
     airLocal->rememberMembers(groupKey(), listed, ownKeys);
 }
 
+void GroupChatForm::refreshLeft()
+{
+    const QByteArray chatId = group->getPersistentId().getByteArray();
+    // Our own entries, by every key we had in the group: the last one as ours, a mention of it as of us.
+    const QVector<ToxPk> ownKeys = core.getOwnGroupKeys(chatId);
+    chatWidget->setGroupSelfKey(ownKeys.isEmpty() ? ToxPk() : ownKeys.last());
+    chatWidget->setGroupPreviousKeys(ownKeys.isEmpty() ? ownKeys : ownKeys.mid(0, ownKeys.size() - 1));
+    selfRole = Air::GroupRole::Member;
+    voice = Air::GroupVoice::All;
+    // Nothing goes to a group we left: no text, no edit, no mention.
+    right = Air::ComposeRight::Observer;
+    QVector<Air::GroupMember> roster;
+    testClients.clear();
+    if (airLocal) {
+        QStringList own;
+        for (const ToxPk& key : ownKeys) {
+            own.append(key.toString());
+        }
+        const QVector<Air::KnownMember> known = airLocal->knownMembers(groupKey());
+        roster = Air::withKnownMembers(roster, known, own, QDateTime::currentMSecsSinceEpoch());
+        // KHANDAQ (GRP-11): the test clients it saw stay out of its list, as in a group we are in.
+        QSet<QString> linked;
+        for (Air::GroupMember& member : roster) {
+            member.online = false;
+            if (const Friend* const contact = friendList.findFriend(ToxPk(member.publicKey))) {
+                member.name = contact->getNameWithoutSuffix();
+            }
+            if (!contactOf(member.publicKey).isNull()) {
+                linked.insert(member.publicKey.toUpper());
+            }
+        }
+        testClients = Air::testClientKeys(QString(), {}, known, linked);
+    }
+    members = Air::sortedRoster(Air::withSharedNamesMarked(roster));
+    int counted = 0;
+    for (const Air::GroupMember& member : shownMembers()) {
+        counted += !member.old;
+    }
+    reach = Air::GroupReach::make(0, counted, 0, false, Air::GroupPrivacy::InviteOnly,
+                                  counted < shownMembers().size());
+    chatWidget->setMentionMembers(members);
+    chatWidget->setMemberPhotos(memberPhotos(members));
+    const QString leftWords = AirStrings::text(AirText::GroupLeftBar);
+    headWidget->setSubtitle(leftWords);
+    headWidget->updateCallButtons(false, false);
+    // Its mute went with it (rule 7): no bell.
+    headWidget->setNotificationsVisible(false);
+    composer->setReadOnly(leftWords, QString());
+    if (privateThread->isOpen()) {
+        privateThread->close();
+    }
+    mentionList->setChoices({});
+    refreshCounter();
+    if (dossier->isOpen()) {
+        dossier->setInfo(dossierInfo());
+    }
+}
+
 void GroupChatForm::refreshMembers()
 {
+    // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2).
+    if (group->isLeft()) {
+        refreshLeft();
+        return;
+    }
     const int groupNumber = static_cast<int>(group->getId());
     shownStamp = core.getGroupPresenceStamp(groupNumber);
     quietTicks = 0;
@@ -898,6 +971,8 @@ void GroupChatForm::refreshMembers()
 
     headWidget->setSubtitle(nodeOnline ? AirStrings::groupHeaderText(reach)
                                        : AirStrings::networkTitle(selfNetwork));
+    // KHANDAQ (GRP-19): the bell of Mute notifications (AirMuteMenu::attach), back after a join again.
+    headWidget->setNotificationsVisible(!airLocal.isNull());
     headWidget->updateCallButtons(true, inCall);
 
     // While you may write: why a message cannot go now, under the field; nothing while someone
@@ -1011,6 +1086,25 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.selfRole = selfRole;
     info.voice = voice;
     info.network = selfNetwork;
+    // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): of a group we left, its name, its key
+    // as it shared it, and the members this device saw last; nothing toxcore holds any more.
+    if (group->isLeft()) {
+        info.left = true;
+        bool sharesKey = false;
+        if (airLocal) {
+            const QString key = Air::LocalStore::normalizedKey(groupKey());
+            for (const Air::LocalStore::LeftGroup& left : airLocal->leftGroups()) {
+                if (left.groupKey == key) {
+                    sharesKey = left.sharesKey;
+                }
+            }
+        }
+        info.privacy = sharesKey ? Air::GroupPrivacy::Open : Air::GroupPrivacy::InviteOnly;
+        info.systemMessages = chatLog.systemMessageCount();
+        info.members = shownMembers();
+        info.memberPhotos = memberPhotos(info.members);
+        return info;
+    }
     const int groupNumber = static_cast<int>(group->getId());
     // KHANDAQ (beta feedback 2026-11-22): the name toxcore gives the members, as our row says it.
     info.selfName = core.getGroupSelfName(groupNumber);
@@ -2134,7 +2228,8 @@ bool GroupChatForm::canReactTo(ChatLogIdx idx) const
     constexpr int fileIdBytes = 32;
     Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
     QByteArray id;
-    if (selfRole == Air::GroupRole::Observer || !reactionAnchorOf(idx, &anchor, &id)
+    // KHANDAQ (GRP-19): nothing goes to a group we left.
+    if (group->isLeft() || selfRole == Air::GroupRole::Observer || !reactionAnchorOf(idx, &anchor, &id)
         || id.size() != (anchor == Air::MessageEffect::Anchor::Text ? textIdBytes : fileIdBytes)) {
         return false;
     }
@@ -2276,8 +2371,9 @@ Air::DeleteFacts GroupChatForm::deleteFacts(ChatLogIdx idx) const
     Air::DeleteFacts facts = GenericChatForm::deleteFacts(idx);
     Air::MessageEffect::Anchor anchor = Air::MessageEffect::Anchor::Text;
     QByteArray id;
+    // KHANDAQ (GRP-19): a group we left deletes for us alone.
     facts.anchored =
-        selfRole != Air::GroupRole::Observer && chatLog.privateEntry(idx).isNull()
+        !group->isLeft() && selfRole != Air::GroupRole::Observer && chatLog.privateEntry(idx).isNull()
         && reactionAnchorOf(idx, &anchor, &id)
         && id.size() == (anchor == Air::MessageEffect::Anchor::Text ? textIdBytes : fileIdBytes);
     return facts;
@@ -2346,6 +2442,10 @@ QString GroupChatForm::forwardRefusal(bool withFiles) const
 {
     std::ignore = withFiles;
     // KHANDAQ (inbox #122): the words a row of the picker has room for, and the toast says.
+    // KHANDAQ (GRP-19): nothing goes to a group we left.
+    if (group->isLeft()) {
+        return AirStrings::text(AirStrings::Text::GroupLeftBar);
+    }
     if (right != Air::ComposeRight::Write) {
         return AirStrings::text(AirStrings::Text::ForwardReadOnly);
     }
@@ -2378,7 +2478,9 @@ void GroupChatForm::showMemberMenu(const QString& memberKey, const QString& abse
 {
     const ToxPk key(memberKey);
     // KHANDAQ (inbox #74): a key we had in the group before is ours too, not a member gone.
-    if (key.isEmpty() || isSelfKey(key)
+    // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 7, rule 1): nobody's name in a group we left
+    // opens a menu.
+    if (key.isEmpty() || group->isLeft() || isSelfKey(key)
         || core.isGroupPreviousSelfKey(static_cast<int>(group->getId()), key)) {
         return;
     }

@@ -959,7 +959,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "このスペースのアカウント、チャット、連絡先、ファイル、設定、PIN、復旧キーがこの端末から消去されます。この操作は取り消せません。",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "このスペースのチャット、連絡先、ファイル、設定が消去され、Khandaqはロックされた状態でもう一方のスペースに戻ります。",
   "Its files on this device are damaged or missing.": "この端末にあるこのスペースのファイルが破損しているか、見つかりません。",
-  "Its messages stop coming, and the history leaves this device.": "メッセージが届かなくなり、履歴はこの端末から削除されます。",
   "Its messages stop coming. You choose whether its history stays on this device.": "メッセージは届かなくなります。履歴をこの端末に残すかどうかを選べます。",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "専用のチャット、連絡先、Khandaq ID。同じロック画面で専用のPINを入力すると開きます。",
   "JNI commit": "JNIのコミット",

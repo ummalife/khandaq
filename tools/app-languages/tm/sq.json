@@ -983,7 +983,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Llogaria, bisedat, kontaktet, skedarët dhe cilësimet e saj, PIN-i dhe çelësi i rikuperimit fshihen nga kjo pajisje. Kjo nuk mund të zhbëhet.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Bisedat, kontaktet, skedarët dhe cilësimet e saj fshihen, dhe Khandaq kthehet te hapësira juaj tjetër, i kyçur.",
   "Its files on this device are damaged or missing.": "Skedarët e saj në këtë pajisje janë të dëmtuar ose mungojnë.",
-  "Its messages stop coming, and the history leaves this device.": "Mesazhet e tij nuk vijnë më, dhe historiku largohet nga kjo pajisje.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Mesazhet e tij nuk vijnë më. Ju zgjidhni nëse historiku i tij mbetet në këtë pajisje.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Bisedat, kontaktet dhe ID-ja e vet e Khandaq, që hapen me PIN-in e vet në të njëjtin ekran kyçjeje.",
   "JNI commit": "Commit-i JNI",

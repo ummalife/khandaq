@@ -154,9 +154,17 @@ public:
     void privateLineWent(const Air::LocalStore::PrivateLine& line);
     /**
      * The group was left: its mute, its private messages, the members known in it and our
-     * invitations to it go.
+     * invitations to it go. KHANDAQ (GRP-19): with keepMembers, left with its history, the members
+     * known in it stay for its dossier (Air::LocalStore::forgetGroup).
      */
-    void forgetGroup(const QString& groupKey);
+    void forgetGroup(const QString& groupKey, bool keepMembers = false);
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): the groups left with their history,
+     * which stay in the chat list across a start (Air::LocalStore::LeftGroup); written at once.
+     */
+    void keepLeftGroup(const QString& groupKey, const QString& name, bool sharesKey);
+    void forgetLeftGroup(const QString& groupKey);
+    QVector<Air::LocalStore::LeftGroup> leftGroups() const;
 
     /**
      * KHANDAQ (inbox #50, parity with iOS 29.11): the members this device knew in a group, as

@@ -304,6 +304,8 @@ public:
      * that restores a backup, in danger when it replaces the profile of the same ID.
      */
     void setKind(Kind kind);
+    /** KHANDAQ (GRP-19): the kind it is drawn as now. */
+    Kind currentKind() const;
 
     /** The text is someone's own words, such as a file name: it keeps its own direction in either
      * interface, as the names in the list do. */

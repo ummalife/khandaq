@@ -38,6 +38,11 @@ public:
     Group* findGroup(const GroupId& groupId);
     const GroupId& id2Key(uint32_t groupNum);
     void updateGroupNumber(uint32_t groupNum, const GroupId& groupId);
+    /**
+     * KHANDAQ (GRP-19): the number points at no group any more: a group we left lets go of it, and toxcore
+     * may give it to the next group joined.
+     */
+    void unbindGroupNumber(uint32_t groupNum, const GroupId& groupId);
     void removeGroup(const GroupId& groupId, bool fake = false);
     QList<Group*> getAllGroups();
     void clear();

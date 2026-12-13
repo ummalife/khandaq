@@ -592,7 +592,19 @@ private:
     void hideMainForms(GenericChatroomWidget* chatroomWidget);
     /** Log out from the tray or the menu bar: You opens and asks, as its own button does. */
     void askLogout();
-    Group* createGroup(uint32_t groupnumber, const GroupId& groupId);
+    /**
+     * The group's row, chat and dossier, or the group bound to groupnumber again when it is in the list
+     * already (a join again: KHANDAQ GRP-19, a group we left becomes ours again, its history kept).
+     * KHANDAQ (GRP-19): leftName, for a group we left with its history, restored at a start
+     * (restoreLeftGroups): its name, no toxcore number, read only.
+     */
+    Group* createGroup(uint32_t groupnumber, const GroupId& groupId,
+                       const QString* leftName = nullptr);
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): at a start, the groups left with their
+     * history come back into the list, read only, unless toxcore holds them (a join again).
+     */
+    void restoreLeftGroups();
     void removeFriend(Friend* f, bool fake = false);
     void forgetFriend(const Friend& f, bool removeHistory);
     void dropFriend(Friend* f, bool fake);
@@ -615,8 +627,25 @@ private:
      * wait stay pending. historyRemoved: its history went just before.
      */
     void discardGroup(Group* g, bool fake, bool historyRemoved = false);
-    /** Leave the group, confirmed in its dossier: the group and its history leave this device. */
-    void leaveGroup(const GroupId& groupId);
+    /**
+     * Leave the group, confirmed in its dossier or the menu of its row. KHANDAQ (GRP-19,
+     * docs/GROUP-SETTINGS.md section 8): keepHistory, the group stays in the list as one we left, read
+     * only (keepLeftGroup, rule 2); else it goes from this device with its history (deleteGroup, rule 3).
+     */
+    void leaveGroup(const GroupId& groupId, bool keepHistory);
+    /**
+     * KHANDAQ (GRP-19, section 8, rule 2): the group is left in toxcore and stays in the list as one we
+     * left: its history and files stay, its members as this device saw them last; nothing comes and
+     * nothing goes, and its mute, wallpaper and the marks of its row go (rule 7).
+     */
+    void keepLeftGroup(Group* g);
+    /**
+     * KHANDAQ (GRP-19, section 8, rules 3 and 5): the group, its history and its files go from this
+     * device, left first while we are in it.
+     */
+    void deleteGroup(const GroupId& groupId);
+    /** KHANDAQ (GRP-19): Leave the group asked as section 8 asks it, over this window. */
+    void askLeaveGroup(const GroupId& groupId);
     void onGroupPrivateMessageReceived(int groupnumber, const ToxPk& peerPk, const QString& message,
                                        bool isAction);
     /**

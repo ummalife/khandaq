@@ -976,7 +976,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Akoonkeeda, wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda, PIN-keeda iyo furaha soo celinteeda waa laga tirtirayaa qalabkan. Tan dib looma celin karo.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Wada-sheekaysiyadeeda, xiriirradeeda, faylasheeda iyo dejinteeda waa la tirtiraa, Khandaq-na wuxuu ku laabtaa meeshaada kale isagoo quful ah.",
   "Its files on this device are damaged or missing.": "Faylasheeda qalabkan ku jira way xumaadeen ama ma jiraan.",
-  "Its messages stop coming, and the history leaves this device.": "Fariimaheedu way joogsanayaan, taariikhdana waa laga tirtirayaa qalabkan.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Fariimaheedu way joogsanayaan. Adiga ayaa dooranaya in taariikhdeedu ku harto qalabkan.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Wada-sheekaysiyadeeda, xiriirradeeda iyo Khandaq ID-geeda, oo lagu furo PIN-keeda gaarka ah isla shaashadda qufulka.",
   "JNI commit": "Commit-ka JNI",

@@ -335,12 +335,33 @@ void AirLocal::privateLineWent(const Air::LocalStore::PrivateLine& line)
                              Air::LocalStore::normalizedKey(line.peerKey));
 }
 
-void AirLocal::forgetGroup(const QString& groupKey)
+void AirLocal::forgetGroup(const QString& groupKey, bool keepMembers)
 {
-    if (store.forgetGroup(groupKey)) {
+    if (store.forgetGroup(groupKey, keepMembers)) {
         saveLater.stop();
         save();
     }
+}
+
+void AirLocal::keepLeftGroup(const QString& groupKey, const QString& name, bool sharesKey)
+{
+    if (store.keepLeftGroup(groupKey, name, sharesKey)) {
+        saveLater.stop();
+        save();
+    }
+}
+
+void AirLocal::forgetLeftGroup(const QString& groupKey)
+{
+    if (store.forgetLeftGroup(groupKey)) {
+        saveLater.stop();
+        save();
+    }
+}
+
+QVector<Air::LocalStore::LeftGroup> AirLocal::leftGroups() const
+{
+    return store.leftGroupList();
 }
 
 QVector<Air::KnownMember> AirLocal::knownMembers(const QString& groupKey) const

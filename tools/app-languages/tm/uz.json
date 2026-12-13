@@ -970,7 +970,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan oʻchiriladi. Buni ortga qaytarib boʻlmaydi.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Uning chatlari, kontaktlari, fayllari va sozlamalari oʻchiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.",
   "Its files on this device are damaged or missing.": "Uning shu qurilmadagi fayllari buzilgan yoki yoʻq.",
-  "Its messages stop coming, and the history leaves this device.": "Guruh xabarlari kelmay qoʻyadi, tarix esa shu qurilmadan oʻchiriladi.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Guruh xabarlari kelmay qoʻyadi. Uning tarixi shu qurilmada qolish-qolmasligini oʻzingiz tanlaysiz.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Oʻz chatlari, kontaktlari va Khandaq ID’si bor, oʻsha qulf ekranida oʻz PIN-kodi bilan ochiladi.",
   "JNI commit": "JNI kommiti",

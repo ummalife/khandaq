@@ -151,6 +151,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
 #include "src/widget/air/aireditmenu.h"
+#include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupsetup.h"
 #include "src/widget/air/airlistview.h"
 #include "src/widget/air/airlocal.h"
@@ -1699,6 +1700,27 @@ void Widget::onCoreChanged(Core& core_)
 
     sharedMessageProcessorParams->setPublicKey(core->getSelfPublicKey().toString());
     groupMessageProcessorParams->setPublicKey(core->getSelfPublicKey().toString());
+    // KHANDAQ (GRP-19): once the core has started and put its groups in the list.
+    QTimer::singleShot(0, this, &Widget::restoreLeftGroups);
+}
+
+void Widget::restoreLeftGroups()
+{
+    if (!airLocal || !core) {
+        return;
+    }
+    for (const Air::LocalStore::LeftGroup& left : airLocal->leftGroups()) {
+        const GroupId groupId(QByteArray::fromHex(left.groupKey.toLatin1()));
+        const Group* const here = groupList->findGroup(groupId);
+        if (here) {
+            // toxcore holds it: joined again before this start (section 8, rule 4).
+            if (!here->isLeft()) {
+                airLocal->forgetLeftGroup(left.groupKey);
+            }
+            continue;
+        }
+        createGroup(static_cast<uint32_t>(Group::leftNumber), groupId, &left.name);
+    }
 }
 
 void Widget::onConnected()
@@ -6097,34 +6119,100 @@ void Widget::onGroupTitleChangeFailed(uint32_t groupnumber)
 void Widget::removeGroup(Group* g, bool fake)
 {
     assert(g);
-    bool historyRemoved = false;
     if (!fake) {
-        RemoveChatDialog ask(this, *g);
-        ask.exec();
-
-        if (!ask.accepted()) {
-            return;
-        }
-
-        if (ask.removeHistory()) {
-            profile.getHistory()->removeChatHistory(g->getPersistentId());
-            historyRemoved = true;
-        }
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8): the question of Leave the group, or of
+        // Delete for a group we left, as the dossier and the menu of the row ask them. It asked with a
+        // check box and took the group off the list either way.
+        askLeaveGroup(g->getPersistentId());
+        return;
     }
-    discardGroup(g, fake, historyRemoved);
+    discardGroup(g, fake, false);
 }
 
-void Widget::leaveGroup(const GroupId& groupId)
+void Widget::askLeaveGroup(const GroupId& groupId)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    if (!group) {
+        return;
+    }
+    if (group->isLeft()) {
+        AirGroupDossier::askDelete(this, group->getDisplayedName(),
+                                   [this, groupId] { deleteGroup(groupId); });
+        return;
+    }
+    // The key lets nobody back into a group by invitation only.
+    const bool open = core->isGroupPublic(static_cast<int>(group->getId()));
+    AirGroupDossier::askLeave(this, group->getDisplayedName(), open,
+                              [this, groupId](bool keepHistory) { leaveGroup(groupId, keepHistory); });
+}
+
+void Widget::leaveGroup(const GroupId& groupId, bool keepHistory)
+{
+    Group* const g = groupList->findGroup(groupId);
+    if (!g || g->isLeft()) {
+        return;
+    }
+    if (keepHistory) {
+        keepLeftGroup(g);
+        return;
+    }
+    // Rule 3: as Leave and keep the history, then the group goes as Delete takes it.
+    deleteGroup(groupId);
+}
+
+void Widget::deleteGroup(const GroupId& groupId)
 {
     Group* const g = groupList->findGroup(groupId);
     if (!g) {
         return;
     }
-    // Asked in the dossier, whose note says that the history leaves this device with the group.
     if (History* const history = profile.getHistory()) {
         history->removeChatHistory(groupId);
     }
+    // Left first while we are in it (discardGroup).
     discardGroup(g, false, true);
+}
+
+void Widget::keepLeftGroup(Group* g)
+{
+    const GroupId groupId = g->getPersistentId();
+    const auto groupnumber = g->getId();
+    // Before the leave: whether its dossier shows its key once it is left.
+    const bool sharesKey = core->isGroupPublic(static_cast<int>(groupnumber));
+    // As discardGroup: the texts that wait for the group go no more; they fail, and their rows stay
+    // with the history.
+    if (const auto dispatcher = groupMessageDispatchers.value(groupId)) {
+        dispatcher->dropWaiting(true);
+    }
+    // KHANDAQ (task 19 B): its marks go, as the place it was read at (rule 7).
+    if (badgeBook) {
+        badgeBook->clear(groupId.toString());
+    }
+    // The leave notice, then tox_group_leave; toxcore may give the number to the next group joined.
+    core->removeGroup(static_cast<int>(groupnumber));
+    groupList->unbindGroupNumber(groupnumber, groupId);
+    g->setLeft(true);
+    if (airLocal) {
+        // Its mute and the private messages with its members go; the members it knew stay for its
+        // dossier, the marks of its private entries with its history.
+        airLocal->forgetGroup(groupId.toString(), true);
+        // KHANDAQ (0.2.57): Khandaq Community, left, is never joined by itself again.
+        airLocal->noteGroupLeft(groupId.getByteArray());
+        airLocal->keepLeftGroup(groupId.toString(), g->getDisplayedName(), sharesKey);
+    }
+    // KHANDAQ (inbox #137): a join again is a new member's (rule 8).
+    if (newMemberHistory) {
+        newMemberHistory->onLeft(groupId.getByteArray());
+    }
+    // KHANDAQ (task 16, stage 3, part 2): and its wallpaper.
+    settings.resetChatWallpaperOf(groupId.toString());
+    // KHANDAQ (0.2.57): the files that came and wait for a tap can no longer be fetched.
+    for (auto it = groupFileArrivals.begin(); it != groupFileArrivals.end();) {
+        it = it->groupId == groupId ? groupFileArrivals.erase(it) : std::next(it);
+    }
+    if (const auto widget = groupWidgets.value(groupId)) {
+        widget->updateStatusLight();
+    }
 }
 
 void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
@@ -6163,10 +6251,14 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
     }
 
     if (!fake) {
-        core->removeGroup(groupnumber);
+        // KHANDAQ (GRP-19): a group we left has nothing more to leave (section 8, rule 5).
+        if (!g->isLeft()) {
+            core->removeGroup(groupnumber);
+        }
         // Its mute and the private messages with its members leave with it.
         if (airLocal) {
             airLocal->forgetGroup(groupId.toString());
+            airLocal->forgetLeftGroup(groupId.toString());
             // KHANDAQ (29.11.2026, P0): the marks of its private entries only with its history. Kept
             // without them, those entries were shown as messages of the group once it was joined
             // again, and their Reply and Quote went to every member.
@@ -6219,20 +6311,36 @@ void Widget::removeGroup(const GroupId& groupId)
     removeGroup(groupList->findGroup(groupId));
 }
 
-Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
+Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const QString* leftName)
 {
     assert(core != nullptr);
+    const bool left = leftName != nullptr;
     // KHANDAQ (0.2.57): Khandaq Community here, however it came, is never joined by itself again.
-    if (airLocal && airLocal->noteGroupHere(groupId.getByteArray())) {
+    if (!left && airLocal && airLocal->noteGroupHere(groupId.getByteArray())) {
         qDebug() << "Khandaq Community is here: it is never joined by itself again";
     }
 
     Group* g = groupList->findGroup(groupId);
     if (g) {
+        if (left) {
+            // toxcore holds it: we are in it again.
+            return g;
+        }
         // Same persistent group rejoined: the tox group number may have
         // changed (friend-assisted rejoin replaces the instance), rebind it.
         groupList->updateGroupNumber(groupnumber, groupId);
         g->setToxGroupNum(static_cast<int>(groupnumber));
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 4): a group we left with its history
+        // and join again is the same chat: its history stays, and we are a member again.
+        if (g->isLeft()) {
+            g->setLeft(false);
+            if (airLocal) {
+                airLocal->forgetLeftGroup(groupId.toString());
+            }
+            if (const auto widget = groupWidgets.value(groupId)) {
+                widget->updateStatusLight();
+            }
+        }
         const QString realName = core->getGroupName(static_cast<int>(groupnumber));
         if (!realName.isEmpty()) {
             g->setTitle(QString(), realName);
@@ -6242,20 +6350,26 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
 
     // prefer the real NGC group name; "Group" with the start of its key is only a fallback until
     // the shared state arrives, the same one Core gives a group that has no name
-    QString groupName = core->getGroupName(static_cast<int>(groupnumber));
+    QString groupName = left ? *leftName : core->getGroupName(static_cast<int>(groupnumber));
     if (groupName.isEmpty()) {
         //: Name of a group until its own name arrives; %1 is the start of the group key
         groupName = tr("Group %1").arg(groupId.toString().left(8));
     }
-    const bool enabled = core->getGroupAvEnabled(groupnumber);
+    const bool enabled = !left && core->getGroupAvEnabled(groupnumber);
     // KHANDAQ (beta feedback 2026-11-22): our name in this group, which may be its own.
     const auto selfNameIn = [this](uint32_t number) {
         const QString name = core->getGroupSelfName(static_cast<int>(number));
         return name.isEmpty() ? core->getUsername() : name;
     };
     Group* newgroup = groupList->addGroup(*core, groupnumber, groupId, groupName, enabled,
-                                          selfNameIn(groupnumber), *friendList);
+                                          left ? core->getUsername() : selfNameIn(groupnumber),
+                                          *friendList);
     assert(newgroup);
+    if (left) {
+        // KHANDAQ (GRP-19): no toxcore number; its chat reads it as one we left from the start.
+        groupList->unbindGroupNumber(groupnumber, groupId);
+        newgroup->setLeft(true);
+    }
 
     if (enabled) {
         connect(newgroup, &Group::userLeft, [=](const ToxPk& user){
@@ -6373,6 +6487,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
             });
     // The form goes with the group, so leaving waits until the dossier's click is over.
     connect(form, &GroupChatForm::leaveRequested, this, &Widget::leaveGroup, Qt::QueuedConnection);
+    // KHANDAQ (GRP-19): Delete in the dossier of a group we left.
+    connect(form, &GroupChatForm::deleteRequested, this, &Widget::deleteGroup, Qt::QueuedConnection);
     connect(form, &GroupChatForm::passwordAsked, this, &Widget::askGroupPassword);
     connect(form, &GroupChatForm::clearHistoryRequested, this, &Widget::clearGroupHistory);
     // KHANDAQ (inbox #137, 04.12.2026): the founder chose the history for new members.
@@ -6451,8 +6567,11 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId)
     connect(newgroup, &Group::titleChangedByUser, this, &Widget::titleChangedByUser);
     // A rename of the profile passes to the group unless it has a name of our own
     // (Core::setUsername).
-    connect(core, &Core::usernameSet, newgroup,
-            [newgroup, selfNameIn] { newgroup->setSelfName(selfNameIn(newgroup->getId())); });
+    connect(core, &Core::usernameSet, newgroup, [newgroup, selfNameIn] {
+        if (!newgroup->isLeft()) {
+            newgroup->setSelfName(selfNameIn(newgroup->getId()));
+        }
+    });
     // KHANDAQ (names, 30.11.2026): our name in it may be one from before the name rules.
     checkOwnNames();
     // KHANDAQ (docs/LARGE-FILES.md section 5, 13.12.2026): our files that a run before did not
@@ -7361,7 +7480,10 @@ void Widget::setupAir()
     AirNewGroup::Lookup groupLookup;
     groupLookup.candidates = [this] { return inviteCandidates(); };
     groupLookup.hasGroup = [this](const QString& key) {
-        return groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1()))) != nullptr;
+        const Group* const group = groupList->findGroup(GroupId(QByteArray::fromHex(key.toLatin1())));
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 4): a group we left is joined again
+        // by its key, the same chat.
+        return group && !group->isLeft();
     };
     groupLookup.asksPassword = [this](const QString& key) {
         return core->groupTakesPassword(QByteArray::fromHex(key.toLatin1()));
@@ -8041,23 +8163,14 @@ void Widget::showAirEntryMenu(const QString& entryId, const QPoint& globalPos)
         facts.kind = Air::Community::isCommunity(groupId.getByteArray()) ? Air::RowKind::Community
                                                                           : Air::RowKind::Group;
         facts.renames = groupWidget->offersRename();
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left offers what a
+        // group we are not a member of offers (no Mute, Wallpaper, Copy Group ID, Rename or Leave).
+        facts.joined = !group->isLeft();
         addMute(ToxPk(groupId.getByteArray()));
-        // Leave the group asks what the dossier asks (AirGroupDossier), the group going with its
-        // history as there.
+        // Leave the group asks what the dossier asks (AirGroupDossier::askLeave): keep the history
+        // or delete it.
         QAction leaveAction(AirStrings::text(Text::GroupLeave));
-        const bool open = facts.sharesKey;
-        connect(&leaveAction, &QAction::triggered, this, [this, groupId, open] {
-            const Group* const leaving = groupList->findGroup(groupId);
-            if (!leaving) {
-                return;
-            }
-            const QString name = Names::isolate(leaving->getDisplayedName());
-            AirDialog::confirm(
-                this, AirStrings::text(Text::GroupLeaveTitle).arg(name),
-                AirStrings::text(open ? Text::GroupLeaveMessage : Text::GroupLeavePrivateMessage),
-                AirStrings::text(Text::GroupLeaveVerb), AirDialog::Verb::Danger,
-                [this, groupId] { leaveGroup(groupId); });
-        });
+        connect(&leaveAction, &QAction::triggered, this, [this, groupId] { askLeaveGroup(groupId); });
         given.insert(Air::RowItem::LeaveGroup, &leaveAction);
         connect(&deleteAction, &QAction::triggered, this, [this, entryId, groupId] {
             const Group* const deleting = groupList->findGroup(groupId);
@@ -8157,8 +8270,9 @@ void Widget::deleteChosenChats(const QStringList& entryIds)
             failed = !deleteFriendConversation(ToxPk(route.key)) || failed;
             break;
         case Air::ForwardRoute::Kind::Group:
-            // The chat and its history go, left first (MESSAGE-MENU.md 5.1, Delete).
-            leaveGroup(GroupId(QByteArray::fromHex(route.key.toLatin1())));
+            // The chat and its history go, left first while we are in it (MESSAGE-MENU.md 5.1,
+            // Delete; GROUP-SETTINGS.md section 8, rule 5).
+            deleteGroup(GroupId(QByteArray::fromHex(route.key.toLatin1())));
             break;
         case Air::ForwardRoute::Kind::Saved:
             // Every note goes (MESSAGE-MENU.md 5.1, Delete); the row stays, as Saved Messages does.
@@ -8721,7 +8835,17 @@ void Widget::runShotScript(const QString& path)
                 openNewGroup(entryId.startsWith(QStringLiteral("f:")) ? entryId.mid(2) : QString());
             } else if (command == QStringLiteral("joingroup")) {
                 // joingroup [text]: New group on joining by key, with text in the key field.
-                openJoinGroup(rest);
+                // KHANDAQ (GRP-19): joingroup @<title>: the key of the group in the list so titled
+                // (a walk does not know the key a group of another instance got).
+                QString text = rest;
+                if (rest.startsWith(QLatin1Char('@'))) {
+                    for (const Group* const group : groupList->getAllGroups()) {
+                        if (group->getDisplayedName() == rest.mid(1).trimmed()) {
+                            text = group->getPersistentId().toString();
+                        }
+                    }
+                }
+                openJoinGroup(text);
             } else if (command == QStringLiteral("private")) {
                 // private <member>: the private messages with that member of the open group.
                 const QSharedPointer<GroupChatForm> form = openGroupForm();

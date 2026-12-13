@@ -69,9 +69,10 @@ public:
     /**
      * One more way on: a plain button between Cancel and the verb ("Call without video"). It runs
      * onChoice and closes the dialog. KHANDAQ (MED-25): the button, to be turned off and on as the
-     * verb is (setVerbEnabled).
+     * verb is (setVerbEnabled). KHANDAQ (GRP-19): danger, in the danger colours, as a verb of Danger
+     * is (Leave and delete the history beside Leave and keep the history).
      */
-    QWidget* addChoice(const QString& text, std::function<void()> onChoice);
+    QWidget* addChoice(const QString& text, std::function<void()> onChoice, bool danger = false);
 
     /**
      * KHANDAQ (beta ideas 2026-11-20): what the question is about, under its words: the files a

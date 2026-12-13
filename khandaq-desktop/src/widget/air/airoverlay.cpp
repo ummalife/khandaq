@@ -261,9 +261,10 @@ AirDialog* AirDialog::notice(QWidget* anchor, const QString& title, const QStrin
     return dialog;
 }
 
-QWidget* AirDialog::addChoice(const QString& text, std::function<void()> onChoice)
+QWidget* AirDialog::addChoice(const QString& text, std::function<void()> onChoice, bool danger)
 {
-    auto* const button = new AirButton(AirButton::Kind::Plain, card);
+    auto* const button =
+        new AirButton(danger ? AirButton::Kind::Danger : AirButton::Kind::Plain, card);
     button->setObjectName(QStringLiteral("dialogChoice%1").arg(choiceButtons.size()));
     button->setText(text);
     actionsLayout->insertWidget(actionsLayout->indexOf(verbButton), button);

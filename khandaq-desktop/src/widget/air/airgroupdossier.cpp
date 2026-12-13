@@ -416,15 +416,19 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
                            });
     });
     connect(leaveButton, &AirButton::clicked, this, [this] {
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left offers Delete.
+        if (info.left) {
+            askDelete(this, info.name, [this] {
+                close();
+                emit deleteRequested();
+            });
+            return;
+        }
         // The key lets nobody back into a group by invitation only.
-        const bool open = info.privacy == Air::GroupPrivacy::Open;
-        AirDialog::confirm(this, AirStrings::text(Text::GroupLeaveTitle).arg(Names::isolate(info.name)),
-                           AirStrings::text(open ? Text::GroupLeaveMessage
-                                                 : Text::GroupLeavePrivateMessage),
-                           AirStrings::text(Text::GroupLeaveVerb), AirDialog::Verb::Danger, [this] {
-                               close();
-                               emit leaveRequested();
-                           });
+        askLeave(this, info.name, info.privacy == Air::GroupPrivacy::Open, [this](bool keepHistory) {
+            close();
+            emit leaveRequested(keepHistory);
+        });
     });
 
     connect(&AirStyle::instance(), &AirStyle::changed, this, &AirGroupDossier::restyle);
@@ -436,6 +440,31 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
 AirGroupDossier::~AirGroupDossier()
 {
     Translator::unregister(this);
+}
+
+AirDialog* AirGroupDossier::askLeave(QWidget* anchor, const QString& name, bool open,
+                                     std::function<void(bool keepHistory)> onLeave)
+{
+    // Danger: the focus starts on Cancel, which Enter and Esc choose. Stacked, the verb stands on top
+    // and Cancel last, in the order of the phones.
+    AirDialog* const dialog = AirDialog::confirm(
+        anchor, AirStrings::text(Text::GroupLeaveTitle).arg(Names::isolate(name)),
+        AirStrings::text(open ? Text::GroupLeaveMessage : Text::GroupLeavePrivateMessage),
+        AirStrings::text(Text::GroupLeaveKeep), AirDialog::Verb::Danger,
+        [onLeave] { onLeave(true); });
+    if (dialog) {
+        dialog->addChoice(AirStrings::text(Text::GroupLeaveDelete), [onLeave] { onLeave(false); },
+                          true);
+    }
+    return dialog;
+}
+
+AirDialog* AirGroupDossier::askDelete(QWidget* anchor, const QString& name,
+                                      std::function<void()> onDelete)
+{
+    return AirDialog::confirm(anchor, AirStrings::text(Text::GroupDeleteTitle).arg(Names::isolate(name)),
+                              AirStrings::text(Text::GroupDeleteMessage), AirStrings::text(Text::Delete),
+                              AirDialog::Verb::Danger, std::move(onDelete));
 }
 
 QVBoxLayout* AirGroupDossier::section(QBoxLayout* column, QLabel** title)
@@ -472,10 +501,30 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     // KHANDAQ (inbox #13, 27.11): nor does a group whose topic your role may not set: toxcore
     // refuses the rename.
     const QByteArray chatId = QByteArray::fromHex(info.groupKey.toLatin1());
-    renameButton->setVisible(!Air::Community::isCommunity(chatId)
+    // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): of a group we left, its name, its key
+    // and the members this device saw last, with Delete; nothing a member does.
+    const bool left = info.left;
+    renameButton->setVisible(!left && !Air::Community::isCommunity(chatId)
                              && Air::canRenameGroup(info.selfRole, info.topicLocked));
-    countsLabel->setText(Air::nodeOnline(info.network) ? AirStrings::groupHeaderText(info.reach)
-                                                       : AirStrings::networkTitle(info.network));
+    if (left) {
+        countsLabel->setText(AirStrings::text(Text::GroupLeftBar));
+    } else {
+        countsLabel->setText(Air::nodeOnline(info.network) ? AirStrings::groupHeaderText(info.reach)
+                                                           : AirStrings::networkTitle(info.network));
+    }
+    for (QWidget* const part :
+         {static_cast<QWidget*>(selfNameTitle), static_cast<QWidget*>(selfNameField),
+          static_cast<QWidget*>(selfNameNote), static_cast<QWidget*>(roleTitle),
+          static_cast<QWidget*>(roleText), static_cast<QWidget*>(privacyTitle),
+          static_cast<QWidget*>(notifyTitle), static_cast<QWidget*>(muteButton),
+          static_cast<QWidget*>(mutedNote), static_cast<QWidget*>(wallpaperTitle),
+          static_cast<QWidget*>(wallpaperButton), static_cast<QWidget*>(inviteButton),
+          static_cast<QWidget*>(setup), static_cast<QWidget*>(leaveNote)}) {
+        part->setVisible(!left);
+    }
+    if (left) {
+        inviteBox->hide();
+    }
     // What is typed stays while the field is being edited, as on the You page.
     if (!selfNameField->edit()->hasFocus()) {
         revertSelfName();
@@ -493,18 +542,19 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
         open ? Air::keyGroups(info.groupKey).join(QLatin1Char(' ')) : QString());
     keyText->setVisible(open);
     copyButton->setVisible(open);
-    qrButton->setVisible(open);
+    qrButton->setVisible(open && !left);
     keyHidden->setVisible(known && !open);
     // The founder alone may change who can join (toxcore refuses anyone else): a switch for the
     // founder, the words for everyone else.
     const bool founder = info.selfRole == Air::GroupRole::Founder;
     privacyText->setText(known ? AirStrings::groupPrivacyText(info.privacy)
                                : AirStrings::text(Text::NetworkTitleConnecting));
-    privacyText->setVisible(!founder || !known);
-    privacyRow->setVisible(founder && known);
+    privacyText->setVisible(!left && (!founder || !known));
+    privacyRow->setVisible(!left && founder && known);
     privacySwitch->setChecked(open);
     privacyNote->setText(AirStrings::groupPrivacyNote(info.privacy));
-    privacyNote->setVisible(known);
+    privacyNote->setVisible(!left && known);
+    leaveButton->setText(AirStrings::text(left ? Text::Delete : Text::GroupLeave));
     info.setup.founder = founder;
     info.setup.voice = info.voice;
     info.setup.topicLocked = info.topicLocked;
@@ -560,7 +610,7 @@ void AirGroupDossier::retranslate()
     historyNote->setText(AirStrings::text(Text::GroupHistoryNote));
     muteButton->setText(AirStrings::text(Text::MuteNotifications));
     showMuteState();
-    leaveButton->setText(AirStrings::text(Text::GroupLeave));
+    leaveButton->setText(AirStrings::text(info.left ? Text::Delete : Text::GroupLeave));
     leaveNote->setText(AirStrings::text(Text::GroupLeaveNote));
     alignToStart(page(), layoutDirection());
     // The member rows say their role and presence in the interface's words.
@@ -643,10 +693,11 @@ void AirGroupDossier::showMuteState()
 void AirGroupDossier::refreshMembers()
 {
     const Air::ComposeRight right = Air::composeRight(info.selfRole, info.voice);
-    const bool writes = right == Air::ComposeRight::Write;
+    // KHANDAQ (GRP-19): nothing goes to a group we left, and nothing of its members' presence is known.
+    const bool writes = !info.left && right == Air::ComposeRight::Write;
     // KHANDAQ (UX-1, 03.12.2026): nobody gets a message now while our own node is not online: it
     // waits on this computer, as the line under the field says.
-    const bool presence = Air::nodeOnline(info.network);
+    const bool presence = !info.left && Air::nodeOnline(info.network);
     membersTitle->setText(
         AirStrings::groupMembersTitle(info.reach, info.members.size(), writes && presence));
     // KHANDAQ (inbox #55, parity with iOS 29.11): the search comes from 20 members on and stays
@@ -662,7 +713,8 @@ void AirGroupDossier::refreshMembers()
     const QVector<Air::GroupMember> shown = Air::filteredRoster(info.members, query);
 
     QString note;
-    if (shown.isEmpty()) {
+    // KHANDAQ (GRP-19): a group we left may know nobody: a search found nobody only when there is one.
+    if (shown.isEmpty() && !(info.left && info.members.isEmpty())) {
         note = AirStrings::text(Text::GroupNobodyFound);
     } else if (writes) {
         note = presence ? AirStrings::groupMembersNote(info.reach)
@@ -671,7 +723,7 @@ void AirGroupDossier::refreshMembers()
     membersNote->setText(note);
     membersNote->setVisible(!note.isEmpty());
 
-    if (shown == shownMembers && presence == shownPresence) {
+    if (shown == shownMembers && presence == shownPresence && info.left == shownLeft) {
         // The same members: only a photo may have come or gone.
         showMemberPhotos();
         return;
@@ -681,6 +733,7 @@ void AirGroupDossier::refreshMembers()
     const ListPlace place = listPlace(shown);
     shownMembers = shown;
     shownPresence = presence;
+    shownLeft = info.left;
     // KHANDAQ (task 19A, 03.12.2026): each member keeps their row, by their key (the members
     // toxcore does not list now share one peer number): one who comes online changes their own
     // row and moves it, not every row of the list. Rows were all made again, 629 of 1000 for one
@@ -717,6 +770,7 @@ void AirGroupDossier::refreshMembers()
             row->setMember(member, presence);
         } else {
             row = new AirMemberRow(member, presence, membersHolder);
+            // KHANDAQ (GRP-19, section 7, rule 1): every row of a group we left opens nothing.
             connect(row, &AirMemberRow::clicked, this, [this, row] {
                 if (row->member().isSelf) {
                     return;
@@ -728,6 +782,7 @@ void AirGroupDossier::refreshMembers()
             });
             made.append(row);
         }
+        row->setInert(info.left);
         after.append(row);
     }
     const bool moved = after != before;
@@ -856,6 +911,10 @@ void AirGroupDossier::refreshInvite()
 void AirGroupDossier::showMemberMenu(const Air::GroupMember& shown, const QPoint& globalPos,
                                      const AirGroupInfo& groupInfo, bool present)
 {
+    // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 7, rule 1): no row of a group we left opens a menu.
+    if (groupInfo.left) {
+        return;
+    }
     // The menu runs its own loop: the rows and the info may be made afresh meanwhile, so only
     // copies are used after it.
     const Air::GroupMember member = shown;

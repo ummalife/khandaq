@@ -449,9 +449,31 @@ public:
     /**
      * The group was left: its private messages go with it, and the members known in it. The marks
      * of its private entries stay (forgetPrivateEntries): its history may stay on this device, and
-     * an entry of it without its mark is shown as a message of the group.
+     * an entry of it without its mark is shown as a message of the group. KHANDAQ (GRP-19): with
+     * keepMembers, left with its history (docs/GROUP-SETTINGS.md section 8, rule 2), whose dossier shows
+     * the members this device saw last: those stay until it is deleted.
      */
-    bool forgetGroup(const QString& groupKey);
+    bool forgetGroup(const QString& groupKey, bool keepMembers = false);
+
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left and kept the history
+     * of, which stays in the chat list, read only, across a start: its chat id (64 hexadecimal
+     * characters in upper case), the name it had, and whether it shared its key then, which its dossier
+     * shows. Delete or a join again takes it (forgetLeftGroup). Kept in the order they were left.
+     */
+    struct LeftGroup
+    {
+        QString groupKey;
+        QString name;
+        bool sharesKey = false;
+
+        bool operator==(const LeftGroup& other) const;
+    };
+    /** Keeps the group as one we left; a new name or key sharing replaces the kept one. */
+    bool keepLeftGroup(const QString& groupKey, const QString& name, bool sharesKey);
+    bool forgetLeftGroup(const QString& groupKey);
+    bool isLeftGroup(const QString& groupKey) const;
+    QVector<LeftGroup> leftGroupList() const;
 
     /**
      * KHANDAQ (inbox #50, parity with iOS 29.11): the members this device knew in a group
@@ -912,6 +934,8 @@ private:
     QHash<QString, QVector<PendingEdit>> groupEdits;
     /** KHANDAQ (inbox #50): knownMembers, by the hash of their group. */
     QHash<QString, QVector<KnownMember>> knownGroups;
+    /** KHANDAQ (GRP-19): the groups left with their history, the earliest left first. */
+    QVector<LeftGroup> leftGroups;
     /**
      * KHANDAQ (inbox #105): whom rememberMembers was last told of, and when each one it was told of
      * since the start was in the group last, by the hash of the group. Not saved.

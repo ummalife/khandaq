@@ -958,7 +958,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Hesabı, sohbetleri, kişileri, dosyaları ve ayarları, PIN’i ve kurtarma anahtarı bu cihazdan silinir. Bu işlem geri alınamaz.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Sohbetleri, kişileri, dosyaları ve ayarları silinir; Khandaq kilitli olarak diğer alanınıza döner.",
   "Its files on this device are damaged or missing.": "Bu cihazdaki dosyaları bozuk veya eksik.",
-  "Its messages stop coming, and the history leaves this device.": "Grubun mesajları artık gelmez ve geçmiş bu cihazdan silinir.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Grubun mesajları artık gelmez. Geçmişinin bu cihazda kalıp kalmayacağını siz seçersiniz.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Kendi sohbetleri, kişileri ve Khandaq ID’si; aynı kilit ekranında kendi PIN’iyle açılır.",
   "JNI commit": "JNI commit’i",

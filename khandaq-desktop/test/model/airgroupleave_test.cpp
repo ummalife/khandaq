@@ -20,8 +20,18 @@
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupleave.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/widget/air/airstrings.h"
+
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 
 #include <QtTest/QtTest>
+
+#ifndef KHANDAQ_GROUP_SETTINGS_V2_VECTORS
+#error "KHANDAQ_GROUP_SETTINGS_V2_VECTORS names tools/groups/group_settings_v2_vectors.json"
+#endif
 
 using namespace Air;
 
@@ -133,6 +143,8 @@ private slots:
     void closingTheProfileTakesEveryLeave();
     void theProfileKeepsTheChatIds();
     void aStoredLineThatHoldsNoChatIdIsSkipped();
+    void leavingDeletingAndJoiningAgainAreWhatTheLeaveVectorsSay();
+    void theLeftGroupIsKeptUntilItIsDeletedOrJoinedAgain();
 };
 
 void TestAirGroupLeave::theNoticeIsTheNgcHeaderWithId0x44()
@@ -533,6 +545,162 @@ void TestAirGroupLeave::aStoredLineThatHoldsNoChatIdIsSkipped()
                             a};
     QCOMPARE(PendingGroupLeaves::parseStore(lines.join(QLatin1Char('\n'))),
              (QList<QByteArray>{chatA, chatB}));
+}
+
+namespace {
+QString askWord(GroupLeaveAsk ask)
+{
+    switch (ask) {
+    case GroupLeaveAsk::Leave:
+        return QStringLiteral("leaveTitle");
+    case GroupLeaveAsk::Delete:
+        return QStringLiteral("deleteTitle");
+    case GroupLeaveAsk::None:
+        break;
+    }
+    return QString();
+}
+} // namespace
+
+/**
+ * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8): every `leave` case of version 2 of the vectors
+ * through groupLeaveStep, step by step: the question asked and its words in English, whether the client
+ * leaves, and what stays (member, row, history, the field, the dossier's last action).
+ */
+void TestAirGroupLeave::leavingDeletingAndJoiningAgainAreWhatTheLeaveVectorsSay()
+{
+    QFile file(QStringLiteral(KHANDAQ_GROUP_SETTINGS_V2_VECTORS));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QJsonObject root = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonObject words = root.value(QStringLiteral("words")).toObject();
+    const QJsonArray cases = root.value(QStringLiteral("cases")).toObject().value(QStringLiteral("leave")).toArray();
+    QVERIFY(cases.size() >= 9);
+
+    // The words the desktop says are the contract's.
+    using AirStrings::Text;
+    const QHash<QString, QString> said{
+        {QStringLiteral("leaveTitle"), AirStrings::text(Text::GroupLeaveTitle)},
+        {QStringLiteral("leaveMessageOpen"), AirStrings::text(Text::GroupLeaveMessage)},
+        {QStringLiteral("leaveMessageInviteOnly"), AirStrings::text(Text::GroupLeavePrivateMessage)},
+        {QStringLiteral("leaveKeep"), AirStrings::text(Text::GroupLeaveKeep)},
+        {QStringLiteral("leaveDelete"), AirStrings::text(Text::GroupLeaveDelete)},
+        {QStringLiteral("cancel"), AirStrings::text(Text::Cancel)},
+        {QStringLiteral("leaveNote"), AirStrings::text(Text::GroupLeaveNote)},
+        {QStringLiteral("leftBar"), AirStrings::text(Text::GroupLeftBar)},
+        {QStringLiteral("deleteTitle"), AirStrings::text(Text::GroupDeleteTitle)},
+        {QStringLiteral("deleteMessage"), AirStrings::text(Text::GroupDeleteMessage)},
+        {QStringLiteral("delete"), AirStrings::text(Text::Delete)},
+    };
+    for (auto it = said.constBegin(); it != said.constEnd(); ++it) {
+        QCOMPARE(it.value(), words.value(it.key()).toString());
+    }
+
+    for (const QJsonValue value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const bool inviteOnly = one.value(QStringLiteral("privacy")).toString() == QLatin1String("inviteOnly");
+        GroupLeaveState state;
+        state.history = one.value(QStringLiteral("history")).toInt();
+        const QJsonArray steps = one.value(QStringLiteral("steps")).toArray();
+        const QJsonArray expected = one.value(QStringLiteral("expect")).toArray();
+        QCOMPARE(steps.size(), expected.size());
+        for (int index = 0; index < steps.size(); ++index) {
+            const QJsonObject step = steps.at(index).toObject();
+            const QJsonObject expect = expected.at(index).toObject();
+            const QString eventWord = step.value(QStringLiteral("event")).toString();
+            const QString choiceWord = step.value(QStringLiteral("choice")).toString();
+            const GroupLeaveEvent event = eventWord == QLatin1String("leave") ? GroupLeaveEvent::Leave
+                                          : eventWord == QLatin1String("delete") ? GroupLeaveEvent::Delete
+                                                                                 : GroupLeaveEvent::JoinAgain;
+            const GroupLeaveChoice choice = choiceWord == QLatin1String("keep") ? GroupLeaveChoice::Keep
+                                            : choiceWord == QLatin1String("delete") ? GroupLeaveChoice::Delete
+                                                                                    : GroupLeaveChoice::Cancel;
+            const GroupLeaveStep taken = groupLeaveStep(state, event, choice);
+            const QString where = QStringLiteral("%1, step %2").arg(name).arg(index + 1);
+            const QJsonValue ask = expect.value(QStringLiteral("ask"));
+            if (ask.isNull()) {
+                QVERIFY2(taken.ask == GroupLeaveAsk::None, qPrintable(where));
+            } else {
+                const QJsonObject asked = ask.toObject();
+                QVERIFY2(askWord(taken.ask) == asked.value(QStringLiteral("title")).toString(), qPrintable(where));
+                const QString message = taken.ask == GroupLeaveAsk::Delete ? QStringLiteral("deleteMessage")
+                                        : inviteOnly ? QStringLiteral("leaveMessageInviteOnly")
+                                                     : QStringLiteral("leaveMessageOpen");
+                QVERIFY2(message == asked.value(QStringLiteral("message")).toString(), qPrintable(where));
+                const QStringList actions = taken.ask == GroupLeaveAsk::Delete
+                                                ? QStringList{QStringLiteral("delete"), QStringLiteral("cancel")}
+                                                : QStringList{QStringLiteral("leaveKeep"), QStringLiteral("leaveDelete"),
+                                                              QStringLiteral("cancel")};
+                QStringList expectedActions;
+                for (const QJsonValue action : asked.value(QStringLiteral("actions")).toArray()) {
+                    expectedActions.append(action.toString());
+                }
+                QVERIFY2(actions == expectedActions, qPrintable(where));
+            }
+            QVERIFY2(taken.leaves == expect.value(QStringLiteral("leaves")).toBool(), qPrintable(where));
+            QVERIFY2(taken.after.member == expect.value(QStringLiteral("member")).toBool(), qPrintable(where));
+            QVERIFY2(taken.after.row == expect.value(QStringLiteral("row")).toBool(), qPrintable(where));
+            QVERIFY2(taken.after.history == expect.value(QStringLiteral("history")).toInt(), qPrintable(where));
+            QVERIFY2(taken.deletes == (!taken.after.row && state.row), qPrintable(where));
+            const QJsonValue field = expect.value(QStringLiteral("field"));
+            const GroupFieldShown shown = groupFieldShown(taken.after);
+            QVERIFY2(field.isNull() ? shown == GroupFieldShown::None
+                                    : shown == (field.toString() == QLatin1String("write") ? GroupFieldShown::Write
+                                                                                           : GroupFieldShown::LeftBar),
+                     qPrintable(where));
+            const QJsonValue dossier = expect.value(QStringLiteral("dossier"));
+            const GroupDossierEnd end = groupDossierEnd(taken.after);
+            QVERIFY2(dossier.isNull() ? end == GroupDossierEnd::None
+                                      : end == (dossier.toString() == QLatin1String("leave") ? GroupDossierEnd::Leave
+                                                                                             : GroupDossierEnd::Delete),
+                     qPrintable(where));
+            state = taken.after;
+        }
+    }
+}
+
+/**
+ * KHANDAQ (GRP-19, rule 2): a group left with its history is kept on this device with its name and
+ * whether it shared its key, across a start, until Delete or a join again takes it; its known members
+ * stay for its dossier while the rest of what it kept goes.
+ */
+void TestAirGroupLeave::theLeftGroupIsKeptUntilItIsDeletedOrJoinedAgain()
+{
+    const QString group = QString(64, QLatin1Char('A'));
+    const QString other = QString(64, QLatin1Char('B'));
+    const QString member = QString(64, QLatin1Char('C'));
+    LocalStore store;
+    QVERIFY(!store.isLeftGroup(group));
+    KnownMember amina;
+    amina.key = member;
+    amina.name = QStringLiteral("Amina");
+    QVERIFY(store.rememberMembers(group, {amina}, QStringList(), 1000));
+    QVERIFY(store.setMuted(true, group));
+    QVERIFY(store.keepLeftGroup(group.toLower(), QStringLiteral("Study circle"), true));
+    QVERIFY(!store.keepLeftGroup(group, QStringLiteral("Study circle"), true));
+    QVERIFY(store.keepLeftGroup(other, QStringLiteral("Family"), false));
+    QVERIFY(store.forgetGroup(group, true));
+    QVERIFY(!store.isMuted(group));
+    QCOMPARE(store.knownMembers(group).size(), 1);
+
+    LocalStore later;
+    later.load(store.save(), QDateTime::currentDateTimeUtc());
+    QVERIFY(later.isLeftGroup(group));
+    const QVector<LocalStore::LeftGroup> left = later.leftGroupList();
+    QCOMPARE(left.size(), 2);
+    QCOMPARE(left.at(0).groupKey, group);
+    QCOMPARE(left.at(0).name, QStringLiteral("Study circle"));
+    QVERIFY(left.at(0).sharesKey);
+    QCOMPARE(left.at(1).groupKey, other);
+    QVERIFY(!left.at(1).sharesKey);
+    QCOMPARE(later.knownMembers(group).size(), 1);
+
+    // Joined again, or deleted: no longer a group left.
+    QVERIFY(later.forgetLeftGroup(group));
+    QVERIFY(!later.forgetLeftGroup(group));
+    QVERIFY(!later.isLeftGroup(group));
+    QVERIFY(later.forgetLeftGroup(other));
+    QVERIFY(later.leftGroupList().isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestAirGroupLeave)

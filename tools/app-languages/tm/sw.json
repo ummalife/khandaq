@@ -964,7 +964,6 @@
   "Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.": "Akaunti, gumzo, waasiliani, faili na mipangilio yake, PIN yake na ufunguo wake wa kurejesha vinafutwa kwenye kifaa hiki. Hili haliwezi kutenduliwa.",
   "Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.": "Gumzo, waasiliani, faili na mipangilio yake vinafutwa, na Khandaq inarudi kwenye nafasi yako nyingine ikiwa imefungwa.",
   "Its files on this device are damaged or missing.": "Faili zake kwenye kifaa hiki zimeharibika au hazipo.",
-  "Its messages stop coming, and the history leaves this device.": "Jumbe zake zitaacha kufika, na historia itaondolewa kwenye kifaa hiki.",
   "Its messages stop coming. You choose whether its history stays on this device.": "Jumbe zake zitaacha kufika. Wewe unachagua kama historia yake ibaki kwenye kifaa hiki.",
   "Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.": "Gumzo zake, waasiliani wake na ID yake ya Khandaq, vinavyofunguliwa kwa PIN yake kwenye skrini ileile ya kufunga.",
   "JNI commit": "Commit ya JNI",

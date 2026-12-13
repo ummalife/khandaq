@@ -138,6 +138,10 @@ enum ChatListContent {
         if message.isOutgoing() || message.groupSystemMessage {
             return false
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): a message past its end counts for nothing, whether it went yet or not.
+        if AutoDeleteSweeper.isHidden(message) {
+            return false
+        }
         // KHANDAQ (GRP-09): a hidden member's message, and one the hide marked read, count for nothing.
         if AirHiddenMembers.countsForNothing(message) {
             return false
@@ -152,10 +156,13 @@ enum ChatListContent {
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the newest message the row of `chat` shows:
     /// its last one, unless that is of a member hidden here, then the newest of the others.
     static func shownLastMessage(in chat: OCTChat) -> OCTMessageAbstract? {
-        guard chat.isGroup, let last = chat.lastMessage, AirHiddenMembers.hides(last), let realm = chat.realm else {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4): nor a message past its end, as after a delete.
+        guard let last = chat.lastMessage, (chat.isGroup && AirHiddenMembers.hides(last)) || AutoDeleteSweeper.isHidden(last),
+              let realm = chat.realm else {
             return chat.lastMessage
         }
-        let shown = AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+        let all = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+        let shown = AutoDeleteSweeper.shown(chat.isGroup ? AirHiddenMembers.shown(all) : all)
         return OCTMessageAbstract.objects(in: realm, with: shown)
             .sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
             .firstObject() as? OCTMessageAbstract

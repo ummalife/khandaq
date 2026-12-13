@@ -35,6 +35,7 @@ enum SpaceSingletons {
         KhandaqPushManager.shared.unbind()
         ChatNotifications.Clock.shared.stop()
         ChatNotifications.PushMirror.shared.stop()
+        AutoDeleteSweeper.shared.stop()
         PushNameMirror.shared.stop()
         AirLocalStore.shared.detach()
         ChatBadgeBook.forget()

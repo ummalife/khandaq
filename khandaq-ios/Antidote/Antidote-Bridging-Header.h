@@ -14,6 +14,8 @@
 #import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTChatBadge.h>
 #import <objcTox/OCTChatBadgeRules.h>
+#import <objcTox/OCTAutoDelete.h>
+#import <objcTox/OCTAutoDeleteBook.h>
 #import <objcTox/OCTGroupPasswordJoin.h>
 #import <objcTox/OCTDefaultFileStorage.h>
 #import <objcTox/OCTFriend.h>

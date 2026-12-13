@@ -4,6 +4,7 @@
 
 #import "OCTSendMessageOperation.h"
 #import "OCTTox.h"
+#import "OCTTox+Private.h"
 
 @interface OCTSendMessageOperation ()
 
@@ -54,6 +55,10 @@
     }
 
     NSError *error;
+
+    if (self.precedingPacket.length > 0) {
+        [self.tox sendLosslessPacketWithFriendNumber:self.friendNumber bytes:self.precedingPacket error:nil];
+    }
 
     OCTToxMessageId messageId = [self.tox sendMessageWithFriendNumber:self.friendNumber
                                                                  type:self.messageType

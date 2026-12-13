@@ -135,6 +135,19 @@
  */
 @property BOOL restoredFromBackup;
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): the end of this message, Unix milliseconds; 0 when it never goes by
+ * a timer. Past it the message is shown nowhere and goes from this device (OCTAutoDeleteBook). Schema 51; 0 on every
+ * row stored before.
+ */
+@property int64_t autoDeleteExpires;
+/// Where that end came from, an OCTAutoDeleteSource: judged here (0, again at each change taken), relayed by a server of
+/// a group's history (1), or final (2: its author's, or ours sent under a timer).
+@property NSInteger autoDeleteSource;
+/// The sent time (Unix seconds) and the period (seconds) of the end a packet carried or ours went with; 0 when judged.
+@property int64_t autoDeleteSent;
+@property int64_t autoDeletePeriod;
+
 @property BOOL edited;
 @property NSTimeInterval editedTimestamp;
 @property BOOL editPending;

@@ -30,6 +30,7 @@
 #import "OCTSettingsStorageObject.h"
 #import "OCTFileReplyPacket.h"
 #import "OCTFileReoffer.h"
+#import "OCTAutoDeleteBook.h"
 #import "NSError+OCTFile.h"
 #import <Security/Security.h>
 
@@ -385,6 +386,26 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     // choose one.
     NSData *givenFileId = [self fileIdFromHex:fileIdHex];
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under the chat's timer the file carries its end, sent (the moment its
+    // entry is made) + period; its 166 goes right before each offer, so its Tox file id is chosen here.
+    OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+    const int64_t autoDeleteNow = [autoDelete nowMs];
+    const int64_t autoDeletePeriod = [autoDelete periodOfOursInChat:chat atMs:autoDeleteNow];
+    const int64_t autoDeleteSent = autoDeleteNow / 1000;
+    if (autoDeletePeriod > 0) {
+        if (givenFileId == nil) {
+            fileIdHex = [self newFileIdHex];
+            givenFileId = [self fileIdFromHex:fileIdHex];
+        }
+        NSData *endPacket = givenFileId ? [OCTAutoDelete endPacketWithKind:OCTAutoDeleteKindFile
+                                                                    anchor:givenFileId
+                                                               sentSeconds:autoDeleteSent
+                                                                    period:autoDeletePeriod] : nil;
+        if (endPacket) {
+            [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friend.friendNumber bytes:endPacket error:nil];
+        }
+    }
+
     OCTToxFileNumber fileNumber = [[self.dataSource managerGetTox] fileSendWithFriendNumber:friend.friendNumber
                                                                                        kind:OCTToxFileKindData
                                                                                    fileSize:fileSize
@@ -417,6 +438,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
                 }];
             }
             [self stampNewFileIdHexOnMessage:queued];
+            [autoDelete markOurs:queued sentSeconds:autoDeleteSent period:autoDeletePeriod];
             // KHANDAQ (28.11.2026): its reply goes with each offer (retrySendingFile), the first one too.
             [self keepReplyHeader:replyHeader onMessage:queued];
             [self wakeFriendForQueuedFile:queued inChat:chat];
@@ -454,6 +476,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
         return;
     }
     [self stampFileIdHex:sentFileIdHex onMessage:message];
+    [autoDelete markOurs:message sentSeconds:autoDeleteSent period:autoDeletePeriod];
     // KHANDAQ (28.11.2026): the reply it answers, kept on our row and told to the friend right after the offer.
     [self keepReplyHeader:replyHeader onMessage:message];
     [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
@@ -768,6 +791,17 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     // id the first one made (reconnect, restart, the delivery watchdog, "Send again"), so the friend's side
     // knows the file and goes on from the bytes it has instead of taking it again as a new one.
     NSData *fileId = [self fileIdFromHex:message.messageFile.fileIdHex];
+
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2 and 7.8): a file that ended while it waited never goes; one with an end
+    // has it go right before each new offer.
+    OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+    if ([OCTAutoDeleteBook isMessage:message hiddenAtMs:[autoDelete nowMs]]) {
+        return;
+    }
+    NSData *endPacket = [autoDelete endPacketOfOurMessage:message];
+    if (endPacket) {
+        [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friend.friendNumber bytes:endPacket error:nil];
+    }
 
     OCTToxFileNumber fileNumber = [[self.dataSource managerGetTox] fileSendWithFriendNumber:friend.friendNumber
                                                                                        kind:OCTToxFileKindData
@@ -1713,6 +1747,13 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         return;
     }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.4): a file that came after its end is called off and never kept.
+    OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+    if ([autoDelete refusesTheirMessageInChat:chat anchorHex:fileIdHex timeMs:[autoDelete nowMs]]) {
+        [self.dataSource.managerGetTox fileSendControlForFileNumber:fileNumber friendNumber:friendNumber control:OCTToxFileControlCancel error:nil];
+        return;
+    }
+
     // KHANDAQ (0.2.57): a client without resume offers an interrupted file again with a new id: it comes as a new
     // message, as before, and the card that waited for it here ends interrupted instead of waiting on.
     [self endWaitingFilesInChat:chat from:friend matchingName:fileName fileSize:fileSize];
@@ -1726,6 +1767,8 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
                                       chat:chat
                                     sender:friend];
     [self stampFileIdHexOnMessage:incoming fileNumber:fileNumber friendNumber:friendNumber];
+    // KHANDAQ (task 31): its end, the one that came before its offer or the timer this device holds (6.3, 6.6).
+    [autoDelete judgeNewMessage:incoming inChat:chat];
     [self takeWaitingFileReplyForMessage:incoming friend:friend];
     // KHANDAQ: do NOT auto-accept here. The "Загрузка вложений" setting (Never / Wi-Fi / Always) is an
     // app-layer policy enforced by AutomationCoordinator, which observes new incoming file messages and
@@ -2456,6 +2499,28 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 }
 
 /// KHANDAQ (0.2.64): a random Tox file id for a file that waits for the friend, unless it has one already.
+/// KHANDAQ (task 31): the chats submanager's auto-delete, nil without one (a test's mock).
+- (nullable OCTAutoDeleteBook *)autoDeleteBook
+{
+    id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+    return [chats respondsToSelector:@selector(autoDeleteBook)] ? chats.autoDeleteBook : nil;
+}
+
+/// KHANDAQ (task 31): a new Tox file id (64 hex, upper case), chosen here before the first offer; nil when the system gives
+/// no random bytes (toxcore then chooses one).
+- (nullable NSString *)newFileIdHex
+{
+    uint8_t bytes[32];
+    if (kOCTToxFileIdLength != sizeof(bytes) || SecRandomCopyBytes(kSecRandomDefault, sizeof(bytes), bytes) != errSecSuccess) {
+        return nil;
+    }
+    NSMutableString *hex = [NSMutableString stringWithCapacity:sizeof(bytes) * 2];
+    for (NSUInteger i = 0; i < sizeof(bytes); i++) {
+        [hex appendFormat:@"%02X", bytes[i]];
+    }
+    return hex;
+}
+
 - (void)stampNewFileIdHexOnMessage:(OCTMessageAbstract *)message
 {
     if (message.messageFile == nil || message.messageFile.fileIdHex.length == kOCTToxFileIdLength * 2) {

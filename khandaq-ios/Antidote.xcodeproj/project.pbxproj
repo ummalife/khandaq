@@ -169,6 +169,8 @@
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
 		KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */; };
+		KQV75ADB85C2B25413B00000 /* AutoDeleteEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */; };
+		KQV574E941BC3466CEB00000 /* AutoDeleteVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */; };
 		KQV711FA9354507D85B00000 /* SystemWordsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV711FA9354507D85R00000 /* SystemWordsTests.swift */; };
 		KQVDDCE70351C5C667B00000 /* UploadToQuickReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVDDCE70351C5C667R00000 /* UploadToQuickReceiverTests.swift */; };
 		KQV0DC005481E81C5BB00000 /* TypingIndicatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */; };
@@ -621,6 +623,7 @@
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
 		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
+		KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */; };
 		KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */; };
 		KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */; };
 		KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */; };
@@ -983,6 +986,8 @@
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumTests.swift; sourceTree = "<group>"; };
+		KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteEngineTests.swift; sourceTree = "<group>"; };
+		KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteVectorsTests.swift; sourceTree = "<group>"; };
 		KQV711FA9354507D85R00000 /* SystemWordsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SystemWordsTests.swift; sourceTree = "<group>"; };
 		KQVDDCE70351C5C667R00000 /* UploadToQuickReceiverTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UploadToQuickReceiverTests.swift; sourceTree = "<group>"; };
 		KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TypingIndicatorTests.swift; sourceTree = "<group>"; };
@@ -1442,6 +1447,7 @@
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
 		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
+		KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteSweeper.swift; sourceTree = "<group>"; };
 		KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatCircleCell.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageSession.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageLog.swift; sourceTree = "<group>"; };
@@ -1982,6 +1988,8 @@
 				KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */,
 				KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */,
 				KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */,
+				KQV75ADB85C2B25413R00000 /* AutoDeleteEngineTests.swift */,
+				KQV574E941BC3466CER00000 /* AutoDeleteVectorsTests.swift */,
 				KQV711FA9354507D85R00000 /* SystemWordsTests.swift */,
 				KQVDDCE70351C5C667R00000 /* UploadToQuickReceiverTests.swift */,
 				KQV0DC005481E81C5BR00000 /* TypingIndicatorTests.swift */,
@@ -2046,6 +2054,7 @@
 				B27VID010608000000000001 /* VideoSendPreprocessor.swift */,
 				KQW1BATCH000000000000002 /* GroupMediaBatch.swift */,
 				KQALBUMAPP00R00000000000 /* MediaAlbum.swift */,
+				KQV95A46E8B3DD7CE8R00000 /* AutoDeleteSweeper.swift */,
 				KQVCHATCIRCLECELL0R00000 /* ChatCircleCell.swift */,
 				KQVVIDEOMESSAGESESR00000 /* VideoMessageSession.swift */,
 				KQVVIDEOMESSAGELOGR00000 /* VideoMessageLog.swift */,
@@ -3116,6 +3125,7 @@
 				B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */,
 				KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */,
 				KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */,
+				KQV95A46E8B3DD7CE8B00000 /* AutoDeleteSweeper.swift in Sources */,
 				KQVCHATCIRCLECELL0B00000 /* ChatCircleCell.swift in Sources */,
 				KQVVIDEOMESSAGESESB00000 /* VideoMessageSession.swift in Sources */,
 				KQVVIDEOMESSAGELOGB00000 /* VideoMessageLog.swift in Sources */,
@@ -3468,6 +3478,8 @@
 				KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */,
 				KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */,
 				KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */,
+				KQV75ADB85C2B25413B00000 /* AutoDeleteEngineTests.swift in Sources */,
+				KQV574E941BC3466CEB00000 /* AutoDeleteVectorsTests.swift in Sources */,
 				KQV711FA9354507D85B00000 /* SystemWordsTests.swift in Sources */,
 				KQVDDCE70351C5C667B00000 /* UploadToQuickReceiverTests.swift in Sources */,
 				KQV0DC005481E81C5BB00000 /* TypingIndicatorTests.swift in Sources */,

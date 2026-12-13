@@ -180,6 +180,7 @@ private slots:
     void aNewNameShowsOnlyWhileGroupSystemMessagesAreOn();
     void theTickReadsTheMembersAgainOnlyOnceTheyChanged();
     void aHiddenConversationKeepsTheMembersAndReadsThemWhenItShows();
+    void aMemberWhoLeavesWhileTheConversationIsHiddenIsGone();
     void anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing();
     void aGroupWeLeftSaysSoInPlaceOfTheFieldAndTakesNothing();
 
@@ -954,6 +955,68 @@ void TestGroupSystemRows::aGroupWeLeftSaysSoInPlaceOfTheFieldAndTakesNothing()
     group->setToxGroupNum(groupNumber);
     group->setLeft(false);
     QTRY_COMPARE(shownSaying(leftWords), 0);
+}
+
+/**
+ * KHANDAQ (13.12.2026, docs/MEMBERS.md g1, DESIGN-group-invite-members.md section 3): a member who says
+ * they are leaving while the conversation is out of sight is gone, from the members known here and from
+ * the invite list, where a contact in them can be chosen again. The group read its peers a moment
+ * after the notice, and the conversation kept the members it still had from it: the member came back
+ * offline, and the invite list said the contact was in the group.
+ */
+void TestGroupSystemRows::aMemberWhoLeavesWhileTheConversationIsHiddenIsGone()
+{
+    AirLocal local(*settings);
+    form->setAir(&local, nullptr);
+    QWidget window;
+    window.resize(720, 560);
+    auto* const content = new ContentLayout(*settings, style, &window);
+    struct LeaveWindow
+    {
+        ContentLayout* const content;
+        ~LeaveWindow()
+        {
+            content->clear();
+        }
+    } leave{content};
+    form->show(content);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    const QString groupKey = group->getPersistentId().toString();
+    const QString member = QStringLiteral("%1").arg(0x5A12, 64, 16, QLatin1Char('0')).toUpper();
+    const QString contact = QStringLiteral("%1").arg(0xC0C0, 64, 16, QLatin1Char('0')).toUpper();
+    // The contact told us their key in the group (packet 162).
+    local.keepContactGroupKey(groupKey, contact, member);
+    const auto known = [&local, &groupKey, &member] {
+        for (const Air::KnownMember& one : local.knownMembers(groupKey)) {
+            if (one.key == member) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // They join while the conversation is out of sight: kept, and in the group for the invite list.
+    window.hide();
+    QTRY_VERIFY(!form->isVisible());
+    group->peerJoined(78, ToxPk(QByteArray::fromHex(member.toLatin1())));
+    QTest::qWait(100);
+    QVERIFY(known());
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTRY_VERIFY(form->isInGroup(ToxPk(QByteArray::fromHex(contact.toLatin1()))));
+
+    // They say they are leaving while it is out of sight (Core::groupMemberLeft after the notice).
+    window.hide();
+    QTRY_VERIFY(!form->isVisible());
+    emit core->groupMemberLeft(groupNumber, ToxPk(QByteArray::fromHex(member.toLatin1())));
+    QTest::qWait(400);
+    QVERIFY2(!known(), "a member who said they are leaving was kept again");
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QTest::qWait(100);
+    QVERIFY(!form->isInGroup(ToxPk(QByteArray::fromHex(contact.toLatin1()))));
+    form->setAir(nullptr, nullptr);
 }
 
 int main(int argc, char* argv[])

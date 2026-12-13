@@ -401,7 +401,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         final Message m = new Message();
         m.tox_friendpubkey = chatId;
         m.direction = ours ? 1 : 0;
-        m.TOX_MESSAGE_TYPE = 0;
+        m.TOX_MESSAGE_TYPE = keptType(line);
         m.sent_timestamp = t;
         m.sent_timestamp_ms = t;
         m.rcvd_timestamp = saved ? t / 1000L : t;
@@ -483,7 +483,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         m.tox_group_peer_pubkey = ours ? "" : (String) line.get("from");
         m.tox_group_peername = line.containsKey("name") ? (String) line.get("name") : "";
         m.direction = ours ? 1 : 0;
-        m.TOX_MESSAGE_TYPE = 0;
+        m.TOX_MESSAGE_TYPE = keptType(line);
         m.sent_timestamp = t;
         m.rcvd_timestamp = t;
         m.read = true;
@@ -662,6 +662,13 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         {
             optArray(optObject(after, "pins"), chatKeyOfPins).put(id);
         }
+    }
+
+    /** The type a restored line is kept with: a "/me" line ("action") as an action, as a text that came keeps it. */
+    private static int keptType(final Map<String, Object> line)
+    {
+        return Boolean.TRUE.equals(line.get("action")) ? ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_ACTION.value
+                                                       : ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_NORMAL.value;
     }
 
     /** The contract's reactions as Android keeps them: "me" as -OWN-, every other actor as it came. */

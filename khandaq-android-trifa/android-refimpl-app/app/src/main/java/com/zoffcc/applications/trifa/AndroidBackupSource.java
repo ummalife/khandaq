@@ -36,7 +36,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * out: the Tox save, the block list, the person's own picture, the look and the per-chat map, every chat with a person
  * or a group and Saved Messages, their lines as the contract writes them, and the files on this device by where they
  * are (the encrypted media store for what came, the copies under outgoing for what was sent and for Saved Messages).
- * Android holds no "/me" (every row is a plain text) and no note on a contact: those keys are never written.
+ * A "/me" line is a text whose row kept the action type (ToxVars.TOX_MESSAGE_TYPE.kept); Android holds no note on a
+ * contact, so that key is never written.
  */
 final class AndroidBackupSource implements BackupExport.Source
 {
@@ -390,6 +391,10 @@ final class AndroidBackupSource implements BackupExport.Source
                     {
                         line.put("caption", true);
                     }
+                    if (ToxVars.TOX_MESSAGE_TYPE.isAction(m.TOX_MESSAGE_TYPE))
+                    {
+                        line.put("action", true);
+                    }
                     if (pins.contains(m.id))
                     {
                         line.put("pinned", true);
@@ -551,6 +556,10 @@ final class AndroidBackupSource implements BackupExport.Source
                         if (m.edited && m.edited_timestamp > 0)
                         {
                             line.put("edited", m.edited_timestamp * 1000L);
+                        }
+                        if (ToxVars.TOX_MESSAGE_TYPE.isAction(m.TOX_MESSAGE_TYPE))
+                        {
+                            line.put("action", true);
                         }
                     }
                     if (m.private_message == 1)

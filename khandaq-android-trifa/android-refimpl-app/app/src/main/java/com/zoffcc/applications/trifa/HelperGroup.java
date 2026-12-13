@@ -6907,7 +6907,8 @@ public class HelperGroup
         // m.tox_friendnum = friend_number;
         m.tox_group_peer_pubkey = peer_pubkey;
         m.direction = 0; // msg received
-        m.TOX_MESSAGE_TYPE = 0;
+        // KHANDAQ (PRF-02): a "/me" line keeps its type, so that a backup carries it (ToxVars.TOX_MESSAGE_TYPE.kept).
+        m.TOX_MESSAGE_TYPE = ToxVars.TOX_MESSAGE_TYPE.kept(a_TOX_MESSAGE_TYPE);
         m.read = false;
         m.tox_group_peername = null;
         if (is_private_message)

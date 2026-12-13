@@ -33,6 +33,8 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QFontDatabase>
+#include <QFontMetricsF>
 #include <QHash>
 #include <QLabel>
 #include <QLineEdit>
@@ -1179,7 +1181,20 @@ void TestAirNewContact::theNamesOfTheRulerAreWholeWhereTheyFit()
             }
         }
         if (QLatin1String(language) == QLatin1String("ar") || QLatin1String(language) == QLatin1String("en")) {
-            QCOMPARE(names.font.pointSizeF(), caption);
+            // The caption's size where the names fit their rooms at it, as the key's room and the stretch antispam
+            // and check share are with the faces of the Mac. The ruler is narrower where the window's other words
+            // take a wider face (DejaVu Sans, a Linux without others): there the size comes down, the names whole.
+            QFont atCaption = names.font;
+            atCaption.setPointSizeF(caption);
+            const QFontMetricsF metrics(atCaption);
+            const bool fit = metrics.horizontalAdvance(words[0]) <= names.rooms[0]
+                             && metrics.horizontalAdvance(words[1]) + metrics.horizontalAdvance(words[2])
+                                    <= names.rooms[1] + names.rooms[2];
+            if (fit) {
+                QCOMPARE(names.font.pointSizeF(), caption);
+            } else {
+                QVERIFY2(names.font.pointSizeF() < caption, language);
+            }
         }
         QVERIFY2(names.font.pointSizeF() >= caption * 0.75 - 0.001, language);
     }
@@ -1345,8 +1360,13 @@ void TestAirNewContact::theHintOfTheIdIsSetInTheFaceOfWords()
     const QFont plain;
     const QString englishHint =
         QStringLiteral("Paste the ID: 76 characters, digits and letters A to F");
+    // Japanese last: a system without a face for it (the Linux builder image has none) skips it, and nothing after it.
     const char* const languages[] = {"ar", "fa", "ur", "ps", "ug", "pa_PK", "sd", "ku", "en", "ja"};
     for (const char* const language : languages) {
+        if (QLatin1String(language) == QLatin1String("ja")
+            && QFontDatabase().families(QFontDatabase::Japanese).isEmpty()) {
+            QSKIP("ja: no face of this system draws Japanese, so the height of its hint says nothing");
+        }
         Translator::translate(QLatin1String(language));
         const QString hint = AirStrings::text(Text::NcIdPlaceholder);
         const bool english = QLatin1String(language) == QLatin1String("en");

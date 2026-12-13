@@ -113,7 +113,9 @@ QStringList drawingFamilies(const QString& text, const QFont& font)
     layout.endLayout();
     QStringList families;
     for (const QGlyphRun& run : layout.glyphRuns()) {
-        const QString family = run.rawFont().familyName();
+        // The face of the run: under fontconfig (Linux) the first face of a font names its run with every family the
+        // font lists ("IBM Plex Sans,IBM Plex Sans Arabic"), a face of the fallback by its own name.
+        const QString family = run.rawFont().familyName().section(QLatin1Char(','), 0, 0);
         if (!families.contains(family)) {
             families.append(family);
         }

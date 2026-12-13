@@ -126,6 +126,7 @@ void AirVideoPlayer::close()
     current.clear();
     reader.reset();
     sound.reset();
+    closeOldReads();
     ready = false;
     broken = false;
     readerEnded = false;
@@ -411,11 +412,33 @@ void AirVideoPlayer::readOn()
         }));
 }
 
+void AirVideoPlayer::closeOldReads()
+{
+    // The state of the reads themselves: a watcher's says finished only once its signal came.
+    const QFuture<Batch> last = reading.future();
+    if (!last.isFinished() || last.resultCount() == 0) {
+        return;
+    }
+    const Batch batch = last.result();
+    if (batch.generation == generation) {
+        return;
+    }
+    if (batch.reader && batch.reader != reader) {
+        batch.reader->close();
+    }
+    // A read of the sound under way uses it on its own thread: it is closed when that read ends.
+    if (batch.sound && batch.sound != sound && soundReading.future().isFinished()) {
+        batch.sound->close();
+    }
+}
+
 void AirVideoPlayer::onRead()
 {
     Batch batch = reading.result();
     if (batch.generation != generation || current.isEmpty()) {
-        // Of a video that is closed: what the one open now needs is read in turn.
+        // Of a video that is closed: its file is let go, and what the one open now needs is read
+        // in turn.
+        closeOldReads();
         readOn();
         return;
     }
@@ -599,8 +622,9 @@ void AirVideoPlayer::onSoundRead()
 {
     Piece piece = soundReading.result();
     if (piece.generation != generation || !sound) {
-        // Of a video that is closed: the sound the one open now needs is read in turn (its own
-        // read waited for this one to end).
+        // Of a video that is closed: its file is let go, and the sound the one open now needs is
+        // read in turn (its own read waited for this one to end).
+        closeOldReads();
         readSoundOn();
         return;
     }

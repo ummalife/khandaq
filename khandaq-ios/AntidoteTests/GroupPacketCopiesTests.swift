@@ -15,7 +15,8 @@ import XCTest
    Only a change that shows is news. Our own reactions on a message go with times that grow.
  - 0x61 contact offer: an offer declined or accepted here (group, member, nonce; at most 256) asks nothing again, after a
    restart and once the contact is removed; a copy of the offer that waits leaves its card as it is; a contact hears the
-   accept again and keeps the link and the ID it has.
+   accept again and keeps the link and the ID it has. KHANDAQ (GRP-09): an offer of a member hidden here is not taken,
+   as one of a blocked key, and not answered either: once they are shown again it asks.
  - 0x02 history text: a text kept under its author and id, live, proved or edited, takes no second row and the edit
    stays. Rows nobody proved still stay apart (K-01).
  */
@@ -372,6 +373,62 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, since,
                        "a copy brought back the ID of then")
         XCTAssertTrue(requests(in: world).isEmpty)
+    }
+
+    // MARK: - 0x61 of a member hidden here (GRP-09)
+
+    /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7): an offer of a member hidden here is not taken,
+    /// as one of a blocked key: no request, no card, no word to the screens, no accept. Nor is it answered: once the
+    /// member is shown again, the same offer, as toxcore hands it over again, asks.
+    func testAnOfferOfAHiddenMemberIsNotTakenAndAsksOnceTheyAreShownAgain() throws {
+        let world = try copiesWorld()
+        let first = try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef")
+        // The app keeps the keys in upper case; objcTox takes them in any case.
+        try hide([bilalKey.lowercased()], in: world)
+        let heard = listenForMembers(of: world)
+
+        offer(first, in: world)
+
+        XCTAssertTrue(requests(in: world).isEmpty, "a hidden member's offer asked")
+        XCTAssertNil(world.store.incomingOffer(fromContact: bilalContactKey), "a hidden member's offer left a card")
+        XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcin|").count, 0)
+        XCTAssertEqual(acceptNonces(in: world), [], "an accept went to a hidden member")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a hidden member's offer")
+        XCTAssertFalse(try contactStore(in: world).isOfferAnswered(fromMember: bilalKey.lowercased(), inGroup: world.chatId,
+                                                                   nonceHex: "0123456789abcdef"),
+                       "the offer of a hidden member was taken for answered")
+
+        try hide([], in: world)
+        offer(first, in: world)
+
+        XCTAssertEqual(requests(in: world).count, 1, "once shown again, the member's offer asked nothing")
+        XCTAssertNotNil(world.store.incomingOffer(fromContact: bilalContactKey))
+    }
+
+    /// A hidden member whose key is a contact already hears no accept, and no link of theirs is kept: the offer goes
+    /// before anything, as on the desktop and Android.
+    func testAnOfferOfAHiddenMemberWhoIsAContactHearsNoAccept() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world)
+        try hide([bilalKey], in: world)
+        let heard = listenForMembers(of: world)
+
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef"), in: world)
+
+        XCTAssertEqual(acceptNonces(in: world), [], "an accept went to a hidden member")
+        XCTAssertNil(linkAddress(in: world), "a link was kept for a hidden member")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a hidden member's offer")
+        XCTAssertTrue(requests(in: world).isEmpty)
+    }
+
+    /// The list goes by the key: with Amina hidden, Bilal's offer asks as before.
+    func testAnOfferAsksWhileAnotherMemberIsHidden() throws {
+        let world = try copiesWorld()
+        try hide([aminaKey], in: world)
+
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef"), in: world)
+
+        XCTAssertEqual(requests(in: world).count, 1, "a member not hidden was taken for hidden")
     }
 
     /// The offers answered stay within 256: the oldest answer goes first, and they are read back after a restart.
@@ -769,6 +826,14 @@ final class GroupPacketCopiesTests: XCTestCase {
     private func offer(_ packet: Data, in world: CopiesWorld) {
         XCTAssertNoThrow(try world.restart())
         world.impl.handleGroupContactPacket(packet, groupNumber: world.bed.group, peerId: bilalPeer)
+    }
+
+    /// The members this device hides, as the app hands its list to objcTox (OCTSubmanagerChats.groupHiddenMemberKeys).
+    private func hide(_ keys: [String], in world: CopiesWorld) throws {
+        let impl = try XCTUnwrap(world.profile.chats, "the world has no chats submanager")
+        // The app's copy of the class conforms to the protocol, which the runtime knows by its name.
+        let chats = try XCTUnwrap(impl as AnyObject as? OCTSubmanagerChats, "the chats submanager is no OCTSubmanagerChats")
+        chats.groupHiddenMemberKeys = { keys }
     }
 
     /// The chats whose members the world's submanagers say changed (kOCTGroupPeersUpdatedNotification), from now until

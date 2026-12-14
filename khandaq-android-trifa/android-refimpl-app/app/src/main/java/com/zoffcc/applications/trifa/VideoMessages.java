@@ -222,7 +222,8 @@ final class VideoMessages
         {
             return Kind.FILE;
         }
-        if (name.endsWith(VOICE_SUFFIX))
+        // KHANDAQ (14.12.2026): a voice note by the one rule of its name (AutoDownloadPreference.isVoiceNoteName).
+        if (AutoDownloadPreference.isVoiceNoteName(name))
         {
             return Kind.VOICE;
         }

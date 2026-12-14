@@ -38,6 +38,12 @@ VIDEO_EXTENSIONS = ("mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi")
 # AVIF (12.12.2026, docs/LARGE-FILES.md 11.1): a photo by its name; a client that cannot decode it draws it as a file.
 PHOTO_EXTENSIONS = ("jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif")
 NAME = re.compile(r"circle_[0-9a-f]{8}\.mp4")
+# KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): the one rule of a voice note's name on
+# every client. Android keeps a file whose name is taken already under the name, "_", the Base64 of a SHA-256 without
+# its signs and the letters from the last dot of the name (HelperFiletransfer.get_incoming_filetransfer_local_filename),
+# and forwards it under that name (before 0.2.102 under a copy's name that ends so too): a voice note so named is one.
+# The letters are written out, ASCII alone, as every client matches them; anything at all may come before them.
+ANDROID_TAKEN_VOICE = re.compile(r".+\.[Ff][Ii][Ll][Ee]\.[Mm]4[Aa]_[A-Za-z0-9]{30,43}\.[Mm]4[Aa]", re.DOTALL)
 
 
 def write_tag(duration_ms, side, random20):
@@ -68,9 +74,17 @@ def read_tag(file_id):
     return {"circle": True, "duration_ms": duration, "side": side}
 
 
+def is_voice_note_name(name):
+    """Whether the name a file came with is a voice note's: it ends with .file.m4a, in any case, after at least one other
+    character, or it is the name Android keeps a voice note under when its own is taken, and forwards it under
+    (ANDROID_TAKEN_VOICE). Every voice note the clients sent was named one of these ways; nothing else is one."""
+    plain = len(name) > len(VOICE_SUFFIX) and name.lower().endswith(VOICE_SUFFIX)
+    return plain or ANDROID_TAKEN_VOICE.fullmatch(name) is not None
+
+
 def kind_of_name(name):
-    """The kind of a file by its name alone, as every client reads it today: voice, video, photo or file."""
-    if name.endswith(VOICE_SUFFIX):
+    """The kind of a file by its name alone, as every client reads it: voice, video, photo or file."""
+    if is_voice_note_name(name):
         return "voice"
     dot = name.rfind(".")
     if dot <= 0:

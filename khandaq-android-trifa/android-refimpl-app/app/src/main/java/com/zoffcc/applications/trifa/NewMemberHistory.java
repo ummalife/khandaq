@@ -420,7 +420,7 @@ final class NewMemberHistory
         final int chunks = tail.getShort() & 0xffff;
         final byte[] sha256 = new byte[32];
         tail.get(sha256);
-        if (size < 1 || size > VOICE_MAX || chunks != chunksOf(size) || !filename.endsWith(VOICE_SUFFIX))
+        if (size < 1 || size > VOICE_MAX || chunks != chunksOf(size) || !isVoiceNote(filename))
         {
             return null;
         }
@@ -498,9 +498,10 @@ final class NewMemberHistory
         return false;
     }
 
+    /** KHANDAQ (14.12.2026): a voice note by the one rule of its name (AutoDownloadPreference.isVoiceNoteName). */
     static boolean isVoiceNote(final String filename)
     {
-        return filename != null && filename.endsWith(VOICE_SUFFIX);
+        return AutoDownloadPreference.isVoiceNoteName(filename);
     }
 
     // ---- the setting (section 1) ----

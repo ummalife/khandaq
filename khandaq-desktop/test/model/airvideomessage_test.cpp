@@ -23,6 +23,7 @@
 
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/airvideomessage.h"
 
 #include <QDateTime>
@@ -111,6 +112,7 @@ private slots:
     void tagsAreRead();
     void kinds();
     void theKindOfAFileWithItsIdIsTheContractsKind();
+    void aVoiceNoteIsOneByTheNameItCameWith();
     void names();
     void recordings();
     void budgets();
@@ -154,6 +156,7 @@ void TestAirVideoMessage::everySectionIsRead()
     checkCount(QStringLiteral("tags_written"), 4);
     checkCount(QStringLiteral("tags_read"), 17);
     checkCount(QStringLiteral("kinds"), 17);
+    checkCount(QStringLiteral("voiceNames"), 27);
     checkCount(QStringLiteral("names"), 3);
     checkCount(QStringLiteral("recordings"), 9);
     checkCount(QStringLiteral("budgets"), 7);
@@ -210,6 +213,27 @@ void TestAirVideoMessage::kinds()
         QVERIFY2(duration.isNull() ? kind.durationMs == -1
                                    : kind.durationMs == static_cast<qint64>(duration.toDouble()),
                  qPrintable(name));
+    }
+}
+
+/**
+ * KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): the one rule of a
+ * voice note's name, as every client reads it: every name the clients sent a voice note under is
+ * one, in any case, the name Android keeps one under when its own is taken already too;
+ * "x.file.m4a.jpg" is a photo. Each reading of this app gives what the vectors say: the rule, the
+ * kind of a file and the history a new member is sent.
+ */
+void TestAirVideoMessage::aVoiceNoteIsOneByTheNameItCameWith()
+{
+    for (const QJsonValue value : cases(QStringLiteral("voiceNames"))) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const QString what = one.value(QStringLiteral("case")).toString();
+        const bool voice = one.value(QStringLiteral("voice")).toBool();
+        QVERIFY2(Air::isVoiceNote(name) == voice, qPrintable(what));
+        QVERIFY2(Air::NewMemberHistory::isVoiceNote(name) == voice, qPrintable(what));
+        QVERIFY2(kindName(Air::fileKindOf(name)) == one.value(QStringLiteral("kind")).toString(),
+                 qPrintable(what + QStringLiteral(": ") + kindName(Air::fileKindOf(name))));
     }
 }
 

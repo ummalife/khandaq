@@ -142,8 +142,9 @@ names, order and place) belong to the settings work (task 19C); this is what eac
 - **A file of one packet** (up to 36,701 bytes, which a group pushes whole to every member, live or relayed from the
   history) follows the rule too: one it does not take keeps nothing, and its entry waits for the tap, which asks its
   sender as for a file of chunks (decision of 10.12.2026; under Never only a voice note of one packet comes).
-- **A voice note** (a name ending in `.file.m4a`, up to 4 MiB) comes by itself under every choice and on any network,
-  in a person's chat and in a group. A larger one is a file like any other.
+- **A voice note** (a name ending in `.file.m4a` by the one rule of design/DESIGN.md "Files, voice and calls on the
+  phone", up to 4 MiB) comes by itself under every choice and on any network, in a person's chat and in a group. A
+  larger one is a file like any other.
 - **Khandaq Community:** a file of another member comes only on a tap, under every choice, a voice note too
   (SPEC-community, item 6). A file that came whole without a tap (one packet of up to 36,701 bytes, or one a member
   relayed from the history) keeps nothing either: its entry waits for the tap, which asks its sender, for a relayed

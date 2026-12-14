@@ -3268,13 +3268,19 @@ public class HelperFiletransfer
         }
     }
 
+    /**
+     * KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"; tools/video-messages voiceNames):
+     * whether {@code path}, a file's name or the path of the file kept here, is a voice note's by the one rule of every
+     * client (AutoDownloadPreference.isVoiceNoteName); a path counts by its last part. Before, any name with ".file.m4a"
+     * inside it was one, "x.file.m4a.jpg" too.
+     */
     static boolean isVoiceMessagePath(String path)
     {
         if ((path == null) || path.isEmpty())
         {
             return false;
         }
-        return path.toLowerCase().contains(".file.m4a");
+        return AutoDownloadPreference.isVoiceNoteName(path.substring(path.lastIndexOf('/') + 1));
     }
 
     static boolean isIocipherVirtualPath(final String path)

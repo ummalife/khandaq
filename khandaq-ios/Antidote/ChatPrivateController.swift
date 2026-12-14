@@ -2701,12 +2701,12 @@ private extension ChatPrivateController {
                                           // KHANDAQ (13.12.2026, MSG-03): a text that never left changes where it
                                           // waits.
                                           inPlace: { [weak self] message, text, done in
-                                              guard let self = self else {
+                                              // KHANDAQ (14.12.2026): nothing changes once the profile's manager went.
+                                              guard let self = self, let chats = self.submanagerChats else {
                                                   done(false)
                                                   return
                                               }
-                                              self.submanagerChats.changeQueuedText(message, toText: text,
-                                                                                    completion: done)
+                                              chats.changeQueuedText(message, toText: text, completion: done)
                                           },
                                           save: { [weak self] message, text in
                                               self?.submanagerChats.editMessage(message, newText: text)
@@ -5178,8 +5178,10 @@ extension ChatPrivateController {
 
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 2.1): the timer of the chat and what is said of our change, for a contact
     /// who is not blocked; nil for any other chat (Saved Messages, a removed or blocked contact).
+    /// KHANDAQ (14.12.2026, the release run of 1.4.41): nil too once the profile's manager went: the head and the dossier
+    /// read it on each change of the friend's row, and the submanager of chats, held weakly, was unwrapped there.
     fileprivate func autoDeleteState(of friend: OCTFriend) -> (held: OCTAutoDeleteHeld, notice: OCTAutoDeleteNotice, key: String)? {
-        guard !friend.isInvalidated, !chat.isInvalidated, let book = submanagerChats.autoDelete,
+        guard !friend.isInvalidated, !chat.isInvalidated, let book = submanagerChats?.autoDelete,
               let key = book.friendKey(of: chat),
               OCTAutoDelete.offersTimer(person: true, saved: chat.isSavedMessages, community: false, contact: true,
                                         blocked: AirLocalStore.shared.isBlocked(publicKey: key), member: false, role: nil) else {
@@ -5202,7 +5204,7 @@ extension ChatPrivateController {
             guard let self = self, self.managersAreThere, !self.chat.isInvalidated else {
                 return
             }
-            _ = self.submanagerChats.autoDelete?.change(period: period, in: self.chat, byDefault: false)
+            _ = self.submanagerChats?.autoDelete?.change(period: period, in: self.chat, byDefault: false)
             self.autoDeleteChanged()
         }
         choices.show(from: self)

@@ -141,6 +141,64 @@ bool qaSkipsAutoJoinHere()
     return qaSkipsAutoJoin(debugBuild, qgetenv(qaNoCommunityVariable));
 }
 
+QByteArray qaCommunity(bool debugBuild, const QByteArray& value)
+{
+    if (!debugBuild) {
+        return QByteArray();
+    }
+    // Only the white space a file or a shell leaves round it: a space, a tab, a line break.
+    int from = 0;
+    int to = value.size();
+    const auto space = [](char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; };
+    while (from < to && space(value.at(from))) {
+        ++from;
+    }
+    while (to > from && space(value.at(to - 1))) {
+        --to;
+    }
+    const QByteArray id = value.mid(from, to - from);
+    if (id.size() != 64) {
+        return QByteArray();
+    }
+    for (const char c : id) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) {
+            return QByteArray();
+        }
+    }
+    return QByteArray::fromHex(id);
+}
+
+QByteArray qaCommunityHere()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    return qaCommunity(debugBuild, qgetenv(qaCommunityVariable));
+}
+
+bool explainsItself(const QByteArray& groupChatId, const QByteArray& qa)
+{
+    if (groupChatId.isEmpty()) {
+        return false;
+    }
+    return isCommunity(groupChatId) || (!qa.isEmpty() && groupChatId == qa);
+}
+
+bool explainsItself(const QByteArray& groupChatId)
+{
+    return explainsItself(groupChatId, qaCommunityHere());
+}
+
+Hint hintOf(bool explains, bool member, bool seen)
+{
+    Hint hint;
+    hint.section = explains && member;
+    hint.card = hint.section && !seen;
+    return hint;
+}
+
 bool autoJoin(LocalStore& store, bool connected, bool alreadyInGroup,
               const std::function<bool()>& join)
 {

@@ -248,6 +248,10 @@ public:
      * again (Air::Community::noteGroupHere). True, and the store written, when that changed it.
      */
     bool noteGroupHere(const QByteArray& groupChatId);
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it was pressed on the card of the Community. */
+    bool communityHintSeen() const;
+    /** Got it: the card never shows again in this profile; the store is written at once. */
+    void dismissCommunityHint();
 
     Air::EntryMarks entryMarks(const QString& key) const override;
     void setEntryMarks(const QString& key, const Air::EntryMarks& marks) override;

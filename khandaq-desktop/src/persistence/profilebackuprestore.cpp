@@ -247,6 +247,10 @@ public:
         }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer, as it was.
         autoDeleteDefault = static_cast<qint64>(profile.value(QStringLiteral("autoDeleteDefault")).toDouble());
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of the Community, never cleared.
+        if (profile.value(QStringLiteral("communityHintSeen")).toBool()) {
+            store.setCommunityHintSeen();
+        }
         return true;
     }
 

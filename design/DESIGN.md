@@ -967,6 +967,12 @@ shows.
   found once one of its members is online. If a contact of yours is among them, Khandaq asks them to
   send you an invitation."), and Join with the reason it waits. A person's ID is told apart from a
   group key; the key of a group already on this device opens that group.
+- **Khandaq Community explains itself** (task 32, 14.12.2026; docs/COMMUNITY-HINT.md): a card at the top of
+  its chat, under the pinned message and over the log, in the tokens of the card of encryption (`sunken`,
+  radius `card`, the title in `label` 600 `ink`, the words in `label` 400 `ink-2`, Got it an ink button at the
+  end edge): what the group is, why the person is in it, where to mute or leave it (a tap on its name at the
+  top; a click on a computer). Got it takes it away for good in the profile; the same words, without the
+  button, are a section of its dossier under its name, there while the person is in the group.
 
 ### Files, voice and calls on the phone
 

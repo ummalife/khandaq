@@ -295,6 +295,7 @@ private slots:
     void aContentWrittenHereReadsBack();
     void aWrongPasswordReadsNothingOfTheContent();
     void theKeysOfAutoDeleteReadAsTheVectorsSay();
+    void theMarkOfTheCommunityCardReadsAsTheVectorsSay();
 };
 
 void TestProfileBackup::theVectorsAreThere()
@@ -690,6 +691,43 @@ void TestProfileBackup::theKeysOfAutoDeleteReadAsTheVectorsSay()
     QVERIFY2(!refusal.refused(), qPrintable(refusal.code + QLatin1Char(' ') + refusal.detail));
     const QString difference = differenceOf(reads, whole.value(QStringLiteral("reads")).toObject());
     QVERIFY2(difference.isEmpty(), qPrintable(difference));
+}
+
+/**
+ * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): each line of the profile section with communityHintSeen reads as
+ * the reference reads it: only the JSON value true is kept; any other value is left out, the line still read.
+ */
+void TestProfileBackup::theMarkOfTheCommunityCardReadsAsTheVectorsSay()
+{
+    const QJsonArray lines =
+        vectors().value(QStringLiteral("communityHint")).toObject().value(QStringLiteral("lines")).toArray();
+    QCOMPARE(lines.size(), 7);
+    const QByteArray save = hex(vectors().value(QStringLiteral("people")).toObject().value(QStringLiteral("me"))
+                                    .toObject().value(QStringLiteral("save")));
+    int kept = 0;
+    for (const QJsonValue& value : lines) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("case")).toString();
+        QCOMPARE(one.value(QStringLiteral("section")).toString(), QStringLiteral("profile"));
+        const QByteArray body = one.value(QStringLiteral("line")).toString().toUtf8();
+        const QByteArray meta =
+            metaBody(1765503600000, QStringLiteral("desktop"), QStringLiteral("0.2.113"), {}, Counts());
+        const QByteArray content =
+            sectionHead(static_cast<int>(Kind::Meta), static_cast<quint64>(meta.size()), true) + meta
+            + sectionHead(static_cast<int>(Kind::Identity), static_cast<quint64>(save.size()), true) + save
+            + sectionHead(static_cast<int>(Kind::Profile), static_cast<quint64>(body.size())) + body;
+        QJsonObject reads;
+        const Refusal refusal =
+            restore(seal(content), sealedWith().value(QStringLiteral("password")).toString(), &reads);
+        QVERIFY2(!refusal.refused(), qPrintable(name + QStringLiteral(": ") + refusal.code + QLatin1Char(' ')
+                                                + refusal.detail));
+        const QJsonObject got = reads.value(QStringLiteral("profile")).toObject();
+        const QString difference = differenceOf(got, one.value(QStringLiteral("reads")).toObject());
+        QVERIFY2(difference.isEmpty(), qPrintable(name + QStringLiteral(": ") + difference));
+        kept += got.contains(QStringLiteral("communityHintSeen"));
+    }
+    // Both ways are taken: true is kept, the rest left out.
+    QCOMPARE(kept, 2);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackup)

@@ -24,6 +24,10 @@
 #include "src/model/air/airsounds.h"
 
 #include <QDateTime>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTextBoundaryFinder>
 #include <QUrlQuery>
@@ -35,6 +39,16 @@ namespace {
 const QDateTime now = QDateTime::fromSecsSinceEpoch(1800000000);
 const QString communityKey = QString::fromLatin1(Community::chatIdHex);
 const QByteArray otherGroup(32, '\x0b');
+
+/** tools/community-hint/community_hint_vectors.json (docs/COMMUNITY-HINT.md). */
+QJsonObject hintVectors()
+{
+    QFile file(qEnvironmentVariable("KHANDAQ_COMMUNITY_HINT_VECTORS", QStringLiteral(KHANDAQ_COMMUNITY_HINT_VECTORS)));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
 
 /** The store as the next start reads it: what the profile's settings keep. */
 LocalStore restarted(const LocalStore& store)
@@ -78,6 +92,10 @@ private slots:
     void aLongMessageIsCutAt500CharactersNeverInHalf();
     void aReportMailStaysWithinWhatWindowsTakes();
     void filesOfOthersInTheCommunityWaitForATap();
+    void theCardAndTheSectionStandAsTheVectorsSay();
+    void theQaHookNamesAsTheVectorsSay();
+    void onlyADebugBuildReadsTheQaCommunity();
+    void gotItLastsAcrossARestartAndOnlyEverBecomesTrue();
 };
 
 void TestAirCommunity::theChatIdIsTheGroupOfOurBot()
@@ -768,4 +786,111 @@ void TestAirCommunity::filesOfOthersInTheCommunityWaitForATap()
 }
 
 QTEST_GUILESS_MAIN(TestAirCommunity)
+/**
+ * KHANDAQ (task 32, docs/COMMUNITY-HINT.md sections 1 and 2): the "shows" cases. A group explains itself when it is
+ * Khandaq Community or the QA group named; the card and the section stand only in such a group the profile is in,
+ * the card until Got it; never in a chat with a person or Saved Messages (the desktop's GroupChatForm alone asks).
+ */
+void TestAirCommunity::theCardAndTheSectionStandAsTheVectorsSay()
+{
+    const QJsonObject vectors = hintVectors();
+    QCOMPARE(vectors.value(QStringLiteral("community")).toString(), QString::fromLatin1(Community::chatIdHex));
+    const QJsonArray cases = vectors.value(QStringLiteral("shows")).toArray();
+    QCOMPARE(cases.size(), 15);
+    int cards = 0;
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("case")).toString();
+        const bool group = one.value(QStringLiteral("kind")).toString() == QLatin1String("group");
+        const QByteArray id = QByteArray::fromHex(one.value(QStringLiteral("id")).toString().toLatin1());
+        const QByteArray qa = QByteArray::fromHex(one.value(QStringLiteral("qa")).toString().toLatin1());
+        const bool explains = group && Community::explainsItself(id, qa);
+        const Community::Hint hint = Community::hintOf(explains, one.value(QStringLiteral("member")).toBool(),
+                                                       one.value(QStringLiteral("seen")).toBool());
+        QVERIFY2(hint.card == one.value(QStringLiteral("card")).toBool(), qPrintable(name));
+        QVERIFY2(hint.section == one.value(QStringLiteral("section")).toBool(), qPrintable(name));
+        cards += hint.card;
+    }
+    QCOMPARE(cards, 4);
+    QVERIFY(!Community::explainsItself(QByteArray(), QByteArray()));
+    QVERIFY(!Community::explainsItself(QByteArray(), QByteArray(32, '\x0b')));
+}
+
+/** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 10): the "qa" cases, what a value of the hook names. */
+void TestAirCommunity::theQaHookNamesAsTheVectorsSay()
+{
+    const QJsonArray cases = hintVectors().value(QStringLiteral("qa")).toArray();
+    QCOMPARE(cases.size(), 12);
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("case")).toString();
+        const QJsonValue given = one.value(QStringLiteral("value"));
+        const QByteArray named = Community::qaCommunity(one.value(QStringLiteral("debug")).toBool(),
+                                                        given.isNull() ? QByteArray() : given.toString().toUtf8());
+        const QJsonValue want = one.value(QStringLiteral("names"));
+        QVERIFY2(named == (want.isNull() ? QByteArray() : QByteArray::fromHex(want.toString().toLatin1())),
+                 qPrintable(name));
+        QVERIFY2(named.isEmpty() || named.size() == 32, qPrintable(name));
+    }
+}
+
+/**
+ * KHANDAQ (task 32): a Debug build run with KHANDAQ_QA_COMMUNITY takes that group for the Community in the card and
+ * the section, and nothing else does: neither isCommunity nor the name nor the join. A Release build ignores it. This
+ * test is built the way its build is (NDEBUG), as the app is.
+ */
+void TestAirCommunity::onlyADebugBuildReadsTheQaCommunity()
+{
+#ifdef NDEBUG
+    constexpr bool debugBuild = false;
+#else
+    constexpr bool debugBuild = true;
+#endif
+    const QByteArray kept = qgetenv(Community::qaCommunityVariable);
+    const QByteArray qaGroup(32, '\x5a');
+    qputenv(Community::qaCommunityVariable, qaGroup.toHex() + '\n');
+    QCOMPARE(Community::qaCommunityHere(), debugBuild ? qaGroup : QByteArray());
+    QCOMPARE(Community::explainsItself(qaGroup), debugBuild);
+    QVERIFY(Community::explainsItself(Community::chatId()));
+    QVERIFY(!Community::explainsItself(otherGroup));
+    // Nothing else takes it for the Community.
+    QVERIFY(!Community::isCommunity(qaGroup));
+    QCOMPARE(Community::groupTitle(qaGroup, QStringLiteral("QA Community")), QStringLiteral("QA Community"));
+    LocalStore store;
+    QVERIFY(!Community::noteGroupHere(store, qaGroup));
+    QVERIFY(!Community::noteGroupLeft(store, qaGroup));
+    QVERIFY(!store.communityAutoJoinDone());
+    QVERIFY(!store.communityLeft());
+    qunsetenv(Community::qaCommunityVariable);
+    QVERIFY(Community::qaCommunityHere().isEmpty());
+    QVERIFY(!Community::explainsItself(qaGroup));
+    if (!kept.isNull()) {
+        qputenv(Community::qaCommunityVariable, kept);
+    }
+}
+
+/** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it is kept with the profile and never undone. */
+void TestAirCommunity::gotItLastsAcrossARestartAndOnlyEverBecomesTrue()
+{
+    LocalStore store;
+    QVERIFY(!store.communityHintSeen());
+    QVERIFY(!restarted(store).communityHintSeen());
+    QVERIFY(store.setCommunityHintSeen());
+    QVERIFY(!store.setCommunityHintSeen());
+    const LocalStore next = restarted(store);
+    QVERIFY(next.communityHintSeen());
+    // The mark alone writes the Community's object, and makes up no other mark.
+    QVERIFY(!next.communityAutoJoinDone());
+    QVERIFY(!next.communityLeft());
+    QVERIFY(!next.communitySoundRestored());
+    // The other marks leave it as it is; leaving the group keeps it.
+    LocalStore joined;
+    joined.setCommunityAutoJoinDone();
+    joined.setCommunityLeft();
+    QVERIFY(!restarted(joined).communityHintSeen());
+    LocalStore both = restarted(store);
+    both.setCommunityLeft();
+    QVERIFY(restarted(both).communityHintSeen());
+}
+
 #include "aircommunity_test.moc"

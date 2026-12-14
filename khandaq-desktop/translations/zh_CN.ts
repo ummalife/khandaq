@@ -7838,6 +7838,26 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>已向对方手机发送不含文字的信号。对方上线后通话会自动开始。</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>这是什么群组？</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group's info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group's info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在群组信息中关闭它的通知或退出：点击顶部的群组名称。凭邀请或它的链接可以重新加入。</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在这里关闭它的通知或退出。凭邀请或它的链接可以重新加入。</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>知道了</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

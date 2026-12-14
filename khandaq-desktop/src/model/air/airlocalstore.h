@@ -725,6 +725,12 @@ public:
     /** KHANDAQ (0.2.60): the mute of an earlier auto-join is lifted (Air::Community::restoreSound). */
     bool communitySoundRestored() const;
     bool setCommunitySoundRestored();
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it on the card at the top of the chat of
+     * the Community; the card never shows again in this profile. Only ever becomes true.
+     */
+    bool communityHintSeen() const;
+    bool setCommunityHintSeen();
 
     /**
      * KHANDAQ (inbox #137, 04.12.2026): History for new members
@@ -984,6 +990,7 @@ private:
     bool communityJoined = false;
     bool communityGone = false;
     bool communitySoundOn = false;
+    bool communityHintDone = false;
 };
 
 } // namespace Air

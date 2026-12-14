@@ -233,6 +233,8 @@ auto_test(model aircallstage "" "")
 # KHANDAQ (CALL-04, 13.12.2026): when the small window of a call shows, its size and its place.
 auto_test(model aircallontop "" "")
 auto_test(model aircommunity "" "")
+# KHANDAQ (task 32): the card and the section of Khandaq Community, the QA hook (tools/community-hint).
+target_compile_definitions(test_aircommunity PRIVATE KHANDAQ_COMMUNITY_HINT_VECTORS="${KHANDAQ_COMMUNITY_HINT_VECTORS}")
 auto_test(model aircontactid "" "")
 auto_test(model airconversation "" "")
 # KHANDAQ (0.2.91): the files of the user off the thread of the window, in the order it asks.
@@ -610,6 +612,9 @@ auto_test(widget trayicons "${${PROJECT_NAME}_RESOURCES}" "")
 # KHANDAQ (30.11.2026, owner task 9): a name in a system row of a group opens the member's menu; the
 # Plex faces, and a core that never goes online.
 auto_test(widget groupsystemrows "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (task 32, docs/COMMUNITY-HINT.md): the card of Khandaq Community in a group's chat, Got it, the section of the
+# dossier.
+auto_test(widget communityhint "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 16): the name, the quote, the line of a forward and the time at the message size, on the entries and
 # on those a group shows, against tokens.json use-role and the type vectors.
 auto_test(widget messagesizeuses "${${PROJECT_NAME}_RESOURCES}" "mock_library")

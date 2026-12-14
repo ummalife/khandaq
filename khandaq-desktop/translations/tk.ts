@@ -7879,6 +7879,26 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>Onuň telefonyna tekstsiz signal gitdi. Ol onlaýn bolan badyna jaň özbaşdak başlar.</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>Bu nähili topar?</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony toparyň maglumatynda sessiz edip ýa-da ondan çykyp bilersiňiz: ýokardaky adyna basyň. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony şu ýerde sessiz edip ýa-da ondan çykyp bilersiňiz. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>Düşündim</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

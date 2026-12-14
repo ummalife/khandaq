@@ -9587,7 +9587,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * caption <text> |
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
- * voicefile <path>|off | circlepreview <title>|<mp4>|<ms> | selfid <path> |
+ * voicefile <path>|off | circlepreview <title>|<mp4>|<ms> | selfid <path> | groupid <path> |
  * hold <object name> down|up | frameprobe <path> <ms> <runs> |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
@@ -10346,6 +10346,16 @@ void Widget::runShotScript(const QString& path)
                 if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)
                     || out.write(core->getSelfId().toString().toUtf8()) < 0) {
                     qWarning() << "Own ID not saved:" << rest;
+                }
+            } else if (command == QStringLiteral("groupid")) {
+                // KHANDAQ (task 32): groupid <path>: the chat id of the open group into a file, for a
+                // second start that names it the QA Community (KHANDAQ_QA_COMMUNITY).
+                const QSharedPointer<GroupChatForm> form = openGroupForm();
+                const Group* const group = activeChatroomWidget ? activeChatroomWidget->getGroup() : nullptr;
+                QFile out(rest);
+                if (!form || !group || !out.open(QIODevice::WriteOnly | QIODevice::Truncate)
+                    || out.write(group->getPersistentId().getByteArray().toHex().toUpper()) < 0) {
+                    qWarning() << "Group ID not saved:" << rest;
                 }
             } else if (command == QStringLiteral("voicefile")) {
                 // voicefile <path>|off: the sound of a voice note from a file, not the microphone.

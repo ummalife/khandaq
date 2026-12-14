@@ -559,6 +559,21 @@ bool AirLocal::noteGroupHere(const QByteArray& groupChatId)
     return true;
 }
 
+bool AirLocal::communityHintSeen() const
+{
+    return store.communityHintSeen();
+}
+
+void AirLocal::dismissCommunityHint()
+{
+    if (!store.setCommunityHintSeen()) {
+        return;
+    }
+    // At once: the card must not come back after an end of the app right after Got it.
+    saveLater.stop();
+    save();
+}
+
 Air::EntryMarks AirLocal::entryMarks(const QString& key) const
 {
     return store.entryMarks(key);

@@ -307,8 +307,10 @@ enum ChatListContent {
         let format = showsNotices
             ? "chatUniqueIdentifier == %@"
             : "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))"
-        // KHANDAQ (GRP-09): and not the messages of the members hidden here.
-        let allMessages = submanagerObjects.messages(predicate: AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier)))
+        // KHANDAQ (GRP-09): and not the messages of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4;
+        // the audit of MSG-34, 2k): nor a message past its end, as the conversation leaves it out.
+        let allMessages = submanagerObjects.messages(predicate: AutoDeleteSweeper.shown(
+            AirHiddenMembers.shown(NSPredicate(format: format, chat.uniqueIdentifier))))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
 
         var recent = [OCTMessageAbstract]()

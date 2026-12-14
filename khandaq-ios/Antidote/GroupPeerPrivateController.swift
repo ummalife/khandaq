@@ -98,7 +98,9 @@ class GroupPeerPrivateController: PortraitChatController {
                                     chat.uniqueIdentifier, peer.peerId)
         }
         // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): not their messages while they are hidden here.
-        self.messages = submanagerObjects.messages(predicate: AirHiddenMembers.shown(predicate))
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4; the audit of MSG-34, 2k): nor a message past its end, as the chat of
+        // the group leaves it out before the sweep.
+        self.messages = submanagerObjects.messages(predicate: AutoDeleteSweeper.shown(AirHiddenMembers.shown(predicate)))
             .sortedResultsUsingProperty("dateInterval", ascending: true)
 
         super.init()

@@ -63,6 +63,9 @@ class GroupPeerPrivateController: PortraitChatController {
     fileprivate var rowHeightsWidth: CGFloat = 0
     /// The messages that rise into the thread as their rows appear.
     fileprivate let arrivals = AirArrivals()
+    /// KHANDAQ (14.12.2026): the menu of a message on a long press, as in the group's log (docs/MESSAGE-MENU.md).
+    let reactionPopup = ChatReactionPopup()
+    fileprivate var pins = ChatPins()
 
     fileprivate let messages: Results<OCTMessageAbstract>
     fileprivate var messagesToken: RLMNotificationToken?
@@ -162,6 +165,10 @@ class GroupPeerPrivateController: PortraitChatController {
         tableView.delegate = self
         tableView.accessibilityIdentifier = "air.group.private.log"
         tableView.register(AirEntryTextCell.self, forCellReuseIdentifier: AirEntryTextCell.staticReuseIdentifier)
+        // KHANDAQ (14.12.2026): the app's menu of a message, as in the group's log; 0.4 s beats the text's selection.
+        let longPress = UILongPressGestureRecognizer(target: self, action: #selector(longPressOnThread(_:)))
+        longPress.minimumPressDuration = 0.4
+        tableView.addGestureRecognizer(longPress)
         tableView.tableHeaderView = intro
         view.addSubview(tableView)
         ChatWallpaperView.install(under: tableView, in: view)
@@ -599,23 +606,127 @@ extension GroupPeerPrivateController: UITableViewDelegate {
         return height
     }
 
-    // KHANDAQ (0.2.57, SPEC-community item 5): a private message the member wrote here is reported with the
-    // mail of a message in the group.
-    func tableView(_ tableView: UITableView, contextMenuConfigurationForRowAt indexPath: IndexPath, point: CGPoint) -> UIContextMenuConfiguration? {
-        guard indexPath.row < messages.count, !messages[indexPath.row].isOutgoing() else {
-            return nil
+}
+
+// MARK: - The menu of a message
+
+extension GroupPeerPrivateController {
+    /// KHANDAQ (14.12.2026, docs/MESSAGE-MENU.md section 2.1): the items of the menu of a private message here: Reply
+    /// (the answer is written here) while we may write privately to a member who is in the group, Pin or Unpin, the
+    /// copies, Translate, Forward, Delete (from this device: a private message has no delete for everyone), Report on
+    /// the member's; never Edit (a private message of a group is not editable) and no Select (no choosing of several
+    /// here). The menu of the group's log had none of this here: only Report, in the system's menu, on theirs.
+    static func menuFacts(of message: OCTMessageAbstract, inChat chatId: String, mayWrite: Bool,
+                          pressedLink: String?) -> ChatMessageMenuFacts {
+        var facts = ChatMessageMenuFacts()
+        let copied = ChatMessageCopy.of(message, caption: nil, fileUTI: nil)
+        facts.canReply = mayWrite
+        facts.canEdit = false
+        facts.isPinned = ChatPinStore.isPinned(messageId: message.uniqueIdentifier, inChat: chatId)
+        facts.copied = copied
+        facts.link = copied.link(pressed: pressedLink)
+        facts.canTranslate = ChatMessageTranslation.isAvailable
+        facts.canReport = !message.isOutgoing()
+        facts.canSelect = false
+        return facts
+    }
+
+    @objc func longPressOnThread(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else {
+            return
+        }
+        let point = gesture.location(in: tableView)
+        guard let indexPath = tableView.indexPathForRow(at: point), indexPath.row < messages.count,
+              let cell = tableView.cellForRow(at: indexPath) as? AirEntryTextCell else {
+            return
         }
         let message = messages[indexPath.row]
-        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
-            let report = UIAction(title: String(localized: "chat_report_action"),
-                                  image: UIImage(systemName: "exclamationmark.bubble")) { _ in
-                guard let self = self, !message.isInvalidated else {
-                    return
-                }
-                GroupReport(chat: self.chat, message: message, groups: self.submanagerGroups).present(from: self)
-            }
-            return UIMenu(title: "", children: [report])
+        guard !message.isInvalidated, message.messageText != nil else {
+            return
         }
+        // The link under the finger, for Copy Link, before the keyboard moves the thread.
+        let pressedLink = cell.link(at: gesture.location(in: cell))
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        // With the keyboard up the menu would stand under it: the keyboard goes down first, as in the group's log, and
+        // the menu opens at the row that shows the message then.
+        putKeyboardAway { [weak self] in
+            guard let self = self, self.view.window != nil, !message.isInvalidated else {
+                return
+            }
+            let row = self.messages.indexOfObject(message)
+            guard row >= 0, let shown = self.tableView.cellForRow(at: IndexPath(row: row, section: 0)) as? AirEntryTextCell else {
+                return
+            }
+            self.presentMenu(for: message, cell: shown, pressedLink: pressedLink)
+        }
+    }
+
+    func menuActions(for message: OCTMessageAbstract, cell: UIView, pressedLink: String?) -> [ChatContextMenuAction] {
+        let facts = GroupPeerPrivateController.menuFacts(of: message, inChat: chat.uniqueIdentifier,
+                                                         mayWrite: groupRight.canWritePrivately && member != nil,
+                                                         pressedLink: pressedLink)
+        let copied = facts.copied
+        let link = facts.link
+        let messageId: String = message.uniqueIdentifier
+        return ChatMessageMenu.actions(for: ChatMessageMenu.items(for: facts)) { [weak self] item in
+            guard let self = self, !message.isInvalidated else {
+                return
+            }
+            switch item {
+                case .reply:
+                    _ = self.chatInputView.becomeFirstResponder()
+                case .pin:
+                    self.pins.change(inChat: self.chat.uniqueIdentifier) { $0.pin(messageId) }
+                case .unpin:
+                    self.pins.change(inChat: self.chat.uniqueIdentifier) { $0.unpin(messageId) }
+                case .copyText, .copyPhoto:
+                    copied.copyToPasteboard()
+                case .copyLink:
+                    if let link = link {
+                        UIPasteboard.general.string = link
+                    }
+                case .translate:
+                    if case .text(let words) = copied {
+                        ChatMessageTranslation.present(words, from: self)
+                    }
+                case .forward:
+                    MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: cell)
+                case .delete:
+                    self.confirmDelete(of: message, sourceView: cell)
+                case .report:
+                    GroupReport(chat: self.chat, message: message, groups: self.submanagerGroups).present(from: self)
+                case .edit, .select, .copyCaption, .downloadAll, .showAll, .saveAll, .sendAgain, .cancelSending:
+                    break
+            }
+        }
+    }
+
+    fileprivate func presentMenu(for message: OCTMessageAbstract, cell: AirEntryTextCell, pressedLink: String?) {
+        let actions = menuActions(for: message, cell: cell, pressedLink: pressedLink)
+        let bubbleRectInCell = cell.menuTargetRect()
+        let rect = cell.convert(bubbleRectInCell, to: view)
+        let snapshot = ChatReactionPopup.messageSnapshot(of: cell, rect: bubbleRectInCell, maxHeight: view.bounds.height)
+        let logBottom = view.convert(tableView.bounds, from: tableView).maxY
+        cell.willShowMenu()
+        // No reactions on a private message (as in the group's log); the time left of one with an end under it.
+        reactionPopup.presentMenu(in: view, aroundRect: rect, currentEmoji: nil, dark: ThemeAppearance.isDarkMode,
+                                  actions: actions, bubbleSnapshot: snapshot, keepingAbove: logBottom,
+                                  showsReactions: false, deletesIn: AutoDeleteWords.menuLine(of: message),
+                                  onPick: { _ in }, onDismiss: { [weak cell] in cell?.willHideMenu() })
+    }
+
+    /// Delete asks once, for this device only: a private message has no delete for everyone.
+    fileprivate func confirmDelete(of message: OCTMessageAbstract, sourceView: UIView) {
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
+        alert.addAction(UIAlertAction(title: String(localized: "delete_single_message"), style: .destructive) { [weak self] _ in
+            guard let self = self, !message.isInvalidated else {
+                return
+            }
+            self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+        })
+        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        present(alert, animated: true, completion: nil)
     }
 }
 

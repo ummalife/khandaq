@@ -147,6 +147,9 @@ struct ChatMessageMenuFacts: Equatable {
     var isHere = true
     /// Someone else's message in a group.
     var canReport = false
+    /// KHANDAQ (14.12.2026, docs/MESSAGE-MENU.md section 2.1, item 15): Select starts the choice of several; false where
+    /// a screen has no choosing of several (the private chat with a member of a group).
+    var canSelect = true
     /// KHANDAQ (media albums): the message is an album; nil for any other.
     var album: ChatMessageMenuAlbum?
 }
@@ -233,7 +236,9 @@ enum ChatMessageMenu {
         if facts.canReport {
             items.append(.report)
         }
-        items.append(.select)
+        if facts.canSelect {
+            items.append(.select)
+        }
         return items
     }
 

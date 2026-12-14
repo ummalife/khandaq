@@ -697,7 +697,10 @@ extension GroupPeerPrivateController {
                 case .delete:
                     self.confirmDelete(of: message, sourceView: cell)
                 case .report:
-                    GroupReport(chat: self.chat, message: message, groups: self.submanagerGroups).present(from: self)
+                    // KHANDAQ (14.12.2026): nothing once the profile's manager went.
+                    if let groups = self.submanagerGroups {
+                        GroupReport(chat: self.chat, message: message, groups: groups).present(from: self)
+                    }
                 case .edit, .select, .copyCaption, .downloadAll, .showAll, .saveAll, .sendAgain, .cancelSending:
                     break
             }
@@ -723,10 +726,11 @@ extension GroupPeerPrivateController {
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
         alert.addAction(UIAlertAction(title: String(localized: "delete_single_message"), style: .destructive) { [weak self] _ in
-            guard let self = self, !message.isInvalidated else {
+            // KHANDAQ (14.12.2026): the question may still stand when the profile's manager went: then nothing.
+            guard let self = self, !message.isInvalidated, let groups = self.submanagerGroups else {
                 return
             }
-            self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+            groups.removeGroupMessages([message], in: self.chat)
         })
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
         present(alert, animated: true, completion: nil)

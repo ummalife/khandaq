@@ -1349,6 +1349,53 @@ final class ChatScreenOutlivesItsSubmanagersTests: XCTestCase {
         withExtendedLifetime((realmManager, delegate)) {}
     }
 
+    /// KHANDAQ (14.12.2026, the release run of 1.4.41): the head and the dossier of a chat with a person read the timer of
+    /// auto-delete through the submanager of chats, held weakly. The friend's row changed after the profile's manager
+    /// went, the head was drawn again, and the gone submanager was unwrapped: the test host crashed
+    /// (ChatPrivateController.autoDeleteState). The screen draws its head again with no timer.
+    func testTheHeadOfAChatWhoseSubmanagerOfChatsWentIsDrawnAgainWithoutATimer() throws {
+        let (realmManager, chat) = try profile()
+        let realm: RLMRealm = realmManager.realm
+        var chats: OCTSubmanagerChatsMock? = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietChatScreen()
+        weak var goneChats: OCTSubmanagerChatsMock? = chats
+        var screen: ChatPrivateController?
+        try autoreleasepool {
+            let made = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                             chat: chat,
+                                             submanagerChats: try XCTUnwrap(chats),
+                                             submanagerObjects: objects,
+                                             submanagerFiles: files,
+                                             submanagerUser: user,
+                                             delegate: delegate)
+            made.loadViewIfNeeded()
+            made.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            made.view.layoutIfNeeded()
+            screen = made
+            chats = nil
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        XCTAssertNil(goneChats, "something else holds the submanager of chats")
+
+        // The friend's row changes: the head reads the name, the presence and the timer again. The row is of the app's
+        // class (this bundle has copies of its own), so it is changed by its key.
+        let friend = try XCTUnwrap(chat.friends.firstObject() as? NSObject, "the chat has no friend")
+        realm.beginWriteTransaction()
+        friend.setValue("Amina Safina", forKey: "nickname")
+        try realm.commitWriteTransaction()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+
+        let title = try XCTUnwrap(screen?.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the screen has no head")
+        XCTAssertEqual(title.name, "Amina Safina", "the head was not drawn again")
+        XCTAssertEqual(title.autoDeletePeriod, 0)
+        withExtendedLifetime((realmManager, objects, files, user, delegate)) {}
+        screen = nil
+    }
+
     /// Each submanager is asked on its own: the draft is kept while the submanager of objects is here, though the one
     /// of chats has gone.
     func testTheFieldKeepsItsDraftWhenTheSubmanagerOfChatsWentFirst() throws {

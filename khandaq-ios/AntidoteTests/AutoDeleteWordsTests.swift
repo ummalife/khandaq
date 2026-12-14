@@ -187,6 +187,81 @@ final class AutoDeleteWordsTests: XCTestCase {
     private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         return try GroupTestBed.appClass(name, as: type)
     }
+
+    // MARK: - A service line in the chat (found by hand, 14.12.2026)
+
+    /// The log of a chat with a person is a table turned over, each row turned back: a service line of the timer too,
+    /// which stood upside down.
+    func testAServiceLineStandsTheRightWayUpInTheChat() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("autodelete-line-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let realmManager = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = theirKey
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        let start: TimeInterval = 1_800_000_000
+        realm.beginWriteTransaction()
+        for (index, line) in [(false, "Salam"), (true, "You set messages to auto-delete after 1 minute.")].enumerated() {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = start + 60 * TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            message.groupSystemMessage = line.0
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = line.1
+            text.isDelivered = true
+            if line.0 {
+                text.groupSystemPayload = "{\"autoDelete\":\"ourSet\",\"period\":60}"
+            }
+            message.messageText = text
+            realm.add(message)
+        }
+        chat.lastReadDateInterval = start + 600
+        try realm.commitWriteTransaction()
+
+        let user = OCTSubmanagerUserMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let delegate = QuietAutoDeleteConversation()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerChats: chats,
+                                           submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                           delegate: delegate)
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        let table = try XCTUnwrap(firstTable(in: screen.view), "the conversation has no log")
+        XCTAssertEqual(table.transform.d, -1, "the log is turned over")
+        let source = try XCTUnwrap(table.dataSource)
+        var lines = 0
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let cell = source.tableView(table, cellForRowAt: IndexPath(row: row, section: 0))
+            if cell is AirSystemLineCell {
+                lines += 1
+                XCTAssertEqual(cell.transform, table.transform, "the line is turned back as every row is")
+            }
+        }
+        XCTAssertEqual(lines, 1)
+        withExtendedLifetime([realmManager, chats, objects, files, user, delegate] as [AnyObject]) {}
+    }
+
+    private func firstTable(in view: UIView) -> UITableView? {
+        for subview in view.subviews {
+            if let match = subview as? UITableView ?? firstTable(in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
 }
 
 private extension UIView {
@@ -201,4 +276,16 @@ private extension UIView {
         }
         return nil
     }
+}
+
+private final class QuietAutoDeleteConversation: ChatPrivateControllerDelegate {
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
 }

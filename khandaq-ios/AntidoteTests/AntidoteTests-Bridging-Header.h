@@ -1137,6 +1137,19 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 // (GroupPacketCopiesTests). objcTox is unchanged by these declarations.
 @interface OCTSubmanagerGroupsImpl (PacketCopies)
 - (void)handleGroupContactPacket:(nonnull NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId;
+// KHANDAQ (SEC-08): the answer of a contact to our question about a member (packet 162 of why 04 or 05).
+- (void)contact:(nonnull NSString *)contactKey answeredSubject:(nonnull NSData *)subject yes:(BOOL)yes
+    NS_SWIFT_NAME(contact(_:answeredSubject:yes:));
+// KHANDAQ (SEC-08): our answer to a contact's question about a member (packet 162 of why 03).
+- (void)answerMemberQuestion:(nonnull NSData *)subject ofContact:(nonnull NSString *)contactKey
+                friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(answerMemberQuestion(_:ofContact:friendNumber:));
+// KHANDAQ (SEC-08): toxcore's word that a contact's friend connection changed: their claims are asked about.
+- (void)friendConnectionStatusChangeNotification:(nonnull NSNotification *)notification
+    NS_SWIFT_NAME(friendConnectionStatusChange(_:));
+// KHANDAQ (GRP-21): our key in a group, as every way the submanager learns it notes it.
+- (void)noteOwnGroupKey:(nullable NSString *)selfKeyHex forChatIdHex:(nullable NSString *)chatIdHex inChat:(nullable OCTChat *)chat
+    NS_SWIFT_NAME(noteOwnGroupKey(_:forChatIdHex:inChat:));
 - (uint32_t)nextGroupReactionTimeForMessageKey:(nonnull NSString *)messageKey now:(uint32_t)now
     NS_SWIFT_NAME(nextGroupReactionTime(forMessageKey:now:));
 + (uint32_t)nextGroupReactionTimeAfter:(uint32_t)sentBefore now:(uint32_t)now NS_SWIFT_NAME(nextGroupReactionTime(after:now:));
@@ -1159,6 +1172,58 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 
 @interface OCTRealmManager (PacketCopies)
 - (nonnull NSDictionary<NSString *, NSString *> *)ngcValuesWithKeyPrefix:(nonnull NSString *)prefix;
+@end
+
+// KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): the claims of the exchange and their proof, as objcTox keeps them
+// (GroupMemberProofTests). objcTox is unchanged by these declarations.
+@interface OCTGroupContactClaim : NSObject
+@property (nonatomic, copy, readonly, nonnull) NSString *groupChatIdHex;
+@property (nonatomic, copy, readonly, nonnull) NSString *memberPublicKeyHex;
+@property (nonatomic, copy, readonly, nonnull) NSString *contactPublicKeyHex;
+@property (nonatomic, copy, readonly, nullable) NSString *contactAddressHex;
+@property (nonatomic, copy, readonly, nonnull) NSString *memberName;
+@property (nonatomic, copy, readonly, nonnull) NSString *nonceHex;
+@property (nonatomic, assign, readonly) BOOL acceptWaits;
+@property (nonatomic, assign, readonly) BOOL madeByExchange;
+@property (nonatomic, assign, readonly) NSTimeInterval since;
+@property (nonatomic, assign, readonly) BOOL confirmed;
+@property (nonatomic, copy, readonly, nonnull) NSString *selfKeyHex;
+- (nonnull instancetype)initWithGroupChatIdHex:(nonnull NSString *)groupChatIdHex
+                            memberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex
+                           contactPublicKeyHex:(nonnull NSString *)contactPublicKeyHex
+                             contactAddressHex:(nullable NSString *)contactAddressHex
+                                    memberName:(nonnull NSString *)memberName
+                                      nonceHex:(nonnull NSString *)nonceHex
+                                   acceptWaits:(BOOL)acceptWaits
+                                madeByExchange:(BOOL)madeByExchange
+                                         since:(NSTimeInterval)since
+                                     confirmed:(BOOL)confirmed
+                                    selfKeyHex:(nonnull NSString *)selfKeyHex;
+@end
+
+@interface OCTGroupContactStore (MemberProof)
+- (nonnull NSDictionary<NSString *, NSString *> *)contactKeysByMemberInGroup:(nonnull NSString *)groupChatIdHex
+    NS_SWIFT_NAME(contactKeysByMember(inGroup:));
+- (nonnull NSDictionary<NSString *, NSArray<NSString *> *> *)membersByGroupForContact:(nonnull NSString *)contactPublicKeyHex
+    NS_SWIFT_NAME(membersByGroup(forContact:));
+- (BOOL)saveClaim:(nonnull OCTGroupContactClaim *)claim at:(NSTimeInterval)now NS_SWIFT_NAME(save(_:at:));
+- (nonnull NSArray<OCTGroupContactClaim *> *)claimsOfContact:(nonnull NSString *)contactPublicKeyHex
+    NS_SWIFT_NAME(claims(ofContact:));
+- (nonnull NSArray<OCTGroupContactClaim *> *)linksInGroup:(nonnull NSString *)groupChatIdHex NS_SWIFT_NAME(links(inGroup:));
+- (void)confirmClaim:(nonnull OCTGroupContactClaim *)claim selfKeyHex:(nullable NSString *)selfKeyHex
+    NS_SWIFT_NAME(confirm(_:selfKeyHex:));
+- (void)dropClaimForMember:(nonnull NSString *)memberPublicKeyHex inGroup:(nonnull NSString *)groupChatIdHex
+    NS_SWIFT_NAME(dropClaim(forMember:inGroup:));
+- (void)pruneClaimsAt:(NSTimeInterval)now NS_SWIFT_NAME(pruneClaims(at:));
+- (void)removeClaimsOfContact:(nonnull NSString *)contactPublicKeyHex NS_SWIFT_NAME(removeClaims(ofContact:));
+- (void)noteDenialOfMember:(nonnull NSString *)memberPublicKeyHex
+                   inGroup:(nonnull NSString *)groupChatIdHex
+                 byContact:(nonnull NSString *)contactPublicKeyHex
+                        at:(NSTimeInterval)now NS_SWIFT_NAME(noteDenial(ofMember:inGroup:byContact:at:));
+- (NSTimeInterval)deniedAgoOfMember:(nonnull NSString *)memberPublicKeyHex
+                            inGroup:(nonnull NSString *)groupChatIdHex
+                          byContact:(nonnull NSString *)contactPublicKeyHex
+                                 at:(NSTimeInterval)now NS_SWIFT_NAME(deniedAgo(ofMember:inGroup:byContact:at:));
 @end
 
 // KHANDAQ (PRF-02): the other ways the history of a group serves rows, which never serve a row a backup restored.

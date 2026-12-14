@@ -346,16 +346,20 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcin|"), card, "a copy wrote the card again")
     }
 
-    /// Their key is a contact already: the accept goes at once, and its copy only hears the accept again. The link and
-    /// the ID the contact has since stay: the copy brings back the ID of then.
+    /// Their key is a contact already: the accept goes once that contact confirmed the member (SEC-08), and its copy only
+    /// hears the accept again. The link and the ID the contact has since stay: the copy brings back the ID of then.
     func testACopyOfAnOfferOfAContactOnlyHearsTheAcceptAgain() throws {
         let world = try copiesWorld()
+        world.tox.connected = true
         try addContact(key: bilalContactKey, in: world)
         let then = contactAddress(antispam: "0A0B0C0D")
         let since = contactAddress(antispam: "1A1B1C1D")
         let first = try offerPacket(address: then, nonce: "0123456789abcdef")
 
         offer(first, in: world)
+        XCTAssertEqual(acceptNonces(in: world), [], "the accept went before the contact confirmed the member")
+        XCTAssertNil(linkAddress(in: world))
+        world.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: bilalKey, in: world), yes: true)
         XCTAssertEqual(acceptNonces(in: world), ["0123456789abcdef"])
         XCTAssertEqual(linkAddress(in: world), then)
         XCTAssertEqual(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, then)
@@ -374,6 +378,166 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, since,
                        "a copy brought back the ID of then")
         XCTAssertTrue(requests(in: world).isEmpty)
+    }
+
+    // MARK: - 0x61 and 0x62 and the proof of a member (SEC-08)
+
+    /// KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): an offer whose ID names a contact links the member to nobody
+    /// and tells them nothing: no accept, no ID of ours, no word to the screens; the contact is asked (packet 162 of why
+    /// 03 with the subject of the group and the member) once a connection, while they are online.
+    func testAnOfferNamingAContactLinksNothingAndAsksTheContact() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world, online: true)
+        let heard = listenForMembers(of: world)
+
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef"), in: world)
+
+        XCTAssertEqual(acceptNonces(in: world), [], "an accept went to a member whose ID names a contact")
+        XCTAssertNil(world.store.link(forMember: bilalKey.lowercased(), inGroup: world.chatId))
+        XCTAssertNil(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.bed.chat))
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member known as a contact")
+        XCTAssertNil(contactRow(bilalContactKey, in: world)?.value(forKey: "address") as? String, "the ID of the offer was kept")
+        let claims = try contactStore(in: world).claims(ofContact: bilalContactKey)
+        XCTAssertEqual(claims.count, 1)
+        XCTAssertEqual(claims.first?.acceptWaits, true)
+        let question = try XCTUnwrap(OCTGroupMemberProof.packet(why: .question, subject: try proofSubject(of: bilalKey, in: world)))
+        XCTAssertEqual(world.tox.friendPackets.map { $0.data }, [question])
+
+        // A copy after a start of the app is the claim again, and the new run asks once more: what was asked lives in
+        // memory, for one connection (testAContactIsAskedAboutTheirClaimOnceAConnection).
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "fedcba9876543210"), in: world)
+        XCTAssertEqual(world.tox.friendPackets.map { $0.data }, [question, question])
+        XCTAssertEqual(try contactStore(in: world).claims(ofContact: bilalContactKey).count, 1)
+    }
+
+    /// The contact's no drops the claim silently and keeps a quiet day: the next offer of the member asks nothing; a contact
+    /// the person added stays.
+    func testTheContactsNoDropsTheClaimAndKeepsAQuietDay() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world, online: true)
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef"), in: world)
+
+        world.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: bilalKey, in: world), yes: false)
+
+        XCTAssertTrue(try contactStore(in: world).claims(ofContact: bilalContactKey).isEmpty)
+        XCTAssertNil(world.store.link(forMember: bilalKey.lowercased(), inGroup: world.chatId))
+        XCTAssertEqual(acceptNonces(in: world), [])
+        XCTAssertNotNil(contactRow(bilalContactKey, in: world), "a contact the person added went")
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "fedcba9876543210"), in: world)
+        XCTAssertTrue(try contactStore(in: world).claims(ofContact: bilalContactKey).isEmpty, "a denied claim came back that day")
+        XCTAssertEqual(world.tox.friendPackets.count, 1)
+    }
+
+    /// An answer of another contact, or about another member, changes nothing.
+    func testAnAnswerAboutNoClaimOfThatContactChangesNothing() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world, online: true)
+        offer(try offerPacket(address: contactAddress(antispam: "0A0B0C0D"), nonce: "0123456789abcdef"), in: world)
+
+        world.impl.contact(String(repeating: "D4", count: 32), answeredSubject: try proofSubject(of: bilalKey, in: world), yes: true)
+        world.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: aminaKey, in: world), yes: true)
+
+        XCTAssertNil(world.store.link(forMember: bilalKey.lowercased(), inGroup: world.chatId))
+        XCTAssertEqual(try contactStore(in: world).claims(ofContact: bilalContactKey).count, 1)
+    }
+
+    /// We answer a contact's question about ourselves only: yes for our key in the group, no for anyone else's.
+    func testWeAnswerOnlyAboutOurOwnKeyInTheGroup() throws {
+        let world = try copiesWorld()
+
+        world.impl.answerMemberQuestion(try proofSubject(of: world.ownKey, in: world), ofContact: bilalContactKey, friendNumber: 0)
+        world.impl.answerMemberQuestion(try proofSubject(of: bilalKey, in: world), ofContact: bilalContactKey, friendNumber: 0)
+        world.impl.answerMemberQuestion(try XCTUnwrap(OCTGroupMemberProof.subject(chatIdHex: String(repeating: "01", count: 32),
+                                                                                  memberPublicKeyHex: world.ownKey)),
+                                        ofContact: bilalContactKey, friendNumber: 0)
+
+        let answers = world.tox.friendPackets.compactMap { sent -> OCTGroupMemberProofWhy? in
+            sent.data.withUnsafeBytes { raw in
+                raw.bindMemory(to: UInt8.self).baseAddress.flatMap { OCTGroupMemberProof.parse(bytes: $0, length: sent.data.count)?.why }
+            }
+        }
+        XCTAssertEqual(answers, [.yes, .no, .no])
+    }
+
+    /// The contact's no about a claim the exchange made removes that contact, as Remove contact does; a link that stands on
+    /// the contact keeps them.
+    func testANoAboutAClaimTheExchangeMadeRemovesThatContact() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world, online: true)
+        XCTAssertTrue(world.store.save(try madeClaim(of: bilalKey, contact: bilalContactKey, in: world), at: Date().timeIntervalSince1970))
+
+        world.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: bilalKey, in: world), yes: false)
+
+        XCTAssertNil(contactRow(bilalContactKey, in: world), "a contact the exchange made stayed after their no")
+        XCTAssertTrue(try contactStore(in: world).claims(ofContact: bilalContactKey).isEmpty)
+
+        let other = try copiesWorld()
+        try addContact(key: bilalContactKey, in: other, online: true)
+        let link = try GroupTestBed.appClass("OCTGroupContactLink", as: OCTGroupContactLink.Type.self)
+            .init(contactPublicKeyHex: bilalContactKey, contactAddressHex: nil)
+        other.store.saveLink(link, forMember: aminaKey.lowercased(), inGroup: other.chatId)
+        XCTAssertTrue(other.store.save(try madeClaim(of: bilalKey, contact: bilalContactKey, in: other), at: Date().timeIntervalSince1970))
+
+        other.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: bilalKey, in: other), yes: false)
+
+        XCTAssertNotNil(contactRow(bilalContactKey, in: other), "a contact a link stands on went")
+    }
+
+    /// The claims of a contact are asked about when the contact comes online, once a connection (section 4).
+    func testAContactIsAskedAboutTheirClaimOnceAConnection() throws {
+        let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world)
+        var claim = try madeClaim(of: bilalKey, contact: bilalContactKey, in: world)
+        XCTAssertTrue(world.store.save(claim, at: claim.since))
+        claim = try XCTUnwrap(world.store.claims(ofContact: bilalContactKey).first)
+        // The row is of the app's copy of the class, which a cast to the tests' copy does not take.
+        let friend = unsafeBitCast(try XCTUnwrap(contactRow(bilalContactKey, in: world)), to: OCTFriend.self)
+        let question = try XCTUnwrap(OCTGroupMemberProof.packet(why: .question, subject: try proofSubject(of: claim.memberPublicKeyHex, in: world)))
+
+        try connect(friend, .UDP, in: world)
+        XCTAssertEqual(world.tox.friendPackets.map { $0.data }, [question])
+        try connect(friend, .TCP, in: world)
+        XCTAssertEqual(world.tox.friendPackets.count, 1, "asked twice in one connection")
+        try connect(friend, .none, in: world)
+        try connect(friend, .UDP, in: world)
+        XCTAssertEqual(world.tox.friendPackets.map { $0.data }, [question, question])
+    }
+
+    /// GRP-21 (section 7): a key of ours new in the group offers itself, silently, to each member we are linked with there:
+    /// the offer goes to the member online now, and the link keeps the key.
+    func testANewKeyOfOursOffersItselfToALinkedMember() throws {
+        let world = try copiesWorld()
+        world.tox.connected = true
+        try addContact(key: bilalContactKey, in: world, online: true)
+        let before = String(repeating: "0E", count: 32)
+        XCTAssertTrue(world.store.save(try madeClaim(of: bilalKey, contact: bilalContactKey, in: world), at: Date().timeIntervalSince1970))
+        world.store.confirm(try XCTUnwrap(world.store.claims(ofContact: bilalContactKey).first), selfKeyHex: before)
+        world.impl.noteOwnGroupKey(before, forChatIdHex: world.chatId, inChat: world.bed.chat)
+        XCTAssertEqual(offerNonces(in: world), [], "an offer went while our key was the one of the link")
+
+        world.impl.noteOwnGroupKey(world.ownKey, forChatIdHex: world.chatId, inChat: world.bed.chat)
+
+        XCTAssertEqual(offerNonces(in: world).count, 1, "no offer went from our new key to the linked member")
+        XCTAssertEqual(world.store.links(inGroup: world.chatId).first?.selfKeyHex, world.ownKey.uppercased())
+        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.bed.chat),
+                       "the silent offer showed as one that waits")
+    }
+
+    /// An accept to our offer whose ID names a key that is no contact adds nobody: the offer waits for their request.
+    func testAnAcceptNamingAKeyThatIsNoContactAddsNobody() throws {
+        let world = try copiesWorld()
+        let offerClass = try GroupTestBed.appClass("OCTGroupContactPendingOffer", as: OCTGroupContactPendingOffer.Type.self)
+        world.store.save(offerClass.init(groupChatIdHex: world.chatId, memberPublicKeyHex: bilalKey.lowercased(),
+                                         memberName: "Bilal", nonceHex: "0123456789abcdef",
+                                         sentAt: Date().timeIntervalSince1970))
+        let accept = try XCTUnwrap(OCTGroupContactExchange.packet(with: .accept, addressHex: contactAddress(antispam: "0A0B0C0D"),
+                                                                  nonceHex: "0123456789abcdef"))
+
+        world.impl.handleGroupContactPacket(accept, groupNumber: world.bed.group, peerId: bilalPeer)
+
+        XCTAssertNil(contactRow(bilalContactKey, in: world), "an accept added a contact")
+        XCTAssertNotNil(world.store.pendingOffer(toMember: bilalKey.lowercased(), inGroup: world.chatId,
+                                                 at: Date().timeIntervalSince1970), "the offer did not wait for their request")
     }
 
     // MARK: - 0x61 of a member hidden here (GRP-09)
@@ -433,10 +597,12 @@ final class GroupPacketCopiesTests: XCTestCase {
     }
 
     /// KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 7, decision of 13.12): Bilal's accept of the offer
-    /// we sent him is taken although he is hidden here since: the offer was ours. He becomes the contact with the ID his
-    /// accept carries, our offer is taken, the screens hear of it, and nothing goes back to him.
+    /// we sent him is taken although he is hidden here since: the offer was ours. SEC-08: it is a claim of the contact its
+    /// ID names, who is asked; their yes makes Bilal the contact with the ID his accept carried, the screens hear of it,
+    /// and nothing goes back to him.
     func testTheAcceptOfOurOfferFromAHiddenMemberIsTaken() throws {
         let world = try copiesWorld()
+        try addContact(key: bilalContactKey, in: world, online: true)
         let nonce = "0123456789abcdef"
         let address = contactAddress(antispam: "0A0B0C0D")
         let offerClass = try GroupTestBed.appClass("OCTGroupContactPendingOffer", as: OCTGroupContactPendingOffer.Type.self)
@@ -449,11 +615,16 @@ final class GroupPacketCopiesTests: XCTestCase {
         world.impl.handleGroupContactPacket(try acceptPacket(address: address, nonce: nonce), groupNumber: world.bed.group,
                                             peerId: bilalPeer)
 
-        XCTAssertNotNil(contactRow(bilalContactKey, in: world), "the accept of our own offer from a hidden member added no contact")
-        XCTAssertEqual(linkAddress(in: world), address)
         XCTAssertNil(world.store.pendingOffer(toMember: bilalKey.lowercased(), inGroup: world.chatId,
                                               at: Date().timeIntervalSince1970),
                      "our offer still waits")
+        XCTAssertNil(linkAddress(in: world), "the accept linked the member before the contact said yes")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member the contact has not confirmed")
+        XCTAssertEqual(world.tox.friendPackets.count, 1, "the contact was not asked")
+
+        world.impl.contact(bilalContactKey, answeredSubject: try proofSubject(of: bilalKey, in: world), yes: true)
+
+        XCTAssertEqual(linkAddress(in: world), address)
         XCTAssertEqual(heard.chats, [world.bed.chat.uniqueIdentifier], "the screens did not hear Bilal is the contact")
         XCTAssertEqual(world.tox.contactPackets.count, 0, "a packet went back to Bilal")
     }
@@ -692,7 +863,7 @@ final class GroupPacketCopiesTests: XCTestCase {
                      MembersTox.Peer(peerId: yusufPeer, key: yusufKey, name: "Yusuf", role: .user, online: true),
                      MembersTox.Peer(peerId: bilalPeer, key: bilalKey, name: "Bilal", role: .user, online: true)] + others
         let members = MembersTox(real: bed.tox, selfKey: ownKey, peers: peers)
-        let tox = CopiesTox(members: members)
+        let tox = CopiesTox(members: members, real: bed.tox)
         let profile = CopiesProfile(tox: tox, realmManager: bed.realmManager)
         let chats = try GroupTestBed.appClass("OCTSubmanagerChatsImpl", as: NSObject.Type.self).init()
         let friends = try GroupTestBed.appClass("OCTSubmanagerFriendsImpl", as: OCTSubmanagerFriendsImpl.Type.self).init()
@@ -885,13 +1056,40 @@ final class GroupPacketCopiesTests: XCTestCase {
         return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTFriendRequest.self) }
     }
 
-    private func addContact(key: String, in world: CopiesWorld) throws {
+    private func addContact(key: String, in world: CopiesWorld, online: Bool = false) throws {
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.publicKey = key
         friend.nickname = "Bilal"
         friend.name = "Bilal"
         friend.friendNumber = 0
+        if online {
+            friend.connectionStatus = .UDP
+            friend.isConnected = true
+        }
         world.bed.realmManager.add(friend)
+    }
+
+    /// KHANDAQ (SEC-08): the subject of the question about the member with that key in the world's group.
+    private func proofSubject(of memberKey: String, in world: CopiesWorld) throws -> Data {
+        return try XCTUnwrap(OCTGroupMemberProof.subject(chatIdHex: world.chatId, memberPublicKeyHex: memberKey))
+    }
+
+    /// KHANDAQ (SEC-08): a claim of the member in the world's group, made by the exchange (their request with our nonce).
+    private func madeClaim(of memberKey: String, contact: String, in world: CopiesWorld) throws -> OCTGroupContactClaim {
+        return try GroupTestBed.appClass("OCTGroupContactClaim", as: OCTGroupContactClaim.Type.self)
+            .init(groupChatIdHex: world.chatId, memberPublicKeyHex: memberKey.lowercased(), contactPublicKeyHex: contact,
+                  contactAddressHex: nil, memberName: "Bilal", nonceHex: "0123456789abcdef", acceptWaits: false,
+                  madeByExchange: true, since: Date().timeIntervalSince1970, confirmed: false, selfKeyHex: "")
+    }
+
+    /// KHANDAQ (SEC-08): the contact's friend connection is now that, as toxcore's callback tells the submanagers.
+    private func connect(_ friend: OCTFriend, _ status: OCTToxConnectionStatus, in world: CopiesWorld) throws {
+        let realm: RLMRealm = world.bed.realmManager.realm
+        realm.beginWriteTransaction()
+        friend.connectionStatus = status
+        friend.isConnected = status != .none
+        try realm.commitWriteTransaction()
+        world.impl.friendConnectionStatusChange(Notification(name: Notification.Name("FriendConnectionStatusChanged"), object: friend))
     }
 
     private func contactRow(_ key: String, in world: CopiesWorld) -> AnyObject? {
@@ -905,6 +1103,16 @@ final class GroupPacketCopiesTests: XCTestCase {
     /// The ID the link of Bilal in the group keeps.
     private func linkAddress(in world: CopiesWorld) -> String? {
         return world.store.link(forMember: bilalKey.lowercased(), inGroup: world.chatId)?.value(forKey: "contactAddressHex") as? String
+    }
+
+    /// The nonces of the offers (61) that went to Bilal.
+    private func offerNonces(in world: CopiesWorld) -> [String] {
+        return world.tox.contactPackets.compactMap { sent in
+            guard sent.peerId == bilalPeer, let packet = OCTGroupContactExchange.parsePacket(sent.data), packet.kind == .offer else {
+                return nil
+            }
+            return packet.nonceHex.lowercased()
+        }
     }
 
     /// The nonces of the accepts (62) that went to Bilal.
@@ -1076,9 +1284,16 @@ private final class CopiesTox: NSObject {
     let members: MembersTox
     private(set) var sent: [[UInt8]] = []
     private(set) var contactPackets: [(peerId: UInt32, data: Data)] = []
+    /// KHANDAQ (SEC-08): the friend lossless packets that went (the questions and the answers about members).
+    private(set) var friendPackets: [(friendNumber: OCTToxFriendNumber, data: Data)] = []
+    /// KHANDAQ (SEC-08): the group is connected in toxcore and its members are found by key, as a test asks; else the
+    /// bed's Tox answers, as before.
+    var connected = false
+    private let real: OCTTox
 
-    init(members: MembersTox) {
+    init(members: MembersTox, real: OCTTox) {
         self.members = members
+        self.real = real
         super.init()
     }
 
@@ -1102,6 +1317,31 @@ private final class CopiesTox: NSObject {
         if OCTGroupContactExchange.isContactPacket(data) {
             contactPackets.append((peerId: peerId, data: data))
         }
+        return true
+    }
+
+    @objc(sendLosslessPacketWithFriendNumber:bytes:error:)
+    func sendLosslessPacket(friendNumber: OCTToxFriendNumber, bytes: Data, error: NSErrorPointer) -> Bool {
+        friendPackets.append((friendNumber: friendNumber, data: bytes))
+        return true
+    }
+
+    @objc(groupConnectionStatusForGroupNumber:error:)
+    func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
+        return connected ? 1 : real.groupConnectionStatus(forGroupNumber: groupNumber, error: error)
+    }
+
+    @objc(groupPeerIdForPublicKeyHex:groupNumber:error:)
+    func groupPeerId(publicKeyHex: String, groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> UInt32 {
+        if connected, let peer = members.peers.first(where: { $0.key.caseInsensitiveCompare(publicKeyHex) == .orderedSame }) {
+            return peer.peerId
+        }
+        return real.groupPeerId(forPublicKeyHex: publicKeyHex, groupNumber: groupNumber, error: error)
+    }
+
+    /// KHANDAQ (SEC-08): Remove contact of a contact the exchange made; the bed's Tox has no such friend.
+    @objc(deleteFriendWithFriendNumber:error:)
+    func deleteFriend(friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> Bool {
         return true
     }
 }

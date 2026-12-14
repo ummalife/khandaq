@@ -234,6 +234,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (26.11.2026): when each member last offered to become a contact, by "<chat id>|<member key>" in lower case.
 // Main queue.
 @property (nonatomic, strong, readonly) NSMutableDictionary<NSString *, NSNumber *> *groupContactOffersSeenAt;
+/// KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): "CONTACT|group|member" asked in the connection of
+/// their contact now; a contact's go when they go offline.
+@property (nonatomic, strong, readonly) NSMutableSet<NSString *> *memberQuestionsAsked;
+/// KHANDAQ (SEC-08, section 5): at most 30 answers to one contact in a minute.
+@property (nonatomic, strong, readonly) OCTGroupMemberProofAnswerGate *memberProofAnswers;
 // KHANDAQ (29.11.2026, inbox #70): when a packet 162 last went to a contact about a group, by "<contact key>|<chat id>" in
 // lower case (seconds since 1970). Only a packet toxcore took counts: one it refused is not retried, and the next
 // invitation asks again. Tox queue.
@@ -323,6 +328,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     _groupJoinRefusals = [OCTGroupJoinRefusals new];
     _groupPasswordJoins = [NSMutableDictionary dictionary];
     _groupContactOffersSeenAt = [NSMutableDictionary dictionary];
+    _memberQuestionsAsked = [NSMutableSet set];
+    _memberProofAnswers = [OCTGroupMemberProofAnswerGate new];
     _groupInviteMemberSentAt = [NSMutableDictionary dictionary];
     _groupResendSettles = [NSMutableDictionary dictionary];
     _groupResendSettleChecks = [NSMutableSet set];
@@ -982,6 +989,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): leaving the group drops the offers that wait in it.
         if (contactChatIdHex != nil) {
             [[self groupContactStore] removeWaitingOffersInGroup:contactChatIdHex];
+            // KHANDAQ (SEC-08): and its claims.
+            [[self groupContactStore] removeClaimsInGroup:contactChatIdHex];
         }
     }
 
@@ -1221,7 +1230,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // every start come here. The keys we had before are no member of the group (spec B4): neither listed, kept nor
     // counted, should toxcore list one. While toxcore cannot say which key is ours now, no key is taken for one of them.
     OCTGroupOwnKeys *ownKeys = [self groupOwnKeys];
-    [ownKeys noteKey:selfKeyHex forChatIdHex:chatIdHex];
+    // KHANDAQ (GRP-21): a key of ours new there offers itself to the members we are linked with.
+    [self noteOwnGroupKey:selfKeyHex forChatIdHex:chatIdHex inChat:chat];
     NSSet<NSString *> *previousOwnKeys = selfKeyHex.length > 0
         ? [ownKeys previousKeysInChatIdHex:chatIdHex currentKey:selfKeyHex]
         : [NSSet set];
@@ -1308,6 +1318,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the member list changed, or we joined: an offer that waits for a
     // member now online here goes.
     [self sendWaitingContactOffersInChat:chat];
+    // KHANDAQ (SEC-08): and the accepts that waited for their proof.
+    [self sendWaitingContactAcceptsInChat:chat];
 }
 
 /// KHANDAQ (task 19A, PWR-02): how long the reads of a group's peers that its joins ask for are gathered into one.
@@ -3850,7 +3862,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTGroupContactPendingOffer *offer = [[self groupContactStore] pendingOfferToMember:memberPublicKeyHex
                                                                                 inGroup:chatIdHex
                                                                                      at:[[NSDate date] timeIntervalSince1970]];
-    return offer.waiting;
+    // KHANDAQ (GRP-21): a silent offer of a key of ours that changed says nothing.
+    return offer.waiting && ! offer.silent;
 }
 
 /// KHANDAQ (29.11.2026, DESIGN-contact-ids.md §3): the offers that wait in this group go to their members who are online
@@ -3879,8 +3892,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTTox *tox = [self.dataSource managerGetTox];
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     for (OCTGroupContactPendingOffer *offer in waiting) {
-        // A member who became a contact meanwhile (their own offer, a request by ID) is asked nothing more.
-        if ([self groupContactLinkForMemberPublicKeyHex:offer.memberPublicKeyHex inChat:chat] != nil) {
+        // A member who became a contact meanwhile (their own offer, a request by ID) is asked nothing more; the silent
+        // offer of a key of ours that changed (GRP-21) goes to a member who is linked already.
+        if (! offer.silent && [self groupContactLinkForMemberPublicKeyHex:offer.memberPublicKeyHex inChat:chat] != nil) {
             [store removePendingOfferToMember:offer.memberPublicKeyHex inGroup:chatIdHex];
             continue;
         }
@@ -4067,16 +4081,44 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return YES;
     }
 
-    // Their key is a contact of ours already: the accept goes at once and nothing is asked.
-    if ([realmManager friendWithPublicKey:contactKey] != nil) {
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): the ID of the offer is only what the member says it
+    // is. A member linked to that contact already has proven it and hears the accept at once; for anyone else the contact
+    // is asked first, and the accept waits for their yes: nothing goes to the member and nothing is shown.
+    const BOOL contact = [realmManager friendWithPublicKey:contactKey] != nil;
+    OCTGroupContactLink *link = [store linkForMember:memberKey inGroup:chatIdHex];
+    const BOOL linked = link != nil && [link.contactPublicKeyHex caseInsensitiveCompare:contactKey] == NSOrderedSame;
+    const OCTGroupMemberProofClaimActions actions = [OCTGroupMemberProof actionsForEvent:OCTGroupMemberProofEventOffer
+                                                                                contact:contact
+                                                                                 linked:linked
+                                                                           offerMatches:NO
+                                                                         claimWithoutId:NO];
+    if (actions & OCTGroupMemberProofClaimActionAcceptNow) {
         OCTGroupContactSendPacket([self.dataSource managerGetTox], groupNumber, peerId, OCTGroupContactPacketKindAccept, packet.nonceHex);
         // KHANDAQ (#48 packet copies): answered: a copy of it only hears the accept again.
         [store markOfferAnsweredFromMember:memberKey inGroup:chatIdHex nonceHex:packet.nonceHex at:now];
-        [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:packet.addressHex]
-              forMember:memberKey
-                inGroup:chatIdHex];
-        [self keepContactAddressOfGroupExchange:packet.addressHex];
+        if (actions & OCTGroupMemberProofClaimActionKeepId) {
+            [store setAddressHex:packet.addressHex forLinkOfMember:memberKey inGroup:chatIdHex];
+            [self keepContactAddressOfGroupExchange:packet.addressHex];
+        }
         return YES;
+    }
+    if (actions & OCTGroupMemberProofClaimActionClaim) {
+        NSString *claimName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
+        OCTGroupContactClaim *claim = [[OCTGroupContactClaim alloc] initWithGroupChatIdHex:chatIdHex
+                                                                        memberPublicKeyHex:memberKey
+                                                                       contactPublicKeyHex:contactKey
+                                                                         contactAddressHex:packet.addressHex
+                                                                                memberName:claimName
+                                                                                  nonceHex:packet.nonceHex
+                                                                               acceptWaits:(actions & OCTGroupMemberProofClaimActionAcceptWaits) != 0
+                                                                            madeByExchange:NO
+                                                                                     since:now
+                                                                                 confirmed:NO
+                                                                                selfKeyHex:@""];
+        if ([store saveClaim:claim at:now]) {
+            [self askMemberClaimsOfContact:contactKey];
+        }
+        return NO;
     }
 
     NSString *memberName = [self groupPeerNameByPubkeyForGroupNumber:groupNumber peerId:peerId chat:chat] ?: @"";
@@ -4108,31 +4150,282 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 - (BOOL)handleGroupContactAccept:(OCTGroupContactPacket *)packet chatIdHex:(NSString *)chatIdHex memberKey:(NSString *)memberKey
 {
     OCTGroupContactStore *store = [self groupContactStore];
-    // It counts only as the answer of this member, in this group, to the offer with this nonce that we sent them, and
-    // only when it is the one that takes that offer: their contact request answers it too and may come at once.
-    OCTGroupContactPendingOffer *offer = [store takePendingOfferToMember:memberKey
-                                                                 inGroup:chatIdHex
-                                                                nonceHex:packet.nonceHex
-                                                                      at:[[NSDate date] timeIntervalSince1970]];
-    if (offer == nil) {
-        // Their contact request may have done the exchange already, with the key alone: the accept that comes after
-        // it brings the whole ID. Anything else is not an answer to an offer of ours.
-        OCTGroupContactLink *link = [store linkForMember:memberKey inGroup:chatIdHex];
-        if (link != nil && link.contactAddressHex == nil && [link.contactPublicKeyHex isEqualToString:packet.publicKeyHex]) {
-            [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:link.contactPublicKeyHex contactAddressHex:packet.addressHex]
-                  forMember:memberKey
-                    inGroup:chatIdHex];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    NSString *contactKey = packet.publicKeyHex;
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): an accept adds nobody: the ID in it is only what
+    // the member says it is. Their request with the offer's nonce adds them; a contact already is asked first.
+    OCTGroupContactPendingOffer *pending = [store pendingOfferToMember:memberKey inGroup:chatIdHex at:now];
+    const BOOL offerMatches = pending != nil && ! pending.waiting
+        && [pending.nonceHex caseInsensitiveCompare:packet.nonceHex] == NSOrderedSame;
+    const BOOL contact = [[self.dataSource managerGetRealmManager] friendWithPublicKey:contactKey] != nil;
+    OCTGroupContactLink *link = [store linkForMember:memberKey inGroup:chatIdHex];
+    const BOOL linked = link != nil && [link.contactPublicKeyHex caseInsensitiveCompare:contactKey] == NSOrderedSame;
+    OCTGroupContactClaim *record = [store recordForMember:memberKey inGroup:chatIdHex];
+    const BOOL withoutId = contact && record != nil && record.contactAddressHex == nil
+        && [record.contactPublicKeyHex caseInsensitiveCompare:contactKey] == NSOrderedSame;
+    const OCTGroupMemberProofClaimActions actions = [OCTGroupMemberProof actionsForEvent:OCTGroupMemberProofEventAccept
+                                                                                contact:contact
+                                                                                 linked:linked
+                                                                           offerMatches:offerMatches
+                                                                         claimWithoutId:withoutId];
+    if (actions & OCTGroupMemberProofClaimActionFillId) {
+        // Their request came first: the whole ID fills what is kept, the contact's own once the member is linked.
+        if ([store fillAddressHex:packet.addressHex ofContact:contactKey forMember:memberKey inGroup:chatIdHex filled:NULL]) {
             [self keepContactAddressOfGroupExchange:packet.addressHex];
+            return YES;
         }
         return NO;
     }
-    id<OCTSubmanagerFriends> friends = [self.dataSource managerGetFriends];
-    if ([friends isKindOfClass:[OCTSubmanagerFriendsImpl class]]) {
-        return [(OCTSubmanagerFriendsImpl *)friends finishGroupContactOffer:offer
-                                                        contactPublicKeyHex:packet.publicKeyHex
-                                                          contactAddressHex:packet.addressHex];
+    if (! (actions & OCTGroupMemberProofClaimActionTakeOffer)) {
+        return NO;
+    }
+    // It counts only as the answer of this member, in this group, to the offer with this nonce that we sent them, and
+    // only when it is the one that takes that offer.
+    OCTGroupContactPendingOffer *offer = [store takePendingOfferToMember:memberKey inGroup:chatIdHex nonceHex:packet.nonceHex at:now];
+    if (offer == nil) {
+        return NO;
+    }
+    if (actions & OCTGroupMemberProofClaimActionKeepId) {
+        [store setAddressHex:packet.addressHex forLinkOfMember:memberKey inGroup:chatIdHex];
+        [self keepContactAddressOfGroupExchange:packet.addressHex];
+        return YES;
+    }
+    if (actions & OCTGroupMemberProofClaimActionClaim) {
+        OCTGroupContactClaim *claim = [[OCTGroupContactClaim alloc] initWithGroupChatIdHex:chatIdHex
+                                                                        memberPublicKeyHex:memberKey
+                                                                       contactPublicKeyHex:contactKey
+                                                                         contactAddressHex:packet.addressHex
+                                                                                memberName:offer.memberName
+                                                                                  nonceHex:packet.nonceHex
+                                                                               acceptWaits:NO
+                                                                            madeByExchange:NO
+                                                                                     since:now
+                                                                                 confirmed:NO
+                                                                                selfKeyHex:@""];
+        if ([store saveClaim:claim at:now]) {
+            [self askMemberClaimsOfContact:contactKey];
+        }
     }
     return NO;
+}
+
+#pragma mark - The proof of a member (SEC-08, GRP-21)
+
+/// Section 4: the questions about the claims of that contact go while they are online, once a connection.
+- (void)askMemberClaimsOfContact:(NSString *)contactPublicKeyHex
+{
+    NSString *contactKey = contactPublicKeyHex.uppercaseString;
+    if (contactKey.length != 64) {
+        return;
+    }
+    OCTGroupContactStore *store = [self groupContactStore];
+    [store pruneClaimsAt:[[NSDate date] timeIntervalSince1970]];
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTFriend *friend = [[self.dataSource managerGetRealmManager] friendWithPublicKey:contactKey];
+    const BOOL online = friend != nil && ! friend.isInvalidated && friend.connectionStatus != OCTToxConnectionStatusNone;
+    for (OCTGroupContactClaim *claim in [store claimsOfContact:contactKey]) {
+        NSString *asked = [NSString stringWithFormat:@"%@|%@|%@", contactKey, claim.groupChatIdHex, claim.memberPublicKeyHex];
+        if (! [OCTGroupMemberProof mayAskOnline:online
+                            askedThisConnection:[self.memberQuestionsAsked containsObject:asked]
+                                         linked:claim.confirmed]) {
+            continue;
+        }
+        NSData *subject = [OCTGroupMemberProof subjectWithChatIdHex:claim.groupChatIdHex memberPublicKeyHex:claim.memberPublicKeyHex];
+        NSData *question = subject != nil ? [OCTGroupMemberProof packetWithWhy:OCTGroupMemberProofWhyQuestion subject:subject] : nil;
+        // One toxcore refused is asked at the next connection.
+        if (question != nil && [tox sendLosslessPacketWithFriendNumber:friend.friendNumber bytes:question error:nil]) {
+            [self.memberQuestionsAsked addObject:asked];
+        }
+    }
+}
+
+/// The groups toxcore holds for us: their chat ids to our keys in them, the one we have now first (section 5).
+- (NSDictionary<NSString *, NSArray<NSString *> *> *)heldGroupsForMemberProof
+{
+    NSMutableDictionary<NSString *, NSArray<NSString *> *> *held = [NSMutableDictionary dictionary];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    RLMResults *groupChats = [OCTChat objectsInRealm:realmManager.realm where:@"isGroup == YES AND groupNumber >= 0"];
+    for (OCTChat *chat in groupChats) {
+        NSString *chatIdHex = [self groupContactChatIdHexForChat:chat];
+        NSString *selfKey = [self groupSelfPublicKeyForChat:chat];
+        if (chatIdHex == nil || selfKey.length != 64) {
+            continue;
+        }
+        NSMutableArray<NSString *> *keys = [NSMutableArray arrayWithObject:selfKey];
+        [keys addObjectsFromArray:[[self groupOwnKeys] previousKeysInChatIdHex:chatIdHex currentKey:selfKey].allObjects];
+        held[chatIdHex] = keys;
+    }
+    return held;
+}
+
+/// A question about a member, or the answer of a contact to ours (packet 162 of why 03, 04 or 05).
+- (void)tox:(OCTTox *)tox friendMemberProofPacket:(OCTGroupMemberProofPacket *)packet friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    NSString *contactKey = [tox publicKeyFromFriendNumber:friendNumber error:nil].uppercaseString;
+    if (contactKey.length != 64 || [[self.dataSource managerGetRealmManager] friendWithPublicKey:contactKey] == nil) {
+        return;
+    }
+    if (packet.why == OCTGroupMemberProofWhyQuestion) {
+        [self answerMemberQuestion:packet.subject ofContact:contactKey friendNumber:friendNumber];
+        return;
+    }
+    [self contact:contactKey answeredSubject:packet.subject yes:packet.why == OCTGroupMemberProofWhyYes];
+}
+
+/// Section 5: the answer to a contact's question: only about ourselves, and at most 30 answers to one contact in a
+/// minute.
+- (void)answerMemberQuestion:(NSData *)subject ofContact:(NSString *)contactKey friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    if (! [self.memberProofAnswers admitContact:contactKey at:[[NSProcessInfo processInfo] systemUptime]]) {
+        OCTLogInfo(@"a question about a member: too many from this contact, dropped");
+        return;
+    }
+    const BOOL yes = [OCTGroupMemberProof answersYesToSubject:subject heldGroups:[self heldGroupsForMemberProof]];
+    NSData *answer = [OCTGroupMemberProof packetWithWhy:(yes ? OCTGroupMemberProofWhyYes : OCTGroupMemberProofWhyNo)
+                                                subject:subject];
+    // One toxcore refuses is not tried again: the contact asks at their next connection.
+    if (answer == nil || ! [[self.dataSource managerGetTox] sendLosslessPacketWithFriendNumber:friendNumber bytes:answer error:nil]) {
+        OCTLogInfo(@"the answer about a member did not go");
+    }
+}
+
+/// Section 4: the contact's yes makes their claims with this subject links; their no drops them, silently.
+- (void)contact:(NSString *)contactKey answeredSubject:(NSData *)subject yes:(BOOL)yes
+{
+    OCTGroupContactStore *store = [self groupContactStore];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTTox *tox = [self.dataSource managerGetTox];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    BOOL removeContact = NO;
+    NSMutableSet<NSString *> *changedChats = [NSMutableSet set];
+    for (OCTGroupContactClaim *claim in [store claimsOfContact:contactKey]) {
+        if (! [[OCTGroupMemberProof subjectWithChatIdHex:claim.groupChatIdHex memberPublicKeyHex:claim.memberPublicKeyHex] isEqualToData:subject]) {
+            continue;
+        }
+        OCTChat *chat = [realmManager chatWithGroupChatIdHex:claim.groupChatIdHex];
+        const BOOL connected = chat != nil && chat.groupNumber >= 0 && [self isGroupConnectedForChat:chat];
+        NSError *peerError = nil;
+        uint32_t peerId = connected ? [tox groupPeerIdForPublicKeyHex:claim.memberPublicKeyHex
+                                                          groupNumber:(OCTToxGroupNumber)chat.groupNumber
+                                                                error:&peerError] : 0;
+        const BOOL memberOnline = connected && peerError == nil && [self isGroupPeerOnlineWithId:peerId inChat:chat];
+        const OCTGroupMemberProofAnswerActions actions =
+            [OCTGroupMemberProof actionsForAnswerYes:yes
+                                         acceptWaits:claim.acceptWaits
+                                        memberOnline:memberOnline
+                                      madeByExchange:claim.madeByExchange
+                                          otherLinks:[store membersByGroupForContact:contactKey].count > 0
+                                             idKnown:claim.contactAddressHex != nil];
+        if (actions & OCTGroupMemberProofAnswerActionLink) {
+            NSString *selfKey = chat != nil ? [self groupSelfPublicKeyForChat:chat] : nil;
+            [store confirmClaim:claim selfKeyHex:selfKey];
+            if (chat != nil) {
+                [changedChats addObject:chat.uniqueIdentifier];
+            }
+            OCTLogInfo(@"a contact confirmed a member");
+        }
+        if (actions & OCTGroupMemberProofAnswerActionKeepId) {
+            [self keepContactAddressOfGroupExchange:claim.contactAddressHex];
+        }
+        if ((actions & OCTGroupMemberProofAnswerActionAcceptNow)
+            && OCTGroupContactSendPacket(tox, (OCTToxGroupNumber)chat.groupNumber, peerId, OCTGroupContactPacketKindAccept, claim.nonceHex)) {
+            [store setAcceptWaits:NO forMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex];
+            // KHANDAQ (#48 packet copies): answered: a copy of it only hears the accept again.
+            [store markOfferAnsweredFromMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex nonceHex:claim.nonceHex at:now];
+        }
+        if (actions & OCTGroupMemberProofAnswerActionDrop) {
+            [store dropClaimForMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex];
+            OCTLogInfo(@"a contact denied a member");
+        }
+        if (actions & OCTGroupMemberProofAnswerActionQuiet) {
+            [store noteDenialOfMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex byContact:contactKey at:now];
+        }
+        removeContact = removeContact || (actions & OCTGroupMemberProofAnswerActionRemoveContact) != 0;
+    }
+    // The screens of a group read its members again, and the contact's photo with them (inbox #90).
+    for (NSString *chatKey in changedChats) {
+        [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
+                                                                      object:nil
+                                                                    userInfo:@{kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chatKey}];
+    }
+    // A contact the exchange made, whom no link stands on, goes as Remove contact takes one.
+    if (removeContact && [store membersByGroupForContact:contactKey].count == 0) {
+        OCTFriend *friend = [realmManager friendWithPublicKey:contactKey];
+        if (friend != nil) {
+            [[self.dataSource managerGetFriends] removeFriend:friend error:nil];
+        }
+    }
+}
+
+/// Section 4: the accepts that waited for their proof go to the members of the group online now.
+- (void)sendWaitingContactAcceptsInChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated || ! chat.isGroup || chat.groupNumber < 0 || ! [self isGroupConnectedForChat:chat]) {
+        return;
+    }
+    NSString *chatIdHex = [self groupContactChatIdHexForChat:chat];
+    if (chatIdHex == nil) {
+        return;
+    }
+    OCTGroupContactStore *store = [self groupContactStore];
+    OCTTox *tox = [self.dataSource managerGetTox];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    for (OCTGroupContactClaim *link in [store linksInGroup:chatIdHex]) {
+        if (! link.acceptWaits) {
+            continue;
+        }
+        NSError *peerError = nil;
+        uint32_t peerId = [tox groupPeerIdForPublicKeyHex:link.memberPublicKeyHex groupNumber:(OCTToxGroupNumber)chat.groupNumber error:&peerError];
+        if (peerError != nil || ! [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
+            continue;
+        }
+        if (OCTGroupContactSendPacket(tox, (OCTToxGroupNumber)chat.groupNumber, peerId, OCTGroupContactPacketKindAccept, link.nonceHex)) {
+            [store setAcceptWaits:NO forMember:link.memberPublicKeyHex inGroup:chatIdHex];
+            [store markOfferAnsweredFromMember:link.memberPublicKeyHex inGroup:chatIdHex nonceHex:link.nonceHex at:now];
+            OCTLogInfo(@"an accept that waited for its proof went to a member");
+        }
+    }
+}
+
+/// GRP-21 (section 7): our key in the group now; when it is new there (we joined again), every member we are linked
+/// with in it hears a silent offer from it, which they prove as any other. Every way our key is noted comes here.
+- (void)noteOwnGroupKey:(nullable NSString *)selfKeyHex forChatIdHex:(nullable NSString *)chatIdHex inChat:(nullable OCTChat *)chat
+{
+    OCTGroupOwnKeys *ownKeys = [self groupOwnKeys];
+    NSString *newestBefore = [ownKeys keysForChatIdHex:chatIdHex].firstObject;
+    [ownKeys noteKey:selfKeyHex forChatIdHex:chatIdHex];
+    if (selfKeyHex.length != 64 || chatIdHex.length != 64 || newestBefore.length != 64
+        || [newestBefore caseInsensitiveCompare:selfKeyHex] == NSOrderedSame) {
+        return;
+    }
+    OCTGroupContactStore *store = [self groupContactStore];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    BOOL offered = NO;
+    for (OCTGroupContactClaim *link in [store linksInGroup:chatIdHex]) {
+        NSString *keptAfter = nil;
+        const BOOL goes = [OCTGroupMemberProof reofferLinked:YES
+                                                     contact:[realmManager friendWithPublicKey:link.contactPublicKeyHex] != nil
+                                                 keptSelfKey:link.selfKeyHex
+                                                  selfKeyNow:selfKeyHex
+                                            keptSelfKeyAfter:&keptAfter];
+        if (goes) {
+            [store savePendingOffer:[[OCTGroupContactPendingOffer alloc] initWithGroupChatIdHex:chatIdHex
+                                                                             memberPublicKeyHex:link.memberPublicKeyHex
+                                                                                     memberName:link.memberName
+                                                                                       nonceHex:[OCTGroupContactExchange randomNonceHex]
+                                                                                         sentAt:now
+                                                                                        waiting:YES
+                                                                                         silent:YES]];
+            offered = YES;
+        }
+        if (keptAfter.length == 64) {
+            [store setSelfKeyHex:keptAfter forLinkOfMember:link.memberPublicKeyHex inGroup:chatIdHex];
+        }
+    }
+    if (offered && chat != nil) {
+        [self sendWaitingContactOffersInChat:chat];
+    }
 }
 
 #pragma mark - OCTToxDelegate
@@ -4154,9 +4447,22 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 {
     OCTFriend *friend = notification.object;
 
-    if (! friend || friend.connectionStatus == OCTToxConnectionStatusNone) {
+    if (! friend || friend.isInvalidated) {
         return;
     }
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): the claims of a contact are asked about once a
+    // connection; one that goes offline is asked again at the next.
+    NSString *contactKey = friend.publicKey.uppercaseString;
+    if (friend.connectionStatus == OCTToxConnectionStatusNone) {
+        NSString *prefix = [contactKey stringByAppendingString:@"|"];
+        for (NSString *asked in [self.memberQuestionsAsked allObjects]) {
+            if ([asked hasPrefix:prefix]) {
+                [self.memberQuestionsAsked removeObject:asked];
+            }
+        }
+        return;
+    }
+    [self askMemberClaimsOfContact:contactKey];
 
     [self resendPendingGroupInviteRequests];
 }
@@ -6381,7 +6687,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
-    [[self groupOwnKeys] noteKey:selfKeyHex forChatIdHex:chatIdHex];
+    [self noteOwnGroupKey:selfKeyHex
+             forChatIdHex:chatIdHex
+                   inChat:[[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatIdHex]];
 
     NSData *textData = [text dataUsingEncoding:NSUTF8StringEncoding];
 
@@ -6605,7 +6913,7 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatIdHex];
     OCTGroupOwnSentLedger *ledger = [self groupOwnSentLedger];
 
-    [[self groupOwnKeys] noteKey:selfKeyHex forChatIdHex:chatIdHex];
+    [self noteOwnGroupKey:selfKeyHex forChatIdHex:chatIdHex inChat:chat];
 
     if (! chat || chat.isInvalidated) {
         return @[];

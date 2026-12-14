@@ -186,4 +186,147 @@ FOUNDATION_EXPORT NSString *const kOCTGroupInviteMemberContactPublicKeyKey;
 
 @end
 
+/**
+ * KHANDAQ (SEC-08, GRP-21, docs/DESIGN-group-member-proof.md): a member of a group is shown as a contact only once that
+ * contact confirms, over their own friend connection, that the member's key in the group is theirs. The ID in an offer
+ * or an accept of the exchange is only what its sender says it is: it makes a claim, and the contact's yes makes the
+ * claim a link. The question and its answers are three more kinds of packet 162, 37 bytes, the same on every client:
+ *
+ *   [0] 162   [1] 'K'   [2] 'Q'   [3] version 1   [4] why: 03 question, 04 yes, 05 no   [5..36] the subject
+ *
+ * The subject is SHA-256 over "KQ member proof 1", the chat id of the group and the member's key in it, so a contact
+ * who is not that member learns nothing of the group. A client answers only about itself.
+ */
+typedef NS_ENUM(uint8_t, OCTGroupMemberProofWhy) {
+    OCTGroupMemberProofWhyQuestion = 0x03,
+    OCTGroupMemberProofWhyYes = 0x04,
+    OCTGroupMemberProofWhyNo = 0x05,
+};
+
+/// 37: every question and answer has exactly this length.
+FOUNDATION_EXPORT const NSUInteger kOCTGroupMemberProofPacketLength;
+/// A claim waits this long for the answer of its contact, with an accept of it that waits: 30 days.
+FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofClaimLifetime;
+/// A claim a contact denied makes no new question about the same member for a day.
+FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofQuietInterval;
+/// At most kOCTGroupMemberProofAnswerLimit answers to one contact in any kOCTGroupMemberProofAnswerWindow.
+FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofAnswerWindow;
+FOUNDATION_EXPORT const NSUInteger kOCTGroupMemberProofAnswerLimit;
+
+/// One event of the exchange (section 3 of the contract).
+typedef NS_ENUM(NSInteger, OCTGroupMemberProofEvent) {
+    /// An offer of a member.
+    OCTGroupMemberProofEventOffer = 0,
+    /// Accept on the request card of a member's offer.
+    OCTGroupMemberProofEventCardAccept = 1,
+    /// An accept of a member.
+    OCTGroupMemberProofEventAccept = 2,
+    /// A contact request with the marker of an offer.
+    OCTGroupMemberProofEventRequest = 3,
+};
+
+/// What an event makes the client do (section 3).
+typedef NS_OPTIONS(NSUInteger, OCTGroupMemberProofClaimActions) {
+    OCTGroupMemberProofClaimActionCard = 1 << 0,
+    OCTGroupMemberProofClaimActionPlainRequest = 1 << 1,
+    OCTGroupMemberProofClaimActionAcceptNow = 1 << 2,
+    OCTGroupMemberProofClaimActionRequest = 1 << 3,
+    OCTGroupMemberProofClaimActionAddContact = 1 << 4,
+    OCTGroupMemberProofClaimActionTakeOffer = 1 << 5,
+    OCTGroupMemberProofClaimActionClaim = 1 << 6,
+    OCTGroupMemberProofClaimActionAcceptWaits = 1 << 7,
+    OCTGroupMemberProofClaimActionMadeByExchange = 1 << 8,
+    OCTGroupMemberProofClaimActionAsk = 1 << 9,
+    OCTGroupMemberProofClaimActionKeepId = 1 << 10,
+    OCTGroupMemberProofClaimActionFillId = 1 << 11,
+};
+
+/// What the answer of a contact to the question about a claim makes the client do (section 4).
+typedef NS_OPTIONS(NSUInteger, OCTGroupMemberProofAnswerActions) {
+    OCTGroupMemberProofAnswerActionLink = 1 << 0,
+    OCTGroupMemberProofAnswerActionKeepId = 1 << 1,
+    OCTGroupMemberProofAnswerActionAcceptNow = 1 << 2,
+    OCTGroupMemberProofAnswerActionAcceptStillWaits = 1 << 3,
+    OCTGroupMemberProofAnswerActionDrop = 1 << 4,
+    OCTGroupMemberProofAnswerActionRemoveContact = 1 << 5,
+    OCTGroupMemberProofAnswerActionQuiet = 1 << 6,
+};
+
+/// A question or an answer that held.
+@interface OCTGroupMemberProofPacket : NSObject
+
+@property (nonatomic, assign, readonly) OCTGroupMemberProofWhy why;
+/// 32 bytes.
+@property (nonatomic, copy, readonly) NSData *subject;
+
+- (instancetype)initWithWhy:(OCTGroupMemberProofWhy)why subject:(NSData *)subject NS_DESIGNATED_INITIALIZER;
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
+/// The rules of the proof, without toxcore and without storage (the vectors of tools/group-contacts).
+@interface OCTGroupMemberProof : NSObject
+
+/// The subject of a question about the member with that key in that group, 64 hex characters each in either case; nil
+/// for anything that is not 32 bytes of hex.
++ (nullable NSData *)subjectWithChatIdHex:(NSString *)chatIdHex memberPublicKeyHex:(NSString *)memberPublicKeyHex
+    NS_SWIFT_NAME(subject(chatIdHex:memberPublicKeyHex:));
+
+/// The packet of `why` with the subject; nil for a subject not of 32 bytes.
++ (nullable NSData *)packetWithWhy:(OCTGroupMemberProofWhy)why subject:(NSData *)subject
+    NS_SWIFT_NAME(packet(why:subject:));
+
+/// The question or answer, or nil for a length other than 37, another id, magic or version, or why other than 03, 04
+/// and 05: a packet 162 of why 01 or 02 is OCTGroupInviteMemberPacket's.
++ (nullable OCTGroupMemberProofPacket *)parseBytes:(const uint8_t *)bytes length:(size_t)length
+    NS_SWIFT_NAME(parse(bytes:length:));
+
+/// Section 5: yes when the subject is of a group held (chat id hex to our keys in it, hex) and a key of ours there.
++ (BOOL)answersYesToSubject:(NSData *)subject heldGroups:(NSDictionary<NSString *, NSArray<NSString *> *> *)heldGroups
+    NS_SWIFT_NAME(answersYes(subject:heldGroups:));
+
+/// Section 3. contact: the key named is a contact now; linked: the member is linked to that key already; offerMatches:
+/// our pending offer to that member with that nonce; claimWithoutId: a claim or a link of that member and key has no ID.
++ (OCTGroupMemberProofClaimActions)actionsForEvent:(OCTGroupMemberProofEvent)event
+                                           contact:(BOOL)contact
+                                            linked:(BOOL)linked
+                                      offerMatches:(BOOL)offerMatches
+                                    claimWithoutId:(BOOL)claimWithoutId
+    NS_SWIFT_NAME(actions(event:contact:linked:offerMatches:claimWithoutId:));
+
+/// Section 4.
++ (OCTGroupMemberProofAnswerActions)actionsForAnswerYes:(BOOL)yes
+                                            acceptWaits:(BOOL)acceptWaits
+                                           memberOnline:(BOOL)memberOnline
+                                         madeByExchange:(BOOL)madeByExchange
+                                             otherLinks:(BOOL)otherLinks
+                                                idKnown:(BOOL)idKnown
+    NS_SWIFT_NAME(actions(answerYes:acceptWaits:memberOnline:madeByExchange:otherLinks:idKnown:));
+
+/// Whether the question about a claim goes now: online, once a connection, while it is no link.
++ (BOOL)mayAskOnline:(BOOL)online askedThisConnection:(BOOL)askedThisConnection linked:(BOOL)linked
+    NS_SWIFT_NAME(mayAsk(online:askedThisConnection:linked:));
+
+/// Whether a new claim is kept: not within the quiet day of a no. `deniedAgo` in seconds, negative for never.
++ (BOOL)keptOnArrivalDeniedAgo:(NSTimeInterval)deniedAgo NS_SWIFT_NAME(keptOnArrival(deniedAgo:));
+
+/// Section 7: whether a link makes a silent offer once our key in its group changed; `keptSelfKeyAfter` gets our key in
+/// the group the link keeps afterwards (upper case, empty for none).
++ (BOOL)reofferLinked:(BOOL)linked
+              contact:(BOOL)contact
+          keptSelfKey:(NSString *)keptSelfKey
+           selfKeyNow:(NSString *)selfKeyNow
+     keptSelfKeyAfter:(NSString *_Nullable *_Nullable)keptSelfKeyAfter
+    NS_SWIFT_NAME(reoffer(linked:contact:keptSelfKey:selfKeyNow:keptSelfKeyAfter:));
+
+@end
+
+/// At most kOCTGroupMemberProofAnswerLimit answers to one contact in any kOCTGroupMemberProofAnswerWindow (section 5).
+@interface OCTGroupMemberProofAnswerGate : NSObject
+
+/// Whether a question of the contact at `now` (seconds, a steady clock) is answered; one answered counts.
+- (BOOL)admitContact:(NSString *)contactPublicKeyHex at:(NSTimeInterval)now NS_SWIFT_NAME(admit(contact:at:));
+
+@end
+
 NS_ASSUME_NONNULL_END

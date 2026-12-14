@@ -419,11 +419,29 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         [realmManager deleteObject:request];
     }
     // KHANDAQ (#48 packet copies): their offer that waited is answered by this, and a copy of it asks nothing.
-    [store answerIncomingOfferFromContact:contactKey at:[[NSDate date] timeIntervalSince1970]];
-    [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:contactKey contactAddressHex:contactAddressHex]
-          forMember:offer.memberPublicKeyHex
-            inGroup:offer.groupChatIdHex];
-    [self keepContactAddressHex:contactAddressHex];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    [store answerIncomingOfferFromContact:contactKey at:now];
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): who they are in the group is a claim until they
+    // confirm it over their own connection, made by the exchange when it added them: their no takes them away again.
+    const OCTGroupMemberProofClaimActions actions = [OCTGroupMemberProof actionsForEvent:OCTGroupMemberProofEventRequest
+                                                                                contact:NO
+                                                                                 linked:NO
+                                                                           offerMatches:YES
+                                                                         claimWithoutId:NO];
+    if (actions & OCTGroupMemberProofClaimActionClaim) {
+        [store saveClaim:[[OCTGroupContactClaim alloc] initWithGroupChatIdHex:offer.groupChatIdHex
+                                                           memberPublicKeyHex:offer.memberPublicKeyHex
+                                                          contactPublicKeyHex:contactKey
+                                                            contactAddressHex:contactAddressHex
+                                                                   memberName:offer.memberName
+                                                                     nonceHex:offer.nonceHex
+                                                                  acceptWaits:NO
+                                                               madeByExchange:added
+                                                                        since:now
+                                                                    confirmed:NO
+                                                                   selfKeyHex:@""]
+                      at:now];
+    }
 
     if (added) {
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupContactAddedNotification
@@ -452,6 +470,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [OCTPushPreview forgetFriendPublicKey:friend.publicKey];
     // KHANDAQ (NOT-03, docs/WAKE.md section 2): and what the profile kept of their address.
     [[OCTWakeAddressBook profileBook] forgetKey:friend.publicKey.uppercaseString];
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): and the claims of members to be them; a link stays,
+    // shown only while the key is a contact.
+    [[self groupContactStore] removeClaimsOfContact:friend.publicKey];
 
     [[self.dataSource managerGetRealmManager] deleteObject:friend];
 
@@ -953,10 +974,21 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     if (! [self createFriendWithFriendNumber:friendNumber addressHex:offer.contactAddressHex error:error]) {
         return NO;
     }
-    [store saveLink:[[OCTGroupContactLink alloc] initWithContactPublicKeyHex:offer.contactPublicKeyHex
-                                                           contactAddressHex:offer.contactAddressHex]
-          forMember:offer.memberPublicKeyHex
-            inGroup:offer.groupChatIdHex];
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): who they are in the group is a claim until they
+    // confirm it over their own connection, made by the exchange: their no takes the contact away again.
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    [store saveClaim:[[OCTGroupContactClaim alloc] initWithGroupChatIdHex:offer.groupChatIdHex
+                                                       memberPublicKeyHex:offer.memberPublicKeyHex
+                                                      contactPublicKeyHex:offer.contactPublicKeyHex
+                                                        contactAddressHex:offer.contactAddressHex
+                                                               memberName:offer.memberName
+                                                                 nonceHex:offer.nonceHex
+                                                              acceptWaits:NO
+                                                           madeByExchange:YES
+                                                                    since:now
+                                                                confirmed:NO
+                                                               selfKeyHex:@""]
+                  at:now];
     // Both asked: the offer we sent them is answered by this as well.
     [store removePendingOfferToMember:offer.memberPublicKeyHex inGroup:offer.groupChatIdHex];
 

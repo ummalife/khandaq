@@ -193,7 +193,7 @@ struct ForwardPiece
         Album,
     };
     Kind kind = Kind::Text;
-    /** The text to send; the caption of an album. */
+    /** The text to send; the caption of an album, or of a photo or a video (inbox #153). */
     QString text;
     /** The file, or the files of an album in their order. */
     QStringList paths;

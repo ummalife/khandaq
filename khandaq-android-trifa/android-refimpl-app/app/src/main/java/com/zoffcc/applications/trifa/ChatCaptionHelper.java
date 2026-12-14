@@ -80,6 +80,12 @@ public class ChatCaptionHelper
         {
             return false;
         }
+        // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture stands
+        // under its own line "Forwarded from", never as the picture's caption.
+        if (HelperMessageEdit.isForwarded(HelperMessageEdit.directEditBody(text_msg.text)))
+        {
+            return false;
+        }
         if (text_msg.direction != file_msg.direction)
         {
             return false;
@@ -279,6 +285,11 @@ public class ChatCaptionHelper
             return false;
         }
         if (HelperLocationMessage.parse(text_msg.text) != null)
+        {
+            return false;
+        }
+        // KHANDAQ (inbox #153): nor is a text forwarded right after a picture its caption.
+        if (HelperMessageEdit.isForwarded(HelperMessageEdit.groupEditBody(text_msg.text)))
         {
             return false;
         }

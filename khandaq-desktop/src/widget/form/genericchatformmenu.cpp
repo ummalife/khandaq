@@ -129,9 +129,15 @@ AirTokens::Color markInk(Air::EntryStatus mark)
     return AirTokens::Color::Ink3;
 }
 
-/** What the pinned bar says of its entry: the start of its words, or what kind of file it is. */
+/**
+ * What the pinned bar says of its entry: the start of its words, or what kind of file it is; a
+ * picture with a caption, the start of its caption (inbox #153, design/DESIGN.md "Pinned messages").
+ */
 QString previewOf(const Air::PinnedFound& found)
 {
+    if (!found.caption.isEmpty()) {
+        return AirStrings::messageWords(found.caption);
+    }
     return found.file ? AirStrings::fileWords(found.content)
                       : AirStrings::messageWords(found.content);
 }
@@ -341,7 +347,13 @@ GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::Fo
             forwardWent = true;
             break;
         case Air::ForwardPiece::Kind::File:
-            sendPreparedFiles(piece.paths);
+            // KHANDAQ (inbox #153): a picture with its caption goes as this chat sends one, the
+            // caption right after its file.
+            if (piece.text.trimmed().isEmpty()) {
+                sendPreparedFiles(piece.paths);
+            } else {
+                sendPreparedAlbum(piece.paths, piece.text, false);
+            }
             break;
         case Air::ForwardPiece::Kind::Album:
             sendPreparedAlbum(piece.paths, piece.text, true);
@@ -819,6 +831,14 @@ void GenericChatForm::historyCleared()
     refreshPinnedBar();
 }
 
+void GenericChatForm::noteCaption(Air::PinnedFound& found) const
+{
+    // KHANDAQ (inbox #153): a picture the log holds, by the caption shown under it.
+    if (found.file && found.place.row < 0) {
+        found.caption = chatWidget->captionWordsByRule(found.place.idx);
+    }
+}
+
 void GenericChatForm::refreshPinnedBar()
 {
     if (pinStore) {
@@ -833,6 +853,7 @@ void GenericChatForm::refreshPinnedBar()
     for (const Air::PinnedMessage& pin : kept) {
         Air::PinnedFound found;
         if (Air::findPinned(chatLog, pin, &found)) {
+            noteCaption(found);
             pinsFound.append(found);
         } else {
             pins.unpin(pin);
@@ -852,6 +873,7 @@ void GenericChatForm::showPinned()
     const Air::PinnedMessage pin = pins.shown();
     Air::PinnedFound found;
     if (pin.isPinned() && Air::findPinned(chatLog, pin, &found)) {
+        noteCaption(found);
         presentPin(*pinnedBar, pins, &found);
     } else {
         refreshPinnedBar();
@@ -945,6 +967,15 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
             }
             forwarded.filePath = file.filePath;
             withFiles = true;
+            // KHANDAQ (inbox #153, DESIGN-forward-multi.md section 5): a photo or a video goes with
+            // the caption the transcript shows under it, right after it as this chat sends a
+            // caption, and that caption never goes apart.
+            ChatLogIdx caption{0};
+            if (chatWidget->captionOf(idx, &caption)) {
+                forwarded.row.text = chatWidget->captionWords(idx);
+                forwarded.entries.append(static_cast<qint64>(caption.get()));
+                taken.insert(caption);
+            }
         } else {
             // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji.
             forwarded.row.text =

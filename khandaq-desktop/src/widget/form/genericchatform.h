@@ -785,6 +785,8 @@ private:
     void savePins();
     /** Looks for the message of every pin: a message gone takes its pin along. Then showPinned. */
     void refreshPinnedBar();
+    /** KHANDAQ (inbox #153): puts into found the caption of the picture it is, if any. */
+    void noteCaption(Air::PinnedFound& found) const;
     /** The bar shows the pin of its model; refreshPinnedBar when its message is gone. */
     void showPinned();
     /** The pin that names the entry at idx; isPinned false for none. */

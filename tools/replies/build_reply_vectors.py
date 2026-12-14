@@ -9,7 +9,8 @@ A case is a "log", its messages in the order it shows them, and what is asked of
 from that of two people. A message has its "row", its "kind" (text, photo, video or file), its "author" ("A", "B", or
 "me" for ours), whether that author is "confirmed", its date "ms" from the start of the case (the time its author sent
 it), "arrived" when it came here later than that (a message that came by the history of a group, inbox #162), the
-"words" of a text, "private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
+"words" of a text, "forwarded" when its words open with the line of a forward (tools/forwards, inbox #153),
+"private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
 of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
 it has a caption. Every file is here and shows its picture; the "name" of one is told where a case asks for it.
 
@@ -42,6 +43,10 @@ another one writes the words of English (docs/APP-LANGUAGES.md, decision 5) and 
 a receiver reads stay those four. "labelsOnTheWire" are labels a writer in a "language" quotes a "kind" of file by
 ("photo", "video", "audio", "voice", "file"), or an album of so many "photos" and "videos": the "words" that go, in the
 language "wordsIn"; each of them a label of the lists above.
+
+"forwards" are cases as those of "cases", of texts forwarded right after a picture (inbox #153): a forwarded text is
+never a caption, whoever forwarded it and wherever; the caption a forward of a picture sends after it, words without
+the line of a forward, is one (docs/DESIGN-forward-multi.md section 5).
 
 "edits" are the words a quote shows once the message it quotes was edited (docs/MESSAGE-TIME-AND-EDITS.md section 6,
 B1 of 12.12.2026): a "log" as above, an edited message marked "edited" and with its "words" now, a message deleted here
@@ -121,8 +126,10 @@ def is_picture(row):
 
 
 def fits(file, text):
-    """Whether a text to all is within the while of a caption after a file of the same confirmed author."""
+    """Whether a text to all is within the while of a caption after a file of the same confirmed author; a forwarded
+    text never is (inbox #153)."""
     return (text["kind"] == "text" and text["words"].strip() != "" and not text.get("private")
+            and not text.get("forwarded")
             and text["author"] == file["author"] and text["confirmed"] and file["confirmed"]
             and 0 <= text["ms"] - file["ms"] <= CAPTION_MS)
 
@@ -456,6 +463,12 @@ def came(row, arrived):
     return dict(row, arrived=arrived)
 
 
+def forwarded(row, author, ms, said, words):
+    """A text forwarded from somebody who "said" it: the line of a forward over its words, as iOS and the desktop write
+    it in English (tools/forwards)."""
+    return dict(text(row, author, ms, FORWARD_MARK + "Forwarded from " + said + "\n" + words), forwarded=True)
+
+
 def private(row, author, ms, words):
     return dict(text(row, author, ms, words), private=True)
 
@@ -511,6 +524,10 @@ def draft(says_, author, name, sent_author, sent_name, over, ours=False):
 
 SEA = "The sea this morning"
 LOOK = "Look"
+# The mark a line of a forward opens with (tools/forwards "mark").
+FORWARD_MARK = "↪ "
+WINTER = "How is your winter going?"
+MINIMAL = "I really like the minimal style of this app"
 LONG = "A long caption, of the kind people write when they have been somewhere. " * 4
 CUT = one_line(LONG)[:QUOTE_CHARACTERS - 1] + ELLIPSIS
 
@@ -654,6 +671,25 @@ OTHER = "Somebody Else"
 # As the words for us look: in capitals, with a digit for a letter, without a mark, with a character that is not seen.
 LIKE_SELF_WORDS = ["YOU", "Y0u", "ВЫ", "В\u200bы", "انت"]
 PEOPLE = {"me": {"name": "Yusuf"}, "A": {"name": "Amina"}, "B": {"name": "Bilal"}, "C": {"name": ""}}
+
+
+def forward_cases():
+    """Texts forwarded right after a picture (inbox #153)."""
+    yield case("Saved Messages: a photo, then a text forwarded there a second after it: the text stands on its own "
+               "under its line, and the photo shows no caption (the testers' report: Abdu-Rauf's words stood under a "
+               "photo of another member).", [photo(1, "me", 0), forwarded(2, "me", SECOND, "Abdu-Rauf", MINIMAL)],
+               {}, quotes=[quote(1, None)], group=False)
+    yield case("Saved Messages: the photo forwarded with its caption, the caption a plain text right after it: the "
+               "caption is the photo's, and a text forwarded after them stands on its own.",
+               [photo(1, "me", 0), text(2, "me", 300, WINTER), forwarded(3, "me", SECOND, "Abdu-Rauf", MINIMAL)],
+               {2: 1}, quotes=[quote(1, 2)], group=False)
+    yield case("In a group, a member forwards a text right after a photo of theirs: not its caption.",
+               [photo(1, "A", 0), forwarded(2, "A", 500, "Bilal", MINIMAL)], {}, quotes=[quote(1, None)])
+    yield case("Between two people, the person forwards a text right after a photo: not its caption; and the "
+               "caption of a picture forwarded to us is.",
+               [photo(1, "A", 0), forwarded(2, "A", 500, "Bilal", MINIMAL), photo(3, "A", MINUTE),
+                text(4, "A", MINUTE + 300, WINTER)],
+               {4: 3}, quotes=[quote(1, None), quote(3, 4)], group=False)
 
 
 def day():
@@ -1094,6 +1130,11 @@ def glues():
                "label (labelsOnTheWire) and shows the label of its own language on its screen.",
                desktop=["aWriterInAnotherLanguageQuotesAFileByTheEnglishLabel"],
                ios=["testAWriterInAnotherLanguageQuotesByTheEnglishLabel"])
+    yield glue("forwards",
+               "Every case of the forwards, on the rows the client keeps and folds: a text forwarded right after a "
+               "picture stands on its own, and the plain caption a forward of a picture sends after it is its "
+               "caption.",
+               android=["every_case_of_the_forwards"], desktop=["everyCaseOfTheForwards"])
     yield glue("edits",
                "Every case of the edits on the rows the client keeps: the quote of each head shows the words now of "
                "the message it quotes, or those it carries; an edit that comes while the reply is on the screen draws "
@@ -1107,6 +1148,10 @@ def glues():
 
 def wrong_cases(all_cases):
     for one in all_cases:
+        for row in one["log"]:
+            # A forwarded text says so in its words, as every client reads it (tools/forwards).
+            if row.get("forwarded") != (row["kind"] == "text" and row["words"].startswith(FORWARD_MARK) or None):
+                yield "%s\n  row %s: forwarded is %s" % (one["says"], row["row"], row.get("forwarded"))
         by = {str(row): anchor for row, anchor in shown_by(one).items()}
         if by != one["shownBy"]:
             yield "%s\n  shown by: the reference says %s" % (one["says"], json.dumps(by))
@@ -1261,8 +1306,9 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
+    all_forwards = list(forward_cases())
     all_labels, all_edits = list(labels_on_the_wire()), list(edit_cases())
-    wrong = (list(wrong_cases(all_cases)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_edits(all_edits))
+    wrong = (list(wrong_cases(all_cases + all_forwards)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_edits(all_edits))
              + list(wrong_labels()) + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words())
              + list(missing_tests(all_glue)))
     if wrong:
@@ -1274,6 +1320,7 @@ def main(argv):
               "words": NO_LABELS}
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
+                       "forwards": all_forwards,
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
                                  "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
                                  "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},

@@ -52,25 +52,38 @@ final class AirForwardSend
         /** The caption of the album as the chat shows it, or null. */
         @Nullable
         final String albumCaption;
+        /**
+         * KHANDAQ (inbox #153): the caption the chat shows under a photo or a video of its own, or null: it goes with its
+         * picture (docs/DESIGN-forward-multi.md section 5).
+         */
+        @Nullable
+        final String caption;
 
         private Pick(final long id, @Nullable final List<Long> albumItems, @Nullable final List<Boolean> albumVideos,
-                     @Nullable final String albumCaption)
+                     @Nullable final String albumCaption, @Nullable final String caption)
         {
             this.id = id;
             this.albumItems = albumItems;
             this.albumVideos = albumVideos;
             this.albumCaption = albumCaption;
+            this.caption = caption;
         }
 
         static Pick row(final long id)
         {
-            return new Pick(id, null, null, null);
+            return new Pick(id, null, null, null, null);
+        }
+
+        /** KHANDAQ (inbox #153): a photo or a video and the caption the chat shows under it (null for none). */
+        static Pick picture(final long id, @Nullable final String caption)
+        {
+            return new Pick(id, null, null, null, caption);
         }
 
         static Pick album(final List<Long> items, final List<Boolean> videos, @Nullable final String caption)
         {
             return new Pick(items.get(0), Collections.unmodifiableList(new ArrayList<>(items)),
-                            Collections.unmodifiableList(new ArrayList<>(videos)), caption);
+                            Collections.unmodifiableList(new ArrayList<>(videos)), caption, null);
         }
     }
 
@@ -158,8 +171,14 @@ final class AirForwardSend
 
         static Ready file(final File file, final String name)
         {
+            return file(file, name, null);
+        }
+
+        /** KHANDAQ (inbox #153): a photo or a video and its caption (null for none), which goes right after it. */
+        static Ready file(final File file, final String name, @Nullable final String caption)
+        {
             return new Ready(AirForwardTargets.Fact.Kind.FILE, false, "", "", Collections.singletonList(file),
-                             Collections.singletonList(name), Collections.singletonList(false), null);
+                             Collections.singletonList(name), Collections.singletonList(false), caption);
         }
 
         static Ready album(final List<File> files, final List<String> names, final List<Boolean> videos,
@@ -193,6 +212,17 @@ final class AirForwardSend
         final java.util.Set<Long> taken = new java.util.HashSet<>();
         final List<Pick> picks = new ArrayList<>();
         String privateOf = null;
+        // KHANDAQ (inbox #153): the caption of a photo or a video chosen goes with it, never as a text of its own.
+        final Map<Long, String> captions = new java.util.HashMap<>();
+        for (final Long id : sorted)
+        {
+            final Object caption = (id == null) ? null : captionRow(context, group, row(id, group));
+            if (caption != null)
+            {
+                captions.put(id, MediaAlbumUi.shownText(context, caption));
+                taken.add(idOf(caption));
+            }
+        }
         for (final Long id : sorted)
         {
             if ((id == null) || !taken.add(id))
@@ -223,7 +253,7 @@ final class AirForwardSend
                     {
                         return Source.filesAway(group);
                     }
-                    picks.add(Pick.row(id));
+                    picks.add(Pick.picture(id, captions.get(id)));
                 }
                 else if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && !HelperMessageEdit.isLocalCallLogRow(m)
                          && !AutoDeleteFriend.isLine(m))
@@ -240,7 +270,7 @@ final class AirForwardSend
                     {
                         return Source.filesAway(group);
                     }
-                    picks.add(Pick.row(id));
+                    picks.add(Pick.picture(id, captions.get(id)));
                 }
                 else if (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
                 {
@@ -254,6 +284,34 @@ final class AirForwardSend
             }
         }
         return new Source(group, picks, privateOf);
+    }
+
+    /**
+     * KHANDAQ (inbox #153): the row of the caption the chat on screen shows under the photo or the video {@code file}
+     * (ChatCaptionHelper, by the adapter that draws it); null for none, for any other row and for a chat not on screen.
+     * An album's caption is the album's (MediaAlbumUi), taken with it.
+     */
+    @Nullable
+    private static Object captionRow(final Context context, final boolean group, @Nullable final Object file)
+    {
+        if (file instanceof GroupMessage)
+        {
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            return ((log == null) || (log.adapter == null) || (MediaAlbumUi.albumOf(true, ((GroupMessage) file).id) != null))
+                   ? null : log.adapter.captionOf((GroupMessage) file);
+        }
+        if (file instanceof Message)
+        {
+            final MessageListFragment log = MainActivity.message_list_fragment;
+            return ((log == null) || (log.adapter == null) || (MediaAlbumUi.albumOf(false, ((Message) file).id) != null))
+                   ? null : log.adapter.captionOf((Message) file);
+        }
+        return null;
+    }
+
+    private static long idOf(final Object row)
+    {
+        return (row instanceof Message) ? ((Message) row).id : ((GroupMessage) row).id;
     }
 
     /** The row of the group a private message of it was written in ("g:" + id); null for any other row. */
@@ -338,6 +396,19 @@ final class AirForwardSend
 
     private static final java.security.SecureRandom CIRCLE_RANDOM = new java.security.SecureRandom();
 
+    /**
+     * The caption that goes with a piece: an album's, and (inbox #153) a photo's or a video's, sent right after its file
+     * as the chat's own Send of a picture with a caption sends it; null for none and for anything else.
+     */
+    @Nullable
+    static String captionOf(final Piece piece)
+    {
+        final String caption = piece.text.trim();
+        final boolean pictures = (piece.kind == Piece.Kind.ALBUM)
+                                 || ((piece.kind == Piece.Kind.FILE) && (piece.circle == null) && !piece.asFile);
+        return (pictures && !caption.isEmpty()) ? caption : null;
+    }
+
     /** The pieces of one chat: the comment as it is, a text as written for that chat, a file and an album as they are. */
     static List<Piece> pieces(final AirForwardTargets.ChatPlan chat, final List<Ready> ready)
     {
@@ -364,7 +435,9 @@ final class AirForwardSend
                 case FILE:
                 {
                     final Ready message = ready.get(send.message);
-                    final Piece file = new Piece(Piece.Kind.FILE, "", message.files, message.names, message.videos);
+                    // KHANDAQ (inbox #153): a photo or a video with its caption, which goes right after it.
+                    final Piece file = new Piece(Piece.Kind.FILE, (message.caption == null) ? "" : message.caption,
+                                                 message.files, message.names, message.videos);
                     file.circle = message.circle;
                     file.asFile = (message.circle == null) && !message.sharedMedia && !message.names.isEmpty()
                                   && (LargeFileRules.kindBeforeBytes(message.names.get(0))
@@ -589,7 +662,7 @@ final class AirForwardSend
                 {
                     return Ready.gone(AirForwardTargets.Fact.Kind.FILE);
                 }
-                final Ready ready = Ready.file(file, file.getName());
+                final Ready ready = Ready.file(file, file.getName(), pick.caption);
                 // KHANDAQ (task 26): a circle goes on as a new circle (docs/VIDEO-MESSAGES.md section 3).
                 if (CircleRows.of(row) != null)
                 {
@@ -820,13 +893,6 @@ final class AirForwardSend
                 return null;
             }
             return MediaAlbumSend.planForNames(piece.names, piece.videos, captionOf(piece));
-        }
-
-        @Nullable
-        private static String captionOf(final Piece piece)
-        {
-            final String caption = piece.text.trim();
-            return ((piece.kind == Piece.Kind.ALBUM) && !caption.isEmpty()) ? caption : null;
         }
 
         private static void addOnce(final List<String> refusals, final String refusal)

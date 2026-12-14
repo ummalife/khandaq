@@ -23,7 +23,8 @@ it, in the order they were marked.
 "plan" is what Send sends: to each chat chosen, in the order they were marked, the "comment" first when it has words
 (trimmed), then every message still there in the order of the log, each as a message of its own: a "text" (a location
 is one) under one forward header written for Saved Messages ("saved") or for people ("people") by tools/forwards, a
-"file" as a new transfer of the same bytes (a copy kept in Saved Messages), an "album" as one album with a new id.
+"file" as a new transfer of the same bytes (a copy kept in Saved Messages), a photo or a video with the caption the chat
+shows under it right after it, as a text without a header (inbox #153), an "album" as one album with a new id.
 "deleted" counts the messages deleted since the picker opened, which are left out. Nothing to send: no chat.
 
 "result" is what the person is told: the "outcomes" of the chats in the order they were sent ("went": something went
@@ -393,6 +394,11 @@ def glues():
     yield glue("album", "An album goes on as one album with its caption, not as its files one by one.",
                android=["an_album_is_forwarded_as_one_album"],
                desktop=["anAlbumIsForwardedAsOneAlbum"])
+    yield glue("caption", "A photo or a video goes on with the caption the chat shows under it, chosen alone or with "
+                          "its caption: the file, then the caption right after it as a text without a header, as the "
+                          "Send of a picture with a caption sends it, into Saved Messages too (inbox #153).",
+               android=["a_picture_goes_with_its_caption"],
+               desktop=["aPictureGoesWithItsCaption"])
     yield glue("words", "The most chats, and every word of the contract in the four languages.",
                android=["the_cap_is_the_one_of_the_rule", "the_words_of_the_forward_are_translated"],
                desktop=["theCapIsTheOneOfTheRule", "theWordsOfTheForwardAreTranslated"],

@@ -297,6 +297,19 @@ void TestAirMedia::aTextRightAfterAPhotoOfItsAuthorIsItsCaption()
                             QStringLiteral("khandaq-location:55.75580,37.61730")));
     // A time not known.
     QVERIFY(!Air::isCaption(Air::RunKey(bob, QDateTime(), false), photoName, soon, words));
+    // KHANDAQ (inbox #153, DESIGN-forward-multi.md section 5): a text forwarded right after it, its
+    // line in any language and as Android writes it, after a reply's head too; the words of a
+    // forward that only mention the mark further on are a caption.
+    for (const QString& forwarded :
+         {QStringLiteral("\u21AA Forwarded from Amina\nOur trip"),
+          QStringLiteral("\u21AA \u041F\u0435\u0440\u0435\u0441\u043B\u0430\u043D\u043E \u043E\u0442 Amina\nOur trip"),
+          QStringLiteral("\u21AA Amina \u00B7 Lessons\nOur trip")}) {
+        QVERIFY2(!Air::isCaption(photo, photoName, soon, forwarded), qPrintable(forwarded));
+        QVERIFY2(!Air::isCaption(ourPhoto, photoName, Air::RunKey(QString(), at.addMSecs(30)),
+                                 forwarded),
+                 qPrintable(forwarded));
+    }
+    QVERIFY(Air::isCaption(photo, photoName, soon, QStringLiteral("Our trip \u21AA Forwarded from Amina\nlater")));
 }
 
 /**

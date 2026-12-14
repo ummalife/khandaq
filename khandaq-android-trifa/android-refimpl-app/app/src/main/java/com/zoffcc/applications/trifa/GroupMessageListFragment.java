@@ -37,6 +37,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import java.util.ArrayList;
 import java.util.List;
 
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -1402,14 +1403,39 @@ public class GroupMessageListFragment extends Fragment
                                          {
                                              return null;
                                          }
+                                         // KHANDAQ (inbox #153): a photo or a video with a caption by its
+                                         // caption, as its bubble shows it (design/DESIGN.md, Pinned messages).
+                                         final String caption = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                                                ? pinned_caption(getContext(), shown, m) : null;
                                          // A service line in its words, through no parser (#450, NAMES.md 6.1).
-                                         final String words = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                         final String words = (caption != null) ? caption
+                                                              : (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                                                               ? ChatMediaHelper.groupMessageMediaDisplayLabel(getContext(), m)
                                                               : GroupMessageLayoutHelper.plainTextForMessage(
                                                                       getContext(), m);
                                          return (words == null) ? "" : words;
                                      }
                                  });
+    }
+
+    /**
+     * KHANDAQ (inbox #153): the caption the log shows under the photo or the video {@code file}, or under the album it is
+     * an item of; null for none, and for a picture the log does not hold.
+     */
+    @Nullable
+    static String pinned_caption(final Context context, @Nullable final GroupMessagelistAdapter shown, final GroupMessage file)
+    {
+        if (shown == null)
+        {
+            return null;
+        }
+        final MediaAlbumUi.Album album = shown.album_index.albumOf(file.id);
+        if (album != null)
+        {
+            return album.captionText(context);
+        }
+        final GroupMessage caption = shown.captionOf(file);
+        return (caption == null) ? null : MediaAlbumUi.shownText(context, caption);
     }
 
     /** The message {@code id}, from the log when it holds it, else from the database; null when it is gone. */

@@ -43,6 +43,9 @@
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airforward.h"
+#include "src/model/air/airforwardtargets.h"
+#include "src/widget/air/airlocal.h"
+#include "src/widget/air/airpinnedbar.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airmodel.h"
@@ -207,6 +210,29 @@ protected:
         const auto found = names.find(author.key.toString());
         author.name = Names::cleanIncomingName(found == names.end() ? QString() : found->second);
         return author;
+    }
+};
+
+/**
+ * KHANDAQ (inbox #153): a chat that records what a forward hands its send paths, as ChatForm,
+ * GroupChatForm and NotesForm send them.
+ */
+class TakingForm : public NamingForm
+{
+public:
+    using NamingForm::NamingForm;
+
+    QStringList sent;
+
+protected:
+    void sendPreparedFiles(const QStringList& paths) override
+    {
+        sent.append(QStringLiteral("files ") + paths.join(QLatin1Char(',')));
+    }
+    void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override
+    {
+        sent.append((asAlbum ? QStringLiteral("album ") : QStringLiteral("files ")) + paths.join(QLatin1Char(','))
+                    + QStringLiteral(" caption ") + caption);
     }
 };
 
@@ -437,6 +463,8 @@ private slots:
 
     void everyCaseOfTheVectors_data();
     void everyCaseOfTheVectors();
+    void everyCaseOfTheForwards_data();
+    void everyCaseOfTheForwards();
     void aReplyNamesThePictureAndSaysItsCaption_data();
     void aReplyNamesThePictureAndSaysItsCaption();
     void theWholeBubbleIsLit();
@@ -462,6 +490,8 @@ private slots:
     void theLineOverAForwardSaysWhomItsHeaderNames();
     void forwardScreenshots();
     void anAlbumIsForwardedAsOneAlbum();
+    void aPictureGoesWithItsCaption();
+    void thePlateOfAPinnedPictureSaysItsCaption();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat();
 
@@ -964,6 +994,27 @@ void TestChatReplyCaption::everyCaseOfTheVectors_data()
         const QJsonObject one = value.toObject();
         QTest::newRow(qPrintable(textIn(one, QStringLiteral("says")))) << one;
     }
+}
+
+void TestChatReplyCaption::everyCaseOfTheForwards_data()
+{
+    QTest::addColumn<QJsonObject>("one");
+    const QJsonArray all = vectors().value(QStringLiteral("forwards")).toArray();
+    QVERIFY(!all.isEmpty());
+    for (const QJsonValue& value : all) {
+        const QJsonObject one = value.toObject();
+        QTest::newRow(qPrintable(textIn(one, QStringLiteral("says")))) << one;
+    }
+}
+
+/**
+ * KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): the cases of texts forwarded right
+ * after a picture, as every case of the vectors: a forwarded text is never a caption, and the plain
+ * caption a forward of a picture sends after it is one.
+ */
+void TestChatReplyCaption::everyCaseOfTheForwards()
+{
+    everyCaseOfTheVectors();
 }
 
 /**
@@ -2533,6 +2584,104 @@ void TestChatReplyCaption::anAlbumIsForwardedAsOneAlbum()
     QCOMPARE(writtenOf({both.first()}, false),
              QStringList{headerOf(QStringLiteral("Maryam")) + seaWords});
     QCOMPARE(both.last().albumPaths, paths);
+    view = nullptr;
+}
+
+/**
+ * KHANDAQ (inbox #153, DESIGN-forward-multi.md section 5): Forward on a photo hands the window the
+ * photo with the caption the transcript shows under it, chosen alone or with its caption, and the
+ * entries of both, read again at Send; a later text chosen with it goes as a message of its own.
+ * The chat it goes to sends the file and then the caption, as its Send of a picture with a caption
+ * does; a file without a caption goes as before.
+ */
+void TestChatReplyCaption::aPictureGoesWithItsCaption()
+{
+    const QString winter = QStringLiteral("How is your winter going?");
+    makeLog(4);
+    putText(0, maryam, start, seaWords, QByteArray(32, '\x01'));
+    const QString path = photo(QStringLiteral("winter.png"));
+    putFile(1, maryam, start + minute, QStringLiteral("winter.png"), path, QByteArray());
+    putText(2, maryam, start + minute + 300, winter, QByteArray(32, '\x02'));
+    putText(3, maryam, start + 2 * minute, QStringLiteral("Salam"), QByteArray(32, '\x03'));
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, true);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    ChatLogIdx caption{0};
+    QTRY_VERIFY_WITH_TIMEOUT(view->captionOf(ChatLogIdx(size_t{1}), &caption), 5000);
+    QCOMPARE(caption, ChatLogIdx(size_t{2}));
+
+    const QVector<Air::ForwardItem> alone = forwardOf(*form, {1});
+    QCOMPARE(alone.size(), 1);
+    QCOMPARE(alone.first().filePath, path);
+    QCOMPARE(alone.first().row.text, winter);
+    QCOMPARE(alone.first().entries, (QVector<qint64>{1, 2}));
+    const QVector<Air::ForwardItem> withIt = forwardOf(*form, {1, 2});
+    QCOMPARE(withIt.size(), 1);
+    QCOMPARE(withIt.first().row.text, winter);
+    const QVector<Air::ForwardItem> withText = forwardOf(*form, {1, 3});
+    QCOMPARE(withText.size(), 2);
+    QCOMPARE(withText.first().row.text, winter);
+    QCOMPARE(writtenOf({withText.last()}, false), QStringList{headerOf(QStringLiteral("Maryam")) + QStringLiteral("Salam")});
+
+    // The pieces of a chat: the file with its caption, which the chat sends right after it.
+    const Air::ForwardPlan plan =
+        Air::forwardPlan({QStringLiteral("f:A1")}, Air::forwardFactsOf(alone, nullptr), QString());
+    QCOMPARE(plan.chats.size(), 1);
+    const QVector<Air::ForwardPiece> pieces =
+        Air::forwardPieces(plan.chats.first(), alone, Air::englishForwardWords());
+    QCOMPARE(pieces.size(), 1);
+    QCOMPARE(pieces.first().kind, Air::ForwardPiece::Kind::File);
+    QCOMPARE(pieces.first().text, winter);
+    view = nullptr;
+
+    TakingForm taking(*core, friendList.findFriend(maryam), *log, dispatcher, *documents, *smileys,
+                      *settings, style, messages, friendList, groupList);
+    Air::ForwardPiece file;
+    file.kind = Air::ForwardPiece::Kind::File;
+    file.paths = QStringList{path};
+    taking.takeForward({pieces.first(), file});
+    QCOMPARE(taking.sent, (QStringList{QStringLiteral("files ") + path + QStringLiteral(" caption ") + winter,
+                                       QStringLiteral("files ") + path}));
+}
+
+/**
+ * KHANDAQ (inbox #153, design/DESIGN.md "Pinned messages"): the plate of a pinned photo says the
+ * start of the caption under it, as its bubble does; a photo without one says what kind of file it
+ * is, as before. It said the file of the photo.
+ */
+void TestChatReplyCaption::thePlateOfAPinnedPictureSaysItsCaption()
+{
+    Translator::translate(QStringLiteral("en"));
+    const QString winter = QStringLiteral("How is your winter going?");
+    makeLog(5);
+    putFile(0, maryam, start, QStringLiteral("winter.png"), photo(QStringLiteral("winter.png")), QByteArray());
+    putText(1, maryam, start + 300, winter, QByteArray(32, '\x02'));
+    putFile(2, maryam, start + minute, QStringLiteral("dune.png"), photo(QStringLiteral("dune.png")), QByteArray());
+    // A text forwarded right after a photo is not its caption (inbox #153).
+    putFile(3, maryam, start + 2 * minute, QStringLiteral("sea.png"), photo(QStringLiteral("sea.png")),
+            QByteArray());
+    const QString forwarded = QStringLiteral("\u21AA Forwarded from Abdu-Rauf\nI like the minimal style");
+    putText(4, maryam, start + 2 * minute + 500, forwarded, QByteArray(32, '\x04'));
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, true);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    const QString chatId = QStringLiteral("f:") + maryam.toString();
+    AirLocal local(*settings);
+    local.setPinnedMessages(chatId, {Air::PinnedMessage{start, maryam.toString()}});
+    form->setPinStore(&local, chatId);
+    AirPinnedBar* const bar = form->findChild<AirPinnedBar*>();
+    QVERIFY(bar);
+    QVERIFY(bar->isVisible());
+    QCOMPARE(bar->preview(), winter);
+
+    local.setPinnedMessages(chatId, {Air::PinnedMessage{start + minute, maryam.toString()}});
+    form->setPinStore(&local, chatId);
+    QVERIFY(bar->preview() != winter);
+    QVERIFY(!bar->preview().contains(QStringLiteral("dune")));
+    local.setPinnedMessages(chatId, {Air::PinnedMessage{start + 2 * minute, maryam.toString()}});
+    form->setPinStore(&local, chatId);
+    QVERIFY2(!bar->preview().contains(QStringLiteral("minimal")), qPrintable(bar->preview()));
+    form->setPinStore(nullptr, QString());
     view = nullptr;
 }
 

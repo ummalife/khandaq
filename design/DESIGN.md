@@ -469,7 +469,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   on the same plate.
 - **A caption** stands under the picture in the same bubble, as wide as the picture, and the meta ends the
   caption by the rule of the text. So does a caption the client pairs with its picture today from a message
-  of its own.
+  of its own; never a text whose words open with the line of a forward, which stands as a message of its own
+  under its line "Forwarded from" (14.12.2026, inbox #153; docs/DESIGN-forward-multi.md section 5).
 - **A file:** its glyph on the bubble's plate with radius `control`, the name in ink, the size, the state and
   what is left in meta, the actions as words (the first in ink, the rest in meta), the track of a transfer on
   the plate with ink over it. **A voice note:** Play on a round plate with an ink glyph, the played part of
@@ -774,7 +775,8 @@ what differs from iOS, or is particular to Android, is listed here.
   - The plate over the log shows one pin. It shows the latest when the chat opens and the new one right after Pin.
     Its title is "Pinned Message" when the chat has one pin and "Pinned Message N of M" when it has several, the
     numbers in the digits of the app's language (CNT-10); the words under it are the start of that message, as
-    before.
+    before; of a photo, a video or an album with a caption, the start of its caption, as the bubble shows it
+    (14.12.2026, inbox #153: the plate named the file of the photo).
   - A tap on the plate brings its message to the middle of the log and makes it glow, as before, and the plate
     moves on to the pin before it (N - 1); after the earliest it shows the latest again. A message the log has not
     loaded says so, as before, and the plate still moves on.

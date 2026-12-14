@@ -2369,6 +2369,19 @@
    }
   },
   {
+   "letter": "caption",
+   "says": "A photo or a video goes on with the caption the chat shows under it, chosen alone or with its caption: the file, then the caption right after it as a text without a header, as the Send of a picture with a caption sends it, into Saved Messages too (inbox #153).",
+   "tests": {
+    "android": [
+     "a_picture_goes_with_its_caption"
+    ],
+    "desktop": [
+     "aPictureGoesWithItsCaption"
+    ],
+    "ios": []
+   }
+  },
+  {
    "letter": "words",
    "says": "The most chats, and every word of the contract in the four languages.",
    "tests": {

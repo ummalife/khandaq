@@ -251,6 +251,12 @@ public:
      */
     bool captionOf(ChatLogIdx idx, ChatLogIdx* caption) const;
     /**
+     * KHANDAQ (inbox #153): the words of the caption of the photo or the video at idx, or of its
+     * album, by the rule of the transcript (isCaptionOf) whether its line is drawn or not, as the
+     * pinned bar names a picture; empty for none.
+     */
+    QString captionWordsByRule(ChatLogIdx idx) const;
+    /**
      * KHANDAQ (parity MSG-29): the photo, the video or the file under which the transcript shows
      * the caption at idx (captionOf gives idx for it), into file; false for any other entry.
      */

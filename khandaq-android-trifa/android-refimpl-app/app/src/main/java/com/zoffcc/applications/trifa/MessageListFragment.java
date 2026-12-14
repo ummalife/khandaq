@@ -39,6 +39,7 @@ import com.zoffcc.applications.sorm.Message;
 import java.util.ArrayList;
 import java.util.List;
 
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -1734,12 +1735,37 @@ public class MessageListFragment extends Fragment
                                          {
                                              return null;
                                          }
-                                         final String words = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                         // KHANDAQ (inbox #153): a photo or a video with a caption by its
+                                         // caption, as its bubble shows it (design/DESIGN.md, Pinned messages).
+                                         final String caption = (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                                                                ? pinned_caption(getContext(), shown, m) : null;
+                                         final String words = (caption != null) ? caption
+                                                              : (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                                                               ? ChatMediaHelper.messageMediaDisplayLabel(getContext(), m)
                                                               : GroupMentionHelper.cleanForClipboard(m.text);
                                          return (words == null) ? "" : words;
                                      }
                                  });
+    }
+
+    /**
+     * KHANDAQ (inbox #153): the caption the log shows under the photo or the video {@code file}, or under the album it is
+     * an item of; null for none, and for a picture the log does not hold.
+     */
+    @Nullable
+    static String pinned_caption(final Context context, @Nullable final MessagelistAdapter shown, final Message file)
+    {
+        if (shown == null)
+        {
+            return null;
+        }
+        final MediaAlbumUi.Album album = shown.album_index.albumOf(file.id);
+        if (album != null)
+        {
+            return album.captionText(context);
+        }
+        final Message caption = shown.captionOf(file);
+        return (caption == null) ? null : MediaAlbumUi.shownText(context, caption);
     }
 
     /** The message {@code id}, from the log when it holds it, else from the database; null when it is gone. */

@@ -251,6 +251,8 @@ QVector<ForwardPiece> forwardPieces(const ForwardChatPlan& chat, const QVector<F
         case ForwardSend::Kind::File:
             piece.kind = ForwardPiece::Kind::File;
             piece.paths = QStringList{item.filePath};
+            // KHANDAQ (inbox #153): the caption of a photo or a video, which goes right after it.
+            piece.text = item.row.text;
             break;
         case ForwardSend::Kind::Album:
             // DESIGN-media-albums.md: one album with a new id and its caption, no header.

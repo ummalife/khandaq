@@ -177,7 +177,8 @@ anchors may share it.
 
 A wake goes through the proxy of the profile, as Tox and the update check do (`UpdateNetwork::route`): SOCKS5 or
 HTTP, the relay's name looked up by the proxy. A proxy without an address or port means no wake at all, never a
-direct request. A person who sends Tox through a proxy or Tor does so to hide the computer's address; a direct wake
+direct request (an unusable proxy, [NETWORK.md](NETWORK.md#a-proxy-that-cannot-be-used) rules 47 to 52, holds
+every request of the app). A person who sends Tox through a proxy or Tor does so to hide the computer's address; a direct wake
 would give that address and the moment of writing to our relay and to the local network. Android does the same;
 iOS goes direct (section 1, next). With this rule there is no switch for the wakes (D3).
 

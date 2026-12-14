@@ -83,6 +83,11 @@ void FileSteps::read(std::function<Finish()> work)
     add(step);
 }
 
+bool FileSteps::idle() const
+{
+    return !running && steps.isEmpty();
+}
+
 void FileSteps::then(Finish step)
 {
     Step waiting;

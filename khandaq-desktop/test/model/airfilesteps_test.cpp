@@ -36,6 +36,7 @@
 #include <QThread>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
+#include <QSemaphore>
 #include <QtTest/QtTest>
 
 #include <atomic>
@@ -229,6 +230,7 @@ class TestAirFileSteps : public QObject
 
 private slots:
     void aReadKeepsOffTheWindowAndWhatComesAfterItWaitsForIt();
+    void theStepsAreIdleOnlyWithNothingToRun();
     void whatAStepAsksComesRightAfterItAsACallWould();
     void stepsThatGoWhileTheirReadIsHeldGoAtOnceAndLeaveNothingToRun();
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
@@ -240,6 +242,34 @@ private slots:
     void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
     void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
 };
+
+/**
+ * KHANDAQ (MED-07): idle while nothing runs or waits, so that a text of a person waits behind an offer still read and
+ * comes after its entry (Widget::onFriendMessageReceived).
+ */
+void TestAirFileSteps::theStepsAreIdleOnlyWithNothingToRun()
+{
+    Air::FileSteps steps;
+    QVERIFY(steps.idle());
+    QStringList done;
+    // A step with nothing before it runs at once and leaves them idle.
+    steps.then([&done]() { done << QStringLiteral("at once"); });
+    QCOMPARE(done, QStringList{QStringLiteral("at once")});
+    QVERIFY(steps.idle());
+    // A read keeps them busy until what it gives ran, and a step asked meanwhile waits behind it.
+    QSemaphore hold;
+    steps.read([&hold]() -> Finish {
+        hold.acquire();
+        return []() {};
+    });
+    QVERIFY(!steps.idle());
+    steps.then([&done]() { done << QStringLiteral("after the read"); });
+    QCOMPARE(done.size(), 1);
+    hold.release();
+    QTRY_COMPARE(done.size(), 2);
+    QCOMPARE(done.last(), QStringLiteral("after the read"));
+    QTRY_VERIFY(steps.idle());
+}
 
 /** A read the system holds holds neither the window nor its turn: what comes after waits. */
 void TestAirFileSteps::aReadKeepsOffTheWindowAndWhatComesAfterItWaitsForIt()

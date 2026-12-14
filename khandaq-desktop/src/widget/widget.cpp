@@ -3238,6 +3238,24 @@ void Widget::markUnreadOrBadge(GenericChatForm* form, int unread, const QDateTim
 void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& message, bool isAction,
                                      const QByteArray& msgV3Id, quint32 msgV3Time)
 {
+    // KHANDAQ (sounds, 29.11.2026): a text that waited in their queue while we were apart comes
+    // without a sound (docs/SOUNDS.md, rule 1), and counts and notifies as any other.
+    const bool waited = Air::Sounds::waitedInQueue(static_cast<qint64>(msgV3Time) * 1000,
+                                                   friendConnectedAtMs.value(friendList->id2Key(friendnumber), 0),
+                                                   QDateTime::currentMSecsSinceEpoch());
+    // KHANDAQ (MED-07): behind an offer that came before it and is still read (dispatchFile), in the order they came.
+    if (fileOffers && !fileOffers->idle()) {
+        fileOffers->then([this, friendnumber, message, isAction, msgV3Id, waited] {
+            takeFriendMessage(friendnumber, message, isAction, msgV3Id, waited);
+        });
+        return;
+    }
+    takeFriendMessage(friendnumber, message, isAction, msgV3Id, waited);
+}
+
+void Widget::takeFriendMessage(uint32_t friendnumber, const QString& message, bool isAction,
+                               const QByteArray& msgV3Id, bool waitedInQueue)
+{
     const auto& friendId = friendList->id2Key(friendnumber);
     Friend* f = friendList->findFriend(friendId);
     if (!f) {
@@ -3256,8 +3274,6 @@ void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& messa
         qDebug() << "Widget: a msgV3 text came again from friend" << friendnumber;
         return;
     }
-    // KHANDAQ (sounds, 29.11.2026): a text that waited in their queue while we were apart comes
-    // without a sound (docs/SOUNDS.md, rule 1), and counts and notifies as any other.
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 4): a text that came after its end is
     // never kept, shown, notified or counted; its receipt went with toxcore's.
     if (autoDelete) {
@@ -3270,11 +3286,7 @@ void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& messa
             return;
         }
     }
-    const QScopedValueRollback<bool> queued(
-        friendTextQueued,
-        Air::Sounds::waitedInQueue(static_cast<qint64>(msgV3Time) * 1000,
-                                   friendConnectedAtMs.value(friendId, 0),
-                                   QDateTime::currentMSecsSinceEpoch()));
+    const QScopedValueRollback<bool> queued(friendTextQueued, waitedInQueue);
     dispatcher->onMessageReceived(isAction, message, msgV3Id);
 }
 

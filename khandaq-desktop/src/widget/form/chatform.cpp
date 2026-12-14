@@ -341,6 +341,38 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(&profile, &Profile::friendAvatarChanged, this, &ChatForm::onAvatarChanged);
     connect(coreFile, &CoreFile::fileReceiveRequested, this, &ChatForm::updateFriendActivityForFile);
     connect(coreFile, &CoreFile::fileSendStarted, this, &ChatForm::updateFriendActivityForFile);
+    // KHANDAQ (MED-07): the words that caption a file go once its offer went. Queued: the core tells it on the
+    // thread that sent the file, this one, before the words of the Send are held; and after the window puts the
+    // file's entry in the log (Widget::dispatchFile, queued and connected first), so they stand after it.
+    connect(
+        coreFile, &CoreFile::fileSendStarted, this,
+        [this](ToxFile file) {
+            if (file.friendId == f->getId() && wordsAfterFiles.waiting()) {
+                offeredNotEntered.insert(file.filePath, file.resumeFileId);
+                sendWordsOfEnteredFiles();
+            }
+        },
+        Qt::QueuedConnection);
+    // The window may put the entry in later, behind the reading of other offers (Widget::dispatchFile).
+    connect(&chatLog, &IChatLog::itemUpdated, this, [this] {
+        if (!offeredNotEntered.isEmpty()) {
+            sendWordsOfEnteredFiles();
+        }
+    });
+    connect(
+        coreFile, &CoreFile::fileSendFailed, this,
+        [this](uint32_t friendId, const QString& fileName) {
+            if (friendId == f->getId()) {
+                sendWaitedWords(wordsAfterFiles.failed(fileName));
+            }
+        },
+        Qt::QueuedConnection);
+    wordsAfterWait.setSingleShot(true);
+    wordsAfterWait.setInterval(wordsAfterFileMs);
+    connect(&wordsAfterWait, &QTimer::timeout, this, [this] {
+        offeredNotEntered.clear();
+        sendWaitedWords(wordsAfterFiles.all());
+    });
     connect(&core, &Core::friendTypingChanged, this, &ChatForm::onFriendTypingChanged);
     connect(chatFriend, &Friend::statusChanged, this, &ChatForm::onFriendStatusChanged);
 
@@ -1251,6 +1283,51 @@ void ChatForm::sendLocalFiles(const QStringList& paths)
     sendFilesAsChosen(paths, QString(), false);
 }
 
+void ChatForm::sendWordsAfterFile(bool isAction, const QString& words, const QString& path)
+{
+    // A file that was refused, or is not this Send's, leaves the words to go at once.
+    if (!wordsAfterFiles.hold(path, isAction, words)) {
+        messageDispatcher.sendMessage(isAction, words);
+        return;
+    }
+    wordsAfterWait.start();
+}
+
+void ChatForm::sendWordsOfEnteredFiles()
+{
+    QStringList entered;
+    for (auto it = offeredNotEntered.cbegin(); it != offeredNotEntered.cend(); ++it) {
+        // The entry of a file just offered stands among the last ones of the log.
+        constexpr int lookBack = 100;
+        int looked = 0;
+        for (ChatLogIdx idx = chatLog.getNextIdx(); idx > chatLog.getFirstIdx() && looked < lookBack; ++looked) {
+            idx = idx - 1;
+            const ChatLogItem& item = chatLog.at(idx);
+            if (item.getContentType() == ChatLogItem::ContentType::fileTransfer
+                && item.getContentAsFile().file.resumeFileId == it.value()) {
+                entered.append(it.key());
+                break;
+            }
+        }
+    }
+    for (const QString& path : entered) {
+        offeredNotEntered.remove(path);
+        sendWaitedWords(wordsAfterFiles.started(path));
+    }
+}
+
+void ChatForm::sendWaitedWords(const QVector<Air::WordsAfterFile::Words>& words)
+{
+    if (!wordsAfterFiles.waiting()) {
+        // Nothing waits for an entry any more: the offers awaited are of no words.
+        wordsAfterWait.stop();
+        offeredNotEntered.clear();
+    }
+    for (const Air::WordsAfterFile::Words& one : words) {
+        messageDispatcher.sendMessage(one.isAction, one.text);
+    }
+}
+
 void ChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum)
 {
     sendFilesAsChosen(paths, caption, asAlbum);
@@ -1273,6 +1350,8 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         return;
     }
 
+    // KHANDAQ (MED-07): only the files of this Send may hold its words back (sendWordsAfterFile).
+    wordsAfterFiles.newSend();
     // Every refusal is said, in one dialog for all the files chosen.
     const QLocale locale = interfaceLocale();
     const QString person = Air::shortName(f->getDisplayedName());
@@ -1333,6 +1412,8 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
     bool sentAny = false;
     for (int i = 0; i < going.size(); ++i) {
         const Going& file = going.at(i);
+        // KHANDAQ (MED-07): the words of the Send may wait for this offer (sendWordsAfterFile).
+        wordsAfterFiles.offered(file.path);
         core.getCoreFile()->sendFile(f->getId(), grouped ? album.names.at(i) : file.name,
                                      file.path, file.size,
                                      grouped                 ? album.itemIds.at(i)
@@ -1350,7 +1431,8 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         if (grouped && !album.captionId.isEmpty()) {
             messageDispatcher.sendAlbumCaption(words, album.captionId, album.itemIds.last());
         } else {
-            messageDispatcher.sendMessage(false, words);
+            // KHANDAQ (MED-07): after the entry of the last file, which they caption.
+            sendWordsAfterFile(false, words, going.last().path);
         }
     }
     // KHANDAQ (sounds, 29.11.2026): the files chosen at once are one send.

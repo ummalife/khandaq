@@ -465,6 +465,7 @@ private slots:
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
+    void aPictureOverTheFieldIsSavedBeforeItsCaption();
     void aSendSaysOnceThatItWent();
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
     void aSavedNoteJustHeardIsDeletedWithItsFile();
@@ -1145,6 +1146,32 @@ void TestNotesForm::thePictureGoesBeforeItsWords()
     editForm->files.clear();
     editForm->logAtFiles.clear();
     editDispatcher->captionFiles.clear();
+}
+
+/**
+ * KHANDAQ (MED-07): a picture over the field of Saved Messages (pasted, a screenshot or of the camera) is kept before
+ * the words of the same Send, which come after its copy and are its caption.
+ */
+void TestNotesForm::aPictureOverTheFieldIsSavedBeforeItsCaption()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    QPixmap shot(64, 48);
+    shot.fill(Qt::darkCyan);
+    const ChatLogIdx start = log->getNextIdx();
+    emit field->pasteImage(shot);
+    field->setPlainText(QStringLiteral("Our garden"));
+    QTest::keyClick(field, Qt::Key_Return);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 2));
+    QCOMPARE(log->at(start).getContentType(), ChatLogItem::ContentType::fileTransfer);
+    QCOMPARE(text(ChatLogIdx(start.get() + 1)), QStringLiteral("Our garden"));
+    QVERIFY(field->toPlainText().isEmpty());
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    ChatLogIdx found{0};
+    QTRY_VERIFY(transcript->captionOf(start, &found));
+    QCOMPARE(found, ChatLogIdx(start.get() + 1));
 }
 
 /**

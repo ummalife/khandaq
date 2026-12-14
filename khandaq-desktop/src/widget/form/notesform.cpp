@@ -107,6 +107,13 @@ void NotesForm::sendPreparedFiles(const QStringList& paths)
     saveFiles(paths, QString(), false);
 }
 
+void NotesForm::sendWordsAfterFile(bool isAction, const QString& words, const QString& path)
+{
+    std::ignore = path;
+    // The copies go one at a time; the words after the last one asked for, this picture's.
+    savedCopies->then([this, isAction, words] { dispatcher.sendMessage(isAction, words); });
+}
+
 void NotesForm::sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum)
 {
     saveFiles(paths, caption, asAlbum);

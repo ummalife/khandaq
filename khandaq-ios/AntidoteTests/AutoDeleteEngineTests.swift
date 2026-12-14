@@ -146,6 +146,18 @@ final class AutoDeleteEngineTests: XCTestCase {
         me.capabilities2 = ""
         realmManager.add(me)
         XCTAssertFalse(book.isPersonChatWithTimer(realmManager.getOrCreateChat(with: me)))
+
+        // Saved Messages never has a timer, even with a contact on its row (no build writes one; the row is the guard).
+        let other = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        other.nickname = "Other"
+        other.publicKey = String(repeating: "C", count: 64)
+        other.capabilities2 = ""
+        realmManager.add(other)
+        realmManager.update(saved, with: { chat in
+            _ = ((chat as AnyObject).value(forKey: "friends") as AnyObject).perform(NSSelectorFromString("addObject:"), with: other)
+        })
+        XCTAssertFalse(book.isPersonChatWithTimer(saved))
+        XCTAssertNil(book.change(period: kOCTAutoDeleteDay, in: saved, byDefault: false))
         XCTAssertEqual(try sentHex(), [])
     }
 

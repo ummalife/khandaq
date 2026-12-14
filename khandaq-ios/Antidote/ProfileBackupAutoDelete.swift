@@ -54,7 +54,7 @@ extension ProfileBackup {
                   let version = wholeNumber(object["version"]), version >= 1, version <= Int64(UInt32.max),
                   let at = wholeNumber(object["at"]), at >= 1, at <= safeInteger,
                   case .bool(let byDefault)? = object["default"],
-                  let by = object["by"]?.string, by == "me" || by.uppercased() == friendKey.uppercased() else {
+                  let by = object["by"]?.string, by == "me" || by == friendKey.uppercased() else {
                 return nil
             }
             changes.append(OCTAutoDeleteChange(version: version, period: period, atMs: at,
@@ -70,8 +70,14 @@ extension ProfileBackup {
 
     /// A period of `autoDeleteOwn` or `autoDeleteDefault` (OCTAutoDelete.isValid(period:)); 0 for anything else.
     static func autoDeletePeriod(from value: KQJSON?) -> Int64 {
-        guard let seconds = wholeNumber(value), OCTAutoDelete.isValid(period: seconds) else {
-            return 0
+        return autoDeleteSetting(from: value) ?? 0
+    }
+
+    /// `autoDeleteOwn` or `autoDeleteDefault` as a reader keeps it: 0 (off) or a period; nil for a value that does not
+    /// read (it is left out).
+    static func autoDeleteSetting(from value: KQJSON?) -> Int64? {
+        guard let seconds = wholeNumber(value), seconds == 0 || OCTAutoDelete.isValid(period: seconds) else {
+            return nil
         }
         return seconds
     }

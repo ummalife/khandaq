@@ -213,8 +213,7 @@ extension ProfileBackup {
         }
         var made = KQJSONObject([("blocked", .array(keys))])
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default timer, left out when it does not hold.
-        let period = autoDeletePeriod(from: json.root["autoDeleteDefault"])
-        if period > 0 {
+        if let period = autoDeleteSetting(from: json.root["autoDeleteDefault"]) {
             made["autoDeleteDefault"] = integer(period)
         }
         return made
@@ -299,8 +298,8 @@ extension ProfileBackup {
         if person, let key = root["key"]?.string, autoDeleteHeld(from: root["autoDelete"], friendKey: key) != nil {
             made["autoDelete"] = root["autoDelete"]
         }
-        if group, autoDeletePeriod(from: root["autoDeleteOwn"]) > 0 {
-            made["autoDeleteOwn"] = root["autoDeleteOwn"]
+        if group, let own = autoDeleteSetting(from: root["autoDeleteOwn"]) {
+            made["autoDeleteOwn"] = integer(own)
         }
         return (made, kind)
     }

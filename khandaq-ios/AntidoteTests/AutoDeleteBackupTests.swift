@@ -122,6 +122,7 @@ final class AutoDeleteBackupTests: XCTestCase {
         // Values that do not hold are left out, the chat kept.
         let wrong: [KQJSON] = [
             .array([change(1, 86400, 1, member, false)]),
+            .array([change(1, 86400, 1, bilal.lowercased(), false)]),
             .array([change(1, 30, 1, "me", false)]),
             .array([change(1, 400 * 86400, 1, "me", false)]),
             .array([change(0, 86400, 1, "me", false)]),
@@ -143,7 +144,9 @@ final class AutoDeleteBackupTests: XCTestCase {
 
         XCTAssertEqual(try header("group", group, [("autoDeleteOwn", ProfileBackup.integer(3600))])["autoDeleteOwn"],
                        ProfileBackup.integer(3600))
-        for value in [ProfileBackup.integer(30), ProfileBackup.integer(0), ProfileBackup.integer(366 * 86400),
+        XCTAssertEqual(try header("group", group, [("autoDeleteOwn", ProfileBackup.integer(0))])["autoDeleteOwn"],
+                       ProfileBackup.integer(0), "off reads")
+        for value in [ProfileBackup.integer(30), ProfileBackup.integer(-1), ProfileBackup.integer(366 * 86400),
                       ProfileBackup.integer(3601), KQJSON.string("3600")] {
             XCTAssertNil(try header("group", group, [("autoDeleteOwn", value)])["autoDeleteOwn"], "\(value)")
         }
@@ -154,7 +157,7 @@ final class AutoDeleteBackupTests: XCTestCase {
         }
         XCTAssertEqual(try profile(ProfileBackup.integer(604800)), ProfileBackup.integer(604800))
         XCTAssertNil(try profile(ProfileBackup.integer(59)))
-        XCTAssertNil(try profile(ProfileBackup.integer(0)))
+        XCTAssertEqual(try profile(ProfileBackup.integer(0)), ProfileBackup.integer(0), "off reads")
         XCTAssertNil(try profile(.bool(true)))
         XCTAssertNil(try ProfileBackup.readProfile(bytes(KQJSONObject()))["autoDeleteDefault"])
     }
@@ -266,6 +269,110 @@ final class AutoDeleteBackupTests: XCTestCase {
         XCTAssertNil(restored.confirmed)
         XCTAssertEqual(value(kOCTAutoDeleteGroupKeyPrefix + group), "3600")
         XCTAssertNil(value(kOCTAutoDeleteGroupKeyPrefix + community), "no timer in Khandaq Community")
+        XCTAssertEqual(value(kOCTAutoDeleteDefaultKey), "86400")
+    }
+
+    // MARK: - The vectors of tools/profile-backup (autoDelete)
+
+    private func autoDeleteVectors() throws -> [String: Any] {
+        let all = try AppearanceCascadeTests.json("tools/profile-backup/profile_backup_vectors.json")
+        return try XCTUnwrap(all["autoDelete"] as? [String: Any])
+    }
+
+    func testTheLinesReadAsTheVectorsSay() throws {
+        let lines = try XCTUnwrap(try autoDeleteVectors()["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 34)
+        for one in lines {
+            let name = one["case"] as? String ?? ""
+            let line = Data((one["line"] as? String ?? "").utf8)
+            let read: KQJSON?
+            switch one["section"] as? String {
+                case "profile"?:
+                    read = .object(try ProfileBackup.readProfile(line))
+                case "chat"?:
+                    read = .object(try ProfileBackup.readChatHeader(line).header)
+                default:
+                    let kind: ProfileBackup.ChatKind
+                    switch one["chat"] as? String {
+                        case "saved"?:
+                            kind = .saved
+                        case "group"?:
+                            kind = .group
+                        default:
+                            kind = .person
+                    }
+                    read = try ProfileBackup.readMessage(line, chat: kind).map { .object($0) }
+            }
+            let got = read?.foundation ?? NSNull()
+            XCTAssertTrue((got as AnyObject).isEqual(one["reads"]), "\(name)\n got \(got)\n want \(one["reads"] ?? "")")
+        }
+    }
+
+    func testTheBackupOfTheVectorsRestoresAsTheySay() throws {
+        let vector = try autoDeleteVectors()
+        let backup = try XCTUnwrap(vector["backup"] as? [String: Any])
+        let file = folder.appendingPathComponent("vector.kbk")
+        try hex(backup["file"] as? String ?? "").write(to: file)
+        let now = Int64(try XCTUnwrap(backup["now"] as? NSNumber).int64Value)
+        let staging = folder.appendingPathComponent("staging-vector", isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        let stager = ProfileBackupRestore.Stager(staging: staging, target: folder.appendingPathComponent("Profile"),
+                                                 secret: "Restored 2026 here", screenLongest: 1000, total: 1,
+                                                 sealing: AirSpaceSealing(key: Data(repeating: 7, count: 32)),
+                                                 nowMs: { now }, progress: { _ in true })
+        let reader = ProfileBackup.FileReader(ProfileBackup.DataSource(try Data(contentsOf: file)))
+        try reader.readHeader()
+        try reader.unlock(password: backup["password"] as? String ?? "")
+        try ProfileBackup.readContent(reader, stager)
+        try stager.finish(closing: false)
+        let realm = try XCTUnwrap(stager.realm)
+        defer {
+            realm.invalidate()
+        }
+        XCTAssertEqual(stager.outcome.autoDeleted, (backup["autoDeleted"] as? NSNumber)?.intValue)
+
+        // The messages written, chat by chat in the order of the backup (a person, a group, Saved Messages).
+        let chats: RLMResults<AnyObject> = OCTChat.allObjects(in: realm)
+        let byKind = (0..<chats.count).map { unsafeBitCast(chats.object(at: $0) as AnyObject, to: OCTChat.self) }
+        let person = try XCTUnwrap(byKind.first { !$0.isGroup && !$0.isSavedMessages })
+        let group = try XCTUnwrap(byKind.first { $0.isGroup })
+        let saved = try XCTUnwrap(byKind.first { $0.isSavedMessages })
+        let reads = try XCTUnwrap(backup["reads"] as? [String: Any])
+        let lines = try XCTUnwrap(reads["chats"] as? [[String: Any]])
+        var written: [[Int64]] = []
+        for (index, chat) in [person, group, saved].enumerated() {
+            var rows: RLMResults<AnyObject> = OCTMessageAbstract.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@",
+                                                                                                    chat.uniqueIdentifier))
+            rows = rows.sortedResults(using: OCTMessageAbstract.chatOrderSortDescriptors(ascending: true))
+            let made = (0..<rows.count).map { unsafeBitCast(rows.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+            written.append(made.map { Int64(($0.dateInterval * 1000).rounded()) })
+            // Each written row keeps the end of its line, final.
+            let ends = Dictionary(uniqueKeysWithValues: (lines[index]["messages"] as? [[String: Any]] ?? []).map {
+                (Int64(($0["t"] as? NSNumber)?.int64Value ?? 0), Int64(($0["expires"] as? NSNumber)?.int64Value ?? 0))
+            })
+            for row in made {
+                let t = Int64((row.dateInterval * 1000).rounded())
+                XCTAssertEqual(row.autoDeleteExpires, ends[t] ?? -1, "the end of \(t)")
+                XCTAssertEqual(row.autoDeleteSource, row.autoDeleteExpires > 0 ? 2 : 0, "the source of \(t)")
+            }
+        }
+        let want = try XCTUnwrap(backup["written"] as? [[NSNumber]]).map { $0.map { $0.int64Value } }
+        XCTAssertEqual(written, want)
+
+        // The timers: the person's kept changes, our own in the group, the default.
+        let values = try GroupTestBed.appClass("OCTNgcKeyValue", as: RLMObject.Type.self)
+        func value(_ key: String) -> String? {
+            let found = values.objects(in: realm, with: NSPredicate(format: "uniqueIdentifier == %@", key))
+            return found.count == 1 ? (found.object(at: 0) as AnyObject).value(forKey: "value") as? String : nil
+        }
+        let personKey = try XCTUnwrap(lines[0]["header"] as? [String: Any])["key"] as? String ?? ""
+        let held = try XCTUnwrap(OCTAutoDeleteHeld.held(json: value(kOCTAutoDeletePersonKeyPrefix + personKey)))
+        XCTAssertEqual(held.changes.count, 2)
+        XCTAssertEqual(held.timer.period, 3600)
+        XCTAssertEqual(held.timer.version, 2)
+        XCTAssertEqual(held.timer.changer, .them)
+        let groupKey = try XCTUnwrap(lines[1]["header"] as? [String: Any])["key"] as? String ?? ""
+        XCTAssertEqual(value(kOCTAutoDeleteGroupKeyPrefix + groupKey), "604800")
         XCTAssertEqual(value(kOCTAutoDeleteDefaultKey), "86400")
     }
 }

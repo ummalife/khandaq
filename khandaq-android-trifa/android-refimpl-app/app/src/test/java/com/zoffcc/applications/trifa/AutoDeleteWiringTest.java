@@ -136,6 +136,33 @@ public class AutoDeleteWiringTest
                    main.indexOf(notify) >= 0 && main.indexOf(notify, main.indexOf(notify) + 1) > 0);
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2e; section 11, rule 3): under the row of the dossier as under the choices, the
+     * notice of our change the person has not sent back, said again at once when what the book holds changes and as
+     * `unsupported` once its minute is over; the notes stand under the choices, the default's with the note of older
+     * apps; a friend who goes offline lets a change of less than a minute wait for the next connection.
+     */
+    @Test
+    public void the_person_is_told_under_the_row_and_the_choices_what_waits()
+    {
+        has("AirChatPanel.java", "dossier.showAutoDelete(AutoDeleteWords.name(activity, held.timer.period),"
+                                 + " autoDeleteNotice(held, now));");
+        has("AirChatPanel.java", "MAIN.postDelayed(autoDeleteNoticeDue,"
+                                 + " Math.max(0L, held.sentAtMs + AutoDelete.UNCONFIRMED_AFTER_MS - now) + 1000L);");
+        has("AirChatPanel.java", "final String notice = autoDeleteNotice(held, System.currentTimeMillis());");
+        has("AirChatPanel.java", "AutoDeleteFriend.watch(autoDeleteWatcher);");
+        has("AirChatPanel.java", "AutoDeleteFriend.unwatch(autoDeleteWatcher);");
+        has("AutoDeleteFriend.java", "for (final Watcher w : watchers) { w.heldChanged(pubkey); }");
+        has("AirDossier.java", "autoDeleteNote.setVisibility(noticed ? View.VISIBLE : View.GONE);");
+        has("AutoDeleteWords.java", ".setCustomTitle(head(context, title))");
+        has("AutoDeleteWords.java", "dialog.getListView().addFooterView(notes(context, notes), null, false);");
+        has("SettingsTabFragment.java", "getString(R.string.air_autodelete_default_note) + \"\\n\" +"
+                                        + " getString(R.string.air_autodelete_note_old),");
+        has("MainActivity.java", "if (a_TOX_CONNECTION == TOX_CONNECTION_NONE.value"
+                                 + " && f.TOX_CONNECTION_real != TOX_CONNECTION_NONE.value)"
+                                 + " { AutoDeleteFriend.onFriendOffline(f.tox_public_key_string); }");
+    }
+
     @Test
     public void the_person_sees_the_timer_its_choices_and_the_time_left()
     {

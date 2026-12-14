@@ -112,12 +112,24 @@ final class AutoDeleteBook
         @Nullable
         final Boolean confirmed;
         final List<AutoDelete.Change> changes;
+        /**
+         * When toxcore took our change that the person has not sent back, Unix ms; 0 for none (section 11, rule 3).
+         * Kept, so that an app that never answered stays `unsupported` after a start.
+         */
+        final long sentAtMs;
 
         Held(final AutoDelete.Timer timer, @Nullable final Boolean confirmed, final List<AutoDelete.Change> changes)
+        {
+            this(timer, confirmed, changes, 0L);
+        }
+
+        Held(final AutoDelete.Timer timer, @Nullable final Boolean confirmed, final List<AutoDelete.Change> changes,
+             final long sentAtMs)
         {
             this.timer = timer;
             this.confirmed = confirmed;
             this.changes = changes;
+            this.sentAtMs = sentAtMs;
         }
 
         /** The same, with a change taken (or made): it is held now and kept among the changes. */
@@ -125,18 +137,28 @@ final class AutoDeleteBook
         {
             return new Held(taken, confirmedNow,
                             AutoDelete.keep(changes, new AutoDelete.Change(taken.version, taken.period, taken.atMs,
-                                                                           taken.changer, taken.byDefault)));
+                                                                           taken.changer, taken.byDefault)),
+                            Boolean.TRUE.equals(confirmedNow) ? 0L : sentAtMs);
         }
 
+        /** The same, confirmed or not now; a confirmed change has no time of its send left. */
         Held confirming(@Nullable final Boolean confirmedNow)
         {
-            return new Held(timer, confirmedNow, changes);
+            return new Held(timer, confirmedNow, changes, Boolean.TRUE.equals(confirmedNow) ? 0L : sentAtMs);
+        }
+
+        /** The same, toxcore having taken our change for the person at atMs; 0: not yet. */
+        Held sent(final long atMs)
+        {
+            return new Held(timer, confirmed, changes, atMs);
         }
     }
 
     /**
-     * "v1;period,version,changer,at,default,confirmed;version:period:at:changer:default,..." (confirmed: 1, 0 or -1
-     * for null). A kept change of three fields (written before its changer was kept) reads with nobody as changer.
+     * "v1;period,version,changer,at,default,confirmed,sent;version:period:at:changer:default,..." (confirmed: 1, 0 or
+     * -1 for null; sent: Held.sentAtMs). A kept change of three fields (written before its changer was kept) reads with
+     * nobody as changer; a line without sent (written before it was kept) reads with 0, and a version before it reads
+     * the line without it.
      */
     static String encode(final Held held)
     {
@@ -144,7 +166,8 @@ final class AutoDeleteBook
         final AutoDelete.Timer t = held.timer;
         s.append(t.period).append(',').append(t.version).append(',').append(t.changer).append(',').append(t.atMs)
          .append(',').append(t.byDefault ? 1 : 0).append(',')
-         .append(held.confirmed == null ? -1 : (held.confirmed ? 1 : 0)).append(';');
+         .append(held.confirmed == null ? -1 : (held.confirmed ? 1 : 0)).append(',').append(held.sentAtMs)
+         .append(';');
         boolean first = true;
         for (final AutoDelete.Change c : held.changes)
         {
@@ -203,7 +226,9 @@ final class AutoDeleteBook
                                                         Integer.parseInt(f[3]), "1".equals(f[4])));
                 }
             }
-            return new Held(timer, c < 0 ? null : c == 1, changes);
+            // A line written before the time of the send was kept has none (section 11, rule 3).
+            final long sentAtMs = t.length > 6 ? Math.max(0L, Long.parseLong(t[6])) : 0L;
+            return new Held(timer, c < 0 ? null : c == 1, changes, sentAtMs);
         }
         catch (Exception e)
         {

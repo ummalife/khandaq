@@ -750,8 +750,10 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true);
         autoDelete.detail(getString(R.string.air_autodelete_default_note));
         autoDelete.setValue(AutoDeleteWords.name(context, AutoDeleteFriend.defaultPeriod()));
+        // Under the choices, always, the note of older apps (section 11, rule 3; the audit of MSG-34, 2e).
         autoDelete.setOnClickListener(v -> AutoDeleteWords.choose(
-                context, getString(R.string.air_autodelete_title), getString(R.string.air_autodelete_default_note),
+                context, getString(R.string.air_autodelete_title),
+                getString(R.string.air_autodelete_default_note) + "\n" + getString(R.string.air_autodelete_note_old),
                 AutoDeleteFriend.defaultPeriod(), period -> {
                     AutoDeleteFriend.setDefaultPeriod(period);
                     autoDelete.setValue(AutoDeleteWords.name(context, period));

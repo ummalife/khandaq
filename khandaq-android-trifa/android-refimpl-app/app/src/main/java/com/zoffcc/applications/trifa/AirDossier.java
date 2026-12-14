@@ -17,6 +17,7 @@ import android.view.animation.Interpolator;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
@@ -154,6 +155,8 @@ final class AirDossier
     /** KHANDAQ (task 31): the value of the row Auto-delete messages, and its row. */
     private final TextView autoDelete;
     private final View autoDeleteRow;
+    /** KHANDAQ (task 31, section 11 rule 3): `waiting` or `unsupported` under the row; gone once confirmed. */
+    private final TextView autoDeleteNote;
     /** The muted_until the row shows, read again when the time passes. */
     private long shownMutedUntil = 0L;
     private String shownChatSound = ChatSound.DEFAULT;
@@ -207,6 +210,7 @@ final class AirDossier
         wallpaperRow = activity.findViewById(R.id.air_dossier_wallpaper_row);
         autoDelete = activity.findViewById(R.id.air_dossier_autodelete);
         autoDeleteRow = activity.findViewById(R.id.air_dossier_autodelete_row);
+        autoDeleteNote = activity.findViewById(R.id.air_dossier_autodelete_note);
         verifyText = activity.findViewById(R.id.air_dossier_verify_text);
         verify = activity.findViewById(R.id.air_dossier_verify);
         unverify = activity.findViewById(R.id.air_dossier_unverify);
@@ -663,12 +667,18 @@ final class AirDossier
         }
     }
 
-    /** KHANDAQ (task 31): the value of the row Auto-delete messages: "Off", "1 week". */
-    void showAutoDelete(final String value)
+    /**
+     * KHANDAQ (task 31): the value of the row Auto-delete messages: "Off", "1 week"; under it the notice of our change
+     * that the person has not sent back (section 11, rule 3), null for none.
+     */
+    void showAutoDelete(final String value, @Nullable final String notice)
     {
         autoDelete.setText(value);
+        final boolean noticed = notice != null && !notice.isEmpty();
+        autoDeleteNote.setText(noticed ? notice : "");
+        autoDeleteNote.setVisibility(noticed ? View.VISIBLE : View.GONE);
         autoDeleteRow.setContentDescription(autoDelete.getContext().getString(R.string.air_autodelete_title) + ", "
-                                            + value);
+                                            + value + (noticed ? ", " + notice : ""));
     }
 
     /**

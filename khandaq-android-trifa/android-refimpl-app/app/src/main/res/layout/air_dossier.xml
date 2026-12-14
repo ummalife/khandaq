@@ -222,6 +222,20 @@
                     android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
+            <!-- KHANDAQ (task 31, section 11 rule 3): under the row, while the person has not sent our change back,
+                 that it waits for them or that their app does not support it; gone once confirmed. The row's own
+                 description says it. -->
+            <TextView
+                android:id="@+id/air_dossier_autodelete_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/kq_space_8"
+                android:importantForAccessibility="no"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqInk2"
+                android:visibility="gone" />
+
             <!-- The key check: when it was checked, or the button to check it. -->
             <TextView
                 style="@style/Widget.KQ.Air.DossierHeading"

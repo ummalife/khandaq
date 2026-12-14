@@ -45,6 +45,7 @@ public class AutoDeleteApplyTest
         AutoDeleteFriend.useSenderForTest((pubkey, packet) -> {
             assertEquals(THEM, pubkey);
             toPerson.add(packet);
+            return true;
         });
         AutoDeleteGroup.useForTest(new AutoDeleteGroupTest.Rows(), null, (groupId, key, period) -> lines.add(key),
                                    m -> {

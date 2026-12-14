@@ -72,6 +72,30 @@ public class AutoDeleteBookTest
         assertEquals(Boolean.TRUE, held.confirming(Boolean.TRUE).confirmed);
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2e; section 11, rule 3): when toxcore took our change is kept as the last field of
+     * the timer, past the fields a version before it reads; a line written before it reads with none, and a change
+     * confirmed has none left.
+     */
+    @Test
+    public void the_time_our_change_was_taken_is_kept_past_what_older_versions_read()
+    {
+        final AutoDeleteBook.Held held = new AutoDeleteBook.Held(
+                new AutoDelete.Timer(AutoDelete.DAY, 3, AutoDelete.Timer.ME, 1_797_100_000_000L, false), Boolean.FALSE,
+                new ArrayList<>(), 1_797_100_005_000L);
+        final String line = AutoDeleteBook.encode(held);
+        assertEquals("v1;" + AutoDelete.DAY + ",3,1,1797100000000,0,0,1797100005000;", line);
+        assertEquals(1_797_100_005_000L, AutoDeleteBook.decode(line).sentAtMs);
+        final AutoDeleteBook.Held before = AutoDeleteBook.decode("v1;" + AutoDelete.DAY + ",3,1,1797100000000,0,0;");
+        assertEquals(held.timer, before.timer);
+        assertEquals(Boolean.FALSE, before.confirmed);
+        assertEquals(0L, before.sentAtMs);
+        assertEquals(1_797_100_005_000L, held.taking(held.timer, Boolean.FALSE).sentAtMs);
+        assertEquals(1_797_100_005_000L, held.confirming(null).sentAtMs);
+        assertEquals("confirmed", 0L, held.taking(held.timer, Boolean.TRUE).sentAtMs);
+        assertEquals("confirmed", 0L, held.confirming(Boolean.TRUE).sentAtMs);
+    }
+
     @Test
     public void a_person_chat_is_named_as_the_chat_list_names_it()
     {

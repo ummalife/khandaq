@@ -6703,6 +6703,12 @@ public class MainActivity extends KqActivity
         if (f != null)
         {
             ConnectionHealthMonitor.onFriendConnectionChanged(friend_number, a_TOX_CONNECTION);
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 11, rule 3): our change of the timer that went less than a
+            // minute before they went offline waits for their next connection.
+            if (a_TOX_CONNECTION == TOX_CONNECTION_NONE.value && f.TOX_CONNECTION_real != TOX_CONNECTION_NONE.value)
+            {
+                AutoDeleteFriend.onFriendOffline(f.tox_public_key_string);
+            }
 
             if (f.TOX_CONNECTION_real != a_TOX_CONNECTION)
             {

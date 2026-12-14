@@ -85,6 +85,7 @@ private slots:
     void thePeriodHeldIsChecked();
     void aPeriodNoListHasStandsUnderItsName();
     void eachChoiceHoldsItsPeriod();
+    void ourOwnTimerInAGroupIsTitledAsItsRow();
 
 private:
     QTranslator english;
@@ -125,6 +126,22 @@ void TestAirAutoDeleteMenu::theChoicesStandInTheirOrder()
                           QStringLiteral("6 months"), QStringLiteral("7 months"), QStringLiteral("8 months"),
                           QStringLiteral("9 months"), QStringLiteral("10 months"), QStringLiteral("11 months"),
                           QStringLiteral("1 year")}));
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, 2m): the choices of our own timer in a group are
+ * titled as the row of the group's settings they open from (`titleOwn`), a chat's as its row.
+ */
+void TestAirAutoDeleteMenu::ourOwnTimerInAGroupIsTitledAsItsRow()
+{
+    QMenu own;
+    AirAutoDeleteMenu::fill(own, AD::day, {}, true);
+    QCOMPARE(choicesOf(own).constFirst(), QStringLiteral("Auto-delete my messages"));
+    QVERIFY(!own.actions().constFirst()->isEnabled());
+    QVERIFY(choicesOf(own).contains(QStringLiteral("1 day *")));
+    QMenu chat;
+    AirAutoDeleteMenu::fill(chat, AD::day, {});
+    QCOMPARE(choicesOf(chat).constFirst(), QStringLiteral("Auto-delete messages"));
 }
 
 void TestAirAutoDeleteMenu::thePeriodHeldIsChecked()

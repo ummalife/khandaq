@@ -539,7 +539,8 @@ void GroupChatForm::chooseAutoDelete(const QPoint& globalPos)
     const QString groupId = group->getPersistentId().toString();
     const qint64 chosen = AirAutoDeleteMenu::choose(
         dossier, globalPos, autoDelete->ownPeriod(groupId),
-        {AirStrings::text(AirStrings::Text::AutoDeleteNoteOwn), AirStrings::text(AirStrings::Text::AutoDeleteNoteOld)});
+        {AirStrings::text(AirStrings::Text::AutoDeleteNoteOwn), AirStrings::text(AirStrings::Text::AutoDeleteNoteOld)},
+        true);
     if (chosen >= 0 && autoDelete) {
         autoDelete->setOwn(groupId, chosen, false);
     }

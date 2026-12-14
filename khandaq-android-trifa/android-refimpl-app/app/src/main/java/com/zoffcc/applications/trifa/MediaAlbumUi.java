@@ -522,6 +522,23 @@ final class MediaAlbumUi
 
     // ---- the album of a message on screen ----
 
+    /**
+     * KHANDAQ (14.12.2026, inbox #146): the id of the caption the chat on screen draws under the photo or the video
+     * {@code id}, -1 for none (an album's caption is one of the album's rows).
+     */
+    static long captionIdOf(final boolean group, final long id)
+    {
+        if (group)
+        {
+            final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+            final GroupMessage caption = ((log == null) || (log.adapter == null)) ? null : log.adapter.captionOfRow(id);
+            return (caption == null) ? -1L : caption.id;
+        }
+        final MessageListFragment log = MainActivity.message_list_fragment;
+        final Message caption = ((log == null) || (log.adapter == null)) ? null : log.adapter.captionOfRow(id);
+        return (caption == null) ? -1L : caption.id;
+    }
+
     /** The album of a row of the chat or the group on screen, or null. */
     static Album albumOf(final boolean group, final long id)
     {

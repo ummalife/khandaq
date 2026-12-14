@@ -105,6 +105,13 @@ stays on this device (MSG-07 says which messages take one).
   from this device alone, ours too, whatever id it has (docs/AUTO-DELETE.md section 6, rule 2): never for everyone.
   Android asks nothing where none of the messages is ours, in a chat with a person and in a group: they go from this
   device (a group asks since 14.12.2026; before, ours went for everyone with no question).
+  A photo or a video goes with the caption the chat draws under it (its own text by the same author, 0 to 5 s after
+  it: design/DESIGN.md "A caption"), as an album goes with its own (2.3): from its menu and from Select, for me and
+  for everyone, in a chat with a person, a group and Saved Messages (inbox #146, 14.12.2026; before, the caption stayed
+  as a message of its own on every client). The question counts the two as one message and offers Delete for Everyone
+  only where both may go so; where a client deletes the picture from this device alone, the caption goes from it too.
+  Words that stand as a message of their own (a file that draws no picture, words more than 5 s later) go only when
+  they are chosen.
 - **Report** as MSG-10.
 - **Select** starts the choice of several messages with this one.
 

@@ -1254,8 +1254,15 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
     @Nullable
     Message captionOf(final Message file)
     {
+        return captionOfRow(file.id);
+    }
+
+    /** KHANDAQ (inbox #146): as {@link #captionOf}, for the row {@code fileId}; null for none. */
+    @Nullable
+    Message captionOfRow(final long fileId)
+    {
         return ChatCaptionHelper.caption_row(context, messagelistitems,
-                                             MediaAlbumUi.positionOf(messagelistitems, file.id), album_index);
+                                             MediaAlbumUi.positionOf(messagelistitems, fileId), album_index);
     }
 
     public static class DateTime_in_out

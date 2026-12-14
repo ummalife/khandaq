@@ -136,7 +136,9 @@ final class MediaAlbumActions
 
     /**
      * Before the selection is deleted (5.3): an album in it is deleted whole, its items, its caption and the copies
-     * of its items, each row by its own delete (for everyone: the packet of each item and of the caption).
+     * of its items, each row by its own delete (for everyone: the packet of each item and of the caption). KHANDAQ
+     * (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): a photo or a video with the caption the chat draws under it,
+     * from the menu and from Select alike; the question then asks about both.
      */
     static void expandSelectionForDelete()
     {
@@ -155,6 +157,11 @@ final class MediaAlbumActions
             final MediaAlbumUi.Album album = MediaAlbumUi.albumOf(group, id);
             if (album == null)
             {
+                final long caption = MediaAlbumUi.captionIdOf(group, id);
+                if ((caption >= 0L) && !selection.contains(caption))
+                {
+                    selection.add(caption);
+                }
                 continue;
             }
             for (final long row : album.rowIds())

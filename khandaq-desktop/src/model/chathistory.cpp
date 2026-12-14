@@ -127,7 +127,7 @@ ChatLogItem datedItem(const History::DatedEntry& dated, bool friendChat)
     QString content = dated.text;
     const bool isAction = handleActionPrefix(content);
     const Message message{isAction, content, dated.timestamp, {}, {},
-                          friendChat ? dated.msgV3Id : QByteArray()};
+                          friendChat ? dated.msgV3Id : QByteArray(), QDateTime()};
     ChatLogItem item(dated.sender, name,
                      ChatLogMessage{MessageState::complete, message, Air::EntryMarks(), {}});
     QByteArray wireId;
@@ -582,9 +582,10 @@ void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
 
         // KHANDAQ (inbox #137, 04.12.2026): a text of the group toxcore hands over live came from
         // its author's peer: first-hand, with its row (a relayed one comes to onMessageSynced).
+        // KHANDAQ (inbox #198): a text of a person keeps when it says it was sent.
         history->addNewMessage(chatId, content, sender, message.timestamp, true,
                                message.extensionSet, displayName, {}, msgV3IdOf(message),
-                               liveMark(sender, message.wireId));
+                               liveMark(sender, message.wireId), message.sentAt);
         keepWireId(sender, message);
     }
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6): its end, if it has one, is kept.
@@ -2475,7 +2476,8 @@ void ChatHistory::dispatchQueue(IMessageDispatcher& messageDispatcher)
                                stored.timestamp,
                                stored.extensionSet,
                                {},
-                               stored.msgV3Id};
+                               stored.msgV3Id,
+                               QDateTime()};
             entry.dispatchId = messageDispatcher.resendMessage(kept).second;
             entry.dispatched = true;
             entry.restored = true;
@@ -2602,8 +2604,9 @@ void ChatHistory::loadHistoryIntoSessionChatLog(ChatLogIdx start) const
             }
             const Air::EntryMarks marks =
                 entryStore ? entryStore->entryMarks(entryKey) : Air::EntryMarks();
-            auto processedMessage =
-                Message{isAction, messageContent, message.timestamp, {}, {}, wireId};
+            // KHANDAQ (inbox #198): when a text of a person said it was sent, kept with it.
+            auto processedMessage = Message{isAction, messageContent, message.timestamp, {}, {},
+                                            wireId,   message.sentAt};
             // KHANDAQ (30.11.2026): the members who confirmed it, a text of ours in a group.
             const QStringList confirmers =
                 entryStore ? entryStore->confirmers(entryKey) : QStringList();

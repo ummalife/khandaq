@@ -11,7 +11,9 @@ write, never the seconds. "edit" cases take what a client knows of a message and
 how the edit goes: on this device only, in place before the text leaves, or as the edit packet. "forward" cases
 (version 3, inbox #154) are edit cases of a forwarded text (its words open with the header lines of a forward, as
 tools/forwards reads them), which is never edited, in Saved Messages too: a list of their own, so that a client reads
-them once it has the rule.
+them once it has the rule. "shown" cases (version 4, inbox #198) take what a client knows of a message (the chat, ours,
+its kind, the time it says it was sent and when it came here) and say the one moment it is dated by, wherever it is
+shown and in the head of a reply to it (section 2.4).
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -35,6 +37,11 @@ EDIT_FACTS = {"chat", "ours", "kind", "state", "groupPrivate", "chunked", "words
 HOWS = ("local", "inPlace", "packet")
 HOUR_MS = 60 * 60 * 1000
 WINDOW_MS = 48 * HOUR_MS
+MINUTE_MS = 60 * 1000
+SHOWN_FACTS = {"chat", "ours", "kind", "sentMs", "arrivedMs"}
+SHOWN_KINDS = ("text", "file", "call")
+# 14.12.2026 15:00 UTC, the day of the testers' report's answer.
+AT = 1_797_260_400_000
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -195,6 +202,46 @@ def forward_cases():
                kind="caption", state="delivered", ageMs=hour)
 
 
+def shown(facts):
+    """The moment a message is dated by (section 2.4): ours when we sent it; another's when it says it was sent, never
+    after it came here; when it came, for one that says no such time."""
+    sent, arrived = facts["sentMs"], facts["arrivedMs"]
+    if facts["ours"] or arrived is None:
+        return sent
+    return arrived if sent is None else min(sent, arrived)
+
+
+def shown_cases():
+    """Version 4 (inbox #198): one moment for a message, the bubble's, the row's and the head's."""
+    def case(name, shown_ms, **facts):
+        return {"name": name, "facts": facts, "expect": {"shownMs": shown_ms}}
+
+    minute = MINUTE_MS
+    written, came = AT + 19 * minute, AT + 90 * minute
+    yield case("s1 a text of a person that came at once: when it was sent", AT + 800,
+               chat="person", ours=False, kind="text", sentMs=AT + 800, arrivedMs=AT + 1500)
+    yield case("s2 the testers' report: a text written at 15:19 that came at 16:30 says 15:19", written,
+               chat="person", ours=False, kind="text", sentMs=written, arrivedMs=came)
+    yield case("s3 a clock of the author's ten minutes ahead: never after it came", came,
+               chat="person", ours=False, kind="text", sentMs=came + 10 * minute, arrivedMs=came)
+    yield case("s4 a text of an older client, without the trailer: when it came", came,
+               chat="person", ours=False, kind="text", sentMs=None, arrivedMs=came)
+    yield case("s5 a file of a person: when it came", came,
+               chat="person", ours=False, kind="file", sentMs=None, arrivedMs=came)
+    yield case("s6 a call line: when it came", came,
+               chat="person", ours=False, kind="call", sentMs=None, arrivedMs=came)
+    yield case("s7 a text of ours that waited in transit: when we sent it", written,
+               chat="person", ours=True, kind="text", sentMs=written, arrivedMs=None)
+    yield case("s8 a text of a group that came live: when it came", came,
+               chat="group", ours=False, kind="text", sentMs=None, arrivedMs=came)
+    yield case("s9 a text of a group's history, its record of 15:19, that came at 16:30: 15:19", written,
+               chat="group", ours=False, kind="text", sentMs=written, arrivedMs=came)
+    yield case("s10 a record of a group's history dated after it came: when it came", came,
+               chat="group", ours=False, kind="text", sentMs=came + 3 * minute, arrivedMs=came)
+    yield case("s11 a note of Saved Messages: when it was written", written,
+               chat="saved", ours=True, kind="text", sentMs=written, arrivedMs=None)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The check.
 
@@ -221,7 +268,15 @@ def wrong_cases(cases):
         got = edit(facts)
         if got != case["expect"] or got["how"] not in HOWS + (None,):
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
-    for kind in ("cycle", "clock", "edit", "forward"):
+    for case in cases["shown"]:
+        facts = case["facts"]
+        if set(facts) != SHOWN_FACTS or facts["chat"] not in CHATS or facts["kind"] not in SHOWN_KINDS:
+            yield "%s: unknown fact, chat or kind" % case["name"]
+        elif facts["ours"] != (facts["arrivedMs"] is None):
+            yield "%s: ours, and only ours, has no time it came" % case["name"]
+        if shown(facts) != case["expect"]["shownMs"]:
+            yield "%s: the reference says %s" % (case["name"], shown(facts))
+    for kind in ("cycle", "clock", "edit", "forward", "shown"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -232,7 +287,7 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("time_edit_vectors.json"))]
     cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases()),
-             "forward": list(forward_cases())}
+             "forward": list(forward_cases()), "shown": list(shown_cases())}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
@@ -252,8 +307,8 @@ def main(argv):
         else:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
-    print("%d cycle, %d clock, %d edit, %d forward cases" % tuple(len(cases[k])
-                                                               for k in ("cycle", "clock", "edit", "forward")))
+    print("%d cycle, %d clock, %d edit, %d forward, %d shown cases" % tuple(
+        len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "shown")))
     return 0
 
 

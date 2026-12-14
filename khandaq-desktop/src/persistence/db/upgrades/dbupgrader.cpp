@@ -30,7 +30,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 20;
+constexpr int SCHEMA_VERSION = 21;
 
 /**
  * @brief The tables of schema 12.
@@ -294,6 +294,16 @@ QVector<RawDatabase::Query> autoDeleteSchema()
     return queries;
 }
 
+/**
+ * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): schema 21 keeps the moment a text of a person says
+ * it was sent, the time of its msgV3 trailer in ms since 1970, which the time the text is shown by is never later than.
+ * NULL for every other text, and for those kept before.
+ */
+QVector<RawDatabase::Query> sentAtSchema()
+{
+    return {RawDatabase::Query(QStringLiteral("ALTER TABLE text_messages ADD COLUMN sent_at INTEGER;"))};
+}
+
 std::vector<DbUpgrader::BadEntry> getInvalidPeers(RawDatabase& db)
 {
     std::vector<DbUpgrader::BadEntry> badPeerIds;
@@ -521,7 +531,8 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  dbSchema12to13,         dbSchema13to14,
                                                  dbSchema14to15,         dbSchema15to16,
                                                  dbSchema16to17,         dbSchema17to18,
-                                                 dbSchema18to19,         dbSchema19to20};
+                                                 dbSchema18to19,         dbSchema19to20,
+                                                 dbSchema20to21};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -615,6 +626,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += firstHandSchema();
     queries += notesFilesSchema();
     queries += autoDeleteSchema();
+    queries += sentAtSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -978,6 +990,17 @@ bool DbUpgrader::dbSchema19to20(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = autoDeleteSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 20;"));
+    return db.execNow(upgradeQueries);
+}
+
+/**
+ * @brief KHANDAQ (inbox #198): adds the moment a text of a person says it was sent (sentAtSchema). The
+ * texts already there keep none, and are shown by when they came, as before.
+ */
+bool DbUpgrader::dbSchema20to21(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = sentAtSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 21;"));
     return db.execNow(upgradeQueries);
 }
 

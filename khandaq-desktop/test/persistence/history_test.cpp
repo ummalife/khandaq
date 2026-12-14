@@ -144,6 +144,7 @@ private slots:
     void aGroupFileWeSendIsStoredAsSent();
     void aFileThatEndsBeforeItsRowIsInKeepsItsEnd();
     void textsBetweenTwoPeopleKeepTheirMsgV3Ids();
+    void aTextOfAPersonKeepsWhenItSaysItWasSent();
     void theRowOfACallKeepsWhoCalledAfterARestart();
     void aReadReceiptFindsOnlyOurOwnMessage();
     void theNewestMessageOfThePersonIsWhatWeSaw();
@@ -301,6 +302,37 @@ void TestHistory::aFileThatEndsBeforeItsRowIsInKeepsItsEnd()
     QTRY_COMPARE(storedFile().status, ToxFile::FINISHED);
     QCOMPARE(storedFile().filePath, filePath);
     QCOMPARE(storedFile().direction, ToxFile::RECEIVING);
+}
+
+/**
+ * @brief KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): a text of a person keeps when
+ * its trailer says it was sent (schema 21), and the moment it is shown by is that, never after it
+ * came; one without, and ours, keep none and are shown by when they came or went.
+ */
+void TestHistory::aTextOfAPersonKeepsWhenItSaysItWasSent()
+{
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(1797261540000);
+    const QDateTime came = written.addSecs(71 * 60);
+    history->addNewMessage(maryam, QStringLiteral("Salam"), maryam, came, true, ExtensionSet(),
+                           QStringLiteral("Maryam"), {}, QByteArray(32, '\x01'),
+                           History::FirstHandMark(), written);
+    history->addNewMessage(maryam, QStringLiteral("plain"), maryam, came.addSecs(1), true,
+                           ExtensionSet(), QStringLiteral("Maryam"));
+    history->addNewMessage(maryam, QStringLiteral("Wa alaykum"), self, came.addSecs(2), true,
+                           ExtensionSet(), QStringLiteral("Me"), {}, QByteArray(32, '\x02'));
+
+    const auto messages = history->getMessagesForChat(maryam, 0, 3);
+    QCOMPARE(messages.size(), 3);
+    QCOMPARE(messages[0].sentAt, written);
+    QCOMPARE(messages[0].timestamp, came);
+    QVERIFY(!messages[1].sentAt.isValid());
+    QVERIFY(!messages[2].sentAt.isValid());
+    Message message;
+    message.timestamp = messages[0].timestamp;
+    message.sentAt = messages[0].sentAt;
+    QCOMPARE(shownTime(message), written);
+    message.sentAt = came.addSecs(600);
+    QCOMPARE(shownTime(message), came);
 }
 
 /**

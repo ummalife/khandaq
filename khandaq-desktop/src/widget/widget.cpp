@@ -3385,16 +3385,16 @@ void Widget::onFriendMessageReceived(uint32_t friendnumber, const QString& messa
                                                    QDateTime::currentMSecsSinceEpoch());
     // KHANDAQ (MED-07): behind an offer that came before it and is still read (dispatchFile), in the order they came.
     if (fileOffers && !fileOffers->idle()) {
-        fileOffers->then([this, friendnumber, message, isAction, msgV3Id, waited] {
-            takeFriendMessage(friendnumber, message, isAction, msgV3Id, waited);
+        fileOffers->then([this, friendnumber, message, isAction, msgV3Id, msgV3Time, waited] {
+            takeFriendMessage(friendnumber, message, isAction, msgV3Id, msgV3Time, waited);
         });
         return;
     }
-    takeFriendMessage(friendnumber, message, isAction, msgV3Id, waited);
+    takeFriendMessage(friendnumber, message, isAction, msgV3Id, msgV3Time, waited);
 }
 
 void Widget::takeFriendMessage(uint32_t friendnumber, const QString& message, bool isAction,
-                               const QByteArray& msgV3Id, bool waitedInQueue)
+                               const QByteArray& msgV3Id, quint32 msgV3Time, bool waitedInQueue)
 {
     const auto& friendId = friendList->id2Key(friendnumber);
     Friend* f = friendList->findFriend(friendId);
@@ -3427,7 +3427,7 @@ void Widget::takeFriendMessage(uint32_t friendnumber, const QString& message, bo
         }
     }
     const QScopedValueRollback<bool> queued(friendTextQueued, waitedInQueue);
-    dispatcher->onMessageReceived(isAction, message, msgV3Id);
+    dispatcher->onMessageReceived(isAction, message, msgV3Id, msgV3Time);
 }
 
 void Widget::onReceiptReceived(int friendId, ReceiptNum receipt)
@@ -9660,6 +9660,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * groupask <member>|moderator|member|observer|remove | sendfile <title>|<path>[|<path>...] |
  * forwardfile <title>|<path> |
  * memberwrite <group title>|<key>|<text> | membermenu <key> | msgmenu <n>[|<share>] |
+ * personwrite <title or *>|<seconds ago>|<text> |
  * caption <text> |
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
@@ -9917,6 +9918,27 @@ void Widget::runShotScript(const QString& path)
                                            rest.section('|', 2), false, ++shotWireId);
                 } else {
                     qWarning() << "No group to write to:" << title;
+                }
+            } else if (command == QStringLiteral("personwrite")) {
+                // personwrite <title>|<seconds ago>|<text>: KHANDAQ (inbox #198) a msgV3 text of that
+                // contact comes now, its trailer saying it was written that long ago (it waited for
+                // us), as toxcore hands it over.
+                static quint8 shotTextId = 0;
+                const QString title = rest.section('|', 0, 0).trimmed();
+                const qint64 ago = rest.section('|', 1, 1).trimmed().toLongLong();
+                Friend* found = nullptr;
+                for (Friend* const frnd : friendList->getAllFriends()) {
+                    // "*": the first contact, whose name a walk may not know.
+                    if (frnd->getDisplayedName() == title || (title == QStringLiteral("*") && !found)) {
+                        found = frnd;
+                    }
+                }
+                if (found) {
+                    onFriendMessageReceived(found->getId(), rest.section('|', 2), false,
+                                            QByteArray(32, static_cast<char>(0x40 + ++shotTextId)),
+                                            static_cast<quint32>(QDateTime::currentSecsSinceEpoch() - ago));
+                } else {
+                    qWarning() << "No person to write from:" << title;
                 }
             } else if (command == QStringLiteral("membermenu")) {
                 // membermenu <key>: the menu of that member of the open group (grabpopup, key).

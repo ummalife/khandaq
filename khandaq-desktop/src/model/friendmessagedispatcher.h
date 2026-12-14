@@ -64,9 +64,12 @@ public:
     std::pair<DispatchedMessageId, DispatchedMessageId>
     sendAlbumCaption(const QString& content, const QByteArray& captionId,
                      const QByteArray& lastItemId) override;
-    /** msgV3Id: the id the text came with (Core::friendMessageReceived), or empty. */
+    /**
+     * msgV3Id: the id the text came with (Core::friendMessageReceived), or empty. KHANDAQ (inbox
+     * #198): msgV3Time, the time its trailer says it was sent, in seconds since 1970; 0 for none.
+     */
     void onMessageReceived(bool isAction, const QString& content,
-                           const QByteArray& msgV3Id = QByteArray());
+                           const QByteArray& msgV3Id = QByteArray(), quint32 msgV3Time = 0);
     void onReceiptReceived(ReceiptNum receipt);
     void onExtMessageReceived(const QString& content);
     void onExtReceiptReceived(uint64_t receiptId);

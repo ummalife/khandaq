@@ -36,10 +36,14 @@ final class HelperReply
     {
     }
 
-    /** The date a reply to the message names it by (ChatReplyPreviewController.startReplyToMessage). */
+    /**
+     * The date a reply to the message names it by (ChatReplyPreviewController.startReplyToMessage). KHANDAQ (inbox #198,
+     * docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when it was sent and never after it came; a text
+     * of the person that came late carried when it came, and the device of its author found no message there.
+     */
     static long replyDate(final Message m)
     {
-        return (m.direction == 0) ? m.rcvd_timestamp : m.sent_timestamp;
+        return MessageClock.shownMs(m);
     }
 
     /**
@@ -52,13 +56,8 @@ final class HelperReply
      */
     static long replyDate(final GroupMessage m)
     {
-        final long sent = Math.max(0L, m.sent_timestamp);
-        final long came = Math.max(0L, m.rcvd_timestamp);
-        if ((m.direction == 1) || (sent == 0L) || (came == 0L))
-        {
-            return (sent > 0L) ? sent : came;
-        }
-        return Math.min(sent, came);
+        // KHANDAQ (inbox #198): the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md 2.4).
+        return MessageClock.shownMs(m);
     }
 
     /**

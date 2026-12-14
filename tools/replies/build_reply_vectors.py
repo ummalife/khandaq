@@ -8,7 +8,8 @@ implementation, the cases, and reply_vectors.json, which the tests of the client
 A case is a "log", its messages in the order it shows them, and what is asked of it; "group" tells the log of a group
 from that of two people. A message has its "row", its "kind" (text, photo, video or file), its "author" ("A", "B", or
 "me" for ours), whether that author is "confirmed", its date "ms" from the start of the case (the time its author sent
-it), "arrived" when it came here later than that (a message that came by the history of a group, inbox #162), the
+it), "arrived" when it came here later than that (a message that came by the history of a group, inbox #162, or a text a
+person wrote while we were away, inbox #198), the
 "words" of a text, "forwarded" when its words open with the line of a forward (tools/forwards, inbox #153),
 "private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
 of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
@@ -915,6 +916,14 @@ def head_cases():
                      came(text(3, "A", 2 * MINUTE, BOOKS, confirmed=False), HOUR), text(4, "B", HOUR, YES)],
                     writes=[write(1, "A", "Amina", "name", ms=0), write(2, "C", "", "message", ms=MINUTE),
                             write(3, None, "", "message", ms=2 * MINUTE), write(4, "B", "Bilal", "name", ms=HOUR)])
+    yield head_case("Between two people, a text that came an hour after its person sent it (they wrote it while we "
+                    "were away): the head of a reply to it carries when it was sent, as its trailer says, the moment its "
+                    "bubble shows (docs/MESSAGE-TIME-AND-EDITS.md section 2.4, inbox #198); a text that came at once, "
+                    "when it was sent; and one of ours, when we sent it.", PEOPLE,
+                    [came(text(1, "A", 0, LESSON), HOUR), text(2, "me", HOUR + MINUTE, TEN),
+                     came(text(3, "A", 2 * HOUR, THANKS), 2 * HOUR + SECOND)],
+                    writes=[write(1, "A", "Amina", "name", ms=0), write(2, "me", "Yusuf", "you", ms=HOUR + MINUTE),
+                            write(3, "A", "Amina", "name", ms=2 * HOUR)], group=False)
     yield head_case("On the device of its author: a head that names nobody finds the message by the time it was sent "
                     "and its words, and says You; a head that carried the time the message came by the history, an "
                     "hour later, found nothing there and said Author not confirmed (inbox #162).", PEOPLE,

@@ -228,7 +228,13 @@ private:
     struct Conversation
     {
         bool hasItem = false;
+        /** When the last item came, which places the row among the others. */
         QDateTime lastTime;
+        /**
+         * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows
+         * (shownTime), which the row says: a text of a person that came late, when it was sent.
+         */
+        QDateTime shownTime;
         QString preview;
         Air::Delivery delivery = Air::Delivery::None;
         /** The last item is our own message still waiting for its receipt. */

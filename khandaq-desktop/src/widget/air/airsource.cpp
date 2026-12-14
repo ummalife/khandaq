@@ -361,7 +361,7 @@ Air::Entry AirSource::friendEntry(Friend& frnd, const IChatLog* log, qint64 nowS
             Air::seenDelivery(entry.lastDelivery,
                               seenUpTo >= 0 && !conversation.lastFileMoving
                                   && conversation.lastTime.toMSecsSinceEpoch() <= seenUpTo);
-        entry.timeText = timeText(conversation.lastTime);
+        entry.timeText = timeText(conversation.shownTime);
         if (entry.preview.isEmpty() && pending) {
             entry.preview = AirStrings::text(Text::HintRequestSent);
             entry.previewStyle = Air::PreviewStyle::Hint;
@@ -409,7 +409,7 @@ Air::Entry AirSource::groupEntry(Group& group, const IChatLog* log, const QSet<Q
         entry.preview = conversation.preview;
         entry.previewStyle = Air::PreviewStyle::Message;
         entry.lastDelivery = conversation.delivery;
-        entry.timeText = timeText(conversation.lastTime);
+        entry.timeText = timeText(conversation.shownTime);
     } else {
         entry.preview = AirStrings::text(Text::HintNoMessages);
         entry.previewStyle = Air::PreviewStyle::Hint;
@@ -436,7 +436,7 @@ Air::Entry AirSource::savedEntry(const QSet<QString>& favorites) const
         entry.activity = std::max<qint64>(0, conversation.lastTime.toMSecsSinceEpoch());
         entry.preview = conversation.preview;
         entry.previewStyle = Air::PreviewStyle::Message;
-        entry.timeText = timeText(conversation.lastTime);
+        entry.timeText = timeText(conversation.shownTime);
     } else {
         // Nothing written yet: the row says where notes stay.
         entry.preview = AirStrings::text(Text::HintSaved);
@@ -553,6 +553,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
             if (!result.hasItem) {
                 result.hasItem = true;
                 result.lastTime = message.message.timestamp;
+                result.shownTime = shownTime(message.message);
                 result.preview = rowWords(item, group && !outgoing,
                                           flat(AirStrings::messageWords(message.message.content)));
                 result.delivery =
@@ -567,6 +568,7 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 const bool outgoing = file.file.direction == ToxFile::SENDING;
                 result.hasItem = true;
                 result.lastTime = file.timestamp;
+                result.shownTime = file.timestamp;
                 // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
                 // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
                 // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle reads "Video

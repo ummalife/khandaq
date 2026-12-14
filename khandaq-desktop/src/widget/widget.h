@@ -314,7 +314,7 @@ public slots:
      * and is its caption (Air::isCaption), as on the phones. waitedInQueue: it waited in their queue (sounds).
      */
     void takeFriendMessage(uint32_t friendnumber, const QString& message, bool isAction, const QByteArray& msgV3Id,
-                           bool waitedInQueue);
+                           quint32 msgV3Time, bool waitedInQueue);
     void onReceiptReceived(int friendId, ReceiptNum receipt);
     void onExtendedMessageSupport(uint32_t friendNumber, bool supported);
     void onFriendExtMessageReceived(uint32_t friendNumber, const QString& message);

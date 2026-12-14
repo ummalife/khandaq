@@ -3196,15 +3196,12 @@ public class HelperGeneric
      * The time an entry of a group shows: ours when we sent it, a member's when it reached us. A message a member
      * synced to us later was written before it reached us, and the transcript already places it by the time it was
      * sent (orderBySent_timestampAsc): it shows that time, not its arrival ("04:44" on a line written at 04:42 among
-     * its neighbours, QA live 0.2.61).
+     * its neighbours, QA live 0.2.61). KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): never after it came
+     * here (MessageClock.shownMs), the moment the row of the list and the head of a reply say too.
      */
     static long group_message_time_ms(final com.zoffcc.applications.sorm.GroupMessage m, final boolean outgoing)
     {
-        if (outgoing || (m.was_synced && m.sent_timestamp > 0))
-        {
-            return m.sent_timestamp > 0 ? m.sent_timestamp : m.rcvd_timestamp;
-        }
-        return m.rcvd_timestamp > 0 ? m.rcvd_timestamp : m.sent_timestamp;
+        return MessageClock.shownMs(outgoing, m.was_synced, m.sent_timestamp, m.rcvd_timestamp);
     }
 
     static String format_chat_message_time(final com.zoffcc.applications.sorm.Message m, final boolean outgoing)
@@ -3214,17 +3211,9 @@ public class HelperGeneric
             return "";
         }
 
-        long ts;
-        if (outgoing)
-        {
-            ts = m.sent_timestamp > 0 ? m.sent_timestamp : m.rcvd_timestamp;
-        }
-        else
-        {
-            ts = m.rcvd_timestamp > 0 ? m.rcvd_timestamp : m.sent_timestamp;
-        }
-
-        return short_time_format(ts);
+        // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): a text of the person says when they sent it, as its
+        // trailer says, never after it came: it said when it came, and the list and iOS said another time.
+        return short_time_format(MessageClock.shownMs(outgoing, m.sent_timestamp, m.rcvd_timestamp));
     }
 
     static String seconds_time_format_or_empty(long time_in_seconds)

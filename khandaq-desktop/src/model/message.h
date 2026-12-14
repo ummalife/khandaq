@@ -65,7 +65,30 @@ struct Message
      * other message, and for a text that came, or was queued, without one.
      */
     QByteArray wireId;
+    /**
+     * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): when a text of a person says
+     * it was sent, the time of its msgV3 trailer, which the history keeps (text_messages.sent_at);
+     * invalid for any other message, ours too.
+     */
+    QDateTime sentAt;
 };
+
+namespace Air {
+/**
+ * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the one moment a message is
+ * dated by: ours when we sent it (sentMs); another's when it says it was sent (sentMs), never later
+ * than it came here (arrivedMs); when it came, for one that says no such time. 0 or less for a
+ * time not known.
+ */
+qint64 shownTimeMs(bool ours, qint64 sentMs, qint64 arrivedMs);
+} // namespace Air
+
+/**
+ * KHANDAQ (inbox #198): the moment of message wherever it is shown (its bubble, the row of the
+ * list of chats) and in the head of a reply to it: when a text of a person says it was sent
+ * (sentAt), never later than its timestamp, when it came; its timestamp for every other message.
+ */
+QDateTime shownTime(const Message& message);
 
 
 class MessageProcessor

@@ -152,7 +152,9 @@ ChatMessage::Ptr createMessage(const ChatMessage::AirLook& look, const QString& 
                                const ChatLogMessage& chatLogMessage, DocumentCache& documentCache,
                                SmileyPack& smileyPack, Settings& settings, Style& style)
 {
-    const auto timestamp = chatLogMessage.message.timestamp;
+    // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): when a text of a person says it
+    // was sent, never after it came: the bubble said when it came, the phones another time.
+    const auto timestamp = shownTime(chatLogMessage.message);
     return ChatMessage::createChatMessage(look, displayName, chatLogMessage.message.content,
                                           messageTypeOf(look, chatLogMessage), timestamp,
                                           chatLogMessage.marks, documentCache, smileyPack, settings,

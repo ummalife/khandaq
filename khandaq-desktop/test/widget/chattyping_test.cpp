@@ -37,6 +37,7 @@
 #include "src/persistence/smileypack.h"
 #include "src/video/camerasource.h"
 #include "src/widget/air/airsource.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/chatformheader.h"
 #include "src/widget/contentdialogmanager.h"
@@ -122,6 +123,7 @@ private slots:
     void theTitleSaysTypingWhileTheyTypeAndAreOnline();
     void theTitleSaysTypingWhenTheChatOpensWhileTheyType();
     void theListSaysTypingOnlyWhileTheyAreLinkedToUs();
+    void theRowSaysWhenTheLastTextWasSent();
     void theWordsOfAPictureWaitForItsOffer();
     void theWordsOfAPictureWaitForItsEntry();
 
@@ -443,6 +445,37 @@ void TestChatTyping::theTitleSaysTypingWhileTheyTypeAndAreOnline()
     QTRY_VERIFY2(titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
     person->setStatus(Status::Status::Offline);
     QTRY_VERIFY2(!titleSays(QStringLiteral("typing")), qPrintable(titleWords()));
+}
+
+/**
+ * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the row of a person says the moment the
+ * bubble of its last text shows, when its trailer says it was sent, never later than it came; a
+ * tester saw 15:19 in the chat and 16:30 in the list. The row keeps its place by when it came.
+ */
+void TestChatTyping::theRowSaysWhenTheLastTextWasSent()
+{
+    Core& core = profile->getCore();
+    auto chatLog = std::make_shared<SessionChatLog>(core, *friendList, groupList);
+    const QDateTime came(QDate::currentDate(), QTime(16, 30));
+    const QDateTime written(QDate::currentDate(), QTime(15, 19));
+    Message message;
+    message.content = QStringLiteral("Salam");
+    message.timestamp = came;
+    message.sentAt = written;
+    chatLog->onMessageReceived(personKey, message);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchFriend(*person, chatLog);
+    Air::Entry row;
+    for (const Air::Entry& entry : source.entries()) {
+        if (entry.id == AirSource::friendEntryId(personKey)) {
+            row = entry;
+        }
+    }
+    const QString code = settings->getTranslation();
+    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
+    QCOMPARE(row.timeText, AirStrings::messageTimeText(written.time(), locale));
+    QVERIFY(row.timeText != AirStrings::messageTimeText(came.time(), locale));
+    QVERIFY(row.activity >= came.toMSecsSinceEpoch());
 }
 
 void TestChatTyping::theTitleSaysTypingWhenTheChatOpensWhileTheyType()

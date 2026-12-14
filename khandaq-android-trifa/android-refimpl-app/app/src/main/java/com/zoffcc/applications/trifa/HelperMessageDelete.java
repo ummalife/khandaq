@@ -587,36 +587,42 @@ public class HelperMessageDelete
         }
     }
 
-    /** Broadcast deletion of an OWN group message (best effort — like group edits). Text anchors on
-     * message_id_tox; files/media/voice on the 32-byte msg_id_hash. */
+    /**
+     * The delete for everyone (0x42) of an OWN group message, or null for one that has none: a member's, a text without
+     * its id yet, a file without its transfer id, and a private message of the group. A private one went to one member
+     * alone, and the id it may carry is ours for its auto-delete end (docs/AUTO-DELETE.md section 6, rule 2): a 0x42
+     * goes to every member of the group, so a private message is deleted on this device alone, as on the desktop
+     * (GroupChatForm::deleteFacts). Text anchors on message_id_tox; files/media/voice on the 32-byte msg_id_hash.
+     */
+    static byte[] ownGroupDeletePacket(final GroupMessage gm, final long delTsSec)
+    {
+        if (gm == null || gm.direction != 1 || gm.private_message != 0)
+        {
+            return null;
+        }
+        if (gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+        {
+            if (gm.msg_id_hash == null || gm.msg_id_hash.length() != 64)
+            {
+                return null;
+            }
+            return buildGroupDeleteFilePacket(gm.msg_id_hash, delTsSec);
+        }
+        if (gm.message_id_tox == null || gm.message_id_tox.length() != 8
+            || HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox))
+        {
+            return null;
+        }
+        return buildGroupDeletePacket(gm.message_id_tox, delTsSec);
+    }
+
+    /** Broadcast deletion of an OWN group message (best effort, like group edits), by ownGroupDeletePacket: one
+     * that has none (a private message among them) leaves no tombstone and nothing to send again at a join. */
     static void sendOwnGroupDelete(final GroupMessage gm)
     {
         try
         {
-            if (gm == null || gm.direction != 1)
-            {
-                return;
-            }
-            final boolean isFile =
-                    (gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
-            byte[] pkt = null;
-            if (isFile)
-            {
-                if (gm.msg_id_hash == null || gm.msg_id_hash.length() != 64)
-                {
-                    return;
-                }
-                pkt = buildGroupDeleteFilePacket(gm.msg_id_hash, System.currentTimeMillis() / 1000);
-            }
-            else
-            {
-                if (gm.message_id_tox == null || gm.message_id_tox.length() != 8
-                    || HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox))
-                {
-                    return;
-                }
-                pkt = buildGroupDeletePacket(gm.message_id_tox, System.currentTimeMillis() / 1000);
-            }
+            final byte[] pkt = ownGroupDeletePacket(gm, System.currentTimeMillis() / 1000);
             if (pkt == null)
             {
                 return;

@@ -797,8 +797,9 @@ public class HelperMessageReaction
             return;
         }
         // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a chip under a message of a group we left changes
-        // nothing: the reaction would have waited to go (reactions_pending) and gone at a join again.
-        if (!HelperGroup.group_takes_our_messages(gm.group_identifier))
+        // nothing: the reaction was kept here as one waiting to go (reactions_pending), and went nowhere; nor of an
+        // observer, whose reaction toxcore refuses (HelperGroup.group_may_react).
+        if (!HelperGroup.group_may_react(gm.group_identifier))
         {
             return;
         }
@@ -1085,6 +1086,55 @@ public class HelperMessageReaction
         }
     }
 
+    /**
+     * KHANDAQ (MSG-07): our reactions in the group that never went (reactions_pending) taken off: an observer's,
+     * which toxcore refuses, stood under the messages as ours though nobody got them, and nothing sends them again.
+     * Called when we are an observer in the group (made one, or found one as the group connects); the members'
+     * reactions stay. Returns how many messages changed.
+     */
+    static int dropOwnUnsentGroupReactions(final String groupIdentifier)
+    {
+        int changed = 0;
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage()
+                    .group_identifierEq(groupIdentifier.toLowerCase(Locale.ROOT))
+                    .reactions_pendingEq(true)
+                    .toList();
+            for (final GroupMessage gm : rows)
+            {
+                final String own = actorEmoji(gm.reactions, OWN_MARKER);
+                final String json = (own == null) ? gm.reactions : applyActor(gm.reactions, OWN_MARKER, own, false);
+                orma.updateGroupMessage().idEq(gm.id).reactions(json).reactions_pending(false).execute();
+                gm.reactions = json;
+                gm.reactions_pending = false;
+                updateGroupMessageInUi(gm);
+                changed++;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "dropOwnUnsentGroupReactions:EE:" + e.getMessage());
+        }
+        return changed;
+    }
+
+    /** {@link #dropOwnUnsentGroupReactions} on the thread of the reactions, after what waits there. */
+    static void dropOwnUnsentGroupReactionsLater(final String groupIdentifier)
+    {
+        if (groupIdentifier == null)
+        {
+            return;
+        }
+        reaction_executor.execute(() -> {
+            final int changed = dropOwnUnsentGroupReactions(groupIdentifier);
+            if (changed > 0)
+            {
+                Log.i(TAG, "an observer's reactions that never went: " + changed + " taken off");
+            }
+        });
+    }
+
     private static void updateGroupMessageInUi(final GroupMessage gm)
     {
         try
@@ -1149,9 +1199,10 @@ public class HelperMessageReaction
                 {
                     return false;
                 }
-                // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): none in a group we left.
+                // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): none in a group we left; and none of an
+                // observer, whose reaction toxcore never sends (HelperGroup.group_may_react).
                 return groupRowAddressable(rows.get(0))
-                       && HelperGroup.group_takes_our_messages(rows.get(0).group_identifier);
+                       && HelperGroup.group_may_react(rows.get(0).group_identifier);
             }
         }
         catch (Exception ignored)

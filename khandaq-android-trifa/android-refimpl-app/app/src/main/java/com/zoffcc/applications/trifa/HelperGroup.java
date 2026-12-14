@@ -1118,6 +1118,33 @@ public class HelperGroup
         return group_identifier != null && !is_group_we_left(group_identifier);
     }
 
+    /**
+     * KHANDAQ (docs/MESSAGE-MENU.md 2.2): whether a reply can be written in the group: it takes our messages and our
+     * role may write there; a private message of the group is answered privately, which an observer may not either
+     * (toxcore refuses it, AirGroupModel.writesPrivately). Reply is offered only then, as on iOS and the desktop.
+     */
+    static boolean group_may_reply(@Nullable final String group_identifier, final boolean privately)
+    {
+        if (!group_takes_our_messages(group_identifier))
+        {
+            return false;
+        }
+        final AirGroupModel.ComposeRight right = AirGroupPanel.composeRight(group_identifier);
+        return privately ? right.writesPrivately() : right == AirGroupModel.ComposeRight.WRITE;
+    }
+
+    /**
+     * KHANDAQ (MSG-07, docs/MESSAGE-MENU.md 2.1): whether our reaction can go to the group: it takes our messages and
+     * we are no observer. A reaction is a custom packet, which toxcore refuses to an observer alone
+     * (gc_send_custom_packet: a self role of observer, -3), whoever may write texts; the desktop asks the same
+     * (GroupChatForm::canReactTo).
+     */
+    static boolean group_may_react(@Nullable final String group_identifier)
+    {
+        return group_takes_our_messages(group_identifier)
+               && AirGroupPanel.composeRight(group_identifier) != AirGroupModel.ComposeRight.OBSERVER;
+    }
+
     static boolean is_group_we_left(String group_identifier)
     {
         try
@@ -10549,6 +10576,11 @@ public class HelperGroup
         // a flapping group cannot turn this into traffic. Every shipped client drops version 0x02,
         // so this is inert until signing clients are rolled out.
         announce_hsk_to_group(group_num, group_identifier, false);
+        // KHANDAQ (MSG-07): an observer's reactions never go; the ones kept here as waiting are taken off.
+        if (tox_group_self_get_role(group_num) == AirGroupModel.ROLE_OBSERVER)
+        {
+            HelperMessageReaction.dropOwnUnsentGroupReactionsLater(group_identifier);
+        }
         flush_pending_group_messages(group_identifier);
         retry_pending_outgoing_group_files(group_identifier);
         sync_group_peers_from_tox_to_db(group_num);

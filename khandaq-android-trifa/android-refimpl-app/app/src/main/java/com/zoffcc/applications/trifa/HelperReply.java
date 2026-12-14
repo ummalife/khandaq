@@ -559,12 +559,14 @@ final class HelperReply
         {
             return false;
         }
-        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): never in a group we left (MESSAGE-MENU.md 2.2).
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): never in a group we left; and (MESSAGE-MENU.md
+        // 2.2) only where we may write: not as an observer, nor where the founder or the moderators alone write.
         try
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(selected_group_messages.iterator().next())
                                                 .toList();
-            return rows != null && !rows.isEmpty() && HelperGroup.group_takes_our_messages(rows.get(0).group_identifier);
+            return rows != null && !rows.isEmpty()
+                   && HelperGroup.group_may_reply(rows.get(0).group_identifier, rows.get(0).private_message != 0);
         }
         catch (Exception e)
         {

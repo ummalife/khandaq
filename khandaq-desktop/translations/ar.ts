@@ -7963,6 +7963,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the video call stage: the switch of our camera, under its circle</comment>
         <translation>الكاميرا</translation>
     </message>
+    <message>
+        <source>Call with %1</source>
+        <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
+        <translation>مكالمة مع %1</translation>
+    </message>
+    <message>
+        <source>Turn the camera off</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
+        <translation>إيقاف الكاميرا</translation>
+    </message>
+    <message>
+        <source>Turn the camera on</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is off</comment>
+        <translation>تشغيل الكاميرا</translation>
+    </message>
+    <message>
+        <source>Keep the call on top</source>
+        <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
+        <translation>إبقاء المكالمة فوق النوافذ</translation>
+    </message>
+    <message>
+        <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
+        <comment>Settings, Calls: the line under Keep the call on top</comment>
+        <translation>تبقى نافذة صغيرة للمكالمة فوق البرامج الأخرى ما دامت نافذة Khandaq مصغّرة أو خلفها.</translation>
+    </message>
+    <message>
+        <source>Wayland does not let a program keep its window over others.</source>
+        <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
+        <translation>لا يسمح Wayland لأي برنامج بإبقاء نافذته فوق النوافذ الأخرى.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

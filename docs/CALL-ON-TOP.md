@@ -31,7 +31,8 @@ has no button on the taskbar or in the Dock. It belongs to Khandaq's window: it 
 ### 1.1 What it shows
 
 On the ground of the call screens in both themes (`lock-top`, words and glyphs `fixed-white`; DESIGN.md, "The call
-screens"): the same window in light and in dark.
+screens"): the same window in light and in dark, but for the person's tile, in their tone of the theme as the list
+draws it.
 
 - **An audio call:** 280 by 64 px. At the start edge the person's tile at 40 px (their photo, else their initials in
   their tone, as the list draws them); beside it their name in the body size, elided at the end, over the time of the
@@ -142,7 +143,7 @@ word "Camera" under its circle:
 | Android | yes | the system's picture in picture | as the system draws it: its own buttons, no controls of ours |
 | iOS | no | wave 3 (PARITY CALL-04) | |
 | macOS | yes | a floating panel (`Qt::Tool`, `Qt::WindowStaysOnTopHint`, shown while Khandaq is not active: `Qt::WA_MacAlwaysShowToolWindow`); a panel that does not make Khandaq the active program when its controls are pressed, on every desktop (Space) and over a program in full screen (`NSWindowCollectionBehaviorCanJoinAllSpaces`, `FullScreenAuxiliary`) | |
-| Windows | yes | a topmost tool window without a taskbar button that is never activated by a click (`WS_EX_TOPMOST`, `WS_EX_TOOLWINDOW`, `WS_EX_NOACTIVATE` through Qt) | a program in exclusive full screen (some games) covers it |
+| Windows | yes | a topmost tool window without a taskbar button (`WS_EX_TOPMOST`, `WS_EX_TOOLWINDOW` through Qt) that a click does not activate (`WS_EX_NOACTIVATE`, set by Khandaq: Qt's `Qt::WindowDoesNotAcceptFocus` does not set it) | a program in exclusive full screen (some games) covers it |
 | Linux, X11 (also XWayland, where Qt 5 runs as an X11 program, as under GNOME) | yes | `_NET_WM_STATE_ABOVE` and a utility window through Qt | the window manager decides: one that ignores the hint leaves it in the stack as any window |
 | Linux, Wayland (Qt's `wayland` platform) | n/a | | Wayland gives a program no way to keep its window over others (no such request in its protocols), so the small window does not show and the setting says why; the app finds it by its platform (`QGuiApplication::platformName()`, as `AirQrButton::seesScreen` does for the screen). |
 

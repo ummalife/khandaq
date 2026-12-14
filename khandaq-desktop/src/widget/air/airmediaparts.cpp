@@ -29,6 +29,7 @@
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airvoiceseek.h"
 #include "src/model/names/namerules.h"
+#include "src/video/videosource.h"
 #include "src/widget/translator.h"
 
 #include <QAccessible>
@@ -1510,6 +1511,58 @@ void AirCallBand::toggleSound()
 {
     if (current == Phase::Active) {
         emit soundToggled();
+    }
+}
+
+void AirCallBand::setVideo(bool video_, bool cameraOff_)
+{
+    if (callVideo == video_ && ourCameraOff == cameraOff_) {
+        return;
+    }
+    callVideo = video_;
+    ourCameraOff = cameraOff_;
+    emit changed();
+}
+
+bool AirCallBand::videoCall() const
+{
+    return callVideo;
+}
+
+bool AirCallBand::cameraOff() const
+{
+    return ourCameraOff;
+}
+
+void AirCallBand::setRemoteVideo(VideoSource* source)
+{
+    if (theirVideo == source) {
+        return;
+    }
+    theirVideo = source;
+    emit changed();
+}
+
+VideoSource* AirCallBand::remoteVideo() const
+{
+    return theirVideo.data();
+}
+
+void AirCallBand::setFace(const AirTile::Face& face_)
+{
+    who = face_;
+    emit changed();
+}
+
+AirTile::Face AirCallBand::face() const
+{
+    return who;
+}
+
+void AirCallBand::toggleCamera()
+{
+    if (current == Phase::Active && callVideo) {
+        emit cameraToggled();
     }
 }
 

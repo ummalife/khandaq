@@ -23,6 +23,7 @@
 
 #include <memory>
 
+class IAudioControl;
 class IAudioSource;
 class QString;
 class QStringList;
@@ -69,6 +70,11 @@ void least(QWidget* root, int depth, const QString& label);
  * walks on a computer without a microphone; null when the file cannot be read.
  */
 std::unique_ptr<IAudioSource> fileMicrophone(const QString& path);
+/**
+ * KHANDAQ (CALL-04, 13.12.2026): the sound of calls with the microphone of fileMicrophone(path) in place
+ * of the computer's; its speakers, levels and devices are real's. Null when the file cannot be read.
+ */
+std::unique_ptr<IAudioControl> fileCallAudio(IAudioControl& real, const QString& path);
 /**
  * KHANDAQ (parity CNT-03, wave 3): a camera of made-up pictures for the walks of the QR camera on a
  * computer whose own camera must stay off: ten pictures a second of 640 by 480 while subscribed, each

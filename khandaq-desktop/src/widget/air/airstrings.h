@@ -1665,6 +1665,13 @@ enum class Text
     AutoDeleteLineOwnDefault,
     // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 4): the camera in a video call.
     CallCamera,
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md sections 1, 3): the small window of a call.
+    CallWindowTitle,
+    CallCameraOff,
+    CallCameraOn,
+    SettingsCallOnTop,
+    SettingsCallOnTopLine,
+    SettingsCallOnTopWayland,
 };
 
 /** The translation context of every Air string. */

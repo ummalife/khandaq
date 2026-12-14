@@ -7799,6 +7799,36 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>the video call stage: the switch of our camera, under its circle</comment>
         <translation>Kyamara</translation>
     </message>
+    <message>
+        <source>Call with %1</source>
+        <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
+        <translation>Kira tare da %1</translation>
+    </message>
+    <message>
+        <source>Turn the camera off</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
+        <translation>Kashe kyamara</translation>
+    </message>
+    <message>
+        <source>Turn the camera on</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is off</comment>
+        <translation>Kunna kyamara</translation>
+    </message>
+    <message>
+        <source>Keep the call on top</source>
+        <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
+        <translation>Ajiye kiran a saman sauran tagogi</translation>
+    </message>
+    <message>
+        <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
+        <comment>Settings, Calls: the line under Keep the call on top</comment>
+        <translation>Ƙaramar taga ta kiran tana zama a saman sauran shirye-shirye yayin da tagar Khandaq ke rage ko take bayansu.</translation>
+    </message>
+    <message>
+        <source>Wayland does not let a program keep its window over others.</source>
+        <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
+        <translation>Wayland ba ya barin shiri ya ajiye tagarsa a saman sauran.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

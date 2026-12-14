@@ -217,6 +217,8 @@ target_compile_definitions(test_chatbadges PRIVATE KHANDAQ_BADGE_VECTORS="${KHAN
 # KHANDAQ (30.11.2026): media albums, on the vectors of media_album_vectors.py.
 auto_test(model airalbum "" "")
 auto_test(model aircallstage "" "")
+# KHANDAQ (CALL-04, 13.12.2026): when the small window of a call shows, its size and its place.
+auto_test(model aircallontop "" "")
 auto_test(model aircommunity "" "")
 auto_test(model aircontactid "" "")
 auto_test(model airconversation "" "")
@@ -557,6 +559,8 @@ auto_test(widget airpushtotalk "" "")
 # KHANDAQ (01.12.2026): the store of AirLocal, as the screens hear of it.
 auto_test(widget airlocal "" "")
 auto_test(widget netcamview "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces, the icons, the contact
+# KHANDAQ (CALL-04, 13.12.2026): the small window of a call over other programs, shown by the rule.
+auto_test(widget aircallwindow "${${PROJECT_NAME}_RESOURCES}" "")
 auto_test(widget airvoicerecorder "" "")
 # KHANDAQ (task 26, desktop recording): a circle recorded from a camera and a microphone of the test.
 auto_test(widget aircirclerecorder "" "")

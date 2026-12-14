@@ -22,10 +22,12 @@
 #include "src/model/air/airplaybackspeed.h"
 #include "src/model/air/airtimestretch.h"
 #include "src/model/air/airvoicedecoder.h"
+#include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airtokens.h"
 
 #include <QElapsedTimer>
 #include <QFutureWatcher>
+#include <QPointer>
 #include <QTimer>
 #include <QWidget>
 
@@ -36,6 +38,7 @@ class AirPlayButton;
 class IAudioControl;
 class IAudioSink;
 class QLabel;
+class VideoSource;
 
 /**
  * kq-bar: the bar of a transfer, 6 px high, a round track on the sunken ground and the part done in
@@ -484,6 +487,21 @@ public:
     void toggleMicrophone();
     void toggleSound();
 
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md): what the small window of the call shows
+     * besides: whether the call that is on is a video call and our camera is off in it, their video,
+     * and who they are as the tile of the conversation draws them.
+     */
+    void setVideo(bool video, bool cameraOff);
+    bool videoCall() const;
+    bool cameraOff() const;
+    void setRemoteVideo(VideoSource* source);
+    VideoSource* remoteVideo() const;
+    void setFace(const AirTile::Face& face);
+    AirTile::Face face() const;
+    /** Camera pressed in the small window: as Camera on the stage, in a video call that is on. */
+    void toggleCamera();
+
 signals:
     /** KHANDAQ (task 18, D4b): the phase, the time or the switches changed. */
     void changed();
@@ -493,6 +511,8 @@ signals:
     void microphoneToggled();
     void soundToggled();
     void waitCancelled();
+    /** KHANDAQ (CALL-04, 13.12.2026): Camera, pressed in the small window of the call. */
+    void cameraToggled();
 
 private:
     void restyle();
@@ -504,6 +524,10 @@ private:
     qint64 seconds = 0;
     bool microphoneMuted = false;
     bool soundMuted = false;
+    bool callVideo = false;
+    bool ourCameraOff = false;
+    QPointer<VideoSource> theirVideo;
+    AirTile::Face who;
 
     QLabel* glyph = nullptr;
     QLabel* state = nullptr;

@@ -419,6 +419,19 @@ void Settings::loadGlobal()
         screenRegion = s.value("screenRegion", QRect()).toRect();
         screenGrabbed = s.value("screenGrabbed", false).toBool();
         camVideoFPS = static_cast<quint16>(s.value("camVideoFPS", 0).toUInt());
+        // KHANDAQ (CALL-04, 13.12.2026): the small window of a call.
+        callOnTop = s.value("callOnTop", true).toBool();
+        callWindowScreen = s.value("callWindowScreen", QString()).toString();
+        callWindowPlaces.clear();
+        const int places = s.beginReadArray("callWindowPlaces");
+        for (int i = 0; i < places; ++i) {
+            s.setArrayIndex(i);
+            const QString screen = s.value("screen").toString();
+            if (!screen.isEmpty()) {
+                callWindowPlaces.insert(screen, QPoint(s.value("x").toInt(), s.value("y").toInt()));
+            }
+        }
+        s.endArray();
     }
     s.endGroup();
 
@@ -1122,6 +1135,20 @@ void Settings::saveGlobal()
         s.setValue("camVideoFPS", camVideoFPS);
         s.setValue("screenRegion", screenRegion);
         s.setValue("screenGrabbed", screenGrabbed);
+        s.setValue("callOnTop", callOnTop);
+        s.setValue("callWindowScreen", callWindowScreen);
+        // In the order of the screens' names, so that the file does not change with the hash.
+        QStringList screens = callWindowPlaces.keys();
+        screens.sort();
+        s.beginWriteArray("callWindowPlaces", screens.size());
+        for (int i = 0; i < screens.size(); ++i) {
+            s.setArrayIndex(i);
+            const QPoint at = callWindowPlaces.value(screens.at(i));
+            s.setValue("screen", screens.at(i));
+            s.setValue("x", at.x());
+            s.setValue("y", at.y());
+        }
+        s.endArray();
     }
     s.endGroup();
 
@@ -2833,6 +2860,41 @@ void Settings::setCamVideoFPS(float newValue)
     if (setVal(camVideoFPS, newValue)) {
         emit camVideoFPSChanged(newValue);
     }
+}
+
+bool Settings::getCallOnTop() const
+{
+    QMutexLocker locker{&bigLock};
+    return callOnTop;
+}
+
+void Settings::setCallOnTop(bool enabled)
+{
+    if (setVal(callOnTop, enabled)) {
+        emit callOnTopChanged(enabled);
+    }
+}
+
+QHash<QString, QPoint> Settings::getCallWindowPlaces() const
+{
+    QMutexLocker locker{&bigLock};
+    return callWindowPlaces;
+}
+
+QString Settings::getCallWindowScreen() const
+{
+    QMutexLocker locker{&bigLock};
+    return callWindowScreen;
+}
+
+void Settings::setCallWindowPlace(const QString& screen, const QPoint& at)
+{
+    QMutexLocker locker{&bigLock};
+    if (screen.isEmpty()) {
+        return;
+    }
+    callWindowPlaces.insert(screen, at);
+    callWindowScreen = screen;
 }
 
 void Settings::updateFriendAddress(const QString& newAddr)

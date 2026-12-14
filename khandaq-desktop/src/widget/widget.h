@@ -90,6 +90,8 @@ class AddFriendForm;
 struct AirMemberMatch;
 class AirBand;
 class AirBanner;
+class AirCallBand;
+class AirCallOnTop;
 class AirCommandIdRow;
 class AirController;
 class AirListView;
@@ -1013,8 +1015,13 @@ private:
     void showLockPlace();
     /** What the person at the window has seen: the chat in front, the notifications counted, the tray's mark. */
     void seenAtTheWindow();
-    /** KHANDAQ (task 18, D4b): the call the lock screen carries, from the bands of the chats. */
+    /**
+     * KHANDAQ (task 18, D4b): the call the lock screen carries, from the bands of the chats.
+     * KHANDAQ (CALL-04, 13.12.2026): and the one the small window of a call shows.
+     */
     void followCall();
+    /** KHANDAQ (CALL-04, 13.12.2026): a click on the small window: this window, with the call's chat. */
+    void openCallOf(AirCallBand* band);
     /** KHANDAQ (task 18, D3): where the lock is kept, for its questions. */
     AirLockFlow::Place lockPlace();
     /**
@@ -1392,6 +1399,8 @@ private:
     std::unique_ptr<Air::FileSteps> fileOffers;
     std::unique_ptr<Air::FileSteps> groupFiles;
     LockCover* lockCover = nullptr;
+    /** KHANDAQ (CALL-04, 13.12.2026): the small window of a call over other programs. */
+    AirCallOnTop* callOnTop = nullptr;
     AutoLock* autoLock = nullptr;
     QAction* lockAction = nullptr;
     /** KHANDAQ (task 18, D6): the profile's password that opened the lock, until the new PIN takes it. */

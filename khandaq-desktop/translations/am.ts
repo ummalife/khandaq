@@ -7799,6 +7799,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the video call stage: the switch of our camera, under its circle</comment>
         <translation>ካሜራ</translation>
     </message>
+    <message>
+        <source>Call with %1</source>
+        <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
+        <translation>ከ%1 ጋር ጥሪ</translation>
+    </message>
+    <message>
+        <source>Turn the camera off</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
+        <translation>ካሜራውን አጥፋ</translation>
+    </message>
+    <message>
+        <source>Turn the camera on</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is off</comment>
+        <translation>ካሜራውን አብራ</translation>
+    </message>
+    <message>
+        <source>Keep the call on top</source>
+        <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
+        <translation>ጥሪውን ከሌሎች መስኮቶች በላይ አቆይ</translation>
+    </message>
+    <message>
+        <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
+        <comment>Settings, Calls: the line under Keep the call on top</comment>
+        <translation>የKhandaq መስኮት ሲሳነስ ወይም ከሌሎች ፕሮግራሞች ጀርባ ሲሆን የጥሪው ትንሽ መስኮት ከላያቸው ይቆያል።</translation>
+    </message>
+    <message>
+        <source>Wayland does not let a program keep its window over others.</source>
+        <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
+        <translation>Wayland አንድ ፕሮግራም መስኮቱን ከሌሎቹ በላይ እንዲያቆይ አይፈቅድም።</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

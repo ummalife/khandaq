@@ -20,6 +20,7 @@
 #include "airsettingspage.h"
 
 #include "src/core/core.h"
+#include "src/model/air/aircallontop.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airnotifylevel.h"
 #include "src/model/air/airpreferences.h"
@@ -77,6 +78,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGraphicsOpacityEffect>
+#include <QGuiApplication>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMenu>
@@ -2864,6 +2866,21 @@ void AirSettingsPage::buildStorage()
 void AirSettingsPage::buildCalls(QWidget* form)
 {
     Page& page = addPage(Section::Calls, Text::SettingsCalls);
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 3): the small window of a call, at the
+    // head of the page, as the part of the devices scrolls by itself. Wayland keeps no window on top:
+    // the switch is off there, and its line says why.
+    const bool canStay = Air::CallOnTop::canStayOnTop(QGuiApplication::platformName());
+    QVBoxLayout* const onTop = group(page, nullptr, QStringLiteral("callOnTop"));
+    AirSwitch* const onTopSwitch = switchRow(
+        onTop, words(Text::SettingsCallOnTop),
+        words(canStay ? Text::SettingsCallOnTopLine : Text::SettingsCallOnTopWayland),
+        [this, canStay] { return canStay && settings.getCallOnTop(); },
+        [this](bool on) {
+            settings.setCallOnTop(on);
+            settings.saveGlobal();
+        },
+        [canStay] { return canStay; });
+    onTopSwitch->setObjectName(QStringLiteral("settingsCallOnTop"));
     deviceForm = form;
     if (form) {
         // The devices and their levels, as the Audio and video tab had them; it scrolls itself.

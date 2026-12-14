@@ -32,14 +32,16 @@ class QWidget;
  * of a chat's info and the default of Settings, Privacy open them: the title of the row, Off,
  * 1 hour, 1 day, 1 week, 1 month and Other period, which holds the other periods of section 1, the
  * one held checked; a period held that neither list has stands checked under its name after them.
- * Under them, the notes given (section 11, rule 3).
+ * Under them, the notes given (section 11, rule 3). own: the choices of our own timer in a group,
+ * titled as its row in the group's settings (`titleOwn`).
  */
 namespace AirAutoDeleteMenu {
 
 /** Fills menu; each choice holds its period in seconds as its data (0 for Off). */
-void fill(QMenu& menu, qint64 current, const QStringList& notes);
+void fill(QMenu& menu, qint64 current, const QStringList& notes, bool own = false);
 
 /** Opens the choices at globalPos over parent: the period chosen, or -1 when none was. */
-qint64 choose(QWidget* parent, const QPoint& globalPos, qint64 current, const QStringList& notes);
+qint64 choose(QWidget* parent, const QPoint& globalPos, qint64 current, const QStringList& notes,
+              bool own = false);
 
 } // namespace AirAutoDeleteMenu

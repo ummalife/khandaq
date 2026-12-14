@@ -72,10 +72,11 @@ void addNote(QMenu& menu, const QString& words)
 }
 } // namespace
 
-void fill(QMenu& menu, qint64 current, const QStringList& notes)
+void fill(QMenu& menu, qint64 current, const QStringList& notes, bool own)
 {
     AirPaint::scrollWhenLong(menu);
-    QAction* const title = menu.addAction(AirStrings::text(Text::AutoDeleteTitle));
+    QAction* const title =
+        menu.addAction(AirStrings::text(own ? Text::AutoDeleteTitleOwn : Text::AutoDeleteTitle));
     title->setEnabled(false);
     menu.addSeparator();
     auto* const group = new QActionGroup(&menu);
@@ -102,10 +103,11 @@ void fill(QMenu& menu, qint64 current, const QStringList& notes)
     }
 }
 
-qint64 choose(QWidget* parent, const QPoint& globalPos, qint64 current, const QStringList& notes)
+qint64 choose(QWidget* parent, const QPoint& globalPos, qint64 current, const QStringList& notes,
+              bool own)
 {
     QMenu menu(parent);
-    fill(menu, current, notes);
+    fill(menu, current, notes, own);
     const QPointer<QWidget> asker(parent);
     QAction* const chosen = menu.exec(globalPos);
     if (!asker || !chosen || !chosen->isCheckable()) {

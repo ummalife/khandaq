@@ -12,6 +12,11 @@ import struct
 import sys
 from pathlib import Path
 
+# KHANDAQ (14.12.2026): a voice note by the one rule of its name on every client (design/DESIGN.md "Files, voice and
+# calls on the phone"), whose reference is tools/video-messages.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "video-messages"))
+from video_messages import is_voice_note_name  # noqa: E402
+
 MAGIC = bytes.fromhex("667788113435")
 VERSION = 0x02
 PKT_REQUEST = 0x60
@@ -147,7 +152,7 @@ def read(kind, data):
         filename = unfixed(data[109:364]).decode("utf-8", "replace")
         voice, chunks = struct.unpack(">IH", data[364:370])
         if (not 1 <= voice <= VOICE_MAX or chunks != -(-voice // CHUNK_PAYLOAD)
-                or not filename.endswith(VOICE_SUFFIX)):
+                or not is_voice_note_name(filename)):
             return None
         return {"session": session, "msgId": data[12:44].hex().upper(), "author": data[44:76].hex().upper(),
                 "ts": struct.unpack(">Q", data[76:84])[0], "name": unfixed(data[84:109]).decode("utf-8", "replace"),
@@ -200,7 +205,7 @@ def form_of(row):
         return "text", row["bytes"]
     if row["bytes"] <= WHOLE_FILE_MAX:
         return "whole", row["bytes"]
-    if row["filename"].endswith(VOICE_SUFFIX):
+    if is_voice_note_name(row["filename"]):
         return ("voice", row["bytes"]) if row["bytes"] <= VOICE_MAX else (None, 0)
     if is_photo(row["filename"]) and row.get("preview") is not None and row["preview"] <= PREVIEW_MAX:
         return "preview", row["preview"]

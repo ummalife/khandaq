@@ -36,6 +36,9 @@ final class AutoDownloadPreference
     static final long VOICE_AUTO_BYTES = 4L * 1024L * 1024L;
     /** The end of the name its sender gives a voice note, on every client. */
     private static final String VOICE_NOTE_SUFFIX = ".file.m4a";
+    /** The name this app keeps a voice note under when its own is taken already, and forwards it under. */
+    private static final java.util.regex.Pattern TAKEN_VOICE_NOTE = java.util.regex.Pattern.compile(
+            ".+\\.[Ff][Ii][Ll][Ee]\\.[Mm]4[Aa]_[A-Za-z0-9]{30,43}\\.[Mm]4[Aa]", java.util.regex.Pattern.DOTALL);
 
     private AutoDownloadPreference()
     {
@@ -77,11 +80,24 @@ final class AutoDownloadPreference
         return true;
     }
 
-    /** Whether {@code name} is the name of a voice note: one that ends in ".file.m4a", as its sender names it. */
+    /**
+     * Whether {@code name} is the name of a voice note: one that ends in ".file.m4a", as its sender names it.
+     * KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"; tools/video-messages
+     * voiceNames): the one rule of every client, which every part of the app asks: after at least one other
+     * character, in any case; or the name this app keeps a voice note under when its own is taken already, and
+     * forwards it under (".file.m4a", "_", 30 to 43 letters and digits, ".m4a":
+     * HelperFiletransfer.get_incoming_filetransfer_local_filename). The letters are the Latin ones alone, as on
+     * every client: no case-insensitive match, which takes some others for them.
+     */
     static boolean isVoiceNoteName(final String name)
     {
-        return (name != null) && (name.length() > VOICE_NOTE_SUFFIX.length())
-               && name.toLowerCase(Locale.ROOT).endsWith(VOICE_NOTE_SUFFIX);
+        if (name == null)
+        {
+            return false;
+        }
+        final boolean plain = (name.length() > VOICE_NOTE_SUFFIX.length())
+                              && name.toLowerCase(Locale.ROOT).endsWith(VOICE_NOTE_SUFFIX);
+        return plain || TAKEN_VOICE_NOTE.matcher(name).matches();
     }
 
     /**

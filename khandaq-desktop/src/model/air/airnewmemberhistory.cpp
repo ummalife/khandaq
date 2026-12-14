@@ -20,6 +20,7 @@
 #include "airnewmemberhistory.h"
 
 #include "src/model/air/aircommunity.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/names/namerules.h"
 
 #include <QCryptographicHash>
@@ -411,7 +412,8 @@ bool isPhoto(const QString& filename)
 
 bool isVoiceNote(const QString& filename)
 {
-    return filename.endsWith(QLatin1String(voiceSuffix));
+    // KHANDAQ (14.12.2026): the one rule of a voice note's name (Air::isVoiceNote).
+    return Air::isVoiceNote(filename);
 }
 
 bool voiceMatches(const Voice& head, const QByteArray& whole)

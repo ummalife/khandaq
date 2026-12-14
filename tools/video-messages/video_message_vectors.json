@@ -1,5 +1,5 @@
 {
- "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n- \"uprights\": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise\n  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are\n  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.\n",
+ "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n- \"uprights\": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise\n  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are\n  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.\n- \"voiceNames\" (14.12.2026, design/DESIGN.md \"Files, voice and calls on the phone\"): whether the name a file came with\n  is a voice note's, and its kind: the names every client sent its voice notes under, Android's for one whose name was\n  taken too, and the names that are not one.\n",
  "limits": {
   "min-ms": 1000,
   "max-ms": 60000,
@@ -630,6 +630,170 @@
     "bottom_left": "white",
     "bottom_right": "blue"
    }
+  }
+ ],
+ "voiceNames": [
+  {
+   "case": "iOS: voice_ and 8 hex digits of a UUID",
+   "name": "voice_1A2B3C4D.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "the desktop: voice_ and 8 hex digits",
+   "name": "voice_00A1B2C3.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "lower-case hex digits",
+   "name": "voice_0a0b0c0d.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android to a person: the contact's key, the time and an MD5",
+   "name": "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71_1734190000123456789_0cc175b9c0f1b6a831c399e269772661.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android into a group: the group's id, the time and an MD5",
+   "name": "000000000000000000000000000000000000000000000000000000000000d101_1734190000123456789_0cc175b9c0f1b6a831c399e269772661.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android when the MD5 failed",
+   "name": "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71_1734190000123456789_temp__17341900001231234.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "in any case",
+   "name": "Voice_1A2B3C4D.FILE.M4A",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "one character before it",
+   "name": "a.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "a line break before it is a character as any other",
+   "name": "voice\n1A2B3C4D.file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "the desktop's own copy of a name taken, numbered before its first dot",
+   "name": "voice_1A2B3C4D (1).file.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android: a voice note kept under another name, its own being taken, and forwarded under it",
+   "name": "voice_1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android before 0.2.102: such a voice note forwarded under its copy's name",
+   "name": "0cc175b9c0f1b6a831c399e269772661_fav_voice_1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android: in any case",
+   "name": "Voice_1A2B3C4D.FILE.M4A_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.M4A",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "Android: a line break before the letters, kept so",
+   "name": "voice\n1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
+   "voice": true,
+   "kind": "voice"
+  },
+  {
+   "case": "nothing before it",
+   "name": ".file.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "a picture with the letters inside its name",
+   "name": "x.file.m4a.jpg",
+   "voice": false,
+   "kind": "photo"
+  },
+  {
+   "case": "an audio file",
+   "name": "song.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "no dot before file",
+   "name": "xfile.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "a space after it",
+   "name": "voice_1A2B3C4D.file.m4a ",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "the desktop's copy of a group file whose name was taken, numbered before its last dot",
+   "name": "voice_1A2B3C4D.file (1).m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "a dotted capital I is no I",
+   "name": "voice_1A2B3C4D.FİLE.M4A",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "an old iOS forward under the name it kept: no client took it for a voice note",
+   "name": "voice_1A2B3C4D.file 2.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "Android: a photo kept under another name",
+   "name": "photo.jpg_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.jpg",
+   "voice": false,
+   "kind": "photo"
+  },
+  {
+   "case": "Android: a picture with the letters inside its name, kept so",
+   "name": "x.file.m4a.jpg_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.jpg",
+   "voice": false,
+   "kind": "photo"
+  },
+  {
+   "case": "Android: nothing before the letters, kept so",
+   "name": ".file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "a short addition is never Android's",
+   "name": "x.file.m4a_abc.m4a",
+   "voice": false,
+   "kind": "file"
+  },
+  {
+   "case": "a letter only like a Latin one is never Android's: a Kelvin sign for its K",
+   "name": "voice_1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
+   "voice": false,
+   "kind": "file"
   }
  ]
 }

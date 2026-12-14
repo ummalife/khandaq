@@ -242,6 +242,42 @@ public class VideoMessagesVectorsTest
         assertNull(VideoMessages.readTag("4B51410100112233445566770203010000000000000000000000000000000000"));
     }
 
+    /**
+     * KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): one rule of a voice note's name, as
+     * every client reads it: every name the clients sent a voice note under is one, in any case, the name this app
+     * keeps one under when its own is taken already too; "x.file.m4a.jpg" is a photo, ".file.m4a" alone a file. Each
+     * reading of the app gives what the vectors say: the rule, a path by its last part, the kind of a file, the history
+     * a new member is sent, a push and a quote. Android took any name with ".file.m4a" inside it before.
+     */
+    @Test
+    public void a_voice_note_is_one_by_the_name_it_came_with()
+    {
+        final JsonArray all = vectors.getAsJsonArray("voiceNames");
+        assertTrue(all.size() >= 27);
+        for (final JsonElement e : all)
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final String name = v.get("name").getAsString();
+            final boolean voice = v.get("voice").getAsBoolean();
+            assertEquals(v.toString(), voice, AutoDownloadPreference.isVoiceNoteName(name));
+            assertEquals(v.toString(), voice, HelperFiletransfer.isVoiceMessagePath(name));
+            assertEquals(v.toString(), voice, HelperFiletransfer.isVoiceMessagePath("/vfs/files/7F3A91C0/" + name));
+            assertEquals(v.toString(), v.get("kind").getAsString(), VideoMessages.kindOfName(name).word);
+            assertEquals(v.toString(), voice, NewMemberHistory.isVoiceNote(name));
+            if (name.trim().equals(name))
+            {
+                // A push names a file by its trimmed words (fileKind).
+                assertEquals(v.toString(), voice,
+                             PushPreviewPayload.KIND_VOICE.equals(PushPreviewPayload.fileKind(name, null)));
+            }
+            if (!name.matches("(?s).*\\s.*"))
+            {
+                // A quote is a voice note's name when it is one word (MessageReplyHelper.isVoiceNoteName).
+                assertEquals(v.toString(), voice, MessageReplyHelper.isVoiceNoteName(name));
+            }
+        }
+    }
+
     private static void assertNotEquals(final String a, final String b)
     {
         assertFalse(a.equals(b));

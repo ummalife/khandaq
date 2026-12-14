@@ -78,10 +78,10 @@ A compact UTF-8 JSON object, at most **900 bytes**. Receivers ignore fields they
 Truncation never splits a character: cut on whole user-perceived characters (iOS `Character`,
 Android `BreakIterator`/code points — never inside a surrogate pair), then add nothing (no "…").
 
-**Kinds from a file** (sender side): `voice` — the file name ends with `.file.m4a` (the voice note
-naming every client uses); `video` — the extension is one of `mp4 mov m4v webm mkv 3gp avi` or the
-platform reports a video type; `photo` — one of `jpg jpeg png gif heic heif webp avif` (avif since 12.12.2026,
-LARGE-FILES.md 11.1); otherwise `file`.
+**Kinds from a file** (sender side): `voice`: the file name is a voice note's by the one rule of every
+client (`.file.m4a` at the end, design/DESIGN.md "Files, voice and calls on the phone"); `video`: the
+extension is one of `mp4 mov m4v webm mkv 3gp avi` or the platform reports a video type; `photo`: one of
+`jpg jpeg png gif heic heif webp avif` (avif since 12.12.2026, LARGE-FILES.md 11.1); otherwise `file`.
 
 **Event key `h`**, identical on both ends so the recipient can match a push to the message that
 arrives later over Tox:

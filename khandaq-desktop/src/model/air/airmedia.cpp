@@ -193,8 +193,19 @@ bool canWriteAt(const QString& path)
 
 bool isVoiceNote(const QString& fileName)
 {
+    // KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone";
+    // tools/video-messages voiceNames): the one rule of every client. The second form is the name
+    // Android keeps a voice note under when its own is taken already, and forwards it under
+    // (".file.m4a", "_", 30 to 43 letters and digits, ".m4a"); its letters are the Latin ones
+    // alone, as on every client, so no case-insensitive match, which takes some others for them.
     static const QString suffix = QStringLiteral(".file.m4a");
-    return fileName.size() > suffix.size() && fileName.endsWith(suffix, Qt::CaseInsensitive);
+    static const QRegularExpression taken(
+        QRegularExpression::anchoredPattern(
+            QStringLiteral(".+\\.[Ff][Ii][Ll][Ee]\\.[Mm]4[Aa]_[A-Za-z0-9]{30,43}\\.[Mm]4[Aa]")),
+        QRegularExpression::DotMatchesEverythingOption);
+    const bool plain = fileName.size() > suffix.size()
+                       && fileName.endsWith(suffix, Qt::CaseInsensitive);
+    return plain || taken.match(fileName).hasMatch();
 }
 
 bool voiceNoteComesByItself(const QString& fileName, qint64 size)

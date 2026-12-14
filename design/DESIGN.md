@@ -985,6 +985,15 @@ shows.
 
 Decided while building them in the iOS client (11.11.2026); Android and desktop follow the same rules.
 Transfers stay Tox file transfers, and a voice note keeps the `.file.m4a` name the clients share.
+**A voice note** is a file whose name, as it came, ends with `.file.m4a` in any case after at least one other
+character, or with `.file.m4a`, `_`, 30 to 43 letters and digits and `.m4a` after at least one character (one rule on
+every client, 14.12.2026; the letters are the Latin ones alone). Every voice note our clients sent was named so: iOS
+and the desktop `voice_` and 8 hex digits, Android the key of the contact or the group's id, the time and a hash; the
+second form is the name Android keeps one under when its own is taken already, and forwards it under. Nothing else is
+one: `x.file.m4a.jpg` is a photo, `song.m4a` an audio file, `.file.m4a` alone a file (Android and iOS took any name
+with `.file.m4a` inside it before). The desktop and iOS judge the name a file came with, never the one they keep it
+under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`). The cases: `tools/video-messages`
+(vectors `voiceNames`).
 
 - **A file is a message of the log:** the author as for a text, then the file glyph, the
   name, the size and one line of state in words, and its meta at the end edge, level with the bottom of

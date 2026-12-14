@@ -34,8 +34,6 @@ final class PushPreviewPayload
     /** n and g. */
     static final int NAME_CHARACTERS = 48;
 
-    /** The voice note naming every client uses. */
-    private static final String VOICE_SUFFIX = ".file.m4a";
     private static final String[] VIDEO_EXTENSIONS = {"mp4", "mov", "m4v", "webm", "mkv", "3gp", "avi"};
     private static final String[] PHOTO_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "heic", "heif", "webp", "avif"};
 
@@ -241,11 +239,14 @@ final class PushPreviewPayload
      */
     static String fileKind(final String fileName, final String mimeType)
     {
-        final String name = fileName == null ? "" : fileName.trim().toLowerCase(Locale.ROOT);
-        if (name.endsWith(VOICE_SUFFIX))
+        final String trimmed = fileName == null ? "" : fileName.trim();
+        // KHANDAQ (14.12.2026): a voice note by the one rule of its name (AutoDownloadPreference.isVoiceNoteName), on
+        // the name as it came: lower case first would make a Kelvin sign a Latin k, which the rule never takes.
+        if (AutoDownloadPreference.isVoiceNoteName(trimmed))
         {
             return KIND_VOICE;
         }
+        final String name = trimmed.toLowerCase(Locale.ROOT);
         final int dot = name.lastIndexOf('.');
         final String extension = dot >= 0 ? name.substring(dot + 1) : "";
         if (contains(VIDEO_EXTENSIONS, extension)

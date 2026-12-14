@@ -47,9 +47,10 @@ No client has a queue or a next one: each plays what was tapped and stops.
 
 - **The chain:** what plays one after another, from a voice note or a circle the person started (a tap, a key, a
   screen reader's action) or resumed, to the last one that follows it by itself.
-- **Chained kinds:** a **voice note** (a name ending in `.file.m4a`, `kind_of_name` of `tools/video-messages`) and a
-  **circle** (`kind_of` there: its id a circle's tag, an `.mp4`, at most the cap). An audio file, a video that is not a
-  circle, a photo, a file, a text and a service line are not.
+- **Chained kinds:** a **voice note** (a name ending in `.file.m4a` by the one rule of design/DESIGN.md "Files, voice
+  and calls on the phone", `kind_of_name` of `tools/video-messages`) and a **circle** (`kind_of` there: its id a
+  circle's tag, an `.mp4`, at most the cap). An audio file, a video that is not a circle, a photo, a file, a text and a
+  service line are not.
 - **Below:** later in the conversation's log, in the order the log shows (the newest at the end).
 - **The conversation stays open:** on a phone, its screen is the one the app shows, the app in front and the screen
   on (a menu or a sheet over it does not count); on the desktop, it is the conversation open in its window and the

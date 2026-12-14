@@ -68,8 +68,8 @@ contract gets fixed.
    - a text, as today: a member's text as `01 02`; the server's own text as `02 02` and then `01 02`, as its serve
      today;
    - a file of at most 36,701 bytes, whole, as `01 03`, as today;
-   - a **voice note** (its name ends with `.file.m4a`) of at most 1 MiB (1,048,576 bytes), whole, as `02 63` and
-     `02 64` (section 4);
+   - a **voice note** (its name ends with `.file.m4a`, by the one rule of design/DESIGN.md "Files, voice and calls
+     on the phone") of at most 1 MiB (1,048,576 bytes), whole, as `02 63` and `02 64` (section 4);
    - a **picture** (`jpg jpeg png gif heic heif webp`, the photo kind of docs/PUSH_PREVIEWS.md) over 36,701 bytes as
      a **preview**: a JPEG of at most 320 px on its longest side and at most 36,701 bytes, `02 62`;
    - nothing else: no video, no other file over 36,701 bytes, no voice note over 1 MiB, no picture the server cannot
@@ -162,7 +162,7 @@ them by their version: each one of its version-2 branches names its packet id (`
     `02 60` with `session` or `most` 0; a `02 61` with a verdict over 4, of another session or from a member not
     asked; a `02 62` to `02 65` of another session or from another peer than the server of the session; a `02 62`
     whose JPEG does not start with `FF D8 FF`, or with a side of 0 or over 320, or a filename that is not a picture; a
-    `02 63` over 1 MiB, with `chunks` that do not match `size`, or a name that does not end with `.file.m4a`; a `02 64`
+    `02 63` over 1 MiB, with `chunks` that do not match `size`, or a name that is no voice note's (section 2); a `02 64`
     out of order; a `02 65` with a status over 1, a `02 66` with a value over 1; a voice note whose SHA-256 is not
     `sha256`.
 

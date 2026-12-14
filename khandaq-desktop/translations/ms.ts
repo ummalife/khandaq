@@ -7753,6 +7753,11 @@ Membukanya boleh menjalankan program pada komputer anda. Pautan dalam mesej data
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %1 selepas dihantar.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

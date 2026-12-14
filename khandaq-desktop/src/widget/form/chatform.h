@@ -146,6 +146,8 @@ private slots:
     void onRejectCallTriggered();
     void onMicMuteToggle();
     void onVolMuteToggle();
+    /** KHANDAQ (CALL-04, 13.12.2026): Camera of the stage turns our camera off or on. */
+    void onCameraToggle();
 
     void onFriendStatusChanged(const ToxPk& friendPk, Status::Status status);
     void onFriendTypingChanged(quint32 friendId, bool isTyping_);
@@ -160,6 +162,7 @@ private slots:
 private:
     void updateMuteMicButton();
     void updateMuteVolButton();
+    void updateCameraButton();
     void retranslateUi();
     /**
      * KHANDAQ (13.12.2026): the person's name wherever the conversation shows it: the head's

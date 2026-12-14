@@ -99,6 +99,14 @@ public:
 
     VideoSource* getVideoSourceFromCall(int friendNum) const;
     void sendNoVideo();
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 4): our camera in the video call with
+     * friendNum. Off lets the camera go and has toxav stop our video (bit rate 0, which toxav tells the
+     * other side as a state without video); on opens the camera again, and its next frame starts
+     * our video again (CallVideoSetup::prepare). False, and nothing done, without a video call.
+     */
+    bool setCallCameraOff(uint32_t friendNum, bool off);
+    bool isCallCameraOff(uint32_t friendNum) const;
 
     void joinGroupCall(const Group& group);
     void leaveGroupCall(int groupNum);
@@ -153,6 +161,8 @@ private:
 
     unsigned process();
     bool hasCalls() const;
+    /** Has toxav stop our video to friendNum (bit rate 0), under Core's lock; whether it took it. */
+    bool stopVideoTo(uint32_t friendNum);
     static void audioFrameCallback(ToxAV* toxAV, uint32_t friendNum, const int16_t* pcm,
                                    size_t sampleCount, uint8_t channels, uint32_t samplingRate,
                                    void* self);

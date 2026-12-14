@@ -7794,6 +7794,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>هتي اوهان جو شروعاتي ٽائمر لاڳو آهي: %1. هن گروپ ۾ اوهان جا پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>ڪئميرا</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

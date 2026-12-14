@@ -7794,6 +7794,11 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Hier geldt je standaardtimer: je berichten in deze groep worden %1 na het versturen verwijderd.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Camera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

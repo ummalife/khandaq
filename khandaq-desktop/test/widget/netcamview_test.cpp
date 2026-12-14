@@ -328,6 +328,7 @@ private slots:
     void endLeavesFullScreenAndEnds();
     void controlsSayOnAndOff();
     void selfViewHidesTheBox();
+    void cameraOffLetsTheCameraGo();
     void messagesTellWhatCame();
     void nothingOverlaps_data();
     void nothingOverlaps();
@@ -559,14 +560,16 @@ void TestNetCamView::windowRowHasTheStageControls()
     TestStage stage;
     startStage(stage, QSize(1024, 640), landscape);
     const QVector<AirCallControl*> row = stage.row();
-    QCOMPARE(row.size(), 3);
-    QCOMPARE(row[0]->kind(), AirCallControl::Kind::SelfView);
-    QCOMPARE(row[1]->kind(), AirCallControl::Kind::Messages);
-    QCOMPARE(row[2]->kind(), AirCallControl::Kind::FullScreen);
+    QCOMPARE(row.size(), 4);
+    QCOMPARE(row[0]->kind(), AirCallControl::Kind::Camera);
+    QCOMPARE(row[1]->kind(), AirCallControl::Kind::SelfView);
+    QCOMPARE(row[2]->kind(), AirCallControl::Kind::Messages);
+    QCOMPARE(row[3]->kind(), AirCallControl::Kind::FullScreen);
     // Columns of 96 in the middle, 24 over the bottom; each control has room for its word's shadow.
-    QCOMPARE(row[0]->geometry(), QRect(368, 526, 96, 95));
-    QCOMPARE(row[1]->geometry(), QRect(464, 526, 96, 95));
-    QCOMPARE(row[2]->geometry(), QRect(560, 526, 96, 95));
+    QCOMPARE(row[0]->geometry(), QRect(320, 526, 96, 95));
+    QCOMPARE(row[1]->geometry(), QRect(416, 526, 96, 95));
+    QCOMPARE(row[2]->geometry(), QRect(512, 526, 96, 95));
+    QCOMPARE(row[3]->geometry(), QRect(608, 526, 96, 95));
     QCOMPARE(AirCallControl::controlHeight(), 90);
     QVERIFY(!stage.header()->isVisibleTo(&stage.view));
 }
@@ -578,9 +581,9 @@ void TestNetCamView::rowFollowsTheReadingDirection()
     stage.view.setLayoutDirection(Qt::RightToLeft);
     QCoreApplication::processEvents();
     const QVector<AirCallControl*> row = stage.row();
-    QCOMPARE(row.size(), 3);
+    QCOMPARE(row.size(), 4);
     QCOMPARE(row[0]->kind(), AirCallControl::Kind::FullScreen);
-    QCOMPARE(row[2]->kind(), AirCallControl::Kind::SelfView);
+    QCOMPARE(row[3]->kind(), AirCallControl::Kind::Camera);
     // The trailing corner is the bottom left one.
     QCOMPARE(stage.box()->pos(), QPoint(16, 369));
     stage.view.setLayoutDirection(Qt::LeftToRight);
@@ -615,13 +618,13 @@ void TestNetCamView::fullScreenHasItsHeadAndTheWholeRow()
     QCOMPARE(header->accessibleName(), QStringLiteral("Amina Rahman, 12:34, Direct link"));
 
     const QVector<AirCallControl*> row = stage.row();
-    QCOMPARE(row.size(), 5);
+    QCOMPARE(row.size(), 6);
     using Kind = AirCallControl::Kind;
-    const Kind kinds[] = {Kind::Microphone, Kind::Sound, Kind::SelfView, Kind::FullScreen,
-                          Kind::End};
+    const Kind kinds[] = {Kind::Microphone, Kind::Sound, Kind::Camera, Kind::SelfView,
+                          Kind::FullScreen, Kind::End};
     for (int i = 0; i < row.size(); ++i) {
         QCOMPARE(row[i]->kind(), kinds[i]);
-        QCOMPARE(row[i]->geometry(), QRect(160 + 96 * i, 486, 96, 95));
+        QCOMPARE(row[i]->geometry(), QRect(112 + 96 * i, 486, 96, 95));
     }
     // Between the head (117 + 16) and the row (486 - 16): 22 % of 600 is 132.
     QCOMPARE(stage.box()->geometry(), QRect(549, 338, 235, 132));
@@ -629,7 +632,7 @@ void TestNetCamView::fullScreenHasItsHeadAndTheWholeRow()
     QTest::keyClick(stage.control("callStageFullScreen"), Qt::Key_Escape);
     QTRY_VERIFY(!stage.view.isFullScreen());
     QVERIFY(!header->isVisibleTo(&stage.view));
-    QCOMPARE(stage.row().size(), 3);
+    QCOMPARE(stage.row().size(), 4);
     QVERIFY(!stage.control("callStageFullScreen")->isEngaged());
 }
 
@@ -712,6 +715,53 @@ void TestNetCamView::selfViewHidesTheBox()
     QVERIFY(!stage.box()->isVisibleTo(&stage.view));
 }
 
+void TestNetCamView::cameraOffLetsTheCameraGo()
+{
+    // KHANDAQ (CALL-04, 13.12.2026): Camera asks the call; once our camera is off, the switch says
+    // so, our box lets the camera go and shows our photo, and on again it takes it again.
+    TestStage stage;
+    startStage(stage, QSize(1024, 640), landscape);
+    AirCallControl* const camera = stage.control("callStageCamera");
+    QSignalSpy toggles(&stage.view, &NetCamView::cameraToggle);
+    QAccessibleInterface* const access = QAccessible::queryAccessibleInterface(camera);
+    QVERIFY(access != nullptr);
+    QCOMPARE(access->role(), QAccessible::CheckBox);
+    QCOMPARE(access->text(QAccessible::Name), QStringLiteral("Camera"));
+    QVERIFY(access->state().checked);
+    QVERIFY(stage.selfSurface()->hasFrame());
+
+    camera->click();
+    QCOMPARE(toggles.count(), 1);
+    // The switch turns when the call says so.
+    QVERIFY(!camera->isEngaged());
+    QCOMPARE(stage.camera.subscribers, 1);
+
+    stage.view.updateCameraButton(true);
+    QVERIFY(camera->isEngaged());
+    QVERIFY(!access->state().checked);
+    QCOMPARE(stage.camera.subscribers, 0);
+    QVERIFY(!stage.selfSurface()->hasFrame());
+    // The box stays, with our photo in it.
+    QVERIFY(stage.box()->isVisibleTo(&stage.view));
+    // A frame that was on its way does not show.
+    stage.camera.push(testCard(landscape, selfTone, QStringLiteral("SELF")));
+    QVERIFY(!stage.selfSurface()->hasFrame());
+
+    // Hidden and shown again while off: the camera stays let go.
+    stage.view.hide();
+    stage.view.show(&stage.call, QStringLiteral("Amina Rahman"));
+    QCOMPARE(stage.camera.subscribers, 0);
+
+    stage.view.updateCameraButton(false);
+    QVERIFY(!camera->isEngaged());
+    QVERIFY(access->state().checked);
+    QCOMPARE(stage.camera.subscribers, 1);
+    stage.camera.push(testCard(landscape, selfTone, QStringLiteral("SELF")));
+    QVERIFY(stage.selfSurface()->hasFrame());
+    // Their video went on all along.
+    QCOMPARE(stage.call.subscribers, 1);
+}
+
 void TestNetCamView::messagesTellWhatCame()
 {
     TestStage stage;
@@ -781,7 +831,7 @@ void TestNetCamView::nothingOverlaps()
     QVERIFY(qAbs(box.width() * camera.height() - box.height() * camera.width())
             <= qMax(camera.width(), camera.height()));
     const QVector<AirCallControl*> row = stage.row();
-    QCOMPARE(row.size(), full ? 5 : 3);
+    QCOMPARE(row.size(), full ? 6 : 4);
     for (int i = 0; i < row.size(); ++i) {
         QVERIFY(stageRect.contains(row[i]->geometry()));
         QVERIFY(!row[i]->geometry().intersects(box));
@@ -799,10 +849,10 @@ void TestNetCamView::noDebugOverlays()
 {
     TestStage stage;
     startStage(stage, QSize(1024, 640), landscape);
-    // The stage holds its two videos, the box, the head and the six controls, and nothing else.
+    // The stage holds its two videos, the box, the head and the seven controls, and nothing else.
     const QList<QWidget*> parts =
         stage.view.findChildren<QWidget*>(QString(), Qt::FindDirectChildrenOnly);
-    QCOMPARE(parts.size(), 9);
+    QCOMPARE(parts.size(), 10);
     int surfaces = 0;
     int controls = 0;
     for (QWidget* const part : parts) {
@@ -815,7 +865,7 @@ void TestNetCamView::noDebugOverlays()
         }
     }
     QCOMPARE(surfaces, 1);
-    QCOMPARE(controls, 6);
+    QCOMPARE(controls, 7);
     QCOMPARE(stage.box()->findChildren<QWidget*>().size(), 1);
 }
 

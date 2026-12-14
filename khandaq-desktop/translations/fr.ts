@@ -7794,6 +7794,11 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Votre minuteur par défaut s’applique ici : vos messages dans ce groupe sont supprimés %1 après leur envoi.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Caméra</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

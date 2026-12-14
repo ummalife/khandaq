@@ -7794,6 +7794,11 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Hier gilt Ihr Standard-Timer: Ihre Nachrichten in dieser Gruppe werden %1 nach dem Senden gelöscht.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

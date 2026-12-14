@@ -131,7 +131,9 @@ bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart res
             return false;
         }
         const auto& call = *it->second;
-        if (!call.getVideoEnabled() || !call.isActive()
+        // KHANDAQ (CALL-04, 13.12.2026): nor while our camera is off in the call: a frame that was
+        // on its way as the camera went off would restart the video stop() stopped.
+        if (!call.getVideoEnabled() || !call.isActive() || call.getCameraOff()
             || !(call.getState() & TOXAV_FRIEND_CALL_STATE_ACCEPTING_V)) {
             return false;
         }
@@ -148,6 +150,30 @@ bool prepare(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Restart res
     if (capping && cap()) {
         mark(lock, calls, friendNum, seen, Taken::Cap);
     }
+    return true;
+}
+
+/**
+ * KHANDAQ (CALL-04, 13.12.2026): has toxav stop the video of the call of friendNum alone,
+ * stopVideo(friendNum) with lock free, and marks it as stop() does. Returns whether toxav stopped
+ * it; false without a call.
+ */
+template <typename Calls, typename Stop>
+bool stopOne(QReadWriteLock& lock, Calls& calls, uint32_t friendNum, Stop stopVideo)
+{
+    Seen seen{0, 0};
+    {
+        QReadLocker locker{&lock};
+        const auto it = calls.find(friendNum);
+        if (it == calls.end()) {
+            return false;
+        }
+        seen = Seen{it->second->getSerial(), it->second->getVideoStops()};
+    }
+    if (!stopVideo(friendNum)) {
+        return false;
+    }
+    mark(lock, calls, friendNum, seen, Taken::Stop);
     return true;
 }
 

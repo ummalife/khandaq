@@ -7794,6 +7794,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>یہاں آپ کا ڈیفالٹ ٹائمر لاگو ہے: %1۔ اس گروپ میں آپ کے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>کیمرہ</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

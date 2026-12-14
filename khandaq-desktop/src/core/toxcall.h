@@ -76,6 +76,11 @@ public:
 
     bool getVideoBitrateCapped() const;
     void setVideoBitrateCapped(bool value);
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026): our camera was turned off in this video call: no frame of ours
+     * goes (CallVideoSetup::prepare) and the camera is let go (ToxFriendCall::setCameraOff).
+     */
+    bool getCameraOff() const;
 
     /**
      * KHANDAQ (review of #240, 29.11.2026): how many times toxav stopped the video of this call
@@ -110,6 +115,8 @@ protected:
     bool videoBitrateCapped{false};
     // KHANDAQ (review of #240, 29.11.2026): getVideoStops.
     quint64 videoStops{0};
+    // KHANDAQ (CALL-04, 13.12.2026): getCameraOff.
+    bool cameraOff{false};
     // KHANDAQ (calls audio, 30.11.2026): the microphone of the call, made by the friend or group call.
     std::unique_ptr<ToxCallAudio::Microphone> microphone;
     const quint64 serial;
@@ -147,12 +154,22 @@ public:
     TOXAV_FRIEND_CALL_STATE getState() const;
     void setState(const TOXAV_FRIEND_CALL_STATE& value);
 
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026): turns our camera off or on in a video call. Off disconnects its
+     * frames from the call and lets the camera go (the call's subscription ends); on subscribes
+     * again and connects them. Nothing for a call without video, or when it is already so.
+     */
+    void setCameraOff(bool off);
+
     void playAudioBuffer(const int16_t* data, int samples, unsigned channels, int sampleRate) const;
 
 private slots:
     void onAudioSinkInvalidated();
 
 private:
+    /** Our camera's frames go to the call. */
+    void connectCamera();
+
     QMetaObject::Connection audioSinkInvalid;
     TOXAV_FRIEND_CALL_STATE state{TOXAV_FRIEND_CALL_STATE_NONE};
     std::unique_ptr<IAudioSink> sink;

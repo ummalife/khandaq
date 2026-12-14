@@ -7794,6 +7794,11 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa %1 kadib marka la diro.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamarad</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -33,6 +33,8 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/video/camerasource.h"
+#include "src/video/videoframe.h"
+#include "src/video/videosource.h"
 #include "src/widget/tool/imessageboxmanager.h"
 
 #include "audio/iaudiocontrol.h"
@@ -43,6 +45,11 @@
 #include "mock/mockcoreidhandler.h"
 #include "mock/mockcoresettings.h"
 #include "mock/mockgroupquery.h"
+
+extern "C" {
+#include <libavutil/frame.h>
+#include <libavutil/imgutils.h>
+}
 
 #include <QApplication>
 #include <QDir>
@@ -286,6 +293,84 @@ private:
     std::thread speaker;
 };
 
+/**
+ * KHANDAQ (CALL-04, 13.12.2026): a camera of made-up pictures, ten a second while it is subscribed,
+ * sent from a thread of its own as a device sends from its stream; no device is touched. Each node
+ * has one in place of its camera (CameraSource::setStandIn).
+ */
+class MadeUpCamera : public VideoSource
+{
+public:
+    MadeUpCamera()
+        : sender([this]() { send(); })
+    {
+    }
+    ~MadeUpCamera() override
+    {
+        ended = true;
+        sender.join();
+    }
+    void subscribe() override
+    {
+        ++subscribers;
+    }
+    void unsubscribe() override
+    {
+        --subscribers;
+    }
+
+    std::atomic<int> subscribers{0};
+    /** The pictures sent so far. */
+    std::atomic<int> sent{0};
+
+private:
+    void send()
+    {
+        int at = 0;
+        while (!ended) {
+            if (subscribers > 0) {
+                emitPicture(at++);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+    }
+
+    /** A grey picture of 320 by 240 with a bar that moves, so that each differs from the last. */
+    void emitPicture(int at)
+    {
+        AVFrame* picture = av_frame_alloc();
+        if (!picture) {
+            return;
+        }
+        picture->width = 320;
+        picture->height = 240;
+        picture->format = AV_PIX_FMT_YUV420P;
+        if (av_image_alloc(picture->data, picture->linesize, picture->width, picture->height,
+                           AV_PIX_FMT_YUV420P, VideoFrame::dataAlignment)
+            < 0) {
+            av_frame_free(&picture);
+            return;
+        }
+        for (int y = 0; y < picture->height; ++y) {
+            uint8_t* const row = picture->data[0] + y * picture->linesize[0];
+            for (int x = 0; x < picture->width; ++x) {
+                row[x] = static_cast<uint8_t>((x / 16 + at) % 4 == 0 ? 220 : 90);
+            }
+        }
+        for (int plane = 1; plane < 3; ++plane) {
+            for (int y = 0; y < picture->height / 2; ++y) {
+                std::fill_n(picture->data[plane] + y * picture->linesize[plane], picture->width / 2,
+                            static_cast<uint8_t>(128));
+            }
+        }
+        ++sent;
+        emit frameAvailable(std::make_shared<VideoFrame>(id, picture, true));
+    }
+
+    std::atomic<bool> ended{false};
+    std::thread sender;
+};
+
 /** What the CoreAV of a node told of its calls. */
 struct Told
 {
@@ -302,6 +387,9 @@ struct Node
     const std::shared_ptr<Told> told = std::make_shared<Told>();
     MockBootstrapListGenerator nodes;
     MadeUpAudio audio;
+    // KHANDAQ (CALL-04, 13.12.2026): the camera of its calls, before its CoreAV, which goes first.
+    MadeUpCamera madeUpCamera;
+    std::unique_ptr<CameraSource> camera;
     ToxCorePtr core;
     CoreAV::CoreAVPtr av;
     uint32_t other = 0;
@@ -351,6 +439,8 @@ private slots:
     void aCallEndedAsItRings();
     void aCallNextToAGroupCall();
     void callAfterCallGoesOnItsThread();
+    void ourCameraGoesOffAndOnInAVideoCall();
+    void aStandInCameraIsTakenOnceAndPassesItsPictures();
     void aNodeGoesWithItsGroupCalls();
     void aNodeGoesWithItsCalls();
 
@@ -367,7 +457,6 @@ private:
     QuietMessages messages;
     MockSettings coreSettings;
     std::unique_ptr<Settings> settings;
-    std::unique_ptr<CameraSource> camera;
     std::unique_ptr<Node> alice;
     std::unique_ptr<Node> bob;
 };
@@ -377,8 +466,11 @@ void TestCoreAvCalls::make(Node& node)
     // In the order of Profile::initCore.
     node.core = Core::makeToxCore({}, coreSettings, node.nodes);
     QVERIFY(node.core);
+    // KHANDAQ (CALL-04, 13.12.2026): a camera of made-up pictures; no device of this computer.
+    node.camera.reset(new CameraSource(*settings));
+    node.camera->setStandIn(&node.madeUpCamera);
     node.av = CoreAV::makeCoreAV(node.core->getTox(), node.core->getCoreLoopLock(), *settings,
-                                 *settings, *camera);
+                                 *settings, *node.camera);
     QVERIFY(node.av);
     node.av->setAudio(node.audio);
     const std::shared_ptr<Told> told = node.told;
@@ -403,7 +495,6 @@ void TestCoreAvCalls::initTestCase()
         return;
     }
     settings.reset(new Settings(messages));
-    camera.reset(new CameraSource(*settings));
     alice.reset(new Node());
     bob.reset(new Node());
     make(*alice);
@@ -434,7 +525,8 @@ void TestCoreAvCalls::theNodesAreLinked()
 bool TestCoreAvCalls::needsTheLink() const
 {
     const QByteArray test = QTest::currentTestFunction();
-    return test != "aNodeGoesWithItsGroupCalls" && test != "theNodesAreLinked";
+    return test != "aNodeGoesWithItsGroupCalls" && test != "theNodesAreLinked"
+           && test != "aStandInCameraIsTakenOnceAndPassesItsPictures";
 }
 
 void TestCoreAvCalls::init()
@@ -462,7 +554,6 @@ void TestCoreAvCalls::cleanupTestCase()
     // CoreAV goes before the Core it calls over, as in Profile.
     alice.reset();
     bob.reset();
-    camera.reset();
     settings.reset();
 }
 
@@ -529,6 +620,10 @@ void TestCoreAvCalls::theSoundOfACallGoesBothWays()
     if (QTest::currentTestFailed()) {
         return;
     }
+    // KHANDAQ (CALL-04, 13.12.2026): an audio call has no camera to turn off.
+    QVERIFY(!caller.av->setCallCameraOff(caller.other, true));
+    QVERIFY(!caller.av->isCallCameraOff(caller.other));
+    QCOMPARE(caller.madeUpCamera.subscribers.load(), 0);
     if (callerHangsUp) {
         hangUp(caller, callee);
     } else {
@@ -638,6 +733,97 @@ void TestCoreAvCalls::callAfterCallGoesOnItsThread()
             return;
         }
     }
+}
+
+void TestCoreAvCalls::ourCameraGoesOffAndOnInAVideoCall()
+{
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 4): Alice turns her camera off in a
+    // video call: her camera is let go, and Bob is told that her video stopped and gets none of it;
+    // on again, her camera is taken again and Bob gets her video again.
+    QVERIFY(!alice->av->setCallCameraOff(alice->other, true));
+    QVERIFY(alice->av->startCall(alice->other, true));
+    QTRY_COMPARE_WITH_TIMEOUT(bob->told->invited, 1, callTimeoutMs);
+    QVERIFY(bob->av->answerCall(bob->other, true));
+    QTRY_COMPARE_WITH_TIMEOUT(alice->told->started, 1, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(alice->madeUpCamera.subscribers.load(), 1, callTimeoutMs);
+    QVERIFY(!alice->av->isCallCameraOff(alice->other));
+
+    VideoSource* const hers = bob->av->getVideoSourceFromCall(static_cast<int>(bob->other));
+    QVERIFY(hers != nullptr);
+    std::atomic<int> pictures{0};
+    std::atomic<int> stops{0};
+    const QMetaObject::Connection gotPicture = connect(
+        hers, &VideoSource::frameAvailable, [&pictures](std::shared_ptr<VideoFrame>) { ++pictures; });
+    const QMetaObject::Connection gotStop =
+        connect(hers, &VideoSource::sourceStopped, [&stops]() { ++stops; });
+    hers->subscribe();
+    const auto done = [&]() {
+        hers->unsubscribe();
+        disconnect(gotPicture);
+        disconnect(gotStop);
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(pictures >= 5, callTimeoutMs);
+    QCOMPARE(stops.load(), 0);
+
+    QVERIFY(alice->av->setCallCameraOff(alice->other, true));
+    QVERIFY(alice->av->isCallCameraOff(alice->other));
+    QCOMPARE(alice->madeUpCamera.subscribers.load(), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(stops.load(), 1, callTimeoutMs);
+    // What was on its way before the stop came; then nothing for a second.
+    QTest::qWait(300);
+    const int stoppedAt = pictures;
+    QTest::qWait(1000);
+    QCOMPARE(pictures.load(), stoppedAt);
+    // Off twice is off once.
+    QVERIFY(alice->av->setCallCameraOff(alice->other, true));
+    QCOMPARE(alice->madeUpCamera.subscribers.load(), 0);
+
+    QVERIFY(alice->av->setCallCameraOff(alice->other, false));
+    QVERIFY(!alice->av->isCallCameraOff(alice->other));
+    QCOMPARE(alice->madeUpCamera.subscribers.load(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(pictures >= stoppedAt + 5, callTimeoutMs);
+    // Bob's camera went on all along: his call took it on the thread of his node's core.
+    QTRY_COMPARE_WITH_TIMEOUT(bob->madeUpCamera.subscribers.load(), 1, callTimeoutMs);
+    done();
+
+    // A call that ends with the camera off lets it go once, not twice: the next one that takes the
+    // camera opens it.
+    QVERIFY(alice->av->setCallCameraOff(alice->other, true));
+    hangUp(*alice, *bob);
+    // A call goes on CoreAV's thread, and lets the camera go on the camera's (CameraSource::setStandIn).
+    QTRY_COMPARE_WITH_TIMEOUT(alice->madeUpCamera.subscribers.load(), 0, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(bob->madeUpCamera.subscribers.load(), 0, callTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(alice->audio.openSources(), 0, callTimeoutMs);
+    alice->camera->subscribe();
+    QCOMPARE(alice->madeUpCamera.subscribers.load(), 1);
+    alice->camera->unsubscribe();
+    QCOMPARE(alice->madeUpCamera.subscribers.load(), 0);
+}
+
+void TestCoreAvCalls::aStandInCameraIsTakenOnceAndPassesItsPictures()
+{
+    // KHANDAQ (CALL-04, 13.12.2026): the camera of the app with a stand-in in place of its device: a
+    // call and the box of our video subscribe both, the stand-in is subscribed once, and its pictures
+    // come out as the camera's.
+    CameraSource camera(*settings);
+    MadeUpCamera made;
+    QVERIFY(camera.isNone());
+    camera.setStandIn(&made);
+    QVERIFY(!camera.isNone());
+    std::atomic<int> pictures{0};
+    const QMetaObject::Connection counting = connect(
+        &camera, &VideoSource::frameAvailable, [&pictures](std::shared_ptr<VideoFrame>) { ++pictures; });
+    camera.subscribe();
+    camera.subscribe();
+    QCOMPARE(made.subscribers.load(), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(pictures >= 3, callTimeoutMs);
+    camera.unsubscribe();
+    QCOMPARE(made.subscribers.load(), 1);
+    camera.unsubscribe();
+    QCOMPARE(made.subscribers.load(), 0);
+    disconnect(counting);
+    camera.setStandIn(nullptr);
+    QVERIFY(camera.isNone());
 }
 
 void TestCoreAvCalls::aNodeGoesWithItsGroupCalls()

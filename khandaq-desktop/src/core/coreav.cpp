@@ -839,14 +839,49 @@ void CoreAV::sendNoVideo()
     qDebug() << "CoreAV: Signaling end of video sending";
     // KHANDAQ (review of #240, 29.11.2026): with callsLock free while toxav works, as for a frame
     // (CallVideoSetup).
-    CallVideoSetup::stop(callsLock, calls, [this](uint32_t friendNum) -> bool {
-        // KHANDAQ (review of #240, 29.11.2026): under Core's lock, as the restart of a frame: toxav
-        // tells the other side through tox, which tox_iterate works on meanwhile.
-        QMutexLocker coreLocker{&coreLock};
-        Toxav_Err_Bit_Rate_Set err;
-        toxav_video_set_bit_rate(toxav.get(), friendNum, 0, &err);
-        return PARSE_ERR(err);
-    });
+    CallVideoSetup::stop(callsLock, calls,
+                         [this](uint32_t friendNum) -> bool { return stopVideoTo(friendNum); });
+}
+
+bool CoreAV::stopVideoTo(uint32_t friendNum)
+{
+    // KHANDAQ (review of #240, 29.11.2026): under Core's lock, as the restart of a frame: toxav
+    // tells the other side through tox, which tox_iterate works on meanwhile.
+    QMutexLocker coreLocker{&coreLock};
+    Toxav_Err_Bit_Rate_Set err;
+    toxav_video_set_bit_rate(toxav.get(), friendNum, 0, &err);
+    return PARSE_ERR(err);
+}
+
+bool CoreAV::setCallCameraOff(uint32_t friendNum, bool off)
+{
+    {
+        QWriteLocker locker{&callsLock};
+        const auto it = calls.find(friendNum);
+        if (it == calls.end() || !it->second->getVideoEnabled()) {
+            return false;
+        }
+        if (it->second->getCameraOff() == off) {
+            return true;
+        }
+        // Marked first, under the lock prepare reads it under: a frame on its way now goes no
+        // more, nor restarts the video stopped below.
+        it->second->setCameraOff(off);
+    }
+    qDebug() << "CoreAV: our camera" << (off ? "off" : "on") << "in the call with" << friendNum;
+    if (off) {
+        // With callsLock free while toxav works (CallVideoSetup). On: the next frame restarts it.
+        CallVideoSetup::stopOne(callsLock, calls, friendNum,
+                                [this](uint32_t num) -> bool { return stopVideoTo(num); });
+    }
+    return true;
+}
+
+bool CoreAV::isCallCameraOff(uint32_t friendNum) const
+{
+    QReadLocker locker{&callsLock};
+    const auto it = calls.find(friendNum);
+    return it != calls.end() && it->second->getCameraOff();
 }
 
 void CoreAV::callCallback(ToxAV* toxav, uint32_t friendNum, bool audio, bool video, void* vSelf)

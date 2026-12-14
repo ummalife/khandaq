@@ -7835,6 +7835,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Здесь действует ваш таймер по умолчанию: %1. Ваши сообщения в этой группе удаляются через это время после отправки.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Камера</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

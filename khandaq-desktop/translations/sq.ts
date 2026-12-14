@@ -7794,6 +7794,11 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Këtu vlen kohëmatësi juaj i parazgjedhur: %1. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

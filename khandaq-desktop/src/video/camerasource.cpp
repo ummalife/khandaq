@@ -128,6 +128,10 @@ CameraSource::CameraSource(Settings& settings_)
  */
 void CameraSource::setupDefault()
 {
+    // KHANDAQ (CALL-04, 13.12.2026): a stand-in lists no device.
+    if (standIn.load()) {
+        return;
+    }
     QString deviceName_ = CameraDevice::getDefaultDeviceName(settings);
     bool isScreen = CameraDevice::isScreen(deviceName_);
     VideoMode mode_ = VideoMode(settings.getScreenRegion());
@@ -188,7 +192,23 @@ void CameraSource::setupDevice(const QString& deviceName_, const VideoMode& mode
 
 bool CameraSource::isNone() const
 {
-    return isNone_;
+    return isNone_ && !standIn.load();
+}
+
+void CameraSource::setStandIn(VideoSource* standIn_)
+{
+    QWriteLocker locker{&deviceMutex};
+    QObject::disconnect(standInFrames);
+    QObject::disconnect(standInStops);
+    standIn = standIn_;
+    if (!standIn_) {
+        return;
+    }
+    // Direct: the frames come out on the thread the stand-in sends them on, as a device's on its
+    // stream's.
+    standInFrames = connect(standIn_, &VideoSource::frameAvailable,
+                            [this](std::shared_ptr<VideoFrame> frame) { emit frameAvailable(frame); });
+    standInStops = connect(standIn_, &VideoSource::sourceStopped, [this]() { emit sourceStopped(); });
 }
 
 CameraSource::~CameraSource()
@@ -236,6 +256,14 @@ void CameraSource::subscribe()
     QWriteLocker locker{&deviceMutex};
 
     ++subscriptions;
+    if (VideoSource* const made = standIn.load()) {
+        if (subscriptions == 1) {
+            // On the stand-in's own thread, which a call that comes in is not on: a camera of the
+            // walks starts a timer there.
+            QMetaObject::invokeMethod(made, [made] { made->subscribe(); }, Qt::AutoConnection);
+        }
+        return;
+    }
     openDevice();
 }
 
@@ -244,6 +272,12 @@ void CameraSource::unsubscribe()
     QWriteLocker locker{&deviceMutex};
 
     --subscriptions;
+    if (VideoSource* const made = standIn.load()) {
+        if (subscriptions == 0) {
+            QMetaObject::invokeMethod(made, [made] { made->unsubscribe(); }, Qt::AutoConnection);
+        }
+        return;
+    }
     if (subscriptions == 0) {
         closeDevice();
     }
@@ -261,7 +295,8 @@ void CameraSource::openDevice()
     }
 
     QWriteLocker locker{&streamMutex};
-    if (subscriptions == 0) {
+    // KHANDAQ (CALL-04, 13.12.2026): never a device while a stand-in is set.
+    if (subscriptions == 0 || standIn.load()) {
         return;
     }
 

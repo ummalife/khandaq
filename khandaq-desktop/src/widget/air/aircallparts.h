@@ -65,6 +65,8 @@ public:
         Microphone,
         /** Engaged while the other person's voice is muted. */
         Sound,
+        /** KHANDAQ (CALL-04, 13.12.2026): engaged while our camera is off in a video call. */
+        Camera,
         /** Engaged while the box with our own video is hidden. */
         SelfView,
         /** Engaged while the conversation under the video is hidden. */

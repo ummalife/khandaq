@@ -7794,6 +7794,11 @@ Abrirlo puede ejecutar un programa en tu equipo. Los enlaces de los mensajes vie
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Aquí se aplica tu temporizador predeterminado: tus mensajes en este grupo se eliminan %1 después de enviarse.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Cámara</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

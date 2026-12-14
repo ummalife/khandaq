@@ -629,6 +629,15 @@ private extension NotificationCoordinator {
                     guard let messages = messages else {
                         break
                     }
+                    // KHANDAQ (task 10, power P1): a push wake on now hears of every message written, synced rows
+                    // with their old dates included, to tell when its sender's message is in and when all is quiet.
+                    if PushWakeWatch.isOn {
+                        for row in insertions {
+                            if let message = messages.object(at: row) {
+                                PushWakeWatch.noteInserted(message)
+                            }
+                        }
+                    }
                     // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so
                     // that an album alerts once, for its first row to come.
                     let silent = self.passAlbumGate(rows: NotificationCoordinator.newRows(insertions: insertions), of: messages)

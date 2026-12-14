@@ -28,6 +28,9 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 @property (strong, nonatomic) dispatch_source_t videoBitRateTimer;
 @property (nonatomic, assign) OCTToxFriendNumber videoBitRateFriendNumber;
 
+/// KHANDAQ (task 10, power P4): toxav_iterate runs only while a call exists, ringing included. Main thread only.
+@property (nonatomic, assign) BOOL toxAVIterating;
+
 @end
 
 @implementation OCTSubmanagerCallsImpl : NSObject
@@ -60,7 +63,9 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
     _toxAV = [[OCTToxAV alloc] initWithTox:tox error:nil];
     _toxAV.delegate = self;
-    [_toxAV start];
+    // KHANDAQ (task 10, power P4): toxav_iterate only decodes the media of active calls; the call signalling (MSI)
+    // runs inside tox_iterate. Its timer used to wake the app every 200 ms with no call at all, so it starts with the
+    // first call (createCallWithFriend:status:) and stops when the last one is gone.
 
     return self;
 }
@@ -313,7 +318,35 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
     OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
 
+    [self startToxAVIterationIfNeeded];
+
     return [realmManager createCallWithChat:chat status:status];
+}
+
+- (void)startToxAVIterationIfNeeded
+{
+    if (self.toxAVIterating) {
+        return;
+    }
+
+    self.toxAVIterating = YES;
+    [self.toxAV start];
+}
+
+- (void)stopToxAVIterationIfNoCalls
+{
+    if (! self.toxAVIterating) {
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    if ([realmManager objectsWithClass:[OCTCall class] predicate:nil].count > 0) {
+        return;
+    }
+
+    self.toxAVIterating = NO;
+    [self.toxAV stop];
 }
 
 - (OCTCall *)getCurrentCallForFriendNumber:(OCTToxFriendNumber)friendNumber
@@ -350,6 +383,7 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
     }
 
     [realmManager convertAllCallsToMessages];
+    [self stopToxAVIterationIfNoCalls];
 }
 
 - (void)putOnPause:(BOOL)pause call:(OCTCall *)call
@@ -400,8 +434,10 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
     // TODO: this one crashes when video was active, and is called directly
     //       there is a race condition somewhere -> fix me!
+    __weak OCTSubmanagerCallsImpl *weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         [realmManager deleteObject:call];
+        [weakSelf stopToxAVIterationIfNoCalls];
     });
 }
 

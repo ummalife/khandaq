@@ -207,16 +207,29 @@ connection must never turn into a direct connection, for Tox or for anything els
     the network starts again with what is then stored (the restart of the network the client asks for
     after a change of the proxy).
 
+A group left while the network holds stays with toxcore, which lets go of a group only in its loop: the
+client keeps the leave (the chat id of the group) and finishes it at the first start whose network runs, so
+that the save does not bring the group back.
+
 Where the clients stand (14 December 2026): **iOS** holds the network since 14.12.2026 (`OwnProxy.unusable`, which
 also refuses the unspecified and multicast addresses as Android does; `OCTManagerConfiguration.networkHeld`, under
 which `OCTTox` runs no loop and `iterateOnce` nothing, and `OCTSubmanagerBootstrapImpl` makes no pass; the refusal
-under the fields of Settings > Network; `network_held` in the connection log); it went direct before. **The desktop** starts toxcore without a proxy, UDP as set, when
-the type is set and the address is empty or the port 0 (`ToxOptions::makeToxOptions`, `toxoptions.cpp`): the
-switch of Settings > Network stores the type at once, so turning it on and restarting before the address is
-typed goes direct; its HTTP already sends nothing (`UpdateNetwork::route`). **Android** gets no proxy from
+under the fields of Settings > Network; `network_held` in the connection log); it went direct before. **The desktop** holds since 14 December 2026: `ToxOptions::proxyFault`
+is rule 47 for toxcore, for every request of the app (`UpdateNetwork::route`: the wakes, the map, the update
+check and its download) and for `-P` on the command line, which refuses to start with such a proxy (a port
+out of range was said and taken). Held, `ToxOptions::makeToxOptions` gives toxcore no proxy, no UDP, no LAN
+discovery and no hole punching, and the core (`Core::networkHeldFor`) runs neither its loop nor a pass nor
+a look at the routes of the system, which opens a socket toward the nodes (`process`, `iterateTox`,
+`bootstrapDht`, `lookAtSystemNetwork`), whoever asks: Reconnect, a wake, a change of network. Settings >
+Network says the refusal under the proxy's fields as it is typed and as the page opens, in the phones' words
+("Enter the address of the proxy first: an IP address, such as 127.0.0.1.", "Enter a port from 1 to
+65535."); the state of the node is Connecting without Reconnect, and the line under it says the same
+words, or "Network settings take effect the next time you log in." once the fields are right (main,
+14.12.2026: no new words). "Copy diagnostics" says `proxy=socks5 held=address`. Before, the switch stored the
+type at once, and a restart before the address was typed went direct, UDP as set. **Android** gets no proxy from
 `SocksProxy.own()` and starts toxcore with Orbot when Orbot's switch is on, else direct; its settings refuse to
-switch the proxy on without an address and a port, but stored values that went bad still go direct. Each is a
-task of its own.
+switch the proxy on without an address and a port, but stored values that went bad still go direct; a task of
+its own.
 
 ## Wave 2
 

@@ -4496,6 +4496,16 @@
         <translation>网络设置将在下次登录时生效。</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>请先填写代理地址：IP 地址，例如 127.0.0.1。</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>请填写 1 到 65535 之间的端口。</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>下载附件</translation>

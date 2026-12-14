@@ -805,6 +805,11 @@ Air::NetworkState AirSource::networkState() const
                              restrictedNetwork);
 }
 
+bool AirSource::networkHeld() const
+{
+    return core.networkHeldFor() != ToxOptions::ProxyFault::None;
+}
+
 bool AirSource::computerHasNetwork()
 {
     const bool before = reachable;

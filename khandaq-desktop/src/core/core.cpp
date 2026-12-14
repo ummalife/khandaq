@@ -457,6 +457,13 @@ ToxCorePtr Core::makeToxCore(const QByteArray& savedata, const ICoreSettings& se
         core->toxProxy = QStringLiteral("none");
         break;
     }
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, "Copy diagnostics" names the type set and the field at fault.
+    core->networkHeld = toxOptions->heldFor();
+    if (core->networkHeld != ToxOptions::ProxyFault::None) {
+        core->toxProxy = (settings.getProxyType() == ICoreSettings::ProxyType::ptHTTP ? QStringLiteral("http")
+                                                                                      : QStringLiteral("socks5"))
+                         + QStringLiteral(" held=") + ToxOptions::faultName(core->networkHeld);
+    }
 
     // create CoreFile
     core->file = CoreFile::makeCoreFile(core.get(), core->tox.get(), core->coreLoopLock);
@@ -593,6 +600,13 @@ void Core::process()
 
     ASSERT_CORE_THREAD;
 
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, the loop does not run: the state of the node is said once,
+    // offline, and the timer is not started again.
+    if (networkHeld != ToxOptions::ProxyFault::None) {
+        checkConnection();
+        return;
+    }
+
     // QA live F11: our leaves whose notice had its time; toxcore lets go of the groups in the
     // tox_iterate right below.
     for (const Air::PendingGroupLeaves::Leave& leave : pendingGroupLeaves.takeDue(monotonicMs())) {
@@ -670,6 +684,10 @@ void Core::process()
  */
 void Core::iterateTox()
 {
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): toxcore's first turn connects to the relays of the save.
+    if (networkHeld != ToxOptions::ProxyFault::None) {
+        return;
+    }
     const QHash<int, QByteArray> exited = exitingGroups;
     std::vector<std::function<void()>> joins;
     joins.swap(joinsAfterGroupLeaves);
@@ -887,6 +905,11 @@ void Core::watchRestrictedNetwork(bool reached)
 
 bool Core::lookAtSystemNetwork()
 {
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): the look opens a UDP socket toward the nodes, and every change of
+    // network it finds starts the passes over: neither while held.
+    if (networkHeld != ToxOptions::ProxyFault::None) {
+        return false;
+    }
     systemNetworkChecked.start();
     // KHANDAQ (29.11.2026): the list as it comes, toward its IP literals alone, never toward what a
     // name stands for (passNodes): a change of network forgets that (rule 8), and the look would
@@ -957,6 +980,11 @@ void Core::countRelays()
         lastRelays = relays;
         emit relaysChanged(relays);
     }
+}
+
+ToxOptions::ProxyFault Core::networkHeldFor() const
+{
+    return networkHeld;
 }
 
 NetworkDiagnostics::Diagnostics Core::networkDiagnostics() const
@@ -1050,6 +1078,12 @@ QList<DhtServer> Core::literalBootstrapNodes()
 void Core::bootstrapDht(const QString& reason)
 {
     ASSERT_CORE_THREAD;
+
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, no pass, whoever asks for it: Reconnect, a wake, a change of
+    // network or a name resolved.
+    if (networkHeld != ToxOptions::ProxyFault::None) {
+        return;
+    }
 
     // KHANDAQ (28.11.2026, C5): on a restricted network a pass comes every 2 to 5 minutes at
     // most, with the fast set only; one asked for sooner waits for it.
@@ -2388,10 +2422,18 @@ void Core::leaveGroupAfterNotice(int groupId)
             return;
         }
     }
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, toxcore's loop never runs to let go of the group, and the save
+    // would bring it back: the profile keeps its chat id, and a start whose network runs finishes the leave
+    // (leaveStoredGroups).
+    const bool held = networkHeld != ToxOptions::ProxyFault::None;
+    const QByteArray keptChatId = held ? groupChatId(tox.get(), groupNumber) : QByteArray();
     Tox_Err_Group_Leave error;
     tox_group_leave(tox.get(), groupNumber, nullptr, 0, &error);
     if (PARSE_ERR(error)) {
-        exitingGroups.insert(groupId, QByteArray());
+        exitingGroups.insert(groupId, keptChatId);
+        if (!keptChatId.isEmpty()) {
+            emit pendingGroupLeavesChanged(getPendingGroupLeaves());
+        }
     }
 }
 

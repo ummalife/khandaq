@@ -19,6 +19,7 @@
 
 #include "src/net/updatecheck.h"
 
+#include "src/core/toxoptions.h"
 #include "src/net/sshsig.h"
 #include "src/persistence/iupdatesettings.h"
 
@@ -67,7 +68,9 @@ bool route(const QNetworkProxy& configured, QNetworkProxy& out)
         return true;
     case QNetworkProxy::Socks5Proxy:
     case QNetworkProxy::HttpProxy:
-        if (configured.hostName().isEmpty() || configured.port() == 0) {
+        // KHANDAQ (NET-02, docs/NETWORK.md rules 47 and 49): unusable as Tox finds it, by the same rule.
+        if (ToxOptions::proxyFault(configured.hostName(), configured.port())
+            != ToxOptions::ProxyFault::None) {
             return false;
         }
         out = configured;

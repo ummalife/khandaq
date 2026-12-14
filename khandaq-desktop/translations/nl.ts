@@ -4527,6 +4527,16 @@
         <translation>Netwerkinstellingen gaan in bij de volgende keer dat je inlogt.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Voer eerst het adres van de proxy in: een IP-adres, zoals 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Voer een poort in van 1 tot 65535.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>Bijlagen downloaden</translation>

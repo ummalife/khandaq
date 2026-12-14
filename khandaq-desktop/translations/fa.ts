@@ -4501,6 +4501,16 @@
         <translation>تنظیمات شبکه دفعهٔ بعد که وارد شوید اعمال می‌شوند.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>اول نشانی پروکسی را وارد کنید: یک نشانی IP، مثلاً 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>پورتی از 1 تا 65535 وارد کنید.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>دانلود پیوست‌ها</translation>

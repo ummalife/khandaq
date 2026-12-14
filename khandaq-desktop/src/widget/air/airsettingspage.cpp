@@ -3083,7 +3083,11 @@ void AirSettingsPage::buildNetwork()
     QWidget* const portRow = numberRow(
         proxy, words(Text::SettingsProxyPort), nullptr, QStringLiteral("settingsProxyPort"), 0,
         65535, [this] { return static_cast<int>(settings.getProxyPort()); },
-        [this](int port) { settings.setProxyPort(static_cast<quint16>(port)); });
+        [this](int port) {
+            settings.setProxyPort(static_cast<quint16>(port));
+            refreshStates();
+            refreshNode(false);
+        });
     wordings.push_back([address] {
         address->edit()->setAccessibleName(AirStrings::text(Text::SettingsProxyAddress));
     });
@@ -3092,14 +3096,23 @@ void AirSettingsPage::buildNetwork()
             address->setText(settings.getProxyAddr());
         }
     });
-    connect(address, &AirTextField::changed, this,
-            [this, address] { settings.setProxyAddr(address->text().trimmed()); });
+    connect(address, &AirTextField::changed, this, [this, address] {
+        settings.setProxyAddr(address->text().trimmed());
+        refreshStates();
+        refreshNode(false);
+    });
     // The type, the address and the port are asked for only while the switch is on.
     enablers.push_back([typeRow, addressRow, portRow, noProxy] {
         typeRow->setVisible(!noProxy());
         addressRow->setVisible(!noProxy());
         portRow->setVisible(!noProxy());
     });
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 50): a proxy switched on that cannot be used is said under its fields,
+    // as the page opens and as they are typed: the switch stores its type at once, before an address is typed, and
+    // the next login holds the network until one is.
+    QLabel* const refusal = note(proxy, nullptr);
+    refusal->setObjectName(QStringLiteral("settingsProxyRefusal"));
+    details.emplace_back(refusal, [this] { return proxyRefusal(); });
     note(proxy, words(Text::SettingsNetworkRestart));
 
     // The technical log, for support.
@@ -3135,6 +3148,30 @@ void AirSettingsPage::buildNetwork()
         [restoreButton] { restoreButton->setText(AirStrings::text(Text::SettingsRestore)); });
     connect(restoreButton, &AirButton::clicked, this, &AirSettingsPage::askRestoreNetwork);
     page.column->addStretch(1);
+}
+
+QString AirSettingsPage::nodeLine(Air::NetworkState state, bool held, const QString& refusal)
+{
+    if (!held) {
+        return AirStrings::networkMeaning(state);
+    }
+    return refusal.isEmpty() ? AirStrings::text(Text::SettingsNetworkRestart) : refusal;
+}
+
+QString AirSettingsPage::proxyRefusal() const
+{
+    if (settings.getProxyType() == Settings::ProxyType::ptNone) {
+        return QString();
+    }
+    switch (ToxOptions::proxyFault(settings.getProxyAddr(), settings.getProxyPort())) {
+    case ToxOptions::ProxyFault::Address:
+        return AirStrings::text(Text::SettingsProxyNeedsAddress);
+    case ToxOptions::ProxyFault::Port:
+        return AirStrings::text(Text::SettingsProxyBadPort);
+    case ToxOptions::ProxyFault::None:
+        break;
+    }
+    return QString();
 }
 
 void AirSettingsPage::buildNodeState(Page& page)
@@ -3229,12 +3266,15 @@ void AirSettingsPage::refreshNode(bool crossFade)
     nodeTitle->setProperty(colorProperty, static_cast<int>(titleColor));
     AirPaint::textColor(nodeTitle, air().color(titleColor));
     nodeTitle->setText(AirStrings::networkTitle(state));
-    nodeMeaning->setText(AirStrings::networkMeaning(state));
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 50): held, the node looks for nothing and Reconnect would do nothing: the
+    // line says what the proxy's fields lack, or, once they are put right, that the next login takes them.
+    const bool held = nodeSource && nodeSource->networkHeld();
+    nodeMeaning->setText(nodeLine(state, held, held ? proxyRefusal() : QString()));
     nodeInternet->setText(
         AirStrings::text(report.internet ? Text::NetworkInternetYes : Text::NetworkInternetNo));
     nodeLink->setText(AirStrings::networkLinkText(report.link));
     nodeCount->setText(AirStrings::appNumber(nodes.total()));
-    reconnectButton->setVisible(report.offersReconnect);
+    reconnectButton->setVisible(report.offersReconnect && !held);
 }
 
 void AirSettingsPage::crossFadeNode()

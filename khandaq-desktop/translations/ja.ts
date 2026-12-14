@@ -4501,6 +4501,16 @@
         <translation>ネットワーク設定は、次回ログインしたときに有効になります。</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>先にプロキシのアドレスを入力してください。127.0.0.1のようなIPアドレスです。</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>1から65535までのポートを入力してください。</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>添付ファイルをダウンロード</translation>

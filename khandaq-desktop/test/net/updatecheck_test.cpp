@@ -721,6 +721,18 @@ void TestUpdateCheck::sendsNothingWithoutAUsableProxy()
     QNetworkProxy route;
     QVERIFY(!UpdateNetwork::route(QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("proxy"), 0), route));
     QVERIFY(!UpdateNetwork::route(QNetworkProxy(QNetworkProxy::DefaultProxy), route));
+    // KHANDAQ (NET-02, docs/NETWORK.md rules 47 and 49): every proxy Tox holds the network for holds the requests
+    // too: no address one can be at, or one too long for toxcore.
+    for (const QString& unusable :
+         {QStringLiteral("  "), QStringLiteral("0.0.0.0"), QStringLiteral("::"), QStringLiteral("224.0.0.1"),
+          QStringLiteral("ff02::1"), QString(256, QLatin1Char('a'))}) {
+        QVERIFY2(!UpdateNetwork::route(QNetworkProxy(QNetworkProxy::Socks5Proxy, unusable, 9050), route),
+                 qPrintable(unusable.left(16)));
+        QVERIFY2(!UpdateNetwork::route(QNetworkProxy(QNetworkProxy::HttpProxy, unusable, 3128), route),
+                 qPrintable(unusable.left(16)));
+    }
+    QVERIFY(UpdateNetwork::route(
+        QNetworkProxy(QNetworkProxy::HttpProxy, QStringLiteral("proxy.example"), 3128), route));
     QVERIFY(UpdateNetwork::route(QNetworkProxy(QNetworkProxy::Socks5Proxy, QStringLiteral("127.0.0.1"), 9050), route));
     QCOMPARE(route.type(), QNetworkProxy::Socks5Proxy);
     // The proxy looks the name up.

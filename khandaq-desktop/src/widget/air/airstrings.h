@@ -1227,6 +1227,8 @@ enum class Text
     SettingsProxyType,
     SettingsProxyAddress,
     SettingsProxyPort,
+    SettingsProxyNeedsAddress,
+    SettingsProxyBadPort,
     SettingsNetworkRestart,
     SettingsAttachments,
     SettingsAttachmentsAlways,

@@ -30,7 +30,10 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QPair>
+#include <QSignalSpy>
 #include <QStringList>
+#include <QTcpServer>
+#include <QtEndian>
 #include <QtTest/QtTest>
 
 #include <algorithm>
@@ -154,6 +157,53 @@ DhtServer listed(int key, DhtServer::Tier tier, const QString& ipv4)
 }
 
 /**
+ * KHANDAQ (NET-02): a save of a profile that was online before: toxcore's own save with a TCP relay kept in it, on
+ * this computer at the port given, which toxcore connects to at the first turn of its loop (do_messenger). Made by a
+ * toxcore without UDP and without the local network, which sends nothing.
+ */
+QByteArray saveWithRelay(quint16 port)
+{
+    Tox_Options* const options = tox_options_new(nullptr);
+    tox_options_set_udp_enabled(options, false);
+    tox_options_set_local_discovery_enabled(options, false);
+    tox_options_set_hole_punching_enabled(options, false);
+    Tox* const tox = tox_new(options, nullptr);
+    tox_options_free(options);
+    if (!tox) {
+        return QByteArray();
+    }
+    QByteArray save(static_cast<int>(tox_get_savedata_size(tox)), '\0');
+    tox_get_savedata(tox, reinterpret_cast<uint8_t*>(save.data()));
+    tox_kill(tox);
+    // The section that ends the save: length 0, type 255 (STATE_TYPE_END), cookie 0x01ce, little endian. toxcore
+    // reads up to it; what follows is padding.
+    const int end = save.lastIndexOf(QByteArray::fromHex("00000000ff00ce01"));
+    if (end < 0) {
+        return QByteArray();
+    }
+    // One packed node (DHT.c pack_ip_port): TOX_TCP_INET, 127.0.0.1, the port in network order, a key.
+    QByteArray node = QByteArray::fromHex("827f000001");
+    node.append(static_cast<char>(port >> 8)).append(static_cast<char>(port & 0xff));
+    node.append(QByteArray(TOX_PUBLIC_KEY_SIZE, '\x5a'));
+    // Its section: the length, type 10 (STATE_TYPE_TCP_RELAY), cookie 0x01ce.
+    QByteArray section(4, '\0');
+    qToLittleEndian<quint32>(static_cast<quint32>(node.size()), section.data());
+    section.append(QByteArray::fromHex("0a00ce01")).append(node);
+    save.insert(end, section);
+    return save;
+}
+
+/** KHANDAQ (NET-02): settings that ask for UDP and the local network: only made into options, never a core. */
+class LanSettings : public MockSettings
+{
+public:
+    bool getEnableLanDiscovery() const override
+    {
+        return true;
+    }
+};
+
+/**
  * KHANDAQ (29.11.2026): the routes of a system as a test sets them, the source of each host, which
  * a core asks of on its thread (Core::setRoutes), and the hosts it asked toward.
  */
@@ -212,6 +262,11 @@ private slots:
     void startingOverForgetsTheStallsOfTheRelays();
     void aWakeForgetsTheStallsOfTheRelays();
     void aProxyIsLoggedByItsKindAlone();
+    void aProxyThatCannotBeUsedHoldsTheNetwork_data();
+    void aProxyThatCannotBeUsedHoldsTheNetwork();
+    void aHeldCoreSendsNothing();
+    void withoutAProxyTheSameProfileReachesTheRelay();
+    void aGroupLeftWhileHeldIsLeftByTheNextStart();
 
 private:
     /**
@@ -667,12 +722,222 @@ void TestCoreNetwork::aProxyIsLoggedByItsKindAlone()
     // The proxy that goes is told of in passing, the one that cannot as a warning.
     QVERIFY2(said.contains(qMakePair(QtDebugMsg, QStringLiteral("Using a SOCKS5 proxy"))),
              qPrintable(all));
-    QVERIFY2(said.contains(qMakePair(QtWarningMsg,
-                                     QStringLiteral("The address of the HTTP proxy is too long"))),
+    QVERIFY2(said.contains(qMakePair(
+                 QtWarningMsg, QStringLiteral("network held: the HTTP proxy cannot be used (address)"))),
              qPrintable(all));
     // What toxcore is given stays as it was.
     QCOMPARE(tox_options_get_proxy_type(*socks), TOX_PROXY_TYPE_SOCKS5);
     QCOMPARE(tox_options_get_proxy_type(*tooLong), TOX_PROXY_TYPE_NONE);
+}
+
+void TestCoreNetwork::aProxyThatCannotBeUsedHoldsTheNetwork_data()
+{
+    QTest::addColumn<int>("type");
+    QTest::addColumn<QString>("address");
+    QTest::addColumn<int>("port");
+    QTest::addColumn<int>("fault");
+    const int socks = static_cast<int>(MockSettings::ProxyType::ptSOCKS5);
+    const int http = static_cast<int>(MockSettings::ProxyType::ptHTTP);
+    const int none = static_cast<int>(ToxOptions::ProxyFault::None);
+    const int address = static_cast<int>(ToxOptions::ProxyFault::Address);
+    const int port = static_cast<int>(ToxOptions::ProxyFault::Port);
+    // docs/NETWORK.md rule 47, the desktop's column: it passes names to toxcore.
+    QTest::newRow("switched on, no address yet") << socks << QString() << 1080 << address;
+    QTest::newRow("spaces") << http << QStringLiteral("   ") << 8080 << address;
+    QTest::newRow("port 0") << socks << QStringLiteral("203.0.113.7") << 0 << port;
+    QTest::newRow("neither: the address first") << socks << QString() << 0 << address;
+    QTest::newRow("255 bytes") << socks << QString(255, QLatin1Char('a')) << 1080 << none;
+    QTest::newRow("256 bytes") << socks << QString(256, QLatin1Char('a')) << 1080 << address;
+    QTest::newRow("256 bytes of 128 letters") << socks << QString(128, QChar(0x0436)) << 1080 << address;
+    QTest::newRow("0.0.0.0") << socks << QStringLiteral("0.0.0.0") << 1080 << address;
+    QTest::newRow("::") << socks << QStringLiteral("::") << 1080 << address;
+    QTest::newRow("[::]") << http << QStringLiteral("[::]") << 1080 << address;
+    QTest::newRow("multicast v4") << socks << QStringLiteral("224.0.0.1") << 1080 << address;
+    QTest::newRow("multicast v6") << socks << QStringLiteral("ff02::1") << 1080 << address;
+    QTest::newRow("a literal") << socks << QStringLiteral("127.0.0.1") << 1080 << none;
+    QTest::newRow("a name") << http << QStringLiteral("proxy.example") << 3128 << none;
+    QTest::newRow("IPv6") << socks << QStringLiteral("2001:db8::7") << 1 << none;
+}
+
+void TestCoreNetwork::aProxyThatCannotBeUsedHoldsTheNetwork()
+{
+    // KHANDAQ (NET-02, docs/NETWORK.md rules 47, 48 and 51): a proxy switched on that cannot be used holds the
+    // network: no proxy, no UDP, no LAN discovery, no hole punching for toxcore, whatever the settings ask; it went
+    // direct, UDP as set. One line of the log names the type and the field, never the address or the port.
+    QFETCH(int, type);
+    QFETCH(QString, address);
+    QFETCH(int, port);
+    QFETCH(int, fault);
+    const auto expected = static_cast<ToxOptions::ProxyFault>(fault);
+    QCOMPARE(ToxOptions::proxyFault(address, static_cast<quint16>(port)), expected);
+    LanSettings asked;
+    asked.setProxyType(static_cast<MockSettings::ProxyType>(type));
+    asked.setProxyAddr(address);
+    asked.setProxyPort(static_cast<quint16>(port));
+    QList<QPair<QtMsgType, QString>> said;
+    const ToxOptions::Log take = [&said](QtMsgType kind, const QString& line) {
+        said.append(qMakePair(kind, line));
+    };
+    const std::unique_ptr<ToxOptions> options = ToxOptions::makeToxOptions(QByteArray(), asked, take);
+    QVERIFY(options);
+    QCOMPARE(options->heldFor(), expected);
+    // Through a proxy or held, never UDP, nor hole punching, which is UDP's.
+    QVERIFY(!tox_options_get_udp_enabled(*options));
+    QVERIFY(!tox_options_get_hole_punching_enabled(*options));
+    const QString kind = type == static_cast<int>(MockSettings::ProxyType::ptHTTP) ? QStringLiteral("HTTP")
+                                                                                 : QStringLiteral("SOCKS5");
+    QStringList lines;
+    for (const QPair<QtMsgType, QString>& line : said) {
+        lines << line.second;
+    }
+    const QString all = lines.join(QLatin1Char('\n'));
+    if (expected == ToxOptions::ProxyFault::None) {
+        QVERIFY(tox_options_get_proxy_type(*options) != TOX_PROXY_TYPE_NONE);
+        QCOMPARE(tox_options_get_proxy_port(*options), static_cast<uint16_t>(port));
+        QVERIFY2(!all.contains(QStringLiteral("network held")), qPrintable(all));
+        return;
+    }
+    QCOMPARE(tox_options_get_proxy_type(*options), TOX_PROXY_TYPE_NONE);
+    QVERIFY(!tox_options_get_local_discovery_enabled(*options));
+    const QString line = QStringLiteral("network held: the %1 proxy cannot be used (%2)")
+                             .arg(kind, ToxOptions::faultName(expected));
+    QCOMPARE(said.count(qMakePair(QtWarningMsg, line)), 1);
+    if (!address.trimmed().isEmpty()) {
+        QVERIFY2(!all.contains(address.trimmed()), qPrintable(all));
+    }
+    QVERIFY2(!all.contains(QStringLiteral("1080")), qPrintable(all));
+}
+
+void TestCoreNetwork::aHeldCoreSendsNothing()
+{
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): the core is made, but holds its network: toxcore binds no UDP port,
+    // its loop does not run (its first turn connects to the relays of the save), no pass runs, the routes of the
+    // system are not looked at (a socket toward the nodes), whatever asks: Reconnect, a wake, a change of network.
+    // A relay of the save and of the list listens on this computer; the core started with the proxy switched on and
+    // no address must never reach it. Before, it connected to it directly.
+    QTcpServer relay;
+    QVERIFY(relay.listen(QHostAddress::LocalHost));
+    int reached = 0;
+    connect(&relay, &QTcpServer::newConnection, this, [&relay, &reached] {
+        while (QTcpSocket* const socket = relay.nextPendingConnection()) {
+            ++reached;
+            socket->abort();
+            socket->deleteLater();
+        }
+    });
+    const QByteArray save = saveWithRelay(relay.serverPort());
+    QVERIFY(!save.isEmpty());
+    DhtServer node = listed(7, DhtServer::Tier::Ru, QStringLiteral("127.0.0.1"));
+    node.udpPort = relay.serverPort();
+    node.tcpPorts = {relay.serverPort()};
+    MockBootstrapListGenerator list;
+    list.setBootstrapNodes({node});
+    MockSettings held;
+    held.setProxyType(MockSettings::ProxyType::ptSOCKS5);
+    held.setProxyAddr(QString());
+    held.setProxyPort(1080);
+    Routes routes;
+    const QString mark = markLog();
+    Core::ToxCoreErrors error = Core::ToxCoreErrors::FAILED_TO_START;
+    ToxCorePtr core = Core::makeToxCore(save, held, list, &error);
+    QVERIFY(core);
+    QCOMPARE(core->networkHeldFor(), ToxOptions::ProxyFault::Address);
+    core->setRoutes(routes.sourceToward());
+    QSignalSpy link(core.get(), &Core::selfLinkChanged);
+    core->start();
+    // The state of the node is said, offline.
+    QTRY_COMPARE_WITH_TIMEOUT(link.count(), 1, passTimeoutMs);
+    QCOMPARE(link.at(0).at(0).toInt(), static_cast<int>(TOX_CONNECTION_NONE));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::reconnect, Qt::QueuedConnection));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), &Core::systemWoke, Qt::QueuedConnection));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), "onNetworkConfigurationChanged", Qt::QueuedConnection));
+    QVERIFY(QMetaObject::invokeMethod(core.get(), "onOnlineStateChanged", Qt::QueuedConnection,
+                                      Q_ARG(bool, true)));
+    // Longer than a wake waits (2 s) and than toxcore's first turns would take to connect.
+    QTest::qWait(4000);
+    QCOMPARE(reached, 0);
+    QVERIFY(!loggedAfter(mark, QStringLiteral("bootstrap_pass"), QString()));
+    QVERIFY(!loggedAfter(mark, QStringLiteral("bootstrap_dht"), QString()));
+    QVERIFY(routes.asked().isEmpty());
+    Tox_Err_Get_Port portError;
+    tox_self_get_udp_port(core->getTox(), &portError);
+    QCOMPARE(portError, TOX_ERR_GET_PORT_NOT_BOUND);
+    // "Copy diagnostics" names the type set and the field.
+    QCOMPARE(core->networkDiagnostics().proxy, QStringLiteral("socks5 held=address"));
+    QCOMPARE(link.count(), 1);
+    core->stop();
+    QCOMPARE(reached, 0);
+}
+
+void TestCoreNetwork::withoutAProxyTheSameProfileReachesTheRelay()
+{
+    // KHANDAQ (NET-02): what aHeldCoreSendsNothing watches for can be seen: the same save without a proxy connects
+    // to the relay of this computer, with no node list at all: toxcore's loop dials the relays of the save.
+    QTcpServer relay;
+    QVERIFY(relay.listen(QHostAddress::LocalHost));
+    int reached = 0;
+    connect(&relay, &QTcpServer::newConnection, this, [&relay, &reached] {
+        while (QTcpSocket* const socket = relay.nextPendingConnection()) {
+            ++reached;
+            socket->abort();
+            socket->deleteLater();
+        }
+    });
+    const QByteArray save = saveWithRelay(relay.serverPort());
+    QVERIFY(!save.isEmpty());
+    MockBootstrapListGenerator noNodes;
+    Core::ToxCoreErrors error = Core::ToxCoreErrors::FAILED_TO_START;
+    ToxCorePtr core = Core::makeToxCore(save, settings, noNodes, &error);
+    QVERIFY(core);
+    QCOMPARE(core->networkHeldFor(), ToxOptions::ProxyFault::None);
+    core->start();
+    QTRY_VERIFY_WITH_TIMEOUT(reached > 0, passTimeoutMs);
+    core->stop();
+}
+
+void TestCoreNetwork::aGroupLeftWhileHeldIsLeftByTheNextStart()
+{
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, toxcore's loop never runs, not even for the leaves that wait
+    // when the profile closes (leavePendingGroupsNow): its first turn would connect to the relays of the save. A
+    // group left then stays in the save, so the profile keeps its chat id, and the next start whose network runs
+    // finishes the leave.
+    QTcpServer relay;
+    QVERIFY(relay.listen(QHostAddress::LocalHost));
+    const QByteArray save = saveWithRelay(relay.serverPort());
+    QVERIFY(!save.isEmpty());
+    MockSettings held;
+    held.setProxyType(MockSettings::ProxyType::ptHTTP);
+    held.setProxyAddr(QStringLiteral("203.0.113.7"));
+    held.setProxyPort(0);
+    MockBootstrapListGenerator noNodes;
+    Core::ToxCoreErrors error = Core::ToxCoreErrors::FAILED_TO_START;
+    ToxCorePtr core = Core::makeToxCore(save, held, noNodes, &error);
+    QVERIFY(core);
+    QCOMPARE(core->networkHeldFor(), ToxOptions::ProxyFault::Port);
+    const int group = core->createGroup(QStringLiteral("Held"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(group >= 0);
+    QSignalSpy kept(core.get(), &Core::pendingGroupLeavesChanged);
+    QSignalSpy saved(core.get(), &Core::saveRequest);
+    core->removeGroup(group);
+    core->leavePendingGroupsNow();
+    // toxcore kept the group: its loop did not turn, and nothing reached the relay.
+    QCOMPARE(tox_group_get_number_groups(core->getTox()), 1u);
+    QCOMPARE(saved.count(), 0);
+    QVERIFY(!relay.waitForNewConnection(1500));
+    QVERIFY(kept.count() >= 1);
+    const QString stored = kept.last().at(0).toString();
+    QVERIFY(!stored.isEmpty());
+    QCOMPARE(core->getPendingGroupLeaves(), stored);
+    const QByteArray heldSave = core->getToxSaveData();
+    core.reset();
+
+    // The next start, the proxy put right (here: off): the leave is finished, and the group goes.
+    ToxCorePtr next = Core::makeToxCore(heldSave, settings, noNodes, &error);
+    QVERIFY(next);
+    QCOMPARE(tox_group_get_number_groups(next->getTox()), 1u);
+    next->leaveStoredGroups(stored);
+    next->leavePendingGroupsNow();
+    QCOMPARE(tox_group_get_number_groups(next->getTox()), 0u);
 }
 
 QTEST_GUILESS_MAIN(TestCoreNetwork)

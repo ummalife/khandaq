@@ -4527,6 +4527,16 @@
         <translation>نیٹ ورک کی ترتیبات اگلی بار لاگ ان کرنے پر لاگو ہوتی ہیں۔</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>پہلے پراکسی کا ایڈریس درج کریں: ایک IP ایڈریس، جیسے 127.0.0.1۔</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>1 سے 65535 تک کا پورٹ درج کریں۔</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>منسلکات ڈاؤن لوڈ کریں</translation>

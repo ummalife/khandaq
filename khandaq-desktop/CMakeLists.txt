@@ -403,6 +403,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airinvitemembers.h
   src/model/air/airlocalstore.cpp
   src/model/air/airlocalstore.h
+  src/model/air/airmemberproof.cpp
+  src/model/air/airmemberproof.h
   src/model/air/airlocation.cpp
   src/model/air/airlocation.h
   src/model/air/airlongtext.cpp

@@ -104,6 +104,12 @@ public:
          * it goes the first time they are (DESIGN-contact-ids.md §3).
          */
         bool waiting = false;
+        /**
+         * KHANDAQ (GRP-21, docs/DESIGN-group-member-proof.md section 7): an offer from our new key
+         * in the group to a member we were linked with: it says nothing when it goes or when its
+         * accept comes.
+         */
+        bool silent = false;
 
         bool isNull() const;
         bool operator==(const ContactOffer& other) const;
@@ -118,6 +124,11 @@ public:
      * and Android, without the whole ID: a reader shows it only while that key is a contact, so
      * the member is a member only until the same key is added again. Leaving the group takes it
      * along.
+     *
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): it is a link only once the contact
+     * confirmed, over their own friend connection, that the member's key is theirs (confirmed);
+     * until then it is a claim, which no reader of a link sees (memberContact, memberOfContact,
+     * membersOfContact, contactAddress) and which goes with its contact.
      */
     struct MemberContact
     {
@@ -128,10 +139,36 @@ public:
         /** 76 hexadecimal characters in upper case; empty while only the key is known. */
         QString address;
         QString memberName;
+        /** The contact confirmed the member: a link. */
+        bool confirmed = false;
+        /** The 8 bytes of the offer of the claim, which an accept that waits repeats. */
+        QByteArray nonce;
+        /** The accept of the member's offer waits for the proof, then for the member (section 4). */
+        bool acceptWaits = false;
+        /** The exchange made the contact: a request with our nonce, or Accept on a card. */
+        bool madeByExchange = false;
+        /** When the claim was made, in milliseconds since 1970; 0 for one kept before the proof. */
+        qint64 since = 0;
+        /** Our own key in the group when the proof came, upper case (GRP-21, section 7). */
+        QString selfKey;
 
         bool isNull() const;
         bool operator==(const MemberContact& other) const;
     };
+    /**
+     * KHANDAQ (SEC-08, section 4): the contact said no about the member; no question about the
+     * same member and contact for MemberProof::quietMs.
+     */
+    struct MemberDenial
+    {
+        QString groupKey;
+        QString memberKey;
+        QString contactKey;
+        /** In milliseconds since 1970. */
+        qint64 at = 0;
+    };
+    /** The most denials kept; the oldest make room. */
+    static constexpr int memberDenialLimit = 256;
     /** The most members kept; the oldest make room. */
     static constexpr int memberContactLimit = 4096;
 
@@ -384,21 +421,58 @@ public:
      */
     ContactOffer waitingOffer(const QString& groupKey, const QString& memberKey) const;
 
-    /** The contact a member of a group is; a null one when they are none. */
+    /** The contact a member of a group is (a link); a null one when they are none. */
     MemberContact memberContact(const QString& groupKey, const QString& memberKey) const;
-    /** The member behind a contact, the newest kept; a null one for a contact made otherwise. */
+    /** The member behind a contact (a link), the newest kept; a null one for a contact made otherwise. */
     MemberContact memberOfContact(const QString& contactKey) const;
     /**
-     * KHANDAQ (inbox #81): every member behind a contact, one for each group they were met in,
-     * the newest kept first; none for a contact made otherwise.
+     * KHANDAQ (inbox #81): every member behind a contact (links), one for each group they were met
+     * in, the newest kept first; none for a contact made otherwise.
      */
     QVector<MemberContact> membersOfContact(const QString& contactKey) const;
     /**
      * Keeps who a member is, in place of what was kept of the member; an address that comes later
-     * fills one kept without it. False for keys that are not keys, an address that is not 76
-     * hexadecimal characters of the contact's key, or nothing new.
+     * fills one kept without it, and a claim of the contact a member is linked to already leaves
+     * the link as it is. False for keys that are not keys, an address that is not 76 hexadecimal
+     * characters of the contact's key, or nothing new.
      */
     bool keepMemberContact(const MemberContact& member);
+    /** KHANDAQ (SEC-08): the claim or the link of a member of a group; a null one for none. */
+    MemberContact memberRecord(const QString& groupKey, const QString& memberKey) const;
+    /** KHANDAQ (SEC-08): the claims of a contact that are no links yet, the oldest first. */
+    QVector<MemberContact> claimsOfContact(const QString& contactKey) const;
+    /** KHANDAQ (GRP-21): the links of a group, the oldest first. */
+    QVector<MemberContact> linksOfGroup(const QString& groupKey) const;
+    /**
+     * KHANDAQ (SEC-08, section 4): the contact said yes, so the claim of that member of that
+     * contact is a link, with our own key in the group now. False when there is no such claim.
+     */
+    bool confirmClaim(const QString& groupKey, const QString& memberKey, const QString& contactKey,
+                      const QString& selfKey);
+    /** KHANDAQ (SEC-08): drops the claim of that member, never a link. False for none. */
+    bool dropClaim(const QString& groupKey, const QString& memberKey);
+    /** KHANDAQ (SEC-08): whether the accept of that claim or link still waits to go. */
+    bool setAcceptWaits(const QString& groupKey, const QString& memberKey, bool waits);
+    /** KHANDAQ (GRP-21): our own key in the group kept with a link. */
+    bool setLinkSelfKey(const QString& groupKey, const QString& memberKey, const QString& selfKey);
+    /**
+     * KHANDAQ (SEC-08, section 3): drops the claims made MemberProof::claimKeepMs or more before
+     * nowMs (those kept before the proof wait for their answer), and stops the accepts that waited
+     * as long.
+     */
+    bool pruneClaims(qint64 nowMs);
+    /**
+     * The member behind a contact the exchange made, from the newest claim or link of that
+     * contact; a null one for none. A new contact goes by their name in the group until their own
+     * name comes.
+     */
+    MemberContact memberRecordOfContact(const QString& contactKey) const;
+    /** KHANDAQ (SEC-08, section 4): the contact said no about the member at nowMs. */
+    bool noteMemberDenial(const QString& groupKey, const QString& memberKey,
+                          const QString& contactKey, qint64 nowMs);
+    /** How long before nowMs the contact said no about the member; -1 for never. */
+    qint64 memberDeniedMsAgo(const QString& groupKey, const QString& memberKey,
+                             const QString& contactKey, qint64 nowMs) const;
 
     /** KHANDAQ (29.11.2026, inbox #70): the key the contact told us they have in the group. */
     QString contactGroupKey(const QString& groupKey, const QString& contactKey) const;
@@ -466,7 +540,10 @@ public:
      * of its private entries stay (forgetPrivateEntries): its history may stay on this device, and
      * an entry of it without its mark is shown as a message of the group. KHANDAQ (GRP-19): with
      * keepMembers, left with its history (docs/GROUP-SETTINGS.md section 8, rule 2), whose dossier shows
-     * the members this device saw last: those stay until it is deleted.
+     * the members this device saw last: those stay until it is deleted. So do its links
+     * (GRP-21, docs/DESIGN-group-member-proof.md section 7): each keeps our key in the group at
+     * its proof, and once we join again, our new key is offered to every member we were linked
+     * with.
      */
     bool forgetGroup(const QString& groupKey, bool keepMembers = false);
 
@@ -888,6 +965,12 @@ private:
 
     void store(const QString& key, const Contact& contact);
     /**
+     * forget, and with keepLinks the links of the group publicKey stay (forgetGroup with
+     * keepMembers): the members its contacts confirmed, each with our key in the group at its
+     * proof.
+     */
+    bool forgetKey(const QString& publicKey, bool keepLinks);
+    /**
      * Keeps knownMemberTotalLimit: the members seen longest ago go, of every group but keptGroup
      * (the hash of a group just kept within knownMemberLimit; empty for none).
      */
@@ -941,6 +1024,7 @@ private:
     QHash<QString, QStringList> cancelledSendOrder;
     QVector<ContactOffer> offers;
     QVector<MemberContact> memberContacts;
+    QVector<MemberDenial> memberDenials;
     QVector<ContactGroupKey> contactGroupKeys;
     /** The private entries of groups by entry key, and the keys from the oldest to the newest. */
     QHash<QString, PrivateEntry> privateEntries;

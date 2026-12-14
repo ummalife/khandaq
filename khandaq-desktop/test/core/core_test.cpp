@@ -81,6 +81,7 @@ private slots:
     void a_group_being_left_takes_no_text();
     void a_group_goes_by_its_topic_else_by_its_name();
     void a_member_tells_who_invited_them_their_key_in_the_group();
+    void a_contact_answers_about_their_own_key_in_a_group_only();
     void a_member_confirms_our_text_under_its_key_in_the_group();
     void a_private_message_of_1371_bytes_reaches_the_member_whole();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
@@ -1085,6 +1086,44 @@ void TestCore::a_member_tells_who_invited_them_their_key_in_the_group()
     QCOMPARE(bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)).toString(), bobsKey);
     QTest::qWait(1500);
     QCOMPARE(aliceKeys.count(), 1);
+}
+
+void TestCore::a_contact_answers_about_their_own_key_in_a_group_only()
+{
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md sections 4 and 5): Alice asks Bob over
+    // their friend connection whether a key is his in the group (lossless packet 162, why 03). Bob's
+    // node answers yes for his key there and no for any other, Alice's own included; Alice's node
+    // tells each answer with the subject of its question.
+    QSignalSpy answers(alice.get(), &Core::memberKeyAnswered);
+    int group = -1;
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    makeGroupWithBob(QStringLiteral("Proof"), group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QByteArray chatId =
+        alice->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    const QByteArray bobsKey =
+        bob->getGroupSelfPublicKey(static_cast<int>(bobsGroup)).getByteArray();
+    const QByteArray alicesKey = alice->getGroupSelfPublicKey(group).getByteArray();
+    QVERIFY(alice->askMemberKey(bob->getSelfPublicKey(), chatId, bobsKey));
+    QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 1, connected_message_wait);
+    QCOMPARE(answers.at(0).at(0).value<ToxPk>(), bob->getSelfPublicKey());
+    QCOMPARE(answers.at(0).at(1).toByteArray(), Air::MemberProof::subject(chatId, bobsKey));
+    QCOMPARE(answers.at(0).at(2).toBool(), true);
+
+    QVERIFY(alice->askMemberKey(bob->getSelfPublicKey(), chatId, alicesKey));
+    QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 2, connected_message_wait);
+    QCOMPARE(answers.at(1).at(1).toByteArray(), Air::MemberProof::subject(chatId, alicesKey));
+    QCOMPARE(answers.at(1).at(2).toBool(), false);
+
+    // A key of his in another group's chat id is no key of his in this one.
+    QVERIFY(alice->askMemberKey(bob->getSelfPublicKey(), QByteArray(32, '\x01'), bobsKey));
+    QTRY_COMPARE_WITH_TIMEOUT(answers.count(), 3, connected_message_wait);
+    QCOMPARE(answers.at(2).at(2).toBool(), false);
+
+    // Nobody is asked who is no friend.
+    QVERIFY(!alice->askMemberKey(ToxPk(QByteArray(32, '\x5A')), chatId, bobsKey));
 }
 
 void TestCore::a_member_confirms_our_text_under_its_key_in_the_group()

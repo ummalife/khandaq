@@ -7924,11 +7924,72 @@ void Core::sendGroupKey(uint32_t friendId, uint32_t groupNumber, Air::GroupKeyRe
     groupKeysSent.note(friendPk.getByteArray(), chatId, now);
 }
 
+void Core::answerMemberQuestion(uint32_t friendId, const ToxPk& friendPk, const QByteArray& subject)
+{
+    // At most 30 answers to one friend in a minute: past that a question is dropped.
+    if (!memberProofAnswers.admit(friendPk.toString(), monotonicMs())) {
+        qDebug() << "Dropped a question about a member from friend" << friendId << ": too many";
+        return;
+    }
+    // Only about ourselves: the groups toxcore holds, our key in each now and those we had there.
+    QVector<Air::MemberProof::HeldGroup> held;
+    for (const uint32_t groupNumber : heldGroupNumbers()) {
+        Air::MemberProof::HeldGroup group;
+        group.chatId = groupChatId(tox.get(), groupNumber);
+        const QByteArray current = getGroupSelfPublicKey(static_cast<int>(groupNumber)).getByteArray();
+        if (group.chatId.isEmpty() || current.isEmpty()) {
+            continue;
+        }
+        group.ownKeys.append(current);
+        group.ownKeys.append(ownGroupKeys.previous(group.chatId, current));
+        held.append(group);
+    }
+    const bool yes = Air::MemberProof::answersYes(subject, held);
+    const QByteArray answer = Air::MemberProof::packet(
+        yes ? Air::MemberProof::Why::Yes : Air::MemberProof::Why::No, subject);
+    // One toxcore refuses is not tried again: the friend asks at their next connection.
+    if (answer.isEmpty() || !sendFriendLosslessPacket(friendId, answer)) {
+        qDebug() << "The answer about a member did not go to friend" << friendId;
+    }
+}
+
+bool Core::askMemberKey(const ToxPk& friendPk, const QByteArray& chatId, const QByteArray& memberKey)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (friendPk.isEmpty()) {
+        return false;
+    }
+    Tox_Err_Friend_By_Public_Key keyError;
+    const uint32_t friendId = tox_friend_by_public_key(tox.get(), friendPk.getData(), &keyError);
+    if (keyError != TOX_ERR_FRIEND_BY_PUBLIC_KEY_OK) {
+        return false;
+    }
+    const QByteArray question = Air::MemberProof::packet(
+        Air::MemberProof::Why::Question, Air::MemberProof::subject(chatId, memberKey));
+    return !question.isEmpty() && sendFriendLosslessPacket(friendId, question);
+}
+
 void Core::handleGroupKeyPacket(uint32_t friendId, const uint8_t* data, size_t length)
 {
     QMutexLocker ml{&coreLoopLock};
 
     const ToxPk friendPk = getFriendPublicKey(friendId);
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 2): why 03, 04 and 05 are the
+    // question about a member and its answers, of 37 bytes; 01 and 02 read on below.
+    Air::MemberProof::Why why = Air::MemberProof::Why::Question;
+    QByteArray subject;
+    if (!friendPk.isEmpty()
+        && Air::MemberProof::read(QByteArray(reinterpret_cast<const char*>(data),
+                                             static_cast<int>(length)),
+                                  &why, &subject)) {
+        if (why == Air::MemberProof::Why::Question) {
+            answerMemberQuestion(friendId, friendPk, subject);
+        } else {
+            emit memberKeyAnswered(friendPk, subject, why == Air::MemberProof::Why::Yes);
+        }
+        return;
+    }
     const auto selfKeyIn = [this](const QByteArray& chatId) {
         const uint32_t groupNumber = groupWeAreIn(chatId);
         return groupNumber == std::numeric_limits<uint32_t>::max()

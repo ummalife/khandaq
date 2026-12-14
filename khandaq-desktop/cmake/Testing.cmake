@@ -271,6 +271,12 @@ target_compile_definitions(test_airqr PRIVATE
   KHANDAQ_QR_VECTORS="${CMAKE_SOURCE_DIR}/../tools/links/qr_vectors.json")
 # KHANDAQ (29.11.2026, inbox #70): which contacts are already in a group (packet 162).
 auto_test(model airinvitemembers "" "")
+# KHANDAQ (SEC-08, GRP-21): a member is a contact only once the contact confirms it, against the vectors of
+# docs/DESIGN-group-member-proof.md, and where the window asks the rule.
+auto_test(model airmemberproof "" "")
+target_compile_definitions(test_airmemberproof PRIVATE
+  KHANDAQ_MEMBER_PROOF_VECTORS="${CMAKE_SOURCE_DIR}/../tools/group-contacts/member_proof_vectors.json"
+  KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 auto_test(model airlocation "" "")
 # KHANDAQ (parity 28.11.2026): where an entry cuts a long text, the phones' rule (Android #247).
 auto_test(model airlongtext "" "")

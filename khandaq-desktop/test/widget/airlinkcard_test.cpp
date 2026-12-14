@@ -330,6 +330,7 @@ void TestAirLinkCard::onlyTheFriendListMakesAContact()
     member.memberKey = selfId.left(64);
     member.contactKey = isaKey;
     member.memberName = QStringLiteral("Isa");
+    member.confirmed = true;
     local.keepMemberContact(member);
     QCOMPARE(local.memberOfContact(key).memberKey, member.memberKey);
     QCOMPARE(Links::toString(relation()), Links::toString(Relation::None));

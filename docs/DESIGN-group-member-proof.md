@@ -149,6 +149,8 @@ and joins again, or joins again by an invitation, is a new key to everyone, and 
 key leads to nobody listed. The member's own client restores it:
 
 - Each link keeps our own key in the group from the moment of its proof.
+- A group left with its history (GROUP-SETTINGS.md section 8) keeps its links, each with the key of
+  ours it kept: they are what a join again offers our new key from.
 - When our key in G now is not the one a link kept (we joined again), and the link's contact is still
   a contact, the client sends a **silent offer** from the key it has now to the link's member: no
   toast, no "Request sent", and a member who is not online in G gets it the first time they are

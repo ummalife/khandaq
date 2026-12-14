@@ -27,6 +27,7 @@
 #include <QMap>
 #include <QMainWindow>
 #include <QPointer>
+#include <QSet>
 #include <QSystemTrayIcon>
 #include <QTimer>
 
@@ -332,6 +333,17 @@ public slots:
      */
     void onContactGroupKeyKnown(const QString& groupKey, const QString& contactKey,
                                 const QString& memberKey, bool alreadyInNotice);
+    /**
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): a contact answered our
+     * question about a member: yes makes the claim a link, no drops it, and a contact the exchange
+     * made goes with it.
+     */
+    void onMemberKeyAnswered(const ToxPk& friendPk, const QByteArray& subject, bool yes);
+    /**
+     * KHANDAQ (GRP-21, section 7): toxcore gave us a new key in a group (we joined it again): the
+     * members we were linked with there hear a silent offer from it.
+     */
+    void onOwnGroupKeyNoted(const QByteArray& chatId, const ToxPk& key, bool firstOfGroup);
     void onGroupInviteAcceptFailed(const QByteArray& chatId);
     void onGroupRejoinFailed(const QByteArray& chatId, uint32_t groupNumber);
     /**
@@ -710,12 +722,23 @@ private:
      */
     void acceptGroupOffer(const ToxPk& contactPk);
     /**
-     * KHANDAQ (26.11.2026): the member our offer went to answered it (its accept, or their request
-     * with its nonce): they become a contact, named as in the group until their own name comes.
+     * KHANDAQ (26.11.2026): the member our offer went to answered it with their request with its
+     * nonce: they become a contact, named as in the group until their own name comes.
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): a claim made by the exchange,
+     * which only their yes makes a link; their accept over the group adds nobody any more.
      */
     void finishContactOffer(const QString& groupKey, const QString& memberKey,
-                            const QString& memberName, const ToxPk& contactPk,
-                            const QString& address);
+                            const QString& memberName, const ToxPk& contactPk);
+    /**
+     * KHANDAQ (SEC-08, section 3): keeps a claim of the exchange and asks its contact at once when
+     * they are online; a claim the contact denied less than a day ago is dropped. False when it
+     * was dropped.
+     */
+    bool keepMemberClaim(Air::LocalStore::MemberContact claim);
+    /** KHANDAQ (SEC-08, section 4): the questions about the claims of a contact online now. */
+    void askMemberClaims(const ToxPk& contactPk);
+    /** KHANDAQ (SEC-08, section 4): the accepts that waited for members of the group online now. */
+    void sendWaitingAccepts(const Group& group);
     /**
      * KHANDAQ (26.11.2026): the member of one of our groups whose key there is key, upper case;
      * a null match for none.
@@ -1151,6 +1174,11 @@ private:
     QElapsedTimer lastChatSound;
     /** When each contact's connection to us came up, ms since 1970 (Air::Sounds::waitedInQueue). */
     QMap<ToxPk, qint64> friendConnectedAtMs;
+    /**
+     * KHANDAQ (SEC-08, section 4): the claims asked about in the connection of their contact now,
+     * "contact:group:member"; a contact's go when they go offline.
+     */
+    QSet<QString> memberQuestionsAsked;
     /** True while a text that waited in its sender's queue goes to its conversation. */
     bool friendTextQueued = false;
     Settings& settings;

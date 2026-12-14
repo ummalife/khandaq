@@ -117,6 +117,7 @@
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airgroupcontact.h"
+#include "src/model/air/airmemberproof.h"
 #include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
@@ -1707,6 +1708,10 @@ void Widget::onCoreChanged(Core& core_)
     });
     // KHANDAQ (29.11.2026, inbox #70): which contacts are in our groups already (packet 162).
     connect(core, &Core::contactGroupKeyKnown, this, &Widget::onContactGroupKeyKnown);
+    // KHANDAQ (SEC-08, GRP-21, docs/DESIGN-group-member-proof.md): the answers about members, and
+    // a new key of ours in a group.
+    connect(core, &Core::memberKeyAnswered, this, &Widget::onMemberKeyAnswered);
+    connect(core, &Core::ownGroupKeyNoted, this, &Widget::onOwnGroupKeyNoted);
     connect(core, &Core::groupFileReplyReceived, this, &Widget::onGroupFileReplyReceived);
     // KHANDAQ (0.2.91): what comes of the files of groups, each in its turn (groupFiles): a file
     // is written off this thread, and what comes after it waits for it. What came under a number
@@ -3091,7 +3096,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     } else if (airLocal) {
         // KHANDAQ (26.11.2026): a member of a group who became a contact goes by their name in the
         // group until their own name comes.
-        const Air::LocalStore::MemberContact member = airLocal->memberOfContact(friendPk);
+        // KHANDAQ (SEC-08): from the claim too, which is all there is until their yes.
+        const Air::LocalStore::MemberContact member = airLocal->memberRecordOfContact(friendPk);
         const QString memberName = Names::keptCleanName(member.memberName, member.memberKey);
         if (!memberName.isEmpty()) {
             newfriend->setName(memberName);
@@ -3179,6 +3185,14 @@ void Widget::onFriendStatusChanged(const ToxPk& friendPk, Status::Status status)
     }
     if (Status::isOnline(status)) {
         QTimer::singleShot(outgoingInviteAfterOnlineMs, this, &Widget::sendOutgoingInvites);
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): the claims of the contact
+        // are asked about, once a connection.
+        askMemberClaims(friendPk);
+    } else {
+        const QString prefix = friendPk.toString() + QLatin1Char(':');
+        for (auto it = memberQuestionsAsked.begin(); it != memberQuestionsAsked.end();) {
+            it = it->startsWith(prefix) ? memberQuestionsAsked.erase(it) : std::next(it);
+        }
     }
 }
 
@@ -3269,7 +3283,7 @@ void Widget::onFriendUsernameChanged(int friendId, const QString& username)
     QString name = username;
     // KHANDAQ (26.11.2026): no name of their own yet: a member of a group keeps their name there.
     if (Names::keptNameIsNone(name, friendPk.toString()) && airLocal) {
-        const Air::LocalStore::MemberContact member = airLocal->memberOfContact(friendPk);
+        const Air::LocalStore::MemberContact member = airLocal->memberRecordOfContact(friendPk);
         const QString memberName = Names::keptCleanName(member.memberName, member.memberKey);
         if (!memberName.isEmpty()) {
             name = memberName;
@@ -4133,7 +4147,8 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     }
     // KHANDAQ (26.11.2026): a member who accepted our offer over a group asks with its nonce: the
     // offer is taken in one step and they become a contact without asking (the accept over the
-    // group, should it come too, finds nothing). The second answer to an offer answered already
+    // group, should it come too, only brings their whole ID); that they are the member is theirs to
+    // confirm (SEC-08, docs/DESIGN-group-member-proof.md). The second answer to an offer answered already
     // finds the contact there and changes nothing; a nonce of no offer of ours makes an ordinary
     // request, shown without its marker, and so does one from a contact removed since: who they
     // were in the group stays kept (LocalStore::forget), but they are no contact now.
@@ -4143,8 +4158,7 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
     if (marked) {
         const Air::LocalStore::ContactOffer offer = airLocal->takeContactOffer(nonce);
         if (!offer.isNull()) {
-            finishContactOffer(offer.groupKey, offer.memberKey, offer.memberName, friendPk,
-                               QString());
+            finishContactOffer(offer.groupKey, offer.memberKey, offer.memberName, friendPk);
             return;
         }
         if (!airLocal->memberOfContact(friendPk).isNull() && friendList->findFriend(friendPk)) {
@@ -5206,43 +5220,87 @@ void Widget::onGroupContactPacket(int groupnumber, const ToxPk& member, bool acc
     if (Names::keptNameIsNone(memberName, memberKey)) {
         memberName = groupMemberNameNow(groupKey, memberKey, true);
     }
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): the ID of the packet is only
+    // what the member says it is. A member linked to that contact already has proven it; anyone
+    // else makes a claim, which only that contact's yes over their own connection makes a link.
+    const bool isContact = friendList->findFriend(contactPk) != nullptr;
+    const Air::LocalStore::MemberContact link = airLocal->memberContact(groupKey, memberKey);
+    const bool linked = !link.isNull() && link.contactKey == contactPk.toString();
+    Air::LocalStore::MemberContact claim;
+    claim.groupKey = groupKey;
+    claim.memberKey = memberKey;
+    claim.contactKey = contactPk.toString();
+    claim.address = contactId.toString();
+    claim.memberName = memberName;
+    claim.nonce = nonce;
+    claim.since = QDateTime::currentMSecsSinceEpoch();
     if (accept) {
         // It counts only from the member our offer with this nonce went to, in this group, and it
-        // takes the offer in one step: the request with the nonce, should it come too, finds
-        // nothing and adds nothing.
-        const Air::LocalStore::ContactOffer offer =
-            airLocal->takeContactOffer(nonce, groupKey, memberKey);
-        if (!offer.isNull()) {
-            finishContactOffer(offer.groupKey, offer.memberKey, offer.memberName, contactPk,
-                               contactId.toString());
-            return;
-        }
-        // Their request came first and made them a contact: the whole ID fills what is kept. Not
-        // for a contact removed since, whose ID went with them (LocalStore::forget).
-        const Air::LocalStore::MemberContact known = airLocal->memberContact(groupKey, memberKey);
-        if (!known.isNull() && known.contactKey == contactPk.toString()
-            && known.address.isEmpty() && friendList->findFriend(contactPk)) {
-            Air::LocalStore::MemberContact filled = known;
+        // takes the offer in one step. It adds nobody (SEC-08): a key that is no contact is added by
+        // their own request with the nonce, and a contact is asked first.
+        const Air::LocalStore::ContactOffer pending = airLocal->contactOffer(nonce);
+        const bool offerMatches = !pending.isNull() && pending.groupKey == groupKey
+                                  && pending.memberKey == memberKey;
+        const Air::LocalStore::MemberContact record = airLocal->memberRecord(groupKey, memberKey);
+        const bool withoutId = !record.isNull() && record.contactKey == contactPk.toString()
+                               && record.address.isEmpty() && isContact;
+        const Air::MemberProof::ClaimActions actions = Air::MemberProof::onClaim(
+            Air::MemberProof::Event::Accept, isContact, linked, offerMatches, withoutId);
+        if (actions.fillId) {
+            // Their request came first: the whole ID fills what is kept, the contact's own once
+            // the member is linked. Not for a contact removed since, whose ID went with them.
+            Air::LocalStore::MemberContact filled = record;
             filled.address = contactId.toString();
             airLocal->keepMemberContact(filled);
+            if (record.confirmed) {
+                airLocal->keepContactAddress(contactId.toString());
+            }
+            return;
+        }
+        if (!actions.takeOffer) {
+            // A key that is no contact: the offer waits for their own request with its nonce.
+            return;
+        }
+        const Air::LocalStore::ContactOffer offer =
+            airLocal->takeContactOffer(nonce, groupKey, memberKey);
+        if (offer.isNull()) {
+            return;
+        }
+        if (actions.keepId) {
+            Air::LocalStore::MemberContact filled = link;
+            filled.address = contactId.toString();
+            airLocal->keepMemberContact(filled);
+            airLocal->keepContactAddress(contactId.toString());
+        }
+        if (actions.claim) {
+            claim.memberName = offer.memberName.isEmpty() ? memberName : offer.memberName;
+            keepMemberClaim(claim);
         }
         return;
     }
 
     // An offer the check above took.
-    if (friendList->findFriend(contactPk)) {
-        // A contact already: the accept goes back at once, and nothing is asked.
-        Air::LocalStore::MemberContact contact;
-        contact.groupKey = groupKey;
-        contact.memberKey = memberKey;
-        contact.contactKey = contactPk.toString();
-        contact.address = contactId.toString();
-        contact.memberName = memberName;
-        airLocal->keepMemberContact(contact);
+    const Air::MemberProof::ClaimActions actions = Air::MemberProof::onClaim(
+        Air::MemberProof::Event::Offer, isContact, linked, false, false);
+    if (actions.acceptNow) {
+        // Linked to that contact already: the accept goes back at once, and nothing is asked.
+        if (actions.keepId) {
+            Air::LocalStore::MemberContact filled = link;
+            filled.address = contactId.toString();
+            airLocal->keepMemberContact(filled);
+            airLocal->keepContactAddress(contactId.toString());
+        }
         if (core->sendGroupContactPacket(groupnumber, member, true, nonce)
             != Core::ContactPacketResult::Sent) {
             qDebug() << "The accept of an offer of a contact did not go to group" << groupnumber;
         }
+        return;
+    }
+    if (actions.claim) {
+        // A contact: nothing goes to the member and nothing is asked of the person. The contact
+        // is asked; their yes sends the accept (onMemberKeyAnswered).
+        claim.acceptWaits = actions.acceptWaits;
+        keepMemberClaim(claim);
         return;
     }
     Air::LocalStore::WaitingRequest offer;
@@ -5347,6 +5405,152 @@ void Widget::sendWaitingOffers(const Group& group)
     }
 }
 
+bool Widget::keepMemberClaim(Air::LocalStore::MemberContact claim)
+{
+    if (!airLocal) {
+        return false;
+    }
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): a claim the contact denied
+    // less than a day ago is dropped as it comes.
+    if (!Air::MemberProof::keptOnArrival(
+            airLocal->memberDeniedMsAgo(claim.groupKey, claim.memberKey, ToxPk(claim.contactKey)))) {
+        qDebug() << "A claim of a member that its contact denied lately: dropped";
+        return false;
+    }
+    claim.confirmed = false;
+    airLocal->keepMemberContact(claim);
+    askMemberClaims(ToxPk(claim.contactKey));
+    return true;
+}
+
+void Widget::askMemberClaims(const ToxPk& contactPk)
+{
+    if (!airLocal || !core || contactPk.isEmpty()) {
+        return;
+    }
+    airLocal->pruneClaims();
+    const Friend* const frnd = friendList->findFriend(contactPk);
+    const bool online = frnd && Status::isOnline(frnd->getStatus());
+    for (const Air::LocalStore::MemberContact& claim : airLocal->claimsOfContact(contactPk)) {
+        const QString asked = contactPk.toString() + QLatin1Char(':') + claim.groupKey
+                              + QLatin1Char(':') + claim.memberKey;
+        if (!Air::MemberProof::mayAsk(online, memberQuestionsAsked.contains(asked),
+                                      claim.confirmed)) {
+            continue;
+        }
+        // One toxcore refused is asked at the next connection.
+        if (core->askMemberKey(contactPk, QByteArray::fromHex(claim.groupKey.toLatin1()),
+                               QByteArray::fromHex(claim.memberKey.toLatin1()))) {
+            memberQuestionsAsked.insert(asked);
+        }
+    }
+}
+
+void Widget::onMemberKeyAnswered(const ToxPk& friendPk, const QByteArray& subject, bool yes)
+{
+    if (!airLocal || !core || !friendList->findFriend(friendPk)) {
+        return;
+    }
+    bool removeContact = false;
+    // Only an answer to a question about a claim of this very contact counts.
+    for (const Air::LocalStore::MemberContact& claim : airLocal->claimsOfContact(friendPk)) {
+        if (Air::MemberProof::subject(QByteArray::fromHex(claim.groupKey.toLatin1()),
+                                      QByteArray::fromHex(claim.memberKey.toLatin1()))
+            != subject) {
+            continue;
+        }
+        const Group* const group =
+            groupList->findGroup(GroupId(QByteArray::fromHex(claim.groupKey.toLatin1())));
+        const int groupNumber = group ? static_cast<int>(group->getId()) : -1;
+        const bool memberOnline =
+            groupNumber >= 0 && core->isGroupMemberOnline(groupNumber, ToxPk(claim.memberKey));
+        const Air::MemberProof::AnswerActions actions = Air::MemberProof::onAnswer(
+            yes, claim.acceptWaits, memberOnline, claim.madeByExchange,
+            !airLocal->membersOfContact(friendPk).isEmpty(), !claim.address.isEmpty());
+        if (actions.link) {
+            const QString selfKey =
+                groupNumber >= 0 ? core->getGroupSelfPublicKey(groupNumber).toString() : QString();
+            airLocal->confirmClaim(claim.groupKey, claim.memberKey, friendPk, selfKey);
+            qDebug() << "A contact confirmed a member of group" << groupNumber;
+        }
+        if (actions.keepId) {
+            airLocal->keepContactAddress(claim.address);
+        }
+        if (actions.acceptNow
+            && core->sendGroupContactPacket(groupNumber, ToxPk(claim.memberKey), true, claim.nonce)
+                   == Core::ContactPacketResult::Sent) {
+            airLocal->setAcceptWaits(claim.groupKey, claim.memberKey, false);
+        }
+        if (actions.drop) {
+            airLocal->dropClaim(claim.groupKey, claim.memberKey);
+            qDebug() << "A contact denied a member of group" << groupNumber;
+        }
+        if (actions.quiet) {
+            airLocal->noteMemberDenial(claim.groupKey, claim.memberKey, friendPk);
+        }
+        removeContact = removeContact || actions.removeContact;
+    }
+    // A contact the exchange made, whom no link stands on, goes as Remove contact takes one.
+    if (removeContact && airLocal->membersOfContact(friendPk).isEmpty()) {
+        removeConfirmedFriend(friendPk);
+    }
+}
+
+void Widget::sendWaitingAccepts(const Group& group)
+{
+    if (!airLocal || !core) {
+        return;
+    }
+    airLocal->pruneClaims();
+    const int groupNumber = static_cast<int>(group.getId());
+    for (const Air::LocalStore::MemberContact& link :
+         airLocal->linksOfGroup(group.getPersistentId().toString())) {
+        if (!link.acceptWaits || !core->isGroupMemberOnline(groupNumber, ToxPk(link.memberKey))) {
+            continue;
+        }
+        if (core->sendGroupContactPacket(groupNumber, ToxPk(link.memberKey), true, link.nonce)
+            == Core::ContactPacketResult::Sent) {
+            airLocal->setAcceptWaits(link.groupKey, link.memberKey, false);
+            qDebug() << "An accept that waited for its proof went to a member of group"
+                     << groupNumber;
+        }
+    }
+}
+
+void Widget::onOwnGroupKeyNoted(const QByteArray& chatId, const ToxPk& key, bool firstOfGroup)
+{
+    Q_UNUSED(firstOfGroup)
+    if (!airLocal || !core || key.isEmpty()) {
+        return;
+    }
+    // KHANDAQ (GRP-21, docs/DESIGN-group-member-proof.md section 7): every member we were linked
+    // with in the group hears a silent offer from our new key, which they prove as any other.
+    const QString groupKey = QString::fromLatin1(chatId.toHex().toUpper());
+    bool offered = false;
+    for (const Air::LocalStore::MemberContact& link : airLocal->linksOfGroup(groupKey)) {
+        const bool isContact = friendList->findFriend(ToxPk(link.contactKey)) != nullptr;
+        const Air::MemberProof::Reoffer reoffer =
+            Air::MemberProof::reoffer(true, isContact, link.selfKey, key.toString());
+        if (reoffer.goes) {
+            Air::LocalStore::ContactOffer offer;
+            offer.groupKey = groupKey;
+            offer.memberKey = link.memberKey;
+            offer.memberName = link.memberName;
+            offer.nonce = Air::newContactOfferNonce();
+            offer.date = QDateTime::currentMSecsSinceEpoch();
+            offer.waiting = true;
+            offer.silent = true;
+            airLocal->keepContactOffer(offer);
+            offered = true;
+        }
+        airLocal->setLinkSelfKey(link.groupKey, link.memberKey, reoffer.keptSelfKeyAfter);
+    }
+    const Group* const group = groupList->findGroup(GroupId(chatId));
+    if (offered && group) {
+        sendWaitingOffers(*group);
+    }
+}
+
 void Widget::acceptGroupOffer(const ToxPk& contactPk)
 {
     const Air::LocalStore::WaitingRequest offer = airLocal->request(contactPk);
@@ -5354,14 +5558,28 @@ void Widget::acceptGroupOffer(const ToxPk& contactPk)
         return;
     }
     // Who they are in the group is kept before Core adds them, so the new contact takes their name
-    // there until their own comes (addFriend).
-    Air::LocalStore::MemberContact contact;
-    contact.groupKey = offer.groupKey;
-    contact.memberKey = offer.memberKey;
-    contact.contactKey = offer.publicKey;
-    contact.address = offer.address;
-    contact.memberName = offer.memberName;
-    airLocal->keepMemberContact(contact);
+    // there until their own comes (addFriend). KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md
+    // section 3): as a claim, made by the exchange, which their yes makes a link; their no takes
+    // the contact away again.
+    const bool isContact = friendList->findFriend(contactPk) != nullptr;
+    const Air::LocalStore::MemberContact link = airLocal->memberContact(offer.groupKey, offer.memberKey);
+    const bool linked = !link.isNull() && link.contactKey == offer.publicKey;
+    const Air::MemberProof::ClaimActions actions = Air::MemberProof::onClaim(
+        Air::MemberProof::Event::CardAccept, isContact, linked, false, false);
+    if (actions.claim) {
+        Air::LocalStore::MemberContact claim;
+        claim.groupKey = offer.groupKey;
+        claim.memberKey = offer.memberKey;
+        claim.contactKey = offer.publicKey;
+        claim.address = offer.address;
+        claim.memberName = offer.memberName;
+        claim.nonce = offer.nonce;
+        claim.madeByExchange = actions.madeByExchange;
+        claim.since = QDateTime::currentMSecsSinceEpoch();
+        keepMemberClaim(claim);
+    } else if (actions.keepId) {
+        airLocal->keepContactAddress(offer.address);
+    }
     // The request reaches them wherever they are; the accept over the group reaches them at once
     // while they are there. Either one makes us their contact.
     const QString words =
@@ -5378,20 +5596,20 @@ void Widget::acceptGroupOffer(const ToxPk& contactPk)
 }
 
 void Widget::finishContactOffer(const QString& groupKey, const QString& memberKey,
-                                const QString& memberName, const ToxPk& contactPk,
-                                const QString& address)
+                                const QString& memberName, const ToxPk& contactPk)
 {
-    Air::LocalStore::MemberContact contact;
-    contact.groupKey = groupKey;
-    contact.memberKey = memberKey;
-    contact.contactKey = contactPk.toString();
-    contact.address = address;
-    contact.memberName = memberName;
-    airLocal->keepMemberContact(contact);
-    // KHANDAQ (29.11.2026): the ID of their accept is what Copy on them puts.
-    if (!address.isEmpty()) {
-        airLocal->keepContactAddress(address);
-    }
+    // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): their request carried our
+    // nonce, so they are added without asking; that they are the member is theirs to confirm.
+    const Air::MemberProof::ClaimActions actions = Air::MemberProof::onClaim(
+        Air::MemberProof::Event::Request, false, false, true, false);
+    Air::LocalStore::MemberContact claim;
+    claim.groupKey = groupKey;
+    claim.memberKey = memberKey;
+    claim.contactKey = contactPk.toString();
+    claim.memberName = memberName;
+    claim.madeByExchange = actions.madeByExchange;
+    claim.since = QDateTime::currentMSecsSinceEpoch();
+    keepMemberClaim(claim);
     // We asked them: that lifts a block of their key, as sending a request does.
     if (airLocal->isBlocked(contactPk)) {
         airLocal->unblock(contactPk.toString());
@@ -5552,6 +5770,7 @@ void Widget::onGroupPeerlistChanged(uint32_t groupnumber)
     g->regeneratePeerListSoon();
     // KHANDAQ (29.11.2026): a member our offer waits for may be online there now.
     sendWaitingOffers(*g);
+    sendWaitingAccepts(*g);
 }
 
 void Widget::onGroupPeerJoined(uint32_t groupnumber, uint32_t peerId, const ToxPk& peerPk)
@@ -5564,6 +5783,7 @@ void Widget::onGroupPeerJoined(uint32_t groupnumber, uint32_t peerId, const ToxP
     // KHANDAQ (task 19A, PWR-02, 05.12.2026): the member who came, and no one else.
     g->peerJoined(peerId, peerPk);
     sendWaitingOffers(*g);
+    sendWaitingAccepts(*g);
 }
 
 void Widget::onGroupPeerExited(uint32_t groupnumber, uint32_t peerId)

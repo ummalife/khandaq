@@ -577,6 +577,8 @@ void TestAirGroupContact::membersBehindContactsAreKept()
     member.memberKey = memberKey;
     member.contactKey = hexOf(address()).left(64);
     member.memberName = QStringLiteral("Maryam");
+    // KHANDAQ (SEC-08): links, which their contacts confirmed (airmemberproof_test has the claims).
+    member.confirmed = true;
     QVERIFY(store.keepMemberContact(member));
     QVERIFY(!store.keepMemberContact(member));
     // The whole ID that comes later fills the member kept without it.
@@ -644,6 +646,7 @@ void TestAirGroupContact::theContactBehindAMemberIsLookedUpOnceAndStaysAfterARem
     traded.memberKey = memberKey;
     traded.contactKey = hexOf(address()).left(64);
     traded.memberName = QStringLiteral("Maryam");
+    traded.confirmed = true;
     QVERIFY(store.keepMemberContact(traded));
     const QString stranger = QString(64, QLatin1Char('9'));
     int asked = 0;

@@ -45,7 +45,9 @@ ANSWER_WINDOW_MS = MINUTE
 ANSWER_LIMIT = 30
 
 # The test of each client that reads this file; --check finds each of them in the tree.
-TEST_FILES = {}
+TEST_FILES = {
+    "desktop": "khandaq-desktop/test/model/airmemberproof_test.cpp",
+}
 
 
 def fill(byte):

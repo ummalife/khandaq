@@ -492,6 +492,89 @@ void AirLocal::keepMemberContact(const Air::LocalStore::MemberContact& member)
     }
 }
 
+Air::LocalStore::MemberContact AirLocal::memberRecord(const QString& groupKey,
+                                                      const QString& memberKey) const
+{
+    return store.memberRecord(groupKey, memberKey);
+}
+
+QVector<Air::LocalStore::MemberContact> AirLocal::claimsOfContact(const ToxPk& contactKey) const
+{
+    return store.claimsOfContact(contactKey.toString());
+}
+
+QVector<Air::LocalStore::MemberContact> AirLocal::linksOfGroup(const QString& groupKey) const
+{
+    return store.linksOfGroup(groupKey);
+}
+
+bool AirLocal::confirmClaim(const QString& groupKey, const QString& memberKey,
+                            const ToxPk& contactKey, const QString& selfKey)
+{
+    if (!store.confirmClaim(groupKey, memberKey, contactKey.toString(), selfKey)) {
+        return false;
+    }
+    saveLater.stop();
+    save();
+    emit memberContactsChanged();
+    return true;
+}
+
+void AirLocal::dropClaim(const QString& groupKey, const QString& memberKey)
+{
+    if (store.dropClaim(groupKey, memberKey)) {
+        saveLater.stop();
+        save();
+    }
+}
+
+void AirLocal::setAcceptWaits(const QString& groupKey, const QString& memberKey, bool waits)
+{
+    if (store.setAcceptWaits(groupKey, memberKey, waits)) {
+        saveLater.stop();
+        save();
+    }
+}
+
+void AirLocal::setLinkSelfKey(const QString& groupKey, const QString& memberKey,
+                              const QString& selfKey)
+{
+    if (store.setLinkSelfKey(groupKey, memberKey, selfKey)) {
+        saveLater.stop();
+        save();
+    }
+}
+
+void AirLocal::pruneClaims()
+{
+    if (store.pruneClaims(QDateTime::currentMSecsSinceEpoch())) {
+        saveLater.stop();
+        save();
+    }
+}
+
+Air::LocalStore::MemberContact AirLocal::memberRecordOfContact(const ToxPk& contactKey) const
+{
+    return store.memberRecordOfContact(contactKey.toString());
+}
+
+void AirLocal::noteMemberDenial(const QString& groupKey, const QString& memberKey,
+                                const ToxPk& contactKey)
+{
+    if (store.noteMemberDenial(groupKey, memberKey, contactKey.toString(),
+                               QDateTime::currentMSecsSinceEpoch())) {
+        saveLater.stop();
+        save();
+    }
+}
+
+qint64 AirLocal::memberDeniedMsAgo(const QString& groupKey, const QString& memberKey,
+                                   const ToxPk& contactKey) const
+{
+    return store.memberDeniedMsAgo(groupKey, memberKey, contactKey.toString(),
+                                   QDateTime::currentMSecsSinceEpoch());
+}
+
 QString AirLocal::contactGroupKey(const QString& groupKey, const QString& contactKey) const
 {
     return store.contactGroupKey(groupKey, contactKey);

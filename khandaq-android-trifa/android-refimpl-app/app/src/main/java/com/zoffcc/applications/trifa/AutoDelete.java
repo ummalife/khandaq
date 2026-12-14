@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 /**
  * KHANDAQ (task 31, 13.12.2026): the rules of auto-delete (docs/AUTO-DELETE.md), as tools/auto-delete states them:
@@ -57,6 +58,10 @@ final class AutoDelete
     static final int GROUP_END_LENGTH = 85;
     static final int KIND_TEXT = 1;
     static final int KIND_FILE = 2;
+    /** In 02 68 only: a private text of a group, named by the id its author gave it (section 6, rules 2 and 3a). */
+    static final int KIND_PRIVATE = 3;
+    /** An end of kind 3 names a private text of its author that came at most this long before it (rule 3a). */
+    static final long PRIVATE_BIND_MS = 60_000L;
 
     private static final byte MAGIC_1 = 'K';
     private static final byte MAGIC_2 = 'Q';
@@ -315,16 +320,76 @@ final class AutoDelete
         final ByteBuffer b = ByteBuffer.wrap(data, 9 + 2 * ANCHOR, 12);
         final long sent = b.getLong();
         final long period = b.getInt() & 0xFFFFFFFFL;
-        if ((kind != KIND_TEXT && kind != KIND_FILE) || isZero(author, 0, ANCHOR) || sent <= 0
+        if ((kind != KIND_TEXT && kind != KIND_FILE && kind != KIND_PRIVATE) || isZero(author, 0, ANCHOR) || sent <= 0
             || !validPeriod(period) || isZero(anchor, 0, ANCHOR))
         {
             return null;
         }
-        if (kind == KIND_TEXT && !isZero(anchor, 4, ANCHOR - 4))
+        if ((kind == KIND_TEXT || kind == KIND_PRIVATE) && !isZero(anchor, 4, ANCHOR - 4))
         {
             return null;
         }
         return new EndPacket(kind, anchor, author, sent, period);
+    }
+
+    /**
+     * The id the author of a private text of a group gives it (section 6, rule 2): toxcore gives it none. 4 random
+     * bytes, never all zero.
+     */
+    static long newPrivateId(final Random random)
+    {
+        long id;
+        do
+        {
+            id = random.nextInt() & 0xFFFFFFFFL;
+        }
+        while (id == 0);
+        return id;
+    }
+
+    /** A private text of a group an author sent us, as rule 3a weighs it: when it came here, and its anchor if any. */
+    static final class PrivateText
+    {
+        final long arrivedMs;
+        final String anchorHex;
+
+        PrivateText(final long arrivedMs, final String anchorHex)
+        {
+            this.arrivedMs = arrivedMs;
+            this.anchorHex = anchorHex;
+        }
+    }
+
+    /**
+     * Which private text of its author an end of kind 3 names (section 6, rule 3a): the one its anchor names; else the
+     * newest without an anchor that came at most 60 s before it, which then takes the anchor; else none (-1), and the
+     * end is dropped. {@code texts} in the order they came. Only an end that came privately and first hand.
+     */
+    static int bindPrivate(final List<PrivateText> texts, final String anchorHex, final long arrivedMs,
+                           final boolean privately, final boolean firstHand)
+    {
+        if (!privately || !firstHand)
+        {
+            return -1;
+        }
+        for (int i = 0; i < texts.size(); i++)
+        {
+            if (anchorHex.equalsIgnoreCase(texts.get(i).anchorHex))
+            {
+                return i;
+            }
+        }
+        int best = -1;
+        for (int i = 0; i < texts.size(); i++)
+        {
+            final PrivateText t = texts.get(i);
+            if (t.anchorHex == null && t.arrivedMs >= arrivedMs - PRIVATE_BIND_MS && t.arrivedMs <= arrivedMs
+                && (best < 0 || t.arrivedMs >= texts.get(best).arrivedMs))
+            {
+                best = i;
+            }
+        }
+        return best;
     }
 
     /** A group text is named by its message id, big-endian, then 28 zero bytes (docs/PUSH_PREVIEWS.md). */
@@ -650,22 +715,34 @@ final class AutoDelete
         final String id;
         final long sentSeconds;
         final long expiresMs;
+        /** A private message: its end never goes again (section 6, rule 2). */
+        final boolean privately;
 
         Own(final String id, final long sentSeconds, final long expiresMs)
+        {
+            this(id, sentSeconds, expiresMs, false);
+        }
+
+        Own(final String id, final long sentSeconds, final long expiresMs, final boolean privately)
         {
             this.id = id;
             this.sentSeconds = sentSeconds;
             this.expiresMs = expiresMs;
+            this.privately = privately;
         }
     }
 
-    /** The ends sent again to a member who joins: of the last 7 days, more than 60 s left, the newest 32, oldest first. */
+    /**
+     * The ends sent again to a member who joins: of the last 7 days, more than 60 s left, the newest 32, oldest first;
+     * never a private message's.
+     */
     static List<Own> resend(final List<Own> own, final long nowMs)
     {
         final List<Own> alive = new ArrayList<>();
         for (final Own m : own)
         {
-            if (m.sentSeconds * 1000L >= nowMs - RESEND_WINDOW_MS && m.expiresMs - nowMs > SERVE_MARGIN_MS)
+            if (!m.privately && m.sentSeconds * 1000L >= nowMs - RESEND_WINDOW_MS
+                && m.expiresMs - nowMs > SERVE_MARGIN_MS)
             {
                 alive.add(m);
             }

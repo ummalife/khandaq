@@ -34,10 +34,13 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  *   <li>The end of each message of ours sent under it goes as {@code 02 68} right after the text (toxcore gives its
  *   message id when it sends it), after a waiting text once it went, and after each BEGIN of a file (section 6, rule
  *   2), and again to each member who joins: the newest 32 of the last 7 days with more than 60 s left, 5 to 11 s after
- *   the join. A private message of ours carries no id through this JNI: it goes here at its end, no packet.</li>
+ *   the join. A private message of ours: toxcore gives it no id, so it gets one of ours under a timer, and its end
+ *   (kind 3) goes to its member alone right after it, never again at a join (section 6, rule 2).</li>
  *   <li>The end of a member's message: the author's own (first hand) is final; one a member relays before the row it
  *   serves stands until the author's comes; one that comes before its message waits 10 minutes, at most 256 a group.
- *   A member's message without an end never goes (section 6, rule 5). Khandaq Community has none.</li>
+ *   A member's message without an end never goes (section 6, rule 5). Khandaq Community has none. A member's end of
+ *   kind 3 names the private text it came after: the newest from that member without an anchor, at most 60 s old,
+ *   which takes the anchor (section 6, rule 3a); it never waits.</li>
  *   <li>The history: a member never serves a row that ended or has 60 s or less left, and sends the end it holds
  *   before the row (section 8).</li>
  *   <li>The deletion: at its end, by the one sweep of AutoDeleteFriend, as a delete for everyone goes here
@@ -76,6 +79,12 @@ final class AutoDeleteGroup
         /** Our own file of a group by its 32-byte id. */
         @Nullable
         GroupMessage ourFile(String groupId, String msgIdHash);
+
+        /** The private texts a member sent us in a group that came at or after sinceMs, in the order they came. */
+        List<GroupMessage> privateFrom(String groupId, String author, long sinceMs);
+
+        /** A private text of a member takes the id the anchor of its end gives it (section 6, rule 3a). */
+        void name(long id, String messageIdTox);
     }
 
     /** How a packet goes: to the group, or to one member privately; toxcore, or a test's own. */
@@ -104,6 +113,7 @@ final class AutoDeleteGroup
         @Override
         public GroupMessage theirs(final String groupId, final String author, final int kind, final String anchorHex)
         {
+            // A text of the group (kind 1) and a private text (kind 3) never name each other (section 6, rule 3a).
             final List<GroupMessage> rows = kind == AutoDelete.KIND_FILE
                                             ? orma.selectFromGroupMessage()
                                                   .group_identifierEq(groupId.toLowerCase(Locale.ROOT))
@@ -113,6 +123,7 @@ final class AutoDeleteGroup
                                                   .group_identifierEq(groupId.toLowerCase(Locale.ROOT))
                                                   .tox_group_peer_pubkeyEq(author.toUpperCase(Locale.ROOT))
                                                   .message_id_toxEq(textId(anchorHex)).directionEq(0)
+                                                  .private_messageEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)
                                                   .orderByIdDesc().toList();
             if (rows != null)
             {
@@ -145,6 +156,24 @@ final class AutoDeleteGroup
                                                 .msg_id_hashEq(msgIdHash.toUpperCase(Locale.ROOT)).orderByIdDesc()
                                                 .toList();
             return rows == null || rows.isEmpty() ? null : rows.get(0);
+        }
+
+        @Override
+        public List<GroupMessage> privateFrom(final String groupId, final String author, final long sinceMs)
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage()
+                                                .group_identifierEq(groupId.toLowerCase(Locale.ROOT))
+                                                .tox_group_peer_pubkeyEq(author.toUpperCase(Locale.ROOT))
+                                                .directionEq(0).private_messageEq(1)
+                                                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
+                                                .rcvd_timestampGe(sinceMs).orderByIdAsc().toList();
+            return rows == null ? new ArrayList<>() : rows;
+        }
+
+        @Override
+        public void name(final long id, final String messageIdTox)
+        {
+            orma.updateGroupMessage().idEq(id).message_id_tox(messageIdTox).execute();
         }
     };
 
@@ -419,7 +448,25 @@ final class AutoDeleteGroup
 
     private static int kindOf(final GroupMessage m)
     {
-        return m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value ? AutoDelete.KIND_FILE : AutoDelete.KIND_TEXT;
+        if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            return AutoDelete.KIND_FILE;
+        }
+        return m.private_message != 0 ? AutoDelete.KIND_PRIVATE : AutoDelete.KIND_TEXT;
+    }
+
+    /**
+     * The id a private text of ours takes as it goes (section 6, rule 2): toxcore gives it none, and only its end needs
+     * one, so it is given under our own timer alone; null without one (the row keeps the empty id it had).
+     */
+    @Nullable
+    static String privateIdFor(@Nullable final String groupId)
+    {
+        if (noTimer(groupId) || ownPeriod(groupId) == 0)
+        {
+            return null;
+        }
+        return String.format(Locale.ROOT, "%08x", AutoDelete.newPrivateId(RANDOM));
     }
 
     /**
@@ -652,13 +699,17 @@ final class AutoDeleteGroup
                     AutoDeleteFriend.store.putEnd(chat, rowId, expires, true, m.sent_timestamp / 1000L, period);
                 }
                 AutoDeleteFriend.kick(expires);
-                if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value && m.private_message == 0
-                    && realId(m.message_id_tox))
+                if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value && realId(m.message_id_tox))
                 {
                     final byte[] packet = packetOf(m, new long[]{m.sent_timestamp / 1000L, period}, expires);
-                    if (packet != null)
+                    if (packet != null && m.private_message == 0)
                     {
                         sender.toGroup(m.group_identifier, packet);
+                    }
+                    else if (packet != null && realKey(m.sent_privately_to_tox_group_peer_pubkey))
+                    {
+                        // A private text of ours: its end (kind 3) to its member alone, right after it.
+                        sender.toMember(m.group_identifier, m.sent_privately_to_tox_group_peer_pubkey, packet);
                     }
                 }
                 return;
@@ -735,11 +786,32 @@ final class AutoDeleteGroup
         {
             return;
         }
-        final GroupMessage row = rows.theirs(groupId, author, end.kind, end.anchorHex());
-        if (row == null)
+        GroupMessage row;
+        if (end.kind == AutoDelete.KIND_PRIVATE)
         {
-            hold(groupId, end, firstHand, nowMs);
-            return;
+            // Section 6, rule 3a: from the author to us alone; the text it names, or the one it came right after.
+            if (!privately || !firstHand)
+            {
+                return;
+            }
+            row = rows.theirs(groupId, author, end.kind, end.anchorHex());
+            if (row == null)
+            {
+                row = bindPrivate(groupId, author, end, nowMs);
+            }
+            if (row == null)
+            {
+                return;
+            }
+        }
+        else
+        {
+            row = rows.theirs(groupId, author, end.kind, end.anchorHex());
+            if (row == null)
+            {
+                hold(groupId, end, firstHand, nowMs);
+                return;
+            }
         }
         final long kept;
         synchronized (AutoDeleteFriend.LOCK)
@@ -757,6 +829,36 @@ final class AutoDeleteGroup
             kept = after.expiresMs;
         }
         AutoDeleteFriend.kick(kept);
+    }
+
+    /**
+     * The private text an end of kind 3 came after (section 6, rule 3a): the newest the author sent us without an
+     * anchor, at most 60 s before it, named now by the end's anchor; null when there is none, and the end is dropped.
+     */
+    @Nullable
+    private static GroupMessage bindPrivate(final String groupId, final String author, final AutoDelete.EndPacket end,
+                                            final long nowMs)
+    {
+        final List<GroupMessage> recent = rows.privateFrom(groupId, author, nowMs - AutoDelete.PRIVATE_BIND_MS);
+        final List<AutoDelete.PrivateText> texts = new ArrayList<>();
+        for (final GroupMessage m : recent)
+        {
+            texts.add(new AutoDelete.PrivateText(arrived(m), realId(m.message_id_tox) ? AutoDelete.hex(
+                    AutoDelete.textAnchor(Long.parseLong(m.message_id_tox, 16))) : null));
+        }
+        final int at = AutoDelete.bindPrivate(texts, end.anchorHex(), nowMs, true, true);
+        if (at < 0)
+        {
+            return null;
+        }
+        final GroupMessage row = recent.get(at);
+        if (texts.get(at).anchorHex == null)
+        {
+            final String id = textId(end.anchorHex());
+            rows.name(row.id, id);
+            row.message_id_tox = id;
+        }
+        return row;
     }
 
     private static void hold(final String groupId, final AutoDelete.EndPacket end, final boolean firstHand,
@@ -844,7 +946,7 @@ final class AutoDeleteGroup
         final List<AutoDelete.Own> own = new ArrayList<>();
         for (final GroupMessage m : rows.ours(groupId, nowMs - AutoDelete.RESEND_WINDOW_MS))
         {
-            if (m == null || m.private_message != 0 || anchorOf(m) == null)
+            if (m == null || anchorOf(m) == null)
             {
                 continue;
             }
@@ -855,7 +957,9 @@ final class AutoDeleteGroup
             }
             if (end != null)
             {
-                own.add(new AutoDelete.Own(Long.toString(m.id), m.sent_timestamp / 1000L, end[0]));
+                // A private message's end never goes again (AutoDelete.resend).
+                own.add(new AutoDelete.Own(Long.toString(m.id), m.sent_timestamp / 1000L, end[0],
+                                           m.private_message != 0));
                 byId.put(Long.toString(m.id), m);
             }
         }

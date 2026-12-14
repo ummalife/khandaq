@@ -30,6 +30,8 @@ import static org.junit.Assert.assertTrue;
  * message or for Khandaq Community is dropped, one before its message waits (bounded); a text that came after its
  * end is refused; the ends sent again to a member who joins; the serve leaves out what ends within 60 s and sends the
  * end before the row; what is past its end is shown nowhere and counted nowhere; the default of a group that begins.
+ * Private messages (section 6, rules 2 and 3a): ours takes an id under a timer and its end, kind 3, goes to its member
+ * alone and never again at a join; a member's end of kind 3 names the private text it came after.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -86,10 +88,13 @@ public class AutoDeleteGroupTest
         {
             for (final GroupMessage m : byId.values())
             {
+                // As the database's: a text of the group and a private text never name each other.
                 if (m.direction == 0 && groupId.equalsIgnoreCase(m.group_identifier)
                     && author.equalsIgnoreCase(m.tox_group_peer_pubkey)
                     && (kind == AutoDelete.KIND_FILE ? anchorHex.equalsIgnoreCase(m.msg_id_hash)
-                                                     : AutoDeleteGroup.textId(anchorHex).equals(m.message_id_tox)))
+                                                     : AutoDeleteGroup.textId(anchorHex).equals(m.message_id_tox)
+                                                       && (m.private_message == 1)
+                                                          == (kind == AutoDelete.KIND_PRIVATE)))
                 {
                     return m;
                 }
@@ -122,6 +127,29 @@ public class AutoDeleteGroupTest
                 }
             }
             return null;
+        }
+
+        @Override
+        public List<GroupMessage> privateFrom(final String groupId, final String author, final long sinceMs)
+        {
+            final List<GroupMessage> out = new ArrayList<>();
+            for (long id = 1; id < next; id++)
+            {
+                final GroupMessage m = byId.get(id);
+                if (m != null && m.direction == 0 && m.private_message == 1
+                    && groupId.equalsIgnoreCase(m.group_identifier) && author.equalsIgnoreCase(m.tox_group_peer_pubkey)
+                    && m.rcvd_timestamp >= sinceMs)
+                {
+                    out.add(m);
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public void name(final long id, final String messageIdTox)
+        {
+            byId.get(id).message_id_tox = messageIdTox;
         }
     }
 
@@ -305,14 +333,148 @@ public class AutoDeleteGroupTest
                      toGroup);
     }
 
-    @Test
-    public void a_private_message_of_ours_goes_here_and_sends_nothing()
+    // ---- private messages (section 6, rules 2 and 3a) ----
+
+    private static String privatePacket(final String author, final String messageId, final long sentSeconds,
+                                        final long period)
     {
-        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
-        final GroupMessage m = text(1, US, null, now);
+        return AutoDelete.hex(AutoDelete.groupEndPacket(AutoDelete.KIND_PRIVATE, AutoDelete.textAnchor(
+                Long.parseLong(messageId, 16)), AutoDelete.unhex(author), sentSeconds, period));
+    }
+
+    private static AutoDelete.EndPacket privateEnd(final String author, final String messageId, final long sentSeconds,
+                                                   final long period)
+    {
+        final byte[] p = AutoDelete.unhex(privatePacket(author, messageId, sentSeconds, period));
+        return AutoDelete.readGroupEnd(p, p.length);
+    }
+
+    private GroupMessage theirPrivate(final long arrivedMs)
+    {
+        final GroupMessage m = text(0, AUTHOR, "", arrivedMs);
         m.private_message = 1;
-        assertTrue(book.end(chat(), insert(m)) != null);
-        assertTrue(toGroup.isEmpty() && toMember.isEmpty());
+        return m;
+    }
+
+    @Test
+    public void a_private_message_of_ours_takes_an_id_under_a_timer_and_its_end_goes_to_its_member_alone()
+    {
+        assertNull("no timer: no id, the row keeps the empty one", AutoDeleteGroup.privateIdFor(GROUP));
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.HOUR, false);
+        final String id = AutoDeleteGroup.privateIdFor(GROUP);
+        assertTrue(id, id != null && id.matches("[0-9a-f]{8}") && !"00000000".equals(id));
+        assertNull("Khandaq Community has no timer", AutoDeleteGroup.privateIdFor(COMMUNITY));
+        final GroupMessage m = text(1, US, id, now);
+        m.private_message = 1;
+        m.sent_privately_to_tox_group_peer_pubkey = JOINER;
+        final long row = insert(m);
+        assertTrue("it goes here at its end", book.end(chat(), row) != null);
+        assertEquals(Arrays.asList(JOINER + " " + privatePacket(US, id, now / 1000L, AutoDelete.HOUR)), toMember);
+        assertTrue("nothing to the group", toGroup.isEmpty());
+        final GroupMessage before = text(1, US, null, now);
+        before.private_message = 1;
+        before.sent_privately_to_tox_group_peer_pubkey = JOINER;
+        assertTrue(book.end(chat(), insert(before)) != null);
+        assertEquals("one without an id (sent before this version) sends nothing", 1, toMember.size());
+    }
+
+    @Test
+    public void the_end_of_their_private_message_names_the_text_it_came_after()
+    {
+        final GroupMessage older = theirPrivate(now - 30_000L);
+        final GroupMessage newer = theirPrivate(now - 2_000L);
+        insert(older);
+        insert(newer);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L - 2, AutoDelete.DAY), true,
+                             now);
+        assertEquals("5ec2e7a1", newer.message_id_tox);
+        assertEquals("", older.message_id_tox);
+        assertArrayEquals(new long[]{(now / 1000L - 2) * 1000L + AutoDelete.DAY * 1000L, 1},
+                          book.end(chat(), newer.id));
+        assertNull(book.end(chat(), older.id));
+        // A second end for it is the author's again: the first is final.
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L - 2, AutoDelete.HOUR), true,
+                             now + 1_000L);
+        assertArrayEquals(new long[]{(now / 1000L - 2) * 1000L + AutoDelete.DAY * 1000L, 1},
+                          book.end(chat(), newer.id));
+        // The next end names the older text, now the newest without an anchor.
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "00c0ffee", now / 1000L - 30, AutoDelete.WEEK),
+                             true, now + 1_000L);
+        assertEquals("00c0ffee", older.message_id_tox);
+        assertTrue(book.end(chat(), older.id) != null);
+    }
+
+    @Test
+    public void an_end_of_kind_3_to_the_group_relayed_late_or_alone_is_dropped_and_never_waits()
+    {
+        final GroupMessage m = theirPrivate(now - 61_000L);
+        insert(m);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L, AutoDelete.DAY), true, now);
+        assertNull("its text came more than 60 s before", book.end(chat(), m.id));
+        final GroupMessage fresh = theirPrivate(now - 1_000L);
+        insert(fresh);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L, AutoDelete.DAY), false,
+                             now);
+        assertNull("to the group, not privately", book.end(chat(), fresh.id));
+        AutoDeleteGroup.take(GROUP, SERVER, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L, AutoDelete.DAY), true, now);
+        assertNull("relayed by another member", book.end(chat(), fresh.id));
+        assertEquals("", fresh.message_id_tox);
+        AutoDeleteGroup.take(GROUP, JOINER, US, privateEnd(JOINER, "5ec2e7a1", now / 1000L, AutoDelete.DAY), true, now);
+        assertEquals("a member who sent us no private text", 0, AutoDeleteGroup.waiting(GROUP));
+        assertNull(book.end(chat(), fresh.id));
+    }
+
+    @Test
+    public void a_private_text_and_a_text_of_the_group_never_name_each_other()
+    {
+        final GroupMessage text = text(0, AUTHOR, "5ec2e7a1", now - 1_000L);
+        insert(text);
+        final GroupMessage priv = theirPrivate(now - 1_000L);
+        insert(priv);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, privateEnd(AUTHOR, "5ec2e7a1", now / 1000L, AutoDelete.DAY), true, now);
+        assertNull("kind 3 never names a text of the group", book.end(chat(), text.id));
+        assertEquals("5ec2e7a1", priv.message_id_tox);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY), true, now);
+        assertNull(book.end(chat(), text.id));
+        final GroupMessage another = theirPrivate(now - 500L);
+        insert(another);
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY), true, now);
+        assertEquals("kind 1 never names a private text, and waits for its text", "", another.message_id_tox);
+        assertEquals(1, AutoDeleteGroup.waiting(GROUP));
+    }
+
+    @Test
+    public void the_end_of_a_private_message_of_ours_does_not_go_again_at_a_join()
+    {
+        AutoDeleteGroup.setOwn(GROUP, AutoDelete.DAY, false);
+        final GroupMessage priv = text(1, US, "5ec2e7a1", now - 60_000L);
+        priv.private_message = 1;
+        priv.sent_privately_to_tox_group_peer_pubkey = SERVER;
+        insert(priv);
+        insert(text(1, US, "0a0b0c0d", now - 30_000L));
+        toMember.clear();
+        assertEquals(1, AutoDeleteGroup.resendTo(GROUP, JOINER, now));
+        assertEquals(Arrays.asList(JOINER + " " + packet(US, "0a0b0c0d", (now - 30_000L) / 1000L, AutoDelete.DAY)),
+                     toMember);
+    }
+
+    @Test
+    public void the_database_keeps_a_private_text_and_a_text_of_the_group_apart() throws Exception
+    {
+        final String group = SettingsParitySource.java("AutoDeleteGroup.java");
+        assertTrue(group.contains(".message_id_toxEq(textId(anchorHex)).directionEq(0) "
+                                  + ".private_messageEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)"));
+        assertTrue(group.contains(".directionEq(0).private_messageEq(1) "
+                                  + ".TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value) "
+                                  + ".rcvd_timestampGe(sinceMs).orderByIdAsc().toList();"));
+        final String send = SettingsParitySource.body(SettingsParitySource.java("GroupMemberActions.java"),
+                                                      "static boolean sendPrivateGroupMessage(");
+        final int sent = send.indexOf("tox_group_send_private_message_by_peerpubkey(");
+        final int id = send.indexOf("final String own_id = AutoDeleteGroup.privateIdFor(group_id);");
+        final int named = send.indexOf("if (own_id != null) { m.message_id_tox = own_id; }");
+        final int stored = send.indexOf("insert_into_group_message_db(m, true);");
+        assertTrue("sent, then the id given to the row, then stored (its end goes as it is stored)",
+                   sent >= 0 && sent < id && id < named && named < stored);
     }
 
     @Test

@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq daxînin</h2>
-          <p class="lead">Li ser her platformê belaş e. Telefon wê ji Google Play an App Store saz dikin; komputer wê ji GitHub dadixînin, bi îmzeyeke ku hûn dikarin kontrol bikin.</p>
+          <p class="lead">Li ser her platformê belaş e. Telefon wê ji Google Play an App Store saz dikin, û telefonên Android ên bê Google Play ji vê malperê; komputer wê ji GitHub dadixînin, bi îmzeyeke ku hûn dikarin kontrol bikin.</p>
           <p class="small">Her pelê komputerê li ser <a href="/ku/downloads/">neynika khandaq.org</a> jî heye.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Amûra we</p>
                 <h3>Android</h3>
-                <p>Ji Google Play, ku wê rojane jî dihêle. Android 8+. Pakêt: <code>com.khandaq.messenger</code>.</p>
+                <p>Ji Google Play, ku wê rojane jî dihêle. Google Play li ser telefona we tune ye? APK ji vê malperê heman sepan e, bi heman kilîlê hatiye îmzekirin. Android 8+. Pakêt: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play vekin</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Daxînin (.apk)</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Ji App Store saz bikin" data-note="iPhone û iPad bi iOS 15 an nûtir, ji App Store. Platformên din li jêr in.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Berî ku hûn daxistinekê bimeşînin, wê kontrol bikin</h3>
-            <p>Her pelê komputerê bi kilîleke ku di depoya koda çavkaniyê de hatiye weşandin hatiye îmzekirin; ew cihekî ji vê malperê cuda ye. Li vir berhevoka kontrolê bi tena serê xwe nikare alîkariyê bike: kî ku bikaribe daxistinê biguherîne, dikare berhevoka kontrolê ya li kêleka wê jî biguherîne. Lê îmzeyeke ku bi kilîleke ne li ser vî serverî hatibe çêkirin, dikare.</p>
+            <p>Her pelê komputerê û APK-ya Android bi kilîleke ku di depoya koda çavkaniyê de hatiye weşandin hatine îmzekirin; ew cihekî ji vê malperê cuda ye. Li vir berhevoka kontrolê bi tena serê xwe nikare alîkariyê bike: kî ku bikaribe daxistinê biguherîne, dikare berhevoka kontrolê ya li kêleka wê jî biguherîne. Lê îmzeyeke ku bi kilîleke ne li ser vî serverî hatibe çêkirin, dikare.</p>
             <ol>
               <li>Lîsteya îmzekeran ji depoyê bigirin, ne ji vê rûpelê:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq li ser Google Play</a> vekin.</li>
                   <li>Li «Install» bitikînin. Rojanekirin bi rêya Google Play tên.</li>
                   <li>Berê guhertoyeke kevn a bi destan sazkirî an guhertoyeke debug bi kar dianîn? Profîla xwe derxin, sepana kevn rakin, ji Google Play saz bikin û profîlê têxin. Kilîla îmzekirinê cuda ye, ji ber vê sepana nû nikare ya kevn li cihê wê rojane bike.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK, ji bo telefonên bê Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> û îmzeya wî, <code>khandaq-android.apk.sig</code>, daxînin û wek li jor hatiye nîşandan li ser komputerê herduyan kontrol bikin.</li>
+                  <li>Pelê li ser telefonê vekin. Cara yekem, Android ji we dixwaze ku hûn destûra sazkirinê bidin gerokê an rêveberê pelan ê ku we pel pê vekiriye.</li>
+                  <li>Ew heman sepan e ku Google Play saz dike, bi heman kilîlê hatiye îmzekirin: ew li ser kopiyeke ji Google Play saz dibe û profîla we diparêze, û Google Play dikare wê rojane bike. Heke hûn wê li ser guhertoyeke ceribandinê saz bikin, Android dibêje ku sepan nehat sazkirin: profîla xwe derxin, guhertoya ceribandinê rakin, APK saz bikin û profîlê têxin.</li>
+                  <li>Bê xizmetên Google, Khandaq bi push şiyar nabe: peyam tenê dema ku ew di paşxaneyê de dixebite tên. Gava guhertoyeke nû derkeve, sepan ji we re dibêje, û «Rojane bikin» vê rûpelê vedike.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Ez Khandaq ji ku daxînim?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> rûpela fermî ya <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ku wê rojane jî dihêle. <strong>iPhone û iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ku ew jî wê rojane dihêle. <strong>Windows, macOS, Linux:</strong> beşa <a href="#download">Daxistin</a> li jor.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> rûpela fermî ya <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ku wê rojane jî dihêle, an jî, li ser telefoneke bê Google Play, APK di beşa <a href="#dl-android">Daxistin</a> de. <strong>iPhone û iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ku ew jî wê rojane dihêle. <strong>Windows, macOS, Linux:</strong> beşa <a href="#download">Daxistin</a> li jor.</p></div>
             </details>
             <details class="qa">
               <summary>Ez çawa çewtiyekê ragihînim?</summary>

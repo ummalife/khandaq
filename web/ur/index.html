@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq ڈاؤن لوڈ کریں</h2>
-          <p class="lead">ہر پلیٹ فارم پر مفت۔ فونز پر اسے Google Play یا App Store سے انسٹال کیا جاتا ہے؛ کمپیوٹرز کے لیے اسے GitHub سے ڈاؤن لوڈ کیا جاتا ہے، ایسے دستخط کے ساتھ جسے آپ جانچ سکتے ہیں۔</p>
+          <p class="lead">ہر پلیٹ فارم پر مفت۔ فونز پر اسے Google Play یا App Store سے انسٹال کیا جاتا ہے، اور Google Play کے بغیر Android فونز پر اس سائٹ سے؛ کمپیوٹرز کے لیے اسے GitHub سے ڈاؤن لوڈ کیا جاتا ہے، ایسے دستخط کے ساتھ جسے آپ جانچ سکتے ہیں۔</p>
           <p class="small">ڈیسک ٹاپ کی ہر فائل <a href="/ur/downloads/">khandaq.org کے مرر</a> پر بھی موجود ہے۔</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>آپ کی ڈیوائس</p>
                 <h3>Android</h3>
-                <p>Google Play سے، جو اسے اپ ڈیٹ بھی رکھتا ہے۔ Android 8+۔ پیکیج <code>com.khandaq.messenger</code>۔</p>
+                <p>Google Play سے، جو اسے اپ ڈیٹ بھی رکھتا ہے۔ فون پر Google Play نہیں ہے؟ اس سائٹ کا APK وہی ایپ ہے، اسی کلید سے دستخط شدہ۔ Android 8+۔ پیکیج <code>com.khandaq.messenger</code>۔</p>
                 <span class="meta">v0.2.111، GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play کھولیں</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk ڈاؤن لوڈ کریں</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store سے انسٹال کریں" data-note="iOS 15 یا اس سے نئے ورژن والے iPhone اور iPad کے لیے، App Store سے۔ دوسرے پلیٹ فارمز نیچے ہیں۔">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">چلانے سے پہلے ڈاؤن لوڈ کی جانچ کریں</h3>
-            <p>ڈیسک ٹاپ کی ہر فائل پر ایک ایسی کلید سے دستخط کیے جاتے ہیں جو سورس ریپوزٹری میں شائع ہے، یعنی اس ویب سائٹ سے الگ جگہ پر۔ یہاں صرف چیک سم کافی نہیں: جو ڈاؤن لوڈ بدل سکتا ہے، وہ اس کے ساتھ رکھا چیک سم بھی بدل سکتا ہے۔ ایسی کلید سے کیا گیا دستخط کام آتا ہے جو اس سرور کے پاس ہے ہی نہیں۔</p>
+            <p>ڈیسک ٹاپ کی ہر فائل اور Android کے APK پر ایک ایسی کلید سے دستخط کیے جاتے ہیں جو سورس ریپوزٹری میں شائع ہے، یعنی اس ویب سائٹ سے الگ جگہ پر۔ یہاں صرف چیک سم کافی نہیں: جو ڈاؤن لوڈ بدل سکتا ہے، وہ اس کے ساتھ رکھا چیک سم بھی بدل سکتا ہے۔ ایسی کلید سے کیا گیا دستخط کام آتا ہے جو اس سرور کے پاس ہے ہی نہیں۔</p>
             <ol>
               <li>دستخط کنندگان کی فہرست ریپوزٹری سے لیں، اس صفحے سے نہیں:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play پر Khandaq</a> کھولیں۔</li>
                   <li>“انسٹال کریں” پر ٹیپ کریں۔ اپ ڈیٹس Google Play کے ذریعے آتی ہیں۔</li>
                   <li>کیا آپ پہلے سائیڈ لوڈ کی ہوئی یا ڈیبگ بلڈ استعمال کر رہے تھے؟ اپنا پروفائل ایکسپورٹ کریں، پرانی ایپ ان انسٹال کریں، Google Play سے انسٹال کریں اور پروفائل امپورٹ کریں۔ دستخط کی کلید مختلف ہے، اس لیے نئی ایپ پرانی ایپ کو اس کی جگہ پر اپ ڈیٹ نہیں کر سکتی۔</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK، Google Play کے بغیر فونز کے لیے</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> اور اس کا دستخط، <code>khandaq-android.apk.sig</code>، ڈاؤن لوڈ کریں اور اوپر بتائے گئے طریقے سے کمپیوٹر پر ان کی جانچ کریں۔</li>
+                  <li>فون پر فائل کھولیں۔ پہلی بار Android آپ سے کہتا ہے کہ جس براؤزر یا فائل مینیجر سے آپ نے اسے کھولا ہے، اس سے انسٹال کرنے کی اجازت دیں۔</li>
+                  <li>یہ وہی ایپ ہے جو Google Play انسٹال کرتا ہے، اسی کلید سے دستخط شدہ: یہ Google Play سے انسٹال کی گئی کاپی کے اوپر انسٹال ہو جاتی ہے اور آپ کا پروفائل برقرار رکھتی ہے، اور Google Play اسے اپ ڈیٹ کر سکتا ہے۔ ٹیسٹ بلڈ کے اوپر انسٹال کرنے پر Android کہتا ہے کہ ایپ انسٹال نہیں ہوئی: اپنا پروفائل ایکسپورٹ کریں، ٹیسٹ بلڈ ہٹا دیں، APK انسٹال کریں اور پروفائل امپورٹ کریں۔</li>
+                  <li>Google سروسز کے بغیر Khandaq کو push کے ذریعے جگایا نہیں جاتا: پیغامات اسی وقت آتے ہیں جب یہ بیک گراؤنڈ میں چلتا رہے۔ نیا ورژن آنے پر ایپ آپ کو بتاتی ہے، اور “اپ ڈیٹ کریں” یہ صفحہ کھولتا ہے۔</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq کہاں سے ڈاؤن لوڈ کروں؟</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> پر آفیشل صفحہ، جو اسے اپ ڈیٹ بھی رکھتا ہے۔ <strong>iPhone اور iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، جو اسے اپ ڈیٹ بھی رکھتا ہے۔ <strong>Windows، macOS، Linux:</strong> اوپر <a href="#download">ڈاؤن لوڈ</a> والا حصہ۔</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> پر آفیشل صفحہ، جو اسے اپ ڈیٹ بھی رکھتا ہے، یا Google Play کے بغیر فون پر <a href="#dl-android">ڈاؤن لوڈ</a> والے حصے میں موجود APK۔ <strong>iPhone اور iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، جو اسے اپ ڈیٹ بھی رکھتا ہے۔ <strong>Windows، macOS، Linux:</strong> اوپر <a href="#download">ڈاؤن لوڈ</a> والا حصہ۔</p></div>
             </details>
             <details class="qa">
               <summary>میں بگ کی اطلاع کیسے دوں؟</summary>

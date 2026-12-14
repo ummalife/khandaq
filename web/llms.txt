@@ -20,6 +20,7 @@ There is no Khandaq server between two people: messages go end-to-end encrypted 
 ## Downloads
 
 - [Google Play](https://play.google.com/store/apps/details?id=com.khandaq.messenger): Android
+- [The APK](https://khandaq.org/downloads/khandaq-android.apk): Android without Google Play, the same app and key as Google Play's, with a signature beside it
 - [App Store](https://apps.apple.com/app/id6778094710): iPhone and iPad
 - [GitHub releases](https://github.com/ummalife/khandaq/releases/latest): Windows (an installer, or a portable zip), macOS and Linux, each file with a signature to check before running it
 

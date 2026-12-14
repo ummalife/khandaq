@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq-ı yükləyin</h2>
-          <p class="lead">Bütün platformalarda pulsuzdur. Telefonlara Google Play və ya App Store-dan quraşdırılır, kompüterlərə isə yoxlaya biləcəyiniz imza ilə GitHub-dan yüklənir.</p>
+          <p class="lead">Bütün platformalarda pulsuzdur. Telefonlara Google Play və ya App Store-dan, Google Play olmayan Android telefonlara da bu saytdan quraşdırılır, kompüterlərə isə yoxlaya biləcəyiniz imza ilə GitHub-dan yüklənir.</p>
           <p class="small">Bütün masaüstü faylları həm də <a href="/az/downloads/">khandaq.org güzgüsündə</a> var.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Sizin cihazınız</p>
                 <h3>Android</h3>
-                <p>Google Play vasitəsilə, yeniləmələr də oradan gəlir. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
+                <p>Google Play vasitəsilə, yeniləmələr də oradan gəlir. Telefonda Google Play yoxdur? Bu saytdakı APK eyni tətbiqdir, eyni açarla imzalanıb. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play-i açın</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Yükləyin (.apk)</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store-dan quraşdırın" data-note="iOS 15 və ya daha yeni versiyalı iPhone və iPad, App Store-dan. Digər platformalar aşağıdadır.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Yüklənmiş faylı işə salmazdan əvvəl yoxlayın</h3>
-            <p>Hər masaüstü faylı bu saytdan fərqli yerdə, mənbə kodu repozitoriyasında dərc olunmuş açarla imzalanıb. Burada təkcə yoxlama cəmi kömək edə bilməz: yüklənən faylı dəyişə bilən hər kəs onun yanındakı yoxlama cəmini də dəyişə bilər. Bu serverdə olmayan açarla qoyulmuş imza isə kömək edir.</p>
+            <p>Hər masaüstü faylı və Android APK faylı bu saytdan fərqli yerdə, mənbə kodu repozitoriyasında dərc olunmuş açarla imzalanıb. Burada təkcə yoxlama cəmi kömək edə bilməz: yüklənən faylı dəyişə bilən hər kəs onun yanındakı yoxlama cəmini də dəyişə bilər. Bu serverdə olmayan açarla qoyulmuş imza isə kömək edir.</p>
             <ol>
               <li>İmzalayanların siyahısını bu səhifədən deyil, repozitoriyadan götürün:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play-də Khandaq</a> səhifəsini açın.</li>
                   <li>«Quraşdırın» düyməsinə toxunun. Yeniləmələr Google Play vasitəsilə gəlir.</li>
                   <li>Əl ilə quraşdırılmış köhnə yığımdan və ya debug yığımından keçirsiniz? Profilinizi ixrac edin, köhnə tətbiqi silin, Google Play-dən quraşdırın və profili idxal edin. İmza açarı fərqlidir, ona görə yeni tətbiq köhnəni yerində yeniləyə bilməz.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: Google Play olmayan telefonlar üçün APK</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> faylını və onun imzasını (<code>khandaq-android.apk.sig</code>) yükləyin və hər ikisini yuxarıda göstərildiyi kimi kompüterdə yoxlayın.</li>
+                  <li>Faylı telefonda açın. İlk dəfə Android faylı açmaq üçün istifadə etdiyiniz brauzerdən və ya fayl menecerindən quraşdırmaya icazə verməyinizi istəyir.</li>
+                  <li>Bu, Google Play-in quraşdırdığı tətbiqin özüdür, eyni açarla imzalanıb: Google Play-dən quraşdırılmış nüsxənin üzərinə quraşdırılır və profilinizi saxlayır, Google Play də onu yeniləyə bilir. Test yığımının üzərinə quraşdırarkən isə Android tətbiqin quraşdırılmadığını bildirir: profilinizi ixrac edin, test yığımını silin, APK faylını quraşdırın və profili idxal edin.</li>
+                  <li>Google xidmətləri olmadan Khandaq-ı heç bir push oyatmır: mesajlar tətbiq fonda işləməyə davam etdikcə gəlir. Yeni versiya çıxanda tətbiq sizə xəbər verir, «Yenilə» düyməsi isə bu səhifəni açır.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq-ı haradan yükləyim?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> rəsmi <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> səhifəsi, yeniləmələr də oradan gəlir. <strong>iPhone və iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yeniləmələr də oradan gəlir. <strong>Windows, macOS, Linux:</strong> yuxarıdakı <a href="#download">Yükləmə</a> bölməsi.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> rəsmi <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> səhifəsi, yeniləmələr də oradan gəlir, yaxud Google Play olmayan telefonda <a href="#dl-android">Yükləmə</a> bölməsindəki APK. <strong>iPhone və iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yeniləmələr də oradan gəlir. <strong>Windows, macOS, Linux:</strong> yuxarıdakı <a href="#download">Yükləmə</a> bölməsi.</p></div>
             </details>
             <details class="qa">
               <summary>Xəta barədə necə xəbər verim?</summary>

@@ -32,7 +32,7 @@ All binaries are hosted on **[GitHub Releases](https://github.com/ummalife/khand
 
 | Platform | Download |
 |----------|----------|
-| Android | [Google Play](https://play.google.com/store/apps/details?id=com.khandaq.messenger) (not distributed as an APK here) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=com.khandaq.messenger), or for phones without it [khandaq-android.apk](https://khandaq.org/downloads/khandaq-android.apk) on khandaq.org: Google Play's own APK, with a [signature](https://khandaq.org/downloads/khandaq-android.apk.sig) to check |
 | Windows 10 and 11 (x64), installer | [khandaq-windows-installer.exe](https://github.com/ummalife/khandaq/releases/download/v0.2.111/khandaq-windows-installer.exe) |
 | Windows 10 and 11 (x64), portable | [khandaq-windows-x86_64.zip](https://github.com/ummalife/khandaq/releases/download/v0.2.111/khandaq-windows-x86_64.zip) |
 | macOS 11 or later (Apple Silicon, tested on macOS 26) | [khandaq-macos.zip](https://github.com/ummalife/khandaq/releases/download/v0.2.111/khandaq-macos.zip) |

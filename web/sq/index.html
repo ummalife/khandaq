@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Shkarko Khandaq</h2>
-          <p class="lead">Falas në çdo platformë. Në telefon instalohet nga Google Play ose App Store; në kompjuter shkarkohet nga GitHub, me një nënshkrim që mund ta verifikoni.</p>
+          <p class="lead">Falas në çdo platformë. Në telefon instalohet nga Google Play ose App Store, dhe në telefonat Android pa Google Play nga kjo faqe; në kompjuter shkarkohet nga GitHub, me një nënshkrim që mund ta verifikoni.</p>
           <p class="small">Çdo skedar për kompjuter gjendet edhe në <a href="/sq/downloads/">pasqyrën në khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Pajisja juaj</p>
                 <h3>Android</h3>
-                <p>Nga Google Play, që e mban edhe të përditësuar. Android 8+. Paketa <code>com.khandaq.messenger</code>.</p>
+                <p>Nga Google Play, që e mban edhe të përditësuar. Nuk keni Google Play në telefon? APK-ja nga kjo faqe është i njëjti aplikacion, i nënshkruar me të njëjtin çelës. Android 8+. Paketa <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Hap Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Shkarko .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instalo nga App Store" data-note="iPhone dhe iPad me iOS 15 ose më të ri, nga App Store. Platformat e tjera janë më poshtë.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Kontrolloni shkarkimin para se ta ekzekutoni</h3>
-            <p>Çdo skedar për kompjuter është nënshkruar me një çelës të publikuar në repozitorin e kodit burimor, një vend tjetër nga kjo faqe interneti. Vetëm shuma e kontrollit nuk ndihmon këtu: kush mund ta zëvendësonte skedarin, mund të zëvendësonte edhe shumën e kontrollit pranë tij. Këtë mund ta bëjë një nënshkrim i bërë me një çelës që ky server nuk e ka.</p>
+            <p>Çdo skedar për kompjuter dhe APK-ja për Android janë nënshkruar me një çelës të publikuar në repozitorin e kodit burimor, një vend tjetër nga kjo faqe interneti. Vetëm shuma e kontrollit nuk ndihmon këtu: kush mund ta zëvendësonte skedarin, mund të zëvendësonte edhe shumën e kontrollit pranë tij. Këtë mund ta bëjë një nënshkrim i bërë me një çelës që ky server nuk e ka.</p>
             <ol>
               <li>Merrni listën e nënshkruesve nga repozitori, jo nga kjo faqe:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Hapni <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq në Google Play</a>.</li>
                   <li>Prekni „Instalo“. Përditësimet vijnë përmes Google Play.</li>
                   <li>Keni një version të vjetër të instaluar jashtë Google Play ose një ndërtim debug? Eksportoni profilin, çinstaloni aplikacionin e vjetër, instalojeni nga Google Play dhe importoni profilin. Çelësi i nënshkrimit është ndryshe, ndaj aplikacioni i ri nuk mund ta përditësojë të vjetrin në vend.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK-ja për telefonat pa Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Shkarkoni <code>khandaq-android.apk</code> dhe nënshkrimin e tij, <code>khandaq-android.apk.sig</code>, dhe kontrollojini në një kompjuter si më lart.</li>
+                  <li>Hapni skedarin në telefon. Herën e parë, Android ju kërkon të lejoni instalimet nga shfletuesi ose menaxheri i skedarëve me të cilin e hapët.</li>
+                  <li>Është i njëjti aplikacion si ai nga Google Play, i nënshkruar me të njëjtin çelës: instalohet mbi një kopje nga Google Play dhe e ruan profilin tuaj, dhe Google Play mund ta përditësojë. Mbi një version testimi, Android tregon se aplikacioni nuk u instalua: eksportoni profilin, hiqni versionin e testimit, instaloni APK-në dhe importoni profilin.</li>
+                  <li>Pa shërbimet e Google, asnjë push nuk e zgjon Khandaq: mesazhet vijnë për sa kohë që aplikacioni vazhdon të punojë në sfond. Aplikacioni ju njofton kur del një version i ri, dhe „Përditëso“ hap këtë faqe.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Ku ta shkarkoj Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> faqja zyrtare në <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, e cila e mban edhe të përditësuar. <strong>iPhone dhe iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, që e mban edhe të përditësuar. <strong>Windows, macOS, Linux:</strong> seksioni <a href="#download">Shkarko</a> më lart.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> faqja zyrtare në <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, e cila e mban edhe të përditësuar, ose, në një telefon pa Google Play, APK-ja në seksionin <a href="#dl-android">Shkarko</a>. <strong>iPhone dhe iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, që e mban edhe të përditësuar. <strong>Windows, macOS, Linux:</strong> seksioni <a href="#download">Shkarko</a> më lart.</p></div>
             </details>
             <details class="qa">
               <summary>Si ta raportoj një gabim?</summary>

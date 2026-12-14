@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq herunterladen</h2>
-          <p class="lead">Kostenlos auf jeder Plattform. Auf Smartphones kommt die App aus Google Play oder dem App Store, auf Computern von GitHub, mit einer Signatur, die Sie prüfen können.</p>
+          <p class="lead">Kostenlos auf jeder Plattform. Auf Smartphones kommt die App aus Google Play oder dem App Store, auf Android-Smartphones ohne Google Play von dieser Website, auf Computern von GitHub, mit einer Signatur, die Sie prüfen können.</p>
           <p class="small">Jede Desktop-Datei liegt auch auf dem <a href="/de/downloads/">Mirror auf khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Ihr Gerät</p>
                 <h3>Android</h3>
-                <p>Aus Google Play, das die App auch aktuell hält. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
+                <p>Aus Google Play, das die App auch aktuell hält. Kein Google Play auf dem Smartphone? Die APK von dieser Website ist dieselbe App, mit demselben Schlüssel signiert. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play öffnen</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk herunterladen</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Aus dem App Store installieren" data-note="iPhone und iPad mit iOS 15 oder neuer, aus dem App Store. Die anderen Plattformen finden Sie weiter unten.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Einen Download vor dem Start prüfen</h3>
-            <p>Jede Desktop-Datei ist mit einem Schlüssel signiert, der im Quellcode-Repository veröffentlicht ist, also an einem anderen Ort als diese Website. Eine Prüfsumme allein hilft hier nicht: Wer den Download austauschen kann, kann auch die Prüfsumme daneben austauschen. Eine Signatur mit einem Schlüssel, den dieser Server nicht besitzt, hilft dagegen schon.</p>
+            <p>Jede Desktop-Datei und die Android-APK sind mit einem Schlüssel signiert, der im Quellcode-Repository veröffentlicht ist, also an einem anderen Ort als diese Website. Eine Prüfsumme allein hilft hier nicht: Wer den Download austauschen kann, kann auch die Prüfsumme daneben austauschen. Eine Signatur mit einem Schlüssel, den dieser Server nicht besitzt, hilft dagegen schon.</p>
             <ol>
               <li>Holen Sie die Liste der Signaturschlüssel aus dem Repository, nicht von dieser Seite:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Öffnen Sie <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq bei Google Play</a>.</li>
                   <li>Tippen Sie auf „Installieren“. Updates kommen über Google Play.</li>
                   <li>Sie nutzen noch eine alte, manuell installierte oder Debug-Version? Exportieren Sie Ihr Profil, deinstallieren Sie die alte App, installieren Sie die App aus Google Play und importieren Sie das Profil. Der Signaturschlüssel ist ein anderer, daher kann die neue App die alte nicht direkt aktualisieren.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: die APK, für Smartphones ohne Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Laden Sie <code>khandaq-android.apk</code> und die zugehörige Signatur <code>khandaq-android.apk.sig</code> herunter und prüfen Sie beide wie oben beschrieben auf einem Computer.</li>
+                  <li>Öffnen Sie die Datei auf dem Smartphone. Beim ersten Mal bittet Android Sie, Installationen aus dem Browser oder dem Dateimanager zu erlauben, mit dem Sie die Datei geöffnet haben.</li>
+                  <li>Es ist dieselbe App wie bei Google Play, mit demselben Schlüssel signiert: Sie lässt sich über eine Kopie aus Google Play installieren, behält Ihr Profil, und Google Play kann sie aktualisieren. Ist ein Test-Build installiert, meldet Android, dass die App nicht installiert wurde: Exportieren Sie Ihr Profil, entfernen Sie den Test-Build, installieren Sie die APK und importieren Sie das Profil.</li>
+                  <li>Ohne Google-Dienste weckt kein Push Khandaq: Nachrichten kommen an, solange die App im Hintergrund weiterläuft. Die App zeigt an, wenn eine neue Version erschienen ist, und „Aktualisieren“ öffnet diese Seite.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Wo kann ich Khandaq herunterladen?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> der offizielle Eintrag bei <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, der die App auch aktuell hält. <strong>iPhone und iPad:</strong> der <a href="https://apps.apple.com/app/id6778094710">App Store</a>, der die App ebenfalls aktuell hält. <strong>Windows, macOS, Linux:</strong> der Bereich <a href="#download">Download</a> weiter oben.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> der offizielle Eintrag bei <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, der die App auch aktuell hält, oder, auf einem Smartphone ohne Google Play, die APK im Bereich <a href="#dl-android">Download</a>. <strong>iPhone und iPad:</strong> der <a href="https://apps.apple.com/app/id6778094710">App Store</a>, der die App ebenfalls aktuell hält. <strong>Windows, macOS, Linux:</strong> der Bereich <a href="#download">Download</a> weiter oben.</p></div>
             </details>
             <details class="qa">
               <summary>Wie melde ich einen Fehler?</summary>

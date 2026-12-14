@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Завантажити Khandaq</h2>
-          <p class="lead">Безкоштовно на всіх платформах. На телефони Khandaq встановлюють із Google Play або App Store, на комп’ютери завантажують із GitHub разом із підписом, який можна перевірити.</p>
+          <p class="lead">Безкоштовно на всіх платформах. На телефони Khandaq встановлюють із Google Play або App Store, а на телефони Android без Google Play із цього сайту; на комп’ютери завантажують із GitHub разом із підписом, який можна перевірити.</p>
           <p class="small">Усі файли для комп’ютерів є також на <a href="/uk/downloads/">дзеркалі khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Ваш пристрій</p>
                 <h3>Android</h3>
-                <p>Із Google Play, який також оновлює застосунок. Android 8+. Пакет <code>com.khandaq.messenger</code>.</p>
+                <p>Із Google Play, який також оновлює застосунок. На телефоні немає Google Play? APK із цього сайту є тим самим застосунком, підписаним тим самим ключем. Android 8+. Пакет <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Відкрити Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Завантажити .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Встановити з App Store" data-note="iPhone та iPad з iOS 15 або новішою, із App Store. Інші платформи нижче.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Перевірте завантажений файл перед запуском</h3>
-            <p>Кожен файл для комп’ютера підписано ключем, опублікованим у репозиторії з вихідним кодом, тобто не там, де цей сайт. Сама лише контрольна сума тут не допоможе: той, хто зміг би підмінити файл, підмінив би й контрольну суму поруч із ним. А підпис, зроблений ключем, якого на цьому сервері немає, допоможе.</p>
+            <p>Кожен файл для комп’ютера та APK для Android підписано ключем, опублікованим у репозиторії з вихідним кодом, тобто не там, де цей сайт. Сама лише контрольна сума тут не допоможе: той, хто зміг би підмінити файл, підмінив би й контрольну суму поруч із ним. А підпис, зроблений ключем, якого на цьому сервері немає, допоможе.</p>
             <ol>
               <li>Візьміть список підписантів із репозиторію, а не з цієї сторінки:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Відкрийте <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq у Google Play</a>.</li>
                   <li>Натисніть «Установити». Оновлення надходять через Google Play.</li>
                   <li>Переходите зі старої збірки, встановленої вручну, чи з налагоджувальної? Експортуйте профіль, видаліть старий застосунок, встановіть Khandaq із Google Play та імпортуйте профіль. Ключ підпису інший, тож новий застосунок не може оновити старий поверх нього.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK для телефонів без Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Завантажте <code>khandaq-android.apk</code> і його підпис, <code>khandaq-android.apk.sig</code>, і перевірте їх на комп’ютері, як показано вище.</li>
+                  <li>Відкрийте файл на телефоні. Першого разу Android просить дозволити встановлення з браузера або файлового менеджера, яким ви відкрили файл.</li>
+                  <li>Це той самий застосунок, що його встановлює Google Play, підписаний тим самим ключем: він встановлюється поверх копії з Google Play і зберігає ваш профіль, а Google Play може його оновлювати. Поверх тестової збірки Android повідомляє, що застосунок не встановлено: експортуйте профіль, видаліть тестову збірку, встановіть APK та імпортуйте профіль.</li>
+                  <li>Без сервісів Google жоден push не пробуджує Khandaq: повідомлення надходять, поки застосунок і далі працює у фоні. Застосунок повідомляє, коли виходить нова версія, а «Оновити» відкриває цю сторінку.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Де завантажити Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> офіційна сторінка в <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, звідки надходять і оновлення. <strong>iPhone та iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, звідки надходять і оновлення. <strong>Windows, macOS, Linux:</strong> розділ <a href="#download">Завантажити</a> вище.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> офіційна сторінка в <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, звідки надходять і оновлення, або, на телефоні без Google Play, APK у розділі <a href="#dl-android">Завантажити</a>. <strong>iPhone та iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, звідки надходять і оновлення. <strong>Windows, macOS, Linux:</strong> розділ <a href="#download">Завантажити</a> вище.</p></div>
             </details>
             <details class="qa">
               <summary>Як повідомити про помилку?</summary>

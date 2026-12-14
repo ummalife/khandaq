@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq downloaden</h2>
-          <p class="lead">Gratis op elk platform. Op telefoons installeer je de app via Google Play of de App Store; op computers download je hem van GitHub, met een handtekening die je kunt controleren.</p>
+          <p class="lead">Gratis op elk platform. Op telefoons installeer je de app via Google Play of de App Store, en op Android-telefoons zonder Google Play via deze site; op computers download je hem van GitHub, met een handtekening die je kunt controleren.</p>
           <p class="small">Elk desktopbestand staat ook op de <a href="/nl/downloads/">mirror op khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Jouw apparaat</p>
                 <h3>Android</h3>
-                <p>Via Google Play, dat de app ook up-to-date houdt. Android 8+. Pakket <code>com.khandaq.messenger</code>.</p>
+                <p>Via Google Play, dat de app ook up-to-date houdt. Geen Google Play op je telefoon? De APK van deze site is dezelfde app, ondertekend met dezelfde sleutel. Android 8+. Pakket <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play openen</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk downloaden</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Installeren via de App Store" data-note="iPhone en iPad met iOS 15 of hoger, via de App Store. De andere platforms staan hieronder.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Controleer een download voordat je hem start</h3>
-            <p>Elk desktopbestand is ondertekend met een sleutel die in de broncoderepository staat, een andere plek dan deze website. Een controlesom alleen helpt hier niet: wie de download kan vervangen, kan ook de controlesom ernaast vervangen. Een handtekening die is gemaakt met een sleutel die deze server niet heeft, helpt wel.</p>
+            <p>Elk desktopbestand en de Android-APK zijn ondertekend met een sleutel die in de broncoderepository staat, een andere plek dan deze website. Een controlesom alleen helpt hier niet: wie de download kan vervangen, kan ook de controlesom ernaast vervangen. Een handtekening die is gemaakt met een sleutel die deze server niet heeft, helpt wel.</p>
             <ol>
               <li>Haal de lijst met ondertekenaars uit de repository, niet van deze pagina:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Open <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq in Google Play</a>.</li>
                   <li>Tik op Installeren. Updates komen via Google Play.</li>
                   <li>Heb je nog een oude build die buiten Google Play om is geïnstalleerd, of een debug-build? Exporteer je profiel, verwijder de oude app, installeer via Google Play en importeer het profiel. De ondertekeningssleutel is anders, dus de nieuwe app kan de oude niet ter plekke bijwerken.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: de APK, voor telefoons zonder Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Download <code>khandaq-android.apk</code> en de handtekening ervan, <code>khandaq-android.apk.sig</code>, en controleer ze op een computer zoals hierboven.</li>
+                  <li>Open het bestand op de telefoon. De eerste keer vraagt Android je om installaties toe te staan vanuit de browser of het bestandsbeheer waarmee je het hebt geopend.</li>
+                  <li>Het is de app die via Google Play wordt geïnstalleerd, ondertekend met dezelfde sleutel: je kunt hem over een exemplaar uit Google Play heen installeren, je profiel blijft behouden en Google Play kan hem bijwerken. Over een testbuild heen meldt Android dat de app niet is geïnstalleerd: exporteer je profiel, verwijder de testbuild, installeer de APK en importeer het profiel.</li>
+                  <li>Zonder Google-diensten wordt Khandaq niet via push gewekt: berichten komen binnen zolang de app op de achtergrond actief blijft. De app laat weten wanneer er een nieuwe versie is verschenen, en Bijwerken opent deze pagina.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Waar download ik Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> de officiële pagina in <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, die de app ook up-to-date houdt. <strong>iPhone en iPad:</strong> de <a href="https://apps.apple.com/app/id6778094710">App Store</a>, die de app ook up-to-date houdt. <strong>Windows, macOS, Linux:</strong> het onderdeel <a href="#download">Downloaden</a> hierboven.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> de officiële pagina in <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, die de app ook up-to-date houdt, of, op een telefoon zonder Google Play, de APK in het onderdeel <a href="#dl-android">Downloaden</a>. <strong>iPhone en iPad:</strong> de <a href="https://apps.apple.com/app/id6778094710">App Store</a>, die de app ook up-to-date houdt. <strong>Windows, macOS, Linux:</strong> het onderdeel <a href="#download">Downloaden</a> hierboven.</p></div>
             </details>
             <details class="qa">
               <summary>Hoe meld ik een bug?</summary>

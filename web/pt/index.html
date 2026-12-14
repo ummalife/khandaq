@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Baixar o Khandaq</h2>
-          <p class="lead">Gratuito em todas as plataformas. No celular, a instalação é pelo Google Play ou pela App Store; no computador, o download é pelo GitHub, com uma assinatura que você pode verificar.</p>
+          <p class="lead">Gratuito em todas as plataformas. No celular, a instalação é pelo Google Play ou pela App Store, e nos celulares Android sem Google Play, por este site; no computador, o download é pelo GitHub, com uma assinatura que você pode verificar.</p>
           <p class="small">Todos os arquivos para computador também estão no <a href="/pt/downloads/">espelho em khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Seu dispositivo</p>
                 <h3>Android</h3>
-                <p>Pelo Google Play, que também o mantém atualizado. Android 8+. Pacote <code>com.khandaq.messenger</code>.</p>
+                <p>Pelo Google Play, que também o mantém atualizado. Não tem Google Play no celular? O APK deste site é o mesmo app, assinado com a mesma chave. Android 8+. Pacote <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Abrir o Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Baixar .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instalar pela App Store" data-note="iPhone e iPad com iOS 15 ou posterior, pela App Store. As outras plataformas estão abaixo.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Verifique o download antes de executá-lo</h3>
-            <p>Cada arquivo para computador é assinado com uma chave publicada no repositório do código-fonte, um lugar diferente deste site. Uma soma de verificação sozinha não resolve: quem conseguisse substituir o download também conseguiria substituir a soma ao lado dele. Já uma assinatura feita com uma chave que este servidor não tem resolve.</p>
+            <p>Cada arquivo para computador e o APK para Android são assinados com uma chave publicada no repositório do código-fonte, um lugar diferente deste site. Uma soma de verificação sozinha não resolve: quem conseguisse substituir o download também conseguiria substituir a soma ao lado dele. Já uma assinatura feita com uma chave que este servidor não tem resolve.</p>
             <ol>
               <li>Obtenha a lista de signatários no repositório, não nesta página:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Abra o <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq no Google Play</a>.</li>
                   <li>Toque em Instalar. As atualizações chegam pelo Google Play.</li>
                   <li>Está vindo de uma versão antiga instalada fora da loja ou de uma versão de depuração? Exporte o perfil, desinstale o app antigo, instale pelo Google Play e importe o perfil. A chave de assinatura é diferente, então o app novo não consegue atualizar o antigo diretamente.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: o APK, para celulares sem Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Baixe <code>khandaq-android.apk</code> e a assinatura dele, <code>khandaq-android.apk.sig</code>, e verifique os dois em um computador como mostrado acima.</li>
+                  <li>Abra o arquivo no celular. Na primeira vez, o Android pede que você permita instalações a partir do navegador ou do gerenciador de arquivos usado para abri-lo.</li>
+                  <li>É o app que o Google Play instala, assinado com a mesma chave: ele se instala por cima de uma cópia do Google Play e mantém o seu perfil, e o Google Play pode atualizá-lo. Por cima de uma build de teste, o Android diz que o app não foi instalado: exporte o perfil, remova a build de teste, instale o APK e importe o perfil.</li>
+                  <li>Sem os serviços do Google, nenhum push desperta o Khandaq: as mensagens chegam enquanto ele continua rodando em segundo plano. O app avisa quando sai uma nova versão, e Atualizar abre esta página.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Onde baixo o Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> a página oficial no <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, que também mantém o app atualizado. <strong>iPhone e iPad:</strong> a <a href="https://apps.apple.com/app/id6778094710">App Store</a>, que também mantém o app atualizado. <strong>Windows, macOS, Linux:</strong> a seção <a href="#download">Baixar</a> acima.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> a página oficial no <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, que também mantém o app atualizado, ou, em um celular sem Google Play, o APK da seção <a href="#dl-android">Baixar</a>. <strong>iPhone e iPad:</strong> a <a href="https://apps.apple.com/app/id6778094710">App Store</a>, que também mantém o app atualizado. <strong>Windows, macOS, Linux:</strong> a seção <a href="#download">Baixar</a> acima.</p></div>
             </details>
             <details class="qa">
               <summary>Como relato um bug?</summary>

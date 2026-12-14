@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq-ты жүктеп алу</h2>
-          <p class="lead">Барлық платформада тегін. Телефондарға Google Play немесе App Store арқылы орнатылады; компьютерлерге GitHub-тан жүктеледі, тексеруге болатын қолтаңбасымен бірге.</p>
+          <p class="lead">Барлық платформада тегін. Телефондарға Google Play немесе App Store арқылы, ал Google Play жоқ Android телефондарына осы сайттан орнатылады; компьютерлерге GitHub-тан жүктеледі, тексеруге болатын қолтаңбасымен бірге.</p>
           <p class="small">Компьютерге арналған әр файл <a href="/kk/downloads/">khandaq.org айнасында</a> да бар.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Сіздің құрылғыңыз</p>
                 <h3>Android</h3>
-                <p>Google Play арқылы, ол қолданбаны жаңартып та отырады. Android 8+. Пакет: <code>com.khandaq.messenger</code>.</p>
+                <p>Google Play арқылы, ол қолданбаны жаңартып та отырады. Телефонда Google Play жоқ па? Осы сайттағы APK дәл сол қолданба, сол кілтпен қол қойылған. Android 8+. Пакет: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play-де ашу</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk жүктеп алу</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store-дан орнату" data-note="iOS 15 немесе одан жаңа нұсқасы бар iPhone және iPad, App Store арқылы. Басқа платформалар төменде.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Жүктелген файлды іске қоспас бұрын тексеру</h3>
-            <p>Компьютерге арналған әр файлға бастапқы код репозиторийінде жарияланған кілтпен қол қойылған, ал репозиторий осы сайттан бөлек орын. Мұнда бақылау сомасының өзі көмектеспейді: жүктелетін файлды ауыстыра алған адам оның жанындағы бақылау сомасын да ауыстыра алады. Ал бұл сервер ұстамайтын кілтпен жасалған қолтаңба көмектеседі.</p>
+            <p>Компьютерге арналған әр файлға және Android APK файлына бастапқы код репозиторийінде жарияланған кілтпен қол қойылған, ал репозиторий осы сайттан бөлек орын. Мұнда бақылау сомасының өзі көмектеспейді: жүктелетін файлды ауыстыра алған адам оның жанындағы бақылау сомасын да ауыстыра алады. Ал бұл сервер ұстамайтын кілтпен жасалған қолтаңба көмектеседі.</p>
             <ol>
               <li>Қол қоюшылар тізімін осы беттен емес, репозиторийден алыңыз:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play-дегі Khandaq</a> бетін ашыңыз.</li>
                   <li>«Орнату» түймесін түртіңіз. Жаңартулар Google Play арқылы келеді.</li>
                   <li>Бұрын қолмен орнатылған ескі нұсқадан немесе debug жинағынан көшіп жатырсыз ба? Профиліңізді экспорттап, ескі қолданбаны жойыңыз, Google Play-ден орнатып, профильді импорттаңыз. Қол қою кілті басқа, сондықтан жаңа қолданба ескісін орнында жаңарта алмайды.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: Google Play жоқ телефондарға арналған APK</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> файлын және оның қолтаңбасын, <code>khandaq-android.apk.sig</code>, жүктеп алып, оларды жоғарыда көрсетілгендей компьютерде тексеріңіз.</li>
+                  <li>Файлды телефонда ашыңыз. Алғаш рет Android файлды ашуға пайдаланған браузерден немесе файл менеджерінен орнатуға рұқсат беруіңізді сұрайды.</li>
+                  <li>Бұл Google Play орнататын қолданбаның дәл өзі, сол кілтпен қол қойылған: ол Google Play-ден орнатылған көшірменің үстіне орнатылады және профиліңізді сақтайды, әрі Google Play оны жаңарта алады. Тесттік жинақтың үстіне орнатқанда Android қолданба орнатылмағанын айтады: профиліңізді экспорттаңыз, тесттік жинақты жойыңыз, APK файлын орнатыңыз және профильді импорттаңыз.</li>
+                  <li>Google қызметтері болмаса, Khandaq-ты ешқандай push оятпайды: хабарлар қолданба фондық режимде жұмыс істей берген кезде келеді. Жаңа нұсқа шыққанда қолданба сізге хабарлайды, ал «Жаңарту» түймесі осы бетті ашады.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq-ты қайдан жүктеп алуға болады?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкеніндегі ресми бет, ол қолданбаны жаңартып та отырады. <strong>iPhone және iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ол да қолданбаны жаңартып отырады. <strong>Windows, macOS, Linux:</strong> жоғарыдағы <a href="#download">Жүктеп алу</a> бөлімі.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкеніндегі ресми бет, ол қолданбаны жаңартып та отырады, немесе Google Play жоқ телефонда <a href="#dl-android">Жүктеп алу</a> бөліміндегі APK. <strong>iPhone және iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ол да қолданбаны жаңартып отырады. <strong>Windows, macOS, Linux:</strong> жоғарыдағы <a href="#download">Жүктеп алу</a> бөлімі.</p></div>
             </details>
             <details class="qa">
               <summary>Қате туралы қалай хабарлауға болады?</summary>

@@ -554,6 +554,11 @@ extension NotificationCoordinator {
     /// KHANDAQ (0.2.69, group message wakes): the event a group message wake names in `khq_ev`: a text by its message
     /// id and its author's key in the group, a file by its 32-byte hash. None for a private message or a row from
     /// history sync, which no wake names, nor for a text whose author key the row did not keep.
+    /// KHANDAQ (the audit of MSG-34, 2j): the event of a message by its row (objcTox's KQAutoDeleteEventKey says the same).
+    static func rowEventKey(of message: OCTMessageAbstract) -> String? {
+        return message.uniqueIdentifier.isEmpty ? nil : "row:" + message.uniqueIdentifier
+    }
+
     static func groupEventKey(of message: OCTMessageAbstract) -> String? {
         guard !message.groupPrivateMessage, !message.groupHistorySync, !message.groupSystemMessage else {
             return nil
@@ -905,8 +910,11 @@ private extension NotificationCoordinator {
             case .newMessage(let message):
                 let chat = submanagerObjects.object(withUniqueIdentifier: message.chatUniqueIdentifier, for: .chat) as? OCTChat
                 // KHANDAQ (0.2.69, group message wakes): the sender's device woke us with a preview of it.
+                // KHANDAQ (task 31; the audit of MSG-34, 2j): a message no push preview names (a private message of a
+                // group, a row of history, a text without a msgV3 id) by its row, as the sweep names it, so that its
+                // notification goes at its end too (AutoDeleteSweeper).
                 if chat?.isGroup == true {
-                    return NotificationCoordinator.groupEventKey(of: message)
+                    return NotificationCoordinator.groupEventKey(of: message) ?? NotificationCoordinator.rowEventKey(of: message)
                 }
                 guard chat?.isGroup == false else {
                     return nil
@@ -917,7 +925,7 @@ private extension NotificationCoordinator {
                 if let fileId = message.messageFile?.fileIdHex, fileId.count == 64 {
                     return "f:" + fileId.uppercased()
                 }
-                return nil
+                return NotificationCoordinator.rowEventKey(of: message)
             case .reaction(let notice):
                 return notice.eventKey
             case .friendRequest, .groupInvite:

@@ -464,22 +464,26 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
 /// its msgV3 id, a file "f:" and its Tox file id; in a group as the wakes of a group name them (OCTPushPreview).
 static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
 {
+    // KHANDAQ (the audit of MSG-34, 2j): a message no push preview names (a private message of a group, a row of
+    // history, a text without a msgV3 id) keys the app's own notification by its row (NotificationCoordinator
+    // eventKey(of:)), so that it goes at the end too.
+    NSString *row = message.uniqueIdentifier.length > 0 ? [@"row:" stringByAppendingString:message.uniqueIdentifier] : nil;
     if (inGroup) {
         if (message.groupPrivateMessage || message.groupHistorySync) {
-            return nil;
+            return row;
         }
         if (message.messageText) {
             return [OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)message.messageText.messageId
-                                                 senderPeerKeyHex:message.messageText.groupSenderPubkey];
+                                                 senderPeerKeyHex:message.messageText.groupSenderPubkey] ?: row;
         }
-        return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex];
+        return [OCTPushPreview groupFileEventKeyWithMsgIdHex:message.messageFile.groupMsgIdHashHex] ?: row;
     }
     if (message.messageFile) {
         NSString *fileId = message.messageFile.fileIdHex;
-        return fileId.length == 64 ? [@"f:" stringByAppendingString:fileId.uppercaseString] : nil;
+        return fileId.length == 64 ? [@"f:" stringByAppendingString:fileId.uppercaseString] : row;
     }
     NSString *hash = message.messageText.msgv3HashHex;
-    return hash.length == 64 ? [@"t:" stringByAppendingString:hash.uppercaseString] : nil;
+    return hash.length == 64 ? [@"t:" stringByAppendingString:hash.uppercaseString] : row;
 }
 
 - (void)sweepAutoDelete
@@ -1969,8 +1973,11 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         }
     }
 
-    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.4): one that came after its end is acknowledged (OCTTox did) and never kept.
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.4): one that came after its end is acknowledged (OCTTox did) and never kept;
+    // the notification its push preview showed goes (the audit of MSG-34, 2j).
     if ([self.autoDeleteBook refusesTheirMessageInChat:chat anchorHex:msgv3HashHex timeMs:(int64_t)sendTimestamp * 1000]) {
+        [OCTAutoDeleteBook postRefusedEvent:msgv3HashHex.length == 64 ? [@"t:" stringByAppendingString:msgv3HashHex.uppercaseString] : nil
+                                     center:[self.dataSource managerGetNotificationCenter]];
         return;
     }
 

@@ -143,6 +143,13 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteFriendKeyKey;
  * the end that waited for it is then forgotten. `anchorHex` is its msgV3 id or Tox file id; `timeMs` its own time.
  */
 - (BOOL)refusesTheirMessageInChat:(OCTChat *)chat anchorHex:(nullable NSString *)anchorHex timeMs:(int64_t)timeMs;
+/**
+ * KHANDAQ (the audit of MSG-34, 2j; docs/AUTO-DELETE.md 6.4 and 7.3): a message refused as it came after its end was
+ * never kept, and the notification a push preview showed for it while the app was away must go too: posts
+ * kOCTAutoDeleteDidRemoveMessagesNotification on `center` with that event alone (as a push preview names it in
+ * `khq_ev`). Nothing for a nil key or center.
+ */
++ (void)postRefusedEvent:(nullable NSString *)eventKey center:(nullable NSNotificationCenter *)center;
 /// After a message stored here that carries no end we sent (theirs, or a call line): its end, as section 6 decides.
 - (void)judgeNewMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat;
 /// The period a message of ours written at `atMs` goes with: the change in force then (0: none).

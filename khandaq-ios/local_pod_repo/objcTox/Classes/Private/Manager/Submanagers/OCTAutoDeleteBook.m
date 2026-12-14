@@ -5,6 +5,7 @@
 #import <Realm/Realm.h>
 
 #import "OCTAutoDeleteBook.h"
+#import "OCTSubmanagerChats.h"
 #import "OCTRealmManager.h"
 #import "OCTChat.h"
 #import "OCTFriend.h"
@@ -529,6 +530,20 @@ static int64_t OCTADTimeOf(OCTMessageAbstract *message)
                                                      end:end
                                                  changes:nil];
     [self write:message expires:expires source:OCTAutoDeleteSourceAuthor sent:end.sentSeconds period:end.period];
+}
+
++ (void)postRefusedEvent:(nullable NSString *)eventKey center:(nullable NSNotificationCenter *)center
+{
+    if (eventKey.length == 0 || ! center) {
+        return;
+    }
+    [center postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification
+                          object:nil
+                        userInfo:@{
+                            kOCTAutoDeleteRemovedIdentifiersKey : @[],
+                            kOCTAutoDeleteRemovedEventKeysKey : @[eventKey],
+                            kOCTAutoDeleteRemovedChatsKey : @[],
+                        }];
 }
 
 - (BOOL)refusesTheirMessageInChat:(OCTChat *)chat anchorHex:(nullable NSString *)anchorHex timeMs:(int64_t)timeMs

@@ -1354,6 +1354,8 @@ extension ChatPrivateController: UITableViewDataSource {
             let line = tableView.dequeueReusableCell(withIdentifier: AirSystemLineCell.reuseIdentifier, for: indexPath) as! AirSystemLineCell
             line.show(AirSystemLine.of(message), selfKey: nil,
                       insets: AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false), onOpen: nil)
+            // The log is flipped, each of its rows with it (found by hand: the line stood upside down).
+            line.transform = tableView.transform
             return line
         }
 

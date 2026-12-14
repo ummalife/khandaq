@@ -250,12 +250,64 @@ final class ChatMessageEditRulesTests: XCTestCase {
                                                   groupPrivate: facts["groupPrivate"] as? Bool ?? false,
                                                   chunked: facts["chunked"] as? Bool ?? false,
                                                   wordsApart: facts["wordsApart"] as? Bool ?? true,
+                                                  forwarded: facts["forwarded"] as? Bool ?? false,
                                                   age: ((facts["ageMs"] as? NSNumber)?.doubleValue ?? 0) / 1000)
             let how = ChatMessageEditRules.how(rule)
             XCTAssertEqual(how != nil, expect["editable"] as? Bool, name)
             XCTAssertEqual(how?.rawValue, expect["how"] as? String, name)
         }
         XCTAssertEqual(cases.count, 23)
+    }
+
+    /// KHANDAQ (14.12.2026, inbox #154, version 3 of the rule): every case of a forwarded text, none edited.
+    func testEveryForwardCaseIsNeverEdited() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+        let cases = try XCTUnwrap((vectors["cases"] as? [String: Any])?["forward"] as? [[String: Any]])
+        for item in cases {
+            let name = item["name"] as? String ?? ""
+            let facts = try XCTUnwrap(item["facts"] as? [String: Any])
+            XCTAssertEqual(facts["forwarded"] as? Bool, true, name)
+            XCTAssertEqual((item["expect"] as? [String: Any])?["editable"] as? Bool, false, name)
+            let rule = ChatMessageEditRules.Facts(chat: try XCTUnwrap(ChatMessageEditRules.Chat(rawValue: facts["chat"] as? String ?? ""), name),
+                                                  ours: facts["ours"] as? Bool ?? true,
+                                                  kind: try XCTUnwrap(ChatMessageEditRules.Kind(rawValue: facts["kind"] as? String ?? ""), name),
+                                                  state: try XCTUnwrap(ChatMessageEditRules.State(rawValue: facts["state"] as? String ?? ""), name),
+                                                  forwarded: true,
+                                                  age: ((facts["ageMs"] as? NSNumber)?.doubleValue ?? 0) / 1000)
+            XCTAssertNil(ChatMessageEditRules.how(rule), name)
+        }
+        XCTAssertEqual(cases.count, 5)
+    }
+
+    /// KHANDAQ (14.12.2026, inbox #154): a forwarded text is never edited, read off its words as the chat reads the line
+    /// "Forwarded from" over them: a forward kept in Saved Messages, our text forwarded to a person, delivered or never
+    /// left, and to a group. A text that only has the mark further on is no forward and keeps its Edit.
+    func testAForwardedTextIsNeverEdited() throws {
+        let line = ForwardHeaders.mark + "Forwarded from Amina\n"
+        let note = try storedText(line + "Buy dates", before: now, hash: nil, messageId: -1, delivered: false)
+        XCTAssertTrue(ChatMessageEditRules.isForwarded(note))
+        XCTAssertNil(ChatMessageEditRules.how(of: note, inSavedMessages: true, now: now), "a forward kept in Saved Messages")
+        let androidLine = try storedText(ForwardHeaders.mark + "Amina" + ForwardHeaders.dot + "Lessons\nBuy dates",
+                                         before: now, hash: nil, messageId: -1, delivered: false)
+        XCTAssertNil(ChatMessageEditRules.how(of: androidLine, inSavedMessages: true, now: now), "as Android writes the line")
+        XCTAssertNil(ChatMessageEditRules.how(of: try storedText(line + "Salam", before: now), inSavedMessages: false, now: now),
+                     "our text forwarded to a person, delivered")
+        XCTAssertNil(ChatMessageEditRules.how(of: try storedText(line + "Salam", before: now, messageId: -1, delivered: false),
+                                              inSavedMessages: false, now: now),
+                     "our text forwarded to a person that never left")
+        XCTAssertNil(ChatMessageEditRules.howInGroup(of: try storedText(line + "Salam all", before: now), now: now),
+                     "our text forwarded to a group")
+        XCTAssertNil(ChatMessageEditRules.howInGroup(of: try storedText(line + "Salam all", before: now, messageId: 0,
+                                                                        waitsForGroup: true), now: now),
+                     "our text forwarded to a group, waiting for it")
+
+        let markFurtherOn = try storedText("See " + ForwardHeaders.mark + "Forwarded from Amina\nBuy dates", before: now,
+                                           hash: nil, messageId: -1, delivered: false)
+        XCTAssertFalse(ChatMessageEditRules.isForwarded(markFurtherOn))
+        XCTAssertEqual(ChatMessageEditRules.how(of: markFurtherOn, inSavedMessages: true, now: now), .local)
+        let lineAlone = try storedText(line, before: now, hash: nil, messageId: -1, delivered: false)
+        XCTAssertFalse(ChatMessageEditRules.isForwarded(lineAlone), "a header that no words follow is words")
+        XCTAssertEqual(ChatMessageEditRules.how(of: lineAlone, inSavedMessages: true, now: now), .local)
     }
 
     /// A text to a person that never left (message id -1) is changed in place at any age; one that left without its

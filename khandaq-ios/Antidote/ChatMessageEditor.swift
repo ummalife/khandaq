@@ -10,6 +10,7 @@ import UIKit
 /// text that never left, to a person or a group, changed where it waits at any age (`inPlace`); a text that reached
 /// them as the edit packet within 48 hours (`packet`); a text that left without its receipt yet, never.
 /// A reply, or a message that mentions members, is edited too: its markup stays as it is (ChatMessageEditor).
+/// KHANDAQ (14.12.2026, inbox #154, version 3 of the rule): a forwarded text never, a note of Saved Messages too.
 enum ChatMessageEditRules {
     /// How long after it went a message may still be edited.
     static let window: TimeInterval = 48 * 60 * 60
@@ -49,13 +50,16 @@ enum ChatMessageEditRules {
         var chunked = false
         /// Whether this client tells the words from the markup before them; iOS keeps markup it cannot read as markup.
         var wordsApart = true
+        /// Its words open with the header lines of a forward (ForwardHeaders.parse): they came from someone.
+        var forwarded = false
         var age: TimeInterval
     }
 
     /// The rule of section 3.1.
     static func how(_ facts: Facts) -> How? {
-        // Ours first, a note too: a message kept in Saved Messages from someone else is not ours to change.
-        guard facts.ours, facts.kind == .text || facts.kind == .caption, facts.wordsApart else {
+        // Ours first, a note too: a message kept in Saved Messages from someone else is not ours to change. A forwarded
+        // text never, ours too: its words are those of whom its line names (inbox #154).
+        guard facts.ours, facts.kind == .text || facts.kind == .caption, facts.wordsApart, !facts.forwarded else {
             return nil
         }
         if facts.chat == .saved {
@@ -81,14 +85,17 @@ enum ChatMessageEditRules {
             return nil
         }
         let age = now.timeIntervalSince1970 - message.outgoingSentDateInterval()
+        let forwarded = isForwarded(message)
         if isSaved {
-            return how(Facts(chat: .saved, ours: message.isOutgoing(), kind: kind, state: .saved, age: age))
+            return how(Facts(chat: .saved, ours: message.isOutgoing(), kind: kind, state: .saved, forwarded: forwarded,
+                             age: age))
         }
         let state: State = text.isDelivered ? .delivered : text.messageId == -1 ? .queued : .left
         if state == .delivered && (text.msgv3HashHex ?? "").count != 64 {
             return nil
         }
-        return how(Facts(chat: .person, ours: message.isOutgoing(), kind: kind, state: state, age: age))
+        return how(Facts(chat: .person, ours: message.isOutgoing(), kind: kind, state: state, forwarded: forwarded,
+                         age: age))
     }
 
     /// How a group message may be edited; nil for none. One waiting for the group is queued, one with the message id
@@ -99,7 +106,7 @@ enum ChatMessageEditRules {
         }
         let state: State = message.groupPendingSend ? .queued : text.messageId != 0 ? .sent : .failed
         return how(Facts(chat: .group, ours: message.isOutgoing() && message.groupSenderPeerId == 0, kind: kind,
-                         state: state, groupPrivate: message.groupPrivateMessage,
+                         state: state, groupPrivate: message.groupPrivateMessage, forwarded: isForwarded(message),
                          age: now.timeIntervalSince1970 - message.outgoingSentDateInterval()))
     }
 
@@ -109,6 +116,15 @@ enum ChatMessageEditRules {
 
     static func canEditGroupMessage(_ message: OCTMessageAbstract, now: Date = Date()) -> Bool {
         return howInGroup(of: message, now: now) != nil
+    }
+
+    /// KHANDAQ (14.12.2026, inbox #154): whether the words of a text, after the markup of a reply and a mention block,
+    /// open with the header lines of a forward, as the chat reads them for the line "Forwarded from" over the words.
+    static func isForwarded(_ message: OCTMessageAbstract) -> Bool {
+        guard !message.isInvalidated, let text = message.messageText?.text else {
+            return false
+        }
+        return ForwardHeaders.parse(GroupMentionHelper.parse(text).bodyText) != nil
     }
 
     /// A text (a place is a text that parses as one); nil for anything without words.

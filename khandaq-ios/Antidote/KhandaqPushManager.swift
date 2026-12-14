@@ -61,7 +61,10 @@ final class KhandaqPushManager {
             return
         }
 
-        manager.chats.sendOwnPush()
+        // KHANDAQ (task 10, power P2): the push to our own device belongs to Longer Background Mode only.
+        if UserDefaultsManager().LongerbgMode {
+            manager.chats.sendOwnPush()
+        }
         manager.chats.broadcastOwnPushURLToConnectedFriends()
     }
 }

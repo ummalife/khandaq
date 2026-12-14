@@ -66,7 +66,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 }
             }
             toxManager.friends.refreshConnectionStatuses()
-            toxManager.chats.sendOwnPush()
+            // KHANDAQ (task 10, power P2): a push to our own device only serves Longer Background Mode; without it
+            // the push woke the app again, for nothing, right after it came to the front.
+            if UserDefaultsManager().LongerbgMode {
+                toxManager.chats.sendOwnPush()
+            }
             // KHANDAQ (re-audit 2026-08-22, K-01): make sure every connected contact has a
             // capability of its own before the URLs go out, then broadcast.
             //

@@ -316,7 +316,11 @@ way of the profile's core, made from the configuration its manager started with:
 own (`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, each call keeping its path, and `KHANDAQ_QA_WAKE_ANCHORS`, a PEM
 file of its CA in place of the relay's anchors), as the desktop does; a Release build never reads them
 (`scripts/check-ios-qa-hooks.py`, in the security checks). The update check of iOS goes the same way since #1548
-(`UpdateFetch.Route`).
+(`UpdateFetch.Route`). A walk on iOS names its relay by its address (`https://127.0.0.1:<port>/wake`): for a name,
+`push.khandaq.org` too, ATS refuses a certificate of the walk's CA even after the hook took it (-9802), and the system
+sends nothing for 127.0.0.1 through a proxy, so a walk shows the way through the proxy by the relay's name and the
+relay's side by its address (PARITY.md, Not tested). No exception of ATS is made for it, a Debug build's included: in
+use the relay's own certificate passes, and the tunnel of a proxy carries TLS end to end.
 
 The contract (14 December 2026): `OCTWakeRules` (objcTox, `OCTWakePlan.h`: the address, the body, the signature, the
 answers, the slot) and `OCTWakePlan` (W1 to W9, in memory), the port of the reference; `OCTWakeService` (one per

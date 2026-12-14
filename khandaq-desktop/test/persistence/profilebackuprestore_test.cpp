@@ -696,10 +696,11 @@ void TestProfileBackupRestore::aStagingAnEndOfTheAppLeftGoesAtTheNextRestore()
 }
 
 /**
- * The backups other clients' own writers made (made_by_clients.json: iOS's Export profile by hand and its writer in a
- * test, Android's writer in a test) come back here: the same identity and so the same ID, every line of every chat, a
- * text not sent as one that failed (Send again), every file the backup holds in the download folder with its bytes,
- * one it does not hold as not here. The desktop's own backup there is for the other clients.
+ * The backups other clients' own writers made (made_by_clients.json: iOS's Export profile by hand and its writer in
+ * a test, Android's writer in a test and its Export profile by hand) come back here: the same identity and so the
+ * same ID, every line of every chat, a text not sent as one that failed (Send again), every file the backup holds in
+ * the download folder with its bytes, one it does not hold as not here. The desktop's own backup there is for the
+ * other clients.
  */
 void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
 {
@@ -797,10 +798,11 @@ void TestProfileBackupRestore::aBackupAnotherClientMadeComesBack()
             }
         }
     }
-    // iOS's two and Android's one, each with its text not sent.
+    // iOS's two and Android's two (its writer in a test and its Export profile by hand), each
+    // but iOS's writer with its text not sent.
     QCOMPARE(clients, (QSet<QString>{QStringLiteral("ios"), QStringLiteral("android"), QStringLiteral("desktop")}));
-    QCOMPARE(others, 3);
-    QCOMPARE(unsent, 2);
+    QCOMPARE(others, 4);
+    QCOMPARE(unsent, 3);
 }
 
 /**

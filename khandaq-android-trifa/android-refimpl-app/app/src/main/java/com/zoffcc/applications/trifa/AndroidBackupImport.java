@@ -163,6 +163,31 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         }
     }
 
+    /** g_opts: the repair of the texts a restore of 0.2.109 or 0.2.110 wrote as read has run on this profile. */
+    static final String READ_REPAIR_KEY = "kq_restored_texts_read_repaired";
+
+    /** The repair's statement: every text of theirs kept as read, which no way but that restore writes. */
+    static final String READ_REPAIR_SQL = "update Message set read=false where direction=0 and read=true and "
+                                          + "TRIFA_MESSAGE_TYPE="
+                                          + TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+
+    /**
+     * KHANDAQ (PRF-02, 14.12.2026): once per profile, at its start, the texts of theirs that a restore of version 2 on
+     * 0.2.109 or 0.2.110 wrote as read are written as the app keeps a text that comes, so that they show their words
+     * again ("..." until now). `read` is the receipt of ours: no other way writes it on a text of theirs. True when it
+     * ran now.
+     */
+    static boolean repairRestoredTextsOnce()
+    {
+        if (orma == null || "1".equals(HelperGeneric.get_g_opts(READ_REPAIR_KEY)))
+        {
+            return false;
+        }
+        orma.run_multi_sql(READ_REPAIR_SQL);
+        HelperGeneric.set_g_opts(READ_REPAIR_KEY, "1");
+        return true;
+    }
+
     // ---- the sections ----
 
     @Override
@@ -384,8 +409,11 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         g.peer_count = -1;
         g.own_peer_number = -1;
         g.tox_group_number = -1;
-        g.group_active = false;
         g.group_we_left = Boolean.TRUE.equals(h.get("left"));
+        // KHANDAQ (PRF-02, 14.12.2026): a group we are in is an active one, as a group joined is (set_group_active).
+        // Inactive, the first start of the restored profile left every group its save holds
+        // (HelperGroup.prune_stale_tox_groups leaves a group whose row is inactive) and marked it left.
+        g.group_active = !g.group_we_left;
         g.muted_until = mutedUntil(h.get("muted"));
         g.notification_silent = ChatMute.isForever(g.muted_until);
         g.chat_sound = h.containsKey("sound") ? (String) h.get("sound") : "";
@@ -541,6 +569,14 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         }
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = (String) line.get("text");
+        if (!ours)
+        {
+            // KHANDAQ (PRF-02, 14.12.2026): a text of theirs as the app keeps one that comes (HelperGeneric.
+            // receive_incoming_message): read false, `read` being the receipt of ours. Read, the list drew it with the
+            // holder it never fills (MessagelistAdapter, TEXT_INCOMING_HAVE_READ): "..." at "02:09", its layout's own
+            // words, in place of every restored text of a person.
+            m.read = false;
+        }
         if (line.containsKey("v3"))
         {
             m.msg_idv3_hash = (String) line.get("v3");

@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -107,6 +108,9 @@ public class BackupOtherClientsRestoreTest
                     final List<GroupDB> groups = db.selectFromGroupDB().toList();
                     assertEquals(1, groups.size());
                     assertEquals(((String) header.get("key")).toLowerCase(Locale.ROOT), groups.get(0).group_identifier);
+                    // KHANDAQ (PRF-02): a group we are in comes back active, or the first start leaves it
+                    // (HelperGroup.prune_stale_tox_groups).
+                    assertEquals(which, !Boolean.TRUE.equals(header.get("left")), groups.get(0).group_active);
                     for (int i = 0; i < lines.size(); i++)
                     {
                         final Map<String, Object> line = lines.get(i);
@@ -144,6 +148,12 @@ public class BackupOtherClientsRestoreTest
                     {
                         assertEquals(which, line.get("text"), row.text);
                     }
+                    if (!"me".equals(line.get("from")) && !line.containsKey("file"))
+                    {
+                        // KHANDAQ (PRF-02): a text of theirs as one that comes is kept: read is the receipt of ours,
+                        // and the list draws a read text of theirs with a holder it never fills ("...").
+                        assertFalse(which, row.read);
+                    }
                     if ("unsent".equals(line.get("state")))
                     {
                         // Failed, outside every loop that sends by itself (MessageDeliveryRetryHelper.isDirectFailed).
@@ -160,6 +170,21 @@ public class BackupOtherClientsRestoreTest
         }
         assertEquals(3, others);
         assertEquals(2, unsent);
+    }
+
+    /**
+     * KHANDAQ (PRF-02, 14.12.2026): a profile a restore of 0.2.109 or 0.2.110 wrote has its texts of theirs as read;
+     * the start writes them once as the app keeps a text that comes, the incoming texts alone (BackupRestoreDeviceTest
+     * runs the statement on a device's own database).
+     */
+    @Test
+    public void the_texts_a_restore_kept_as_read_are_repaired_once_at_the_start() throws IOException
+    {
+        assertEquals("update Message set read=false where direction=0 and read=true and TRIFA_MESSAGE_TYPE=0",
+                     AndroidBackupImport.READ_REPAIR_SQL);
+        final String service = new String(Files.readAllBytes(new File(
+                "src/main/java/com/zoffcc/applications/trifa/TrifaToxService.java").toPath()), StandardCharsets.UTF_8);
+        assertTrue(service.contains("if (AndroidBackupImport.repairRestoredTextsOnce())"));
     }
 
     /** Gson reads every JSON number as a double; the reader of a backup gives the whole ones as long. */

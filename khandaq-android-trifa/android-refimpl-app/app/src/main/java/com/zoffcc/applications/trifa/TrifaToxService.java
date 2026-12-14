@@ -1177,6 +1177,20 @@ public class TrifaToxService extends Service
                 }
                 // ----- convert old NULL's into false -----
 
+                // KHANDAQ (PRF-02, 14.12.2026): the texts of theirs a restore of 0.2.109 or 0.2.110 kept as read show
+                // their words again, once per profile.
+                try
+                {
+                    if (AndroidBackupImport.repairRestoredTextsOnce())
+                    {
+                        HelperGeneric.logI(TAG, "onCreate:restored_texts_read_repaired");
+                    }
+                }
+                catch (Exception e)
+                {
+                    HelperGeneric.logI(TAG, "onCreate:restored_texts_read_repaired:EE01");
+                }
+
 
                 // ----- convert old NULL's into 0 -----
                 try

@@ -379,10 +379,10 @@ public class BackupV2Test
             }
             cases++;
         }
-        assertEquals(4, cases);
+        assertEquals(5, cases);
         assertEquals(new java.util.TreeSet<>(java.util.Arrays.asList("android", "desktop", "ios")), clients);
-        // iOS's Export profile, Android's and the desktop's each hold one.
-        assertEquals(3, unsent);
+        // iOS's Export profile, Android's writer, Android's Export profile by hand and the desktop's each hold one.
+        assertEquals(4, unsent);
     }
 
     // ---- helpers ----

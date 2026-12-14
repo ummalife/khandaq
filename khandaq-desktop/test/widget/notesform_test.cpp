@@ -48,6 +48,7 @@
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/chatlog/airbubbleitem.h"
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/airlabel.h"
@@ -462,6 +463,7 @@ private slots:
     void theMenuOfAPhotoEditsItsCaption();
     void aPhotoIsDeletedWithItsCaption();
     void selectStaysWhileTheForwardIsChosen();
+    void aCaptionIsChosenWithItsPictureInSelect();
     void escCancelsAndGivesTheQuoteBack();
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
@@ -1107,6 +1109,118 @@ void TestNotesForm::selectStaysWhileTheForwardIsChosen()
     form->forwardSent();
     QTRY_VERIFY(!selectionBar->isVisible());
     QObject::disconnect(asking);
+}
+
+/**
+ * KHANDAQ (MSG-09, docs/MESSAGE-MENU.md 2.2): the words under a photo take no mark of their own in
+ * Select: a click on them, in the transcript or beside them in the column of marks, chooses the
+ * photo, here takes it away, and Select ends with it. They stood as a message of their own with a
+ * mark of their own.
+ */
+void TestNotesForm::aCaptionIsChosenWithItsPictureInSelect()
+{
+    Translator::translate(QStringLiteral("en"));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    QImage image(120, 90, QImage::Format_RGB32);
+    image.fill(Qt::darkCyan);
+    const QString path = dir.filePath(QStringLiteral("lake.png"));
+    QVERIFY(image.save(path));
+    const ChatLogIdx photo = log->getNextIdx();
+    Air::ForwardPiece piece;
+    piece.kind = Air::ForwardPiece::Kind::Album;
+    piece.paths = QStringList{path};
+    piece.text = QStringLiteral("At the lake");
+    QVERIFY(form->takeForward({piece}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(photo.get() + 2));
+    const ChatLogIdx caption(photo.get() + 1);
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    ChatLogIdx found{0};
+    QTRY_VERIFY(transcript->captionOf(photo, &found));
+    QCOMPARE(found, caption);
+    QTest::qWait(200);
+    AirSelectionBar* const selectionBar = form->findChild<AirSelectionBar*>();
+    AirSelectionGutter* const gutter = form->findChild<AirSelectionGutter*>();
+    QVERIFY(selectionBar);
+    QVERIFY(gutter);
+    const QWidget* const viewport = transcript->viewport();
+    // A point of the entry, as a click would find it: a point of none would open the menu of the
+    // chat, which runs a loop of its own.
+    const auto pointOf = [transcript, viewport](ChatLogIdx wanted) {
+        for (int y = 0; y < viewport->height(); y += 4) {
+            for (int x = 0; x < viewport->width(); x += 16) {
+                ChatLogIdx entry{0};
+                if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                    && entry == wanted) {
+                    return QPoint(x, y);
+                }
+            }
+        }
+        return QPoint(-1, -1);
+    };
+    // Select of the photo's own menu.
+    const auto selectThePhoto = [&]() {
+        const QPoint point = pointOf(photo);
+        if (point.y() < 0) {
+            return false;
+        }
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+        QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+        QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+        if (!menu) {
+            return false;
+        }
+        for (AirMessageMenuRow* const row : menu->actionRows()) {
+            if (row->text() == AirStrings::text(AirStrings::Text::MessageSelect)) {
+                row->click();
+                return true;
+            }
+        }
+        return false;
+    };
+
+    QVERIFY(selectThePhoto());
+    QTRY_VERIFY(selectionBar->isVisible());
+    QTest::qWait(200);
+    QPoint words = pointOf(caption);
+    QVERIFY2(words.y() >= 0, "the words under the photo are not on the screen");
+    // The words are tinted with the photo chosen, as one bubble.
+    QRect wordsRow;
+    for (const auto& entry : transcript->shownEntries()) {
+        if (entry.first == caption) {
+            wordsRow = entry.second;
+        }
+    }
+    const QRectF wordsInScene =
+        transcript->mapToScene(wordsRow).boundingRect().adjusted(-1.0, -1.0, 1.0, 1.0);
+    const auto wordsHeld = [transcript, wordsInScene]() {
+        for (QGraphicsItem* const item : transcript->QGraphicsView::scene()->items()) {
+            const auto* const bubble = qgraphicsitem_cast<const AirBubbleItem*>(item);
+            if (bubble && bubble->isVisible() && bubble->isHeld()
+                && wordsInScene.contains(bubble->box())) {
+                return true;
+            }
+        }
+        return false;
+    };
+    QTRY_VERIFY2(wordsHeld(), "the words under the chosen photo were not tinted with it");
+    QTest::mouseClick(transcript->viewport(), Qt::LeftButton, Qt::NoModifier, words);
+    QTRY_VERIFY2(!selectionBar->isVisible(),
+                 "a click on the words chose them as a message of their own");
+
+    QVERIFY(selectThePhoto());
+    QTRY_VERIFY(selectionBar->isVisible());
+    QTest::qWait(200);
+    words = pointOf(caption);
+    QVERIFY(words.y() >= 0);
+    const QPoint inForm = transcript->viewport()->mapTo(form.get(), words);
+    const QPoint beside = gutter->mapFrom(form.get(), inForm);
+    QTest::mouseClick(gutter, Qt::LeftButton, Qt::NoModifier,
+                      QPoint(gutter->width() / 2, beside.y()));
+    QTRY_VERIFY2(!selectionBar->isVisible(), "the words had a mark of their own");
+    dispatcher->setSavedFolder(QString());
 }
 
 /**

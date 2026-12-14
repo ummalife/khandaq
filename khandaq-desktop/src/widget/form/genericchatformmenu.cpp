@@ -268,8 +268,16 @@ void GenericChatForm::setUpMessageMenu()
                 const auto* const mouse = static_cast<QMouseEvent*>(event);
                 ChatLogIdx idx{0};
                 if (mouse->button() != Qt::LeftButton
-                    || !chatWidget->entryAtGlobalPos(mouse->globalPos(), idx)
-                    || !opensMessageMenu(idx)) {
+                    || !chatWidget->entryAtGlobalPos(mouse->globalPos(), idx)) {
+                    return false;
+                }
+                // KHANDAQ (MSG-09, docs/MESSAGE-MENU.md 2.2): the words under a picture are one
+                // message with it: a click on them chooses the picture.
+                ChatLogIdx captioned{0};
+                if (chatWidget->captionedFileOf(idx, &captioned)) {
+                    idx = captioned;
+                }
+                if (!opensMessageMenu(idx)) {
                     return false;
                 }
                 if (event->type() == QEvent::MouseButtonPress) {
@@ -1095,6 +1103,22 @@ void GenericChatForm::placeSelectionMarks()
                       - selectionGutter->mapTo(this, QPoint()).y();
     QVector<AirSelectionGutter::Shown> shown;
     for (const auto& entry : chatWidget->shownEntries()) {
+        // KHANDAQ (MSG-09): the words under a picture take no mark of their own: the mark of the
+        // picture stands for the two, and a press beside the words chooses it.
+        ChatLogIdx captioned{0};
+        if (chatWidget->captionedFileOf(entry.first, &captioned)) {
+            if (!shown.isEmpty() && shown.last().idx == captioned) {
+                shown.last().bottom = entry.second.bottom() + shift;
+            } else if (opensMessageMenu(captioned)) {
+                // The picture is above the view: the mark beside its words stands for it.
+                AirSelectionGutter::Shown mark;
+                mark.idx = captioned;
+                mark.top = entry.second.top() + shift;
+                mark.bottom = entry.second.bottom() + shift;
+                shown.append(mark);
+            }
+            continue;
+        }
         if (!opensMessageMenu(entry.first)) {
             continue;
         }

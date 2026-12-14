@@ -4827,6 +4827,14 @@ void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
     // KHANDAQ (task 19 B, 03.12.2026): the buttons to the next mention and reaction hide in Select.
     updateBadgeButtons();
     chosen = std::set<ChatLogIdx>(entries.begin(), entries.end());
+    // KHANDAQ (MSG-09): the words under a picture are chosen with it, as one bubble; a line drawn
+    // anew reads this too.
+    for (const ChatLogIdx idx : entries) {
+        ChatLogIdx caption{0};
+        if (!albums->gridOf(idx) && captionOf(idx, &caption)) {
+            chosen.insert(caption);
+        }
+    }
     for (const ChatLogIdx idx : chatLineStorage->entries()) {
         if (const ChatLine::Ptr& line = (*chatLineStorage)[idx]) {
             line->setChosen(chosen.count(idx) != 0);

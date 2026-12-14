@@ -18,6 +18,8 @@
 #import <objcTox/OCTManagerFactory.h>
 #import <objcTox/OCTManagerConfiguration.h>
 #import <objcTox/OCTManagerConstants.h>
+#import <objcTox/OCTWakePlan.h>
+#import <objcTox/OCTWakeService.h>
 #import <objcTox/OCTMessageAbstract.h>
 #import <objcTox/OCTMessageCall.h>
 #import <objcTox/OCTMessageFile.h>
@@ -814,6 +816,14 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(OCTTox *)tox messageDelivered:(OCTToxMessageId)messageId friendNumber:(OCTToxFriendNumber)friendNumber;
 // KHANDAQ (NET-02): the way of the profile's calls to the relay, and one call of a wake by it (WakeRouteTests).
 - (nonnull KhandaqRelayRoute *)relayRoute;
+// KHANDAQ (NOT-03): the facts of the wakes as the profile reads them from its Realm, Wait and call by its chat and the
+// words of a wait (WakeFactsTests). The facts and the service are objcTox's of the app: read by key.
+- (nonnull NSArray *)wakeFactsWithKeys:(nonnull NSSet<NSString *> *)keys;
+@property (nonatomic, strong, readonly, nonnull) id wakeService;
+- (void)startWakingForCallInChat:(nonnull OCTChat *)chat;
+- (void)stopWakingForCallInChat:(nonnull OCTChat *)chat;
+- (BOOL)canWakeFriend:(nullable OCTFriend *)friend;
+- (BOOL)friendHasWakeAddress:(nullable OCTFriend *)friend;
 - (void)sendWakeRequest:(nonnull NSURLRequest *)request
              completion:(void (^_Nonnull)(NSData *_Nullable data, NSURLResponse *_Nullable response, NSError *_Nullable error))completion;
 // KHANDAQ (task 18 R1): the request a wake goes as (PushRouteIdsTests).

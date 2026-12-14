@@ -21,7 +21,8 @@
  "addressDays": 180,
  "testSecret": "khandaq wake test secret",
  "tests": {
-  "desktop": "khandaq-desktop/test/model/airwake_test.cpp"
+  "desktop": "khandaq-desktop/test/model/airwake_test.cpp",
+  "ios": "khandaq-ios/AntidoteTests/WakeVectorsTests.swift"
  },
  "addresses": [
   {

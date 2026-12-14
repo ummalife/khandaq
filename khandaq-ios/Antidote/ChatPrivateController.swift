@@ -357,6 +357,10 @@ class ChatPrivateController: PortraitChatController {
         friendToken?.invalidate()
         presenceRefreshTimer?.invalidate()
         callWaitingTimer?.invalidate()
+        // KHANDAQ (NOT-03): a wait that goes with this screen ends its wakes too (docs/WAKE.md W6).
+        if callWaiting != nil {
+            submanagerChats?.stopWakingForCall(in: chat)
+        }
         // KHANDAQ (leak): also invalidate the one-shot floating-date hide timer for consistency.
         floatingDateHideTimer?.invalidate()
         airObservers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -4816,7 +4820,8 @@ extension ChatPrivateController {
         var detail = ""
         if let friend = friend, !friend.isInvalidated {
             let name = AirTranscript.shortName(personName(friend))
-            let hasPush = !(friend.pushToken ?? "").isEmpty
+            // KHANDAQ (NOT-03, D5): a signal is said only when one can go (docs/WAKE.md W3, 5.6).
+            let hasPush = submanagerChats.canWake(friend)
             detail = String(localized: hasPush ? "air_tray_wait_push_format" : "air_tray_wait_format", name)
         }
         let wasHidden = trayView.isHidden
@@ -5249,7 +5254,8 @@ extension ChatPrivateController {
             verification = String(localized: "air_dossier_not_verified")
         }
 
-        let hasPush = !(friend.pushToken ?? "").isEmpty
+        // KHANDAQ (NOT-03): their notifications are an address of the contract that is alive.
+        let hasPush = submanagerChats.friendHasWakeAddress(friend)
         let initials = AirInitials.from(name)
         var content = AirDossierContent(
                 name: name,
@@ -5848,7 +5854,7 @@ private extension ChatPrivateController {
             return
         }
         let name = AirTranscript.shortName(personName(friend))
-        let hasPush = !(friend.pushToken ?? "").isEmpty
+        let hasPush = submanagerChats.canWake(friend)
         let alert = UIAlertController(title: AirCallText.offlineTitle(name: name),
                                       message: AirCallText.offlineDetail(hasPush: hasPush),
                                       preferredStyle: .alert)
@@ -5863,7 +5869,7 @@ private extension ChatPrivateController {
         guard callWaiting == nil, let friend = friend, !friend.isInvalidated else {
             return
         }
-        let hasPush = !(friend.pushToken ?? "").isEmpty
+        let hasPush = submanagerChats.canWake(friend)
         let waiting = AirCallWaitingController(name: personName(friend),
                                                shortName: AirTranscript.shortName(personName(friend)),
                                                hasPush: hasPush)
@@ -5874,16 +5880,10 @@ private extension ChatPrivateController {
         callWaitingVideo = video
         present(waiting, animated: true, completion: nil)
 
-        // KHANDAQ (#152): wake an offline friend before the call with a SILENT push, then the message
-        // push 10 seconds later, as before. Never a visible "calling you" text.
-        submanagerChats.triggerWakePush(for: chat)
-        if let chats = submanagerChats {
-            let chat = self.chat
-            DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
-                os_log("PUSH:10_seconds")
-                chats.sendMessagePush(to: chat)
-            }
-        }
+        // KHANDAQ (NOT-03, CALL-02; docs/WAKE.md W1, W4, W6): their phone is woken by the slots of the contract while the
+        // wait goes on, a silent wake (never a visible "calling you" text); it ends with the wait. It went 9 times 21 s
+        // apart and on after the wait ended.
+        submanagerChats.startWakingForCall(in: chat)
         // The friend notification calls checkCallWaiting too; the timer is the safety net it was before.
         callWaitingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.checkCallWaiting()
@@ -5913,6 +5913,9 @@ private extension ChatPrivateController {
     }
 
     func stopCallWaiting(dismiss: Bool) {
+        if callWaiting != nil {
+            submanagerChats?.stopWakingForCall(in: chat)
+        }
         callWaitingTimer?.invalidate()
         callWaitingTimer = nil
         if dismiss {

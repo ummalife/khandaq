@@ -11,6 +11,7 @@
 #import "OCTFriendRequest.h"
 #import "OCTRealmManager.h"
 #import "OCTPushUrlValidator.h"
+#import "OCTWakeService.h"
 #import "OCTPushPreview.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTChat.h"
@@ -449,6 +450,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     // KHANDAQ (0.2.64): the preview key and group presence that contact sent go with them.
     [OCTPushPreview forgetFriendPublicKey:friend.publicKey];
+    // KHANDAQ (NOT-03, docs/WAKE.md section 2): and what the profile kept of their address.
+    [[OCTWakeAddressBook profileBook] forgetKey:friend.publicKey.uppercaseString];
 
     [[self.dataSource managerGetRealmManager] deleteObject:friend];
 
@@ -682,8 +685,11 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     // app. Refusing it here means a malformed or foreign token never gets persisted at all, so the
     // dangerous value cannot outlive the packet that carried it. Android has refused the same shapes
     // since audit A33 (PushUrlValidator.java).
-    if (! [OCTPushUrlValidator isAllowedPushURL:pushToken]) {
-        OCTLogWarn(@"friendPushTokenUpdate: rejecting a push token that is not a usable wake URL");
+    // KHANDAQ (NOT-03, D7; docs/WAKE.md A1 to A8): only an address of the contract (our relay, a route or a token, its
+    // capability); a refused one leaves the one kept. The log names the rule, never the address.
+    NSString *refusal = nil;
+    if ([OCTWakeRules addressFromText:pushToken refusal:&refusal] == nil) {
+        OCTLogWarn(@"Wake: an address refused, %@", refusal);
         return;
     }
 
@@ -696,9 +702,16 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         return;
     }
 
-    [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
-        theFriend.pushToken = pushToken;
-    }];
+    const BOOL changed = ! [friend.pushToken isEqualToString:pushToken];
+    // Written only when it changes: a contact who sends the same packet again and again writes nothing.
+    if (changed) {
+        [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
+            theFriend.pushToken = pushToken;
+        }];
+    }
+    [[OCTWakeAddressBook profileBook] addressCameForKey:publicKey.uppercaseString
+                                                changed:changed
+                                                     at:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)];
 }
 
 - (void)tox:(OCTTox *)tox friendPushPreviewKey:(NSData *)key friendNumber:(OCTToxFriendNumber)friendNumber

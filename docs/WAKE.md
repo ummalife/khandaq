@@ -16,17 +16,17 @@ The two phones agree on the address and the request, and differ on when.
 
 | | Android | iOS |
 |---|---|---|
-| The address arrives | Lossless packet 181: `B5` then the URL in UTF-8, sent by the phone to every friend when the friend comes online and when its push token changes (`HelperFriend.send_pushurl_to_friend`), first without `cap`, again with it once registered | The same packet; it is checked when it arrives (`OCTPushUrlValidator`) and a refused one leaves the stored one |
-| Kept | `FriendList.push_url` in the database, whatever came, checked only when used | `OCTFriend.pushToken` in Realm |
+| The address arrives | Lossless packet 181: `B5` then the URL in UTF-8, sent by the phone to every friend when the friend comes online and when its push token changes (`HelperFriend.send_pushurl_to_friend`), first without `cap`, again with it once registered | The same packet; since 14.12.2026 read by the contract when it arrives (A1 to A8, `OCTWakeRules`): a refused one leaves the stored one and the log names the rule (`OCTPushUrlValidator` before, which took `tox.zoff.xyz`) |
+| Kept | `FriendList.push_url` in the database, whatever came, checked only when used | `OCTFriend.pushToken` in Realm, written when it changes; when it came and whether it is dead in the profile's defaults (`OCTWakeAddressBook`), gone with the friend |
 | Replaced, dropped | By every packet 181; never cleared by a packet; gone with the friend (removed or blocked) | The same |
-| Hosts woken | `push.khandaq.org` (token and route), `tox.zoff.xyz`, `toxcon2020.zoff.cc`, and ntfy / UnifiedPush / Mozilla when their switch is on | `push.khandaq.org` (token and route) and `tox.zoff.xyz` |
-| A text to someone offline | One wake as the message is written; again while it waits only if it went out unsent before our node was online. A text that left with an id and got no receipt: slots 10 s, 45 s, 2 min, 5 min, 12 min, 30 min, 1 h, 2 h, 4 h, 6 h after it was sent, one wake a pass for all of a friend's messages, until its receipt | One wake at once, then 8 more 21 s apart (about 3 minutes), stopped by the receipt; another chain 10 s after a send for the first undelivered text |
-| A file | A queued outgoing file: one wake | A queued file: 9 wakes 21 s apart, no stop |
-| A call | At every call that starts (also to someone online), and once when Wait and call starts | Once when Wait and call starts, then 8 more 21 s apart, not stopped when the wait ends |
+| Hosts woken | `push.khandaq.org` (token and route), `tox.zoff.xyz`, `toxcon2020.zoff.cc`, and ntfy / UnifiedPush / Mozilla when their switch is on | `push.khandaq.org` (token and route) only, since 14.12.2026 (`tox.zoff.xyz` too before) |
+| A text to someone offline | One wake as the message is written; again while it waits only if it went out unsent before our node was online. A text that left with an id and got no receipt: slots 10 s, 45 s, 2 min, 5 min, 12 min, 30 min, 1 h, 2 h, 4 h, 6 h after it was sent, one wake a pass for all of a friend's messages, until its receipt | By the contract since 14.12.2026 (`OCTWakePlan`, `OCTWakeService`): at once, then the slots per contact from the newest text that waits, while our node is online and they are offline, ended by the receipt, their coming online or the text gone; it woke 9 times 21 s apart, also while our node was offline |
+| A file | A queued outgoing file: one wake | One wake, as Android (since 14.12.2026; 9 wakes 21 s apart, no stop, before) |
+| A call | At every call that starts (also to someone online), and once when Wait and call starts | Wait and call: by the slots while it waits, ended with the wait (since 14.12.2026; 9 wakes 21 s apart, not stopped, before) |
 | Groups, reactions | Only with previews (190/01, 190/03) | The same |
 | A preview | When the friend's key K (190/01) is known: texts and files | The same |
-| `sender` | Our own public key | Our own public key, or a `from=` found in the address |
-| 429 | Backoff per address: 1 min, doubling, at most 2 h; other refusals use up the slot | Not read; the loop goes on |
+| `sender` | Our own public key | Our own public key (since 14.12.2026; a `from=` found in the address before) |
+| 429 | Backoff per address: 1 min, doubling, at most 2 h; other refusals use up the slot | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
 | Gate | Its own push switch (`PREF__use_push_service`) | None |
 | Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Since 14.12.2026 the profile's own proxy, SOCKS5 or HTTP, the relay's name looked up by the proxy, its registrations too; nothing while the network is held (rule 5.6); it went direct before |
 | TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
@@ -36,11 +36,9 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 (`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
 2027-02-19).
 
-**Next, a task of its own: iOS to this contract.** iOS does not read
-429 (W7), wakes 9 times 21 s apart and does not stop for files and calls (W4, W6), takes a `from=` of the address as
-the sender (A7) and wakes `tox.zoff.xyz` (A2). Android's differences, also for later: one wake per waiting text where
-the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than 429 not told
-apart (W7).
+iOS follows this contract since 14 December 2026 (section 9). Android's differences, for later: one wake per waiting
+text where the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than 429
+not told apart (W7).
 
 ## 2. The address
 
@@ -232,7 +230,7 @@ keeps addresses in a plain file, as it keeps its history.
 - `answers`: what each status means (W7);
 - `schedules`: profiles in time, their events and answers, and the wakes they give.
 
-The desktop runs every vector (`test_airwake`). The phones may run the address and request vectors as they are.
+The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector.
 
 ## 7. Decisions (the lead, 14 December 2026)
 
@@ -265,3 +263,20 @@ own (`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, each call keeping its path
 file of its CA in place of the relay's anchors), as the desktop does; a Release build never reads them
 (`scripts/check-ios-qa-hooks.py`, in the security checks). The update check of iOS goes the same way since #1548
 (`UpdateFetch.Route`).
+
+The contract (14 December 2026): `OCTWakeRules` (objcTox, `OCTWakePlan.h`: the address, the body, the signature, the
+answers, the slot) and `OCTWakePlan` (W1 to W9, in memory), the port of the reference; `OCTWakeService` (one per
+profile, in `OCTSubmanagerChatsImpl`): the facts of each check (the newest text of ours not delivered in each chat with
+one friend, read from those chats only, the friend's link, our node, Wait and call), W8, the requests of section 4 with
+the preview of the newest text (PUSH_PREVIEWS.md), the answers of W7 and the lines of 5.9; a check when a text waits, a
+friend's link changes, our node comes online and the app comes back to the screen (its timers do not run while it is
+suspended, so a slot reached meanwhile goes then, the last one reached only). `OCTWakeAddressBook` keeps when each
+address came and whether it is dead, in the profile's defaults (OCTProfileDefaults: the second space keeps its own).
+Outside the plan, one wake each, with W7: a file that waits (as Android), a reaction and a group's message (their
+previews). Wait and call wakes by the slots while it waits (`startWakingForCallInChat:`, `stopWakingForCallInChat:`) and
+ends with the wait, with the chat screen and for a contact removed while it waited. The own device's wake (the app in
+the background) keeps its loop, by the route. The words of a wait (the tray of waiting texts, the question before
+calling someone offline, the waiting screen) say a signal goes when one can (`canWakeFriend:`: an address of the
+contract, alive, within 180 days, and a network that is not held); the dossier says the contact's notifications as their
+address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 27
+schedules), `WakeServiceTests` the service and `WakeFactsTests` what a profile reads from its Realm.

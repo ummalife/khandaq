@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.InstallSourceInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -30,6 +33,12 @@ import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 import java.lang.ref.WeakReference;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -164,17 +173,85 @@ final class UpdateFlow
     }
 
     /**
-     * The channel of this copy: play when Google Play installed it, direct for any other installer; none in a debug
-     * build, which never checks (docs/UPDATES.md section 2.2).
+     * The channel of this copy (docs/UPDATES.md sections 2.2 and 12.6): play when Google Play installed it; direct
+     * when anything else did and it is signed with the Play App Signing certificate, as the APK on khandaq.org is, which
+     * then installs over it; none in a debug build, or for a copy signed with any other key (a tester's APK, a build of
+     * the upload key), which never checks: the APK of the site would not install over it.
      */
     @Nullable
     static String channelOf(final Context context)
     {
-        if (BuildConfig.DEBUG)
+        return channelFor(BuildConfig.DEBUG, installerOf(context), signingCertificatesOf(context));
+    }
+
+    /**
+     * The rule of channelOf, on what it reads: certificates are those of the copy's signing history, SHA-256 of each in
+     * lower-case hex, the one it is signed with last (a copy whose key was rotated keeps the ones before).
+     */
+    @Nullable
+    static String channelFor(final boolean debug, @Nullable final String installer, final List<String> certificates)
+    {
+        if (debug)
         {
             return null;
         }
-        return UpdateCheck.PLAY_INSTALLER.equals(installerOf(context)) ? UpdatePolicy.PLAY : UpdatePolicy.DIRECT;
+        if (UpdateCheck.PLAY_INSTALLER.equals(installer))
+        {
+            return UpdatePolicy.PLAY;
+        }
+        return certificates.contains(UpdateCheck.PLAY_SIGNING_CERTIFICATE) ? UpdatePolicy.DIRECT : null;
+    }
+
+    /**
+     * The certificates this copy is signed with: its signing history from Android 9 (the one it is signed with last,
+     * and those before it when its key was rotated), its signer before. Empty when it has more than one signer, or
+     * when the system does not say: such a copy has no direct channel.
+     */
+    @SuppressWarnings("deprecation") // GET_SIGNATURES and signatures are the only way before Android 9
+    static List<String> signingCertificatesOf(final Context context)
+    {
+        try
+        {
+            final PackageManager packages = context.getPackageManager();
+            final Signature[] signed;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+            {
+                final PackageInfo info = packages.getPackageInfo(context.getPackageName(),
+                                                                 PackageManager.GET_SIGNING_CERTIFICATES);
+                final SigningInfo signing = info.signingInfo;
+                if (signing == null || signing.hasMultipleSigners())
+                {
+                    return Collections.emptyList();
+                }
+                signed = signing.getSigningCertificateHistory();
+            }
+            else
+            {
+                final PackageInfo info = packages.getPackageInfo(context.getPackageName(),
+                                                                 PackageManager.GET_SIGNATURES);
+                signed = info.signatures != null && info.signatures.length == 1 ? info.signatures : null;
+            }
+            if (signed == null)
+            {
+                return Collections.emptyList();
+            }
+            final MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            final List<String> found = new ArrayList<>();
+            for (final Signature signature : signed)
+            {
+                final StringBuilder hex = new StringBuilder(64);
+                for (final byte b : sha256.digest(signature.toByteArray()))
+                {
+                    hex.append(String.format(Locale.ROOT, "%02x", b));
+                }
+                found.add(hex.toString());
+            }
+            return found;
+        }
+        catch (PackageManager.NameNotFoundException | NoSuchAlgorithmException | RuntimeException e)
+        {
+            return Collections.emptyList();
+        }
     }
 
     @Nullable

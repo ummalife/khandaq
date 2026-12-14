@@ -28,6 +28,9 @@ desktop. So this holds, on every pull request:
   * task 15: the iOS app trusts the release key alone too (UpdateCheck.releaseKey) and asks what the
     Android app asks (UpdatePolicy.manifestURL, signatureURL, schema and namespace); neither
     throwaway key is in its sources.
+  * SYS-07: the certificate that puts an Android copy on the channel direct
+    (UpdateCheck.PLAY_SIGNING_CERTIFICATE) is the one the site publishes an APK of (site_apk.py
+    CERTIFICATE): with another, the copies offered the APK would be the ones it does not install over.
 
     scripts/check-desktop-update-key.py
     scripts/check-desktop-update-key.py --self-test   # every check must catch the mutant made for it
@@ -43,6 +46,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop_update_manifest as dum  # noqa: E402
+import site_apk  # noqa: E402
 import update_manifest as um  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -226,6 +230,11 @@ def problems(files: dict[str, str]) -> list[str]:
     if test_key is not None and any(test_key in text for path, text in files.items()
                                     if path.startswith(ANDROID_SOURCES + "/")):
         errors.append(f"{ANDROID_SOURCES}: the desktop test key is in the Android app's sources")
+    certificate = java_constant(files[ANDROID_CHECK], "PLAY_SIGNING_CERTIFICATE", ANDROID_CHECK, errors)
+    if certificate is not None and certificate != site_apk.CERTIFICATE:
+        errors.append(f"{ANDROID_CHECK}: PLAY_SIGNING_CERTIFICATE is {certificate!r}, and khandaq.org publishes the APK "
+                      f"of {site_apk.CERTIFICATE} (scripts/site_apk.py): the copies on the channel direct would be "
+                      f"the ones it does not install over")
     policy = files[ANDROID_POLICY]
     for name, want in (("MANIFEST_URL", f"https://khandaq.org/downloads/{um.MANIFEST_NAME}"),
                        ("SIGNATURE_URL", f"https://khandaq.org/downloads/{um.SIGNATURE_NAME}"),
@@ -338,6 +347,9 @@ def self_test() -> int:
         ("another schema on Android", ANDROID_POLICY, '"khandaq-update/2"', '"khandaq-update/3"'),
         ("another namespace on Android", ANDROID_POLICY, 'NAMESPACE = "khandaq-update"',
          'NAMESPACE = "khandaq-release"'),
+        ("another certificate for the channel direct", ANDROID_CHECK, site_apk.CERTIFICATE,
+         "d9afbb34ad2ed18d48263812143eb04a9de944b6ca1e88aacaa5635848bf4c5e"),
+        ("the certificate in capitals", ANDROID_CHECK, site_apk.CERTIFICATE, site_apk.CERTIFICATE.upper()),
         ("another key in the iOS app", IOS_CHECK, app_key, other),
         ("the vectors' key in the iOS app", IOS_CHECK, app_key, vectors_key),
         ("the desktop test key in the iOS app", IOS_CHECK, app_key, test_key),

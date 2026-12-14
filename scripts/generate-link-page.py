@@ -11,12 +11,18 @@ markers of web/link.html is written here, from:
   * the #download rows of web/ru/index.html (the page's own text) and web/index.html (data-en);
   * web/release-manifest.json: the Play package and the release the desktop files come from.
 
+KHANDAQ (SYS-07, 14.12.2026): the Android row links the APK khandaq.org publishes for phones without
+Google Play (/downloads/khandaq-android.apk, scripts/site_apk.py) beside the Play listing. It is not a
+file of the GitHub release list, and a press on it copies the invitation as a download on a computer
+does: an install from it has no Play referrer to carry the link.
+
 The home page turns a desktop button into its GitHub release address with an inline script
 (var release, the list of files). The invitation page runs no inline script but the theme bootstrap,
 so the address is resolved here, from the same tag and the same list, and both are checked against
 the manifest first. Nothing reaches the page that is not one of: the Play listing of the manifest's
 package, the manifest's App Store page (ios.appStore.url), a file of the release named in the home
-page's list, or the /downloads/ mirror of this site. web/assets/link.js must name the same Play package.
+page's list, the site's APK, or the /downloads/ mirror of this site. web/assets/link.js must name the same
+Play package.
 
     scripts/generate-link-page.py           # rewrite the list in web/link.html
     scripts/generate-link-page.py --check   # fail when web/link.html is not what this would write
@@ -29,6 +35,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import site_apk  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
@@ -47,6 +56,7 @@ PLATFORMS = ("android", "ios", "windows", "macos", "linux")
 COPY_ON_INSTALL = ("ios", "windows", "macos", "linux")
 GITHUB_RELEASE = "https://github.com/ummalife/khandaq/releases/download/{tag}/{name}"
 PLAY_PREFIX = "https://play.google.com/store/apps/details?id="
+SITE_APK = "/downloads/" + site_apk.NAME
 MIRROR_FILE = re.compile(r"/downloads/([A-Za-z0-9._-]+)")
 
 ROW = re.compile(r'<li class="dl-row"([^>]*)>(.*?)</li>', re.S)
@@ -124,7 +134,7 @@ def release_script(path: Path) -> tuple[str, list[str]]:
 
 
 def resolve(link: dict, tag: str, files: list[str], package: str, where: str, app_store: str) -> tuple[str, str]:
-    """(the address the page links, what it is: play, appstore, release, mirror)."""
+    """(the address the page links, what it is: play, appstore, release, apk, mirror)."""
     href, asset = link["href"], link["asset"]
     if asset is not None:
         if asset not in files:
@@ -138,6 +148,8 @@ def resolve(link: dict, tag: str, files: list[str], package: str, where: str, ap
         return href, "appstore"
     if href == "/downloads/":
         return href, "mirror"
+    if href == SITE_APK:
+        return href, "apk"
     mirror = MIRROR_FILE.fullmatch(href)
     if mirror and mirror.group(1) in files:
         return href, "mirror"
@@ -201,8 +213,9 @@ def render() -> str:
                 extra.append("data-primary")
             if what == "play":
                 extra.append('data-store="play"')
-            # Every button that installs or downloads; the mirror's folder is only a list of files.
-            if platform in COPY_ON_INSTALL and href != "/downloads/":
+            # Every button that installs or downloads; the mirror's folder is only a list of files. The site's APK
+            # too: an install from it has no Play referrer to carry the link.
+            if (platform in COPY_ON_INSTALL and href != "/downloads/") or what == "apk":
                 extra.append("data-install")
             parts = [f'class="{attr(en_link["class"])}"', f'href="{attr(href)}"', *extra,
                      f'data-en="{attr(en_link["label"])}"']

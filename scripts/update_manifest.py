@@ -224,9 +224,6 @@ def check_policy(policy) -> list[str]:
                 continue
             if value is None:
                 continue
-            if (platform, channel) == ("android", "direct"):
-                errors.append(f"{where}: khandaq.org publishes no APK (KHQ-01), so there is nothing to offer")
-                continue
             if not isinstance(value, dict):
                 errors.append(f"{where}: not an object or null")
                 continue

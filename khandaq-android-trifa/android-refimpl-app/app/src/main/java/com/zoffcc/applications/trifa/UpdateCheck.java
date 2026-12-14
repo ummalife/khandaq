@@ -42,6 +42,14 @@ final class UpdateCheck
     static final String RELEASE_KEY = "AAAAC3NzaC1lZDI1NTE5AAAAIDheQRznnRA4AQiY08DM/G90vhYEIC82Nfdwig4S4aGk";
     /** The installer of an install from Google Play: such a copy is on the play channel. */
     static final String PLAY_INSTALLER = "com.android.vending";
+    /**
+     * KHANDAQ (SYS-07, 14.12.2026): the Play App Signing certificate, the SHA-256 of its DER in lower-case hex. Google
+     * Play signs every copy it installs with it, and the APK on khandaq.org is Google Play's own: a copy signed with it
+     * that anything but Google Play installed is on the direct channel, as that APK installs over it. The first
+     * certificate of khandaq.org's assetlinks.json; scripts/check-desktop-update-key.py holds it to
+     * scripts/site_apk.py CERTIFICATE, the only one the site publishes an APK of.
+     */
+    static final String PLAY_SIGNING_CERTIFICATE = "f6fad4e95decc59bb9df36710bf188a19de9b2a62ecf70980820eefc2cc7842a";
     static final long DAY_SECONDS = 24L * 3600L;
     static final long RETRY_SECONDS = 6L * 3600L;
 
@@ -116,7 +124,10 @@ final class UpdateCheck
         /** The keys a manifest may be signed by, 32 bytes each: the release key only in the app. */
         final List<byte[]> keys = new ArrayList<>();
         SshSig.Verifier verifier = SshSig.NATIVE;
-        /** play or direct; null when this copy has no channel (a debug build): it never checks. */
+        /**
+         * play or direct; null when this copy has no channel (a debug build, or a copy signed with a key the APK on
+         * khandaq.org would not install over): it never checks.
+         */
         @Nullable
         String channel;
         /** The running versionCode, as text. */

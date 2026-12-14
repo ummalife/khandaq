@@ -97,7 +97,8 @@ public class Aboutpage extends AirScreenActivity
     /**
      * KHANDAQ (task 15): Check for updates, which checks at once with the switch off too and opens the window of a
      * version on offer, and the switch of the automatic checks (docs/UPDATES.md section 6). A debug build has no
-     * channel and never checks, so it has neither.
+     * channel and never checks, so it has neither; nor has a copy signed with a key the APK on khandaq.org would not
+     * install over (section 12.6).
      */
     private void addUpdateSection()
     {

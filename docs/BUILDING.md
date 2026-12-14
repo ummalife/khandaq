@@ -48,7 +48,12 @@ Output: `dist/macos/khandaq.app`, `khandaq-macos.zip`.
 
 Release signing: copy `secrets/android-signing.env.example` → `secrets/android-signing.env` (never commit).
 
-Output: `dist/android/khandaq-release.apk`.
+Output: `dist/android/khandaq-release.apk`. Without the production keystore the script stops and leaves no release
+APK (KHQ-01; `scripts/check-site-apk-guard.py` tries it).
+
+The APK on khandaq.org is not this one: it is Google Play's own APK of the release, signed with the Play App Signing
+key, which `scripts/deploy-site.sh` publishes only once `scripts/site_apk.py` has let it through
+([UPDATES.md](UPDATES.md) section 12.6).
 
 ## iOS (Antidote fork)
 

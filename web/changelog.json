@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T12:44:17Z",
+  "generated_at": "2026-12-14T16:35:21Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,163 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.111",
+      "date": "2026-12-14",
+      "title": "Auto-delete of messages; restoring a backup on Android works again; the desktop wakes phones and takes files from other programs",
+      "summary": "Android and the desktop get 0.2.111. Messages can delete themselves after a time you choose, a proxy that cannot be used keeps Khandaq offline, and Khandaq Community explains itself. On Android, restoring an encrypted backup works again and a profile restored on 0.2.109 or 0.2.110 is repaired, and phones without Google Play can take the APK from khandaq.org. The desktop wakes a contact's phone with a message, takes files from other programs and photos from the camera, keeps a call on top, and from the next update replaces a portable copy on macOS and Linux by itself. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: restoring an encrypted backup works again",
+          "description": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. (PRF-02, #1519, #1520)",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "important",
+          "title": "Auto-delete messages",
+          "description": "Choose a time from 1 hour to 1 year in a chat with a person, for both of you, or in a group for your own messages: every message sent after that is deleted on every device when its time is up, with its files and its notification. The chat's info says when the person has not taken your timer yet or their app does not support it: older versions of Khandaq and other Tox apps keep the messages. Settings > Privacy holds the default for new chats, and Apply to chats sets it for several at once (MSG-34).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "A proxy that cannot be used keeps Khandaq offline",
+          "description": "If the proxy you switched on cannot be used (it has no address, an address a proxy cannot have, or the port 0), Khandaq no longer connects without it: it stays offline, and on Android it does not turn to Orbot either. On Android the map of a shared place now goes through the proxy too, and is not loaded while Khandaq stays offline (NET-02, #1521, #1522, #1523).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: a message wakes a contact's phone",
+          "description": "When a contact's phone is offline, a message from the computer now wakes it through Khandaq's push relay, as a message from a phone does. The wake carries no words of the message. With a proxy on, it goes through the proxy or not at all (NOT-03, #1501).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: share files from other programs",
+          "description": "Open With on macOS and Linux, a file dropped on the Dock icon, and Send to on Windows hand files to Khandaq, which asks the chat they go to; nothing goes before Send. On Windows, Settings > Data and storage > Sharing from other apps takes Khandaq out of Send to or puts it back (SYS-01, #1486).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: the camera for QR codes, photos and videos",
+          "description": "Scan QR in New contact, in joining a group and in Import appearance reads a code with the computer's camera first. Camera, first in the attach menu, takes a photo or a video of up to 10 minutes, which waits over the field until you send it (CNT-03, APP-07, MED-07, #1399, #1434, #1456).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop calls: camera off and on, a window on top",
+          "description": "Turn the camera off and on during a video call. While Khandaq's window is minimised, in the tray or behind another program, a small window of the call stays over the other programs, with the microphone, the camera and End; a click brings Khandaq back. Settings > Calls > Keep the call on top turns it off. Under Wayland on Linux no window can be kept on top (CALL-04, #1467, #1468).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Desktop: Update replaces a portable copy on macOS and Linux",
+          "description": "On macOS and Linux, Update now replaces a portable copy by itself and carries its profiles and settings into the new version, as on Windows; a copy you may not change is replaced after the system asks for your password. Before, such a copy was left to be updated by hand. This works from the next update on: the version you run does the update (#1397).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: an APK on khandaq.org for phones without Google Play",
+          "description": "khandaq.org offers the app as an APK for phones without Google Play: the very app Google Play installs, signed with the same key, with a signature to check it. It installs over a copy from Google Play and keeps the profile, and Google Play can update a copy from the site. A copy from the site says when a new version is out and opens its download (SYS-07, #1535).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a group joined by its ID keeps working after a restart",
+          "description": "A group you joined by its ID that had not finished syncing when Khandaq closed is joined again at the next start, as on the iPhone and the computer; before, it stayed silent until you opened it (GRP-01, #1536).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: groups you left and group members",
+          "description": "Nothing goes from a group you left any more: no reply, edit, reaction or delete for everyone. Delete in a group asks whether to delete for everyone or for you, and a private message of a group is deleted on this phone only. A member's own page offers what their menu offers, and an observer is offered no Reply and no quick reaction (GRP-02, GRP-19, MSG-02, MSG-07, #1471, #1488, #1489, #1507, #1510, #1524).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Khandaq Community explains itself",
+          "description": "A card in its chat says what the group is, that every new profile joins it, and that you can mute it or leave it in the group's info; Got it puts the card away, and the group's info says the same. A restored profile no longer joins Khandaq Community by itself, and keeps it muted if it was (GRP-20, #1517, #1518, #1531, #1534).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Delete, Edit and Forward: fixes",
+          "description": "Delete takes a photo or a video with the caption drawn under it, from its menu and from Select, as an album already went with its own. Edit is no longer offered for a forwarded message, your own or one kept in Saved Messages. Cancel in Forward to brings Select back with the messages you chose. On Android, In transit counts a picture with its caption, or an album, as one message (MSG-04, MSG-05, MSG-12, #1544, #1558, #1559, #1560).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: video messages in Saved Messages",
+          "description": "Video messages can be recorded in Saved Messages too. A video message or a voice note sent to a group where nobody can get it yet waits in the group's queue, with a clock on it, and goes later, even after a restart (MED-05, MED-19, #1416, #1448, #1457).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: the Windows lock, captions and fixes",
+          "description": "On Windows, a lock whose key Windows does not give back no longer takes a right PIN for a wrong one or counts the try: it says so. A picture's caption to a person and in Saved Messages stays with its picture. A portable copy keeps its wallpaper photos beside its profiles. A video message or a long voice note deleted while the app still reads it goes at once. A screen reader hears a voice note's length after a restart (SEC-01, MED-07, #1404, #1405, #1437, #1452, #1469, #1472, #1496).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Use UDP, Use IPv6 and the local network work as set",
+          "description": "Settings > Network has Use UDP, Use IPv6 and Find contacts on the local network, on by default, and Khandaq takes them as set from the next start; while a proxy is set, UDP stays off. Without a call, the threads of calls no longer wake the phone about 12 times a second (NET-03, NET-04, #1420, #1421, #1454).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: video messages stand upright",
+          "description": "A video message from the phone's camera stands upright however the camera turns its picture, and the front camera's is no longer mirrored (MED-19, #1413).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: replies and emoji in groups",
+          "description": "A reply to a message that came with a group's history carries the time the message was sent, so the author's device finds it instead of saying Author not confirmed. A group's messages and its password go out as standard UTF-8 on every Android version, emoji included (MSG-18, #1421, #1550).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.110",
       "date": "2026-12-13",

@@ -1,0 +1,233 @@
+{
+  "version": "0.2.111",
+  "date": "2026-12-14",
+  "title": "Auto-delete of messages; restoring a backup on Android works again; the desktop wakes phones and takes files from other programs",
+  "summary": "Android and the desktop get 0.2.111. Messages can delete themselves after a time you choose, a proxy that cannot be used keeps Khandaq offline, and Khandaq Community explains itself. On Android, restoring an encrypted backup works again and a profile restored on 0.2.109 or 0.2.110 is repaired, and phones without Google Play can take the APK from khandaq.org. The desktop wakes a contact's phone with a message, takes files from other programs and photos from the camera, keeps a call on top, and from the next update replaces a portable copy on macOS and Linux by itself. The iPhone app is not part of this release.",
+  "ru": {
+    "title": "Автоудаление сообщений; восстановление резервной копии на Android снова работает; компьютер будит телефоны и принимает файлы из других программ",
+    "summary": "Android и компьютер получают версию 0.2.111. Сообщения могут удаляться сами через выбранный срок, Khandaq остаётся не в сети, если прокси нельзя использовать, а Khandaq Community рассказывает о себе. На Android снова работает восстановление зашифрованной резервной копии, профиль, восстановленный в 0.2.109 или 0.2.110, исправляется, а телефоны без Google Play могут взять APK с khandaq.org. Компьютер будит телефон собеседника сообщением, принимает файлы из других программ и снимки с камеры, держит звонок поверх других окон, а со следующего обновления сам заменяет переносную копию на macOS и Linux. Приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Android: restoring an encrypted backup works again",
+      "description": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. (PRF-02, #1519, #1520)",
+      "ru": {
+        "title": "Android: восстановление зашифрованной резервной копии снова работает",
+        "description": "Восстановление зашифрованной резервной копии снова работает как надо. В 0.2.109 и 0.2.110 восстановленный профиль показывал сообщения собеседников как «...» и при первом запуске выходил из ваших групп. Эта версия снова показывает эти сообщения, а если восстановление вывело вас из групп, один раз покажет их список: восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу. (PRF-02, #1519, #1520)"
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Auto-delete messages",
+      "description": "Choose a time from 1 hour to 1 year in a chat with a person, for both of you, or in a group for your own messages: every message sent after that is deleted on every device when its time is up, with its files and its notification. The chat's info says when the person has not taken your timer yet or their app does not support it: older versions of Khandaq and other Tox apps keep the messages. Settings > Privacy holds the default for new chats, and Apply to chats sets it for several at once (MSG-34).",
+      "ru": {
+        "title": "Автоудаление сообщений",
+        "description": "Выберите срок от 1 часа до 1 года в чате с человеком, для вас обоих, или в группе для своих сообщений: каждое сообщение, отправленное после этого, удаляется со всех устройств, когда срок выйдет, вместе с файлами и уведомлением. Сведения о чате говорят, если собеседник ещё не получил ваш срок или его приложение это не поддерживает: старые версии Khandaq и другие Tox-приложения сохраняют сообщения. Срок по умолчанию для новых чатов задаётся в «Настройки > Приватность», а «Применить к чатам» ставит его сразу нескольким чатам (MSG-34)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "A proxy that cannot be used keeps Khandaq offline",
+      "description": "If the proxy you switched on cannot be used (it has no address, an address a proxy cannot have, or the port 0), Khandaq no longer connects without it: it stays offline, and on Android it does not turn to Orbot either. On Android the map of a shared place now goes through the proxy too, and is not loaded while Khandaq stays offline (NET-02, #1521, #1522, #1523).",
+      "ru": {
+        "title": "Если прокси нельзя использовать, Khandaq остаётся не в сети",
+        "description": "Если включённый прокси нельзя использовать (у него нет адреса, адрес не годится для прокси или порт 0), Khandaq больше не подключается в обход него, а остаётся не в сети; на Android он и на Orbot не переключается. На Android карта отправленного места теперь тоже загружается через прокси и не загружается, пока Khandaq не в сети (NET-02, #1521, #1522, #1523)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: a message wakes a contact's phone",
+      "description": "When a contact's phone is offline, a message from the computer now wakes it through Khandaq's push relay, as a message from a phone does. The wake carries no words of the message. With a proxy on, it goes through the proxy or not at all (NOT-03, #1501).",
+      "ru": {
+        "title": "Компьютер: сообщение будит телефон собеседника",
+        "description": "Если телефон собеседника не в сети, сообщение с компьютера теперь будит его через push-сервер Khandaq, как сообщение с телефона. В побудке нет слов сообщения. С включённым прокси она идёт через прокси или не идёт совсем (NOT-03, #1501)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: share files from other programs",
+      "description": "Open With on macOS and Linux, a file dropped on the Dock icon, and Send to on Windows hand files to Khandaq, which asks the chat they go to; nothing goes before Send. On Windows, Settings > Data and storage > Sharing from other apps takes Khandaq out of Send to or puts it back (SYS-01, #1486).",
+      "ru": {
+        "title": "Компьютер: файлы в Khandaq из других программ",
+        "description": "«Открыть с помощью» на macOS и Linux, файл, брошенный на значок в Dock, и меню «Отправить» на Windows передают файлы в Khandaq, а он спрашивает, в какой чат их отправить; ничего не уходит до «Отправить». На Windows «Настройки > Данные и память > Отправка из других приложений» убирает Khandaq из меню «Отправить» или возвращает его (SYS-01, #1486)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: the camera for QR codes, photos and videos",
+      "description": "Scan QR in New contact, in joining a group and in Import appearance reads a code with the computer's camera first. Camera, first in the attach menu, takes a photo or a video of up to 10 minutes, which waits over the field until you send it (CNT-03, APP-07, MED-07, #1399, #1434, #1456).",
+      "ru": {
+        "title": "Компьютер: камера для QR-кодов, фото и видео",
+        "description": "«Сканировать QR» в новом контакте, при входе в группу и в импорте оформления сначала читает код камерой компьютера. «Камера», первая в меню вложений, снимает фото или видео до 10 минут, и оно ждёт над полем ввода, пока вы его не отправите (CNT-03, APP-07, MED-07, #1399, #1434, #1456)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop calls: camera off and on, a window on top",
+      "description": "Turn the camera off and on during a video call. While Khandaq's window is minimised, in the tray or behind another program, a small window of the call stays over the other programs, with the microphone, the camera and End; a click brings Khandaq back. Settings > Calls > Keep the call on top turns it off. Under Wayland on Linux no window can be kept on top (CALL-04, #1467, #1468).",
+      "ru": {
+        "title": "Звонки на компьютере: камера выключается и включается, окно поверх других",
+        "description": "В видеозвонке камеру можно выключить и снова включить. Пока окно Khandaq свёрнуто, убрано в трей или за другой программой, маленькое окно звонка остаётся поверх остальных программ, с микрофоном, камерой и кнопкой завершения; щелчок по нему возвращает Khandaq. Его выключает «Настройки > Звонки > Звонок поверх других окон». В Wayland на Linux окно поверх других удержать нельзя (CALL-04, #1467, #1468)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: Update replaces a portable copy on macOS and Linux",
+      "description": "On macOS and Linux, Update now replaces a portable copy by itself and carries its profiles and settings into the new version, as on Windows; a copy you may not change is replaced after the system asks for your password. Before, such a copy was left to be updated by hand. This works from the next update on: the version you run does the update (#1397).",
+      "ru": {
+        "title": "Компьютер: «Обновить» заменяет переносную копию на macOS и Linux",
+        "description": "На macOS и Linux «Обновить» теперь само заменяет переносную копию и переносит её профили и настройки в новую версию, как на Windows; копию, которую вам менять нельзя, оно заменяет после того, как система спросит пароль. Раньше такую копию приходилось обновлять вручную. Работает со следующего обновления: обновляет та версия, которая сейчас запущена (#1397)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: an APK on khandaq.org for phones without Google Play",
+      "description": "khandaq.org offers the app as an APK for phones without Google Play: the very app Google Play installs, signed with the same key, with a signature to check it. It installs over a copy from Google Play and keeps the profile, and Google Play can update a copy from the site. A copy from the site says when a new version is out and opens its download (SYS-07, #1535).",
+      "ru": {
+        "title": "Android: APK на khandaq.org для телефонов без Google Play",
+        "description": "khandaq.org предлагает приложение файлом APK для телефонов без Google Play: то самое приложение, которое ставит Google Play, подписанное тем же ключом, с подписью для проверки. Оно ставится поверх копии из Google Play и сохраняет профиль, а Google Play может обновлять копию с сайта. Копия с сайта сообщает о новой версии и открывает её загрузку (SYS-07, #1535)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a group joined by its ID keeps working after a restart",
+      "description": "A group you joined by its ID that had not finished syncing when Khandaq closed is joined again at the next start, as on the iPhone and the computer; before, it stayed silent until you opened it (GRP-01, #1536).",
+      "ru": {
+        "title": "Android: группа, в которую вы вошли по ID, работает и после перезапуска",
+        "description": "Группа, в которую вы вошли по ID и которая не успела синхронизироваться до закрытия Khandaq, снова подключается при следующем запуске, как на iPhone и компьютере; раньше она молчала, пока вы её не открывали (GRP-01, #1536)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: groups you left and group members",
+      "description": "Nothing goes from a group you left any more: no reply, edit, reaction or delete for everyone. Delete in a group asks whether to delete for everyone or for you, and a private message of a group is deleted on this phone only. A member's own page offers what their menu offers, and an observer is offered no Reply and no quick reaction (GRP-02, GRP-19, MSG-02, MSG-07, #1471, #1488, #1489, #1507, #1510, #1524).",
+      "ru": {
+        "title": "Android: покинутые группы и участники",
+        "description": "Из группы, которую вы покинули, больше ничего не уходит: ни ответ, ни правка, ни реакция, ни удаление для всех. «Удалить» в группе спрашивает, удалить у всех или только у вас, а личное сообщение в группе удаляется только на этом телефоне. Страница участника предлагает то же, что его меню, а наблюдателю не предлагаются «Ответить» и быстрые реакции (GRP-02, GRP-19, MSG-02, MSG-07, #1471, #1488, #1489, #1507, #1510, #1524)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Khandaq Community explains itself",
+      "description": "A card in its chat says what the group is, that every new profile joins it, and that you can mute it or leave it in the group's info; Got it puts the card away, and the group's info says the same. A restored profile no longer joins Khandaq Community by itself, and keeps it muted if it was (GRP-20, #1517, #1518, #1531, #1534).",
+      "ru": {
+        "title": "Khandaq Community рассказывает о себе",
+        "description": "Карточка в её чате объясняет, что это за группа, что в неё вступает каждый новый профиль и что выключить её уведомления или выйти из неё можно в сведениях о группе; «Понятно» убирает карточку, а сведения о группе говорят то же самое. Восстановленный профиль больше не вступает в Khandaq Community сам и сохраняет её уведомления выключенными, если они были выключены (GRP-20, #1517, #1518, #1531, #1534)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Delete, Edit and Forward: fixes",
+      "description": "Delete takes a photo or a video with the caption drawn under it, from its menu and from Select, as an album already went with its own. Edit is no longer offered for a forwarded message, your own or one kept in Saved Messages. Cancel in Forward to brings Select back with the messages you chose. On Android, In transit counts a picture with its caption, or an album, as one message (MSG-04, MSG-05, MSG-12, #1544, #1558, #1559, #1560).",
+      "ru": {
+        "title": "«Удалить», «Изменить» и «Переслать»: исправления",
+        "description": "«Удалить» удаляет фото или видео вместе с подписью под ним, из меню и из «Выделить», как альбом уже удалялся со своей. «Изменить» больше не предлагается для пересланного сообщения, в том числе своего и сохранённого в «Избранном». «Отмена» в «Переслать в» возвращает «Выделить» с выбранными сообщениями. На Android «В пути» считает картинку с подписью или альбом одним сообщением (MSG-04, MSG-05, MSG-12, #1544, #1558, #1559, #1560)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: video messages in Saved Messages",
+      "description": "Video messages can be recorded in Saved Messages too. A video message or a voice note sent to a group where nobody can get it yet waits in the group's queue, with a clock on it, and goes later, even after a restart (MED-05, MED-19, #1416, #1448, #1457).",
+      "ru": {
+        "title": "Компьютер: видеосообщения в «Избранном»",
+        "description": "Видеосообщения можно записывать и в «Избранном». Видеосообщение или голосовое, отправленное в группу, где его пока некому получить, ждёт в очереди группы с часиками и уходит позже, даже после перезапуска (MED-05, MED-19, #1416, #1448, #1457)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: the Windows lock, captions and fixes",
+      "description": "On Windows, a lock whose key Windows does not give back no longer takes a right PIN for a wrong one or counts the try: it says so. A picture's caption to a person and in Saved Messages stays with its picture. A portable copy keeps its wallpaper photos beside its profiles. A video message or a long voice note deleted while the app still reads it goes at once. A screen reader hears a voice note's length after a restart (SEC-01, MED-07, #1404, #1405, #1437, #1452, #1469, #1472, #1496).",
+      "ru": {
+        "title": "Компьютер: блокировка на Windows, подписи и исправления",
+        "description": "На Windows блокировка, ключ которой Windows не отдаёт, больше не считает верный PIN-код неверным и не засчитывает попытку: она так и говорит. Подпись к картинке человеку и в «Избранном» остаётся с картинкой. Переносная копия хранит фото обоев рядом со своими профилями. Видеосообщение или длинное голосовое, удалённое, пока приложение его ещё читает, удаляется сразу. Экранный диктор слышит длину голосового и после перезапуска (SEC-01, MED-07, #1404, #1405, #1437, #1452, #1469, #1472, #1496)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: Use UDP, Use IPv6 and the local network work as set",
+      "description": "Settings > Network has Use UDP, Use IPv6 and Find contacts on the local network, on by default, and Khandaq takes them as set from the next start; while a proxy is set, UDP stays off. Without a call, the threads of calls no longer wake the phone about 12 times a second (NET-03, NET-04, #1420, #1421, #1454).",
+      "ru": {
+        "title": "Android: UDP, IPv6 и локальная сеть работают так, как выбрано",
+        "description": "В «Настройки > Сеть» есть «Использовать UDP», «Использовать IPv6» и «Искать контакты в локальной сети», по умолчанию включённые, и Khandaq берёт их такими, как выбрано, со следующего запуска; пока задан прокси, UDP выключен. Без звонка потоки звонков больше не будят телефон около 12 раз в секунду (NET-03, NET-04, #1420, #1421, #1454)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: video messages stand upright",
+      "description": "A video message from the phone's camera stands upright however the camera turns its picture, and the front camera's is no longer mirrored (MED-19, #1413).",
+      "ru": {
+        "title": "Android: видеосообщения стоят ровно",
+        "description": "Видеосообщение с камеры телефона стоит ровно, как бы камера ни поворачивала картинку, а с фронтальной камеры больше не отзеркалено (MED-19, #1413)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: replies and emoji in groups",
+      "description": "A reply to a message that came with a group's history carries the time the message was sent, so the author's device finds it instead of saying Author not confirmed. A group's messages and its password go out as standard UTF-8 on every Android version, emoji included (MSG-18, #1421, #1550).",
+      "ru": {
+        "title": "Android: ответы и эмодзи в группах",
+        "description": "Ответ на сообщение, пришедшее с историей группы, несёт время, когда оно было отправлено, и устройство автора находит его, а не пишет «Автор не подтверждён». Сообщения группы и её пароль уходят в стандартной UTF-8 на любой версии Android, эмодзи тоже (MSG-18, #1421, #1550)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

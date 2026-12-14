@@ -1052,7 +1052,10 @@ private:
     QPointer<AirMessagePopup> tintMenu;
     ChatLogIdx tintIdx{0};
     std::weak_ptr<ChatLine> tintLine;
-    /** KHANDAQ (01.12.2026, #102): showChoice. */
+    /**
+     * KHANDAQ (01.12.2026, #102): showChoice. KHANDAQ (MSG-09): the lines tinted, the words under
+     * a picture with it.
+     */
     bool choosing = false;
     std::set<ChatLogIdx> chosen;
     /** KHANDAQ (01.12.2026, #102): the menu key asks for the menu now (event). */

@@ -113,7 +113,9 @@ stays on this device (MSG-07 says which messages take one).
   Words that stand as a message of their own (a file that draws no picture, words more than 5 s later) go only when
   they are chosen.
 - **Report** as MSG-10.
-- **Select** starts the choice of several messages with this one.
+- **Select** starts the choice of several messages with this one. The caption a chat draws under a photo or a video
+  is never chosen apart from its picture (DESIGN-forward-multi.md section 5, G8): it takes no mark of its own, and a
+  click on it chooses the picture (MSG-09, 14.12.2026; the desktop gave it a mark of its own).
 
 ### 2.3 Albums
 

@@ -15,7 +15,9 @@ member sends again to a member who joins. "remaining" is the line under the menu
 message is served to a member or written to a backup. "newChat" is the default timer. "privateEnds" are the ends of the
 private messages of a group (section 6, rules 2 and 3a): the packet of kind 3 and the packets a receiver drops
 ("packet"), which private text of its author an end names ("bind"), and that none goes again to a member who joins
-("resend"); a family of its own, so that a client reads it once it takes kind 3.
+("resend"); a family of its own, so that a client reads it once it takes kind 3. "relayed" (version 2.1, section 8,
+rule 1) says whether a device takes an end of a group that a member other than its author sent: only privately, from
+the member whose serve stored that very row here, within 60 s of the row's storing.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -52,6 +54,9 @@ UNCONFIRMED_AFTER_MS = 60 * 1000
 # An end of a private message of a group names a private text of its author that came at most this long before it
 # (section 6, rule 3a).
 PRIVATE_BIND_MS = 60 * 1000
+# A relayed end of a group is taken only from the member whose serve stored that row, and only within this long of the
+# row's storing, before or after it (section 8, rule 1; version 2.1).
+RELAY_WINDOW_MS = 60 * 1000
 
 MAGIC = bytes.fromhex("667788113435")
 PERSON_SETTING_ID = 0xA5   # 165
@@ -348,6 +353,19 @@ def bind_private(texts, end):
             if best is None or text["arrived"] >= texts[best]["arrived"]:
                 best = i
     return {"binds": best, "takesAnchor": best is not None}
+
+
+def relayed_taken(end, row):
+    """Whether a device takes an end of a group (section 8, rule 1; version 2.1). end: {"from", the key of the member
+    that sent it; "author", the key the end names; "privately"; "arrived" ms}; row: {"servedBy", the key of the member
+    whose serve stored the row here, or None for a row that came otherwise; "stored" ms}. The author's own end (first
+    hand) is taken whatever brought the row; a relayed one only privately, from the member that served that row, within
+    60 s of its storing."""
+    if end["from"] == end["author"]:
+        return True
+    if not end["privately"] or row["servedBy"] is None or row["servedBy"] != end["from"]:
+        return False
+    return abs(end["arrived"] - row["stored"]) <= RELAY_WINDOW_MS
 
 
 def serves(expires_ms, now_ms):
@@ -860,6 +878,36 @@ def private_cases():
 EXPECT_PRIVATE_READ = {"a private text, kind 3"}
 
 
+def relayed_cases():
+    author, server, other = KEY_LOW, KEY_MID, KEY_HIGH
+    out = []
+
+    def case(name, expect, sender, served_by, arrived, stored=NOW, privately=True):
+        end = {"from": sender, "author": author, "privately": privately, "arrived": arrived}
+        row = {"servedBy": served_by, "stored": stored}
+        out.append({"name": name, "end": end, "row": row, "expect": expect, "got": relayed_taken(end, row)})
+
+    case("the member who served the row, its end right before it", True, server, server, NOW - 200)
+    case("another member sends a relayed end for a row a member served", False, other, server, NOW - 200)
+    case("the member who served the row, after the window", False, server, server, NOW + 61_000)
+    case("the member who served the row, exactly 60 s after it", True, server, server, NOW + 60_000)
+    case("the member who served the row, 61 s before it", False, server, server, NOW - 61_000)
+    case("a row that came live from its author", False, server, None, NOW - 200)
+    case("a row the author served, relayed by another member", False, other, author, NOW - 200)
+    case("the member who served the row, to the group, not privately", False, server, server, NOW - 200,
+         privately=False)
+    case("the author's own end, whatever brought the row and whenever", True, author, server, NOW + 3_600_000,
+         privately=False)
+    case("the author's own end for a row it served itself", True, author, author, NOW - 200)
+    return out
+
+
+EXPECT_RELAYED_TAKEN = {"the member who served the row, its end right before it",
+                        "the member who served the row, exactly 60 s after it",
+                        "the author's own end, whatever brought the row and whenever",
+                        "the author's own end for a row it served itself"}
+
+
 def remaining_cases():
     out = []
     for left in (6 * DAY + 23 * HOUR, DAY, DAY - 1, 5 * HOUR + 59 * MINUTE, HOUR, HOUR - 1, 2 * MINUTE + 30, 59, 1,
@@ -932,6 +980,9 @@ def wrong_cases(cases):
             yield "privateEnds %s: kind %s" % (entry["name"], entry["read"]["kind"])
         if entry["type"] in ("bind", "resend") and entry["got"] != entry["expect"]:
             yield "privateEnds %s: the reference says %s" % (entry["name"], json.dumps(entry["got"]))
+    for entry in cases["relayed"]:
+        if entry["got"] != entry["expect"] or entry["expect"] != (entry["name"] in EXPECT_RELAYED_TAKEN):
+            yield "relayed %s: the reference says %s" % (entry["name"], entry["got"])
     for entry, want in zip(cases["remaining"], EXPECT_REMAINING):
         if entry["expect"] != want:
             yield "remaining %d s: the reference says %s" % (entry["leftSeconds"], entry["expect"])
@@ -947,7 +998,7 @@ def wrong_cases(cases):
         if a["waiting"] == 0 and b["waiting"] == 0 and (a["period"], a["version"], a["changer"]) != (
                 b["period"], b["version"], b["changer"]):
             yield "scenario %s: the two devices end apart" % entry["name"]
-    for kind in ("may", "person", "set", "expiry", "scenarios", "serve", "ends", "resend", "privateEnds"):
+    for kind in ("may", "person", "set", "expiry", "scenarios", "serve", "ends", "resend", "privateEnds", "relayed"):
         names = [entry["name"] for entry in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -961,7 +1012,7 @@ def build():
     cases = {"periods": period_cases(), "packets": packet_cases(), "drops": drop_cases(), "may": may_cases(),
              "person": person_cases(), "set": set_cases(), "scenarios": scenario_cases(), "expiry": expiry_cases(),
              "ends": end_cases(), "resend": resend_cases(), "remaining": remaining_cases(), "serve": serve_cases(),
-             "newChat": new_chat_cases(), "privateEnds": private_cases()}
+             "newChat": new_chat_cases(), "privateEnds": private_cases(), "relayed": relayed_cases()}
     return cases
 
 
@@ -975,7 +1026,7 @@ def main(argv):
         print("\n".join(wrong), file=sys.stderr)
         return 1
     # The clients read "expect"; "got" is the reference's own answer, checked equal above, and not written.
-    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend", "privateEnds"):
+    for kind in ("person", "set", "expiry", "scenarios", "ends", "resend", "privateEnds", "relayed"):
         for entry in cases[kind]:
             entry.pop("got", None)
     constants = {"minPeriod": MIN_PERIOD, "maxPeriod": MAX_PERIOD, "hour": HOUR, "day": DAY, "week": WEEK,
@@ -983,7 +1034,8 @@ def main(argv):
                  "keptChanges": KEPT_CHANGES, "resendMost": RESEND_MOST, "resendWindowMs": RESEND_WINDOW_MS,
                  "unconfirmedAfterMs": UNCONFIRMED_AFTER_MS, "personSettingId": PERSON_SETTING_ID,
                  "personTagId": PERSON_TAG_ID, "groupTagId": GROUP_TAG_ID, "lines": list(LINES),
-                 "roles": list(ROLES), "kindPrivate": KIND_PRIVATE, "privateBindMs": PRIVATE_BIND_MS}
+                 "roles": list(ROLES), "kindPrivate": KIND_PRIVATE, "privateBindMs": PRIVATE_BIND_MS,
+                 "relayWindowMs": RELAY_WINDOW_MS}
     text = json.dumps({"rule": RULE, "constants": constants, "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

@@ -501,7 +501,9 @@ class ChatGroupController: PortraitChatController {
                                               done(groups?.changeQueuedGroupMessage(message, toText: text) ?? false)
                                           },
                                           save: { [weak self] message, text in
-                                              guard let self = self else {
+                                              // KHANDAQ (GRP-19): a Save of an edit begun before we left the group
+                                              // sends nothing.
+                                              guard let self = self, self.groupTakesOurMessages else {
                                                   return
                                               }
                                               self.submanagerGroups.editGroupMessage(message, in: self.chat, newText: text)
@@ -514,7 +516,7 @@ class ChatGroupController: PortraitChatController {
         }
         // KHANDAQ (task 24): a caption saved empty goes for everyone, as Delete takes a text of ours.
         messageEditor.remove = { [weak self] caption in
-            guard let self = self, !caption.isInvalidated else {
+            guard let self = self, !caption.isInvalidated, self.groupTakesOurMessages else {
                 return
             }
             self.submanagerGroups.deleteGroupMessage(forBoth: caption, in: self.chat)

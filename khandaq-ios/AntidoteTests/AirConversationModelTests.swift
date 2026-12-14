@@ -1630,6 +1630,243 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, 14.12.2026): nothing goes from the chat of a group we left, as on
+ Android (HelperGroup.group_takes_our_messages, #1510) and the desktop. Its menu offers no Reply, no Edit and no quick
+ reaction, privately neither; a swipe and the other ways of Reply and Edit start nothing; Delete takes ours from this
+ phone alone (Delete for me), in the menu, the Select bar, the old menu and an album; a Save of an edit begun before the
+ leave sends nothing. Before, iOS offered them there: a reply opened with no field to write it in, and an edit or a
+ retraction went nowhere.
+ */
+final class GroupLeftChatTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let bilalKey = String(repeating: "c4", count: 32)
+
+    override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        screen?.reactionPopup.dismiss(animated: false)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAGroupWeLeftOffersNoReplyAndNoEdit() throws {
+        let (chat, groups, _) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let reply = String(localized: "chat_reply_action")
+        let edit = String(localized: "chat_edit_action")
+        func offered(_ text: String) throws -> [String] {
+            return try menu(on: text, in: screen).map { $0.title }.filter { $0 == reply || $0 == edit }
+        }
+        XCTAssertEqual(try offered("See you at six"), [reply, edit])
+        XCTAssertEqual(try offered("Fine by me"), [reply])
+        XCTAssertEqual(try offered("Only to you"), [reply], "a private message is answered privately")
+
+        leave(chat, groups)
+        XCTAssertEqual(try offered("See you at six"), [], "Reply or Edit of ours in a group we left")
+        XCTAssertEqual(try offered("Fine by me"), [], "Reply in a group we left")
+        XCTAssertEqual(try offered("Only to you"), [], "a private answer from a group we left")
+        XCTAssertTrue(try menu(on: "See you at six", in: screen).contains { $0.title == String(localized: "chat_copy_text_action") })
+
+        // A swipe, and Reply and Edit asked any other way, start nothing.
+        let theirs = try shownCell(of: "Fine by me", in: screen)
+        XCTAssertFalse(screen.chatCellCanReply(theirs), "a swipe answers in a group we left")
+        screen.chatMovableDateCellReplyPressed(theirs)
+        XCTAssertNil(screen.replyController.pendingMeta, "a reply began in a group we left")
+        screen.chatMovableDateCellEditPressed(try shownCell(of: "See you at six", in: screen))
+        XCTAssertFalse(screen.messageEditor.isEditing, "an edit began in a group we left")
+    }
+
+    func testDeleteInAGroupWeLeftTakesOursFromThisPhoneAlone() throws {
+        let (chat, groups, _) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let mine = try XCTUnwrap(message("See you at six", in: screen).uniqueIdentifier)
+        let theirs = try XCTUnwrap(message("Fine by me", in: screen).uniqueIdentifier)
+        leave(chat, groups)
+
+        try XCTUnwrap(try menu(on: "See you at six", in: screen).first { $0.destructive }).handler()
+        let sheet = try presentedSheet()
+        XCTAssertEqual(sheet.actions.map { $0.title ?? "" }, [String(localized: "delete_for_me"), String(localized: "alert_cancel")])
+        try tap(String(localized: "delete_for_me"), on: sheet)
+        closeSheet()
+        XCTAssertEqual(groups.deletedHere, [mine])
+
+        // Someone else's goes from this phone, as before.
+        try XCTUnwrap(try menu(on: "Fine by me", in: screen).first { $0.destructive }).handler()
+        let other = try presentedSheet()
+        XCTAssertEqual(other.actions.map { $0.title ?? "" }, [String(localized: "delete_single_message"), String(localized: "alert_cancel")])
+        try tap(String(localized: "delete_single_message"), on: other)
+        closeSheet()
+        XCTAssertEqual(groups.deletedHere, [mine, theirs])
+        XCTAssertEqual(groups.deletedForEveryone, [], "a retraction from a group we left")
+    }
+
+    /// The Select bar and the old menu of the cell take ours from this phone as well.
+    func testTheSelectBarAndTheOldMenuTakeOursFromThisPhoneInAGroupWeLeft() throws {
+        let (chat, groups, realmManager) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let mine = try XCTUnwrap(message("See you at six", in: screen).uniqueIdentifier)
+        leave(chat, groups)
+
+        try XCTUnwrap(try menu(on: "See you at six", in: screen).first { $0.title == String(localized: "chat_select_action") }).handler()
+        XCTAssertTrue(screen.tableView.isEditing, "Select did not start")
+        screen.editMessagesDeleteButtonPressed()
+        XCTAssertEqual(groups.deletedHere, [mine])
+
+        let other = try store("Back at seven", at: lastRead - 5, in: chat, realmManager, messageId: 43)
+        settle(for: 0.6)
+        screen.chatMovableDateCellDeletePressed(try shownCell(of: "Back at seven", in: screen))
+        XCTAssertEqual(groups.deletedHere, [mine, try XCTUnwrap(other.uniqueIdentifier)])
+        XCTAssertEqual(groups.deletedForEveryone, [], "a retraction from a group we left")
+    }
+
+    /// An album of ours in a group we left: Delete for me alone.
+    func testDeleteOfAnAlbumOfOursInAGroupWeLeftIsDeleteForMe() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        for (index, id) in plan.itemIds.enumerated() {
+            try storePicture(of: nil, at: lastRead - 40 + TimeInterval(index), in: chat, realmManager, id: id, peer: 0)
+        }
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        func albumDeleteTitles() throws -> [String] {
+            let table = try XCTUnwrap(screen.tableView)
+            let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+                screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+            }, "the feed has no album")
+            let indexPath = IndexPath(row: row, section: 0)
+            let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatAlbumCell)
+            let anchor = screen.messageEntry(atDisplayIndex: row).message
+            try XCTUnwrap(screen.groupContextActions(for: cell, message: anchor, indexPath: indexPath).first { $0.destructive }).handler()
+            let sheet = try presentedSheet()
+            defer {
+                closeSheet()
+            }
+            return sheet.actions.map { $0.title ?? "" }
+        }
+        XCTAssertEqual(try albumDeleteTitles(), [String(localized: "delete_for_everyone"), String(localized: "delete_for_me"),
+                                                String(localized: "alert_cancel")])
+        leave(chat, groups)
+        XCTAssertEqual(try albumDeleteTitles(), [String(localized: "delete_for_me"), String(localized: "alert_cancel")])
+    }
+
+    /// An edit begun before the leave, the screen not yet told: its Save sends nothing, and a caption saved empty is not
+    /// retracted for everyone.
+    func testASaveOfAnEditBegunBeforeTheLeaveSendsNothing() throws {
+        let (chat, groups, _) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        try XCTUnwrap(try menu(on: "See you at six", in: screen).first { $0.title == String(localized: "chat_edit_action") }).handler()
+        XCTAssertTrue(screen.messageEditor.isEditing)
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.chatInputView.text = "See you at seven"
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        XCTAssertEqual(groups.editedMessages.count, 0, "an edit went to a group we left")
+    }
+
+    func testACaptionSavedEmptyAfterTheLeaveIsNotRetractedForEveryone() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: nil, at: lastRead - 40, in: chat, realmManager, peer: 0)
+        try store("At the river", at: lastRead - 39, in: chat, realmManager, messageId: 51)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: photo, in: screen).display, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell)
+        let edit = try XCTUnwrap(screen.groupContextActions(for: cell, message: photo, indexPath: indexPath)
+            .first { $0.title == String(localized: "chat_edit_action") }, "no Edit of the caption")
+        edit.handler()
+        XCTAssertTrue(screen.messageEditor.isEditing)
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.chatInputView.text = ""
+        screen.chatInputView.delegate?.chatInputViewSendButtonPressed(screen.chatInputView)
+        XCTAssertEqual(groups.deletedForEveryone, [], "a caption was retracted from a group we left")
+        XCTAssertEqual(groups.editedMessages.count, 0)
+    }
+
+    // MARK: - Helpers
+
+    /// A group with a text of ours, a member's and the member's private message, its screen open.
+    private func openGroup() throws -> (OCTChat, OCTSubmanagerGroupsMock, OCTRealmManager) {
+        let (chat, realmManager) = try group()
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = 7
+        peer.peerName = "Bilal"
+        peer.peerPublicKeyHex = bilalKey
+        realmManager.add(peer)
+        try store("See you at six", at: lastRead - 30, in: chat, realmManager, messageId: 41)
+        try store("Fine by me", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 42)
+        let secret = try store("Only to you", at: lastRead - 10, in: chat, realmManager, peer: 7)
+        try inOneWrite(realmManager) {
+            secret.groupPrivateMessage = true
+            secret.groupPrivatePeerId = 7
+            secret.groupPrivatePeerPubkey = bilalKey
+        }
+        let groups = OCTSubmanagerGroupsMock()
+        _ = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        return (chat, groups, realmManager)
+    }
+
+    /// We leave the group keeping its history, and the screen hears it.
+    private func leave(_ chat: OCTChat, _ groups: OCTSubmanagerGroupsMock) {
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen?.refreshGroupAir(animated: false)
+    }
+
+    /// The sheet Delete presented, once UIKit shows it.
+    private func presentedSheet(file: StaticString = #filePath, line: UInt = #line) throws -> UIAlertController {
+        waitOnTheState("Delete asks", within: 5, { self.window?.rootViewController?.presentedViewController is UIAlertController },
+                       file: file, line: line)
+        return try XCTUnwrap(window?.rootViewController?.presentedViewController as? UIAlertController, "Delete did not ask",
+                             file: file, line: line)
+    }
+
+    /// The sheet taken away, and gone, before the next one is asked for.
+    private func closeSheet() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        waitOnTheState("the sheet gone", within: 5) { self.window?.rootViewController?.presentedViewController == nil }
+    }
+
+    private func message(_ text: String, in screen: ChatGroupController) throws -> OCTMessageAbstract {
+        let table = try XCTUnwrap(screen.tableView)
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let message = screen.messageEntry(atDisplayIndex: row).message
+            if MessageReplyHelper.plainBody(for: message) == text {
+                return message
+            }
+        }
+        throw XCTSkip("the feed has no entry \(text)")
+    }
+
+    private func shownCell(of text: String, in screen: ChatGroupController) throws -> ChatMovableDateCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: try message(text, in: screen), in: screen).display, section: 0)
+        table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "the entry is not on the screen")
+    }
+
+    /// The menu of the entry with `text`, on the cell the table shows (Select picks that one).
+    private func menu(on text: String, in screen: ChatGroupController) throws -> [ChatContextMenuAction] {
+        let cell = try shownCell(of: text, in: screen)
+        let indexPath = try XCTUnwrap(screen.tableView.indexPath(for: cell))
+        return screen.groupContextActions(for: cell, message: try message(text, in: screen), indexPath: indexPath)
+    }
+
+    private func tap(_ title: String, on sheet: UIAlertController) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)")
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+}
+
+/**
  KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): Reply on a private entry of a group's feed would
  quote the private words to every member, so it opens the private conversation with the other one of the two and
  quotes nothing into the group; once that member is gone from the group, a private entry has no Reply.

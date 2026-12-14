@@ -2502,8 +2502,16 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 /// KHANDAQ (task 31): the chats submanager's auto-delete, nil without one (a test's mock).
 - (nullable OCTAutoDeleteBook *)autoDeleteBook
 {
-    id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+    id<OCTSubmanagerChats> chats = [self chatsOfDataSource];
     return [chats respondsToSelector:@selector(autoDeleteBook)] ? chats.autoDeleteBook : nil;
+}
+
+/// KHANDAQ (14.12.2026): the chats submanager of the data source, nil for a source that has none (a test's stand-in),
+/// as OCTSubmanagerGroupsImpl asks for it. Since auto-delete each offer of a file asks for it, and a source without it
+/// threw "unrecognized selector" there (the release run of iOS 1.4.41).
+- (nullable id<OCTSubmanagerChats>)chatsOfDataSource
+{
+    return [(id)self.dataSource respondsToSelector:@selector(managerGetChats)] ? [self.dataSource managerGetChats] : nil;
 }
 
 /// KHANDAQ (task 31): a new Tox file id (64 hex, upper case), chosen here before the first offer; nil when the system gives
@@ -2543,7 +2551,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 /// is ours (a stand-in, as in the tests, gets the plain wake).
 - (void)wakeFriendForQueuedFile:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
 {
-    id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+    id<OCTSubmanagerChats> chats = [self chatsOfDataSource];
     if ([chats isKindOfClass:[OCTSubmanagerChatsImpl class]]) {
         [(OCTSubmanagerChatsImpl *)chats triggerWakePushForChat:chat fileMessage:message];
     }

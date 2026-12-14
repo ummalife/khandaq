@@ -5,6 +5,7 @@
 #import "OCTAutoDeleteBook.h"
 #import "OCTChatBadgeRules.h"
 #import "OCTSubmanagerChatsImpl.h"
+#import "OCTWakeService.h"
 #import "OCTManagerConfiguration.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
@@ -283,10 +284,20 @@ static NSArray *KhandaqQAAnchors(void)
 
 @end
 
-@interface KhandaqPushPinningDelegate : NSObject <NSURLSessionDelegate>
+@interface KhandaqPushPinningDelegate : NSObject <NSURLSessionTaskDelegate>
 @end
 
 @implementation KhandaqPushPinningDelegate
+
+/// KHANDAQ (NOT-03, docs/WAKE.md section 4): a redirect is an answer, never followed.
+- (void)URLSession:(NSURLSession *)session
+                          task:(NSURLSessionTask *)task
+    willPerformHTTPRedirection:(NSHTTPURLResponse *)response
+                    newRequest:(NSURLRequest *)request
+             completionHandler:(void (^)(NSURLRequest *_Nullable))completionHandler
+{
+    completionHandler(nil);
+}
 
 + (NSArray *)anchors
 {
@@ -473,6 +484,9 @@ static const NSTimeInterval kOCTSeenReportedMaxLeadSec = 300.0;
 @property (atomic, copy) NSSet<NSString *> *hiddenMemberKeyCache;
 // KHANDAQ (task 31): auto-delete on this device (docs/AUTO-DELETE.md), made in -configure.
 @property (nonatomic, strong, readwrite, nullable) OCTAutoDeleteBook *autoDeleteBook;
+// KHANDAQ (NOT-03, docs/WAKE.md): the wakes of this profile by the contract.
+@property (nonatomic, strong, readonly) OCTWakeService *wakeService;
+@property (nonatomic, strong, nullable) id foregroundObserver;
 // KHANDAQ (task 31): the sweep planned for the nearest end, and its time (Unix ms).
 @property (nonatomic, strong, nullable) NSTimer *autoDeleteTimer;
 @property (nonatomic, assign) int64_t autoDeleteTimerAt;
@@ -595,6 +609,7 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
 
     _sendMessageQueue = [NSOperationQueue new];
     _sendMessageQueue.maxConcurrentOperationCount = 1;
+    _wakeService = [[OCTWakeService alloc] initWithBook:[OCTWakeAddressBook profileBook]];
     _lastTextStamps = [NSMutableDictionary new];
     _seenLastSendTimes = [NSMutableDictionary new];
     _seenSendsScheduled = [NSMutableSet new];
@@ -636,6 +651,9 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
 - (void)dealloc
 {
     [self.dataSource.managerGetNotificationCenter removeObserver:self];
+    if (self.foregroundObserver != nil) {
+        [[NSNotificationCenter defaultCenter] removeObserver:self.foregroundObserver];
+    }
 }
 
 - (void)configure
@@ -645,6 +663,168 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
                                                          name:kOCTFriendConnectionStatusChangeNotification
                                                        object:nil];
     [self configureAutoDelete];
+    [self configureWakes];
+}
+
+#pragma mark -  KHANDAQ (NOT-03) wakes by the contract
+
+/// docs/WAKE.md: the facts of the profile for its wakes, the way of its core, our key and the previews; a check when our
+/// node comes online (W9), when a friend's link changes and when the app comes back to the screen (its timers do not
+/// run while it is suspended).
+- (void)configureWakes
+{
+    __weak OCTSubmanagerChatsImpl *weakSelf = self;
+    OCTWakeService *service = self.wakeService;
+    service.facts = ^NSArray<OCTWakeFacts *> *(NSSet<NSString *> *keys) {
+        return [weakSelf wakeFactsWithKeys:keys];
+    };
+    service.nodeOnline = ^BOOL {
+        return [weakSelf.dataSource managerIsToxConnected];
+    };
+    service.route = ^KhandaqRelayRoute * {
+        OCTSubmanagerChatsImpl *strongSelf = weakSelf;
+        return strongSelf ? [strongSelf relayRoute] : [KhandaqRelayRoute heldRoute];
+    };
+    service.ownKey = ^NSString *{
+        return [[weakSelf.dataSource managerGetTox] publicKey];
+    };
+    service.previewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *text, NSString *hash) {
+        return [weakSelf wakePreviewForFriendKey:key text:text hash:hash];
+    };
+    [self.dataSource.managerGetNotificationCenter addObserver:self
+                                                     selector:@selector(wakeFactsChanged:)
+                                                         name:kOCTSelfConnectionBecameOnlineNotification
+                                                       object:nil];
+    self.foregroundObserver = [[NSNotificationCenter defaultCenter] addObserverForName:UIApplicationWillEnterForegroundNotification
+                                                                                object:nil
+                                                                                 queue:[NSOperationQueue mainQueue]
+                                                                            usingBlock:^(NSNotification *note) {
+        [weakSelf.wakeService poke];
+    }];
+    [service poke];
+}
+
+- (void)wakeFactsChanged:(NSNotification *)notification
+{
+    [self.wakeService poke];
+}
+
+/// The friends with a text of ours that waits (W1: the newest of each, not delivered), and those of `keys`. Main thread.
+/// Only the chats with one friend are read: a group stores every member's text without a sender, and the others' as not
+/// delivered, so a query of all the texts would walk the whole history of the groups at each check.
+- (NSArray<OCTWakeFacts *> *)wakeFactsWithKeys:(NSSet<NSString *> *)keys
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    if (realmManager == nil) {
+        return @[];
+    }
+    NSMutableDictionary<NSString *, OCTFriend *> *friendOfChat = [NSMutableDictionary dictionary];
+    for (OCTChat *chat in [realmManager objectsWithClass:[OCTChat class]
+                                               predicate:[NSPredicate predicateWithFormat:@"isGroup == NO"]]) {
+        if (chat.friends.count == 1) {
+            friendOfChat[chat.uniqueIdentifier] = chat.friends.firstObject;
+        }
+    }
+    NSMutableDictionary<NSString *, OCTWakeFacts *> *facts = [NSMutableDictionary dictionary];
+    if (friendOfChat.count > 0) {
+        NSPredicate *waiting = [NSPredicate predicateWithFormat:
+                                @"chatUniqueIdentifier IN %@ AND senderUniqueIdentifier == nil AND messageText != nil "
+                                @"AND messageText.isDelivered == NO", friendOfChat.allKeys];
+        RLMResults *texts = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:waiting]
+                             sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+        for (OCTMessageAbstract *message in texts) {
+            OCTFriend *friend = friendOfChat[message.chatUniqueIdentifier];
+            NSString *key = friend.publicKey.uppercaseString;
+            if (key.length == 0 || facts[key] != nil) {
+                continue;
+            }
+            OCTWakeFacts *fact = [self wakeFactsOfFriend:friend];
+            fact.waitingSince = (int64_t)(message.dateInterval * 1000.0);
+            fact.waitingText = message.messageText.text;
+            fact.waitingHash = message.messageText.msgv3HashHex;
+            facts[key] = fact;
+            if (facts.count == friendOfChat.count) {
+                break;
+            }
+        }
+    }
+    for (NSString *key in keys) {
+        if (facts[key] != nil) {
+            continue;
+        }
+        OCTFriend *friend = [realmManager friendWithPublicKey:key];
+        if (friend != nil) {
+            facts[key] = [self wakeFactsOfFriend:friend];
+        }
+    }
+    return facts.allValues;
+}
+
+- (OCTWakeFacts *)wakeFactsOfFriend:(OCTFriend *)friend
+{
+    OCTWakeFacts *fact = [OCTWakeFacts new];
+    fact.key = friend.publicKey.uppercaseString;
+    fact.online = friend.isConnected;
+    fact.address = friend.pushToken;
+    return fact;
+}
+
+/// docs/PUSH_PREVIEWS.md: the wake of a waiting text says what was written, sealed for the friend's device; every wake
+/// of that text carries the same event id, so it is shown once.
+- (nullable NSDictionary<NSString *, NSString *> *)wakePreviewForFriendKey:(NSString *)key text:(NSString *)text hash:(NSString *)hash
+{
+    NSString *previewText = [OCTPushPreview previewTextFromMessageText:text];
+    if (previewText.length == 0) {
+        return nil;
+    }
+    NSMutableDictionary<NSString *, id> *fields = [self pushPreviewFieldsWithKind:kOCTPushPreviewKindText];
+    fields[@"b"] = previewText;
+    if (hash.length == 64) {
+        fields[@"h"] = [@"t:" stringByAppendingString:hash.uppercaseString];
+    }
+    return [OCTPushPreview wakeFieldsForFriendPublicKey:key fields:fields];
+}
+
+/// The key of the friend of `chat`, nil once Realm deleted the chat or the friend (a contact removed while Wait and call
+/// waited for them: the service ends that wait itself, OCTWakeService readFactsAt:).
+- (nullable NSString *)wakeKeyOfChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated) {
+        return nil;
+    }
+    OCTFriend *friend = [chat.friends firstObject];
+    if (friend == nil || friend.isInvalidated) {
+        return nil;
+    }
+    return friend.publicKey.uppercaseString;
+}
+
+- (void)startWakingForCallInChat:(OCTChat *)chat
+{
+    NSString *key = [self wakeKeyOfChat:chat];
+    if (key.length > 0) {
+        [self.wakeService startCallForKey:key];
+    }
+}
+
+- (void)stopWakingForCallInChat:(OCTChat *)chat
+{
+    NSString *key = [self wakeKeyOfChat:chat];
+    if (key.length > 0) {
+        [self.wakeService stopCallForKey:key];
+    }
+}
+
+- (BOOL)canWakeFriend:(OCTFriend *)friend
+{
+    return friend != nil && ! friend.isInvalidated
+           && [self.wakeService canWakeKey:friend.publicKey.uppercaseString address:friend.pushToken];
+}
+
+- (BOOL)friendHasWakeAddress:(OCTFriend *)friend
+{
+    return friend != nil && ! friend.isInvalidated
+           && [self.wakeService hasAddressForKey:friend.publicKey.uppercaseString address:friend.pushToken];
 }
 
 #pragma mark -  KHANDAQ (task 31) auto-delete
@@ -1048,7 +1228,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
 
 - (void)sendPreviewWakeToFriend:(OCTFriend *)friend fields:(NSDictionary<NSString *, id> *)fields
 {
-    if (friend == nil || friend.isConnected || ! [OCTPushUrlValidator isAllowedPushURL:friend.pushToken]) {
+    if (friend == nil || friend.isConnected) {
         return;
     }
     NSDictionary<NSString *, NSString *> *previewFields = [OCTPushPreview wakeFieldsForFriendPublicKey:friend.publicKey
@@ -1056,7 +1236,8 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
     if (previewFields == nil) {
         return;
     }
-    triggerPushWithPreview(friend.pushToken, nil, self, nil, previewFields, 1, self);
+    // KHANDAQ (NOT-03, D4): one wake outside the plan, by the contract (its address, its answers, the network's way).
+    [self.wakeService wakeOnceKey:friend.publicKey.uppercaseString address:friend.pushToken previewFields:previewFields];
 }
 
 - (void)triggerWakePushForChat:(OCTChat *)chat fileMessage:(OCTMessageAbstract *)message
@@ -1064,7 +1245,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
     NSParameterAssert(chat);
 
     OCTFriend *friend = [chat.friends firstObject];
-    if (friend.pushToken.length == 0) {
+    if (friend.pushToken.length == 0 || friend.isConnected) {
         return;
     }
 
@@ -1092,7 +1273,8 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         previewFields = [OCTPushPreview wakeFieldsForFriendPublicKey:friend.publicKey fields:fields];
     }
 
-    triggerPushWithPreview(friend.pushToken, nil, self, chat, previewFields, 0, self);
+    // KHANDAQ (NOT-03, D3): one wake for a file that waits, as Android; it went 9 times 21 s apart.
+    [self.wakeService wakeOnceKey:friend.publicKey.uppercaseString address:friend.pushToken previewFields:previewFields];
 }
 
 - (void)setGroupHiddenMemberKeys:(NSArray<NSString *> * (^)(void))groupHiddenMemberKeys
@@ -1147,20 +1329,10 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
                            text:(NSString *)text
                          inChat:(OCTChat *)chat
 {
-    // KHANDAQ (0.2.64): the wake says what was written, sealed for the friend's device
-    // (docs/PUSH_PREVIEWS.md). Every retry carries the same preview and event id, so it is shown once.
-    NSDictionary<NSString *, NSString *> *previewFields = nil;
-    OCTFriend *friend = [chat.friends firstObject];
-    NSString *previewText = [OCTPushPreview previewTextFromMessageText:text];
-    if (friend.publicKey.length > 0 && previewText.length > 0) {
-        NSMutableDictionary<NSString *, id> *fields = [self pushPreviewFieldsWithKind:kOCTPushPreviewKindText];
-        fields[@"b"] = previewText;
-        if (msgv3HashHex.length == 64) {
-            fields[@"h"] = [@"t:" stringByAppendingString:msgv3HashHex.uppercaseString];
-        }
-        previewFields = [OCTPushPreview wakeFieldsForFriendPublicKey:friend.publicKey fields:fields];
-    }
-    triggerPushWithPreview(pushToken, msgv3HashHex, self, chat, previewFields, 0, self);
+    // KHANDAQ (NOT-03, docs/WAKE.md W1 to W4): the text waits now; the plan wakes their phone at once and by the slots
+    // of the contract, with the preview of the newest text that waits (wakePreviewForFriendKey:text:hash:). It went 9
+    // times 21 s apart, also while our own node was offline.
+    [self.wakeService poke];
 }
 
 - (void)triggerWakePushForChat:(OCTChat *)chat
@@ -1168,45 +1340,20 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
     NSParameterAssert(chat);
 
     OCTFriend *friend = [chat.friends firstObject];
-    if (friend.pushToken.length == 0) {
+    if (friend.pushToken.length == 0 || friend.isConnected) {
         return;
     }
 
-    triggerPush(friend.pushToken, nil, self, chat, self);
+    // KHANDAQ (NOT-03): one wake outside the plan (Wait and call goes by -startWakingForCallInChat:).
+    [self.wakeService wakeOnceKey:friend.publicKey.uppercaseString address:friend.pushToken previewFields:nil];
 }
 
 - (void)sendMessagePushToChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
-    NSLog(@"PUSH:sendMessagePushToChat");
-    __weak OCTSubmanagerChatsImpl *weakSelf = self;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
-        OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
-
-        OCTFriend *friend = [chat.friends firstObject];
-        __block NSString *friend_pushToken = friend.pushToken;
-
-        if (friend_pushToken == nil)
-        {
-            NSLog(@"sendMessagePushToChat:Friend has No Pushtoken");
-        }
-        else
-        {
-            // HINT: only select outgoing messages (senderUniqueIdentifier == NULL)
-            NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.isDelivered == 0 AND messageText.sentPush == 0 AND senderUniqueIdentifier == nil", chat.uniqueIdentifier];
-
-            RLMResults *results = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
-            OCTMessageAbstract *message_found = [results firstObject];
-            if (message_found) {
-
-                [realmManager updateObject:message_found withBlock:^(OCTMessageAbstract *theMessage) {
-                    theMessage.messageText.sentPush = YES;
-                }];
-                triggerPush(friend_pushToken, message_found.messageText.msgv3HashHex, strongSelf, chat, strongSelf);
-            }
-        }
-    });
+    // KHANDAQ (NOT-03, docs/WAKE.md W1 to W4): the plan has every text that waits and wakes by its slots; a check is all
+    // this asks for now. It woke the friend 9 times 21 s apart for the first text not yet pushed.
+    [self.wakeService poke];
 }
 
 // KHANDAQ (security NEW-2 / NEW-5): wire the iOS push to the replay-resistant relay auth.
@@ -1907,6 +2054,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     // first, before any text that waited (docs/AUTO-DELETE.md 5.1 rule 6).
     OCTChat *autoDeleteChat = [[self.dataSource managerGetRealmManager] getOrCreateChatWithFriend:friend];
     [self.autoDeleteBook connectionOfChat:autoDeleteChat changedOnline:friend.isConnected];
+    // KHANDAQ (NOT-03, W2, W6): online, their schedule ends; offline with a text that waits, it begins.
+    [self.wakeService poke];
 
     if (friend.isConnected) {
         [self resendUndeliveredMessagesToFriend:friend];

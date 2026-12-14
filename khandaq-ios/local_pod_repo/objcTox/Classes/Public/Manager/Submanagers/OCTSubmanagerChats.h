@@ -256,6 +256,27 @@ NS_ASSUME_NONNULL_END
 - (void)triggerWakePushForChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (NOT-03, CALL-02; docs/WAKE.md W1, W4, W6): Wait and call for the friend of `chat` begins now: their phone is
+ * woken by the slots of the contract while they stay offline and the wait goes on, until
+ * -stopWakingForCallInChat:.
+ */
+- (void)startWakingForCallInChat:(OCTChat *)chat;
+- (void)stopWakingForCallInChat:(OCTChat *)chat;
+
+/**
+ * KHANDAQ (NOT-03; docs/WAKE.md W3, 5.6): whether a wake can go to the friend's phone now: an address of the contract
+ * that is alive and came within 180 days, and a network that is not held. The words of a wait say a signal goes to
+ * their phone only then.
+ */
+- (BOOL)canWakeFriend:(OCTFriend *)friend;
+
+/**
+ * KHANDAQ (NOT-03): whether the friend's phone published an address a wake can take (of the contract, alive, within
+ * 180 days), whatever this profile's network: what their notifications are, as the dossier says.
+ */
+- (BOOL)friendHasWakeAddress:(OCTFriend *)friend;
+
+/**
  * Set our typing status for a chat. You are responsible for turning it on or off.
  *
  * @param isTyping Status showing whether user is typing or not.

@@ -57,6 +57,9 @@ typedef NS_ENUM(uint8_t, OCTAutoDeleteKind) {
 
 /// How long before its end a private text without an id may have come to take the end's (section 6, rule 3a).
 FOUNDATION_EXPORT const int64_t kOCTAutoDeletePrivateBindMs;
+/// How long before or after a row of a serve was stored here the relayed end of that row may come from the member who
+/// served it (section 8, rule 1; version 2.1).
+FOUNDATION_EXPORT const int64_t kOCTAutoDeleteRelayWindowMs;
 
 /// Who made the change a chat holds.
 typedef NS_ENUM(NSInteger, OCTAutoDeleteChanger) {
@@ -329,6 +332,16 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteBeginsGroupJoined;
                             texts:(NSArray<OCTAutoDeletePrivateText *> *)texts
                       takesAnchor:(nullable BOOL *)takesAnchor
     NS_SWIFT_NAME(bindPrivateEnd(anchor:arrivedMs:privately:firstHand:texts:takesAnchor:));
+/// Whether a device takes an end of a group from the member `senderKey` for a row of `authorKey` (section 8, rule 1;
+/// version 2.1): the author's own (first hand) always; a relayed one only privately, from the member whose serve stored
+/// that row here (`servedByKey`, nil for a row that came otherwise), at most 60 s before or after `storedMs`.
++ (BOOL)takesGroupEndFrom:(NSString *)senderKey
+                   author:(NSString *)authorKey
+                privately:(BOOL)privately
+                arrivedMs:(int64_t)arrivedMs
+                 servedBy:(nullable NSString *)servedByKey
+                 storedMs:(int64_t)storedMs
+    NS_SWIFT_NAME(takesGroupEnd(from:author:privately:arrivedMs:servedBy:storedMs:));
 
 #pragma mark - A chat that begins (section 10)
 

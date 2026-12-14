@@ -15,6 +15,7 @@ const int64_t kOCTAutoDeleteMaxPeriod = 365 * 24 * 60 * 60;
 
 const int64_t kOCTAutoDeleteServeMarginMs = 60000;
 const int64_t kOCTAutoDeletePrivateBindMs = 60000;
+const int64_t kOCTAutoDeleteRelayWindowMs = 60000;
 const NSUInteger kOCTAutoDeleteKeptChanges = 16;
 const NSUInteger kOCTAutoDeleteResendMost = 32;
 const int64_t kOCTAutoDeleteResendWindowMs = 7LL * 24 * 60 * 60 * 1000;
@@ -824,6 +825,26 @@ static BOOL OCTADSameClass(id a, id b)
         }
     }
     return -1;
+}
+
++ (BOOL)takesGroupEndFrom:(NSString *)senderKey
+                   author:(NSString *)authorKey
+                privately:(BOOL)privately
+                arrivedMs:(int64_t)arrivedMs
+                 servedBy:(nullable NSString *)servedByKey
+                 storedMs:(int64_t)storedMs
+{
+    if (senderKey.length == 0 || authorKey.length == 0) {
+        return NO;
+    }
+    if ([senderKey caseInsensitiveCompare:authorKey] == NSOrderedSame) {
+        return YES;
+    }
+    if (! privately || servedByKey.length == 0 || [servedByKey caseInsensitiveCompare:senderKey] != NSOrderedSame) {
+        return NO;
+    }
+    const int64_t apart = arrivedMs >= storedMs ? arrivedMs - storedMs : storedMs - arrivedMs;
+    return apart <= kOCTAutoDeleteRelayWindowMs;
 }
 
 #pragma mark A chat that begins

@@ -974,6 +974,11 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         return;
     }
 
+    // KHANDAQ (task 31, version 2.1): the member whose serve brings this row, the only one whose relayed end names it.
+    if (self.servedRowBlock) {
+        self.servedRowBlock(chat, groupNumber, peerId, senderPubkeyHex, messageId, nil);
+    }
+
     OCTMessageAbstract *storedText = self.insertSyncedMessageBlock(chat,
                                                                    text,
                                                                    OCTToxMessageTypeNormal,
@@ -1185,6 +1190,11 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     }
 
     NSString *fileUTI = self.fileUTIBlock(fileName);
+
+    // KHANDAQ (task 31, version 2.1): as for a text, the member whose serve brings this file.
+    if (self.servedRowBlock) {
+        self.servedRowBlock(chat, groupNumber, peerId, senderPubkeyHex, 0, msgIdHashHex);
+    }
 
     OCTMessageAbstract *stored = self.insertSyncedFileBlock(chat,
                                                             fileName,

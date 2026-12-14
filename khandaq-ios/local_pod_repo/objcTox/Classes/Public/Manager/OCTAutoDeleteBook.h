@@ -165,7 +165,16 @@ FOUNDATION_EXPORT const NSUInteger kOCTAutoDeleteGroupPendingMost;
 - (void)markOurGroupMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat;
 /// The 02 68 of a row of the group with an end: ours, or one this device holds the end of a member's for (a serve).
 - (nullable NSData *)groupEndPacketOfMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat;
-/// A packet 02 68 from the member `senderKey` of the group: first hand when its author sent it, relayed only privately.
+/// A row of the group that the serve of the member `serverKey` (64 hex) brings, right before it is stored: the only
+/// member whose relayed end may name it, within kOCTAutoDeleteRelayWindowMs of now (section 8, rule 1; version 2.1).
+- (void)noteServedRowInChat:(OCTChat *)chat
+                  authorKey:(nullable NSString *)authorKey
+                       kind:(OCTAutoDeleteKind)kind
+                  anchorHex:(nullable NSString *)anchorHex
+                  serverKey:(nullable NSString *)serverKey
+    NS_SWIFT_NAME(noteServedRow(in:authorKey:kind:anchorHex:serverKey:));
+/// A packet 02 68 from the member `senderKey` of the group: first hand when its author sent it; relayed only privately
+/// from the member whose serve stored that row here, within the window (noteServedRow), else ignored.
 - (void)takeGroupEndPacket:(NSData *)packet
                     inChat:(OCTChat *)chat
                  senderKey:(nullable NSString *)senderKey

@@ -9532,6 +9532,26 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                             text:text];
     };
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1, version 2.1): where a row of a serve came from, so that only the member
+    // who served it may name it in a relayed end.
+    self.histSync.servedRowBlock = ^(OCTChat *chat, uint32_t groupNumber, uint32_t serverPeerId, NSString *authorPubkeyHex,
+                                     uint32_t messageId, NSString *fileIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTAutoDeleteBook *book = [self autoDeleteBook];
+        if (! book) {
+            return;
+        }
+        NSString *serverKey = [[[self.dataSource managerGetTox] groupPeerPublicKeyHexForGroupNumber:groupNumber
+                                                                                             peerId:serverPeerId
+                                                                                              error:nil] uppercaseString];
+        NSString *anchor = fileIdHex ?: [OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:messageId]];
+        [book noteServedRowInChat:chat
+                        authorKey:authorPubkeyHex
+                             kind:(fileIdHex ? OCTAutoDeleteKindFile : OCTAutoDeleteKindText)
+                        anchorHex:anchor
+                        serverKey:serverKey];
+    };
+
     // KHANDAQ (inbox #88, K-01): the author's own relayed copy proves a row as their live copy does (#72).
     self.histSync.authorRelayedTextBlock = ^(OCTChat *chat, uint32_t messageId, NSString *text, NSString *authorPubkeyHex) {
         [weakSelf proveRelayedGroupTextInChat:chat messageId:messageId text:text authorKeyHex:authorPubkeyHex];

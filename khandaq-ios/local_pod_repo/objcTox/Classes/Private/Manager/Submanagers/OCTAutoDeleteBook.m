@@ -146,9 +146,28 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
 @property (nonatomic, strong) OCTAutoDeleteEndPacket *end;
 @property (nonatomic, assign) BOOL firstHand;
 @property (nonatomic, assign) int64_t heldAtMs;
+/// The member that sent it (upper case): for a relayed end, the only one whose serve of the row may take it.
+@property (nonatomic, copy) NSString *senderKey;
 @end
 
 @implementation OCTAutoDeleteWaiting
+@end
+
+/// How long an end of a group waits for its message: the author's 10 minutes; a relayed one a minute, for the row its
+/// sender serves then (version 2.1).
+static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
+{
+    return waiting.firstHand ? kOCTAutoDeleteGroupPendingMs : kOCTAutoDeleteRelayWindowMs;
+}
+
+#pragma mark - A row of a group that a member's serve stored here (section 8, rule 1; version 2.1)
+
+@interface OCTAutoDeleteServed : NSObject
+@property (nonatomic, copy) NSString *serverKey;
+@property (nonatomic, assign) int64_t storedMs;
+@end
+
+@implementation OCTAutoDeleteServed
 @end
 
 #pragma mark - The book
@@ -164,6 +183,11 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
 /// group chat id -> ("AUTHOR/kind/ANCHOR" -> end), oldest first: ends of a group that came before their message.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, OCTAutoDeleteWaiting *> *> *groupPending;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *groupPendingOrder;
+/// group chat id -> ("AUTHOR/kind/ANCHOR" -> the member whose serve stored it and when), oldest first: the source of
+/// the rows of serves of the last minute, the only ones a relayed end may name (version 2.1). In memory: the window
+/// is short, and a serve does not outlive a start.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, OCTAutoDeleteServed *> *> *groupServed;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *groupServedOrder;
 
 @end
 
@@ -179,6 +203,8 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
         _sentAt = [NSMutableDictionary new];
         _groupPending = [NSMutableDictionary new];
         _groupPendingOrder = [NSMutableDictionary new];
+        _groupServed = [NSMutableDictionary new];
+        _groupServedOrder = [NSMutableDictionary new];
     }
     return self;
 }
@@ -795,10 +821,17 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
         [self.groupPending[group] removeObjectForKey:waitKey];
         [self.groupPendingOrder[group] removeObject:waitKey];
     }
-    return (waiting && nowMs - waiting.heldAtMs <= kOCTAutoDeleteGroupPendingMs) ? waiting : nil;
+    if (! waiting) {
+        return nil;
+    }
+    return nowMs - waiting.heldAtMs <= OCTADWaitsMs(waiting) ? waiting : nil;
 }
 
-- (void)holdGroupEnd:(OCTAutoDeleteEndPacket *)end group:(NSString *)group firstHand:(BOOL)firstHand nowMs:(int64_t)nowMs
+- (void)holdGroupEnd:(OCTAutoDeleteEndPacket *)end
+               group:(NSString *)group
+           firstHand:(BOOL)firstHand
+           senderKey:(NSString *)senderKey
+               nowMs:(int64_t)nowMs
 {
     NSMutableDictionary<NSString *, OCTAutoDeleteWaiting *> *map = self.groupPending[group];
     NSMutableArray<NSString *> *order = self.groupPendingOrder[group];
@@ -818,14 +851,76 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
     waiting.end = end;
     waiting.firstHand = firstHand;
     waiting.heldAtMs = nowMs;
+    waiting.senderKey = senderKey.uppercaseString;
     [order removeObject:key];
     map[key] = waiting;
     [order addObject:key];
-    while (order.count > 0 && (order.count > kOCTAutoDeleteGroupPendingMost
-                               || nowMs - map[order.firstObject].heldAtMs > kOCTAutoDeleteGroupPendingMs)) {
+    // Those past their wait go (a relayed one after a minute, so a flood of them holds no place long), then the
+    // oldest past the most a group holds.
+    for (NSString *old in [order copy]) {
+        if (nowMs - map[old].heldAtMs > OCTADWaitsMs(map[old])) {
+            [map removeObjectForKey:old];
+            [order removeObject:old];
+        }
+    }
+    while (order.count > kOCTAutoDeleteGroupPendingMost) {
         [map removeObjectForKey:order.firstObject];
         [order removeObjectAtIndex:0];
     }
+}
+
+- (void)noteServedRowInChat:(OCTChat *)chat
+                  authorKey:(nullable NSString *)authorKey
+                       kind:(OCTAutoDeleteKind)kind
+                  anchorHex:(nullable NSString *)anchorHex
+                  serverKey:(nullable NSString *)serverKey
+{
+    NSString *group = [self groupKeyOfChat:chat];
+    if (! group || ! OCTADIsKey(authorKey) || ! OCTADIsKey(anchorHex) || ! OCTADIsKey(serverKey)) {
+        return;
+    }
+    const int64_t now = [self nowMs];
+    NSMutableDictionary<NSString *, OCTAutoDeleteServed *> *map = self.groupServed[group];
+    NSMutableArray<NSString *> *order = self.groupServedOrder[group];
+    if (! map) {
+        map = [NSMutableDictionary new];
+        order = [NSMutableArray new];
+        self.groupServed[group] = map;
+        self.groupServedOrder[group] = order;
+    }
+    NSString *key = OCTADWaitKey(authorKey, kind, anchorHex);
+    OCTAutoDeleteServed *served = [OCTAutoDeleteServed new];
+    served.serverKey = serverKey.uppercaseString;
+    served.storedMs = now;
+    [order removeObject:key];
+    map[key] = served;
+    [order addObject:key];
+    while (order.count > 0 && (order.count > kOCTAutoDeleteGroupPendingMost
+                               || now - map[order.firstObject].storedMs > kOCTAutoDeleteRelayWindowMs)) {
+        [map removeObjectForKey:order.firstObject];
+        [order removeObjectAtIndex:0];
+    }
+}
+
+/// Whether a relayed end from `senderKey` that came at `arrivedMs` may name the row `waitKey`: only when that member's
+/// serve stored it here, within the window (section 8, rule 1; version 2.1). Logs, naming nothing, what it refuses.
+- (BOOL)relayedEndFrom:(NSString *)senderKey
+                author:(NSString *)author
+             arrivedMs:(int64_t)arrivedMs
+                 group:(NSString *)group
+               waitKey:(NSString *)waitKey
+{
+    OCTAutoDeleteServed *served = self.groupServed[group][waitKey];
+    if ([OCTAutoDelete takesGroupEndFrom:senderKey
+                                  author:author
+                               privately:YES
+                               arrivedMs:arrivedMs
+                                servedBy:served.serverKey
+                                storedMs:served.storedMs]) {
+        return YES;
+    }
+    OCTLogInfo(@"auto-delete: a relayed end of a group from a member whose serve did not store its row, ignored");
+    return NO;
 }
 
 - (nullable OCTMessageAbstract *)groupRowInChat:(OCTChat *)chat author:(NSString *)author end:(OCTAutoDeleteEndPacket *)end
@@ -879,12 +974,22 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
     }
     // A relayed end comes only from the server of a serve, to us alone (section 8, rule 1).
     if (! firstHand && ! privately) {
+        OCTLogInfo(@"auto-delete: a relayed end of a group sent to the group, ignored");
         return;
     }
     const int64_t now = [self nowMs];
     OCTMessageAbstract *row = [self groupRowInChat:chat author:author end:end];
     if (! row) {
-        [self holdGroupEnd:end group:group firstHand:firstHand nowMs:now];
+        // It waits for its row: a relayed one 60 s, and only the row its sender serves takes it (version 2.1).
+        [self holdGroupEnd:end group:group firstHand:firstHand senderKey:senderKey nowMs:now];
+        return;
+    }
+    // A row already here takes a relayed end only from the member whose serve stored it, within the window.
+    if (! firstHand && ! [self relayedEndFrom:senderKey
+                                       author:author
+                                    arrivedMs:now
+                                        group:group
+                                      waitKey:OCTADWaitKey(author, end.kind, end.anchorHex)]) {
         return;
     }
     [self takeGroupEnd:end firstHand:firstHand forRow:row];
@@ -980,6 +1085,14 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
     if (! waiting || [OCTAutoDelete keepsExpires:[OCTAutoDelete groupEndOurs:NO arrivedMs:now end:waiting.end] nowMs:now]) {
         return NO;
     }
+    // A relayed end refuses only the row its sender's serve brings now (version 2.1); any other row is kept.
+    if (! waiting.firstHand && ! [self relayedEndFrom:waiting.senderKey
+                                               author:authorKey
+                                            arrivedMs:waiting.heldAtMs
+                                                group:group
+                                              waitKey:key]) {
+        return NO;
+    }
     [self waitingInGroup:group key:key remove:YES nowMs:now];
     OCTLogInfo(@"auto-delete: a message of a group came after its end, not kept");
     return YES;
@@ -997,10 +1110,20 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
     if (! anchor || ! OCTADIsKey(author)) {
         return;
     }
-    OCTAutoDeleteWaiting *waiting = [self waitingInGroup:group key:OCTADWaitKey(author, kind, anchor) remove:YES nowMs:[self nowMs]];
-    if (waiting) {
-        [self takeGroupEnd:waiting.end firstHand:waiting.firstHand forRow:message];
+    NSString *waitKey = OCTADWaitKey(author, kind, anchor);
+    OCTAutoDeleteWaiting *waiting = [self waitingInGroup:group key:waitKey remove:YES nowMs:[self nowMs]];
+    if (! waiting) {
+        return;
     }
+    // A relayed end that waited goes to this row only when its sender's serve stored it (version 2.1).
+    if (! waiting.firstHand && ! [self relayedEndFrom:waiting.senderKey
+                                               author:author
+                                            arrivedMs:waiting.heldAtMs
+                                                group:group
+                                              waitKey:waitKey]) {
+        return;
+    }
+    [self takeGroupEnd:waiting.end firstHand:waiting.firstHand forRow:message];
 }
 
 - (NSArray<NSData *> *)groupEndPacketsToResendInChat:(OCTChat *)chat

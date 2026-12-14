@@ -9,7 +9,8 @@ import XCTest
  KHANDAQ (task 31, docs/AUTO-DELETE.md sections 2.2, 5.2, 6 and 8): auto-delete in a group on iOS, through objcTox's book
  (OCTAutoDeleteBook) on a Realm of the test's own: our own timer and its line on this device alone, the default for a
  group that begins here, the end of a message of ours (02 68) as the contract's packets are built, a member's end first
- hand and one a server relays, an end that comes before its message, a message of history that came after its end, the
+ hand and one a server relays (only the member whose serve stored that row, within a minute: version 2.1), an end that
+ comes before its message, a message of history that came after its end, the
  ends sent again to a member who joins, the rows a serve leaves out, and the sweep of a group's rows through the delete of
  the group. Khandaq Community has none of it.
  */
@@ -24,6 +25,7 @@ final class AutoDeleteGroupTests: XCTestCase {
     private let ourKey = String(repeating: "A", count: 64)
     private let aminaKey = String(repeating: "B", count: 64)
     private let yusufKey = String(repeating: "C", count: 64)
+    private let zaidKey = String(repeating: "E", count: 64)
     private let groupId = String(repeating: "D", count: 64)
     private let communityId = "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F"
 
@@ -122,6 +124,8 @@ final class AutoDeleteGroupTests: XCTestCase {
         let sentSeconds = Int64(floor(row.dateInterval)) - 10
         let relayed = try endPacket(text: 5, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteWeek)
 
+        // Yusuf's serve stored the row (version 2.1).
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(5), serverKey: yusufKey)
         book.takeGroupEndPacket(relayed, in: chat, senderKey: yusufKey, privately: false)
         XCTAssertEqual(row.autoDeleteExpires, 0, "a relayed end comes only to us alone")
         book.takeGroupEndPacket(relayed, in: chat, senderKey: yusufKey, privately: true)
@@ -180,10 +184,117 @@ final class AutoDeleteGroupTests: XCTestCase {
         let sentSeconds = clock / 1000 - kOCTAutoDeleteHour - 60
         book.takeGroupEndPacket(try endPacket(text: 21, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
                                 in: chat, senderKey: yusufKey, privately: true)
-        let anchor = OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: 21))
+        let anchor = self.anchor(21)
+        // The row Yusuf's serve brings right after its end.
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor, serverKey: yusufKey)
         XCTAssertTrue(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor))
         XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor),
                        "its end is let go with it")
+    }
+
+    // MARK: - A relayed end (section 8, rule 1; version 2.1)
+
+    func testARelayedEndOfAMemberWhoDidNotServeTheRowIsIgnored() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let served = try theirs("Served by Yusuf", messageId: 31, author: aminaKey)
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(31), serverKey: yusufKey)
+        let sentSeconds = Int64(floor(served.dateInterval))
+        book.takeGroupEndPacket(try endPacket(text: 31, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: zaidKey, privately: true)
+        XCTAssertEqual(served.autoDeleteExpires, 0, "Zaid did not serve it: his end names nothing here")
+
+        let live = try theirs("Came live", messageId: 32, author: aminaKey)
+        book.takeGroupEndPacket(try endPacket(text: 32, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: yusufKey, privately: true)
+        XCTAssertEqual(live.autoDeleteExpires, 0, "no serve stored it: no relayed end names it")
+
+        book.takeGroupEndPacket(try endPacket(text: 31, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: yusufKey, privately: true)
+        XCTAssertEqual(served.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteHour) * 1000, "the member who served it")
+    }
+
+    func testARelayedEndOutOfTheWindowIsIgnored() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let row = try theirs("Served a while ago", messageId: 33, author: aminaKey)
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(33), serverKey: yusufKey)
+        let sentSeconds = Int64(floor(row.dateInterval))
+        clock += kOCTAutoDeleteRelayWindowMs + 1
+        book.takeGroupEndPacket(try endPacket(text: 33, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: yusufKey, privately: true)
+        XCTAssertEqual(row.autoDeleteExpires, 0, "61 s after its serve stored it")
+        // The author's own end comes whenever.
+        book.takeGroupEndPacket(try endPacket(text: 33, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000)
+    }
+
+    func testARelayedEndThatWaitsTakesOnlyTheRowItsSenderServes() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let sentSeconds = clock / 1000 - 5
+        // Before its row, as a serve sends it: Yusuf's row takes it.
+        book.takeGroupEndPacket(try endPacket(text: 41, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: yusufKey, privately: true)
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(41), serverKey: yusufKey)
+        let fromYusuf = try theirs("From Yusuf's serve", messageId: 41, author: aminaKey)
+        book.judgeGroupMessage(fromYusuf, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(fromYusuf.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000)
+        XCTAssertEqual(fromYusuf.autoDeleteSource, OCTAutoDeleteSource.relayed.rawValue)
+
+        // Zaid's serve brings the row Yusuf named: Yusuf's end is not for it.
+        book.takeGroupEndPacket(try endPacket(text: 42, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: yusufKey, privately: true)
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(42), serverKey: zaidKey)
+        let fromZaid = try theirs("From Zaid's serve", messageId: 42, author: aminaKey)
+        book.judgeGroupMessage(fromZaid, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(fromZaid.autoDeleteExpires, 0)
+
+        // The row comes live from its author: no relayed end is for it.
+        book.takeGroupEndPacket(try endPacket(text: 43, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: yusufKey, privately: true)
+        let live = try theirs("Live", messageId: 43, author: aminaKey)
+        book.judgeGroupMessage(live, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(live.autoDeleteExpires, 0)
+
+        // A relayed end waits a minute, not ten.
+        book.takeGroupEndPacket(try endPacket(text: 44, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: yusufKey, privately: true)
+        clock += kOCTAutoDeleteRelayWindowMs + 1
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(44), serverKey: yusufKey)
+        let late = try theirs("Served late", messageId: 44, author: aminaKey)
+        book.judgeGroupMessage(late, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(late.autoDeleteExpires, 0)
+    }
+
+    func testRelayedEndsThatWaitAreForgottenAfterAMinute() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let sentSeconds = clock / 1000
+        for id in UInt32(60)..<UInt32(65) {
+            book.takeGroupEndPacket(try endPacket(text: id, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                    in: chat, senderKey: yusufKey, privately: true)
+        }
+        book.takeGroupEndPacket(try endPacket(text: 70, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(try waiting(), 6)
+        clock += kOCTAutoDeleteRelayWindowMs + 1
+        book.takeGroupEndPacket(try endPacket(text: 71, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(try waiting(), 2, "the relayed ones held no place after a minute; the author's wait 10")
+    }
+
+    func testARelayedEndRefusesOnlyTheRowItsSenderServes() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let sentSeconds = clock / 1000 - kOCTAutoDeleteHour - 60
+        book.takeGroupEndPacket(try endPacket(text: 51, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: zaidKey, privately: true)
+        book.noteServedRow(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(51), serverKey: yusufKey)
+        XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(51)),
+                       "Zaid's end refuses no row of Yusuf's serve")
+        XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor(52)))
     }
 
     // MARK: - A member who joins, and the history (sections 6 rule 2 and 8)
@@ -396,6 +507,17 @@ final class AutoDeleteGroupTests: XCTestCase {
                                                                 peerId: 9, peerName: "Amina", senderPubkeyHex: author,
                                                                 messageId: messageId,
                                                                 dateInterval: Date().timeIntervalSince1970))
+    }
+
+    /// How many ends of the group wait for their message now.
+    private func waiting() throws -> Int {
+        let book = try XCTUnwrap(self.book)
+        let pending = book.value(forKey: "groupPending") as? [String: Any]
+        return (pending?[groupId] as? [String: Any])?.count ?? 0
+    }
+
+    private func anchor(_ messageId: UInt32) -> String {
+        return OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: messageId))
     }
 
     private func endPacket(text messageId: UInt32, author: String, sent: Int64, period: Int64) throws -> Data {

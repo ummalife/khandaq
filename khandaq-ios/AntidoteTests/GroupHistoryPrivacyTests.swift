@@ -246,6 +246,33 @@ final class GroupHistoryPrivacyTests: XCTestCase {
         XCTAssertEqual(texts(in: bed.chat, of: bed), ["From the server"])
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): a row of the history sync is kept as the
+    /// serve of the member who sent it, so that only that member's relayed end of it is taken, never another's.
+    func testARowOfTheHistoryTakesOnlyTheRelayedEndOfTheMemberWhoServedIt() throws {
+        let bed = try makeBed()
+        let (group, chat) = try publicGroupWithChat(in: bed)
+        let book = try GroupTestBed.appClass("OCTAutoDeleteBook", as: OCTAutoDeleteBook.Type.self)
+            .init(realmManager: bed.realmManager)
+        let (sync, tox, _) = try historySync(on: bed, chats: AutoDeleteChats(book: book))
+        let server = GroupHistoryPrivacyTests.member
+        tox.memberKeys = [server: String(repeating: "7E", count: 32), server + 1: String(repeating: "8E", count: 32)]
+        let time = recently
+
+        sync.handleIncomingPrivatePacket(withGroupNumber: group, peerId: server,
+                                         data: historyPacket(id: 70, at: time, text: "Served by a member"))
+        let row = try XCTUnwrap(rows(in: chat, of: bed, matching: "messageText != nil").first as AnyObject?)
+        let end = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: .text, anchor: OCTAutoDelete.textAnchor(groupMessageId: 70),
+                                                             author: try XCTUnwrap(OCTAutoDelete.anchor(hex: GroupHistoryPrivacyTests.author)),
+                                                             sentSeconds: Int64(time), period: kOCTAutoDeleteHour))
+
+        book.takeGroupEndPacket(end, in: chat, senderKey: tox.memberKeys[server + 1], privately: true)
+        XCTAssertEqual((row.value(forKey: "autoDeleteExpires") as? NSNumber)?.int64Value, 0,
+                       "a member who did not serve the row named it")
+        book.takeGroupEndPacket(end, in: chat, senderKey: tox.memberKeys[server], privately: true)
+        XCTAssertEqual((row.value(forKey: "autoDeleteExpires") as? NSNumber)?.int64Value,
+                       (Int64(time) + kOCTAutoDeleteHour) * 1000, "the member whose serve stored it")
+    }
+
     // MARK: - Helpers
 
     /// The author of the rows that come: a member other than us.
@@ -348,9 +375,11 @@ final class GroupHistoryPrivacyTests: XCTestCase {
         return bytes
     }
 
-    private func historySync(on bed: GroupTestBed) throws -> (OCTNgcGroupHistSync, HistoryPrivacyTox, ServedHistory) {
+    private func historySync(on bed: GroupTestBed,
+                             chats: NSObject? = nil) throws -> (OCTNgcGroupHistSync, HistoryPrivacyTox, ServedHistory) {
         let tox = HistoryPrivacyTox(real: bed.tox)
         let dataSource = HistoryPrivacyDataSource(tox: tox, realmManager: bed.realmManager, folder: bed.directory.path)
+        dataSource.chats = chats
         let impl = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
         // The data source is weak: the test keeps it.
         impl.setValue(dataSource, forKey: "dataSource")
@@ -402,6 +431,8 @@ private final class HistoryPrivacyTox: NSObject {
     var privacyUnreadable = false
     /// The shared state of the group has not come yet: toxcore gives it no name, and its own default privacy (public).
     var unsynced = false
+    /// The keys of the members, by peer id; any other peer is the bed's Tox's to name.
+    var memberKeys: [UInt32: String] = [:]
     private let lock = NSLock()
     private var packets: [UInt32: [Data]] = [:]
     private let real: OCTTox
@@ -446,9 +477,27 @@ private final class HistoryPrivacyTox: NSObject {
         return real.groupPrivacyState(forGroupNumber: groupNumber, error: error)
     }
 
+    @objc(groupPeerPublicKeyHexForGroupNumber:peerId:error:)
+    func groupPeerPublicKeyHex(groupNumber: OCTToxGroupNumber, peerId: UInt32, error: NSErrorPointer) -> String? {
+        if let key = memberKeys[peerId] {
+            return key
+        }
+        return try? real.groupPeerPublicKeyHex(forGroupNumber: groupNumber, peerId: peerId)
+    }
+
     @objc(groupNameForGroupNumber:error:)
     func groupName(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> String? {
         return unsynced ? "" : ((try? real.groupName(forGroupNumber: groupNumber)) ?? "")
+    }
+}
+
+/// Stands in for the chats submanager: its auto-delete book alone (task 31).
+private final class AutoDeleteChats: NSObject {
+    @objc let autoDeleteBook: OCTAutoDeleteBook
+
+    init(book: OCTAutoDeleteBook) {
+        autoDeleteBook = book
+        super.init()
     }
 }
 
@@ -467,8 +516,11 @@ private final class HistoryPrivacyDataSource: NSObject {
         super.init()
     }
 
+    /// The chats submanager, for its auto-delete book; none by default.
+    var chats: NSObject?
+
     @objc func managerGetChats() -> NSObject? {
-        return nil
+        return chats
     }
 
     @objc func managerGetFriends() -> NSObject? {

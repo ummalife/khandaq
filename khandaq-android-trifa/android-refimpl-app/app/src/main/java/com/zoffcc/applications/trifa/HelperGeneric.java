@@ -4613,24 +4613,32 @@ public class HelperGeneric
             m.sent_push = 0;
             // Log.i(TAG, "TOX_FILE_KIND_MESSAGEV2_SEND:" + long_date_time_format(m.rcvd_timestamp));
 
+            final long db_result;
             if (MainActivity.message_list_activity != null)
             {
                 if (MainActivity.message_list_activity.get_current_friendnum() == friend_number)
                 {
-                    HelperMessage.insert_into_message_db(m, true);
+                    db_result = HelperMessage.insert_into_message_db(m, true);
                 }
                 else
                 {
-                    HelperMessage.insert_into_message_db(m, false);
+                    db_result = HelperMessage.insert_into_message_db(m, false);
                 }
             }
             else
             {
-                HelperMessage.insert_into_message_db(m, false);
+                db_result = HelperMessage.insert_into_message_db(m, false);
             }
 
             HelperFriend.send_friend_msg_receipt_v2_wrapper(friend_number, msg_type, msg_id_buffer,
                                                             (pin_timestamp / 1000));
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 4; the audit of MSG-34, 2m): a text that was not
+            // stored (one that came after its end, one deleted here) has its receipt, as on the msgV3 path, and
+            // nothing tells of it.
+            if (db_result == -1)
+            {
+                return;
+            }
             String friendname = null;
             try
             {
@@ -4748,20 +4756,21 @@ public class HelperGeneric
             Log.i(TAG,
                   "receive_incoming_message:TOX_FILE_KIND_MESSAGEV2_SEND:" + long_date_time_format(m.rcvd_timestamp));
 
+            final long db_result;
             if (MainActivity.message_list_activity != null)
             {
                 if (MainActivity.message_list_activity.get_current_friendnum() == friend_number_real_sender)
                 {
-                    HelperMessage.insert_into_message_db(m, true);
+                    db_result = HelperMessage.insert_into_message_db(m, true);
                 }
                 else
                 {
-                    HelperMessage.insert_into_message_db(m, false);
+                    db_result = HelperMessage.insert_into_message_db(m, false);
                 }
             }
             else
             {
-                HelperMessage.insert_into_message_db(m, false);
+                db_result = HelperMessage.insert_into_message_db(m, false);
             }
 
             // send message receipt v2 to the relay
@@ -4769,6 +4778,11 @@ public class HelperGeneric
             //           msg_id_as_hex_string);
             HelperFriend.send_friend_msg_receipt_v2_wrapper(friend_number_real_sender, msg_type, msg_id_buffer,
                                                             (pin_timestamp / 1000));
+            // KHANDAQ (task 31, section 6 rule 4; the audit of MSG-34, 2m): not stored, so nothing tells of it.
+            if (db_result == -1)
+            {
+                return;
+            }
 
             String friendname = null;
             try

@@ -7821,6 +7821,12 @@ public class HelperGroup
             new_msg_id = insert_into_group_message_db(m, false);
             // HelperGeneric.logI(TAG, "conference_message_add_from_sync:new_msg_id=" + new_msg_id);
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 2; the audit of MSG-34, 2m): a row that was not stored
+        // (a member's text that came after its end, one deleted here) is not booked and notifies nothing.
+        if (new_msg_id == -1)
+        {
+            return false;
+        }
 
         // KHANDAQ (audit F-6): nothing in a sync packet is signed, so the author pubkey and the peer name
         // in it are whatever the syncing peer chose to put there. They may drive THIS row's display value

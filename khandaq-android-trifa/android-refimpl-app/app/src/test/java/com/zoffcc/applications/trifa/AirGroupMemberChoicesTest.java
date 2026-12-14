@@ -88,8 +88,8 @@ public class AirGroupMemberChoicesTest
         // The group is not connected: the rows show no role (AirGroupModel.shownRole), so neither do the choices.
         assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, DETAILS),
                      AirGroupMemberChoices.sheet(member(ROLE_UNKNOWN, ROLE_FOUNDER)));
-        assertEquals(Arrays.asList(ADD_FRIEND, MUTE),
-                     AirGroupMemberChoices.screen(false, false, true, ROLE_UNKNOWN, ROLE_FOUNDER));
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE),
+                     AirGroupMemberChoices.screen(member(ROLE_UNKNOWN, ROLE_FOUNDER)));
     }
 
     @Test
@@ -99,8 +99,9 @@ public class AirGroupMemberChoicesTest
         final AirGroupMemberChoices.Member gone = member(ROLE_USER, ROLE_FOUNDER);
         gone.listed = false;
         assertEquals(Arrays.asList(ADD_FRIEND, MUTE, HIDE, DETAILS), AirGroupMemberChoices.sheet(gone));
-        assertEquals(Arrays.asList(ADD_FRIEND, MUTE), AirGroupMemberChoices.screen(false, false, false, ROLE_USER,
-                                                                                   ROLE_FOUNDER));
+        // KHANDAQ (GRP-02, rule 5): their own page too, with no field for a private message.
+        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, HIDE), AirGroupMemberChoices.screen(gone));
+        assertFalse(GroupPeerInfoActivity.writesHere(gone));
         assertTrue(AirGroupMemberChoices.needsListed(PRIVATE_MESSAGE));
         assertTrue(AirGroupMemberChoices.needsListed(KICK));
         assertTrue(AirGroupMemberChoices.needsListed(MAKE_OBSERVER));
@@ -164,13 +165,57 @@ public class AirGroupMemberChoicesTest
     @Test
     public void the_screen_puts_removing_last_and_your_own_screen_has_no_actions()
     {
-        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
-                     AirGroupMemberChoices.screen(false, false, true, ROLE_USER, ROLE_FOUNDER));
-        assertEquals(Arrays.asList(OPEN_CHAT, MUTE, MAKE_USER, KICK),
-                     AirGroupMemberChoices.screen(false, true, true, ROLE_OBSERVER, ROLE_MODERATOR));
-        assertEquals(Arrays.asList(OPEN_CHAT, MUTE),
-                     AirGroupMemberChoices.screen(false, true, true, ROLE_USER, ROLE_OBSERVER));
-        assertTrue(AirGroupMemberChoices.screen(true, false, true, ROLE_FOUNDER, ROLE_FOUNDER).isEmpty());
+        // KHANDAQ (GRP-02, section 7, rule 5): the items of the sheet but Key and link.
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
+                     AirGroupMemberChoices.screen(member(ROLE_USER, ROLE_FOUNDER)));
+        final AirGroupMemberChoices.Member contact = member(ROLE_OBSERVER, ROLE_MODERATOR);
+        contact.contact = true;
+        contact.id = true;
+        contact.hidden = true;
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, COPY_ID, MUTE, SHOW, MAKE_USER, KICK),
+                     AirGroupMemberChoices.screen(contact));
+        // An observer: no Write privately in the list; the page keeps its field off with the reason.
+        final AirGroupMemberChoices.Member byObserver = member(ROLE_USER, ROLE_OBSERVER);
+        byObserver.contact = true;
+        assertEquals(Arrays.asList(OPEN_CHAT, MUTE, HIDE), AirGroupMemberChoices.screen(byObserver));
+        assertTrue(GroupPeerInfoActivity.writesHere(byObserver));
+        final AirGroupMemberChoices.Member self = member(ROLE_FOUNDER, ROLE_FOUNDER);
+        self.self = true;
+        assertTrue(AirGroupMemberChoices.screen(self).isEmpty());
+        assertFalse(GroupPeerInfoActivity.writesHere(self));
+        // A member of a group we left: nothing, the field neither (rule 1).
+        final AirGroupMemberChoices.Member left = member(ROLE_USER, ROLE_FOUNDER);
+        left.groupLeft = true;
+        assertTrue(AirGroupMemberChoices.screen(left).isEmpty());
+        assertFalse(GroupPeerInfoActivity.writesHere(left));
+    }
+
+    @Test
+    public void the_page_shows_the_mute_as_one_switch_and_the_private_message_as_its_field()
+    {
+        // Muted or not, the same rows: a turn of the switch does not build them again.
+        final AirGroupMemberChoices.Member member = member(ROLE_USER, ROLE_FOUNDER);
+        member.muted = true;
+        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, HIDE, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
+                     GroupPeerInfoActivity.pageRows(AirGroupMemberChoices.screen(member)));
+        member.muted = false;
+        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, HIDE, MAKE_MODERATOR, MAKE_OBSERVER, KICK),
+                     GroupPeerInfoActivity.pageRows(AirGroupMemberChoices.screen(member)));
+    }
+
+    @Test
+    public void a_name_in_the_chat_of_a_group_we_left_opens_nothing()
+    {
+        // KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 1).
+        final String key = "6D1D1120B88808F8000000000000000000000000000000000000000000000001";
+        final String group = "be2a86a500000000000000000000000000000000000000000000000000000001";
+        assertTrue(GroupMessageListActivity.opens_group_peer_info(key, group, false));
+        assertFalse(GroupMessageListActivity.opens_group_peer_info(key, group, true));
+        assertFalse(GroupMessageListActivity.opens_group_peer_info(null, group, false));
+        assertFalse(GroupMessageListActivity.opens_group_peer_info(key, null, false));
+        assertFalse(GroupMessageListActivity.opens_group_peer_info("-1", group, false));
+        assertFalse(GroupMessageListActivity.opens_group_peer_info(TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY, group,
+                                                                    false));
     }
 
     @Test

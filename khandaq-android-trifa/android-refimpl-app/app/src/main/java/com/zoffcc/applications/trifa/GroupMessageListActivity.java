@@ -2714,17 +2714,26 @@ public class GroupMessageListActivity extends KqActivity
         }
     }
 
+    /**
+     * Whether a member's name, tile or mention opens their own page: a member's key, never a service line's; and, by
+     * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 1), nothing of a group we left, from its chat as from its
+     * dossier (it opened the page with Add to contacts, Mute and Hide).
+     */
+    static boolean opens_group_peer_info(@Nullable final String peer_pubkey, @Nullable final String group_identifier,
+                                         final boolean group_left)
+    {
+        return peer_pubkey != null && group_identifier != null && !group_left
+               && !peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY) && !peer_pubkey.equals("-1");
+    }
+
     public static void open_group_peer_info_activity(final Context context, final String peer_pubkey,
                                                      final String group_identifier)
     {
         try
         {
-            if ((context == null) || (peer_pubkey == null) || (group_identifier == null))
-            {
-                return;
-            }
-
-            if (peer_pubkey.equals(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY) || peer_pubkey.equals("-1"))
+            if ((context == null) || !opens_group_peer_info(peer_pubkey, group_identifier,
+                                                            (group_identifier != null)
+                                                            && HelperGroup.is_group_we_left(group_identifier)))
             {
                 return;
             }

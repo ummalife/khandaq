@@ -9678,12 +9678,16 @@ public class HelperGroup
 
             final boolean viewing = (group_message_list_activity != null)
                     && group_message_list_activity.get_current_group_id().equalsIgnoreCase(groupId);
-            insert_into_group_message_db(m, viewing);
+            final long row_id = insert_into_group_message_db(m, viewing);
             // KHANDAQ (2026-11-20, notification parity): a file of another member is told when its row appears, as
             // a file of a contact is when it is offered (MainActivity). It was told when its last chunk was in: a
             // video took minutes before anyone heard of it, and in Khandaq Community, where a file of another
             // member waits for a tap (KhandaqCommunity.fileComesByItself), it was never told at all.
-            notify_incoming_group_file(groupId, m, displayName);
+            // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
+            if (AutoDeleteGroup.fileTold(groupId, row_id))
+            {
+                notify_incoming_group_file(groupId, m, displayName);
+            }
         }
         catch (Exception e)
         {
@@ -9923,16 +9927,19 @@ public class HelperGroup
             final boolean viewing = (group_message_list_activity != null)
                     && group_message_list_activity.get_current_group_id().equalsIgnoreCase(m.group_identifier);
 
+            final long row_id;
             if (viewing)
             {
-                insert_into_group_message_db(m, true);
+                row_id = insert_into_group_message_db(m, true);
             }
             else
             {
-                insert_into_group_message_db(m, false);
+                row_id = insert_into_group_message_db(m, false);
             }
 
-            if (should_notify_incoming_group_file(group_id, peer_pubkey, groupDb))
+            // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
+            if (should_notify_incoming_group_file(group_id, peer_pubkey, groupDb)
+                && AutoDeleteGroup.fileTold(group_id, row_id))
             {
                 String groupname = null;
                 try
@@ -13403,27 +13410,29 @@ public class HelperGroup
                 save_group_incoming_file(m.path_name, m.file_name, data, header, file_size);
             }
 
+            final long new_msg_id;
             if (group_message_list_activity != null)
             {
                 if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_id.toLowerCase()))
                 {
-                    insert_into_group_message_db(m, true);
+                    new_msg_id = insert_into_group_message_db(m, true);
                 }
                 else
                 {
-                    insert_into_group_message_db(m, false);
+                    new_msg_id = insert_into_group_message_db(m, false);
                 }
             }
             else
             {
-                long new_msg_id = insert_into_group_message_db(m, false);
+                new_msg_id = insert_into_group_message_db(m, false);
                 HelperGeneric.logI(TAG, "group_custom_packet_cb:new_msg_id=" + new_msg_id);
             }
 
             HelperFriend.refresh_chat_list_group_row_wrapper(group_id);
         HelperFriend.add_all_friends_clear_wrapper(0);
 
-            if (do_notification)
+            // KHANDAQ (task 31; the audit of MSG-34, 3c): not one that was not stored or came after its end.
+            if (do_notification && AutoDeleteGroup.fileTold(group_id, new_msg_id))
             {
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
@@ -15183,21 +15192,28 @@ public class HelperGroup
                 NgcHistorySyncBudget.recordAccepted(sync_budget, synced_file_bytes);
             }
 
+            final long new_msg_id;
             if (group_message_list_activity != null)
             {
                 if (group_message_list_activity.get_current_group_id().equalsIgnoreCase(group_id.toLowerCase()))
                 {
-                    insert_into_group_message_db(m, true);
+                    new_msg_id = insert_into_group_message_db(m, true);
                 }
                 else
                 {
-                    insert_into_group_message_db(m, false);
+                    new_msg_id = insert_into_group_message_db(m, false);
                 }
             }
             else
             {
-                long new_msg_id = insert_into_group_message_db(m, false);
+                new_msg_id = insert_into_group_message_db(m, false);
                 HelperGeneric.logI(TAG, "group_file_add_from_sync:new_msg_id=" + new_msg_id);
+            }
+            // KHANDAQ (task 31; the audit of MSG-34, 3c): a file not stored, or one that came after its end (whose end
+            // the serve sent before it), tells of nothing; the sweep takes it.
+            if (!AutoDeleteGroup.fileTold(group_id, new_msg_id))
+            {
+                do_notification = false;
             }
 
             HelperFriend.refresh_chat_list_group_row_wrapper(group_id);

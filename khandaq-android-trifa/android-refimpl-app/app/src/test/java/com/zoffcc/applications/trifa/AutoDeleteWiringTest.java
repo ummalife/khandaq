@@ -209,6 +209,22 @@ public class AutoDeleteWiringTest
         has("HelperMessage.java", "if (AutoDeleteFriend.refuses(m)) { return -1; }");
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 3c; section 15): a member's file stored after its end tells of nothing on each of
+     * the four ways a file of a group comes (its BEGIN, whole at its end, in one packet, the history sync).
+     */
+    @Test
+    public void a_file_of_a_group_after_its_end_is_never_told_of()
+    {
+        has("HelperGroup.java", "final long row_id = insert_into_group_message_db(m, viewing);"
+                                + " if (AutoDeleteGroup.fileTold(groupId, row_id))"
+                                + " { notify_incoming_group_file(groupId, m, displayName); }");
+        has("HelperGroup.java", "if (should_notify_incoming_group_file(group_id, peer_pubkey, groupDb)"
+                                + " && AutoDeleteGroup.fileTold(group_id, row_id))");
+        has("HelperGroup.java", "if (do_notification && AutoDeleteGroup.fileTold(group_id, new_msg_id))");
+        has("HelperGroup.java", "if (!AutoDeleteGroup.fileTold(group_id, new_msg_id)) { do_notification = false; }");
+    }
+
     @Test
     public void the_person_sees_the_timer_its_choices_and_the_time_left()
     {

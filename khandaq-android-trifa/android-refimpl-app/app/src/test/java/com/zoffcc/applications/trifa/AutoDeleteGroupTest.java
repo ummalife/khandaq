@@ -757,4 +757,21 @@ public class AutoDeleteGroupTest
         AutoDeleteGroup.goes(ended.id);
         assertEquals(Arrays.asList(ended.id), deleted);
     }
+
+    /**
+     * KHANDAQ (the audit of MSG-34, 3c; section 15): a member's file is told of once stored, unless it came after
+     * its end (whose end came first): taken as a transfer, it goes at the sweep and is never notified; a row not
+     * stored tells of nothing, and Khandaq Community keeps no timer.
+     */
+    @Test
+    public void a_file_that_came_after_its_end_is_never_told_of()
+    {
+        book.putEnd(chat(), 41, now - 1, true);
+        book.putEnd(chat(), 42, now + 60_000L, true);
+        assertFalse("came after its end", AutoDeleteGroup.fileTold(GROUP, 41));
+        assertTrue("its end is ahead", AutoDeleteGroup.fileTold(GROUP, 42));
+        assertTrue("no end", AutoDeleteGroup.fileTold(GROUP, 43));
+        assertFalse("not stored", AutoDeleteGroup.fileTold(GROUP, -1L));
+        assertTrue("Khandaq Community keeps no timer", AutoDeleteGroup.fileTold(COMMUNITY, 7));
+    }
 }

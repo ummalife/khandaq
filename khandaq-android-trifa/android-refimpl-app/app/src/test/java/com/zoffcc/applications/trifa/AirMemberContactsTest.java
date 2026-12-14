@@ -247,7 +247,7 @@ public class AirMemberContactsTest
         assertNull(AirMemberContacts.photoOf(GROUP, MEMBER_B));
         assertEquals("no link yet: nothing to draw again", 0, heard);
 
-        // GroupContactExchange.rememberMember.
+        // GroupContactExchange.confirmClaim: the contact confirmed the member (SEC-08).
         link(GROUP, MEMBER_B, CONTACT_B);
         AirMemberContacts.forgetGroup(GROUP);
         assertEquals("what was kept for the group was old", 1, heard);

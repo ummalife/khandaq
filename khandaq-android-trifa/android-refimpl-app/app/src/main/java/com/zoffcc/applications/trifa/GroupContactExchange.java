@@ -17,6 +17,7 @@ import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 import org.khandaq.messenger.R;
 
 import java.security.SecureRandom;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -84,6 +85,22 @@ final class GroupContactExchange
     private static final String FIELD_WAITING = "waiting";
     private static final String FIELD_ADDRESS = "address";
     private static final String FIELD_KEY = "key";
+    /**
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): a member is a link only once its contact confirmed it, marked
+     * so in its row of MEMBER_KEY; a row there without the mark was kept before the proof and is a claim. A new claim
+     * has a row of its own, under CLAIM_KEY, which a client of before never reads, so it never shows one as a link.
+     */
+    private static final String CLAIM_KEY = "kq_group_contact_claim:";
+    /** keyLike pattern of the rows of CLAIM_KEY, "_" escaped. */
+    private static final String CLAIM_LIKE = "kq\\_group\\_contact\\_claim:%";
+    /** A contact said no about a member: "<group id>:<MEMBER>:<CONTACT>" -> when, in ms since 1970. */
+    private static final String DENIED_KEY = "kq_group_contact_denied:";
+    private static final String FIELD_CONFIRMED = "confirmed";
+    private static final String FIELD_SELF = "self";
+    private static final String FIELD_NONCE = "nonce";
+    private static final String FIELD_ACCEPT_WAITS = "acceptWaits";
+    private static final String FIELD_MADE = "made";
+    private static final String FIELD_SINCE = "since";
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Map<String, Long> LAST_OFFER_FROM = new ConcurrentHashMap<>();
@@ -102,6 +119,18 @@ final class GroupContactExchange
 
     /** What an offer asks toxcore. Not final only so that a unit test, which has no toxcore, can answer instead. */
     static volatile Groups GROUPS = new NativeGroups();
+
+    /**
+     * The rows whose keys start with a prefix (row key, value), read from the database by its keyLike pattern. Not final
+     * only so that a unit test, which has no database, can read its own rows instead.
+     */
+    static volatile Scan SCAN = GroupContactExchange::scanDatabase;
+
+    /** The rows whose keys start with prefix, found by the keyLike pattern like (its "_" escaped). */
+    interface Scan
+    {
+        List<Map.Entry<String, String>> rows(String like, String prefix);
+    }
 
     /**
      * KHANDAQ (CNT-11): where the name of a member is looked up (toxcore, the members kept, the group's history). Not
@@ -134,6 +163,13 @@ final class GroupContactExchange
 
         /** A lossless private packet to the member: true when toxcore took it. */
         boolean send(long groupNum, long peerId, byte[] packet);
+
+        /** KHANDAQ (SEC-08): our own key in the group now, upper case, or null. */
+        @Nullable
+        default String ownKey(long groupNum)
+        {
+            return null;
+        }
     }
 
     /** The name a member is known by in a group now, cleaned; null for none (no name, or only the label of the key). */
@@ -231,6 +267,8 @@ final class GroupContactExchange
                 try
                 {
                     tryWaitingOffers(gid, System.currentTimeMillis());
+                    // KHANDAQ (SEC-08): and the accepts that waited for their proof.
+                    sendWaitingAccepts(gid);
                 }
                 catch (Throwable e)
                 {
@@ -339,6 +377,14 @@ final class GroupContactExchange
             }
             rows.remove(WAITING_KEY + gid);
         }
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): the claims of the group go with it.
+        for (final Map.Entry<String, String> row : SCAN.rows(CLAIM_LIKE, CLAIM_KEY + gid + ":"))
+        {
+            synchronized (GroupContactExchange.class)
+            {
+                rows.remove(row.getKey());
+            }
+        }
     }
 
     private static boolean sendOffer(final Groups groups, final long groupNum, final long peerId, final byte[] address,
@@ -375,12 +421,17 @@ final class GroupContactExchange
         final String name = string(offer, FIELD_NAME);
         final String key = publicKey.toUpperCase(Locale.ROOT);
         Log.i(TAG, "friend request answers our offer: adding");
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): added without asking, as we asked first; that
+        // they are the member is theirs to confirm, and their no takes the contact away again.
+        final GroupMemberProof.ClaimActions actions = GroupMemberProof.onClaim(GroupMemberProof.Event.REQUEST, false,
+                                                                               false, true, false);
         WORK.execute(() -> {
-            addAsked(key, name);
-            if (!gid.isEmpty() && !member.isEmpty())
+            if (!gid.isEmpty() && !member.isEmpty() && actions.claim)
             {
-                rememberMember(gid, member, key, null);
+                keepClaim(gid, member, key, null, name, nonce, false, actions.madeByExchange);
             }
+            addAsked(key, name);
+            GroupMemberProof.askLater(key);
         });
         return true;
     }
@@ -441,12 +492,29 @@ final class GroupContactExchange
             return;
         }
         final String name = memberName(gid, member);
-        if (HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null)
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): the ID of the offer is only what the member
+        // says it is. A member linked to that contact already has proven it; for anyone else the contact is asked
+        // first, and the accept waits for their yes.
+        final boolean contact = HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null;
+        final GroupMemberProof.ClaimActions actions = GroupMemberProof.onClaim(
+                GroupMemberProof.Event.OFFER, contact, isLinked(gid, member, publicKey), false, false);
+        if (actions.acceptNow)
         {
-            // Already a contact: answered at once, nothing to ask. Their offer carries their ID.
-            rememberMember(gid, member, publicKey, packet.addressHex());
-            ContactIds.learn(packet.addressHex());
+            if (actions.keepId)
+            {
+                fillLinkId(gid, member, publicKey, packet.addressHex());
+                ContactIds.learn(packet.addressHex());
+            }
             sendAccept(gid, member, packet.nonceHex());
+            return;
+        }
+        if (actions.claim)
+        {
+            if (keepClaim(gid, member, publicKey, packet.addressHex(), name, packet.nonceHex(), actions.acceptWaits,
+                          false))
+            {
+                GroupMemberProof.askLater(publicKey);
+            }
             return;
         }
         // KHANDAQ (01.12.2026): toxcore may hand an offer over again later, also after a restart. One answered here,
@@ -489,11 +557,29 @@ final class GroupContactExchange
 
     private static void onAccept(final String gid, final String member, final GroupContactPackets.Packet packet)
     {
+        final String publicKey = packet.publicKeyHex();
         final JsonObject offer = loadSentOffer(packet.nonceHex(), System.currentTimeMillis());
-        if (offer == null || !gid.equalsIgnoreCase(string(offer, FIELD_GROUP))
-            || !member.equalsIgnoreCase(string(offer, FIELD_MEMBER)))
+        final boolean offerMatches = offer != null && gid.equalsIgnoreCase(string(offer, FIELD_GROUP))
+                                     && member.equalsIgnoreCase(string(offer, FIELD_MEMBER));
+        final boolean contact = HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null;
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): an accept adds nobody: the ID in it is only
+        // what the member says it is. Their request with the offer's nonce adds them; a contact already is asked.
+        final GroupMemberProof.ClaimActions actions = GroupMemberProof.onClaim(
+                GroupMemberProof.Event.ACCEPT, contact, isLinked(gid, member, publicKey), offerMatches,
+                contact && withoutId(gid, member, publicKey));
+        if (actions.fillId)
         {
-            Log.i(TAG, "accept: no offer of ours went to this member with that nonce");
+            // Their request came first: the whole ID fills what is kept, the contact's own once the member is linked.
+            if (fillClaimId(gid, member, publicKey, packet.addressHex()))
+            {
+                Log.i(TAG, "accept: their ID fills what their request made");
+            }
+            return;
+        }
+        if (!actions.takeOffer)
+        {
+            Log.i(TAG, offerMatches ? "accept: no contact is added by an accept; their request adds them"
+                                    : "accept: no offer of ours went to this member with that nonce");
             return;
         }
         if (takeSentOffer(packet.nonceHex()) == null)
@@ -501,13 +587,15 @@ final class GroupContactExchange
             Log.i(TAG, "accept: their contact request answered the offer first");
             return;
         }
-        Log.i(TAG, "accept: adding the member as a contact");
-        addAsked(packet.publicKeyHex(), string(offer, FIELD_NAME));
-        rememberMember(gid, member, packet.publicKeyHex(), packet.addressHex());
-        // Their accept carries their ID (DESIGN-contact-ids.md §1): kept once they are a contact.
-        if (HelperFriend.lookup_friendlist_by_pubkey(packet.publicKeyHex()) != null)
+        if (actions.keepId)
         {
+            fillLinkId(gid, member, publicKey, packet.addressHex());
             ContactIds.learn(packet.addressHex());
+        }
+        if (actions.claim && keepClaim(gid, member, publicKey, packet.addressHex(), string(offer, FIELD_NAME),
+                                       packet.nonceHex(), false, false))
+        {
+            GroupMemberProof.askLater(publicKey);
         }
     }
 
@@ -528,17 +616,32 @@ final class GroupContactExchange
         final String words = offer.groupName.isEmpty()
                              ? context.getString(R.string.air_group_contact_request_words)
                              : context.getString(R.string.air_group_contact_request_words_format, NameRules.isolate(offer.groupName));
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): who they are in the group is a claim until
+        // they confirm it, made by the exchange when they were no contact; their no takes the contact away again.
+        final boolean contactBefore = HelperFriend.lookup_friendlist_by_pubkey(pending.publicKey) != null;
+        final GroupMemberProof.ClaimActions actions = GroupMemberProof.onClaim(
+                GroupMemberProof.Event.CARD_ACCEPT, contactBefore,
+                isLinked(offer.groupId, offer.memberKey, pending.publicKey), false, false);
+        if (actions.claim)
+        {
+            keepClaim(offer.groupId, offer.memberKey, pending.publicKey, offer.address, offer.memberName, offer.nonce,
+                      false, actions.madeByExchange);
+        }
         final boolean asked = HelperFriend.add_friend_real(offer.address,
                                                            GroupContactPackets.requestMessage(offer.nonce, words),
                                                            refusals);
         if (!asked && HelperFriend.lookup_friendlist_by_pubkey(pending.publicKey) == null)
         {
+            dropClaim(offer.groupId, offer.memberKey);
             return false;
         }
         nameContact(pending.publicKey, offer.memberName);
-        rememberMember(offer.groupId, offer.memberKey, pending.publicKey, offer.address);
-        // The ID of their offer, also when they were a contact already (DESIGN-contact-ids.md §1).
-        ContactIds.learn(offer.address);
+        if (actions.keepId)
+        {
+            // Linked meanwhile: their ID of the offer is theirs (DESIGN-contact-ids.md §1).
+            ContactIds.learn(offer.address);
+        }
+        GroupMemberProof.askLater(pending.publicKey);
         sendAccept(offer.groupId, offer.memberKey, offer.nonce);
         // KHANDAQ (01.12.2026): answered: a copy of the offer, after the contact is removed too, asks nothing again.
         AirRequestStore.markAnswered(offer);
@@ -572,7 +675,8 @@ final class GroupContactExchange
     @Nullable
     static String contactOfMember(@Nullable final String groupId, @Nullable final String memberKey)
     {
-        final JsonObject known = loadMember(groupId, memberKey);
+        // KHANDAQ (SEC-08): a member is a contact only once that contact confirmed it.
+        final JsonObject known = loadLink(groupId, memberKey);
         final String key = known == null ? "" : string(known, FIELD_KEY);
         return key.length() == GroupContactPackets.PUBLIC_KEY_BYTES * 2
                && HelperFriend.lookup_friendlist_by_pubkey(key) != null ? key : null;
@@ -587,7 +691,7 @@ final class GroupContactExchange
         {
             return null;
         }
-        final JsonObject known = loadMember(groupId, memberKey);
+        final JsonObject known = loadLink(groupId, memberKey);
         final String address = ContactIds.cleanId(known == null ? null : string(known, FIELD_ADDRESS));
         return address != null && address.startsWith(contact.toUpperCase(Locale.ROOT)) ? address : null;
     }
@@ -616,31 +720,21 @@ final class GroupContactExchange
     static String contactOfMemberKey(@Nullable final String hex)
     {
         final String key = ContactIds.cleanKey(hex);
-        if (key == null || orma == null)
+        if (key == null)
         {
             return null;
         }
-        try
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE, MEMBER_KEY))
         {
-            final List<TRIFADatabaseGlobalsNew> rows =
-                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE + ":" + key).toList();
-            if (rows == null)
+            final MemberOfContact member = memberOfRow(row.getKey());
+            final JsonObject known = parse(row.getValue());
+            final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+            // KHANDAQ (SEC-08): a link only, which its contact confirmed.
+            if (member != null && key.equals(member.memberKey) && contact != null && isConfirmed(known)
+                && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
             {
-                return null;
+                return contact;
             }
-            for (final TRIFADatabaseGlobalsNew row : rows)
-            {
-                final JsonObject known = parse(row.value);
-                final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
-                if (contact != null && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
-                {
-                    return contact;
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "contactOfMemberKey:EE:" + e.getMessage());
         }
         return null;
     }
@@ -655,37 +749,21 @@ final class GroupContactExchange
         final Map<String, String> contacts = new LinkedHashMap<>();
         // Only hex goes into the pattern, so nothing in it reads as a wildcard.
         final String gid = GroupInviteMembers.cleanGroupId(groupId);
-        if (gid == null || orma == null)
+        if (gid == null)
         {
             return contacts;
         }
-        try
+        final String head = MEMBER_KEY + gid + ":";
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE_OF_GROUP + gid + ":%", head))
         {
-            final List<TRIFADatabaseGlobalsNew> rows =
-                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE_OF_GROUP + gid + ":%").toList();
-            if (rows == null)
+            final JsonObject known = parse(row.getValue());
+            final String member = ContactIds.cleanKey(row.getKey().substring(head.length()));
+            final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+            // KHANDAQ (SEC-08): a link only, which its contact confirmed.
+            if (member != null && contact != null && isConfirmed(known))
             {
-                return contacts;
+                contacts.put(member, contact);
             }
-            final String head = MEMBER_KEY + gid + ":";
-            for (final TRIFADatabaseGlobalsNew row : rows)
-            {
-                if (row == null || row.key == null || !row.key.startsWith(head))
-                {
-                    continue;
-                }
-                final JsonObject known = parse(row.value);
-                final String member = ContactIds.cleanKey(row.key.substring(head.length()));
-                final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
-                if (member != null && contact != null)
-                {
-                    contacts.put(member, contact);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "contactsOfMembers:EE:" + e.getMessage());
         }
         return contacts;
     }
@@ -712,32 +790,20 @@ final class GroupContactExchange
     {
         final List<MemberOfContact> members = new ArrayList<>();
         final String contact = ContactIds.cleanKey(contactKey);
-        if (contact == null || orma == null)
+        if (contact == null)
         {
             return members;
         }
-        try
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE, MEMBER_KEY))
         {
-            final List<TRIFADatabaseGlobalsNew> rows =
-                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE).toList();
-            if (rows == null)
+            final MemberOfContact member = memberOfRow(row.getKey());
+            final JsonObject known = parse(row.getValue());
+            final String key = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+            // KHANDAQ (SEC-08): a link only, which its contact confirmed.
+            if (member != null && contact.equals(key) && isConfirmed(known))
             {
-                return members;
+                members.add(member);
             }
-            for (final TRIFADatabaseGlobalsNew row : rows)
-            {
-                final MemberOfContact member = memberOfRow(row == null ? null : row.key);
-                final JsonObject known = row == null ? null : parse(row.value);
-                final String key = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
-                if (member != null && contact.equals(key))
-                {
-                    members.add(member);
-                }
-            }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "membersOfContact:EE:" + e.getMessage());
         }
         return members;
     }
@@ -767,31 +833,19 @@ final class GroupContactExchange
         {
             return;
         }
-        try
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE, MEMBER_KEY))
         {
-            final List<TRIFADatabaseGlobalsNew> rows =
-                    orma.selectFromTRIFADatabaseGlobalsNew().keyLike(MEMBER_LIKE).toList();
-            if (rows != null)
+            final JsonObject known = parse(row.getValue());
+            final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
+            final String address = ContactIds.cleanId(known == null ? null : string(known, FIELD_ADDRESS));
+            // KHANDAQ (SEC-08): the ID of a link only: that of a claim is only what the member said.
+            if (contact != null && address != null && address.startsWith(contact) && isConfirmed(known)
+                && ContactIds.addressOf(contact) == null && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
             {
-                for (final TRIFADatabaseGlobalsNew row : rows)
-                {
-                    final JsonObject known = parse(row.value);
-                    final String contact = ContactIds.cleanKey(known == null ? null : string(known, FIELD_KEY));
-                    final String address = ContactIds.cleanId(known == null ? null : string(known, FIELD_ADDRESS));
-                    if (contact != null && address != null && address.startsWith(contact)
-                        && ContactIds.addressOf(contact) == null
-                        && HelperFriend.lookup_friendlist_by_pubkey(contact) != null)
-                    {
-                        ContactIds.learn(address);
-                    }
-                }
+                ContactIds.learn(address);
             }
-            ADOPTED.set(true);
         }
-        catch (Exception e)
-        {
-            Log.i(TAG, "adoptExchangedIds:EE:" + e.getMessage());
-        }
+        ADOPTED.set(true);
     }
 
     // ---- a key typed or pasted in New contact ----
@@ -1184,26 +1238,6 @@ final class GroupContactExchange
         return at != null && at.isJsonPrimitive() && at.getAsJsonPrimitive().isNumber() ? at.getAsLong() : 0L;
     }
 
-    private static void rememberMember(final String gid, final String member, final String publicKey,
-                                       @Nullable final String address)
-    {
-        final String slot = MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT);
-        final JsonObject known = parse(ROWS.get(slot));
-        final JsonObject next = new JsonObject();
-        next.addProperty(FIELD_KEY, publicKey.toUpperCase(Locale.ROOT));
-        String keep = address;
-        if (keep == null && known != null && publicKey.equalsIgnoreCase(string(known, FIELD_KEY)))
-        {
-            keep = string(known, FIELD_ADDRESS);
-        }
-        next.addProperty(FIELD_ADDRESS, keep == null ? "" : keep.toUpperCase(Locale.ROOT));
-        ROWS.put(slot, next.toString());
-        // KHANDAQ (inbox #81): the member shows the contact's photo from now on, and the conversation with the
-        // contact says when they are online in the group only.
-        AirMemberContacts.forgetGroup(gid);
-        AirRepository.requestChatRefresh();
-    }
-
     @Nullable
     private static JsonObject loadMember(@Nullable final String gid, @Nullable final String member)
     {
@@ -1212,6 +1246,546 @@ final class GroupContactExchange
             return null;
         }
         return parse(ROWS.get(MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT)));
+    }
+
+    // ---- the proof (SEC-08, GRP-21, docs/DESIGN-group-member-proof.md) ----
+
+    /**
+     * A member of a group tied to a contact by the exchange: a claim until the contact confirmed it, a link after. The
+     * group's id in lower case, the keys upper case, the ID upper case or empty, the nonce of the offer lower case or
+     * empty.
+     */
+    static final class Claim
+    {
+        final String groupId;
+        final String memberKey;
+        final String contactKey;
+        final String address;
+        final String name;
+        final String nonce;
+        final boolean acceptWaits;
+        final boolean madeByExchange;
+        /** When it was made, in ms since 1970; 0 for one kept before the proof, which waits for its answer for good. */
+        final long since;
+        final boolean confirmed;
+        /** Our key in the group when its contact confirmed it, upper case; empty for none. */
+        final String selfKey;
+
+        Claim(final String groupId, final String memberKey, final String contactKey, final String address,
+              final String name, final String nonce, final boolean acceptWaits, final boolean madeByExchange,
+              final long since, final boolean confirmed, final String selfKey)
+        {
+            this.groupId = groupId;
+            this.memberKey = memberKey;
+            this.contactKey = contactKey;
+            this.address = address;
+            this.name = name;
+            this.nonce = nonce;
+            this.acceptWaits = acceptWaits;
+            this.madeByExchange = madeByExchange;
+            this.since = since;
+            this.confirmed = confirmed;
+            this.selfKey = selfKey;
+        }
+    }
+
+    private static boolean isConfirmed(@Nullable final JsonObject row)
+    {
+        return row != null && flag(row, FIELD_CONFIRMED);
+    }
+
+    private static boolean flag(final JsonObject row, final String name)
+    {
+        final JsonElement value = row.get(name);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()
+               && value.getAsBoolean();
+    }
+
+    private static long number(final JsonObject row, final String name)
+    {
+        final JsonElement value = row.get(name);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() ? value.getAsLong()
+                                                                                                    : 0L;
+    }
+
+    /** The link of a member, which its contact confirmed; null for none (a claim is none). */
+    @Nullable
+    private static JsonObject loadLink(@Nullable final String gid, @Nullable final String member)
+    {
+        final JsonObject known = loadMember(gid, member);
+        return isConfirmed(known) ? known : null;
+    }
+
+    /** The member is linked to that contact already. */
+    static boolean isLinked(final String gid, final String member, final String contactKey)
+    {
+        final JsonObject link = loadLink(gid, member);
+        return link != null && contactKey.equalsIgnoreCase(string(link, FIELD_KEY));
+    }
+
+    /** The slot of a member's claim among the rows. */
+    private static String claimSlot(final String gid, final String member)
+    {
+        return CLAIM_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT);
+    }
+
+    private static String memberSlot(final String gid, final String member)
+    {
+        return MEMBER_KEY + gid.toLowerCase(Locale.ROOT) + ":" + member.toUpperCase(Locale.ROOT);
+    }
+
+    @Nullable
+    private static Claim claimOf(final String slot, @Nullable final String value, final boolean ofMembers)
+    {
+        final JsonObject row = parse(value);
+        final MemberOfContact member = ofMembers ? memberOfRow(slot) : memberOfClaimRow(slot);
+        final String contact = ContactIds.cleanKey(row == null ? null : string(row, FIELD_KEY));
+        if (row == null || member == null || contact == null)
+        {
+            return null;
+        }
+        final String address = ContactIds.cleanId(string(row, FIELD_ADDRESS));
+        return new Claim(member.groupId, member.memberKey, contact, address == null ? "" : address,
+                         string(row, FIELD_NAME), string(row, FIELD_NONCE).toLowerCase(Locale.ROOT),
+                         flag(row, FIELD_ACCEPT_WAITS), flag(row, FIELD_MADE), number(row, FIELD_SINCE),
+                         isConfirmed(row), string(row, FIELD_SELF).toUpperCase(Locale.ROOT));
+    }
+
+    /** The group and the member a row of CLAIM_KEY is kept for: "kq_group_contact_claim:<group id>:<KEY>". */
+    @Nullable
+    private static MemberOfContact memberOfClaimRow(@Nullable final String rowKey)
+    {
+        return rowKey == null || !rowKey.startsWith(CLAIM_KEY) ? null
+                                                               : memberOfRow(MEMBER_KEY + rowKey.substring(CLAIM_KEY.length()));
+    }
+
+    /**
+     * Keeps a claim of the exchange (section 3), in place of one of that member: false, and nothing kept, when its
+     * contact denied it less than a day ago (section 4), or the member is linked to that contact already.
+     */
+    static synchronized boolean keepClaim(final String gid, final String member, final String contactKey,
+                                          @Nullable final String address, @Nullable final String name,
+                                          @Nullable final String nonce, final boolean acceptWaits,
+                                          final boolean madeByExchange)
+    {
+        final GroupMessageTombstones.Rows rows = ROWS;
+        final String group = GroupInviteMembers.cleanGroupId(gid);
+        final String memberKey = ContactIds.cleanKey(member);
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (group == null || memberKey == null || contact == null || !rows.ready())
+        {
+            return false;
+        }
+        final long now = System.currentTimeMillis();
+        if (!GroupMemberProof.keptOnArrival(deniedMsAgo(group, memberKey, contact, now)))
+        {
+            Log.i(TAG, "a claim its contact denied lately: dropped");
+            return false;
+        }
+        if (isLinked(group, memberKey, contact))
+        {
+            return false;
+        }
+        final JsonObject row = new JsonObject();
+        row.addProperty(FIELD_KEY, contact);
+        final String id = ContactIds.cleanId(address);
+        row.addProperty(FIELD_ADDRESS, id != null && id.startsWith(contact) ? id : "");
+        row.addProperty(FIELD_NAME, name == null ? "" : name);
+        row.addProperty(FIELD_NONCE, nonce == null ? "" : nonce.toLowerCase(Locale.ROOT));
+        if (acceptWaits)
+        {
+            row.addProperty(FIELD_ACCEPT_WAITS, true);
+        }
+        if (madeByExchange)
+        {
+            row.addProperty(FIELD_MADE, true);
+        }
+        row.addProperty(FIELD_SINCE, now);
+        rows.put(claimSlot(group, memberKey), row.toString());
+        // A member kept before the proof is this claim from now on.
+        final JsonObject before = parse(rows.get(memberSlot(group, memberKey)));
+        if (before != null && !isConfirmed(before))
+        {
+            rows.remove(memberSlot(group, memberKey));
+        }
+        return true;
+    }
+
+    /** The claims of a contact that are no links yet: new ones and members kept before the proof. */
+    static List<Claim> claimsOfContact(@Nullable final String contactKey)
+    {
+        final List<Claim> claims = new ArrayList<>();
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (contact == null)
+        {
+            return claims;
+        }
+        for (final Map.Entry<String, String> row : SCAN.rows(CLAIM_LIKE, CLAIM_KEY))
+        {
+            final Claim claim = claimOf(row.getKey(), row.getValue(), false);
+            if (claim != null && contact.equals(claim.contactKey))
+            {
+                claims.add(claim);
+            }
+        }
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE, MEMBER_KEY))
+        {
+            final Claim claim = claimOf(row.getKey(), row.getValue(), true);
+            if (claim != null && !claim.confirmed && contact.equals(claim.contactKey))
+            {
+                claims.add(claim);
+            }
+        }
+        return claims;
+    }
+
+    /** The links of a group (GRP-21, and the accepts that wait). */
+    static List<Claim> linksOfGroup(@Nullable final String groupId)
+    {
+        final List<Claim> links = new ArrayList<>();
+        final String gid = GroupInviteMembers.cleanGroupId(groupId);
+        if (gid == null)
+        {
+            return links;
+        }
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE_OF_GROUP + gid + ":%",
+                                                              MEMBER_KEY + gid + ":"))
+        {
+            final Claim link = claimOf(row.getKey(), row.getValue(), true);
+            if (link != null && link.confirmed)
+            {
+                links.add(link);
+            }
+        }
+        return links;
+    }
+
+    /** Section 4: the contact's yes: the claim is a link, with our own key in the group now. */
+    static synchronized void confirmClaim(final Claim claim, @Nullable final String selfKey)
+    {
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (!rows.ready())
+        {
+            return;
+        }
+        final JsonObject link = new JsonObject();
+        link.addProperty(FIELD_KEY, claim.contactKey);
+        link.addProperty(FIELD_ADDRESS, claim.address);
+        link.addProperty(FIELD_CONFIRMED, true);
+        final String self = ContactIds.cleanKey(selfKey);
+        if (self != null)
+        {
+            link.addProperty(FIELD_SELF, self);
+        }
+        if (!claim.nonce.isEmpty())
+        {
+            link.addProperty(FIELD_NONCE, claim.nonce);
+        }
+        if (claim.acceptWaits)
+        {
+            link.addProperty(FIELD_ACCEPT_WAITS, true);
+        }
+        if (claim.since > 0)
+        {
+            link.addProperty(FIELD_SINCE, claim.since);
+        }
+        rows.put(memberSlot(claim.groupId, claim.memberKey), link.toString());
+        rows.remove(claimSlot(claim.groupId, claim.memberKey));
+        // KHANDAQ (inbox #81): the member shows the contact's photo from now on, and the conversation with the
+        // contact says when they are online in the group only.
+        AirMemberContacts.forgetGroup(claim.groupId);
+        AirRepository.requestChatRefresh();
+    }
+
+    /** Drops the claim of a member, and a member kept before the proof; never a link. */
+    static synchronized void dropClaim(final String gid, final String member)
+    {
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (!rows.ready())
+        {
+            return;
+        }
+        rows.remove(claimSlot(gid, member));
+        final JsonObject before = parse(rows.get(memberSlot(gid, member)));
+        if (before != null && !isConfirmed(before))
+        {
+            rows.remove(memberSlot(gid, member));
+        }
+    }
+
+    /** Whether the accept of a link still waits to go. */
+    static synchronized void setAcceptWaits(final String gid, final String member, final boolean waits)
+    {
+        final JsonObject link = loadLink(gid, member);
+        if (link == null || flag(link, FIELD_ACCEPT_WAITS) == waits)
+        {
+            return;
+        }
+        if (waits)
+        {
+            link.addProperty(FIELD_ACCEPT_WAITS, true);
+        }
+        else
+        {
+            link.remove(FIELD_ACCEPT_WAITS);
+        }
+        ROWS.put(memberSlot(gid, member), link.toString());
+    }
+
+    /** GRP-21: our key in the group kept with a link. */
+    static synchronized void setLinkSelfKey(final String gid, final String member, final String selfKey)
+    {
+        final JsonObject link = loadLink(gid, member);
+        final String self = ContactIds.cleanKey(selfKey);
+        if (link == null || self == null || self.equals(string(link, FIELD_SELF)))
+        {
+            return;
+        }
+        link.addProperty(FIELD_SELF, self);
+        ROWS.put(memberSlot(gid, member), link.toString());
+    }
+
+    /** The whole ID of a link of that member and contact, from a packet of the member, who proved to be them. */
+    private static synchronized void fillLinkId(final String gid, final String member, final String contactKey,
+                                                @Nullable final String address)
+    {
+        final JsonObject link = loadLink(gid, member);
+        final String id = ContactIds.cleanId(address);
+        if (link == null || id == null || !contactKey.equalsIgnoreCase(string(link, FIELD_KEY))
+            || !id.startsWith(contactKey.toUpperCase(Locale.ROOT)) || id.equals(string(link, FIELD_ADDRESS)))
+        {
+            return;
+        }
+        link.addProperty(FIELD_ADDRESS, id);
+        ROWS.put(memberSlot(gid, member), link.toString());
+    }
+
+    /** A claim or a link of that member and contact without an ID. */
+    private static synchronized boolean withoutId(final String gid, final String member, final String contactKey)
+    {
+        final JsonObject claim = parse(ROWS.get(claimSlot(gid, member)));
+        if (claim != null && contactKey.equalsIgnoreCase(string(claim, FIELD_KEY)))
+        {
+            return string(claim, FIELD_ADDRESS).isEmpty();
+        }
+        final JsonObject known = loadMember(gid, member);
+        return known != null && contactKey.equalsIgnoreCase(string(known, FIELD_KEY))
+               && string(known, FIELD_ADDRESS).isEmpty();
+    }
+
+    /** Their request came first: the ID of their accept fills the claim or the link; the contact's own for a link. */
+    private static synchronized boolean fillClaimId(final String gid, final String member, final String contactKey,
+                                                    @Nullable final String address)
+    {
+        final String id = ContactIds.cleanId(address);
+        if (id == null || !id.startsWith(contactKey.toUpperCase(Locale.ROOT)))
+        {
+            return false;
+        }
+        final String slot = claimSlot(gid, member);
+        final JsonObject claim = parse(ROWS.get(slot));
+        if (claim != null && contactKey.equalsIgnoreCase(string(claim, FIELD_KEY)))
+        {
+            claim.addProperty(FIELD_ADDRESS, id);
+            ROWS.put(slot, claim.toString());
+            return true;
+        }
+        final JsonObject known = loadMember(gid, member);
+        if (known == null || !contactKey.equalsIgnoreCase(string(known, FIELD_KEY)))
+        {
+            return false;
+        }
+        known.addProperty(FIELD_ADDRESS, id);
+        ROWS.put(memberSlot(gid, member), known.toString());
+        if (isConfirmed(known))
+        {
+            ContactIds.learn(id);
+        }
+        return true;
+    }
+
+    /**
+     * Section 3: the claims made thirty days ago or more go (those kept before the proof wait for their answer), and
+     * so do the accepts of links that waited as long.
+     */
+    static void pruneClaims(final long now)
+    {
+        for (final Map.Entry<String, String> row : SCAN.rows(CLAIM_LIKE, CLAIM_KEY))
+        {
+            final Claim claim = claimOf(row.getKey(), row.getValue(), false);
+            if (claim != null && claim.since > 0 && now - claim.since >= GroupMemberProof.CLAIM_KEEP_MS)
+            {
+                synchronized (GroupContactExchange.class)
+                {
+                    ROWS.remove(row.getKey());
+                }
+            }
+        }
+        for (final Map.Entry<String, String> row : SCAN.rows(MEMBER_LIKE, MEMBER_KEY))
+        {
+            final Claim link = claimOf(row.getKey(), row.getValue(), true);
+            if (link != null && link.confirmed && link.acceptWaits && link.since > 0
+                && now - link.since >= GroupMemberProof.CLAIM_KEEP_MS)
+            {
+                setAcceptWaits(link.groupId, link.memberKey, false);
+            }
+        }
+    }
+
+    /** The contact said no about the member (section 4): the quiet day starts at now. */
+    static synchronized void noteDenial(final String gid, final String member, final String contactKey, final long now)
+    {
+        final String group = GroupInviteMembers.cleanGroupId(gid);
+        final String memberKey = ContactIds.cleanKey(member);
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (group == null || memberKey == null || contact == null || !ROWS.ready())
+        {
+            return;
+        }
+        ROWS.put(DENIED_KEY + group + ":" + memberKey + ":" + contact, Long.toString(now));
+    }
+
+    /** How long before now the contact said no about the member; -1 for never. */
+    static synchronized long deniedMsAgo(final String gid, final String member, final String contactKey,
+                                         final long now)
+    {
+        final String at = ROWS.ready() ? ROWS.get(DENIED_KEY + gid.toLowerCase(Locale.ROOT) + ":"
+                                                  + member.toUpperCase(Locale.ROOT) + ":"
+                                                  + contactKey.toUpperCase(Locale.ROOT)) : null;
+        if (at == null)
+        {
+            return -1;
+        }
+        try
+        {
+            return Math.max(0L, now - Long.parseLong(at));
+        }
+        catch (NumberFormatException e)
+        {
+            return -1;
+        }
+    }
+
+    /** The member is online in the group now. */
+    static boolean memberOnline(final String gid, final String member)
+    {
+        final Groups groups = GROUPS;
+        final long groupNum = groups.groupNumber(gid);
+        return groupNum >= 0 && groups.onlinePeer(groupNum, gid, member) >= 0;
+    }
+
+    /** Our own key in the group now, upper case; null while we are not in it. */
+    @Nullable
+    static String ownKeyIn(final String gid)
+    {
+        final Groups groups = GROUPS;
+        final long groupNum = groups.groupNumber(gid);
+        return groupNum < 0 ? null : ContactIds.cleanKey(groups.ownKey(groupNum));
+    }
+
+    /** The accept with our ID to the member now: true when toxcore took it. */
+    static boolean sendAcceptNow(final String gid, final String member, @Nullable final String nonceHex)
+    {
+        final Groups groups = GROUPS;
+        final long groupNum = groups.groupNumber(gid);
+        final long peerId = groupNum < 0 ? -1 : groups.onlinePeer(groupNum, gid, member);
+        final byte[] address = peerId < 0 ? null : ownAddress(groups);
+        final byte[] nonce = nonceHex == null ? null : GroupContactPackets.fromHex(nonceHex, GroupContactPackets.NONCE_BYTES);
+        final byte[] packet = address == null || nonce == null ? null
+                                                               : GroupContactPackets.build(GroupContactPackets.PKT_ACCEPT,
+                                                                                           address, nonce);
+        return packet != null && groups.send(groupNum, peerId, packet);
+    }
+
+    /** Section 4: the accepts that waited for their proof go to the members of the group online now. */
+    static int sendWaitingAccepts(final String gid)
+    {
+        int sent = 0;
+        for (final Claim link : linksOfGroup(gid))
+        {
+            if (link.acceptWaits && memberOnline(link.groupId, link.memberKey)
+                && sendAcceptNow(link.groupId, link.memberKey, link.nonce))
+            {
+                setAcceptWaits(link.groupId, link.memberKey, false);
+                sent++;
+                Log.i(TAG, "an accept that waited for its proof went");
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * GRP-21 (section 7): toxcore gave us a new key in the group (we joined it again): every member we are linked with
+     * there hears a silent offer from it, which they prove as any other. The number of offers made.
+     */
+    static int ownKeyChanged(@Nullable final String groupId, @Nullable final String newKey, final long now)
+    {
+        final String gid = GroupInviteMembers.cleanGroupId(groupId);
+        final String key = ContactIds.cleanKey(newKey);
+        if (gid == null || key == null || !ROWS.ready())
+        {
+            return 0;
+        }
+        int offered = 0;
+        for (final Claim link : linksOfGroup(gid))
+        {
+            final GroupMemberProof.Reoffer reoffer = GroupMemberProof.reoffer(
+                    true, HelperFriend.lookup_friendlist_by_pubkey(link.contactKey) != null, link.selfKey, key);
+            if (reoffer.goes)
+            {
+                final byte[] nonce = new byte[GroupContactPackets.NONCE_BYTES];
+                RANDOM.nextBytes(nonce);
+                keepOffer(gid, link.memberKey, link.name.isEmpty() ? memberName(gid, link.memberKey) : link.name,
+                          GroupContactPackets.toHex(nonce, 0, nonce.length).toLowerCase(Locale.ROOT), now, true);
+                offered++;
+            }
+            if (!reoffer.keptSelfKeyAfter.isEmpty())
+            {
+                setLinkSelfKey(gid, link.memberKey, reoffer.keptSelfKeyAfter);
+            }
+        }
+        if (offered > 0)
+        {
+            tryWaitingOffers(gid, now);
+        }
+        return offered;
+    }
+
+    /** GRP-21: our key in the group changed; the silent offers are made off the caller's thread. */
+    static void ownKeyChangedLater(@Nullable final String groupId, @Nullable final String newKey)
+    {
+        try
+        {
+            WORK.execute(() -> {
+                try
+                {
+                    ownKeyChanged(groupId, newKey, System.currentTimeMillis());
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "ownKeyChanged:EE:" + e.getMessage());
+                }
+            });
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "ownKeyChangedLater:EE:" + e.getMessage());
+        }
+    }
+
+    /** A contact removed: their claims go; a link stays, shown only while the key is a contact. */
+    static void forgetClaimsOf(@Nullable final String contactKey)
+    {
+        for (final Claim claim : claimsOfContact(contactKey))
+        {
+            dropClaim(claim.groupId, claim.memberKey);
+        }
+    }
+
+    /** The groups we are in now, by their ids in lower case, with their numbers. */
+    static Map<String, Long> heldGroupNumbers()
+    {
+        return ourGroups();
     }
 
     // ---- contacts ----
@@ -1527,5 +2101,47 @@ final class GroupContactExchange
             return is_ngc_custom_packet_send_ok(
                     MainActivity.tox_group_send_custom_private_packet(groupNum, peerId, 1, packet, packet.length));
         }
+
+        @Override
+        public String ownKey(final long groupNum)
+        {
+            try
+            {
+                return ContactIds.cleanKey(MainActivity.tox_group_self_get_public_key(groupNum));
+            }
+            catch (Throwable e)
+            {
+                return null;
+            }
+        }
+    }
+
+    /** The rows of the database whose keys start with prefix, by the keyLike pattern like. */
+    private static List<Map.Entry<String, String>> scanDatabase(final String like, final String prefix)
+    {
+        final List<Map.Entry<String, String>> found = new ArrayList<>();
+        if (orma == null)
+        {
+            return found;
+        }
+        try
+        {
+            final List<TRIFADatabaseGlobalsNew> rows = orma.selectFromTRIFADatabaseGlobalsNew().keyLike(like).toList();
+            if (rows != null)
+            {
+                for (final TRIFADatabaseGlobalsNew row : rows)
+                {
+                    if (row != null && row.key != null && row.key.startsWith(prefix))
+                    {
+                        found.add(new AbstractMap.SimpleImmutableEntry<>(row.key, row.value));
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "scanDatabase:EE:" + e.getMessage());
+        }
+        return found;
     }
 }

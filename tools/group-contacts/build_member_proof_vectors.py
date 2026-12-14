@@ -47,6 +47,8 @@ ANSWER_LIMIT = 30
 # The test of each client that reads this file; --check finds each of them in the tree.
 TEST_FILES = {
     "desktop": "khandaq-desktop/test/model/airmemberproof_test.cpp",
+    "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
+               "GroupMemberProofVectorsTest.java",
 }
 
 

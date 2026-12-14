@@ -404,16 +404,21 @@ public class GroupInviteMembersTest
     public void the_group_exchange_gives_the_contacts_behind_one_groups_members()
     {
         TrifaToxService.orma = new InMemoryOrma();
-        // The rows as GroupContactExchange.rememberMember writes them: the group in lower case, the member upper.
+        // The rows of links as GroupContactExchange.confirmClaim writes them: the group in lower case, the member upper.
         final String head = "kq_group_contact_member:";
-        HelperGeneric.set_g_opts(head + GROUP + ":" + MEMBER, "{\"key\":\"" + CONTACT + "\",\"address\":\"\"}");
+        HelperGeneric.set_g_opts(head + GROUP + ":" + MEMBER,
+                                 "{\"key\":\"" + CONTACT + "\",\"address\":\"\",\"confirmed\":true}");
         HelperGeneric.set_g_opts(head + GROUP + ":" + OTHER_MEMBER,
-                                 "{\"key\":\"" + OTHER.toLowerCase(Locale.ROOT) + "\",\"address\":\"\"}");
+                                 "{\"key\":\"" + OTHER.toLowerCase(Locale.ROOT) + "\",\"address\":\"\",\"confirmed\":true}");
         // Another group's member; a key a LIKE without its escapes would take ("_" is any character there); a row
         // that names no contact.
-        HelperGeneric.set_g_opts(head + GROUP_TWO + ":" + MEMBER_TWO, "{\"key\":\"" + OTHER + "\"}");
-        HelperGeneric.set_g_opts("kqXgroupXcontactXmember:" + GROUP + ":" + MEMBER_TWO, "{\"key\":\"" + OTHER + "\"}");
-        HelperGeneric.set_g_opts(head + GROUP + ":" + repeat("19", 32), "{\"address\":\"\"}");
+        HelperGeneric.set_g_opts(head + GROUP_TWO + ":" + MEMBER_TWO, "{\"key\":\"" + OTHER + "\",\"confirmed\":true}");
+        HelperGeneric.set_g_opts("kqXgroupXcontactXmember:" + GROUP + ":" + MEMBER_TWO,
+                                 "{\"key\":\"" + OTHER + "\",\"confirmed\":true}");
+        HelperGeneric.set_g_opts(head + GROUP + ":" + repeat("19", 32), "{\"address\":\"\",\"confirmed\":true}");
+        // KHANDAQ (SEC-08): a member kept before the proof, or a claim, is no contact of the group.
+        HelperGeneric.set_g_opts(head + GROUP + ":" + repeat("1A", 32), "{\"key\":\"" + OTHER + "\",\"address\":\"\"}");
+        HelperGeneric.set_g_opts("kq_group_contact_claim:" + GROUP + ":" + repeat("1B", 32), "{\"key\":\"" + OTHER + "\"}");
 
         final Map<String, String> contacts = GroupContactExchange.contactsOfMembers(GROUP.toUpperCase(Locale.ROOT));
         assertEquals(2, contacts.size());

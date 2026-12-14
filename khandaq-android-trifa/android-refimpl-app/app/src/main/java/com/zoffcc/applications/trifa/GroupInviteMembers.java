@@ -323,6 +323,12 @@ final class GroupInviteMembers
     /** A packet 162 from a friend: what it says is kept; any other is dropped, silently. */
     static void onPacket(final long friendNumber, @Nullable final byte[] data, final long length)
     {
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 2): why 03, 04 and 05, of 37 bytes, are the
+        // question about a member and its answers.
+        if (GroupMemberProof.onPacket(friendNumber, data, length))
+        {
+            return;
+        }
         onPacket(GROUPS, friendNumber, data, length, SystemClock.elapsedRealtime());
     }
 

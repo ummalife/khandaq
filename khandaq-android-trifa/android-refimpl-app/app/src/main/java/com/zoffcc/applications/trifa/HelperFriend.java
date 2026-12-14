@@ -1108,6 +1108,8 @@ public class HelperFriend
                 GroupInviteMembers.forgetContact(friend_pubkey);
                 // KHANDAQ (inbox #81): a member they were shows their initials again.
                 AirMemberContacts.forgetContact(friend_pubkey);
+                // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): and the claims of members to be them.
+                GroupContactExchange.forgetClaimsOf(friend_pubkey);
         //    }
         //};
         //t.start();

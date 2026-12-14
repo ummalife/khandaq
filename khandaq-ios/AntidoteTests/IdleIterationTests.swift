@@ -101,7 +101,16 @@ final class IdleIterationTests: XCTestCase {
         options.ipv6Enabled = false
         options.localDiscoveryEnabled = false
         let tox = try OCTTox(options: options, savedData: nil)
-        let toxAV = try OCTToxAV(tox: tox)
+        // toxav goes before the core it is made on: tox_kill aborts while a toxav is still on it, and Swift lets go of
+        // two locals in no order it promises.
+        try withExtendedLifetime(tox) {
+            var toxAV: OCTToxAV? = try OCTToxAV(tox: tox)
+            try Self.iteratesAgainWithTheNextCall(try XCTUnwrap(toxAV))
+            toxAV = nil
+        }
+    }
+
+    private static func iteratesAgainWithTheNextCall(_ toxAV: OCTToxAV) throws {
         let stats = OCTCallMediaStats.shared()
         // A report empties the counters; one dated far ahead holds the next back until the test is over.
         _ = stats.takeReport(at: Date.distantFuture.timeIntervalSinceReferenceDate, droppedFrames: nil)

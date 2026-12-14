@@ -1,0 +1,406 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use UDP, Use IPv6 and Find contacts on the local network of
+ Settings > Network, as the desktop (toxoptions.cpp) and Android (create_tox, NetworkSwitchesTest) have them: on for a new
+ profile, read by objcTox as the core starts, UDP never through a proxy, the local network and hole punching only with
+ UDP; the rows in the desktop's order, Use UDP held off while the own proxy is on with its line, the local network
+ following Use UDP, a change kept after the question of a restart, and Restore default network settings naming them.
+ Every test puts back the settings it stored.
+ */
+class NetworkSwitchesTests: XCTestCase {
+    private static let keys = ["user-info/udp-enabled", "user-info/ipv6-enabled", "user-info/local-discovery-enabled",
+                               "user-info/own-proxy-enabled", "user-info/own-proxy-host", "user-info/own-proxy-port",
+                               "user-info/own-proxy-type"]
+    private var saved: [Any?] = []
+
+    override func setUp() {
+        super.setUp()
+        saved = NetworkSwitchesTests.keys.map { UserDefaults.standard.object(forKey: $0) }
+        for key in NetworkSwitchesTests.keys {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    override func tearDown() {
+        for (key, value) in zip(NetworkSwitchesTests.keys, saved) {
+            UserDefaults.standard.set(value, forKey: key)
+        }
+        super.tearDown()
+    }
+
+    // MARK: - The rules
+
+    /// The desktop's rules: UDP as set and never through a proxy; the local network only with UDP in effect.
+    func testTheRulesOfTheDesktopAndAndroid() {
+        XCTAssertTrue(NetworkSwitches.udp(true, throughProxy: false))
+        XCTAssertFalse(NetworkSwitches.udp(true, throughProxy: true), "a proxy carries TCP only")
+        XCTAssertFalse(NetworkSwitches.udp(false, throughProxy: false))
+        XCTAssertFalse(NetworkSwitches.udp(false, throughProxy: true))
+        XCTAssertTrue(NetworkSwitches.localNetwork(true, udp: true))
+        XCTAssertFalse(NetworkSwitches.localNetwork(true, udp: false), "the local network needs UDP")
+        XCTAssertFalse(NetworkSwitches.localNetwork(false, udp: true))
+        XCTAssertEqual(NetworkSwitches.newProfile, NetworkSwitches(udp: true, ipv6: true, localNetwork: true))
+    }
+
+    /// Nothing stored: the three are on, as for a new profile on the desktop and Android; each choice is kept.
+    func testANewProfileHasTheThreeOnAndAChoiceIsKept() {
+        let defaults = UserDefaultsManager()
+        XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches(udp: true, ipv6: true, localNetwork: true))
+        defaults.IPv6Enabled = false
+        defaults.localDiscoveryEnabled = false
+        XCTAssertEqual(UserDefaults.standard.object(forKey: "user-info/ipv6-enabled") as? Bool, false)
+        XCTAssertEqual(UserDefaults.standard.object(forKey: "user-info/local-discovery-enabled") as? Bool, false)
+        XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches(udp: true, ipv6: false, localNetwork: false))
+        defaults.resetNetworkSwitches()
+        XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches.newProfile)
+    }
+
+    // MARK: - What the core gets
+
+    /// The options objcTox starts toxcore with, made from the stored settings as every start makes them
+    /// (OCTManagerConfiguration.configurationWithBaseDirectory).
+    func testTheCoreTakesTheStoredSwitches() throws {
+        let defaults = UserDefaultsManager()
+
+        var options = try startOptions()
+        XCTAssertEqual(flags(options), [true, true, true, true], "a new profile: udp, ipv6, the local network, holes")
+        XCTAssertEqual(options.proxyType, .none)
+
+        defaults.UDPEnabled = false
+        options = try startOptions()
+        XCTAssertEqual(flags(options), [false, true, false, false], "UDP off: TCP only, no local network")
+
+        defaults.UDPEnabled = true
+        defaults.IPv6Enabled = false
+        options = try startOptions()
+        XCTAssertEqual(flags(options), [true, false, true, true], "IPv6 off: an IPv4 socket")
+
+        defaults.IPv6Enabled = true
+        defaults.localDiscoveryEnabled = false
+        options = try startOptions()
+        XCTAssertEqual(flags(options), [true, true, false, true], "the local network off, UDP stays")
+
+        defaults.localDiscoveryEnabled = true
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "127.0.0.1"
+        defaults.ownProxyPort = "9050"
+        options = try startOptions()
+        XCTAssertEqual(flags(options), [false, true, false, false], "through the own proxy: TCP only")
+        XCTAssertEqual(options.proxyType, .socks5)
+        XCTAssertEqual(options.proxyPort, 9050)
+
+        // A proxy that cannot work is not taken, and neither holds UDP back.
+        defaults.ownProxyHost = "proxy.example.org"
+        options = try startOptions()
+        XCTAssertEqual(flags(options), [true, true, true, true])
+        XCTAssertEqual(options.proxyType, .none)
+    }
+
+    /// A manager's bootstrap knows, before its first pass, whether toxcore has an IPv6 socket (objcTox, OCTManagerImpl):
+    /// with Use IPv6 off its passes hand toxcore IPv4 alone (BootstrapStalledRelaysTests). A real core in a folder of the
+    /// test's own, without UDP and the local network.
+    func testTheBootstrapOfAManagerKnowsWhetherToxcoreHasIPv6() throws {
+        for ipv6 in [false, true] {
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("net-switches-manager-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+            defer {
+                try? FileManager.default.removeItem(at: folder)
+            }
+            let configuration = try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+            configuration.options.udpEnabled = false
+            configuration.options.localDiscoveryEnabled = false
+            configuration.options.ipv6Enabled = ipv6
+            let made = expectation(description: "the manager")
+            var manager: OCTManager?
+            ToxFactory.createToxWithConfiguration(configuration, encryptPassword: "netios-test", successBlock: { created in
+                manager = created
+                made.fulfill()
+            }, failureBlock: { error in
+                XCTFail("no manager: \(error)")
+                made.fulfill()
+            })
+            wait(for: [made], timeout: 60)
+            let bootstrap = try XCTUnwrap(manager?.bootstrap as? NSObject)
+            XCTAssertEqual(bootstrap.value(forKey: "ipv6Enabled") as? Bool, ipv6)
+            manager = nil
+        }
+    }
+
+    /// What the logs say of the options as the core starts: the switches and the proxy's type, never its address.
+    func testTheLogLineNamesTheSwitchesAndNeverTheProxyAddress() throws {
+        let defaults = UserDefaultsManager()
+        XCTAssertEqual(NetworkSwitches.summary(of: try startOptions()),
+                       "udp=1 ipv6=1 local_discovery=1 hole_punching=1 proxy=none")
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "10.0.0.7"
+        defaults.ownProxyPort = "8080"
+        defaults.ownProxyKind = .http
+        defaults.IPv6Enabled = false
+        let line = NetworkSwitches.summary(of: try startOptions())
+        XCTAssertEqual(line, "udp=0 ipv6=0 local_discovery=0 hole_punching=0 proxy=http")
+        XCTAssertFalse(line.contains("10.0.0.7") || line.contains("8080"))
+    }
+
+    // MARK: - The screen
+
+    /// In the desktop's order: Connection, Use UDP, Use IPv6, Find contacts on the local network, then the own proxy,
+    /// Log for support and Restore default network settings.
+    func testTheRowsInTheDesktopsOrder() throws {
+        try withNetworkScreen { screen in
+            let wanted = ["settings.connection", "settings.udp", "settings.ipv6", "settings.local-network", "settings.proxy",
+                          "settings.connections", "settings.restore"]
+            var seen: [String] = []
+            for identifier in screen.view.allSubviews.compactMap({ $0.accessibilityIdentifier })
+                where wanted.contains(identifier) && !seen.contains(identifier) {
+                seen.append(identifier)
+            }
+            XCTAssertEqual(seen, wanted)
+            XCTAssertEqual(screen.udpRow.titleLabel.text, String(localized: "settings_udp_enabled"))
+            XCTAssertEqual(screen.ipv6Row.titleLabel.text, String(localizedKeepingDigits: "air_settings_ipv6"))
+            XCTAssertEqual(screen.localNetworkRow.titleLabel.text, String(localized: "air_settings_local_network"))
+            for toggle in try switches(screen) {
+                XCTAssertTrue(toggle.isOn, "on for a new profile")
+                XCTAssertTrue(toggle.isEnabled)
+            }
+            XCTAssertTrue(screen.udpRow.detailLabel.isHidden, "no line while no proxy is set")
+        }
+    }
+
+    /// The local network needs UDP: with Use UDP off it shows off and takes no taps, and the choice stays for when UDP
+    /// is back. IPv6 needs nothing.
+    func testTheLocalNetworkFollowsUseUDP() throws {
+        UserDefaultsManager().UDPEnabled = false
+        try withNetworkScreen { screen in
+            let (udp, ipv6, localNetwork) = try switches3(screen)
+            XCTAssertFalse(udp.isOn)
+            XCTAssertTrue(udp.isEnabled, "Use UDP takes taps without a proxy")
+            XCTAssertTrue(ipv6.isOn)
+            XCTAssertTrue(ipv6.isEnabled)
+            XCTAssertFalse(localNetwork.isOn, "shown off without UDP")
+            XCTAssertFalse(localNetwork.isEnabled, "no taps without UDP")
+            XCTAssertTrue(UserDefaultsManager().localDiscoveryEnabled, "the choice stays")
+        }
+    }
+
+    /// While the own proxy is on, Use UDP shows off, takes no taps and says why, as on the desktop and Android; the local
+    /// network follows it. Off again, both are as kept.
+    func testUseUDPIsHeldOffWhileTheOwnProxyIsOn() throws {
+        let defaults = UserDefaultsManager()
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "127.0.0.1"
+        defaults.ownProxyPort = "1080"
+        try withNetworkScreen { screen in
+            let (udp, ipv6, localNetwork) = try switches3(screen)
+            XCTAssertFalse(udp.isOn)
+            XCTAssertFalse(udp.isEnabled)
+            XCTAssertFalse(screen.udpRow.detailLabel.isHidden)
+            XCTAssertEqual(screen.udpRow.detailLabel.text, String(localized: "air_settings_udp_proxy"))
+            XCTAssertFalse(localNetwork.isOn)
+            XCTAssertFalse(localNetwork.isEnabled)
+            XCTAssertTrue(ipv6.isOn && ipv6.isEnabled)
+            XCTAssertTrue(defaults.UDPEnabled, "the choice stays")
+
+            // The proxy turned off from its row: asked, kept, and Use UDP is back as kept.
+            screen.confirm = { _, _, perform in
+                perform()
+            }
+            screen.onProxySaved = {}
+            let proxySwitch = try XCTUnwrap(screen.proxyRow.accessorySwitch)
+            proxySwitch.isOn = false
+            proxySwitch.sendActions(for: .valueChanged)
+            XCTAssertFalse(defaults.ownProxyEnabled)
+            XCTAssertTrue(udp.isOn && udp.isEnabled)
+            XCTAssertTrue(screen.udpRow.detailLabel.isHidden)
+            XCTAssertTrue(localNetwork.isOn && localNetwork.isEnabled)
+        }
+    }
+
+    /// Use IPv6 and the local network, as Use UDP: the switch shows what is kept until the question of the restart is
+    /// answered; then the choice is kept and the network restarts with it.
+    func testIPv6AndTheLocalNetworkAskThenKeepAndRestart() throws {
+        let defaults = UserDefaultsManager()
+        try withNetworkScreen { screen in
+            var answer: (() -> Void)?
+            var asked = 0
+            var restarts = 0
+            screen.confirm = { _, _, perform in
+                asked += 1
+                answer = perform
+            }
+            screen.onProxySaved = { restarts += 1 }
+            let (_, ipv6, localNetwork) = try switches3(screen)
+
+            ipv6.isOn = false
+            ipv6.sendActions(for: .valueChanged)
+            XCTAssertEqual(asked, 1)
+            XCTAssertTrue(ipv6.isOn, "shown as kept until the answer")
+            XCTAssertTrue(defaults.IPv6Enabled, "nothing kept before the answer")
+            XCTAssertEqual(restarts, 0)
+            try XCTUnwrap(answer)()
+            XCTAssertFalse(defaults.IPv6Enabled)
+            XCTAssertFalse(ipv6.isOn)
+            XCTAssertEqual(restarts, 1)
+
+            answer = nil
+            localNetwork.isOn = false
+            localNetwork.sendActions(for: .valueChanged)
+            XCTAssertEqual(asked, 2)
+            XCTAssertTrue(defaults.localDiscoveryEnabled)
+            XCTAssertTrue(localNetwork.isOn)
+            try XCTUnwrap(answer)()
+            XCTAssertFalse(defaults.localDiscoveryEnabled)
+            XCTAssertFalse(localNetwork.isOn)
+            XCTAssertEqual(restarts, 2)
+        }
+    }
+
+    /// Restore default network settings: with any of the three off it asks, naming them, and puts them on with the
+    /// restart; nothing changes before the answer. With all of them on and no proxy it says so, with no restart.
+    func testRestoreNamesTheThreeAndPutsThemOn() throws {
+        let defaults = UserDefaultsManager()
+        defaults.IPv6Enabled = false
+        defaults.localDiscoveryEnabled = false
+        try withNetworkScreen { screen in
+            var answer: (() -> Void)?
+            var restarts = 0
+            screen.confirmRestore = { _, _, perform in
+                answer = perform
+            }
+            screen.onProxySaved = { restarts += 1 }
+            screen.restoreRow.sendActions(for: .touchUpInside)
+            XCTAssertFalse(defaults.IPv6Enabled, "nothing changes before the answer")
+            XCTAssertFalse(defaults.localDiscoveryEnabled)
+            try XCTUnwrap(answer)()
+            XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches.newProfile)
+            XCTAssertNil(UserDefaults.standard.object(forKey: "user-info/ipv6-enabled"), "back to a new profile's")
+            XCTAssertEqual(restarts, 1)
+            for toggle in try switches(screen) {
+                XCTAssertTrue(toggle.isOn)
+            }
+
+            // All on and no proxy: nothing to ask, nothing to restart.
+            answer = nil
+            screen.restoreRow.sendActions(for: .touchUpInside)
+            XCTAssertNil(answer)
+            XCTAssertEqual(restarts, 1)
+        }
+    }
+
+    /// The question of Restore names what goes back, in its own words.
+    func testTheQuestionOfRestore() throws {
+        try withNetworkScreen { screen in
+            SettingsAdvancedController.askRestore(from: screen, source: screen.restoreRow) {}
+            let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController)
+            XCTAssertEqual(sheet.title, String(localized: "air_settings_restore_network_question"))
+            XCTAssertEqual(sheet.message, String(localizedKeepingDigits: "air_settings_restore_network_note"))
+            XCTAssertEqual(sheet.actions.first?.title, String(localized: "air_settings_restore_network_verb"))
+        }
+    }
+
+    /// IPv6 is a name: its 6 stays 6 in Arabic, where the digits of our words are Arabic-Indic (AppDigits), in its row
+    /// and in the question of Restore, as on Android and the desktop.
+    func testIPv6KeepsItsDigitInArabic() throws {
+        let arabic = try XCTUnwrap(Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+        let languageBefore = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        defer {
+            Bundle.setLanguageBundle(english)
+            UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
+        }
+        let table = try XCTUnwrap(arabic.path(forResource: "Localizable", ofType: "strings")
+                                      .flatMap { NSDictionary(contentsOfFile: $0) as? [String: String] })
+        let title = try XCTUnwrap(table["air_settings_ipv6"])
+        XCTAssertTrue(title.contains("IPv6"))
+        XCTAssertTrue(String(localized: "air_settings_ipv6").contains("IPv\u{666}"), "our words take Arabic digits")
+        try withNetworkScreen { screen in
+            XCTAssertEqual(screen.ipv6Row.titleLabel.text, title)
+            XCTAssertEqual(screen.ipv6Row.accessorySwitch?.accessibilityLabel, title)
+            SettingsAdvancedController.askRestore(from: screen, source: screen.restoreRow) {}
+            let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController)
+            let message = try XCTUnwrap(sheet.message)
+            XCTAssertTrue(message.contains("IPv6") && !message.contains("IPv\u{666}"), message)
+        }
+    }
+
+    /// The words: the desktop's and Android's English, and their own words in every language the app ships.
+    func testTheWords() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                                  forLocalization: "en"))
+        let english = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String])
+        XCTAssertEqual(english["settings_udp_enabled"], "Use UDP")
+        XCTAssertEqual(english["air_settings_ipv6"], "Use IPv6")
+        XCTAssertEqual(english["air_settings_local_network"], "Find contacts on the local network")
+        XCTAssertEqual(english["air_settings_udp_proxy"], "Off while a proxy is set: a proxy carries TCP only.")
+        XCTAssertEqual(english["air_settings_restore_network_question"], "Restore default network settings?")
+        XCTAssertEqual(english["air_settings_restore_network_note"],
+                       "UDP, IPv6, the local network and the proxy go back to the values of a new profile. "
+                           + "The app will restart to apply network settings. Stay in Khandaq until restart completes.")
+        XCTAssertEqual(english["air_settings_restore_network_verb"], "Restore")
+        assertTranslated(["settings_udp_enabled", "air_settings_ipv6", "air_settings_local_network", "air_settings_udp_proxy",
+                          "air_settings_restore_network_question", "air_settings_restore_network_note",
+                          "air_settings_restore_network_verb"])
+    }
+
+    // MARK: - Helpers
+
+    /// The options of a start with the stored settings, for a folder of the test's own.
+    private func startOptions() throws -> OCTToxOptions {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("net-switches-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        return try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path)).options
+    }
+
+    /// udp, ipv6, the local network, hole punching.
+    private func flags(_ options: OCTToxOptions) -> [Bool] {
+        return [options.udpEnabled, options.ipv6Enabled, options.localDiscoveryEnabled, options.holePunchingEnabled]
+    }
+
+    private func switches(_ screen: SettingsAdvancedController) throws -> [UISwitch] {
+        let (udp, ipv6, localNetwork) = try switches3(screen)
+        return [udp, ipv6, localNetwork]
+    }
+
+    private func switches3(_ screen: SettingsAdvancedController) throws -> (UISwitch, UISwitch, UISwitch) {
+        let all = screen.view.allSubviews.compactMap { $0 as? UISwitch }
+        let udp = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "settings.udp" })
+        let ipv6 = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "settings.ipv6" })
+        let localNetwork = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "settings.local-network" })
+        return (udp, ipv6, localNetwork)
+    }
+
+    /// Settings, Network in a window, as it appears.
+    private func withNetworkScreen(_ body: (SettingsAdvancedController) throws -> Void) throws {
+        let screen = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = screen
+        window.isHidden = false
+        defer {
+            screen.presentedViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+        }
+        screen.loadViewIfNeeded()
+        screen.beginAppearanceTransition(true, animated: false)
+        screen.endAppearanceTransition()
+        try body(screen)
+    }
+}
+
+private extension UIView {
+    var allSubviews: [UIView] {
+        return subviews + subviews.flatMap { $0.allSubviews }
+    }
+}

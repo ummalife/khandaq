@@ -2486,6 +2486,19 @@
 
 "air_settings_proxy_bad_port" = "Geli port u dhexeeya 1 ilaa 65535.";
 
+/* KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use IPv6 and Find contacts on the local network under Use UDP, the line of Use UDP while a proxy is set, and the question of Restore default network settings, which names what goes back. */
+"air_settings_ipv6" = "Isticmaal IPv6";
+
+"air_settings_local_network" = "Ka raadi xiriirrada shabakadda gudaha";
+
+"air_settings_udp_proxy" = "Waa dansan yahay marka proxy la dejiyo: proxy-gu wuxuu qaadaa TCP oo keliya.";
+
+"air_settings_restore_network_question" = "Ma ku celisaa dejinta shabakadda ee asalka?";
+
+"air_settings_restore_network_note" = "UDP, IPv6, shabakadda gudaha iyo proxy-gu waxay ku noqonayaan qiimayaasha profile cusub. App-ku dib ayuu u kici doonaa si uu u dhaqan geliyo dejinta shabakadda. Ku sii jir Khandaq ilaa dib u kicintu dhammaato.";
+
+"air_settings_restore_network_verb" = "Ku celi";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Khadka ku jira, toos";
 

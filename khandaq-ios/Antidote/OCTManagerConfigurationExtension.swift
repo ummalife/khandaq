@@ -19,14 +19,65 @@ extension OCTManagerConfiguration {
 
         let userDefaultsManager = UserDefaultsManager()
 
-        configuration.options.ipv6Enabled = true
-        configuration.options.udpEnabled = userDefaultsManager.UDPEnabled
         // KHANDAQ (task 19C, NET-02): the person's own proxy, when it is on and its address and port can work.
-        OwnProxy.stored(userDefaultsManager)?.apply(to: configuration.options)
+        let proxy = OwnProxy.stored(userDefaultsManager)
+        // KHANDAQ (NET-03, NET-04): Use UDP, Use IPv6 and Find contacts on the local network as Settings > Network holds
+        // them. Until then IPv6 and the local network were always on, whatever a person wanted.
+        NetworkSwitches.stored(userDefaultsManager).apply(to: configuration.options, throughProxy: proxy != nil)
+        proxy?.apply(to: configuration.options)
 
         configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: temporaryDirectory)
 
         return configuration
+    }
+}
+
+/// KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use UDP, Use IPv6 and Find contacts on the local network
+/// of Settings > Network, as toxcore takes them when the core starts, by the rules of the desktop (toxoptions.cpp) and
+/// Android (create_tox): UDP as set and never through a proxy, which carries TCP alone (UDP beside it would leave from
+/// the real interface and give the real address away); the local network and hole punching only with UDP, a limit of
+/// toxcore; IPv6 as set. Each is on for a new profile.
+struct NetworkSwitches: Equatable {
+    var udp: Bool
+    var ipv6: Bool
+    var localNetwork: Bool
+
+    /// The switches of a new profile, and of Restore default network settings: all on, as on the desktop and Android.
+    static let newProfile = NetworkSwitches(udp: true, ipv6: true, localNetwork: true)
+
+    /// The switches as the settings hold them.
+    static func stored(_ defaults: UserDefaultsManager) -> NetworkSwitches {
+        return NetworkSwitches(udp: defaults.UDPEnabled, ipv6: defaults.IPv6Enabled,
+                               localNetwork: defaults.localDiscoveryEnabled)
+    }
+
+    /// UDP as the core takes it: on, and no proxy.
+    static func udp(_ udpSwitch: Bool, throughProxy: Bool) -> Bool {
+        return udpSwitch && !throughProxy
+    }
+
+    /// The local network as the core takes it: on, with UDP in effect (`udp(_:throughProxy:)`).
+    static func localNetwork(_ localNetworkSwitch: Bool, udp: Bool) -> Bool {
+        return localNetworkSwitch && udp
+    }
+
+    /// The options of toxcore with these switches; `throughProxy`: the own proxy is in effect (`OwnProxy.stored`).
+    func apply(to options: OCTToxOptions, throughProxy: Bool) {
+        let udpInEffect = NetworkSwitches.udp(udp, throughProxy: throughProxy)
+        options.udpEnabled = udpInEffect
+        options.ipv6Enabled = ipv6
+        options.localDiscoveryEnabled = NetworkSwitches.localNetwork(localNetwork, udp: udpInEffect)
+        options.holePunchingEnabled = udpInEffect
+    }
+
+    /// The options as the core takes them, for the logs: the switches and the type of a proxy, never its address.
+    static func summary(of options: OCTToxOptions) -> String {
+        func flag(_ on: Bool) -> String {
+            return on ? "1" : "0"
+        }
+        return "udp=\(flag(options.udpEnabled)) ipv6=\(flag(options.ipv6Enabled))"
+            + " local_discovery=\(flag(options.localDiscoveryEnabled)) hole_punching=\(flag(options.holePunchingEnabled))"
+            + " proxy=\(NetworkDiagnosticsReport.proxyName(options.proxyType))"
     }
 }
 

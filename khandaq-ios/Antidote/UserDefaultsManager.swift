@@ -182,10 +182,32 @@ class UserDefaultsManager {
             // KHANDAQ (#5 slow-connect fix): default UDP ON to match Android and get fast DHT connect.
             // With UDP off, tox_bootstrap (UDP DHT) is a no-op and first connect is slow. The Advanced
             // toggle still lets privacy-conscious users turn it back off (setBool persists their choice).
-            return boolForKey(Keys.UDPEnabled, defaultValue: true)
+            return boolForKey(Keys.UDPEnabled, defaultValue: NetworkSwitches.newProfile.udp)
         }
         set {
             setBool(newValue, forKey: Keys.UDPEnabled)
+        }
+    }
+
+    /// KHANDAQ (NET-04, docs/PARITY-settings.md "Network"): Use IPv6, on by default as on the desktop and Android: an
+    /// IPv6 socket, which takes IPv4 too; off, an IPv4 socket alone. Read as the core starts (NetworkSwitches).
+    var IPv6Enabled: Bool {
+        get {
+            return boolForKey(Keys.IPv6Enabled, defaultValue: NetworkSwitches.newProfile.ipv6)
+        }
+        set {
+            setBool(newValue, forKey: Keys.IPv6Enabled)
+        }
+    }
+
+    /// KHANDAQ (NET-04): Find contacts on the local network (toxcore's LAN discovery), on by default as on the desktop
+    /// and Android; it works only with UDP (NetworkSwitches). Read as the core starts.
+    var localDiscoveryEnabled: Bool {
+        get {
+            return boolForKey(Keys.LocalDiscoveryEnabled, defaultValue: NetworkSwitches.newProfile.localNetwork)
+        }
+        set {
+            setBool(newValue, forKey: Keys.LocalDiscoveryEnabled)
         }
     }
 
@@ -517,8 +539,12 @@ class UserDefaultsManager {
         }
     }
 
-    func resetUDPEnabled() {
+    /// KHANDAQ (NET-03, NET-04, NET-06): Use UDP, Use IPv6 and Find contacts on the local network as a new profile has
+    /// them.
+    func resetNetworkSwitches() {
         removeObjectForKey(Keys.UDPEnabled)
+        removeObjectForKey(Keys.IPv6Enabled)
+        removeObjectForKey(Keys.LocalDiscoveryEnabled)
     }
 
     /// KHANDAQ (task 19C, NET-02): the person's own SOCKS5 proxy, as on Android and the desktop. Off by default; the
@@ -591,6 +617,8 @@ private extension UserDefaultsManager {
         static let DebugMode = "user-info/debug-mode"
         static let DateonmessageMode = "user-info/dateonmessage-mode"
         static let UDPEnabled = "user-info/udp-enabled"
+        static let IPv6Enabled = "user-info/ipv6-enabled"
+        static let LocalDiscoveryEnabled = "user-info/local-discovery-enabled"
         static let OwnProxyEnabled = "user-info/own-proxy-enabled"
         static let OwnProxyHost = "user-info/own-proxy-host"
         static let OwnProxyPort = "user-info/own-proxy-port"

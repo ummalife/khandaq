@@ -20,6 +20,11 @@ struct ToxFactory {
             return
         }
 
+        // KHANDAQ (NET-03, NET-04): the switches the core takes, in the connection log and the system's; never the
+        // address of a proxy.
+        let options = NetworkSwitches.summary(of: configuration.options)
+        NetworkDiagnosticsLog.log("tox_options", detail: options)
+        NSLog("Khandaq: the core starts with %@", options)
         OCTManagerFactory.manager(with: configuration,
                                                 encryptPassword: encryptPassword,
                                                 successBlock: { manager in

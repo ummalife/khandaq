@@ -2486,6 +2486,19 @@
 
 "air_settings_proxy_bad_port" = "1 کان 65535 تائين پورٽ لکو.";
 
+/* KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use IPv6 and Find contacts on the local network under Use UDP, the line of Use UDP while a proxy is set, and the question of Restore default network settings, which names what goes back. */
+"air_settings_ipv6" = "IPv6 استعمال ڪريو";
+
+"air_settings_local_network" = "مقامي نيٽ ورڪ تي رابطا ڳوليو";
+
+"air_settings_udp_proxy" = "پراڪسي مقرر هجڻ دوران بند: پراڪسي صرف TCP کڻي ٿي.";
+
+"air_settings_restore_network_question" = "شروعاتي نيٽ ورڪ سيٽنگون بحال ڪريو؟";
+
+"air_settings_restore_network_note" = "UDP، IPv6، مقامي نيٽ ورڪ ۽ پراڪسي نئين پروفائل جي قدرن تي واپس ٿين ٿا. نيٽ ورڪ سيٽنگون لاڳو ڪرڻ لاءِ ايپ ٻيهر شروع ٿيندي. ٻيهر شروع ٿيڻ مڪمل ٿيڻ تائين Khandaq ۾ رهو.";
+
+"air_settings_restore_network_verb" = "بحال ڪريو";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "آن لائين، سڌو";
 

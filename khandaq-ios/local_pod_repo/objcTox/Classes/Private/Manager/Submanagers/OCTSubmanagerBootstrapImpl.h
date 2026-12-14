@@ -7,4 +7,9 @@
 
 @interface OCTSubmanagerBootstrapImpl : NSObject <OCTSubmanagerBootstrap, OCTSubmanagerProtocol>
 
+/// KHANDAQ (NET-04, docs/NETWORK.md rule 7): toxcore runs with an IPv6 socket (Use IPv6, OCTToxOptions.ipv6Enabled).
+/// Off, a pass hands it IPv4 addresses alone, as the desktop and Android do. YES until the manager sets it, before its
+/// first pass.
+@property (assign, atomic) BOOL ipv6Enabled;
+
 @end

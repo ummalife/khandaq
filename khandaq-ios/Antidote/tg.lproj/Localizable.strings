@@ -2486,6 +2486,19 @@
 
 "air_settings_proxy_bad_port" = "Портро аз 1 то 65535 ворид кунед.";
 
+/* KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use IPv6 and Find contacts on the local network under Use UDP, the line of Use UDP while a proxy is set, and the question of Restore default network settings, which names what goes back. */
+"air_settings_ipv6" = "Истифодаи IPv6";
+
+"air_settings_local_network" = "Ёфтани мухотабон дар шабакаи маҳаллӣ";
+
+"air_settings_udp_proxy" = "Ҳангоми танзим будани прокси хомӯш аст: прокси танҳо TCP-ро интиқол медиҳад.";
+
+"air_settings_restore_network_question" = "Танзимоти пешфарзи шабака барқарор карда шавад?";
+
+"air_settings_restore_network_note" = "UDP, IPv6, шабакаи маҳаллӣ ва прокси ба қиматҳои профили нав бармегарданд. Барои татбиқи танзимоти шабака барнома аз нав оғоз мешавад. То анҷоми аз нав оғозшавӣ дар Khandaq бимонед.";
+
+"air_settings_restore_network_verb" = "Барқарор кардан";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Дар шабака, бевосита";
 

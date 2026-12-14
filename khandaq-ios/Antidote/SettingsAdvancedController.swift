@@ -15,6 +15,9 @@ protocol SettingsAdvancedControllerDelegate: class {
 /// the order and the words of every client: Connection (the state of our node, opening its screen), Use UDP, the own
 /// proxy on this screen (the switch, then Proxy type, the address and the port while it is on, each kept once the field
 /// is left, with the question of a restart), Log for support with its line, Restore default network settings.
+/// KHANDAQ (NET-03, NET-04): Use IPv6 and Find contacts on the local network under Use UDP, in the desktop's order, on
+/// by default, each kept after the question of a restart as Use UDP is; Use UDP takes no taps while the own proxy is
+/// on, and the local network needs UDP, as on the desktop and Android.
 class SettingsAdvancedController: AirScrollController {
     weak var delegate: SettingsAdvancedControllerDelegate?
     weak var sessionCoordinator: ActiveSessionCoordinator?
@@ -23,6 +26,22 @@ class SettingsAdvancedController: AirScrollController {
     fileprivate let userDefaults = UserDefaultsManager()
 
     fileprivate let udpSwitch = UISwitch()
+    /// KHANDAQ (NET-03): the row of Use UDP, whose line says why it is off while a proxy is set.
+    private(set) lazy var udpRow = AirSettingRow(title: String(localized: "settings_udp_enabled"), opens: false)
+    /// KHANDAQ (NET-04): Use IPv6. Its 6 is a name: it stays 6 in Arabic.
+    private(set) lazy var ipv6Row = AirSettingRow.toggle(title: String(localizedKeepingDigits: "air_settings_ipv6"),
+                                                          isOn: userDefaults.IPv6Enabled,
+                                                          identifier: "settings.ipv6") { [weak self] on in
+        self?.ipv6Switched(on)
+    }
+    /// KHANDAQ (NET-04): Find contacts on the local network, which needs UDP.
+    private(set) lazy var localNetworkRow = AirSettingRow.toggle(title: String(localized: "air_settings_local_network"),
+                                                                  isOn: userDefaults.localDiscoveryEnabled,
+                                                                  identifier: "settings.local-network") { [weak self] on in
+        self?.localNetworkSwitched(on)
+    }
+    private(set) lazy var restoreRow = AirSettingRow(title: String(localized: "air_settings_restore_network"), opens: false,
+                                                      danger: true)
     /// KHANDAQ (X-2): the state of our own node, opening the screen of the network (AirNetworkController).
     private(set) lazy var connectionRow = AirSettingRow(title: String(localized: "air_settings_connection"))
     /// KHANDAQ (task 19C, NET-02; X-2): Connect through your own proxy, the switch on this screen.
@@ -41,6 +60,8 @@ class SettingsAdvancedController: AirScrollController {
     private(set) var proxyPending = false
     /// The question before the restart: a sheet from below, or a test's own.
     var confirm: (UIViewController, UIView, @escaping () -> Void) -> Void = SettingsAdvancedController.askRestart
+    /// The question of Restore default network settings, naming what goes back: a sheet from below, or a test's own.
+    var confirmRestore: (UIViewController, UIView, @escaping () -> Void) -> Void = SettingsAdvancedController.askRestore
     /// After a change is kept: the network restarts with it (a test's own instead).
     var onProxySaved: (() -> Void)?
     private var networkObserver: NSObjectProtocol?
@@ -74,15 +95,14 @@ class SettingsAdvancedController: AirScrollController {
             self?.updateConnection()
         }
 
-        let udpTitle = String(localized: "settings_udp_enabled")
-        let udp = AirSettingRow(title: udpTitle, opens: false)
         udpSwitch.isOn = userDefaults.UDPEnabled
         udpSwitch.onTintColor = KQColor.switchOn
         udpSwitch.accessibilityIdentifier = "settings.udp"
-        udpSwitch.accessibilityLabel = udpTitle
+        udpSwitch.accessibilityLabel = String(localized: "settings_udp_enabled")
         udpSwitch.addTarget(self, action: #selector(udpChanged), for: .valueChanged)
-        udp.setAccessory(udpSwitch)
-        addSection(nil, rows: [udp])
+        udpRow.setAccessory(udpSwitch)
+        addSection(nil, rows: [udpRow, ipv6Row, localNetworkRow])
+        showSwitches()
 
         buildProxy()
 
@@ -100,16 +120,16 @@ class SettingsAdvancedController: AirScrollController {
         #endif
 
         // KHANDAQ (task 19C, G-31): named for what it restores, as on the desktop.
-        let restore = AirSettingRow(title: String(localized: "air_settings_restore_network"), opens: false, danger: true)
-        restore.accessibilityIdentifier = "settings.restore"
-        restore.addTarget(self, action: #selector(restoreDefaultsSettings), for: .touchUpInside)
-        addSection(nil, rows: [restore])
+        restoreRow.accessibilityIdentifier = "settings.restore"
+        restoreRow.addTarget(self, action: #selector(restoreDefaultsSettings), for: .touchUpInside)
+        addSection(nil, rows: [restoreRow])
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updateConnection()
         showStoredProxy()
+        showSwitches()
     }
 
     /// The restart question of a change of UDP, in its words.
@@ -117,6 +137,19 @@ class SettingsAdvancedController: AirScrollController {
         let sheet = AirConfirm.sheet(title: String(localized: "settings_udp_restart_title"),
                                      message: String(localized: "settings_udp_restart_disable_message"),
                                      verb: String(localized: "settings_udp_restart_confirm"),
+                                     style: .default,
+                                     source: source,
+                                     perform: perform)
+        controller.present(sheet, animated: true, completion: nil)
+    }
+
+    /// KHANDAQ (NET-06, NET-03, NET-04): the question of Restore default network settings, naming what goes back, as
+    /// Android's and the desktop's do, and the restart that applies it.
+    static func askRestore(from controller: UIViewController, source: UIView, perform: @escaping () -> Void) {
+        let sheet = AirConfirm.sheet(title: String(localized: "air_settings_restore_network_question"),
+                                     // IPv6 is a name: its 6 stays 6 in Arabic.
+                                     message: String(localizedKeepingDigits: "air_settings_restore_network_note"),
+                                     verb: String(localized: "air_settings_restore_network_verb"),
                                      style: .default,
                                      source: source,
                                      perform: perform)
@@ -175,6 +208,61 @@ private extension SettingsAdvancedController {
         for view in proxyPlace where view.isHidden == shown {
             view.isHidden = !shown
         }
+        showSwitches()
+    }
+
+    // MARK: Use UDP, Use IPv6, the local network (NET-03, NET-04)
+
+    /// The switches as the settings hold them, as the desktop's Network page and Android's show them: Use UDP takes no
+    /// taps while the own proxy is on, shows off and says why; the local network needs UDP and shows off without it.
+    /// The choices stay for when what they need is back.
+    func showSwitches() {
+        let throughProxy = OwnProxy.stored(userDefaults) != nil
+        let udpTakesTaps = !throughProxy
+        udpSwitch.isEnabled = udpTakesTaps
+        show(udpSwitch, on: userDefaults.UDPEnabled && udpTakesTaps)
+        udpRow.setDetail(throughProxy ? String(localized: "air_settings_udp_proxy") : nil)
+        if let ipv6 = ipv6Row.accessorySwitch {
+            show(ipv6, on: userDefaults.IPv6Enabled)
+        }
+        if let localNetwork = localNetworkRow.accessorySwitch {
+            let takesTaps = NetworkSwitches.udp(userDefaults.UDPEnabled, throughProxy: throughProxy)
+            localNetwork.isEnabled = takesTaps
+            show(localNetwork, on: userDefaults.localDiscoveryEnabled && takesTaps)
+        }
+    }
+
+    /// Only a change moves the knob.
+    func show(_ toggle: UISwitch, on: Bool) {
+        if toggle.isOn != on {
+            toggle.setOn(on, animated: false)
+        }
+    }
+
+    func ipv6Switched(_ on: Bool) {
+        networkSwitched(ipv6Row, on: on) { defaults, on in
+            defaults.IPv6Enabled = on
+        }
+    }
+
+    func localNetworkSwitched(_ on: Bool) {
+        networkSwitched(localNetworkRow, on: on) { defaults, on in
+            defaults.localDiscoveryEnabled = on
+        }
+    }
+
+    /// As Use UDP: the switch shows the stored value until the restart is confirmed, then the choice is kept and the
+    /// network restarts with it.
+    func networkSwitched(_ row: AirSettingRow, on: Bool, keep: @escaping (UserDefaultsManager, Bool) -> Void) {
+        showSwitches()
+        confirm(self, row) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            keep(self.userDefaults, on)
+            self.showSwitches()
+            self.restartNetwork()
+        }
     }
 
     /// On: with a stored address that works the proxy is kept at once, after the question; without one the address
@@ -207,7 +295,7 @@ private extension SettingsAdvancedController {
             self.proxyPending = false
             self.userDefaults.ownProxyEnabled = false
             self.showStoredProxy()
-            self.proxySaved()
+            self.restartNetwork()
         }
     }
 
@@ -251,7 +339,7 @@ private extension SettingsAdvancedController {
             self.userDefaults.ownProxyHost = host
             self.userDefaults.ownProxyPort = port.isEmpty ? OwnProxy.defaultPort : port
             self.showStoredProxy()
-            self.proxySaved()
+            self.restartNetwork()
         }
     }
 
@@ -284,11 +372,11 @@ private extension SettingsAdvancedController {
             }
             self.userDefaults.ownProxyKind = kind
             self.showStoredProxy()
-            self.proxySaved()
+            self.restartNetwork()
         }
     }
 
-    func proxySaved() {
+    func restartNetwork() {
         if let saved = onProxySaved {
             saved()
             return
@@ -325,40 +413,35 @@ private extension SettingsAdvancedController {
             }
             self.userDefaults.UDPEnabled = on
             self.udpSwitch.setOn(on, animated: true)
+            self.showSwitches()
             ToxOptionsRestartScheduler.requestRestart(from: self, delegate: delegate)
         }
         present(sheet, animated: true, completion: nil)
     }
 
-    /// KHANDAQ (task 19C, NET-06): the network settings back to a new profile's: UDP on. The guard was written when
-    /// UDP was off by default, so with UDP on it asked, restarted the network for nothing and showed the switch off
-    /// while UDP stayed on; with UDP off it turned UDP on without the restart that applies it. Now UDP already on is
-    /// the default, said in a toast; UDP off asks, and turns on with the restart.
+    /// KHANDAQ (task 19C, NET-06): the network settings back to a new profile's. Settings that already are a new
+    /// profile's are said to be so in a toast, with no restart; otherwise it asks, and the restart applies them.
+    /// KHANDAQ (NET-03, NET-04): Use UDP, Use IPv6 and Find contacts on the local network go back on, and the question
+    /// names them, as on Android and the desktop.
     @objc func restoreDefaultsSettings() {
         // KHANDAQ (task 19C, NET-02): the own proxy goes back too; one that was on needs the restart as UDP off does.
-        guard !userDefaults.UDPEnabled || userDefaults.ownProxyEnabled else {
-            userDefaults.resetUDPEnabled()
+        guard NetworkSwitches.stored(userDefaults) != .newProfile || userDefaults.ownProxyEnabled else {
+            userDefaults.resetNetworkSwitches()
             userDefaults.resetOwnProxy()
-            udpSwitch.setOn(true, animated: true)
+            showSwitches()
             AirToast.show(String(localized: "air_settings_network_restored"), in: view)
             return
         }
 
-        let sheet = AirConfirm.sheet(title: String(localized: "settings_udp_restart_title"),
-                                     message: String(localized: "settings_udp_restart_disable_message"),
-                                     verb: String(localized: "settings_udp_restart_confirm"),
-                                     style: .default,
-                                     source: udpSwitch) { [weak self] in
-            guard let self = self, let delegate = self.delegate else {
+        confirmRestore(self, restoreRow) { [weak self] in
+            guard let self = self else {
                 return
             }
-            self.userDefaults.resetUDPEnabled()
+            self.userDefaults.resetNetworkSwitches()
             self.userDefaults.resetOwnProxy()
-            self.udpSwitch.setOn(self.userDefaults.UDPEnabled, animated: true)
             self.proxyPending = false
             self.showStoredProxy()
-            ToxOptionsRestartScheduler.requestRestart(from: self, delegate: delegate)
+            self.restartNetwork()
         }
-        present(sheet, animated: true, completion: nil)
     }
 }

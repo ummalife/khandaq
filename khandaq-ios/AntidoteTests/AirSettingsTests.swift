@@ -730,6 +730,31 @@ class AirSettingsTests: XCTestCase {
         assertTranslated(["air_settings_network_restored"])
     }
 
+    /// KHANDAQ (NET-04, 14.12.2026): Use IPv6 and the local network left stored on by a run before (a full run stopped
+    /// half way left them so) change nothing here: the screen of these tests stands on a new profile's switches, and
+    /// puts back what was stored.
+    func testTheNetworkScreenOfTheseTestsStandsOnANewProfilesSwitches() throws {
+        let keys = ["user-info/ipv6-enabled", "user-info/local-discovery-enabled"]
+        let saved = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, saved) {
+                UserDefaults.standard.set(value, forKey: key)
+            }
+        }
+        for key in keys {
+            UserDefaults.standard.set(true, forKey: key)
+        }
+        try withNetworkScreen(udp: true) { controller, _ in
+            let restore = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? AirSettingRow }
+                                            .first { $0.accessibilityIdentifier == "settings.restore" })
+            restore.sendActions(for: .touchUpInside)
+            XCTAssertNil(controller.presentedViewController, "a new profile's switches: nothing to ask")
+        }
+        for key in keys {
+            XCTAssertEqual(UserDefaults.standard.object(forKey: key) as? Bool, true, "put back")
+        }
+    }
+
     /// With UDP off it asks first: UDP turns on only with the restart that applies it. It used to turn UDP on
     /// at once, with no restart, and leave the switch off.
     func testRestoringTheNetworkWithUDPOffAsksBeforeTurningItOn() throws {
@@ -916,11 +941,18 @@ class AirSettingsTests: XCTestCase {
         }
     }
 
-    /// Settings, Network in a window, with UDP stored as `udp`; the stored value is put back afterwards.
+    /// Settings, Network in a window, with UDP stored as `udp` and Use IPv6 and the local network as a new profile has
+    /// them (NET-04: Restore looks at the three, and a run before may have left them stored); the stored values are put
+    /// back afterwards.
     private func withNetworkScreen(udp: Bool, _ body: (SettingsAdvancedController, UISwitch) throws -> Void) throws {
         let key = "user-info/udp-enabled"
         let before = UserDefaults.standard.object(forKey: key)
         UserDefaults.standard.set(udp, forKey: key)
+        let switchKeys = ["user-info/ipv6-enabled", "user-info/local-discovery-enabled"]
+        let switchesBefore = switchKeys.map { UserDefaults.standard.object(forKey: $0) }
+        for switchKey in switchKeys {
+            UserDefaults.standard.removeObject(forKey: switchKey)
+        }
         let controller = SettingsAdvancedController(theme: ThemeAppearance.resolvedTheme())
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -930,6 +962,9 @@ class AirSettingsTests: XCTestCase {
             controller.presentedViewController?.dismiss(animated: false, completion: nil)
             window.isHidden = true
             UserDefaults.standard.set(before, forKey: key)
+            for (switchKey, value) in zip(switchKeys, switchesBefore) {
+                UserDefaults.standard.set(value, forKey: switchKey)
+            }
         }
         controller.loadViewIfNeeded()
         let udpSwitch = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? UISwitch }

@@ -379,6 +379,18 @@ extension ChatGroupController {
         let toRemove = picked.flatMap { entry -> [OCTMessageAbstract] in
             return messageSearchQuery.isEmpty ? albumLog.rows(pickedWith: entry.message) : [entry.message]
         }
+        // KHANDAQ (inbox #146, docs/MESSAGE-MENU.md 2.2): a photo or a video goes with the caption under it, the way its
+        // picture goes: from this phone, as a file of a group does here.
+        let captions = picked.compactMap { captionDeleted(with: $0) }
+        // Those not picked themselves, found before any row goes: a text of ours retracted below is removed at once
+        // (deleteGroupMessageForBoth), and a removed row read again throws an RLMException, which ends the app.
+        let pickedIds = Set(toRemove.filter { !$0.isInvalidated }.compactMap { $0.uniqueIdentifier })
+        let captionsToo = captions.filter { caption in
+            guard let id = caption.uniqueIdentifier else {
+                return false
+            }
+            return !pickedIds.contains(id)
+        }
         // KHANDAQ (#193): own group TEXT messages retract for everyone; the rest delete locally.
         // KHANDAQ (tester 21.11, 8256/8261): locally through the groups submanager, which keeps them deleted when the
         // history sync brings them again.
@@ -389,6 +401,9 @@ extension ChatGroupController {
             } else {
                 localOnly.append(message)
             }
+        }
+        for caption in captionsToo where !caption.isInvalidated {
+            localOnly.append(caption)
         }
         submanagerGroups.removeGroupMessages(localOnly, in: chat)
         toggleTableViewEditing(false, animated: true)
@@ -590,12 +605,30 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         return ChatMessageCopy.of(message, caption: captionMessage(forFileAtStorageIndex: storageIndex), fileUTI: fileUTI)
     }
 
+    /// KHANDAQ (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): the caption the feed draws under the photo or the
+    /// video of `entry`, which a Delete of it takes too; nil for any other entry, an album (its rows hold its caption)
+    /// and while a search shows the entries one by one.
+    func captionDeleted(with entry: (message: OCTMessageAbstract, storageIndex: Int)) -> OCTMessageAbstract? {
+        guard messageSearchQuery.isEmpty, !entry.message.isInvalidated, entry.message.messageFile != nil,
+              albumLog.album(containing: entry.message) == nil,
+              entry.storageIndex >= 0, entry.storageIndex < messages.count,
+              messages[entry.storageIndex].uniqueIdentifier == entry.message.uniqueIdentifier,
+              let caption = captionMessage(forFileAtStorageIndex: entry.storageIndex), !caption.isInvalidated else {
+            return nil
+        }
+        return caption
+    }
+
     /// KHANDAQ (wave 1, 30.11.2026): Delete in the menu of a message asks first, as in a chat with a person: your own
     /// text goes for everyone (#193) or only from this phone; a file of yours and someone else's message only from this
-    /// phone, kept deleted when the group's history brings it again (tester 21.11, 8256/8261).
-    func confirmDelete(of message: OCTMessageAbstract, sourceView: UIView) {
+    /// phone, kept deleted when the group's history brings it again (tester 21.11, 8256/8261). KHANDAQ (inbox #146): a
+    /// photo or a video takes its `caption` with it, the way the picture goes.
+    func confirmDelete(of message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil, sourceView: UIView) {
         guard !message.isInvalidated else {
             return
+        }
+        let withCaption = { () -> [OCTMessageAbstract] in
+            return ([message] + [caption].compactMap { $0 }).filter { !$0.isInvalidated }
         }
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         // From below with its Cancel on a phone, at the message on an iPad (AirConfirm.place, TF 143033).
@@ -620,7 +653,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         else {
             alert.addAction(UIAlertAction(title: String(localized: "delete_single_message"), style: .destructive) { [weak self] _ in
                 guard let self = self, !message.isInvalidated else { return }
-                self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+                self.submanagerGroups.removeGroupMessages(withCaption(), in: self.chat)
             })
         }
         alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
@@ -642,17 +675,19 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
-        guard let message = drawnEntry(of: cell)?.message else {
+        guard let entry = drawnEntry(of: cell) else {
             return
         }
+        let message = entry.message
 
         // KHANDAQ (#193): own group TEXT retracts for everyone; the rest delete locally. KHANDAQ (GRP-19): all of it in a
         // group we left.
         if retractsForEveryoneHere(message) {
             submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
         } else {
-            // KHANDAQ (tester 21.11, 8256/8261): kept deleted when the history sync brings it again.
-            submanagerGroups.removeGroupMessages([message], in: chat)
+            // KHANDAQ (tester 21.11, 8256/8261): kept deleted when the history sync brings it again. KHANDAQ (inbox
+            // #146): a photo or a video with the caption under it.
+            submanagerGroups.removeGroupMessages([message] + [captionDeleted(with: entry)].compactMap { $0 }, in: chat)
         }
     }
 
@@ -927,7 +962,11 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                         self.confirmAlbumDelete(album, sourceView: source)
                         return
                     }
-                    self.confirmDelete(of: message, sourceView: source)
+                    // KHANDAQ (inbox #146): the caption under the photo or the video goes with it, read where the row
+                    // shows it now.
+                    let entry = self.shownCell(drawing: shownId, preferring: cell, in: self.tableView)
+                        .flatMap { self.drawnEntry(of: $0) } ?? shown
+                    self.confirmDelete(of: message, caption: self.captionDeleted(with: entry), sourceView: source)
                 case .report:
                     self.report(message)
                 case .select:

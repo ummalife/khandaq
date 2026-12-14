@@ -7718,3 +7718,259 @@ final class CommunityHintScreenTests: XCTestCase, GroupScreenTesting {
         try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: file)
     }
 }
+
+/// KHANDAQ (14.12.2026, inbox #146): the chats of a person, with what their screen deleted, here and for everyone.
+private final class CaptionDeleteChats: OCTSubmanagerChatsMock {
+    private(set) var removedHere: [String] = []
+    private(set) var deletedForBoth: [String] = []
+
+    override func removeMessages(_ messages: [OCTMessageAbstract]!) {
+        removedHere += (messages ?? []).compactMap { $0.uniqueIdentifier }
+        super.removeMessages(messages)
+    }
+
+    override func deleteMessage(forBoth message: OCTMessageAbstract!) {
+        if let id = message?.uniqueIdentifier {
+            deletedForBoth.append(id)
+        }
+        super.deleteMessage(forBoth: message)
+    }
+}
+
+/// A group whose retraction of a text of ours removes its row at once, as objcTox deleteGroupMessageForBoth does: the
+/// row cannot be read after it (inbox #146).
+private final class RetractingGroups: OCTSubmanagerGroupsMock {
+    override func deleteGroupMessage(forBoth message: OCTMessageAbstract!, in chat: OCTChat!) {
+        super.deleteGroupMessage(forBoth: message, in: chat)
+        guard let realm = realm, let message = message, !message.isInvalidated else {
+            return
+        }
+        realm.beginWriteTransaction()
+        if let text = message.messageText {
+            realm.delete(text)
+        }
+        realm.delete(message)
+        try? realm.commitWriteTransaction()
+    }
+}
+
+/**
+ KHANDAQ (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): Delete of a photo takes the caption drawn under it, from
+ its menu and from Select, as an album takes its own: in a group (from this phone, the way its picture goes) and in a
+ chat with a person (for me and for everyone). The caption stayed as a message of its own ("I deleted the message and
+ the caption of that photo stayed", a tester, iOS 143034).
+ */
+final class CaptionDeleteTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var personScreen: ChatPrivateController?
+
+    override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        personScreen = nil
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testThePhotoOfAGroupGoesWithItsCaptionFromItsMenu() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: amina, at: lastRead - 100, in: chat, realmManager)
+        let words = try storeWords("From the trip", of: amina, at: lastRead - 99, in: chat, realmManager)
+        let after = try storeWords("Not a caption", of: amina, at: lastRead - 50, in: chat, realmManager)
+        let groups = CaptionGroups()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        try assertCaption(words, of: photo, in: screen, "before")
+        let table = try XCTUnwrap(screen.tableView)
+        let display = try row(of: photo, in: screen).display
+        let indexPath = IndexPath(row: display, section: 0)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell)
+        let menu = screen.groupContextActions(for: cell, message: photo, indexPath: indexPath)
+        try XCTUnwrap(menu.first { $0.destructive }, "no Delete in the menu of the photo").handler()
+        let sheet = try XCTUnwrap(window?.rootViewController?.presentedViewController as? UIAlertController, "Delete did not ask")
+        try tap(String(localized: "delete_single_message"), on: sheet)
+        XCTAssertEqual(Set(groups.deletedHere), [photo.uniqueIdentifier, words.uniqueIdentifier], "the caption stayed")
+        XCTAssertFalse(groups.deletedHere.contains(after.uniqueIdentifier))
+        XCTAssertEqual(groups.deletedForEveryone, [])
+    }
+
+    func testThePhotoOfAGroupGoesWithItsCaptionFromSelect() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: amina, at: lastRead - 100, in: chat, realmManager)
+        let words = try storeWords("From the trip", of: amina, at: lastRead - 99, in: chat, realmManager)
+        let groups = CaptionGroups()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: photo, in: screen).display, section: 0)
+        screen.toggleTableViewEditing(true, animated: false)
+        table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        screen.editMessagesDeleteButtonPressed()
+        XCTAssertEqual(Set(groups.deletedHere), [photo.uniqueIdentifier, words.uniqueIdentifier], "the caption stayed")
+        XCTAssertEqual(groups.deletedForEveryone, [])
+    }
+
+    func testAPhotoOfOursToAPersonGoesWithItsCaptionForMeAndForEveryone() throws {
+        let (screen, chats, photo, words) = try personChatWithAPhoto()
+        // Read now: Delete for Everyone removes the rows, as objcTox deleteMessageForBoth does.
+        let photoId = try XCTUnwrap(photo.uniqueIdentifier)
+        let wordsId = try XCTUnwrap(words.uniqueIdentifier)
+        let table = try logTable(of: screen)
+        let cell = try photoCell(of: photo, in: screen, table: table)
+
+        // From its menu, for me.
+        screen.chatMovableDateCellDeletePressed(cell)
+        let sheet = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete did not ask")
+        try tap(String(localized: "delete_for_me"), on: sheet)
+        sheet.dismiss(animated: false)
+        settle(for: 0.3)
+        XCTAssertEqual(Set(chats.removedHere), [photoId, wordsId], "the caption stayed")
+
+        // From Select, for everyone.
+        screen.chatMovableDateCellMorePressed(cell)
+        settle(for: 0.2)
+        screen.editMessagesDeleteButtonPressed(UIBarButtonItem())
+        let asked = try XCTUnwrap(screen.presentedViewController as? UIAlertController, "Delete did not ask")
+        try tap(String(localized: "delete_for_everyone"), on: asked)
+        asked.dismiss(animated: false)
+        XCTAssertEqual(chats.deletedForBoth.count, 2)
+        XCTAssertEqual(Set(chats.deletedForBoth), [photoId, wordsId], "the caption stayed for everyone")
+        XCTAssertTrue(photo.isInvalidated && words.isInvalidated, "a row stayed")
+        settle(for: 0.2)
+    }
+
+    /// Our own text chosen with a photo of the group: the text is retracted for everyone and its row is gone at once,
+    /// and the photo's caption still goes from this phone, without the row gone being read (an RLMException ends the
+    /// app).
+    func testOurTextRetractedWithAPhotoAndItsCaptionFromSelect() throws {
+        let (chat, realmManager) = try group()
+        let mine = try store("See you at six", at: lastRead - 120, in: chat, realmManager, messageId: 41)
+        let photo = try storePicture(of: amina, at: lastRead - 100, in: chat, realmManager)
+        let words = try storeWords("From the trip", of: amina, at: lastRead - 99, in: chat, realmManager)
+        let mineId = try XCTUnwrap(mine.uniqueIdentifier)
+        let photoId = try XCTUnwrap(photo.uniqueIdentifier)
+        let wordsId = try XCTUnwrap(words.uniqueIdentifier)
+        let groups = RetractingGroups()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.toggleTableViewEditing(true, animated: false)
+        for message in [mine, photo] {
+            let indexPath = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        }
+        XCTAssertNoThrow(screen.editMessagesDeleteButtonPressed(), "Delete read a row it had removed")
+        XCTAssertEqual(groups.deletedForEveryone, [mineId])
+        XCTAssertEqual(Set(groups.deletedHere), [photoId, wordsId], "the caption stayed")
+        XCTAssertTrue(mine.isInvalidated)
+    }
+
+    // MARK: - A chat with a person
+
+    /// A chat with Amina on a screen in a window: a photo of ours with "At the lake" under it, then a text of ours.
+    private func personChatWithAPhoto() throws -> (ChatPrivateController, CaptionDeleteChats, OCTMessageAbstract,
+                                                     OCTMessageAbstract) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("caption-delete-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "lake.jpg"
+        file.internalFilePath = "Documents/caption-tests/lake.jpg"
+        file.fileType = .ready
+        let photo = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        photo.chatUniqueIdentifier = chat.uniqueIdentifier
+        photo.dateInterval = lastRead - 100
+        photo.sortTimestamp = photo.dateInterval
+        photo.messageFile = file
+        realmManager.add(photo)
+        let caption = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        caption.text = "At the lake"
+        caption.isDelivered = true
+        caption.messageId = 41
+        caption.msgv3HashHex = String(repeating: "5A", count: 32)
+        let words = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        words.chatUniqueIdentifier = chat.uniqueIdentifier
+        words.dateInterval = lastRead - 99
+        words.sortTimestamp = words.dateInterval
+        words.messageText = caption
+        realmManager.add(words)
+        let later = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        later.text = "See you there"
+        later.isDelivered = true
+        later.messageId = 42
+        let after = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        after.chatUniqueIdentifier = chat.uniqueIdentifier
+        after.dateInterval = lastRead - 50
+        after.sortTimestamp = after.dateInterval
+        after.messageText = later
+        realmManager.add(after)
+
+        let realm: RLMRealm = realmManager.realm
+        let chats = CaptionDeleteChats(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        personScreen = screen
+        settle(for: 0.4)
+        return (screen, chats, photo, words)
+    }
+
+    private func photoCell(of photo: OCTMessageAbstract, in screen: ChatPrivateController,
+                           table: UITableView) throws -> ChatMovableDateCell {
+        let display = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == photo.uniqueIdentifier
+        }, "the chat has no photo")
+        let entry = screen.messageEntry(atDisplayIndex: display)
+        XCTAssertNotNil(screen.captionMessage(forFileAtStorageIndex: entry.storageIndex), "the photo has no caption")
+        return try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: display, section: 0)) as? ChatMovableDateCell)
+    }
+
+    private func tap(_ title: String, on sheet: UIAlertController) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)")
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+
+    /// The log of a chat with a person: its table, found in its view (the screen's own property is not reachable here).
+    private func logTable(of screen: UIViewController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+}

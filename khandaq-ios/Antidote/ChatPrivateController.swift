@@ -1004,8 +1004,9 @@ extension ChatPrivateController {
             return
         }
 
-        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
-        let toRemove = picked(entries).flatMap { $0.rows }
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole. KHANDAQ (inbox #146): a photo or
+        // a video with the caption under it.
+        let toRemove = rowsDeleted(with: entries)
         let hasOwn = toRemove.contains { $0.isOutgoing() }
         // KHANDAQ (TF 143033): those retracted while the question was open are left alone (audit #11).
         let stillHere = { toRemove.filter { !$0.isInvalidated } }
@@ -1311,6 +1312,31 @@ extension ChatPrivateController {
         return entries.map { entry in
             album(anchoredAt: entry.message).map { .album($0) } ?? .message(entry.message)
         }
+    }
+
+    /// KHANDAQ (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): the rows a Delete of `entries` takes: an album whole
+    /// (DESIGN-media-albums.md 5.3), a photo or a video with the caption the log draws under it, each row once. A caption
+    /// that stands as an entry of its own goes alone, as one picked.
+    func rowsDeleted(with entries: [(message: OCTMessageAbstract, storageIndex: Int)]) -> [OCTMessageAbstract] {
+        var seen = Set<String>()
+        var rows: [OCTMessageAbstract] = []
+        for item in picked(entries) {
+            var taken = item.rows
+            if case .message(let message) = item, messageSearchQuery.isEmpty, !message.isInvalidated,
+               let entry = entries.first(where: { $0.message.uniqueIdentifier == message.uniqueIdentifier }),
+               entry.storageIndex >= 0, entry.storageIndex < messages.count,
+               messages[entry.storageIndex].uniqueIdentifier == message.uniqueIdentifier,
+               let caption = captionMessage(forFileAtStorageIndex: entry.storageIndex) {
+                taken.append(caption)
+            }
+            for row in taken where !row.isInvalidated {
+                guard let id = row.uniqueIdentifier, seen.insert(id).inserted else {
+                    continue
+                }
+                rows.append(row)
+            }
+        }
+        return rows
     }
 
     /// The album whose entry `message` stands at, as the log draws it; nil for any other entry.
@@ -1988,9 +2014,12 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
-        guard let message = drawnEntry(of: cell)?.message else {
+        guard let entry = drawnEntry(of: cell) else {
             return
         }
+        let message = entry.message
+        // KHANDAQ (inbox #146, docs/MESSAGE-MENU.md 2.2): a photo or a video goes with the caption under it.
+        let rows = rowsDeleted(with: [entry])
 
         // KHANDAQ (#205): let the user pick the scope. Own message → «у меня»/«у всех»; an incoming
         // message can only be removed locally so we skip straight to a single «Удалить».
@@ -2002,12 +2031,14 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             // KHANDAQ (audit #11): the peer may retract this message (incoming KQ delete invalidates the
             // Realm row) while the scope sheet is open; touching an invalidated object throws an
             // uncatchable RLMException. Bail if it's gone.
-            guard !message.isInvalidated else { return }
-            self.submanagerChats.removeMessages([message])
+            let here = rows.filter { !$0.isInvalidated }
+            guard !here.isEmpty else { return }
+            self.submanagerChats.removeMessages(here)
         }, deleteForEveryone: { [unowned self] in
             // KHANDAQ (#179): own message is also retracted on the peer (KQ delete packet).
-            guard !message.isInvalidated else { return }
-            self.submanagerChats.deleteMessage(forBoth: message)
+            for row in rows where !row.isInvalidated {
+                self.submanagerChats.deleteMessage(forBoth: row)
+            }
         })
     }
 

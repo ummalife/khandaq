@@ -197,7 +197,7 @@ Notification content, the four levels of DESIGN-spaces.md 9.2, took its place on
 | 2 | Size limit (desktop) | 1 to 4000 MB, 200 at first | the same |
 | 3 | Save files to (desktop); the line on group files | | the same |
 | 4 | Accept pictures automatically, Accept videos automatically, Accept all files automatically (Android) | | kept until the owner decides (asked 10.12.2026); the proposal is to remove them, as Download attachments is the one rule and they only narrow it for a person's file (LARGE-FILES.md section 2) |
-| 5 | Sharing from other apps; Open files in other apps (Android, SET-12) | | the same |
+| 5 | Sharing from other apps; Open files in other apps (Android, SET-12); Sharing from other apps on Windows, Khandaq in the Send to menu (the desktop, SYS-01) | the desktop: "Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose." | the same; the desktop's switch since 14.12.2026, on Windows alone: macOS and Linux have no Send to menu, and Open With comes from the app's Info.plist and .desktop entry, with no switch |
 
 ### Calls
 

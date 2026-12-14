@@ -80,6 +80,10 @@ public:
     {
         ++videoStops;
     }
+    bool getCameraOff() const
+    {
+        return cameraOff;
+    }
 
     bool videoEnabled = true;
     bool active = true;
@@ -88,6 +92,7 @@ public:
     bool nullVideoBitrate = false;
     bool videoBitrateCapped = false;
     quint64 videoStops = 0;
+    bool cameraOff = false;
 
 private:
     quint64 serial;
@@ -122,6 +127,8 @@ private slots:
     void noFrameGoesWithoutACallSendingVideo();
     void stoppingMarksTheCallsWhoseVideoStopped();
     void aStopWhileTheVideoRestartsIsNotLost();
+    void noFrameGoesWhileOurCameraIsOff();
+    void stoppingOneCallLeavesTheOthers();
     void aSwitchToH264IsTakenOnce();
     void aSwitchBackAndForthIsTakenAgain();
     void aBitRateToxavDidNotTakeIsTriedAgain();
@@ -373,6 +380,64 @@ void TestCallVideoSetup::aStopWhileTheVideoRestartsIsNotLost()
     QCOMPARE(restarts, 2);
     QCOMPARE(stops, 1);
     QVERIFY(!calls[theFriend]->nullVideoBitrate);
+}
+
+void TestCallVideoSetup::noFrameGoesWhileOurCameraIsOff()
+{
+    // KHANDAQ (CALL-04, 13.12.2026): a frame on its way as our camera went off neither goes nor
+    // restarts the video the camera's stop stopped; on again, the next frame restarts it.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[theFriend].reset(new Call{1});
+    calls[theFriend]->cameraOff = true;
+    calls[theFriend]->nullVideoBitrate = true;
+    int asked = 0;
+    const auto take = [&asked]() -> bool {
+        ++asked;
+        return true;
+    };
+    QVERIFY(!CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+    QCOMPARE(asked, 0);
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+
+    calls[theFriend]->cameraOff = false;
+    QVERIFY(CallVideoSetup::prepare(lock, calls, theFriend, take, take));
+    QCOMPARE(asked, 2);
+    QVERIFY(!calls[theFriend]->nullVideoBitrate);
+}
+
+void TestCallVideoSetup::stoppingOneCallLeavesTheOthers()
+{
+    // KHANDAQ (CALL-04, 13.12.2026): the camera of one call stops that call's video alone, with the
+    // lock free while toxav works, and marks it as stop() does.
+    QReadWriteLock lock;
+    Calls calls;
+    calls[3].reset(new Call{1});
+    calls[theFriend].reset(new Call{2});
+    std::vector<uint32_t> stopped;
+    bool free = false;
+    QVERIFY(CallVideoSetup::stopOne(lock, calls, theFriend,
+                                    [&lock, &stopped, &free](uint32_t number) -> bool {
+                                        stopped.push_back(number);
+                                        free = lockFree(lock);
+                                        return true;
+                                    }));
+    QCOMPARE(stopped, (std::vector<uint32_t>{theFriend}));
+    QVERIFY(free);
+    QVERIFY(calls[theFriend]->nullVideoBitrate);
+    QCOMPARE(calls[theFriend]->videoStops, quint64{1});
+    QVERIFY(!calls[3]->nullVideoBitrate);
+    QCOMPARE(calls[3]->videoStops, quint64{0});
+
+    // toxav did not take it: nothing is marked; without a call nothing is asked.
+    QVERIFY(!CallVideoSetup::stopOne(lock, calls, 3, [](uint32_t) -> bool { return false; }));
+    QVERIFY(!calls[3]->nullVideoBitrate);
+    int asked = 0;
+    QVERIFY(!CallVideoSetup::stopOne(lock, calls, 11, [&asked](uint32_t) -> bool {
+        ++asked;
+        return true;
+    }));
+    QCOMPARE(asked, 0);
 }
 
 void TestCallVideoSetup::aSwitchToH264IsTakenOnce()

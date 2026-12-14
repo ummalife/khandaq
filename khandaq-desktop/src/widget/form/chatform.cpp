@@ -1683,6 +1683,13 @@ void ChatForm::onVolMuteToggle()
     updateMuteVolButton();
 }
 
+void ChatForm::onCameraToggle()
+{
+    CoreAV* av = core.getAv();
+    av->setCallCameraOff(f->getId(), !av->isCallCameraOff(f->getId()));
+    updateCameraButton();
+}
+
 void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status status)
 {
     // Disable call buttons if friend is offline
@@ -1764,6 +1771,8 @@ std::unique_ptr<NetCamView> ChatForm::createNetcam()
     connect(view.get(), &NetCamView::videoCallEnd, this, &ChatForm::onVideoCallTriggered);
     connect(view.get(), &NetCamView::volMuteToggle, this, &ChatForm::onVolMuteToggle);
     connect(view.get(), &NetCamView::micMuteToggle, this, &ChatForm::onMicMuteToggle);
+    connect(view.get(), &NetCamView::cameraToggle, this, &ChatForm::onCameraToggle);
+    view->updateCameraButton(av->isCallCameraOff(friendId));
     return view;
 }
 
@@ -1860,6 +1869,13 @@ void ChatForm::updateMuteVolButton()
     callBand->setMuted(av->isCallInputMuted(f), outputMuted);
     if (netcam) {
         netcam->updateMuteVolButton(outputMuted);
+    }
+}
+
+void ChatForm::updateCameraButton()
+{
+    if (netcam) {
+        netcam->updateCameraButton(core.getAv()->isCallCameraOff(f->getId()));
     }
 }
 

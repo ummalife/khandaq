@@ -7753,6 +7753,11 @@ Membukanya dapat menjalankan program di komputer Anda. Tautan di pesan berasal d
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Timer default Anda berlaku di sini: pesan Anda di grup ini dihapus %1 setelah dikirim.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

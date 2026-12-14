@@ -98,6 +98,7 @@ enum class Glyph
 {
     Microphone,
     Speaker,
+    Camera,
     Eye,
     Bubble,
     Expand,
@@ -133,6 +134,8 @@ QByteArray glyphSource(Glyph glyph)
         return spriteGlyph("mic");
     case Glyph::Speaker:
         return drawnGlyph(speakerGlyph);
+    case Glyph::Camera:
+        return spriteGlyph("video");
     case Glyph::Eye:
         return spriteGlyph("eye");
     case Glyph::Bubble:
@@ -276,6 +279,8 @@ QString wordOf(AirCallControl::Kind kind)
         return AirStrings::text(Text::CallMicrophone);
     case AirCallControl::Kind::Sound:
         return AirStrings::text(Text::CallSound);
+    case AirCallControl::Kind::Camera:
+        return AirStrings::text(Text::CallCamera);
     case AirCallControl::Kind::SelfView:
         return AirStrings::text(Text::CallSelfView);
     case AirCallControl::Kind::Messages:
@@ -295,6 +300,8 @@ Glyph glyphOf(AirCallControl::Kind kind, bool engaged)
         return Glyph::Microphone;
     case AirCallControl::Kind::Sound:
         return Glyph::Speaker;
+    case AirCallControl::Kind::Camera:
+        return Glyph::Camera;
     case AirCallControl::Kind::SelfView:
         return Glyph::Eye;
     case AirCallControl::Kind::Messages:
@@ -383,7 +390,8 @@ void AirCallControl::setEngaged(bool engaged_)
     engaged = controlKind != Kind::End && engaged_;
     if (isCheckable()) {
         // A screen reader hears checked while what the switch turns is on: the microphone, the
-        // sound, our video and the messages while not engaged, the full screen while engaged.
+        // sound, the camera, our video and the messages while not engaged, the full screen while
+        // engaged.
         setChecked(controlKind == Kind::FullScreen ? engaged : !engaged);
     }
     update();

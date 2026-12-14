@@ -7794,6 +7794,11 @@ Kuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kweny
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa %1 baada ya kutumwa.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

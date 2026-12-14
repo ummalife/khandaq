@@ -7794,6 +7794,11 @@ Aprirlo può eseguire un programma sul tuo computer. I link nei messaggi vengono
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Qui vale il tuo timer predefinito: i tuoi messaggi in questo gruppo vengono eliminati %1 dopo l’invio.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Fotocamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

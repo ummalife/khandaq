@@ -7794,6 +7794,11 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Seu temporizador padrão vale aqui: suas mensagens neste grupo são excluídas %1 após o envio.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Câmera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

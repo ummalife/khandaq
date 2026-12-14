@@ -7753,6 +7753,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %1 lẹ́yìn tí a fi wọ́n ránṣẹ́.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kámẹ́rà</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

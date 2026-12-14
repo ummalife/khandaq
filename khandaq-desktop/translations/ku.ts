@@ -7794,6 +7794,11 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Li vir demjimêra we ya jixweber derbas dibe: %1. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

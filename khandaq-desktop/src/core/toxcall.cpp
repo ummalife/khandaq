@@ -131,6 +131,11 @@ void ToxCall::setVideoBitrateCapped(bool value)
     videoBitrateCapped = value;
 }
 
+bool ToxCall::getCameraOff() const
+{
+    return cameraOff;
+}
+
 quint64 ToxCall::getVideoStops() const
 {
     return videoStops;
@@ -198,22 +203,45 @@ ToxFriendCall::ToxFriendCall(uint32_t friendNum, bool VideoEnabled, CoreAV& av_,
             cameraSource.setupDefault();
         }
         cameraSource.subscribe();
-        videoInConn = QObject::connect(&cameraSource, &VideoSource::frameAvailable,
-                                       [&av_, friendNum](std::shared_ptr<VideoFrame> frame) {
-                                           av_.sendCallVideo(friendNum, frame);
-                                       });
-        if (!videoInConn) {
-            qDebug() << "Video connection not working";
-        }
+        connectCamera();
     }
 }
 
 ToxFriendCall::~ToxFriendCall()
 {
-    if (videoEnabled) {
+    // KHANDAQ (CALL-04, 13.12.2026): a camera turned off was let go already.
+    if (videoEnabled && !cameraOff) {
         cameraSource.unsubscribe();
     }
     QObject::disconnect(audioSinkInvalid);
+}
+
+void ToxFriendCall::connectCamera()
+{
+    CoreAV* const coreAv = av;
+    const uint32_t friendNum = friendId;
+    videoInConn = QObject::connect(&cameraSource, &VideoSource::frameAvailable,
+                                   [coreAv, friendNum](std::shared_ptr<VideoFrame> frame) {
+                                       coreAv->sendCallVideo(friendNum, frame);
+                                   });
+    if (!videoInConn) {
+        qDebug() << "Video connection not working";
+    }
+}
+
+void ToxFriendCall::setCameraOff(bool off)
+{
+    if (!videoEnabled || cameraOff == off) {
+        return;
+    }
+    cameraOff = off;
+    if (off) {
+        QObject::disconnect(videoInConn);
+        cameraSource.unsubscribe();
+        return;
+    }
+    cameraSource.subscribe();
+    connectCamera();
 }
 
 void ToxFriendCall::onAudioSinkInvalidated()

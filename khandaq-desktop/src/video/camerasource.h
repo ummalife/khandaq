@@ -46,6 +46,15 @@ public:
     void subscribe() override;
     void unsubscribe() override;
 
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026): the frames of standIn in place of any device, for the tests
+     * and the walks of test builds on a computer whose own camera must stay off. While it is set,
+     * subscribe and unsubscribe reach standIn (its first subscription and its last), its frames and
+     * its stops come out as this source's, and no device is listed, set up or opened. Null goes
+     * back to the devices. Set it while nothing is subscribed; standIn outlives the setting.
+     */
+    void setStandIn(VideoSource* standIn);
+
 public slots:
     void setupDevice(const QString& deviceName_, const VideoMode& mode_);
 
@@ -77,5 +86,9 @@ private:
 
     std::atomic_bool isNone_;
     std::atomic_int subscriptions;
+    /** KHANDAQ (CALL-04, 13.12.2026): setStandIn, and its frames and stops passed on. */
+    std::atomic<VideoSource*> standIn{nullptr};
+    QMetaObject::Connection standInFrames;
+    QMetaObject::Connection standInStops;
     Settings& settings;
 };

@@ -7835,6 +7835,11 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Ovdje važi vaš zadani tajmer: %1. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kamera</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

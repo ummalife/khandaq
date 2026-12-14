@@ -113,6 +113,7 @@ NetCamView::NetCamView(ToxPk friendPk_, VideoSource& cameraSource_, const QSize&
     };
     microphoneButton = makeControl(AirCallControl::Kind::Microphone, "callStageMicrophone");
     soundButton = makeControl(AirCallControl::Kind::Sound, "callStageSound");
+    cameraButton = makeControl(AirCallControl::Kind::Camera, "callStageCamera");
     selfViewButton = makeControl(AirCallControl::Kind::SelfView, "callStageSelfView");
     messagesButton = makeControl(AirCallControl::Kind::Messages, "callStageMessages");
     fullScreenButton = makeControl(AirCallControl::Kind::FullScreen, "callStageFullScreen");
@@ -120,6 +121,7 @@ NetCamView::NetCamView(ToxPk friendPk_, VideoSource& cameraSource_, const QSize&
 
     connect(microphoneButton, &AirCallControl::clicked, this, &NetCamView::micMuteToggle);
     connect(soundButton, &AirCallControl::clicked, this, &NetCamView::volMuteToggle);
+    connect(cameraButton, &AirCallControl::clicked, this, &NetCamView::cameraToggle);
     connect(selfViewButton, &AirCallControl::clicked, this, &NetCamView::toggleVideoPreview);
     connect(messagesButton, &AirCallControl::clicked, this, &NetCamView::showMessageClicked);
     connect(fullScreenButton, &AirCallControl::clicked, this, &NetCamView::toggleFullScreen);
@@ -145,7 +147,9 @@ NetCamView::~NetCamView()
 void NetCamView::show(VideoSource* source, const QString& title)
 {
     setSource(source);
-    selfVideoSurface->setSource(&cameraSource);
+    showing = true;
+    // KHANDAQ (CALL-04, 13.12.2026): our box keeps the camera only while it is on.
+    selfVideoSurface->setSource(cameraOff ? nullptr : &cameraSource);
 
     setTitle(title);
     QWidget::show();
@@ -154,6 +158,7 @@ void NetCamView::show(VideoSource* source, const QString& title)
 void NetCamView::hide()
 {
     setSource(nullptr);
+    showing = false;
     selfVideoSurface->setSource(nullptr);
 
     // KHANDAQ (calls stage, 26.11): the box is no longer deleted here: after a swap it holds the
@@ -257,10 +262,11 @@ void NetCamView::swapVideos()
 QVector<AirCallControl*> NetCamView::rowNow() const
 {
     if (fullScreen) {
-        return {microphoneButton, soundButton, selfViewButton, fullScreenButton, endButton};
+        return {microphoneButton, soundButton, cameraButton, selfViewButton, fullScreenButton,
+                endButton};
     }
     // In the window the call band of the conversation's head has the microphone, the sound and End.
-    return {selfViewButton, messagesButton, fullScreenButton};
+    return {cameraButton, selfViewButton, messagesButton, fullScreenButton};
 }
 
 QSize NetCamView::selfFrameSize() const
@@ -308,8 +314,9 @@ void NetCamView::layoutStage()
     }
 
     const QVector<AirCallControl*> row = rowNow();
-    for (AirCallControl* const control : {microphoneButton, soundButton, selfViewButton,
-                                          messagesButton, fullScreenButton, endButton}) {
+    for (AirCallControl* const control : {microphoneButton, soundButton, cameraButton,
+                                          selfViewButton, messagesButton, fullScreenButton,
+                                          endButton}) {
         control->setVisible(row.contains(control));
     }
     const int height = AirCallControl::controlHeight();
@@ -399,6 +406,21 @@ void NetCamView::updateMuteVolButton(bool isMuted)
 void NetCamView::updateMuteMicButton(bool isMuted)
 {
     microphoneButton->setEngaged(isMuted);
+}
+
+void NetCamView::updateCameraButton(bool isOff)
+{
+    cameraButton->setEngaged(isOff);
+    if (cameraOff == isOff) {
+        return;
+    }
+    cameraOff = isOff;
+    // Our box lets the camera go with the call, so its light goes out, and shows our photo; on
+    // again, it takes the camera's frames again.
+    if (showing) {
+        selfVideoSurface->setSource(cameraOff ? nullptr : &cameraSource);
+        selfVideoSurface->update();
+    }
 }
 
 void NetCamView::keyPressEvent(QKeyEvent *event)

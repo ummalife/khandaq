@@ -7753,6 +7753,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>此处使用你的默认计时器：你在此群组中的消息会在发送 %1后删除。</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>相机</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

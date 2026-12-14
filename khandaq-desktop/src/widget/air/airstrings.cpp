@@ -1722,6 +1722,8 @@ const Source sources[] = {
     {Text::AutoDeleteLineOwnSet, QT_TRANSLATE_NOOP3("Air", "Your messages in this group are deleted %1 after they are sent.", "service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week")},
     {Text::AutoDeleteLineOwnOff, QT_TRANSLATE_NOOP3("Air", "You turned off auto-delete for your messages in this group.", "service line of a group, on this device only")},
     {Text::AutoDeleteLineOwnDefault, QT_TRANSLATE_NOOP3("Air", "Your default timer applies here: your messages in this group are deleted %1 after they are sent.", "service line of a new group, on this device only, %1 a period as 1 week")},
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 4).
+    {Text::CallCamera, QT_TRANSLATE_NOOP3("Air", "Camera", "the video call stage: the switch of our camera, under its circle")},
 };
 // clang-format on
 

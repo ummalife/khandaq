@@ -46,8 +46,9 @@ class Profile;
  * the stage, which a drag throws to another corner and a click swaps with the big one, and the
  * controls as 64 px circles with their words at the bottom. In the window of the conversation the
  * head above it says who and how long, and its call band holds the microphone, the sound and End,
- * so the row has Self view, Messages and Full screen. In full screen the stage has its own head
- * (the name, the time, the link) and the whole row.
+ * so the row has Camera, Self view, Messages and Full screen. In full screen the stage has its own
+ * head (the name, the time, the link) and the whole row. KHANDAQ (CALL-04, 13.12.2026): Camera
+ * turns our camera off and on in the call.
  */
 class NetCamView : public QWidget
 {
@@ -89,11 +90,18 @@ signals:
     void videoCallEnd();
     void volMuteToggle();
     void micMuteToggle();
+    /** KHANDAQ (CALL-04, 13.12.2026): Camera was pressed; the call turns our camera off or on. */
+    void cameraToggle();
 
 public slots:
     void setShowMessages(bool show, bool notify = false);
     void updateMuteVolButton(bool isMuted);
     void updateMuteMicButton(bool isMuted);
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026): our camera is off in the call: the switch says so, and our box
+     * lets the camera go and shows our photo, until it is on again.
+     */
+    void updateCameraButton(bool isOff);
 
 private:
     void toggleFullScreen();
@@ -120,6 +128,7 @@ private:
     AirCallHeader* header = nullptr;
     AirCallControl* microphoneButton = nullptr;
     AirCallControl* soundButton = nullptr;
+    AirCallControl* cameraButton = nullptr;
     AirCallControl* selfViewButton = nullptr;
     AirCallControl* messagesButton = nullptr;
     AirCallControl* fullScreenButton = nullptr;
@@ -132,4 +141,8 @@ private:
     Qt::Corner selfCorner = Qt::BottomRightCorner;
     bool fullScreen = false;
     bool selfShown = true;
+    /** KHANDAQ (CALL-04, 13.12.2026): updateCameraButton. */
+    bool cameraOff = false;
+    /** Shown with show() and not hidden since: our box takes the camera while it is on. */
+    bool showing = false;
 };

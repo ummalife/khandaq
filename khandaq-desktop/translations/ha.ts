@@ -7794,6 +7794,11 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
         <translation>Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %1 bayan an aika su.</translation>
     </message>
+    <message>
+        <source>Camera</source>
+        <comment>the video call stage: the switch of our camera, under its circle</comment>
+        <translation>Kyamara</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

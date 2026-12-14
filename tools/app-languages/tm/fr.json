@@ -49,6 +49,7 @@
   "android:notification_incoming_call_accept": "Répondre",
   "android:restore_verb": "Restaurer",
   "android:title_activity_calling": "Appel",
+  "desktop:Air|Camera|the video call stage: the switch of our camera, under its circle": "Caméra",
   "desktop:Air|Compact|Settings, Appearance: chat list choice, the rows closer together": "Compacte",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grouper",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Verrouillage de l’application",

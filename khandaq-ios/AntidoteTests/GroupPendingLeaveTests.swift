@@ -21,9 +21,12 @@ final class GroupPendingLeaveTests: XCTestCase {
 
     private var directory: URL?
     private var profile: PendingLeaveProfile?
+    /// The profiles of the starts a test makes after the first (restart(from:held:rows:)).
+    private var restarted: [PendingLeaveProfile] = []
 
     override func tearDown() {
         profile = nil
+        restarted = []
         if let directory = directory {
             try? FileManager.default.removeItem(at: directory)
         }
@@ -323,7 +326,96 @@ final class GroupPendingLeaveTests: XCTestCase {
         XCTAssertEqual(profile.storedPendingLeaves(), "")
     }
 
+    // MARK: The network held (NET-02, docs/NETWORK.md after rule 52)
+
+    /// toxcore lets go of a group only in its loop, which does not run while the network is held (a proxy switched on
+    /// that cannot be used), and saves the group meanwhile. A leave made then is kept by its chat id, the group gone for
+    /// the app, through a flush and through a start whose network is held too; the first start whose network runs
+    /// leaves the group, and the save has it no more. Before, the leave was saved with the group in it and forgotten,
+    /// and that start brought the group back.
+    func testALeaveWhileTheNetworkIsHeldIsDoneAtTheFirstStartWhoseNetworkRuns() throws {
+        let tox = try makeTox()
+        let group = try makeGroup(on: tox)
+        let chatId = try tox.groupChatIdHex(forGroupNumber: group).uppercased()
+        tox.networkHeld = true
+        let (groups, profile) = try makeGroupsWithProfile(tox: tox)
+
+        try groups.leaveGroup(withNumber: group, partMessage: nil)
+
+        XCTAssertEqual(tox.groupNumbers().map { $0.uint32Value }, [group], "toxcore let go of a group without its loop")
+        XCTAssertEqual(profile.storedPendingLeaves(), chatId, "the leave was not kept")
+        XCTAssertTrue(groups.isGroupNumberBeingLeft(group), "the group is there for the app")
+        XCTAssertEqual(groups.groupNumberInTox(forChatIdHex: chatId, on: tox), kOCTToxGroupNumberFailure)
+
+        // The flush at quit, logout or a profile switch keeps it while the network is held.
+        groups.leavePendingGroupsNow()
+        XCTAssertEqual(tox.groupNumbers().map { $0.uint32Value }, [group])
+        XCTAssertEqual(profile.storedPendingLeaves(), chatId, "a flush while the network is held dropped the leave")
+
+        // The save still has the group: a start whose network is held keeps the leave, the group gone for the app.
+        let heldStart = try restart(from: tox, held: true, rows: profile)
+        let heldGroup = try XCTUnwrap(heldStart.tox.groupNumbers().first?.uint32Value, "the save has no group")
+        heldStart.groups.leaveGroupsOfStoredPendingLeaves()
+        XCTAssertEqual(heldStart.tox.groupNumbers().map { $0.uint32Value }, [heldGroup])
+        XCTAssertEqual(profile.storedPendingLeaves(), chatId, "a start while the network is held dropped the leave")
+        XCTAssertTrue(heldStart.groups.isGroupNumberBeingLeft(heldGroup), "a start while held brought the group back")
+
+        // The first start whose network runs leaves the group, and saves the profile without it before the list goes.
+        let running = try restart(from: heldStart.tox, held: false, rows: profile)
+        let runningTox = running.tox
+        XCTAssertEqual(runningTox.groupNumbers().count, 1, "the save has no group")
+        var atSave: (groups: [UInt32], stored: String?)?
+        running.profile.onSave = { [unowned profile] in
+            atSave = (runningTox.groupNumbers().map { $0.uint32Value }, profile.storedPendingLeaves())
+        }
+        running.groups.leaveGroupsOfStoredPendingLeaves()
+
+        XCTAssertEqual(atSave?.groups, [], "the start whose network runs did not leave the group")
+        XCTAssertEqual(atSave?.stored, chatId)
+        XCTAssertEqual(profile.storedPendingLeaves(), "")
+        XCTAssertEqual(try OCTTox(options: noNetwork(), savedData: runningTox.save()).groupNumbers().count, 0,
+                       "the save brings the group back")
+    }
+
+    /// A start whose network is held keeps only the stored leaves of groups the profile has, and leaves none of them.
+    func testAStartWhileTheNetworkIsHeldKeepsTheStoredLeavesOfItsGroups() throws {
+        let tox = try makeTox()
+        let kept = try makeGroup(on: tox)
+        let left = try makeGroup(on: tox)
+        let leftChatId = try tox.groupChatIdHex(forGroupNumber: left).uppercased()
+        tox.networkHeld = true
+        let (groups, profile) = try makeGroupsWithProfile(tox: tox)
+        XCTAssertTrue(profile.realmManager.setNgcValue(chatB + "," + leftChatId, forKey: pendingLeavesStoreKey))
+        var saves = 0
+        profile.onSave = {
+            saves += 1
+        }
+
+        groups.leaveGroupsOfStoredPendingLeaves()
+
+        XCTAssertEqual(Set(tox.groupNumbers().map { $0.uint32Value }), [kept, left])
+        XCTAssertEqual(profile.storedPendingLeaves(), leftChatId)
+        XCTAssertTrue(groups.isGroupNumberBeingLeft(left))
+        XCTAssertFalse(groups.isGroupNumberBeingLeft(kept))
+        XCTAssertEqual(saves, 0, "the profile was saved as if the group had gone")
+    }
+
     // MARK: Helpers
+
+    /// The next start of a profile whose rows are `rows`: a Tox made from the save of `tox`, its network held or not,
+    /// under a new groups submanager.
+    private func restart(from tox: OCTTox, held: Bool,
+                         rows: PendingLeaveProfile) throws -> (tox: OCTTox, groups: OCTSubmanagerGroupsImpl,
+                                                               profile: PendingLeaveProfile) {
+        let next = try OCTTox(options: noNetwork(), savedData: tox.save())
+        next.networkHeld = held
+        let profile = PendingLeaveProfile(tox: next, realmManager: rows.realmManager)
+        let groups = OCTSubmanagerGroupsImpl()
+        // The data source is weak: the test keeps it.
+        groups.setValue(profile, forKey: "dataSource")
+        restarted.append(profile)
+        return (next, groups, profile)
+    }
 
     /// The group numbers of leaves objcTox returned, read by key: objcTox is in the app and in this bundle, and its
     /// leaves are not of this bundle's class (the bridging header says more).
@@ -337,11 +429,15 @@ final class GroupPendingLeaveTests: XCTestCase {
 
     /// A real Tox without the network, as AirProfileAccessTests makes one.
     private func makeTox() throws -> OCTTox {
+        return try OCTTox(options: noNetwork(), savedData: nil)
+    }
+
+    private func noNetwork() -> OCTToxOptions {
         let options = OCTToxOptions()
         options.udpEnabled = false
         options.ipv6Enabled = false
         options.localDiscoveryEnabled = false
-        return try OCTTox(options: options, savedData: nil)
+        return options
     }
 
     /// A private group, so that nothing is announced.

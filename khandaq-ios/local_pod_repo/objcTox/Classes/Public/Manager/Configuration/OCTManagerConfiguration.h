@@ -49,6 +49,16 @@
 @property (assign, nonatomic) BOOL useFauxOfflineMessaging;
 
 /**
+ * KHANDAQ (NET-02, docs/NETWORK.md "A proxy that cannot be used", rules 47 to 52): the person's own proxy is switched
+ * on but its stored address or port give no proxy. The manager then holds the network: toxcore is made, so contacts,
+ * history and settings stay readable, but its loop never runs and no bootstrap pass is made, so not a packet leaves;
+ * never a direct connection. Set it with `options` that have UDP, the local network and hole punching off.
+ *
+ * Default value: NO.
+ */
+@property (assign, nonatomic) BOOL networkHeld;
+
+/**
  * This is default configuration for manager.
  * Each property of OCTManagerConfiguration has "Default value" field. This method returns configuration
  * with those default values set.

@@ -17,4 +17,8 @@
 /// before its first pass.
 @property (assign, atomic) BOOL proxied;
 
+/// KHANDAQ (NET-02, docs/NETWORK.md rule 48): the manager holds the network (a proxy switched on that cannot be used):
+/// no pass runs, whatever asks for one. NO until the manager sets it, before its first pass.
+@property (assign, atomic) BOOL networkHeld;
+
 @end

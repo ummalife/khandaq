@@ -21,11 +21,15 @@ extension OCTManagerConfiguration {
 
         // KHANDAQ (task 19C, NET-02): the person's own proxy, when it is on and its address and port can work.
         let proxy = OwnProxy.stored(userDefaultsManager)
+        // KHANDAQ (NET-02, docs/NETWORK.md rules 47 and 48): on, but its address or port cannot work: the core holds its
+        // network, never a direct connection (it went direct until 14.12.2026).
+        let held = OwnProxy.unusable(userDefaultsManager) != nil
         // KHANDAQ (NET-03, NET-04): Use UDP, Use IPv6 and Find contacts on the local network as Settings > Network holds
         // them. Until then IPv6 and the local network were always on, whatever a person wanted.
         NetworkSwitches.forTheCore(NetworkSwitches.stored(userDefaultsManager))
-            .apply(to: configuration.options, throughProxy: proxy != nil)
+            .apply(to: configuration.options, throughProxy: proxy != nil || held)
         proxy?.apply(to: configuration.options)
+        configuration.networkHeld = held
 
         configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: temporaryDirectory)
 
@@ -185,6 +189,31 @@ struct OwnProxy: Equatable {
         return proxy
     }
 
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 47): why the proxy the settings hold cannot be used while it is on, or nil
+    /// (off, or usable). With a reason the network is held (rule 48): no connection at all, never a direct one.
+    static func unusable(_ defaults: UserDefaultsManager) -> Refusal? {
+        guard defaults.ownProxyEnabled,
+              case .refused(let refusal) = make(host: defaults.ownProxyHost, port: defaults.ownProxyPort) else {
+            return nil
+        }
+        return refusal
+    }
+
+    /// The line of the log for a held network (rule 51): the type and the field at fault, never the address or the
+    /// port.
+    static func heldLine(_ defaults: UserDefaultsManager) -> String {
+        let field: String
+        switch unusable(defaults) {
+            case .badHost?:
+                field = " (address)"
+            case .badPort?:
+                field = " (port)"
+            case nil:
+                field = ""
+        }
+        return "network held: the \(defaults.ownProxyKind.name) proxy cannot be used\(field)"
+    }
+
     /// The options of toxcore with this proxy: its type, its address and port, and TCP only.
     func apply(to options: OCTToxOptions) {
         options.proxyType = kind.toxType
@@ -193,13 +222,22 @@ struct OwnProxy: Equatable {
         options.udpEnabled = false
     }
 
-    /// An IPv4 or IPv6 address written as one, never a name.
+    /// An IPv4 or IPv6 address written as one, never a name; never the unspecified address (0.0.0.0, ::) or a multicast
+    /// one, where no proxy can be (docs/NETWORK.md rule 47, as Android's SocksProxy.host).
     static func isIPAddress(_ text: String) -> Bool {
         guard !text.isEmpty else {
             return false
         }
         var v4 = in_addr()
         var v6 = in6_addr()
-        return text.withCString { inet_pton(AF_INET, $0, &v4) == 1 || inet_pton(AF_INET6, $0, &v6) == 1 }
+        if text.withCString({ inet_pton(AF_INET, $0, &v4) }) == 1 {
+            let address = UInt32(bigEndian: v4.s_addr)
+            return address != 0 && (address >> 28) != 0xE
+        }
+        if text.withCString({ inet_pton(AF_INET6, $0, &v6) }) == 1 {
+            let bytes = withUnsafeBytes(of: &v6) { Array($0) }
+            return bytes.contains { $0 != 0 } && bytes[0] != 0xFF
+        }
+        return false
     }
 }

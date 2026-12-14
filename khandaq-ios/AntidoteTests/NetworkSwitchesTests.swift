@@ -142,11 +142,123 @@ class NetworkSwitchesTests: XCTestCase {
         XCTAssertEqual(options.proxyType, .socks5)
         XCTAssertEqual(options.proxyPort, 9050)
 
-        // A proxy that cannot work is not taken, and neither holds UDP back.
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 48): a proxy that cannot work holds the network: no UDP, no local
+        // network, no proxy of its own, and the manager runs no loop and no pass. It used to start direct.
         defaults.ownProxyHost = "proxy.example.org"
-        options = try startOptions()
-        XCTAssertEqual(flags(options), [true, true, true, true])
-        XCTAssertEqual(options.proxyType, .none)
+        let held = try startConfiguration()
+        XCTAssertEqual(flags(held.options), [false, true, false, false])
+        XCTAssertEqual(held.options.proxyType, .none)
+        XCTAssertTrue(held.networkHeld)
+    }
+
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 47): what makes a proxy switched on unusable, and with it a held network;
+    /// off, nothing the fields hold holds it; the log line names the type and the field, never the address or the port.
+    func testAProxyOnThatCannotBeUsedHoldsTheNetwork() throws {
+        let defaults = UserDefaultsManager()
+        let cases: [(host: String, port: String, refusal: OwnProxy.Refusal?)] = [
+            ("10.0.0.7", "9050", nil), ("::1", "1080", nil), ("fe80::1", "1080", nil),
+            ("", "1080", .badHost), ("proxy.example.org", "1080", .badHost), ("0.0.0.0", "1080", .badHost),
+            ("::", "1080", .badHost), ("224.0.0.251", "1080", .badHost), ("239.1.2.3", "1080", .badHost),
+            ("ff02::fb", "1080", .badHost), ("10.0.0.7", "", .badPort), ("10.0.0.7", "0", .badPort),
+            ("10.0.0.7", "65536", .badPort), ("10.0.0.7", "x", .badPort),
+        ]
+        for item in cases {
+            defaults.ownProxyHost = item.host
+            defaults.ownProxyPort = item.port
+            defaults.ownProxyEnabled = false
+            XCTAssertNil(OwnProxy.unusable(defaults), "off: \(item)")
+            XCTAssertFalse(try startConfiguration().networkHeld, "off: \(item)")
+            defaults.ownProxyEnabled = true
+            XCTAssertEqual(OwnProxy.unusable(defaults), item.refusal, "\(item)")
+            let configuration = try startConfiguration()
+            XCTAssertEqual(configuration.networkHeld, item.refusal != nil, "\(item)")
+            if item.refusal != nil {
+                XCTAssertEqual(configuration.options.proxyType, .none, "\(item)")
+                XCTAssertEqual(flags(configuration.options), [false, true, false, false], "\(item)")
+            }
+            else {
+                XCTAssertEqual(configuration.options.proxyType, .socks5, "\(item)")
+            }
+        }
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "10.0.0.256"
+        defaults.ownProxyPort = "9050"
+        defaults.ownProxyKind = .http
+        XCTAssertEqual(OwnProxy.heldLine(defaults), "network held: the HTTP proxy cannot be used (address)")
+        defaults.ownProxyHost = "10.0.0.7"
+        defaults.ownProxyPort = "90500"
+        defaults.ownProxyKind = .socks5
+        let line = OwnProxy.heldLine(defaults)
+        XCTAssertEqual(line, "network held: the SOCKS5 proxy cannot be used (port)")
+        XCTAssertFalse(line.contains("10.0.0.7") || line.contains("90500"))
+    }
+
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 48): a manager made with a held network never runs the loop of its core and
+    /// makes no bootstrap pass, whatever asks for one (the start of a session, a network change, the fast set, a group
+    /// that iterates once); a manager without it runs its loop. Real cores in folders of the test's own, without UDP
+    /// and the local network; neither is ever asked to bootstrap, so no relay is reached.
+    func testAManagerThatHoldsTheNetworkRunsNoLoopAndNoPass() throws {
+        for held in [true, false] {
+            let folder = FileManager.default.temporaryDirectory
+                .appendingPathComponent("net-held-manager-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+            defer {
+                try? FileManager.default.removeItem(at: folder)
+            }
+            let configuration = try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+            configuration.options.udpEnabled = false
+            configuration.options.localDiscoveryEnabled = false
+            configuration.options.holePunchingEnabled = false
+            configuration.networkHeld = held
+            let made = expectation(description: "the manager")
+            var manager: OCTManager?
+            ToxFactory.createToxWithConfiguration(configuration, encryptPassword: "wake-held-test", successBlock: { created in
+                manager = created
+                made.fulfill()
+            }, failureBlock: { error in
+                XCTFail("no manager: \(error)")
+                made.fulfill()
+            })
+            wait(for: [made], timeout: 60)
+            // The manager's core, as its submanagers reach it (OCTSubmanagerDataSource). The bundle of the tests links a
+            // copy of objcTox of its own, so the app's objects are reached by their selectors and keys, not their class.
+            let object = try XCTUnwrap(manager as? NSObject)
+            let tox = try XCTUnwrap(object.perform(NSSelectorFromString("managerGetTox"))?.takeUnretainedValue() as? NSObject)
+            let bootstrap = try XCTUnwrap(manager?.bootstrap)
+            XCTAssertEqual(tox.value(forKey: "networkHeld") as? Bool, held)
+            XCTAssertEqual((bootstrap as? NSObject)?.value(forKey: "networkHeld") as? Bool, held)
+            if held {
+                bootstrap.bootstrap()
+                bootstrap.rebootstrapOnNetworkChange()
+                bootstrap.performKhandaqBootstrapBurst()
+                _ = tox.perform(NSSelectorFromString("iterateOnce"))
+            }
+            // The loop, when it runs, runs every 50 ms or sooner.
+            let settled = expectation(description: "a second of the core")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                settled.fulfill()
+            }
+            wait(for: [settled], timeout: 5)
+            // Whether tox_iterate ever ran (OCTToxIterateClock), and the timer of the loop.
+            let clock = try XCTUnwrap(tox.value(forKey: "iterateClock") as? NSObject)
+            let ran = clock.value(forKey: "ran") as? Bool
+            if held {
+                XCTAssertEqual(ran, false, "the loop of a held core ran")
+                XCTAssertNil(tox.value(forKey: "timer"), "a held core has the timer of a loop")
+                let passes = expectation(description: "the passes")
+                var count = -1
+                bootstrap.collectDiagnostics { _, made in
+                    count = made.count
+                    passes.fulfill()
+                }
+                wait(for: [passes], timeout: 10)
+                XCTAssertEqual(count, 0, "a held network made a bootstrap pass")
+            }
+            else {
+                XCTAssertEqual(ran, true, "the loop of a core that is not held never ran")
+            }
+            manager = nil
+        }
     }
 
     /// A manager's bootstrap knows, before its first pass, whether toxcore has an IPv6 socket and whether it goes through
@@ -220,6 +332,34 @@ class NetworkSwitchesTests: XCTestCase {
     }
 
     // MARK: - The screen
+
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 50): kept on with an address or a port that cannot work, the Network screen
+    /// opens with the switch on, that field marked and the refusal under the fields, the words a typed value gets.
+    func testTheScreenSaysWhyAHeldProxyCannotWork() throws {
+        let defaults = UserDefaultsManager()
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "proxy.example.org"
+        defaults.ownProxyPort = "9050"
+        try withNetworkScreen { screen in
+            XCTAssertEqual(screen.proxyRow.accessorySwitch?.isOn, true)
+            XCTAssertTrue(screen.hostField.hasError)
+            XCTAssertFalse(screen.portField.hasError)
+            XCTAssertEqual(try self.note(screen), String(localizedKeepingDigits: "air_settings_proxy_bad_host"))
+        }
+        defaults.ownProxyHost = "10.0.0.7"
+        defaults.ownProxyPort = "0"
+        try withNetworkScreen { screen in
+            XCTAssertFalse(screen.hostField.hasError)
+            XCTAssertTrue(screen.portField.hasError)
+            XCTAssertEqual(try self.note(screen), String(localized: "air_settings_proxy_bad_port"))
+        }
+        defaults.ownProxyPort = "9050"
+        try withNetworkScreen { screen in
+            XCTAssertFalse(screen.hostField.hasError || screen.portField.hasError)
+            XCTAssertEqual(try self.note(screen), String(localized: "air_settings_proxy_note"))
+        }
+    }
+
 
     /// In the desktop's order: Connection, Use UDP, Use IPv6, Find contacts on the local network, then the own proxy,
     /// Log for support and Restore default network settings.
@@ -459,13 +599,25 @@ class NetworkSwitchesTests: XCTestCase {
 
     /// The options of a start with the stored settings, for a folder of the test's own.
     private func startOptions() throws -> OCTToxOptions {
+        return try startConfiguration().options
+    }
+
+    /// The configuration a start of the core takes from the stored settings.
+    private func startConfiguration() throws -> OCTManagerConfiguration {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("net-switches-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
         defer {
             try? FileManager.default.removeItem(at: folder)
         }
-        return try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path)).options
+        return try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+    }
+
+    /// The line under the proxy's fields.
+    private func note(_ screen: SettingsAdvancedController) throws -> String? {
+        let label = try XCTUnwrap(screen.proxyNote.allSubviews.compactMap { $0 as? UILabel }
+                                      .first { $0.accessibilityIdentifier == "air.field.note" })
+        return label.text
     }
 
     /// udp, ipv6, the local network, hole punching.

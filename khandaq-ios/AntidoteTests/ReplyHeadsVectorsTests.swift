@@ -361,6 +361,13 @@ final class ReplyHeadsVectorsTests: XCTestCase {
             message.dateInterval = min(date, came)
             message.sortTimestamp = message.dateInterval
         }
+        // KHANDAQ (inbox #198): a text of a person that came after it was sent: when it came, and the time its trailer
+        // says (tssent), as objcTox keeps it.
+        else if let arrived = row["arrived"] {
+            message.dateInterval = Double(Self.start + Self.int64(arrived)) / 1000
+            message.sortTimestamp = min(date, message.dateInterval)
+            message.tssent = date.rounded(.down)
+        }
 
         let kind = row["kind"] as? String ?? "text"
         if kind == "text" {

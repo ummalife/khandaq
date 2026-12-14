@@ -1580,25 +1580,12 @@ extension ChatPrivateController: UITableViewDataSource {
             }
         }
 
-        var incoming_text_message: Bool = false
-        if (!message.isOutgoing()) {
-            if let messageText = message.messageText {
-                incoming_text_message = true
-            }
-        }
-
         // KHANDAQ design (Figma): message timestamps show the time only (no per-message date stamp,
         // which rendered as a cramped second line like "июня22").
-        if (incoming_text_message) {
-            if (message.tssent == 0) {
-                model.dateString = timeFormatter.string(from: message.date())
-            } else {
-               let real_datetime = Date(timeIntervalSince1970: TimeInterval(message.tssent))
-                model.dateString = timeFormatter.string(from: real_datetime)
-            }
-        } else {
-            model.dateString = timeFormatter.string(from: message.date())
-        }
+        // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the one moment of the message, the row of the list's
+        // and the head of a reply's too: a text of the person by when its trailer says it was sent, never later than it
+        // came. It said the trailer's time even later than that, and the list said when it came.
+        model.dateString = timeFormatter.string(from: message.shownDate())
 
         markTranscriptEntry(model, message: message, row: indexPath.row)
 
@@ -2749,9 +2736,8 @@ private extension ChatPrivateController {
         }
 
         let message = messageEntry(atDisplayIndex: row).message
-        let date = (message.tssent != 0)
-            ? Date(timeIntervalSince1970: TimeInterval(message.tssent))
-            : message.date()
+        // KHANDAQ (inbox #198): the day of the moment its bubble shows.
+        let date = message.shownDate()
         floatingDateView.show(AirDayMark.text(for: date, locale: AppLanguage.locale), ink: KQColor.ink2)
     }
 
@@ -4725,8 +4711,8 @@ extension ChatPrivateController {
 
     fileprivate func runKey(forDisplayIndex row: Int) -> AirRunKey {
         let message = messageEntry(atDisplayIndex: row).message
-        let outgoing = message.isOutgoing()
-        let date = (!outgoing && message.tssent != 0) ? Date(timeIntervalSince1970: TimeInterval(message.tssent)) : message.date()
+        // KHANDAQ (inbox #198): the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md 2.4).
+        let date = message.shownDate()
         let author = rowSide(of: message) == .own ? "" : "peer"
         return AirRunKey(author: author, date: date, standsAlone: AirLargeEmoji.stands(in: message))
     }

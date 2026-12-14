@@ -722,7 +722,7 @@ private extension AirListDataSource {
     }
 
     func timeText(for chat: OCTChat) -> String {
-        guard chat.lastActivityDateInterval > 0, let date = chat.lastActivityDate() else {
+        guard let date = AirListDataSource.shownDate(of: chat) else {
             return ""
         }
         return ChatListContent.timeText(for: date, timeFormatter: timeFormatter, dateFormatter: dateFormatter)
@@ -2006,5 +2006,19 @@ extension AirListDataSource {
         }
         let delta = caption.dateInterval - file.dateInterval
         return delta >= 0 && delta <= 5.0
+    }
+}
+
+// MARK: - The moment a row says
+
+extension AirListDataSource {
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment the row of `chat` says, the one the bubble of
+    /// its last message shows (a text of the person by when it was sent); nil for a chat without activity. The row keeps
+    /// its place by when that message came (lastActivityDate). It said 16:30 over a message whose bubble said 15:19.
+    static func shownDate(of chat: OCTChat) -> Date? {
+        guard chat.lastActivityDateInterval > 0, let date = chat.lastActivityDate() else {
+            return nil
+        }
+        return chat.lastMessage.flatMap { $0.isInvalidated ? nil : $0.shownDate() } ?? date
     }
 }

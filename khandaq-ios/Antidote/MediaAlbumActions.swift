@@ -148,6 +148,18 @@ enum MediaAlbumActions {
 /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4): what failed, in one place, for the cells of an album, its menu
 /// and its tests.
 extension OCTMessageAbstract {
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the moment the message is dated by (MessageClock
+    /// .shownInterval): a text of a person by when its trailer says it was sent (tssent), never later than it came here
+    /// (dateInterval); a row of a group's history is kept by its record already, bounded so (objcTox); ours and anything
+    /// else by dateInterval. The bubble said tssent, later than it came for a clock that runs ahead, and the list said
+    /// when it came.
+    func shownDate() -> Date {
+        let outgoing = isOutgoing()
+        return Date(timeIntervalSince1970: MessageClock.shownInterval(ours: outgoing,
+                                                                    sent: outgoing ? dateInterval : tssent,
+                                                                    arrived: outgoing ? 0 : dateInterval))
+    }
+
     /// A file of ours, cancelled, that nobody called off (OCTMessageFilePausedByUserCancel): it failed, and Send again
     /// offers it. One a person called off did not fail; one cancelled before the mark was kept has none, and counts as
     /// failed. "Not sent" of the album counts both.

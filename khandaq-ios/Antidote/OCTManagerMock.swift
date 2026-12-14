@@ -55,6 +55,26 @@ class OCTManagerMock: NSObject, OCTManager {
         if ProcessInfo.processInfo.arguments.contains("DEMO_STORE") {
             thinForStoreFrames()
         }
+        // KHANDAQ (inbox #198): a walk of the one moment of a message asks for a text that came late.
+        if ProcessInfo.processInfo.arguments.contains("DEMO_LATE") {
+            addLateText()
+        }
+    }
+
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): a text of Amina's written 71 minutes ago that comes now,
+    /// as objcTox keeps one that waited for us: dateInterval when it came, tssent the time of its trailer, sorted by the
+    /// earlier. The newest message of her chat, so that her row in the list says its time.
+    private func addLateText() {
+        guard let amina = demoConversation(OCTManagerMock.demoAminaKey) else {
+            return
+        }
+        let now = Date().timeIntervalSince1970
+        realm.beginWriteTransaction()
+        let late = addDemoText(chat: amina.chat, sender: amina.friend, text: "Written while you were away, it came just now",
+                               date: now)
+        late.tssent = (now - 71 * 60).rounded(.down)
+        late.sortTimestamp = late.tssent
+        try! realm.commitWriteTransaction()
     }
     
     func configuration() -> OCTManagerConfiguration {

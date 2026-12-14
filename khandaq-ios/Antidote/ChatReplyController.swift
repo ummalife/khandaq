@@ -240,7 +240,9 @@ final class ChatReplyController {
 
         var meta = MessageReplyHelper.ReplyMeta()
         meta.localMessageId = MessageReplyHelper.stableLocalId(message.uniqueIdentifier)
-        meta.sortTimestampMs = Int64(message.dateInterval * 1000)
+        // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when a text of a person
+        // says it was sent: the device of its author finds the message by it. It carried when the text came here.
+        meta.sortTimestampMs = Int64(message.shownDate().timeIntervalSince1970 * 1000)
         meta.previewText = preview
 
         // KHANDAQ (02.12.2026, inbox #115): the head carries the key of the author and the name they gave themselves,

@@ -32,9 +32,9 @@ import androidx.annotation.Nullable;
  * and history record of it) and a digest of the text; for a file the author's key and the transfer id
  * (msg_id_hash). What made it decides what it stops:
  * <ul>
- *   <li>{@link Origin#LOCAL} (a member's message deleted here) and {@link Origin#OWN} (ours, deleted for everyone):
- *   a text with that id from the same author, or with that id and the same text from anyone, as the live path's
- *   dedup (#89) matches a relay that names another key; a file by its transfer id, from anyone;</li>
+ *   <li>{@link Origin#LOCAL} (a member's message, or ours, deleted here alone) and {@link Origin#OWN} (ours, deleted
+ *   for everyone): a text with that id from the same author, or with that id and the same text from anyone, as the
+ *   live path's dedup (#89) matches a relay that names another key; a file by its transfer id, from anyone;</li>
  *   <li>{@link Origin#REMOTE} (deleted for everyone by its author) and {@link Origin#UNSEEN} (the same, for a
  *   message not here yet): only that author's copies. The author is the peer toxcore authenticated as the sender of
  *   the delete, so a member can only ever stop messages of their own.</li>
@@ -118,7 +118,7 @@ final class GroupMessageTombstones
 
     enum Origin
     {
-        /** A member's message, deleted here. */
+        /** A member's message, or ours deleted for me (14.12.2026), deleted here alone: never sent again. */
         LOCAL('l', true, 2),
         /** Our own, deleted here for everyone: sent again to members that may lack the delete. */
         OWN('o', true, 2),

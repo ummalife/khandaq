@@ -247,8 +247,10 @@ public class ToolbarActionMode implements ActionMode.Callback
                     }
                     else
                     {
-                        // group chat view
-                        delete_selected_group_messages(context, true, "deleting Messages ...");
+                        // group chat view: KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): the group's question, as the
+                        // chat with a person's; it owns the end too.
+                        showDeleteScopeForGroup(end, cancelled);
+                        return true;
                     }
                 }
                 else
@@ -460,6 +462,67 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
             // fall back to a plain retract-for-both if the dialog can't be shown
             delete_selected_messages(context, true, false, "deleting Messages ...");
+            end.run();
+        }
+    }
+
+    /**
+     * KHANDAQ (docs/MESSAGE-MENU.md 2.2, main 14.12.2026): the Delete of a group asks as the chat with a person's does,
+     * by HelperMessageDelete.groupDeleteReach: Delete for everyone and Delete for me when every message chosen is ours
+     * with its delete for everyone; Delete for me alone when one of ours cannot go for everyone (a private message of
+     * the group, a text not sent yet) or a member's is with ours; nothing when none is ours, deleted here as before.
+     * Before, a message of ours went for everyone with no question. {@code end} once deleted; {@code cancelled} when
+     * the question is let go.
+     */
+    private void showDeleteScopeForGroup(final Runnable end, final Runnable cancelled)
+    {
+        final java.util.List<com.zoffcc.applications.sorm.GroupMessage> chosen = new java.util.ArrayList<>();
+        try
+        {
+            for (Long mid : selected_group_messages)
+            {
+                final java.util.List<com.zoffcc.applications.sorm.GroupMessage> rows =
+                        TrifaToxService.orma.selectFromGroupMessage().idEq(mid).toList();
+                if (rows != null && !rows.isEmpty())
+                {
+                    chosen.add(rows.get(0));
+                }
+            }
+        }
+        catch (Exception ignored)
+        {
+        }
+
+        final int[] choices = HelperMessageDelete.groupDeleteChoices(HelperMessageDelete.groupDeleteReach(chosen));
+        if (choices.length == 0)
+        {
+            delete_selected_group_messages(context, true, "deleting Messages ...", false);
+            end.run();
+            return;
+        }
+
+        // X-8: every answer deletes, which cannot be taken back, so all are in the danger colour.
+        final CharSequence[] items = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++)
+        {
+            items[i] = AirUi.inDanger(context, context.getString(choices[i]));
+        }
+
+        try
+        {
+            final androidx.appcompat.app.AlertDialog scope = new ScreenshotGuard.DialogBuilder(context).setItems(items,
+                    (d, which) -> {
+                        delete_selected_group_messages(context, true, "deleting Messages ...",
+                                                       choices[which] == R.string.delete_for_everyone);
+                        end.run();
+                    }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
+                    .setOnCancelListener(d -> cancelled.run()).create();
+            AirUi.showDialog(context, scope, true);
+        }
+        catch (Exception e)
+        {
+            // Without the question nothing goes for everyone: deleted here alone.
+            delete_selected_group_messages(context, true, "deleting Messages ...", false);
             end.run();
         }
     }

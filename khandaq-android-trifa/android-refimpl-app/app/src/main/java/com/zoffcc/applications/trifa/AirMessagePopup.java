@@ -1132,7 +1132,8 @@ final class AirMessagePopup
                 ToolbarActionMode.perform(activity, R.id.action_edit, end, end);
                 break;
             case DELETE:
-                // The 1:1 question (for me, for everyone) ends the selection when it is answered or let go.
+                // The question (for me, for everyone) of a person's chat or a group ends the selection when it is
+                // answered or let go.
                 ToolbarActionMode.perform(activity, R.id.action_delete, end, end);
                 break;
             case REPORT:

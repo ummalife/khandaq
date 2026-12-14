@@ -176,6 +176,46 @@ the rule to them is a separate task, decided on the iOS power measurements.
     none (rule 16). The restricted-network mode (rule 14) paces only the passes the backoff lets through,
     and a pass it holds back does not count as a gap of the backoff.
 
+## A proxy that cannot be used
+
+Added 14.12.2026 (NET-02; the lead's decision D8 of the wake task). One rule for the three clients. A person
+who switches their own proxy on does so to hide the device's address: a proxy whose settings cannot carry a
+connection must never turn into a direct connection, for Tox or for anything else the app sends.
+
+47. The own proxy is **unusable** when its switch is on (the desktop: a Proxy type other than none; Android
+    and iOS: Connect through your own proxy) and its settings, as stored when the core starts, give no proxy:
+    - the address is empty, longer than toxcore takes (255 bytes), the unspecified address (`0.0.0.0`, `::`)
+      or a multicast address; on the phones also anything but an IP literal, the only form they take
+      (a name would be looked up on the device, past the proxy; the desktop passes a name to toxcore);
+    - the port is not a whole number from 1 to 65535 (empty, 0, letters).
+
+    A proxy that is usable but does not answer is no part of this rule: toxcore then talks to the proxy
+    and nothing else, and the node stays offline by itself (rule 14 keeps the restricted-network hint off).
+48. With an unusable proxy the network is **held**: the core is made, so contacts, history and settings
+    stay readable and what is written waits as for someone offline, but not a packet leaves for Tox. UDP,
+    LAN discovery and hole punching are off, no TCP connection is opened, no bootstrap pass runs (neither
+    the passes of rules 1 to 14 and 41 to 46 nor the offline re-bootstrap), and toxcore's loop does not
+    run. Never a direct connection, and never another proxy in its place (Android: not Orbot).
+49. Nothing else goes out either while it holds: no wake and no push registration ([WAKE.md](WAKE.md) 5.6),
+    no update check, no node list from mirrors (rule 32), nothing of the app over HTTP.
+50. The refusal is visible where the proxy is set: under its fields in Settings > Network, the words the
+    fields give when such a value is typed (the address, or the port, that cannot work), shown as soon as
+    the screen opens; the node's state says offline, with no new words of its own.
+51. The log says it once per start of the core, with the type and the field at fault, never the address or
+    the port: `network held: the SOCKS5 proxy cannot be used (address)`.
+52. It ends as any change of the proxy does: the person corrects the field or switches the proxy off, and
+    the network starts again with what is then stored (the restart of the network the client asks for
+    after a change of the proxy).
+
+Where the clients stand (14 December 2026): **iOS** went direct (OwnProxy gave no proxy and the core started
+without one); this rule is its next commit. **The desktop** starts toxcore without a proxy, UDP as set, when
+the type is set and the address is empty or the port 0 (`ToxOptions::makeToxOptions`, `toxoptions.cpp`): the
+switch of Settings > Network stores the type at once, so turning it on and restarting before the address is
+typed goes direct; its HTTP already sends nothing (`UpdateNetwork::route`). **Android** gets no proxy from
+`SocksProxy.own()` and starts toxcore with Orbot when Orbot's switch is on, else direct; its settings refuse to
+switch the proxy on without an address and a port, but stored values that went bad still go direct. Each is a
+task of its own.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind
@@ -432,8 +472,8 @@ the salt and the inputs appear in no output; the order and the caps of rule 25; 
     list. The compiled set ships empty, and with no mirror the client makes no request at all. The
     first fetch comes 1 to 3 minutes after start, at random; then one a day after a fetch that
     verified, and one 6 hours ± 30 % after one that did not; the mirrors are asked in random order,
-    each once a round at most, 30 s each. Requests go through the proxy set in the profile, and a
-    proxy without an address or port means no request. The phones fetch only while the app runs
+    each once a round at most, 30 s each. Requests go through the proxy set in the profile, and an
+    unusable proxy (rule 47) means no request. The phones fetch only while the app runs
     anyway: no new background work.
 33. A request carries no identifier: a `GET` of the list and of its `.sig` with no query string,
     `User-Agent: Khandaq` without a version, `Accept-Language: *`, `Accept-Encoding: identity`, no
@@ -578,7 +618,7 @@ folder) asks khandaq.org whether a newer release is out:
 - **What:** `GET https://khandaq.org/downloads/khandaq-desktop-update.json` and its `.sig`, at most
   64 KiB and 4 KiB, 30 s each. `User-Agent: Khandaq` without a version, `Accept-Language: *`,
   `Accept-Encoding: identity`; no cookies, no identifiers, no redirect followed. Through the proxy
-  set in the profile; a proxy without an address or port means no request at all.
+  set in the profile; an unusable proxy ([rule 47](#a-proxy-that-cannot-be-used)) means no request at all.
 - **Trust:** the manifest counts only once the release key's signature (SSHSIG, namespace
   `khandaq-desktop-update`) verifies with the key compiled into the app; see
   [DESKTOP-SIGNING.md](DESKTOP-SIGNING.md#5-the-desktop-update-manifest).

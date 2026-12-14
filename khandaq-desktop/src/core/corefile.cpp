@@ -433,7 +433,7 @@ void CoreFile::rejectFileRecvRequest(uint32_t friendId, uint32_t fileId)
 }
 
 void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path,
-                                     const QByteArray& offerId)
+                                     const QByteArray& offerId, bool placeChosen)
 {
     QMutexLocker locker{coreLoopLock};
 
@@ -468,6 +468,7 @@ void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString
         return;
     }
     file->setFilePath(part);
+    file->placeChosen = placeChosen;
     if (!file->open(true)) {
         qWarning() << "acceptFileRecvRequest: Unable to open file" << part
                    << file->file->errorString();

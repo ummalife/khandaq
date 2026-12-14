@@ -461,6 +461,14 @@ FileResume fileResume(const QByteArray& offerId, qint64 offerSize, const FileHer
 ToxFile::Stamp fileStampAt(const QString& path);
 
 /**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 2; the audit of MSG-34, D3): whether the
+ * file the app left at path is still as it left it: there under that very name (a rename that
+ * changes only the case of its letters is a rename, also on a disk that ignores the case), with
+ * that length and that last change. Nothing to compare by: it is not.
+ */
+bool fileUntouchedAt(const QString& path, qint64 bytes, qint64 modifiedMs);
+
+/**
  * KHANDAQ (0.2.57): whether the file at a path is the part a file of the person left there, from
  * the stamp recorded of it (recorded) and that of the path now (now, fileStampAt): the same file,
  * made when that one was, and, where its cut is known, as it was then. With nothing to tell it by,

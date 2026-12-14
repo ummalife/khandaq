@@ -460,8 +460,9 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             }
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7, rule 2): a file of theirs that came
             // whole, where the app left it, to take at its end only while it is still so; of a
-            // person or a group.
-            if (autoDelete && isSuccess && file.direction == ToxFile::RECEIVING && !file.filePath.isEmpty()) {
+            // person or a group. One the person put where they chose (Save as) is theirs.
+            if (autoDelete && isSuccess && file.direction == ToxFile::RECEIVING && !file.filePath.isEmpty()
+                && !file.placeChosen) {
                 const ToxFile::Stamp stamp = Air::fileStampAt(file.filePath);
                 autoDelete->fileKept(autoDeleteOf(sender, Air::AutoDelete::kindFile, 0, 0, file.resumeFileId).entry,
                                      file.filePath, stamp.bytes, stamp.modifiedMs);

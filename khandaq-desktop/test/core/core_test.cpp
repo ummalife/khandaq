@@ -1911,7 +1911,10 @@ void TestCore::a_file_the_person_refused_comes_again_only_by_their_tap()
     QTRY_COMPARE_WITH_TIMEOUT(bobLog.of(bobLog.offered).size(), 4, connected_message_wait);
     const ToxFile fourth = bobLog.of(bobLog.offered).last();
     bob->getCoreFile()->markFileRecvRefused(fourth.friendId, fourth.resumeFileId);
-    bob->getCoreFile()->acceptFileRecvRequest(fourth.friendId, fourth.fileNum, target);
+    // KHANDAQ (task 31, the audit of MSG-34, D3): the place the person chose stays with the file,
+    // which auto-delete then never takes from there.
+    bob->getCoreFile()->acceptFileRecvRequest(fourth.friendId, fourth.fileNum, target, QByteArray(),
+                                              true);
     QTRY_VERIFY_WITH_TIMEOUT(bobLog.of(bobLog.finished).size() == 1
                                  && aliceLog.of(aliceLog.finished).size() == 1,
                              bootstrap_timeout);
@@ -1919,6 +1922,8 @@ void TestCore::a_file_the_person_refused_comes_again_only_by_their_tap()
     QVERIFY(!bobLog.of(bobLog.accepted).first().refusedHere);
     QVERIFY(!bobLog.of(bobLog.finished).first().refusedHere);
     QCOMPARE(bobLog.of(bobLog.finished).first().filePath, target);
+    QVERIFY(bobLog.of(bobLog.finished).first().placeChosen);
+    QVERIFY(!bobLog.of(bobLog.offered).last().placeChosen);
     QVERIFY(!QFileInfo::exists(Air::partFilePath(target)));
     QVERIFY(readFile(target) == content);
 }

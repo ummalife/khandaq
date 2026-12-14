@@ -1005,7 +1005,7 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
 + (NSString *)kindForFileName:(NSString *)fileName
 {
     NSString *lower = fileName.lowercaseString ?: @"";
-    if ([lower hasSuffix:@".file.m4a"]) {
+    if ([self isVoiceNoteName:fileName]) {
         return kOCTPushPreviewKindVoice;
     }
     NSString *extension = lower.pathExtension;
@@ -1017,6 +1017,24 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
         return kOCTPushPreviewKindPhoto;
     }
     return kOCTPushPreviewKindFile;
+}
+
++ (BOOL)isVoiceNoteName:(NSString *)name
+{
+    if (! [name isKindOfClass:[NSString class]]) {
+        return NO;
+    }
+    static NSRegularExpression *rule;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        // At least one character of any kind, then .file.m4a, or Android's .file.m4a, _, 30 to 43 letters and digits
+        // and .m4a: letters written out, the Latin ones alone, never a case-insensitive match, which takes some others.
+        rule = [NSRegularExpression
+            regularExpressionWithPattern:@"\\A.+\\.[Ff][Ii][Ll][Ee]\\.[Mm]4[Aa](?:_[A-Za-z0-9]{30,43}\\.[Mm]4[Aa])?\\z"
+                                 options:NSRegularExpressionDotMatchesLineSeparators
+                                   error:NULL];
+    });
+    return [rule firstMatchInString:name options:0 range:NSMakeRange(0, name.length)] != nil;
 }
 
 + (NSString *)prefixOfString:(NSString *)text characters:(NSUInteger)limit

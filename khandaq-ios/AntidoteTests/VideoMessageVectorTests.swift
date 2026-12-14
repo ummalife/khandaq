@@ -99,6 +99,35 @@ final class VideoMessageVectorTests: XCTestCase {
         XCTAssertEqual(cases.count, 17)
     }
 
+    /// KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): the one rule of a voice note's
+    /// name, as every client reads it: every name the clients sent a voice note under is one, in any case, the name
+    /// Android keeps one under when its own is taken already too; "x.file.m4a.jpg" is a photo, ".file.m4a" alone a
+    /// file. Each reading of this app gives what the vectors say: the rule, a name and a path, what is fetched without
+    /// asking, the kind of a file, a push, the history a new member is sent and a quote. iOS took any name with
+    /// ".file.m4a" inside it before.
+    func testAVoiceNoteIsOneByTheNameItCameWith() throws {
+        let cases = try self.cases("voiceNames")
+        XCTAssertGreaterThanOrEqual(cases.count, 27)
+        for item in cases {
+            let what = item["case"] as? String ?? "?"
+            let name = try XCTUnwrap(item["name"] as? String, what)
+            let voice = try XCTUnwrap(item["voice"] as? Bool, what)
+            let kind = try XCTUnwrap(item["kind"] as? String, what)
+            XCTAssertEqual(OCTPushPreview.isVoiceNoteName(name), voice, what)
+            XCTAssertEqual(VoiceMessageHelper.isVoiceMessage(fileName: name, filePath: nil), voice, what)
+            let path = "/Files/7F3A91C0/" + name
+            XCTAssertEqual(VoiceMessageHelper.isVoiceMessage(fileName: nil, filePath: path), voice, what)
+            XCTAssertEqual(VoiceMessageHelper.isAutoFetchableVoiceNote(fileName: name, fileSize: 24_000), voice, what)
+            XCTAssertEqual(VideoMessage.kindOfName(name).rawValue, kind, what)
+            XCTAssertEqual(OCTPushPreview.kind(forFileName: name), kind, what)
+            XCTAssertEqual(OCTNewMemberHistory.isVoiceNote(name), voice, what)
+            if name.rangeOfCharacter(from: .whitespacesAndNewlines) == nil {
+                // A quote is a voice note's name when it is one word (MessageReplyHelper.isQuotedVoiceFileName).
+                XCTAssertEqual(MessageReplyHelper.isQuotedVoiceFileName(name), voice, what)
+            }
+        }
+    }
+
     func testNames() throws {
         let cases = try self.cases("names")
         for item in cases {

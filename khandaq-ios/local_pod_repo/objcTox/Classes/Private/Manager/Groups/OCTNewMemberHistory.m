@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNewMemberHistory.h"
+#import "OCTPushPreview.h"
 
 static const uint8_t kOCTNewMemberHistoryMagic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTNewMemberHistoryVersion = 0x02;
@@ -744,7 +745,8 @@ static NSMutableData *OCTNMHHead(uint8_t packetId)
 
 + (BOOL)isVoiceNote:(NSString *)filename
 {
-    return [filename hasSuffix:kOCTNewMemberHistoryVoiceSuffix];
+    // KHANDAQ (14.12.2026): the one rule of a voice note's name (OCTPushPreview isVoiceNoteName:).
+    return [OCTPushPreview isVoiceNoteName:filename];
 }
 
 + (BOOL)isCommunityChatId:(NSString *)chatIdHex

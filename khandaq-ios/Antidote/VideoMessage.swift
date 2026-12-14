@@ -132,8 +132,9 @@ enum VideoMessage {
     // MARK: - What a client shows (section 3)
 
     /// The kind of a file by its name alone, as every client reads it today: voice, video, photo or file.
+    /// KHANDAQ (14.12.2026): a voice note by the one rule of every client (OCTPushPreview.isVoiceNoteName).
     static func kindOfName(_ name: String) -> Kind {
-        if name.hasSuffix(voiceSuffix) {
+        if OCTPushPreview.isVoiceNoteName(name) {
             return .voice
         }
         guard let dot = name.lastIndex(of: "."), dot != name.startIndex else {

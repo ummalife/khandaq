@@ -11,6 +11,8 @@
 
 // Used to retain proxy_host option.
 @property (nonatomic, copy) NSString *proxyHostStorage;
+// KHANDAQ (NET-02): the bytes Tox_Options points at for proxy_host, NUL-terminated, kept as long as these options live.
+@property (nonatomic, strong) NSData *proxyHostBytes;
 
 @end
 
@@ -135,7 +137,12 @@
 - (void)setProxyHost:(NSString *)host
 {
     self.proxyHostStorage = host;
-    tox_options_set_proxy_host(self.options, self.proxyHostStorage.UTF8String);
+    // KHANDAQ (NET-02): Tox_Options keeps only this pointer, and the buffer of UTF8String of a short string (a tagged
+    // one, as "127.0.0.1" is once a copy of the options made it again) went with the autorelease pool that made it: read
+    // back later, the host named whatever had reused that memory, and the wakes through the proxy looked that name up.
+    const char *utf8 = host.UTF8String;
+    self.proxyHostBytes = (utf8 != NULL) ? [NSData dataWithBytes:utf8 length:strlen(utf8) + 1] : nil;
+    tox_options_set_proxy_host(self.options, self.proxyHostBytes.bytes);
 }
 
 - (uint16_t)proxyPort

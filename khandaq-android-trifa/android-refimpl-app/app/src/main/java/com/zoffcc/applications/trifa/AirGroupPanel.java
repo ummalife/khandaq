@@ -446,6 +446,33 @@ final class AirGroupPanel
      * -1 when neither says. One quick read, as the member menu makes on a tap: the private message
      * sheet asks it when it opens and again on Send (AirGroupModel.writesPrivately).
      */
+    /**
+     * KHANDAQ (MESSAGE-MENU.md 2.2): what we may write in the group now, by our role and who may write there, as the
+     * group's own field has it (read): WRITE while toxcore does not say our role.
+     */
+    static AirGroupModel.ComposeRight composeRight(final String groupId)
+    {
+        final int role = selfRole(groupId);
+        if (role < 0)
+        {
+            return AirGroupModel.ComposeRight.WRITE;
+        }
+        int voice = AirGroupModel.VOICE_ALL;
+        if (AirLiveOverride.group(groupId) == null)
+        {
+            try
+            {
+                final long groupNum = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+                voice = groupNum < 0 ? AirGroupModel.VOICE_ALL : MainActivity.tox_group_get_voice_state(groupNum);
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "composeRight:EE:" + e.getMessage());
+            }
+        }
+        return AirGroupModel.ComposeRight.make(role, voice);
+    }
+
     static int selfRole(final String groupId)
     {
         final AirLiveOverride.Source standIn = AirLiveOverride.group(groupId);

@@ -358,8 +358,9 @@ final class ChatReplyPreviewController
         {
             return;
         }
-        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a swipe in a group we left starts no reply.
-        if (!HelperGroup.group_takes_our_messages(message.group_identifier))
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a swipe in a group we left starts no reply; nor
+        // (MESSAGE-MENU.md 2.2) where we may not write, whose field is not there.
+        if (!HelperGroup.group_may_reply(message.group_identifier, message.private_message != 0))
         {
             return;
         }

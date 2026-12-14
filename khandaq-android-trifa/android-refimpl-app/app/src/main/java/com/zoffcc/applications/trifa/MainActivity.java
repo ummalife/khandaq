@@ -10047,6 +10047,12 @@ public class MainActivity extends KqActivity
                 // line said "peer 3 changed role to" and toxcore's name of the event.
                 add_system_message_to_group_chat(group_identifier,
                         HelperGroup.group_role_line(group_number, target_peer_id, a_Tox_Group_Mod_Event));
+                // KHANDAQ (MSG-07): made an observer, our reactions that never went are taken off; toxcore sends none.
+                if ((target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value)
+                    && (target_peer_id == tox_group_self_get_peer_id(group_number)))
+                {
+                    HelperMessageReaction.dropOwnUnsentGroupReactionsLater(group_identifier);
+                }
             }
 
             update_group_in_groupmessagelist(group_identifier);

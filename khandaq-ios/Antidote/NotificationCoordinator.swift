@@ -467,9 +467,11 @@ extension NotificationCoordinator {
 
     /// KHANDAQ (GRP-09): whether a chat that unreadChatsPredicate counts by its last message holds an unread message it
     /// shows: a last message that counts for nothing (a hidden member's, or one their hide made read) may stand over
-    /// none.
+    /// none. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4; the audit of MSG-34, 2k): so may a last message past its end,
+    /// in a chat with a person too, before the sweep takes it.
     func holdsShownUnread(_ chat: OCTChat) -> Bool {
-        guard !chat.isInvalidated, chat.isGroup, let last = chat.lastMessage, AirHiddenMembers.countsForNothing(last) else {
+        guard !chat.isInvalidated, let last = chat.lastMessage,
+              (chat.isGroup && AirHiddenMembers.countsForNothing(last)) || AutoDeleteSweeper.isHidden(last) else {
             return true
         }
         guard let objects = submanagerObjects else {

@@ -55,8 +55,10 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
     init(chat: OCTChat, submanagerObjects: OCTSubmanagerObjects, excludingMessageIds: [String] = [],
          albums: MediaAlbumLog = .empty, previewOnly: (OCTMessageAbstract) -> Bool = { _ in false }) {
         var subpredicates: [NSPredicate] = [
-            // KHANDAQ (GRP-09): not the files of the members hidden here.
-            AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil", chat.uniqueIdentifier)),
+            // KHANDAQ (GRP-09): not the files of the members hidden here. KHANDAQ (task 31, docs/AUTO-DELETE.md 7.4; the
+            // audit of MSG-34, 2k): nor a file past its end, before the sweep takes it.
+            AutoDeleteSweeper.shown(AirHiddenMembers.shown(NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
+                                                                       chat.uniqueIdentifier))),
 
             NSCompoundPredicate(orPredicateWithSubpredicates: [
                 NSPredicate(format: "messageFile.fileType == \(OCTMessageFileType.ready.rawValue)"),

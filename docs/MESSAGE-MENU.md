@@ -66,7 +66,7 @@ An item that does not apply is left out; the others keep this order. Never shown
 | 12 | Cancel sending | an album of ours with an item still going or waiting to go |
 | 13 | Delete | always, in transit too |
 | 14 | Report | someone else's message in a group |
-| 15 | Select | always |
+| 15 | Select | always, but in the private chat with a member of a group (2.5) |
 
 The quick reactions stand over the menu in a chat with a person, in a group and in Saved Messages, where a reaction
 stays on this device (MSG-07 says which messages take one).
@@ -97,8 +97,9 @@ stays on this device (MSG-07 says which messages take one).
   desktop `FileTransferWidget::act`). Since 12.12.2026 Android does not ask either: a touch listener left from TRIfA
   took the cross before the design's click and asked "cancel Filetransfer?" with yes and no, in the six holders of a
   file of a person still on its way (`AirDialogsOnlyTest`).
-- **Delete** asks once, as today (Delete for Everyone where every message is ours and has its id, else for me). It is
-  offered in transit too: a text that waits goes from the log and from the tray and is not sent, and the delete
+- **Delete** asks once, as today (Delete for Everyone where every message is ours and has its id, else for me). A
+  private message of a group is never deleted for everyone, though ours has an id of its own (docs/AUTO-DELETE.md
+  section 6): its retraction would go to the whole group, so it goes from this device. It is offered in transit too: a text that waits goes from the log and from the tray and is not sent, and the delete
   packet goes when it had left once, as the tray's Cancel does (DESIGN.md, "In transit"); a file of ours on its way is
   cancelled and goes; a file of theirs not here is declined, or stopped, and goes. A private message of a group goes
   from this device alone, ours too, whatever id it has (docs/AUTO-DELETE.md section 6, rule 2): never for everyone.
@@ -117,6 +118,14 @@ caption, Forward and Delete on the whole album. The album's own items do not dep
 
 As a chat with a person, with every message ours: Reply, Edit at any age, Pin, the copies, Forward, Delete, Select,
 and the reactions. No Report, no line under the menu (section 3).
+
+### 2.5 The private chat with a member of a group
+
+Where a client shows the private messages with one member on a screen of their own (iOS), a message there has the
+menu of a private message of the group, as in the group's log: Reply where we may write privately to a member who is
+in the group (the answer is written in that chat's field), Pin or Unpin (the pins of the group), the copies,
+Translate, Forward, Delete (from this device), Report on the member's; never Edit; no reactions on iOS (section 9).
+**No Select** there for now (main, 14.12.2026): that chat has no choosing of several. It comes if it is needed.
 
 ## 3. The line under the menu
 

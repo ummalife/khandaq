@@ -761,6 +761,9 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
 
             if (getEnableLogging())
                 fp.activity = ps.value("activity", QDateTime()).toDateTime();
+            fp.wakeAddress = ps.value("wakeAddress").toString();
+            fp.wakeAddressMs = ps.value("wakeAddressMs", 0).toLongLong();
+            fp.wakeAddressDead = ps.value("wakeAddressDead", false).toBool();
             friendLst.insert(ToxPk(fp.addr).getByteArray(), fp);
         }
         ps.endArray();
@@ -1202,6 +1205,11 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
 
             if (getEnableLogging())
                 ps.setValue("activity", frnd.activity);
+            if (!frnd.wakeAddress.isEmpty()) {
+                ps.setValue("wakeAddress", frnd.wakeAddress);
+                ps.setValue("wakeAddressMs", frnd.wakeAddressMs);
+                ps.setValue("wakeAddressDead", frnd.wakeAddressDead);
+            }
 
             ++index;
         }
@@ -2954,6 +2962,58 @@ void Settings::setFriendActivity(const ToxPk& id, const QDateTime& activity)
     QMutexLocker locker{&bigLock};
     auto& frnd = getOrInsertFriendPropRef(id);
     frnd.activity = activity;
+}
+
+Settings::WakeAddress Settings::getFriendWakeAddress(const ToxPk& id) const
+{
+    QMutexLocker locker{&bigLock};
+    WakeAddress address;
+    const auto it = friendLst.find(id.getByteArray());
+    if (it != friendLst.end()) {
+        address.url = it->wakeAddress;
+        address.receivedMs = it->wakeAddressMs;
+        address.dead = it->wakeAddressDead;
+    }
+    return address;
+}
+
+bool Settings::setFriendWakeAddress(const ToxPk& id, const QString& url, qint64 nowMs)
+{
+    constexpr qint64 dayMs = 24LL * 60 * 60 * 1000;
+    QMutexLocker locker{&bigLock};
+    auto& frnd = getOrInsertFriendPropRef(id);
+    const bool write = frnd.wakeAddress != url || frnd.wakeAddressDead || nowMs - frnd.wakeAddressMs >= dayMs
+                       || nowMs < frnd.wakeAddressMs;
+    frnd.wakeAddress = url;
+    frnd.wakeAddressDead = false;
+    if (write) {
+        frnd.wakeAddressMs = nowMs;
+    }
+    return write;
+}
+
+bool Settings::setFriendWakeAddressDead(const ToxPk& id)
+{
+    QMutexLocker locker{&bigLock};
+    const auto it = friendLst.find(id.getByteArray());
+    if (it == friendLst.end() || it->wakeAddress.isEmpty() || it->wakeAddressDead) {
+        return false;
+    }
+    it->wakeAddressDead = true;
+    return true;
+}
+
+bool Settings::dropFriendWakeAddress(const ToxPk& id)
+{
+    QMutexLocker locker{&bigLock};
+    const auto it = friendLst.find(id.getByteArray());
+    if (it == friendLst.end() || it->wakeAddress.isEmpty()) {
+        return false;
+    }
+    it->wakeAddress.clear();
+    it->wakeAddressMs = 0;
+    it->wakeAddressDead = false;
+    return true;
 }
 
 void Settings::saveFriendSettings(const ToxPk& id)

@@ -99,6 +99,19 @@ public:
     void show(ContentLayout* contentLayout_) final;
     /** KHANDAQ (task 18, D4b): the band of a call of this chat, which the lock screen carries while locked. */
     AirCallBand* callBandOfChat() const;
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W1): since when Wait and call runs for the person (ms since
+     * 1970), 0 while it does not.
+     */
+    qint64 callWaitSinceMs() const;
+    /**
+     * KHANDAQ (NOT-03): asks whether a wake can go to the person's phone now: an address of theirs
+     * is held and alive, and the proxy of the profile can be used. The words of a wait say so, as
+     * on the phones.
+     */
+    void setCanWakePhone(std::function<bool()> canWake);
+    /** KHANDAQ (NOT-03): whether a wake can go to their phone changed: the words of a wait follow. */
+    void wakePhoneChanged();
 
     static const QString ACTION_PREFIX;
 
@@ -120,6 +133,8 @@ signals:
     /** "Remove" in the dossier, confirmed there: the main window removes the contact. */
     void removeFriendRequested(const ToxPk& friendPk);
     void blockFriendRequested(const ToxPk& friendPk);
+    /** KHANDAQ (NOT-03): Wait and call began or ended (callWaitSinceMs). */
+    void callWaitChanged();
 
 public slots:
     void onAvInvite(uint32_t friendId, bool video);
@@ -193,6 +208,10 @@ private:
     /** "Yusuf is offline: the call will not get through", with Wait and call. */
     void askToWait(bool video);
     void cancelWaiting();
+    /** KHANDAQ (NOT-03): Wait and call begins or ends, and says so (callWaitChanged). */
+    void setWaitingToCall(bool waiting);
+    /** KHANDAQ (NOT-03): whether a wake can go to the person's phone now (setCanWakePhone). */
+    bool wakesPhone() const;
     /** Answer on the band: the microphone first, the camera for With video, then the answer. */
     void answerIncoming(bool video);
     /** Their call still rings: they may hang up while the system asks for access. */
@@ -336,6 +355,9 @@ private:
     AirCallBand* callBand;
     /** Wait and call was chosen: the call starts once the person is online. */
     bool waitingToCall = false;
+    /** KHANDAQ (NOT-03): since when, ms since 1970. */
+    qint64 waitingSinceMs = 0;
+    std::function<bool()> canWakePhone;
     bool waitingVideo = false;
     /** The call that rings or is on came from them. */
     bool callIncoming = false;

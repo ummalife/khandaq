@@ -397,9 +397,11 @@ bool AirTray::eventFilter(QObject* watched, QEvent* event)
 }
 
 void AirTray::setItems(const QVector<AirQueueItem>& items, const QString& personName,
-                       bool personLive, bool nodeOnline)
+                       bool personLive, bool nodeOnline, bool phoneWoken)
 {
-    detail->setText(nodeOnline ? AirStrings::text(Text::TrayWait).arg(Names::isolate(personName))
+    // KHANDAQ (NOT-03): and that their phone gets a signal with no text, when it does, as the phones say.
+    detail->setText(nodeOnline ? AirStrings::text(phoneWoken ? Text::TrayWaitWake : Text::TrayWait)
+                                     .arg(Names::isolate(personName))
                                : AirStrings::text(Text::NoNetworkNote));
     if (!items.isEmpty()) {
         title->setText(AirStrings::trayHeadText(items.size()));

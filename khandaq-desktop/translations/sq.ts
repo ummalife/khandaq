@@ -7854,6 +7854,21 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows nuk e hapi çelësin e kësaj kyçjeje në këtë kompjuter. Provoni sërish ose hapeni me çelësin tuaj të rikuperimit.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Do të nisen vetë sapo %1 të vijë në linjë. Telefoni merr një sinjal pa tekst dhe i tërheq vetë mesazhet.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Mund të prisni këtu: telefoni i personit merr një sinjal pa tekst dhe thirrja nis sapo ai të jetë në linjë.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Telefonit të personit i shkoi një sinjal pa tekst. Thirrja nis vetë sapo ai të jetë në linjë.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

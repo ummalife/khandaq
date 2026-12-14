@@ -7854,6 +7854,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows дар ин компютер калиди ин қулфро накушод. Боз кӯшиш кунед ё онро бо калиди барқарорсозии худ кушоед.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Ҳамин ки %1 ба шабака ояд, онҳо худ ба худ мераванд. Телефон сигнали бе матн мегирад ва онҳоро худаш мегирад.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Шумо метавонед дар ин ҷо интизор шавед: ба телефони ӯ сигнали бе матн меравад ва занг ҳамин ки ӯ ба шабака ояд, оғоз мешавад.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Ба телефони ӯ сигнали бе матн рафт. Занг ҳамин ки ӯ ба шабака ояд, худ ба худ оғоз мешавад.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

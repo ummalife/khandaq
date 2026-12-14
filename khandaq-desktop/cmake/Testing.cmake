@@ -99,6 +99,16 @@ auto_test(net updateswap "" "")
 set(KHANDAQ_UPDATE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/updates/update_vectors.json")
 auto_test(net updatepolicy "" "")
 target_compile_definitions(test_updatepolicy PRIVATE KHANDAQ_UPDATE_VECTORS="${KHANDAQ_UPDATE_VECTORS}")
+# KHANDAQ (NOT-03, docs/WAKE.md): waking a contact's phone, against the vectors every client reads
+# (tools/wake/wake_vectors.json); the request and the TLS of a wake (a relay of the test on this computer); the
+# wakes of a profile.
+set(KHANDAQ_WAKE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/wake/wake_vectors.json")
+auto_test(model airwake "" "")
+target_compile_definitions(test_airwake PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}")
+auto_test(net wakerelay "" "")
+target_compile_definitions(test_wakerelay PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}"
+  KHANDAQ_WAKE_TLS_SERVER="${CMAKE_SOURCE_DIR}/test/net/wake_tls_server.py")
+auto_test(net wakeservice "" "")
 auto_test(chatlog chatlinestorage "" "")
 # KHANDAQ (wave 1, 30.11.2026): the messages chosen in a conversation.
 auto_test(chatlog chatselection "" "")

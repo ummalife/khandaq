@@ -255,6 +255,11 @@ void FriendMessageDispatcher::setSelfOnline(bool online)
     }
 }
 
+qint64 FriendMessageDispatcher::newestWaitingMs()
+{
+    return offlineMsgEngine.newestWaitingMs();
+}
+
 void FriendMessageDispatcher::setBeforeSend(std::function<void(const Message& message)> before)
 {
     beforeSend = std::move(before);
@@ -288,6 +293,7 @@ void FriendMessageDispatcher::sendProcessedMessage(Message const& message,
 
     if (!reachable()) {
         offlineMsgEngine.addUnsentMessage(message, onOfflineMsgComplete, tag);
+        emit messageWaits();
         return;
     }
 
@@ -384,6 +390,7 @@ void FriendMessageDispatcher::sendCoreProcessedMessage(Message const& message,
                                             tag);
     } else {
         offlineMsgEngine.addUnsentMessage(message, onOfflineMsgComplete, tag);
+        emit messageWaits();
     }
 }
 

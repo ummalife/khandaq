@@ -1,0 +1,1773 @@
+{
+ "contract": "docs/WAKE.md",
+ "relay": "https://push.khandaq.org",
+ "maxBytes": 1372,
+ "slotsMs": [
+  0,
+  45000,
+  120000,
+  300000,
+  720000,
+  1800000,
+  3600000,
+  7200000,
+  14400000,
+  21600000
+ ],
+ "coalesceMs": 45000,
+ "retryMs": 60000,
+ "backoffFirstMs": 60000,
+ "backoffMaxMs": 7200000,
+ "addressDays": 180,
+ "testSecret": "khandaq wake test secret",
+ "tests": {
+  "desktop": "khandaq-desktop/test/model/airwake_test.cpp"
+ },
+ "addresses": [
+  {
+   "says": "a route address with its capability",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": "Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0"
+   }
+  },
+  {
+   "says": "a route address without a capability",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": ""
+   }
+  },
+  {
+   "says": "the capability first",
+   "text": "https://push.khandaq.org/wake?cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0&r=0123456789abcdef0123456789abcdef",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": "Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0"
+   }
+  },
+  {
+   "says": "a token address as the phones publish it",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "address": {
+    "kind": "token",
+    "id": "fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+    "cap": "Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0"
+   }
+  },
+  {
+   "says": "a token address with type=1 first",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?type=1&id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+   "address": {
+    "kind": "token",
+    "id": "fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+    "cap": ""
+   }
+  },
+  {
+   "says": "a from= in the address is kept out of the request",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&from=ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": ""
+   }
+  },
+  {
+   "says": "an unknown name is ignored",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&v=2",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": ""
+   }
+  },
+  {
+   "says": "a token with percent-escapes is read decoded",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2%3AAPA91bH.example-token_0123456789",
+   "address": {
+    "kind": "token",
+    "id": "fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+    "cap": ""
+   }
+  },
+  {
+   "says": "empty",
+   "text": "",
+   "refused": "size"
+  },
+  {
+   "says": "one byte over the packet",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&pad=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "refused": "size"
+  },
+  {
+   "says": "exactly the packet",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&pad=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": ""
+   }
+  },
+  {
+   "says": "http, not https",
+   "text": "http://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef",
+   "refused": "prefix"
+  },
+  {
+   "says": "another host",
+   "text": "https://push.khandaq.org.example.com/wake?r=0123456789abcdef0123456789abcdef",
+   "refused": "prefix"
+  },
+  {
+   "says": "the legacy relay of others",
+   "text": "https://tox.zoff.xyz/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+   "refused": "prefix"
+  },
+  {
+   "says": "an upper-case host",
+   "text": "https://PUSH.khandaq.org/wake?r=0123456789abcdef0123456789abcdef",
+   "refused": "prefix"
+  },
+  {
+   "says": "a port",
+   "text": "https://push.khandaq.org:443/wake?r=0123456789abcdef0123456789abcdef",
+   "refused": "prefix"
+  },
+  {
+   "says": "a path below",
+   "text": "https://push.khandaq.org/wake/x?r=0123456789abcdef0123456789abcdef",
+   "refused": "prefix"
+  },
+  {
+   "says": "ntfy",
+   "text": "https://ntfy.sh/khandaq",
+   "refused": "prefix"
+  },
+  {
+   "says": "userinfo",
+   "text": "https://push.khandaq.org@evil.example/wake?r=0123456789abcdef0123456789abcdef",
+   "refused": "character"
+  },
+  {
+   "says": "an at sign in the query",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&x=a@b",
+   "refused": "character"
+  },
+  {
+   "says": "a backslash",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&x=a\\b",
+   "refused": "character"
+  },
+  {
+   "says": "a fragment",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef#x",
+   "refused": "character"
+  },
+  {
+   "says": "a space",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef ",
+   "refused": "character"
+  },
+  {
+   "says": "a line feed",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef\n",
+   "refused": "character"
+  },
+  {
+   "says": "a letter outside ASCII",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&n=é",
+   "refused": "character"
+  },
+  {
+   "says": "a pair without =",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap",
+   "refused": "query"
+  },
+  {
+   "says": "an empty name",
+   "text": "https://push.khandaq.org/wake?=x&r=0123456789abcdef0123456789abcdef",
+   "refused": "query"
+  },
+  {
+   "says": "an empty pair",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "refused": "query"
+  },
+  {
+   "says": "r twice",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&r=0123456789abcdef0123456789abcdef",
+   "refused": "twice"
+  },
+  {
+   "says": "cap twice",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "refused": "twice"
+  },
+  {
+   "says": "a route address with an id",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+   "refused": "shape"
+  },
+  {
+   "says": "a token address with r",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789&r=0123456789abcdef0123456789abcdef",
+   "refused": "shape"
+  },
+  {
+   "says": "a route address without r",
+   "text": "https://push.khandaq.org/wake?cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "refused": "shape"
+  },
+  {
+   "says": "a token address without id",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?type=1",
+   "refused": "shape"
+  },
+  {
+   "says": "a route id in upper case",
+   "text": "https://push.khandaq.org/wake?r=0123456789ABCDEF0123456789ABCDEF",
+   "refused": "route"
+  },
+  {
+   "says": "a route id of 31",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcde",
+   "refused": "route"
+  },
+  {
+   "says": "a route id of 33",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef0",
+   "refused": "route"
+  },
+  {
+   "says": "a route id with a letter past f",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdeg",
+   "refused": "route"
+  },
+  {
+   "says": "a token of 9",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_R",
+   "refused": "token"
+  },
+  {
+   "says": "a token of 10",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk",
+   "address": {
+    "kind": "token",
+    "id": "fT3x9aQ_Rk",
+    "cap": ""
+   }
+  },
+  {
+   "says": "a plus in a token",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=abc+defghijkl",
+   "refused": "token"
+  },
+  {
+   "says": "a broken escape",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789%4",
+   "refused": "token"
+  },
+  {
+   "says": "an escape that is not hex",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789%zz",
+   "refused": "token"
+  },
+  {
+   "says": "an escape of a line feed",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789%0A",
+   "refused": "token"
+  },
+  {
+   "says": "an empty capability",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=",
+   "refused": "cap"
+  },
+  {
+   "says": "a capability of 15",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2p",
+   "refused": "cap"
+  },
+  {
+   "says": "a capability of 16",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL",
+   "address": {
+    "kind": "route",
+    "id": "0123456789abcdef0123456789abcdef",
+    "cap": "Qk3vN0b1Xc8sY2pL"
+   }
+  },
+  {
+   "says": "a capability of 257",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "refused": "cap"
+  },
+  {
+   "says": "a capability with base64 padding",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0=",
+   "refused": "cap"
+  },
+  {
+   "says": "a capability with a plus",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5+E9uI4oA6zD1fG3hJ5kM7n0",
+   "refused": "cap"
+  },
+  {
+   "says": "bytes that are not UTF-8",
+   "hex": "68747470733a2f2f707573682e6b68616e6461712e6f72672f77616b653f723dff",
+   "refused": "utf8"
+  }
+ ],
+ "requests": [
+  {
+   "says": "a route with its capability",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "body": "{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\",\"cap\":\"Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0\"}",
+   "authorization": "Bearer c13afc37dc3db60448268b062c41f01981ef80e3fe07569381004749011bc251",
+   "preimage": "0123456789abcdef0123456789abcdef\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  },
+  {
+   "says": "a route without one",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "body": "{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\"}",
+   "authorization": "Bearer c13afc37dc3db60448268b062c41f01981ef80e3fe07569381004749011bc251",
+   "preimage": "0123456789abcdef0123456789abcdef\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  },
+  {
+   "says": "a token with its capability",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?type=1&id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "body": "{\"token\":\"fT3x9aQ_Rk-2:APA91bH.example-token_0123456789\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\",\"cap\":\"Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0\"}",
+   "authorization": "Bearer 070009726e33f64ca1c19027eafab27ff3c3f32e794f10fca4b7ac11d3c6799a",
+   "preimage": "fT3x9aQ_Rk-2:APA91bH.example-token_0123456789\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  },
+  {
+   "says": "a from= of the address is not the sender",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&from=ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "body": "{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\"}",
+   "authorization": "Bearer c13afc37dc3db60448268b062c41f01981ef80e3fe07569381004749011bc251",
+   "preimage": "0123456789abcdef0123456789abcdef\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  }
+ ],
+ "answers": [
+  {
+   "status": 200,
+   "means": "through"
+  },
+  {
+   "status": 201,
+   "means": "through"
+  },
+  {
+   "status": 204,
+   "means": "through"
+  },
+  {
+   "status": 299,
+   "means": "through"
+  },
+  {
+   "status": 300,
+   "means": "used"
+  },
+  {
+   "status": 302,
+   "means": "used"
+  },
+  {
+   "status": 400,
+   "means": "dead"
+  },
+  {
+   "status": 401,
+   "means": "profile_backoff"
+  },
+  {
+   "status": 403,
+   "means": "profile_backoff"
+  },
+  {
+   "status": 404,
+   "means": "dead"
+  },
+  {
+   "status": 410,
+   "means": "dead"
+  },
+  {
+   "status": 429,
+   "means": "address_backoff"
+  },
+  {
+   "status": 500,
+   "means": "used"
+  },
+  {
+   "status": 502,
+   "means": "used"
+  },
+  {
+   "status": 503,
+   "means": "used"
+  },
+  {
+   "status": -1,
+   "means": "none"
+  }
+ ],
+ "schedules": [
+  {
+   "says": "A message waits: a wake now, then the slots to 6 h, then nothing",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765728800000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ],
+    [
+     1765701800000,
+     "A",
+     "through"
+    ],
+    [
+     1765703600000,
+     "A",
+     "through"
+    ],
+    [
+     1765707200000,
+     "A",
+     "through"
+    ],
+    [
+     1765714400000,
+     "A",
+     "through"
+    ],
+    [
+     1765721600000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "They come online at 3 min: the schedule ends",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700180000,
+     "contact": "A",
+     "online": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765728800000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Delivered or cancelled at 3 min: nothing waits, nothing more",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700180000,
+     "contact": "A",
+     "waiting": 0
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765728800000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "A new message 10 s after a wake: inside 45 s, skipped; its 45 s slot goes",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700010000,
+     "contact": "A",
+     "waiting": 1765700010000
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700180000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700055000,
+     "A",
+     "through"
+    ],
+    [
+     1765700130000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "A new message 20 min later starts the slots again",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765701200000,
+     "contact": "A",
+     "waiting": 1765701200000
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765707200000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ],
+    [
+     1765701200000,
+     "A",
+     "through"
+    ],
+    [
+     1765701245000,
+     "A",
+     "through"
+    ],
+    [
+     1765701320000,
+     "A",
+     "through"
+    ],
+    [
+     1765701500000,
+     "A",
+     "through"
+    ],
+    [
+     1765701920000,
+     "A",
+     "through"
+    ],
+    [
+     1765703000000,
+     "A",
+     "through"
+    ],
+    [
+     1765704800000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Our node offline: nothing; back at 3 min: the last slot reached, not the ones missed",
+   "startMs": 1765700000000,
+   "start": {
+    "node": false,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700180000,
+     "node": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765701200000,
+   "wakes": [
+    [
+     1765700180000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Back after 20 min and refused (500): the 12 min slot, then the 30 min slot, never the ones missed",
+   "startMs": 1765700000000,
+   "start": {
+    "node": false,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765701200000,
+     "node": true
+    }
+   ],
+   "answers": [
+    500,
+    200,
+    200
+   ],
+   "endMs": 1765702400000,
+   "wakes": [
+    [
+     1765701200000,
+     "A",
+     "used"
+    ],
+    [
+     1765701800000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "No address: nothing",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "address": false
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": []
+  },
+  {
+   "says": "An address that came at 1 min takes the wake then",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "address": false
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700060000,
+     "contact": "A",
+     "address": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700180000,
+   "wakes": [
+    [
+     1765700060000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "An address older than 180 days wakes nobody",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1781252000000,
+     "contact": "A",
+     "waiting": 1781252000000
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1781255600000,
+   "wakes": []
+  },
+  {
+   "says": "404: the address is dead, nothing more",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    404,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "dead"
+    ]
+   ]
+  },
+  {
+   "says": "410 and 400 too",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {},
+     "B": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700000000,
+     "contact": "B",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    410,
+    400,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "dead"
+    ],
+    [
+     1765700000000,
+     "B",
+     "dead"
+    ]
+   ]
+  },
+  {
+   "says": "A dead address lives again with a new packet 181",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700600000,
+     "contact": "A",
+     "address": true
+    }
+   ],
+   "answers": [
+    404,
+    200,
+    200
+   ],
+   "endMs": 1765700900000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "dead"
+    ],
+    [
+     1765700600000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "429: this address waits 1 min, then 2, then 4; the slot is kept",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    429,
+    429,
+    429,
+    200,
+    200
+   ],
+   "endMs": 1765700900000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "address_backoff"
+    ],
+    [
+     1765700060000,
+     "A",
+     "address_backoff"
+    ],
+    [
+     1765700180000,
+     "A",
+     "address_backoff"
+    ],
+    [
+     1765700420000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "429 of one contact does not hold another",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {},
+     "B": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700000000,
+     "contact": "B",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    429,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700120000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "address_backoff"
+    ],
+    [
+     1765700000000,
+     "B",
+     "through"
+    ],
+    [
+     1765700045000,
+     "B",
+     "through"
+    ],
+    [
+     1765700060000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "B",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "401: our signature, not the address: the whole profile waits, the address stays",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {},
+     "B": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700000000,
+     "contact": "B",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    401,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700180000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "profile_backoff"
+    ],
+    [
+     1765700060000,
+     "A",
+     "through"
+    ],
+    [
+     1765700060000,
+     "B",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "B",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "403 as 401, doubling",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    403,
+    403,
+    200,
+    200
+   ],
+   "endMs": 1765700360000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "profile_backoff"
+    ],
+    [
+     1765700060000,
+     "A",
+     "profile_backoff"
+    ],
+    [
+     1765700180000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "500: the slot is used",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    500,
+    502,
+    200
+   ],
+   "endMs": 1765700180000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "used"
+    ],
+    [
+     1765700045000,
+     "A",
+     "used"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "No answer: again in 60 s, the slot kept",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    200,
+    200
+   ],
+   "endMs": 1765700180000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700060000,
+     "A",
+     "none"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Wait and call wakes as a message does; its end ends it",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "call": 1765700000000
+    },
+    {
+     "t": 1765700240000,
+     "contact": "A",
+     "call": 0
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Wait and call while a message already waits: a new thing, a wake now",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700600000,
+     "contact": "A",
+     "call": 1765700600000
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700780000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ],
+    [
+     1765700600000,
+     "A",
+     "through"
+    ],
+    [
+     1765700645000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Online contacts are not woken",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "online": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": []
+  },
+  {
+   "says": "They go offline with a message of 5 min without its receipt: its 5 min slot now",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "online": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700300000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700301000,
+     "contact": "A",
+     "online": false
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700780000,
+   "wakes": [
+    [
+     1765700301000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "A restart with a message of 3 days: one wake once our node is online, then nothing",
+   "startMs": 1765700000000,
+   "start": {
+    "node": false,
+    "contacts": {
+     "A": {
+      "waiting": 1765700000000
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765959200000,
+     "restart": true
+    },
+    {
+     "t": 1765959230000,
+     "node": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200
+   ],
+   "endMs": 1766045600000,
+   "wakes": [
+    [
+     1765959230000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "A restart with a message of 20 min: the 12 min slot at once, then 30 min",
+   "startMs": 1765700000000,
+   "start": {
+    "node": false,
+    "contacts": {
+     "A": {
+      "waiting": 1765700000000
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765701200000,
+     "restart": true
+    },
+    {
+     "t": 1765701205000,
+     "node": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765702700000,
+   "wakes": [
+    [
+     1765701205000,
+     "A",
+     "through"
+    ],
+    [
+     1765701800000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "The contact removed: nothing more",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700060000,
+     "contact": "A",
+     "address": false
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "Two contacts keep their own slots",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {},
+     "B": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700060000,
+     "contact": "B",
+     "waiting": 1765700060000
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700240000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700045000,
+     "A",
+     "through"
+    ],
+    [
+     1765700060000,
+     "B",
+     "through"
+    ],
+    [
+     1765700105000,
+     "B",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700180000,
+     "B",
+     "through"
+    ]
+   ]
+  }
+ ]
+}

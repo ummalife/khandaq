@@ -105,7 +105,7 @@ public:
      * detail line says the messages wait for our node instead.
      */
     void setItems(const QVector<AirQueueItem>& items, const QString& personName, bool personLive,
-                  bool nodeOnline = true);
+                  bool nodeOnline = true, bool phoneWoken = false);
     /** The most the list of messages may take, so the transcript stays in view. */
     void setMaximumItemsHeight(int height);
     /**

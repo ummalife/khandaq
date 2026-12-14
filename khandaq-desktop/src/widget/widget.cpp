@@ -136,6 +136,8 @@
 #include "src/model/status.h"
 #include "src/net/updatecheck.h"
 #include "src/net/updateinstaller.h"
+#include "src/net/wakerelay.h"
+#include "src/net/wakeservice.h"
 #include "src/nexus.h"
 #include "src/persistence/lockerase.h"
 #include "src/persistence/locksession.h"
@@ -1344,6 +1346,9 @@ void Widget::updateIcons()
 
 Widget::~Widget()
 {
+    // KHANDAQ (NOT-03): the wakes in flight go first, while what they read is still here.
+    delete wakeService;
+    wakeService = nullptr;
     // KHANDAQ (task 31): the thread of the core asks the engine no more before an offer.
     if (core && autoDelete) {
         core->getCoreFile()->setBeforeOffer(CoreFile::BeforeOffer());
@@ -1647,6 +1652,30 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);
     connect(core, &Core::friendFileReplyReceived, this, &Widget::onFriendFileReplyReceived);
+    // KHANDAQ (NOT-03, docs/WAKE.md): the phones of contacts who are offline are woken while
+    // something of ours waits for them; never from the second space (section 5.7), which keeps no
+    // address either.
+    if (!wakeService && !Spaces::isSpaceName(profile.getName())) {
+        WakeService::Source source;
+        source.facts = [this](qint64 nowMs) { return wakeFacts(nowMs); };
+        source.address = [this](const QString& key, Air::Wake::Address* out) {
+            return Air::Wake::read(settings.getFriendWakeAddress(ToxPk(key)).url.toUtf8(), out);
+        };
+        source.sender = [this] { return core ? core->getSelfPublicKey().toString() : QString(); };
+        source.nowMs = [] { return QDateTime::currentMSecsSinceEpoch(); };
+        std::unique_ptr<WakeRelay> relay(
+            new WakeRelay(WakeRelay::Setup::forThisCopy([this] { return settings.getProxy(); })));
+        wakeService = new WakeService(std::move(source), std::move(relay), this);
+        wakeService->setNodeOnline(ownNodeOnline);
+        connect(wakeService, &WakeService::addressDead, this, &Widget::onWakeAddressDead);
+    }
+    connect(core, &Core::friendWakeAddressReceived, this, &Widget::onFriendWakeAddress);
+    connect(core, &Core::friendLinkChanged, this, [this](uint32_t friendId, int toxConnection) {
+        wakeLinks.insert(friendId, toxConnection);
+        if (wakeService) {
+            wakeService->poke();
+        }
+    });
     // KHANDAQ (29.11.2026): what Copy on a contact puts from now on (DESIGN-contact-ids.md §2).
     connect(core, &Core::friendAddressKnown, this, [this](uint32_t, const QString& address) {
         if (airLocal) {
@@ -1855,12 +1884,97 @@ void Widget::onDisconnected()
 void Widget::setOwnNodeOnline(bool online)
 {
     ownNodeOnline = online;
+    // KHANDAQ (NOT-03, W2): a wake waits for our own node.
+    if (wakeService) {
+        wakeService->setNodeOnline(online);
+    }
     for (const auto& dispatcher : friendMessageDispatchers) {
         dispatcher->setSelfOnline(online);
     }
     for (const auto& dispatcher : groupMessageDispatchers) {
         dispatcher->setSelfOnline(online);
     }
+}
+
+QVector<Air::Wake::Plan::Facts> Widget::wakeFacts(qint64 nowMs)
+{
+    QVector<Air::Wake::Plan::Facts> facts;
+    if (!friendList) {
+        return facts;
+    }
+    for (Friend* const f : friendList->getAllFriends()) {
+        const ToxPk friendPk = f->getPublicKey();
+        const Settings::WakeAddress held = settings.getFriendWakeAddress(friendPk);
+        if (held.url.isEmpty()) {
+            continue;
+        }
+        if (!Air::Wake::usable(true, held.receivedMs, false, nowMs)) {
+            // Not sent again for addressDays: the relay has dropped what it names.
+            if (settings.dropFriendWakeAddress(friendPk)) {
+                settings.saveFriendSettings(friendPk);
+            }
+            continue;
+        }
+        Air::Wake::Plan::Facts fact;
+        fact.key = friendPk.toString();
+        fact.online = Status::isOnline(f->getStatus()) || wakeLinks.value(f->getId(), 0) != 0;
+        const auto dispatcher = friendMessageDispatchers.value(friendPk);
+        fact.waitingMs = dispatcher ? dispatcher->newestWaitingMs() : 0;
+        const ChatForm* const form = chatForms.value(friendPk);
+        fact.callMs = form ? form->callWaitSinceMs() : 0;
+        fact.usable = !held.dead && Air::Wake::read(held.url.toUtf8());
+        facts.append(fact);
+    }
+    return facts;
+}
+
+void Widget::onFriendWakeAddress(const ToxPk& friendPk, const QByteArray& bytes)
+{
+    if (!wakeService || !friendList->findFriend(friendPk)) {
+        return;
+    }
+    Air::Wake::Refusal why = Air::Wake::Refusal::None;
+    if (!Air::Wake::read(bytes, nullptr, &why)) {
+        // The kept address stays (docs/WAKE.md A8); the log says why, never what.
+        qDebug() << "Wake: an address refused," << Air::Wake::refusalCode(why);
+        return;
+    }
+    const QString url = QString::fromLatin1(bytes);
+    const Settings::WakeAddress before = settings.getFriendWakeAddress(friendPk);
+    const bool could = canWakePhone(friendPk);
+    if (settings.setFriendWakeAddress(friendPk, url, QDateTime::currentMSecsSinceEpoch())) {
+        settings.saveFriendSettings(friendPk);
+    }
+    if (before.url != url || before.dead) {
+        wakeService->addressChanged(friendPk.toString());
+    }
+    ChatForm* const form = chatForms.value(friendPk);
+    if (form && canWakePhone(friendPk) != could) {
+        form->wakePhoneChanged();
+    }
+}
+
+void Widget::onWakeAddressDead(const QString& key)
+{
+    const ToxPk friendPk(key);
+    if (settings.setFriendWakeAddressDead(friendPk)) {
+        settings.saveFriendSettings(friendPk);
+    }
+    if (ChatForm* const form = chatForms.value(friendPk)) {
+        form->wakePhoneChanged();
+    }
+}
+
+bool Widget::canWakePhone(const ToxPk& friendPk) const
+{
+    if (!wakeService) {
+        return false;
+    }
+    const Settings::WakeAddress held = settings.getFriendWakeAddress(friendPk);
+    QNetworkProxy route;
+    return !held.url.isEmpty()
+           && Air::Wake::usable(true, held.receivedMs, held.dead, QDateTime::currentMSecsSinceEpoch())
+           && Air::Wake::read(held.url.toUtf8()) && UpdateNetwork::route(settings.getProxy(), route);
 }
 
 void Widget::onStatusSet(Status::Status status)
@@ -2807,6 +2921,16 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     friendForm->installEventFilter(this);
 
     friendMessageDispatchers[friendPk] = friendMessageDispatcher;
+    // KHANDAQ (NOT-03, docs/WAKE.md W1): what a wake of their phone depends on, and the words of a
+    // wait that say it goes.
+    if (wakeService) {
+        WakeService* const wakes = wakeService;
+        connect(friendMessageDispatcher.get(), &FriendMessageDispatcher::messageWaits, wakes,
+                &WakeService::poke);
+        connect(newfriend, &Friend::onlineOfflineChanged, wakes, [wakes] { wakes->poke(); });
+        connect(friendForm, &ChatForm::callWaitChanged, wakes, &WakeService::poke);
+    }
+    friendForm->setCanWakePhone([this, friendPk] { return canWakePhone(friendPk); });
     friendChatLogs[friendPk] = chatHistory;
     friendChatrooms[friendPk] = chatroom;
     friendWidgets[friendPk] = widget;
@@ -4106,6 +4230,12 @@ void Widget::forgetFriend(const Friend& f, bool removeHistory)
         badgeBook->clear(f.getPersistentId().toString());
     }
 
+    // KHANDAQ (NOT-03): no more wakes for them; the address goes with their settings, and their
+    // number may be another friend's next.
+    if (wakeService) {
+        wakeService->forget(f.getPublicKey().toString());
+    }
+    wakeLinks.remove(f.getId());
     // Nobody is left to send the queue to. Pending rows of a kept history join the queue again
     // if the person is added back, as they did before the queue was kept apart.
     if (Outbox* const outbox = history ? history->getOutbox() : nullptr) {

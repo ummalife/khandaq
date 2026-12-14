@@ -962,6 +962,11 @@ signals:
      */
     void friendAddressKnown(uint32_t friendId, const QString& address);
     /**
+     * KHANDAQ (NOT-03, docs/WAKE.md section 2): the bytes after the id of a lossless packet 181 of a
+     * friend, the address of their phone at the push relay as they sent it, read by the window.
+     */
+    void friendWakeAddressReceived(const ToxPk& friendPk, const QByteArray& address);
+    /**
      * KHANDAQ (29.11.2026, inbox #70): a contact told us their key in one of our groups (lossless
      * packet 162, checked as DESIGN-group-invite-members.md §2 has it): the chat id, the contact
      * and that key, 64 hexadecimal characters in upper case each. alreadyInNotice: they were in
@@ -1427,6 +1432,7 @@ private:
     /** KHANDAQ (29.11.2026): our whole ID to a friend, lossless packet 161. */
     void sendOwnId(uint32_t friendId);
     void handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length);
+    void handleWakeAddressPacket(uint32_t friendId, const uint8_t* data, size_t length);
     bool autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo);
     /**
      * KHANDAQ (29.11.2026, inbox #70): the group of the chat id while we are in it: synced, as a

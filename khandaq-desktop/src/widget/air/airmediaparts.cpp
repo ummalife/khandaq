@@ -1411,6 +1411,19 @@ AirCallBand::~AirCallBand()
     Translator::unregister(this);
 }
 
+void AirCallBand::setWakeNote(bool phoneWoken_)
+{
+    if (phoneWoken != phoneWoken_) {
+        phoneWoken = phoneWoken_;
+        retranslate();
+    }
+}
+
+bool AirCallBand::wakeNote() const
+{
+    return phoneWoken;
+}
+
 void AirCallBand::setPhase(Phase phase_, const QString& person_, bool video_)
 {
     current = phase_;
@@ -1599,7 +1612,7 @@ void AirCallBand::retranslate()
         break;
     }
     state->setText(words);
-    note->setText(AirStrings::text(Text::CallWaitingNote));
+    note->setText(AirStrings::text(phoneWoken ? Text::CallWaitingNoteWake : Text::CallWaitingNote));
     declineButton->setText(AirStrings::text(Text::CallDecline));
     videoButton->setText(AirStrings::text(Text::CallAnswerVideo));
     answerButton->setText(AirStrings::text(Text::CallAnswer));

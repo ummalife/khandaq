@@ -7895,6 +7895,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows не открыла ключ этой блокировки на этом компьютере. Повторите попытку или снимите блокировку ключом восстановления.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Уйдут сами, как только %1 появится в сети. Телефон получит сигнал без текста и заберёт их сам.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Можно подождать здесь: на телефон собеседника уйдёт сигнал без текста, и звонок начнётся, когда он появится в сети.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>На телефон собеседника ушёл сигнал без текста. Звонок начнётся сам, когда он появится в сети.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

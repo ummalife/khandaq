@@ -7854,6 +7854,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows بۇ كومپيۇتېردا بۇ قۇلۇپنىڭ ئاچقۇچىنى ئاچمىدى. قايتا سىناڭ ياكى ئۇنى ئەسلىگە كەلتۈرۈش ئاچقۇچىڭىز بىلەن ئېچىڭ.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>%1 تورغا چىقىشى بىلەنلا ئۇلار ئۆزلۈكىدىن يولغا چىقىدۇ. تېلېفونغا تېكىستسىز سىگنال بارىدۇ ۋە ئۇ ئۇلارنى ئۆزى ئېلىپ كېتىدۇ.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>بۇ يەردە كۈتسىڭىز بولىدۇ: ئۇنىڭ تېلېفونىغا تېكىستسىز سىگنال بارىدۇ، ئۇ تورغا چىققاندا چاقىرىق باشلىنىدۇ.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>ئۇنىڭ تېلېفونىغا تېكىستسىز سىگنال كەتتى. ئۇ تورغا چىققاندا چاقىرىق ئۆزلۈكىدىن باشلىنىدۇ.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

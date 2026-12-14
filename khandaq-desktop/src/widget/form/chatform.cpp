@@ -79,6 +79,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QDateTime>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMenu>
@@ -650,7 +651,7 @@ void ChatForm::refreshQueue()
     failedList->setItems(failed);
     tray->setItems(online ? QVector<AirQueueItem>{} : waiting,
                    Air::shortName(f->getDisplayedName()), online,
-                   !airSource || Air::nodeOnline(airSource->networkState()));
+                   !airSource || Air::nodeOnline(airSource->networkState()), wakesPhone());
     // The rows of the unsent messages are made afresh: they join the order where they stand.
     orderTabs();
     // The question of Clear history says how many of them it takes.
@@ -1449,7 +1450,7 @@ void ChatForm::onAvInvite(uint32_t friendId, bool video)
     }
 
     // Their call ends a wait for them, and a voice note that plays.
-    waitingToCall = false;
+    setWaitingToCall(false);
     AirVoicePlayer::instance().stop();
     callIncoming = true;
     lastCallIsVideo = video;
@@ -1643,8 +1644,9 @@ void ChatForm::askToWait(bool video)
 {
     const QPointer<ChatForm> self(this);
     const QString person = Air::shortName(f->getDisplayedName());
+    // KHANDAQ (NOT-03): the words say a signal goes to their phone when one can, as on the phones.
     AirDialog::confirm(this, AirStrings::text(AirText::CallOfflineTitle).arg(Names::isolate(person)),
-                       AirStrings::text(AirText::CallOfflineWait),
+                       AirStrings::text(wakesPhone() ? AirText::CallOfflineWaitWake : AirText::CallOfflineWait),
                        AirStrings::text(AirText::CallWaitAction), AirDialog::Verb::Ink, [self, video] {
                            ChatForm* const form = self.data();
                            if (!form) {
@@ -1655,8 +1657,9 @@ void ChatForm::askToWait(bool video)
                                form->placeCall(video);
                                return;
                            }
-                           form->waitingToCall = true;
+                           form->setWaitingToCall(true);
                            form->waitingVideo = video;
+                           form->callBand->setWakeNote(form->wakesPhone());
                            form->callBand->setPhase(AirCallBand::Phase::Waiting,
                                                     Air::shortName(form->f->getDisplayedName()));
                            form->updateCallButtons();
@@ -1665,11 +1668,45 @@ void ChatForm::askToWait(bool video)
 
 void ChatForm::cancelWaiting()
 {
-    waitingToCall = false;
+    setWaitingToCall(false);
     if (callBand->phase() == AirCallBand::Phase::Waiting) {
         callBand->setPhase(AirCallBand::Phase::None);
     }
     updateCallButtons();
+}
+
+void ChatForm::setWaitingToCall(bool waiting)
+{
+    if (waiting == waitingToCall) {
+        return;
+    }
+    waitingToCall = waiting;
+    waitingSinceMs = waiting ? QDateTime::currentMSecsSinceEpoch() : 0;
+    emit callWaitChanged();
+}
+
+qint64 ChatForm::callWaitSinceMs() const
+{
+    return waitingToCall ? waitingSinceMs : 0;
+}
+
+void ChatForm::setCanWakePhone(std::function<bool()> canWake)
+{
+    canWakePhone = std::move(canWake);
+    refreshQueue();
+}
+
+void ChatForm::wakePhoneChanged()
+{
+    refreshQueue();
+    if (callBand->phase() == AirCallBand::Phase::Waiting) {
+        callBand->setWakeNote(wakesPhone());
+    }
+}
+
+bool ChatForm::wakesPhone() const
+{
+    return canWakePhone && canWakePhone();
 }
 
 void ChatForm::answerIncoming(bool video)
@@ -1822,7 +1859,7 @@ void ChatForm::onFriendStatusChanged(const ToxPk& friendPk, Status::Status statu
 
     // Wait and call: the call starts by itself once they are online.
     if (online && waitingToCall) {
-        waitingToCall = false;
+        setWaitingToCall(false);
         callBand->setPhase(AirCallBand::Phase::None);
         placeCall(waitingVideo);
     }

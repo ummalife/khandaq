@@ -86,7 +86,8 @@ address carries it today (the per-contact capability of `/register`, `DESIGN-pus
   still addressed by a token, which R3 waits on ([PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md)).
 
 **Clients (R1).** Android and iOS accept a route address from a contact and wake it (`POST /wake` with `r` in the
-body). Nothing publishes a route id before R2. The desktop neither sends nor receives wakes (PARITY NOT-03).
+body). Nothing publishes a route id before R2. The desktop wakes a contact's route or token address of this relay by
+[WAKE.md](WAKE.md) (since 14 December 2026, PARITY NOT-03); having no push of its own, it receives none.
 
 ## Allowed push URL prefixes (client-side validation)
 
@@ -103,13 +104,14 @@ Templates: `infra/push/` — Docker Compose + nginx. Firebase service account JS
 
 ## CA anchors and rotation (maintainers)
 
-`push.khandaq.org` is the only host either mobile client pins, and the pinning is expressed **twice**,
-by hand, in two languages:
+`push.khandaq.org` is the only host the clients pin, and the pinning is expressed **three times**, by
+hand, in three languages (the desktop since NOT-03, 14 December 2026, [WAKE.md](WAKE.md) 5.5):
 
 | where | form | file |
 |---|---|---|
 | Android | four SHA-256 SPKI pins + `<pin-set expiration="…">` | `khandaq-android-trifa/…/res/xml/network_security_config.xml` |
 | iOS | three base64 DER certificates passed to `SecTrustSetAnchorCertificates`, plus the same expiry as `c.year/c.month/c.day` | `khandaq-ios/…/OCTSubmanagerChatsImpl.m` |
+| desktop | the same three certificates as iOS (`anchorsInForce`), given to `QSslConfiguration::setCaCertificates`, plus the same expiry as `anchorsYear/anchorsMonth/anchorsDay` | `khandaq-desktop/src/net/wakerelay.cpp` |
 
 The certificate is issued by Let's Encrypt through certbot (`scripts/deploy-push-relay.sh`), so every
 anchor is an ISRG root or an LE intermediate and the calendar is theirs, not ours. Verified 21 Aug 2026
@@ -142,11 +144,12 @@ diverge, or when the two copies of the date disagree.
    it: `openssl verify -partial_chain -trusted <already-pinned.pem> <new.pem>`.
 3. Compute the pin for the Android side:
    `openssl x509 -in c.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64`
-4. Edit **both** clients in the same commit: the Android pin list *and* `expiration`, the iOS
-   `kKhandaq…B64` constants *and* the `embedded` array *and* the `c.year/c.month/c.day` expiry.
+4. Edit **every** client in the same commit: the Android pin list *and* `expiration`, the iOS
+   `kKhandaq*B64` constants *and* the `embedded` array *and* the `c.year/c.month/c.day` expiry, the desktop's
+   `isrgRoot*B64` constants *and* `anchorsInForce` *and* `anchorsYear/anchorsMonth/anchorsDay`.
 5. Push the expiry out roughly 12 months and run `python3 scripts/check-push-ca-anchors.py` locally —
    it fails on exactly the mistakes this step invites.
-6. Ship a client release on **both** stores, and only then let the old expiry approach.
+6. Ship a client release on **both** stores and of the desktop, and only then let the old expiry approach.
 
 **Add before you remove.** A release that adds a new anchor and drops an old one in the same step
 strands every user who has not updated yet. Overlap for at least one release.

@@ -501,6 +501,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airphotomarkup.cpp
   src/model/air/airphotomarkup.h
   # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
+  src/model/air/airwake.cpp
+  src/model/air/airwake.h
   src/model/air/airwallpaper.cpp
   src/model/air/airwallpaper.h
   src/model/air/airyou.cpp
@@ -588,6 +590,10 @@ set(${PROJECT_NAME}_SOURCES
   src/net/updateplatform.h
   src/net/updatepolicy.cpp
   src/net/updatepolicy.h
+  src/net/wakerelay.cpp
+  src/net/wakerelay.h
+  src/net/wakeservice.cpp
+  src/net/wakeservice.h
   src/net/avatarbroadcaster.cpp
   src/net/avatarbroadcaster.h
   src/persistence/db/rawdatabase.cpp
@@ -1156,6 +1162,22 @@ else()
   add_definitions(-DKHANDAQ_SPACES=0)
 endif()
 
+# KHANDAQ (NOT-03, docs/WAKE.md 5.10): the push relay's signing secret, taken from the environment of the configure
+# step only and written into a header of the build folder. It is never a cache variable, never on a command line and
+# never printed; without it the wakes go unsigned, as the relay takes them while it is not enforcing.
+set(KHANDAQ_PUSH_SECRET_LITERAL "")
+if(NOT "$ENV{KHANDAQ_PUSH_AUTH_SECRET}" STREQUAL "")
+  if(NOT "$ENV{KHANDAQ_PUSH_AUTH_SECRET}" MATCHES "^[0-9A-Za-z]+$")
+    message(FATAL_ERROR "KHANDAQ_PUSH_AUTH_SECRET holds something other than letters and digits")
+  endif()
+  set(KHANDAQ_PUSH_SECRET_LITERAL "$ENV{KHANDAQ_PUSH_AUTH_SECRET}")
+  message(STATUS "wakes of the push relay: signed")
+else()
+  message(STATUS "wakes of the push relay: unsigned (no KHANDAQ_PUSH_AUTH_SECRET)")
+endif()
+configure_file(src/net/wakesecret.h.in "${CMAKE_BINARY_DIR}/generated/khandaq/wakesecret.h" @ONLY)
+unset(KHANDAQ_PUSH_SECRET_LITERAL)
+
 # The update sources are always built, and tested; UPDATE_CHECK says whether the app uses them.
 if(${UPDATE_CHECK})
     add_definitions(-DUPDATE_CHECK_ENABLED=1)
@@ -1233,6 +1255,8 @@ target_link_libraries(${PROJECT_NAME}_static
   ${ALL_LIBRARIES}
   coverage_config)
 
+# KHANDAQ (NOT-03): khandaq/wakesecret.h, made above.
+target_include_directories(${PROJECT_NAME}_static PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_link_libraries(${PROJECT_NAME}_static qtox::warnings)
 target_link_libraries(${PROJECT_NAME}_static util_library)
 target_link_libraries(${PROJECT_NAME}_static audio_library)

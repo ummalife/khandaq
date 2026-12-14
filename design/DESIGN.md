@@ -501,7 +501,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   sent, by which the device of its author finds it: for a message that came by the history of a group, the time of its
   record, never when it came here (14.12.2026, inbox #162).
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
-  and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line.
+  and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
+  file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line
+  travels as a text right after it, tied to it by the id of the file (docs/DESIGN-forward-multi.md 5.1, inbox #171).
   (02.12.2026, inbox #113; the cases are `tools/forwards/forward_vectors.json`.) A forward writes one header
   over the words: the name the author of the message gave themselves, as this device knows them by their
   key, never the alias they have here nor a name that a header inside the text says, and every such header

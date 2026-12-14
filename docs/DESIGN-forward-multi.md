@@ -7,7 +7,8 @@ one Send for all of them.
 **Status:** contract for every client, ready to build; its choices were decided on 04.12.2026 (§10). The owner may
 change any of them later, so each lives in one place of each client. Amended 14.12.2026 (inbox #153): a picture
 goes with its caption, and a forwarded text is never a caption (section 5, G8); the choice of Select goes the oldest
-first on iOS too (G9). **Clients:** Android (`khandaq-android-trifa`),
+first on iOS too (G9). Amended 15.12.2026 (inbox #171): a forwarded file says whom it came from, as a forwarded
+text does (section 5.1, G10). **Clients:** Android (`khandaq-android-trifa`),
 iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). **PARITY:** a new row MSG-24, and MSG-05
 corrected (§9).
 
@@ -47,6 +48,7 @@ The header a forward writes over a text is one contract already (`tools/forwards
 | G7 | The share picker lists groups that were left | Android |
 | G8 | A photo or a video goes without its caption; a text forwarded right after a picture becomes its caption (inbox #153, 14.12.2026) | every client |
 | G9 | The choice of Select goes the newest first (inbox #153) | iOS |
+| G10 | A forwarded file, photo, video, voice note, circle or album says nothing of whom it came from: it stands as a message of the sender's own, on the sender's side too (inbox #171, 15.12.2026) | every client |
 
 So MSG-05 ("Forward, Saved Messages") says `yes` where every client has a part of it (§9).
 
@@ -158,6 +160,67 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
   `Air::isCaption`) and `fits` of `tools/replies`, whose cases are its list "forwards".
 - Every message that goes is the same as one sent from that chat: the tray of messages in transit, the marks, the
   push wake, the drafts untouched.
+
+### 5.1 The line of a forwarded file (inbox #171, 15.12.2026)
+
+A file, a photo, a video, a voice note, a circle or an album that goes to a person or a group carries the line of a
+forward, "Forwarded from" and the name, as a forwarded text does (G10; before, it stood as a message of the sender's
+own, with nothing to say whose it was). Its words on the wire are a text of the header lines of `tools/forwards`, the
+same header a forward of a text writes for that row (`write`, `to` people), and after them the caption of a photo, a
+video or an album when the chat shows one; with no caption the header alone. That text is **the line of the file**:
+it goes right after the file, as a caption goes, and nothing else of the sender goes between the two.
+
+**The forward tag.** The id the sender chooses for a single file (DESIGN-media-albums.md 2.2: the Tox file id to a
+person, the 32 bytes at `[8..39]` of a group's file packets) is the forward tag:
+
+| offset | size | field |
+|---|---|---|
+| 0 | 3 | magic `4B 51 46` ("KQF") |
+| 3 | 1 | version `01` |
+| 4 | 8 | forward id: random, never all zero, the same in the file and in its line |
+| 12 | 1 | index: `00` for the file, `FF` for its line |
+| 13 | 1 | flags: 0 when sent, ignored when read |
+| 14 | 18 | random, made anew for the file and for the line |
+
+32 bytes are a forward tag when bytes 0 to 3 are `4B 51 46 01`, the forward id is not all zero and the index is `00`
+or `FF`; anything else is an ordinary id. An album keeps its album tag, with flags bit 1 set on its items and its
+caption (DESIGN-media-albums.md 2.1): its caption is its line, the header always there, the words after it the
+album's caption, and flags bit 0 set even with no words. A circle keeps its circle tag, with flags bit 0 set
+(docs/VIDEO-MESSAGES.md section 3), and its bytes 12 to 19 are its forward id.
+
+**How the line finds its file**, never by time alone:
+- **to a person** the line is a msgV3 text whose id is the forward tag with index `FF` and the forward id of the file:
+  it is joined to the file of the same author with that forward id, whenever each comes. Until the file is here, it
+  is an ordinary forwarded text;
+- **in a group** a text has no id the sender chooses, so the line is the first text of the file's author, not private
+  and not a place, dated 0 to 5 s after the file's row (dated when its offer comes, DESIGN-media-albums.md 2.3), whose
+  words open with the header lines of a forward, and only when the file's id is a forward tag, an album tag with flags
+  bit 1 or a circle tag with flags bit 0. A forwarded text is no caption (section 5) stays the rule for every other
+  file: only a file that says a line follows takes one;
+- an album's caption is joined as DESIGN-media-albums.md 2.3 says (by its tag to a person, by item count minus 1 in a
+  group).
+
+**What every client shows**, on the side of whom sent it (theirs at the start edge, ours at the end edge): the line
+"Forwarded from" and the name over the picture, the album, the voice note, the circle or the file, as over a
+forwarded text (design/DESIGN.md "Replies, forwards, reactions"), and the words after the header as the caption of a
+photo, a video or an album; a voice note, a circle and a file show no words. **The sender's own row shows it too:** the
+sender keeps its line as it sent it, joined by the same rule, so the file it forwarded says "Forwarded from Amina" on
+its side as on the other.
+
+**A forward of a forwarded file** writes the header `tools/forwards` writes for a text of that row: a forward of ours
+goes on with its line, so its first author stays (the outer header of three); a forward that came names the one it
+came from, whatever its line says; a file of our own names us, and goes into Saved Messages with no line.
+
+**Saved Messages.** A file forwarded into Saved Messages is kept as a copy (G6) with its line as a note, the header of
+`to` saved (the group of a member's file kept there), and stands at the side of whom it names, as a forwarded text
+kept there does (the "shown" of `tools/forwards`); a file of our own goes there with no line. A file of Saved
+Messages forwarded to people goes with the header a text of Saved Messages writes (the group left out).
+
+**An older client** reads the tag as an ordinary id and the line as a forwarded text after the file: it shows the
+file, then "Forwarded from" and the name over the words; a photo's caption with a header is a text of its own there,
+or its caption with the header in its words on a client older than the rule of section 5.
+
+The cases: `tools/forwards` (`tags`, `lines`, `files`).
 
 ## 6. After Send
 

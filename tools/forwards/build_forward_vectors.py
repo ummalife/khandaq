@@ -38,6 +38,23 @@ Chinese): a writer whose interface language is another one writes the words of E
 decision 5), and shows its own on its screen. A write with a "language" is made by a writer in that language: its line
 is the one the writer makes in the language "wordsIn". A write without a language is made in any of the four.
 
+The line of a forwarded file (docs/DESIGN-forward-multi.md 5.1, inbox #171, 15.12.2026): a file, a photo, a video, a
+voice note, a circle or an album that goes to people carries "Forwarded from" and the name, as a text right after it:
+the header a forward of a text of that row writes, then the caption of a picture or an album, or the header alone.
+"tags" are 32-byte ids ("hex") and what each "reads": the "kind" ("forward" for the forward tag "KQF" version 1 with
+its forward id never all zero and an index 00 for the file or FF for its line, "album" or "circle" for their tags,
+"none" for an ordinary id), the "forwardId" and the "index" of a forward tag, and whether an album or a circle says it
+is "forwarded" (flags bit 1 of an album tag, flags bit 0 of a circle tag, whose bytes 12 to 19 are its forward id).
+"lines" are forwards of a file: its row as "writes" has one ("from", "author", "name", "alias", "confirmed", "group",
+"to"), the "line" it has (the text of the line that came with it or that this device sent with it, null for none) and
+its "caption"; what "goes" is the "header" and the "words" (the caption, "" for none). "files" are chats ("person" or
+"group") with their "rows" in order (each a "row", a "kind", its "author", "ms", the "id" it travels with or null, the
+"text" of a text, and "private" for a private message of a group): which text is the "lineOf" each file (null for
+none: to a person the text whose id is the forward tag of its line, in a group the first text of the file's author
+dated 0 to 5 s after it that opens with header lines, only when the file says a line follows), and what each file
+"shows": the "side", the "line" as "reads" has it, and the "caption" under a photo, a video or an album (null for
+the others).
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -214,6 +231,125 @@ def write(case):
         header["group"] = group
     return {"header": header, "words": words}
 
+
+
+# ---- the line of a forwarded file (docs/DESIGN-forward-multi.md 5.1, inbox #171) ----
+
+FORWARD_MAGIC = bytes.fromhex("4B5146")
+TAG_VERSION = 1
+FILE_INDEX = 0x00
+LINE_INDEX = 0xFF
+ALBUM_MAGIC = bytes.fromhex("4B5141")
+ALBUM_FORWARDED = 0x02
+CIRCLE_MAGIC = bytes.fromhex("4B5156")
+CIRCLE_FORWARDED = 0x01
+CAPTION_MS = replies.CAPTION_MS
+PICTURES = ("photo", "video", "album")
+
+
+def forward_tag(forward_id, index, random18):
+    """The 32-byte forward tag: "KQF", version 1, the forward id (8 bytes, never all zero), the index (00 for the file,
+    FF for its line), flags 0, then 18 random bytes."""
+    if len(forward_id) != 8 or not any(forward_id):
+        raise ValueError("a forward id is 8 bytes, never all zero")
+    if index not in (FILE_INDEX, LINE_INDEX) or len(random18) != 18:
+        raise ValueError("an index of 00 or FF and 18 random bytes")
+    return FORWARD_MAGIC + bytes([TAG_VERSION]) + bytes(forward_id) + bytes([index, 0]) + bytes(random18)
+
+
+def read_tag(tag):
+    """What a 32-byte id says of a forward."""
+    none = {"kind": "none", "forwardId": None, "index": None, "forwarded": False}
+    if len(tag) != 32:
+        return none
+    if tag[:4] == FORWARD_MAGIC + bytes([TAG_VERSION]):
+        if not any(tag[4:12]) or tag[12] not in (FILE_INDEX, LINE_INDEX):
+            return none
+        return {"kind": "forward", "forwardId": tag[4:12].hex().upper(), "index": tag[12], "forwarded": True}
+    if tag[:4] == ALBUM_MAGIC + bytes([TAG_VERSION]):
+        index, count, videos = tag[12], tag[13], tag[14]
+        if not any(tag[4:12]) or not 2 <= count <= 20 or videos > count or not (index < count or index == 0xFF):
+            return none
+        return {"kind": "album", "forwardId": None, "index": index, "forwarded": bool(tag[15] & ALBUM_FORWARDED)}
+    if tag[:4] == CIRCLE_MAGIC + bytes([TAG_VERSION]):
+        duration = int.from_bytes(tag[4:8], "big")
+        side = int.from_bytes(tag[8:10], "big")
+        if not 1000 <= duration <= 60000 or not 1 <= side <= 2160:
+            return none
+        forwarded = bool(tag[10] & CIRCLE_FORWARDED)
+        return {"kind": "circle", "forwardId": tag[12:20].hex().upper() if forwarded else None, "index": None,
+                "forwarded": forwarded}
+    return none
+
+
+def parse_line(text):
+    """The line of a file: the names of its header lines and the words after them, which may be none; the last header
+    line may end where the text does. None for a text that opens with no header line."""
+    forward = parse(text)
+    if forward is not None:
+        return forward
+    names = []
+    at = 0
+    while len(names) < MAX_HEADERS:
+        start = after_mark(text, at)
+        if start < 0:
+            break
+        end = text.find("\n", start)
+        end = len(text) if end < 0 else end
+        label = "" if end - start > HEADER_MAX_CHARS else text[start:end].strip(TRIMMED)
+        if not label:
+            break
+        names.append(name_in(label))
+        at = min(end + 1, len(text))
+    if not names or not blank(text[at:]):
+        return None
+    return {"names": names, "words": ""}
+
+
+def write_line(case):
+    """What the line of a forwarded file says: the header a forward of a text of its row writes, its words the caption
+    of a picture or an album ("" for none)."""
+    caption = case["caption"] if case["kind"] in PICTURES else ""
+    forward = parse_line(case["line"]) if case["line"] else None
+    words = caption if caption and not blank(caption) else ""
+    text = case["line"] if forward else ""
+    head = write(dict(case, text=(text if text.endswith("\n") or not text else text + "\n") + (words or SALAM)))
+    return {"header": head["header"], "words": words}
+
+
+def line_of(rows, at, where):
+    """The row of the text that is the line of the file rows[at], or None."""
+    file = rows[at]
+    tag = read_tag(bytes.fromhex(file["id"])) if file.get("id") else read_tag(b"")
+    if not tag["forwarded"]:
+        return None
+    if where == "person":
+        for row in rows:
+            if row["kind"] == "text" and row["author"] == file["author"] and row.get("id"):
+                said = read_tag(bytes.fromhex(row["id"]))
+                if said["kind"] == "forward" and said["index"] == LINE_INDEX and said["forwardId"] == tag["forwardId"]:
+                    return row["row"]
+        return None
+    for row in rows[at + 1:]:
+        if row["kind"] != "text" or row["author"] != file["author"] or row.get("private"):
+            continue
+        if not 0 <= row["ms"] - file["ms"] <= CAPTION_MS:
+            return None
+        return row["row"] if parse_line(row["text"]) is not None else None
+    return None
+
+
+def show_file(rows, at, where):
+    """What the file rows[at] shows: its side, the line over it and the caption under a picture or an album."""
+    file = rows[at]
+    side = "end" if file["author"] == "me" else "start"
+    line_row = line_of(rows, at, where)
+    if line_row is None:
+        return {"side": side, "line": None, "caption": None}
+    text = next(row["text"] for row in rows if row["row"] == line_row)
+    forward = parse_line(text)
+    caption = forward["words"] if file["kind"] in PICTURES and not blank(forward["words"]) else None
+    return {"side": side, "line": said(forward["names"][0]), "caption": caption}
 
 # ---- the cases ----
 
@@ -452,6 +588,171 @@ def wrong_cases(all_reads, all_writes):
                                                              case["wordsIn"])
 
 
+FORWARD_ID = bytes.fromhex("0102030405060708")
+RANDOM18 = bytes(range(0x40, 0x52))
+
+
+def tag_case(what, tag, reads_as):
+    return {"what": what, "hex": tag.hex().upper(), "reads": reads_as}
+
+
+def tag_cases():
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    line_tag = forward_tag(FORWARD_ID, LINE_INDEX, RANDOM18)
+    album = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([0, 3, 0, 0x03]) + bytes(16)
+    album_plain = album[:15] + bytes([0x01]) + album[16:]
+    circle = bytes.fromhex("4B515601") + (7000).to_bytes(4, "big") + (640).to_bytes(2, "big") + bytes([0x01, 0]) + \
+        bytes.fromhex("1112131415161718") + bytes(12)
+    circle_plain = circle[:10] + bytes([0]) + circle[11:]
+    forward = {"kind": "forward", "forwardId": "0102030405060708", "forwarded": True}
+    cases = [
+        tag_case("The tag of a forwarded file.", file_tag, dict(forward, index=0)),
+        tag_case("The tag of its line, the same forward id.", line_tag, dict(forward, index=255)),
+        tag_case("Another version is an ordinary id.", file_tag[:3] + bytes([2]) + file_tag[4:], None),
+        tag_case("A forward id all zero is an ordinary id.", file_tag[:4] + bytes(8) + file_tag[12:], None),
+        tag_case("An index of neither the file nor its line is an ordinary id.", file_tag[:12] + bytes([1]) +
+                 file_tag[13:], None),
+        tag_case("Flags set are passed over.", file_tag[:13] + bytes([0xFF]) + file_tag[14:], dict(forward, index=0)),
+        tag_case("An album forwarded: flags bit 1.", album,
+                 {"kind": "album", "forwardId": None, "index": 0, "forwarded": True}),
+        tag_case("An album of its own.", album_plain,
+                 {"kind": "album", "forwardId": None, "index": 0, "forwarded": False}),
+        tag_case("A circle forwarded: flags bit 0, its forward id in bytes 12 to 19.", circle,
+                 {"kind": "circle", "forwardId": "1112131415161718", "index": None, "forwarded": True}),
+        tag_case("A circle of its own.", circle_plain,
+                 {"kind": "circle", "forwardId": None, "index": None, "forwarded": False}),
+        tag_case("An ordinary id.", bytes(range(32)), None),
+    ]
+    for case in cases:
+        if case["reads"] is None:
+            case["reads"] = {"kind": "none", "forwardId": None, "index": None, "forwarded": False}
+    return cases
+
+
+def line_case(what, kind, author, name, line, caption, to, goes, frm="person", group=None, confirmed=True, alias=""):
+    return {"what": what, "kind": kind, "from": frm, "group": group, "author": author, "name": name, "alias": alias,
+            "confirmed": confirmed, "line": line, "caption": caption, "to": to, "goes": goes}
+
+
+def line_cases():
+    forwarded_amina = MARK + "Forwarded from Amina\n"
+    return [
+        line_case("A photo of a contact with its caption: their name, the caption after it.", "photo", "A", "Amina",
+                  None, "The sea this morning", "people", {"header": {"name": "Amina"}, "words": "The sea this morning"}),
+        line_case("A photo without a caption: the header alone.", "photo", "A", "Amina", None, "", "people",
+                  {"header": {"name": "Amina"}, "words": ""}),
+        line_case("A voice note: the header alone; a voice note takes no words.", "voice", "A", "Amina", None, "",
+                  "people", {"header": {"name": "Amina"}, "words": ""}),
+        line_case("A file of ours: our own name.", "file", "me", "Yusuf", None, "", "people",
+                  {"header": {"name": "Yusuf"}, "words": ""}),
+        line_case("A photo of ours into Saved Messages: no header.", "photo", "me", "Yusuf", None, "Notes", "saved",
+                  {"header": None, "words": "Notes"}),
+        line_case("A forward of ours goes on with its line: the first author stays.", "photo", "me", "Yusuf",
+                  forwarded_amina + "The sea", "", "people", {"header": {"name": "Amina"}, "words": ""}),
+        line_case("A forwarded file of ours, its line alone.", "voice", "me", "Yusuf", forwarded_amina.rstrip("\n"), "",
+                  "people", {"header": {"name": "Amina"}, "words": ""}),
+        line_case("A forwarded file that came: the one it came from, whatever its line says.", "photo", "B", "Bilal",
+                  forwarded_amina, "The sea this morning", "people",
+                  {"header": {"name": "Bilal"}, "words": "The sea this morning"}),
+        line_case("A member's photo into Saved Messages: with the group.", "photo", "A", "Amina", None, "Lessons today",
+                  "saved", {"header": {"name": "Amina", "group": "Lessons"}, "words": "Lessons today"}, frm="group",
+                  group="Lessons"),
+        line_case("A member nobody confirmed: a header without a name.", "voice", "A", "Amina", None, "", "people",
+                  {"header": {"name": ""}, "words": ""}, frm="group", group="Lessons", confirmed=False),
+        line_case("An album with its caption.", "album", "A", "Amina", None, "Our trip", "people",
+                  {"header": {"name": "Amina"}, "words": "Our trip"}),
+        line_case("A circle: the header alone.", "circle", "A", "Amina", None, "", "people",
+                  {"header": {"name": "Amina"}, "words": ""}),
+    ]
+
+
+def file_row(row, kind, author, ms, tag=None, text=None, private=False):
+    one = {"row": row, "kind": kind, "author": author, "ms": ms, "id": tag.hex().upper() if tag else None}
+    if text is not None:
+        one["text"] = text
+    if private:
+        one["private"] = True
+    return one
+
+
+def file_case(what, where, rows, expected):
+    """A chat and, written by hand, the row of the line of each file (null for none)."""
+    lines_of = {}
+    shows = {}
+    for at, row in enumerate(rows):
+        if row["kind"] != "text":
+            lines_of[str(row["row"])] = line_of(rows, at, where)
+            shows[str(row["row"])] = show_file(rows, at, where)
+    return {"what": what, "where": where, "rows": rows, "lineOf": lines_of, "shows": shows, "expected": expected}
+
+
+def file_cases():
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    line_tag = forward_tag(FORWARD_ID, LINE_INDEX, RANDOM18)
+    other_line = forward_tag(bytes.fromhex("0807060504030201"), LINE_INDEX, RANDOM18)
+    header = MARK + "Forwarded from Amina\n"
+    album_item = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([1, 2, 0, 0x03]) + bytes(16)
+    circle = bytes.fromhex("4B515601") + (7000).to_bytes(4, "big") + (640).to_bytes(2, "big") + bytes([0x01, 0]) + \
+        bytes.fromhex("1112131415161718") + bytes(12)
+    circle_line = forward_tag(bytes.fromhex("1112131415161718"), LINE_INDEX, RANDOM18)
+    return [
+        file_case("To a person: the line by its tag, whenever it comes; the caption under the photo.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea this morning")], {"1": 2}),
+        file_case("To a person: the line came first.", "person", [
+            file_row(1, "text", "A", 0, line_tag, header + "The sea"),
+            file_row(2, "photo", "A", 9000, file_tag)], {"2": 1}),
+        file_case("To a person: a line of another forward is not this file's.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, other_line, header + "The sea")], {"1": None}),
+        file_case("To a person: a voice note says the line and takes no words.", "person", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, line_tag, header.rstrip("\n"))], {"1": 2}),
+        file_case("Ours: the sender's own row says the line too.", "person", [
+            file_row(1, "photo", "me", 0, file_tag),
+            file_row(2, "text", "me", 300, line_tag, header + "The sea")], {"1": 2}),
+        file_case("A file with no forward tag takes no line: a forwarded text is no caption.", "person", [
+            file_row(1, "photo", "A", 0, bytes(range(32))),
+            file_row(2, "text", "A", 300, None, header + "The sea")], {"1": None}),
+        file_case("In a group: the first text of its author within 5 s that opens with a header.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "B", 100, None, "Hello"),
+            file_row(3, "text", "A", 400, None, header + "The sea")], {"1": 3}),
+        file_case("In a group: the first text of its author says no header: no line.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, None, "Look"),
+            file_row(3, "text", "A", 600, None, header + "The sea")], {"1": None}),
+        file_case("In a group: later than 5 s: no line.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 5001, None, header.rstrip("\n"))], {"1": None}),
+        file_case("In a group: a private message is none.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, None, header.rstrip("\n"), private=True)], {"1": None}),
+        file_case("In a group: a file with no forward tag takes no line.", "group", [
+            file_row(1, "photo", "A", 0, bytes(range(32))),
+            file_row(2, "text", "A", 300, None, header + "The sea")], {"1": None}),
+        file_case("In a group: an album forwarded, its item of count minus 1 takes the line as its caption.", "group", [
+            file_row(1, "photo", "A", 0, album_item),
+            file_row(2, "text", "A", 300, None, header + "Our trip")], {"1": 2}),
+        file_case("To a person: a circle forwarded, its line by the forward id in its tag.", "person", [
+            file_row(1, "circle", "A", 0, circle),
+            file_row(2, "text", "A", 300, circle_line, header.rstrip("\n"))], {"1": 2}),
+    ]
+
+
+def wrong_file_cases(all_tags, all_lines, all_files):
+    for case in all_tags:
+        if read_tag(bytes.fromhex(case["hex"])) != case["reads"]:
+            yield "tag: %s" % case["what"]
+    for case in all_lines:
+        if write_line(case) != case["goes"]:
+            yield "line: %s" % case["what"]
+    for case in all_files:
+        expected = case.pop("expected")
+        if case["lineOf"] != expected:
+            yield "file: %s: %s, the reference %s" % (case["what"], expected, case["lineOf"])
+
+
 def glues():
     return [
         replies.glue("cases", "Every case of the reads and of the writes, through the client's own reader and writer.",
@@ -513,6 +814,13 @@ def glues():
                      "words of English (the writes with a language), and shows its own words on its screen.",
                      desktop=["aWriterInAnotherLanguageWritesTheEnglishWords"],
                      ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
+        replies.glue("tag", "Every case of the tags: the forward tag of a file and of its line, an album and a circle "
+                     "forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1)."),
+        replies.glue("line", "Every case of the lines: a forward of a file writes the header a forward of a text of "
+                     "its row writes, then the caption of a picture or an album, or the header alone."),
+        replies.glue("file", "Every case of the files: the line of a file found by its tag to a person and by its "
+                     "tag and the first text of its author within 5 s in a group, on both sides, ours too; what the "
+                     "file shows."),
     ]
 
 
@@ -529,7 +837,9 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("forward_vectors.json"))]
     all_reads, all_writes, all_glue = list(reads()), list(writes()), glues()
+    all_tags, all_lines, all_files = tag_cases(), line_cases(), file_cases()
     wrong = list(wrong_cases(all_reads, all_writes)) + list(wrong_words()) + list(missing_tests(all_glue))
+    wrong += list(wrong_file_cases(all_tags, all_lines, all_files))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -537,7 +847,8 @@ def main(argv):
                        "dot": DOT, "headerMaxChars": HEADER_MAX_CHARS, "maxHeaders": MAX_HEADERS, "from": FROM,
                        "nobody": NOBODY, "wireLanguages": WIRE_LANGUAGES, "unknownWords": replies.UNKNOWN_WORDS,
                        "selfWords": replies.SELF_WORDS,
-                       "keys": KEYS, "reads": all_reads, "writes": all_writes, "glue": all_glue,
+                       "keys": KEYS, "reads": all_reads, "writes": all_writes, "tags": all_tags,
+                       "lines": all_lines, "files": all_files, "glue": all_glue,
                        "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

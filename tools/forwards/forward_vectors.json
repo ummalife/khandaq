@@ -1779,6 +1779,790 @@
    "wordsIn": "en"
   }
  ],
+ "tags": [
+  {
+   "what": "The tag of a forwarded file.",
+   "hex": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "forward",
+    "forwardId": "0102030405060708",
+    "forwarded": true,
+    "index": 0
+   }
+  },
+  {
+   "what": "The tag of its line, the same forward id.",
+   "hex": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "forward",
+    "forwardId": "0102030405060708",
+    "forwarded": true,
+    "index": 255
+   }
+  },
+  {
+   "what": "Another version is an ordinary id.",
+   "hex": "4B51460201020304050607080000404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "none",
+    "forwardId": null,
+    "index": null,
+    "forwarded": false
+   }
+  },
+  {
+   "what": "A forward id all zero is an ordinary id.",
+   "hex": "4B51460100000000000000000000404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "none",
+    "forwardId": null,
+    "index": null,
+    "forwarded": false
+   }
+  },
+  {
+   "what": "An index of neither the file nor its line is an ordinary id.",
+   "hex": "4B51460101020304050607080100404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "none",
+    "forwardId": null,
+    "index": null,
+    "forwarded": false
+   }
+  },
+  {
+   "what": "Flags set are passed over.",
+   "hex": "4B514601010203040506070800FF404142434445464748494A4B4C4D4E4F5051",
+   "reads": {
+    "kind": "forward",
+    "forwardId": "0102030405060708",
+    "forwarded": true,
+    "index": 0
+   }
+  },
+  {
+   "what": "An album forwarded: flags bit 1.",
+   "hex": "4B514101A1A2A3A4A5A6A7A80003000300000000000000000000000000000000",
+   "reads": {
+    "kind": "album",
+    "forwardId": null,
+    "index": 0,
+    "forwarded": true
+   }
+  },
+  {
+   "what": "An album of its own.",
+   "hex": "4B514101A1A2A3A4A5A6A7A80003000100000000000000000000000000000000",
+   "reads": {
+    "kind": "album",
+    "forwardId": null,
+    "index": 0,
+    "forwarded": false
+   }
+  },
+  {
+   "what": "A circle forwarded: flags bit 0, its forward id in bytes 12 to 19.",
+   "hex": "4B51560100001B58028001001112131415161718000000000000000000000000",
+   "reads": {
+    "kind": "circle",
+    "forwardId": "1112131415161718",
+    "index": null,
+    "forwarded": true
+   }
+  },
+  {
+   "what": "A circle of its own.",
+   "hex": "4B51560100001B58028000001112131415161718000000000000000000000000",
+   "reads": {
+    "kind": "circle",
+    "forwardId": null,
+    "index": null,
+    "forwarded": false
+   }
+  },
+  {
+   "what": "An ordinary id.",
+   "hex": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F",
+   "reads": {
+    "kind": "none",
+    "forwardId": null,
+    "index": null,
+    "forwarded": false
+   }
+  }
+ ],
+ "lines": [
+  {
+   "what": "A photo of a contact with its caption: their name, the caption after it.",
+   "kind": "photo",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "The sea this morning",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "The sea this morning"
+   }
+  },
+  {
+   "what": "A photo without a caption: the header alone.",
+   "kind": "photo",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "A voice note: the header alone; a voice note takes no words.",
+   "kind": "voice",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "A file of ours: our own name.",
+   "kind": "file",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Yusuf"
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "A photo of ours into Saved Messages: no header.",
+   "kind": "photo",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "Notes",
+   "to": "saved",
+   "goes": {
+    "header": null,
+    "words": "Notes"
+   }
+  },
+  {
+   "what": "A forward of ours goes on with its line: the first author stays.",
+   "kind": "photo",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "line": "↪ Forwarded from Amina\nThe sea",
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "A forwarded file of ours, its line alone.",
+   "kind": "voice",
+   "from": "person",
+   "group": null,
+   "author": "me",
+   "name": "Yusuf",
+   "alias": "",
+   "confirmed": true,
+   "line": "↪ Forwarded from Amina",
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "A forwarded file that came: the one it came from, whatever its line says.",
+   "kind": "photo",
+   "from": "person",
+   "group": null,
+   "author": "B",
+   "name": "Bilal",
+   "alias": "",
+   "confirmed": true,
+   "line": "↪ Forwarded from Amina\n",
+   "caption": "The sea this morning",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Bilal"
+    },
+    "words": "The sea this morning"
+   }
+  },
+  {
+   "what": "A member's photo into Saved Messages: with the group.",
+   "kind": "photo",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "Lessons today",
+   "to": "saved",
+   "goes": {
+    "header": {
+     "name": "Amina",
+     "group": "Lessons"
+    },
+    "words": "Lessons today"
+   }
+  },
+  {
+   "what": "A member nobody confirmed: a header without a name.",
+   "kind": "voice",
+   "from": "group",
+   "group": "Lessons",
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": false,
+   "line": null,
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": ""
+    },
+    "words": ""
+   }
+  },
+  {
+   "what": "An album with its caption.",
+   "kind": "album",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "Our trip",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": "Our trip"
+   }
+  },
+  {
+   "what": "A circle: the header alone.",
+   "kind": "circle",
+   "from": "person",
+   "group": null,
+   "author": "A",
+   "name": "Amina",
+   "alias": "",
+   "confirmed": true,
+   "line": null,
+   "caption": "",
+   "to": "people",
+   "goes": {
+    "header": {
+     "name": "Amina"
+    },
+    "words": ""
+   }
+  }
+ ],
+ "files": [
+  {
+   "what": "To a person: the line by its tag, whenever it comes; the caption under the photo.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea this morning"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea this morning"
+    }
+   }
+  },
+  {
+   "what": "To a person: the line came first.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "ms": 0,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "ms": 9000,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    }
+   ],
+   "lineOf": {
+    "2": 1
+   },
+   "shows": {
+    "2": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "To a person: a line of another forward is not this file's.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146010807060504030201FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "To a person: a voice note says the line and takes no words.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "Ours: the sender's own row says the line too.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "me",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "me",
+     "ms": 300,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "end",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "A file with no forward tag takes no line: a forwarded text is no caption.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "In a group: the first text of its author within 5 s that opens with a header.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "ms": 100,
+     "id": null,
+     "text": "Hello"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": 3
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "In a group: the first text of its author says no header: no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "Look"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "In a group: later than 5 s: no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 5001,
+     "id": null,
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "In a group: a private message is none.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": null,
+     "text": "↪ Forwarded from Amina",
+     "private": true
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "In a group: a file with no forward tag takes no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "In a group: an album forwarded, its item of count minus 1 takes the line as its caption.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B514101A1A2A3A4A5A6A7A80102000300000000000000000000000000000000"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nOur trip"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "Our trip"
+    }
+   }
+  },
+  {
+   "what": "To a person: a circle forwarded, its line by the forward id in its tag.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "circle",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51560100001B58028001001112131415161718000000000000000000000000"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146011112131415161718FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": null
+    }
+   }
+  }
+ ],
  "glue": [
   {
    "letter": "cases",
@@ -1947,6 +2731,33 @@
     "ios": [
      "testAWriterInAnotherLanguageWritesTheWordsOfEnglish"
     ]
+   }
+  },
+  {
+   "letter": "tag",
+   "says": "Every case of the tags: the forward tag of a file and of its line, an album and a circle forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1).",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "line",
+   "says": "Every case of the lines: a forward of a file writes the header a forward of a text of its row writes, then the caption of a picture or an album, or the header alone.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
+   }
+  },
+  {
+   "letter": "file",
+   "says": "Every case of the files: the line of a file found by its tag to a person and by its tag and the first text of its author within 5 s in a group, on both sides, ours too; what the file shows.",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
    }
   }
  ],

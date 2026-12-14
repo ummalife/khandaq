@@ -586,17 +586,21 @@ private extension AirListDataSource {
     }
 
     func transitCounts(chats: [String: OCTChat]) -> [String: Int] {
-        var counts: [String: Int] = [:]
+        var rows: [String: [OCTMessageAbstract]] = [:]
         for index in 0..<transitMessages.count {
             let message = transitMessages[index]
-            guard let chat = chats[message.chatUniqueIdentifier], !chat.isSavedMessages else {
+            guard !message.isInvalidated, let chat = chats[message.chatUniqueIdentifier], !chat.isSavedMessages else {
                 continue
             }
             // A group's queue is groupPendingSend alone (see transitPredicate).
             if chat.isGroup && !message.groupPendingSend {
                 continue
             }
-            counts[chat.uniqueIdentifier, default: 0] += 1
+            rows[chat.uniqueIdentifier, default: []].append(message)
+        }
+        var counts: [String: Int] = [:]
+        for (chatId, waiting) in rows {
+            counts[chatId] = AirListDataSource.transitEntries(waiting, isGroup: chats[chatId]?.isGroup ?? false)
         }
         return counts
     }
@@ -1937,5 +1941,65 @@ extension AirListDataSource: UITableViewDelegate {
             }
         }
         return nil
+    }
+}
+
+// MARK: - In transit
+
+extension AirListDataSource {
+    /// KHANDAQ (14.12.2026, inbox #163, design/DESIGN.md "In transit"): how many messages `rows`, ours in transit in one
+    /// chat, are as its conversation shows them: a photo or a video with the caption under it is one, an album is one
+    /// with its items and its caption, any other row is one. A caption is its own text right after the picture, marked
+    /// as a caption when it went or dated 0 to 5 s after it (ChatPrivateController.isCaption).
+    static func transitEntries(_ rows: [OCTMessageAbstract], isGroup: Bool) -> Int {
+        let ordered = rows.filter { !$0.isInvalidated }.sorted {
+            ($0.dateInterval, $0.sortTimestamp) < ($1.dateInterval, $1.sortTimestamp)
+        }
+        var albums = Set<String>()
+        var count = 0
+        var previous: OCTMessageAbstract?
+        for message in ordered {
+            defer {
+                previous = message
+            }
+            if let file = message.messageFile {
+                if let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file) {
+                    count += albums.insert(tag.album).inserted ? 1 : 0
+                }
+                else {
+                    count += 1
+                }
+                continue
+            }
+            // The caption of an album between two people carries the album's tag.
+            if !isGroup, let tag = MediaAlbum.readTag(message.messageText?.msgv3HashHex, at: .text),
+               albums.contains(tag.album) {
+                continue
+            }
+            if let picture = previous, isTransitCaption(message, of: picture, isGroup: isGroup) {
+                continue
+            }
+            count += 1
+        }
+        return count
+    }
+
+    /// Whether the text `caption` is drawn under the photo or the video `file` that waits before it.
+    fileprivate static func isTransitCaption(_ caption: OCTMessageAbstract, of file: OCTMessageAbstract, isGroup: Bool) -> Bool {
+        guard let messageFile = file.messageFile, caption.messageFile == nil, let words = caption.messageText?.text,
+              !words.isEmpty, LocationMessage.parse(words) == nil, !VideoMessage.isCircle(file, isGroup: isGroup),
+              !VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName, filePath: nil) else {
+            return false
+        }
+        let uti = ChatFileMediaLoader.inferredUTI(for: messageFile)
+        guard ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: messageFile.fileName)
+                || ChatFileMediaLoader.isVideoFile(uti: uti, fileName: messageFile.fileName) else {
+            return false
+        }
+        if caption.isCaption {
+            return true
+        }
+        let delta = caption.dateInterval - file.dateInterval
+        return delta >= 0 && delta <= 5.0
     }
 }

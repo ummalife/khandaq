@@ -679,7 +679,14 @@
     "expect": "none"
    },
    {
-    "name": "a request not answered",
+    "name": "a request of ours not answered yet, a contact here",
+    "facts": {
+     "chat": "person"
+    },
+    "expect": "control"
+   },
+   {
+    "name": "a request of theirs that waits in Requests",
     "facts": {
      "chat": "person",
      "contact": false

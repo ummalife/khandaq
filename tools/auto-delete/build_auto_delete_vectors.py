@@ -521,7 +521,8 @@ def may_cases():
     return [
         case("a contact", "control", chat="person"),
         case("a blocked contact", "none", chat="person", blocked=True),
-        case("a request not answered", "none", chat="person", contact=False),
+        case("a request of ours not answered yet, a contact here", "control", chat="person"),
+        case("a request of theirs that waits in Requests", "none", chat="person", contact=False),
         case("Saved Messages", "none", chat="saved"),
         case("the founder, for their own messages", "control", chat="group", role="founder"),
         case("a moderator, for their own messages", "control", chat="group", role="moderator"),

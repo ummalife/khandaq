@@ -6,6 +6,7 @@
 
 @class OCTMessageAbstract;
 @class OCTChat;
+@class OCTFriend;
 @protocol OCTSubmanagerFilesProgressSubscriber;
 
 @protocol OCTSubmanagerFiles <NSObject>
@@ -192,5 +193,11 @@
  * instead of relying solely on the one-shot friend-connection-status notification (which races).
  */
 - (void)resendPendingOutgoingFilesToAllOnlineFriends;
+
+/**
+ * KHANDAQ (task 10, power P3): resendPendingOutgoingFilesToAllOnlineFriends for one connected friend: the files of ours
+ * that wait for them go again (OCTSubmanagerChats tickDeliveryWatchdogForMsgV3Friends).
+ */
+- (void)resendPendingOutgoingFilesToFriend:(nonnull OCTFriend *)friend NS_SWIFT_NAME(resendPendingOutgoingFiles(to:));
 
 @end

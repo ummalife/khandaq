@@ -69,6 +69,10 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
         return keys.contains { $0.caseInsensitiveCompare(key) == .orderedSame }
     }
 
+    func tickDeliveryWatchdogForMsgV3Friends() {
+        // nop
+    }
+
     func getOrCreateChat(with friend: OCTFriend!) -> OCTChat! {
         if let realm = realm, let friend = friend,
            let chat = OCTChat.objects(in: realm, with: NSPredicate(format: "ANY friends == %@", friend)).firstObject() as? OCTChat {

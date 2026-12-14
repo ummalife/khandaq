@@ -188,10 +188,15 @@ final class ReconnectBackoffCoordinator {
 /// KHANDAQ (RU wave 1): the 15 seconds have ±30 % jitter, drawn again each time the clock starts. KHANDAQ (RU wave 1,
 /// C5): each look also tells the restricted-network mode, and while its passes keep the slow pace the watchdog asks
 /// for nothing: the bootstrap runs one every 2 to 5 minutes by itself.
+/// KHANDAQ (task 10, power P3): it looked every second, online too. It looks now when told our node's status or the
+/// network changed (poke), and while our node is offline with a network, when its clock is due, every 15 s at the
+/// latest: often enough for the restricted-network mode, which takes looks more than 30 s apart for a suspension.
 final class OfflineReconnectWatchdog {
     static let interval: TimeInterval = 15
-    /// How often the watchdog looks: often enough for the jitter of the interval to show.
+    /// How soon the watchdog looks again when its clock is due but a reconnect is still pending.
     static let tick: TimeInterval = 1
+    /// The longest the watchdog goes without a look while our node is offline with a network.
+    static let offlineLook: TimeInterval = 15
 
     private let isOnline: () -> Bool
     private let isReachable: () -> Bool
@@ -200,6 +205,7 @@ final class OfflineReconnectWatchdog {
     private let nextInterval: () -> TimeInterval
     private let restricted: RestrictedNetworkMode?
     private var timer: Timer?
+    private var started = false
     private(set) var offlineSince: Date?
     /// How long the node is to stay offline from `offlineSince` before the watchdog asks.
     private(set) var currentInterval: TimeInterval
@@ -229,18 +235,53 @@ final class OfflineReconnectWatchdog {
 
     func start() {
         stop()
-        let timer = Timer(timeInterval: OfflineReconnectWatchdog.tick, repeats: true) { [weak self] _ in
-            self?.check(now: Date())
-        }
-        timer.tolerance = OfflineReconnectWatchdog.tick / 4
-        RunLoop.main.add(timer, forMode: .commonModes)
-        self.timer = timer
+        started = true
+        look()
     }
 
     func stop() {
         timer?.invalidate()
         timer = nil
+        started = false
         offlineSince = nil
+    }
+
+    /// Our node's status or the network changed: a look now.
+    func poke() {
+        guard started else {
+            return
+        }
+        look()
+    }
+
+    private func look() {
+        let now = Date()
+        check(now: now)
+        timer?.invalidate()
+        timer = nil
+        guard let delay = nextLookDelay(now: now) else {
+            return
+        }
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            self?.look()
+        }
+        timer.tolerance = min(delay / 10, 1)
+        RunLoop.main.add(timer, forMode: .commonModes)
+        self.timer = timer
+    }
+
+    /// How long after a look at `now` the next one comes; nil: only when poked. Online or with no network, nothing
+    /// changes until a poke says so. Offline with a network: when the clock is due, 1 s later if it is due already (a
+    /// reconnect is pending), and 15 s at the latest.
+    func nextLookDelay(now: Date) -> TimeInterval? {
+        guard !isOnline(), isReachable() else {
+            return nil
+        }
+        guard let since = offlineSince else {
+            return OfflineReconnectWatchdog.offlineLook
+        }
+        let due = since.addingTimeInterval(currentInterval).timeIntervalSince(now)
+        return due > 0 ? min(due, OfflineReconnectWatchdog.offlineLook) : OfflineReconnectWatchdog.tick
     }
 
     /// One look at the node; true when it asked for a reconnect. The clock starts when the node is

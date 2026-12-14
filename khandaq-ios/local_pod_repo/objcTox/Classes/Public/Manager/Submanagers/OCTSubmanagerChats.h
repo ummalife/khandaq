@@ -285,6 +285,15 @@ NS_ASSUME_NONNULL_END
  */
 - (BOOL)isGroupMemberHidden:(nullable NSString *)memberPublicKeyHex;
 
+/**
+ * KHANDAQ (task 10, power P3): the retry of the app's delivery watchdog, which comes on a backoff and when our node
+ * comes online, a push wakes the app or it comes to the front. It retries what tickDeliveryWatchdog retries, files
+ * first, for the connected friends known to take msgV3 (OCTFriend.msgv3Capability) alone: their client keeps a text it
+ * already has once, by its hash, where a client without msgV3 would show a text sent again twice. The others keep the
+ * retries they had before: when they come online, and tickDeliveryWatchdog once a bootstrap has found the network.
+ */
+- (void)tickDeliveryWatchdogForMsgV3Friends;
+
 @optional
 
 /**

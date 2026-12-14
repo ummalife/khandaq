@@ -53,7 +53,8 @@ class ChatListTableManager: NSObject {
     fileprivate var knownChatIds = Set<String>()
     fileprivate let friends: Results<OCTFriend>
     fileprivate var friendsToken: RLMNotificationToken?
-    fileprivate var presenceRefreshTimer: Timer?
+    // KHANDAQ (task 10, power P3): stops while the app is in the background.
+    fileprivate var presenceRefreshTimer: ForegroundTimer?
     fileprivate var groupConnectionObserver: NSObjectProtocol?
     fileprivate var groupPeersObserver: NSObjectProtocol?
     fileprivate var badgesObserver: NSObjectProtocol?
@@ -629,7 +630,7 @@ private extension ChatListTableManager {
 
     func startPresenceRefreshTimer() {
         presenceRefreshTimer?.invalidate()
-        presenceRefreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        presenceRefreshTimer = ForegroundTimer(interval: 60) { [weak self] in
             guard let self = self, self.tableView.window != nil, !self.shouldDeferListUpdates else {
                 return
             }

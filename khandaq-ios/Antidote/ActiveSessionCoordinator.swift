@@ -126,7 +126,6 @@ class ActiveSessionCoordinator: NSObject {
 
     fileprivate let networkReachabilityMonitor = ToxNetworkReachabilityMonitor()
     fileprivate var qualityObserver: NSObjectProtocol?
-    fileprivate var degradedNagTimer: Timer?
     // KHANDAQ (#iOS connect-pill): the connecting pill clears via the connectionStatusUpdate delegate,
     // which fires only on a TRANSITION. A fast cold connect (fresh live DHT nodes) can flip 0 to UDP before
     // the delegate is observing, so the transition is lost and the pill hangs even though tox is online.
@@ -289,7 +288,6 @@ class ActiveSessionCoordinator: NSObject {
         MessageDeliveryWatchdog.shared.stop()
         NotificationCenter.default.removeObserver(self, name: .khandaqManualReconnectRequested, object: nil)
         networkReachabilityMonitor.stop()
-        degradedNagTimer?.invalidate()
         connectPillReconcileTimer?.invalidate()
         if let qualityObserver = qualityObserver {
             NotificationCenter.default.removeObserver(qualityObserver)
@@ -306,41 +304,20 @@ class ActiveSessionCoordinator: NSObject {
 
         switch new {
             case .weak, .medium:
-                // Show the yellow warning now and keep nagging periodically while it stays weak.
+                // Show the yellow warning. KHANDAQ (task 10, power P3): it was also repeated every 30 s while the
+                // link stayed weak, which it always did after a rebootstrap, and setConnectionState draws nothing.
                 notificationCoordinator.setConnectionState(.degraded, animated: true)
-                startDegradedNag()
 
             case .strong:
-                stopDegradedNag()
                 // Only announce recovery if we were actually degraded/offline before.
                 if let old = old, old != .strong {
                     notificationCoordinator.setConnectionState(.stable, animated: true)
                 }
 
             case .offline:
-                // Red offline pill is driven by the tox connection-status path; just stop nagging.
-                stopDegradedNag()
+                // Red offline pill is driven by the tox connection-status path.
+                break
         }
-    }
-
-    fileprivate func startDegradedNag() {
-        degradedNagTimer?.invalidate()
-        degradedNagTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
-            guard let self = self else {
-                return
-            }
-            let level = ConnectionQualityMonitor.shared.level
-            if level == .weak || level == .medium {
-                self.notificationCoordinator.setConnectionState(.degraded, animated: true)
-            } else {
-                self.stopDegradedNag()
-            }
-        }
-    }
-
-    fileprivate func stopDegradedNag() {
-        degradedNagTimer?.invalidate()
-        degradedNagTimer = nil
     }
 
     /// KHANDAQ (0.2.57, SPEC-community part B): Khandaq Community, joined once per profile by itself while
@@ -396,14 +373,17 @@ class ActiveSessionCoordinator: NSObject {
         ConnectionQualityMonitor.shared.onBootstrapStarted()
         ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .networkChange, urgent: true)
         toxManager.chats.broadcastOwnPushURLToConnectedFriends()
+        offlineWatchdog?.poke()
     }
 
     fileprivate func startNetworkMonitoringAndPushBinding() {
         KhandaqPushManager.shared.bind(toxManager: toxManager)
 
         // KHANDAQ (0.2.57): the band of no network hears the system's network both ways (SPEC-network part 2).
-        networkReachabilityMonitor.start(onReachabilityChange: { usable in
+        networkReachabilityMonitor.start(onReachabilityChange: { [weak self] usable in
             AirNetworkNotice.shared.networkChanged(available: usable)
+            // KHANDAQ (task 10, power P3): the offline watchdog looks when the network comes or goes.
+            self?.offlineWatchdog?.poke()
         }) { [weak self] in
             self?.handleNetworkPathChange()
         }
@@ -1021,7 +1001,11 @@ extension ActiveSessionCoordinator: OCTSubmanagerUserDelegate {
             notificationCoordinator.setConnectionState(.connected, animated: true)
             ConnectionQualityMonitor.shared.onBootstrapFinished(connected: true)
             joinCommunityIfDue()
+            // KHANDAQ (task 10, power P3): online again, what waits to go is retried at once.
+            MessageDeliveryWatchdog.shared.retryNow()
         }
+        // KHANDAQ (task 10, power P3): the offline watchdog looks when our node's status changes.
+        offlineWatchdog?.poke()
     }
 }
 

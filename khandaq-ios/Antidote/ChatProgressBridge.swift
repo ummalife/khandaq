@@ -41,7 +41,8 @@ final class ChatGroupProgressBridge: NSObject, ChatProgressProtocol {
     var updateProgress: ((_ progress: Float) -> Void)?
     var updateEta: ((_ eta: CFTimeInterval, _ bytesPerSecond: OCTToxFileSize) -> Void)?
 
-    private var timer: Timer?
+    /// KHANDAQ (task 10, power P3): stops while the app is in the background.
+    private var timer: ForegroundTimer?
     private weak var message: OCTMessageAbstract?
     private var lastBytes: OCTToxFileSize = 0
     private var lastTs: CFTimeInterval = 0
@@ -49,7 +50,7 @@ final class ChatGroupProgressBridge: NSObject, ChatProgressProtocol {
     func observe(_ message: OCTMessageAbstract) {
         self.message = message
         timer?.invalidate()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+        timer = ForegroundTimer(interval: 0.25) { [weak self] in
             self?.poll()
         }
         poll()

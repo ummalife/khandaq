@@ -185,13 +185,22 @@ extension MessageForwarder {
     }
 
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `album` in Saved Messages: its
-    /// files, copied off the main thread one at a time, then its caption.
+    /// files, copied off the main thread one at a time, then its caption. KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md
+    /// section 5): the caption as a note of its own words, without the line of a forward, so that it stays the caption
+    /// of what it came with: a forwarded text is never a caption.
     static func savedSteps(of album: MediaAlbumLog.Album, to chat: OCTChat,
                            manager: OCTManager) -> [SavedMessagesQueue.Step] {
-        let rows = forwardableItems(of: album, manager: manager) + (album.caption.map { [$0] } ?? [])
-        return rows.filter { !$0.isInvalidated }.flatMap { row in
+        let items = forwardableItems(of: album, manager: manager).filter { !$0.isInvalidated }.flatMap { row in
             savedSteps(of: row, to: chat, manager: manager) ?? []
         }
+        guard !items.isEmpty, let words = album.caption.flatMap({ captionWords(of: $0) }) else {
+            return items
+        }
+        return items + [.text {
+            if !chat.isInvalidated {
+                manager.objects.addSavedTextMessage(words, to: chat)
+            }
+        }]
     }
 
     /// The items of `album` that can go: here, on the disk, and not waiting for Accept in Khandaq Community.
@@ -338,7 +347,7 @@ extension MessageForwarder {
         return copies
     }
 
-    private static func groupCaptionParts(_ text: String) -> [String] {
+    static func groupCaptionParts(_ text: String) -> [String] {
         return AirComposeLimit.parts(ofComposed: text, body: text, maxBytes: AirGroupComposeLimit.bytes)
     }
 

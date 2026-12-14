@@ -165,6 +165,82 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertEqual(MessageForwarder.toastText(result), "Forwarded to chats: 3")
     }
 
+    /// KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a photo forwarded with the caption the chat shows
+    /// under it goes as one message: to a person the file, then its caption, marked as one; to a group the caption once the
+    /// file's offer went, and a text forwarded after them only after that caption, so that nothing comes between a
+    /// picture and its caption; into Saved Messages the copy, then the caption as a note. Neither goes under a line
+    /// "Forwarded from"; the text does.
+    func testAPictureGoesWithItsCaption() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+        let caption = try bed.text("How is your winter going?", in: aminaChat, from: amina)
+        let later = try bed.text("Salam", in: aminaChat, from: amina)
+        guard case .picture = MessageForwarder.picked(photo, caption: caption) else {
+            return XCTFail("a photo with a caption is picked with it")
+        }
+        guard case .message = MessageForwarder.picked(later, caption: caption) else {
+            return XCTFail("a text is picked alone")
+        }
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = ["Lessons", "Amina", "Saved Messages"].compactMap { title in targets.first { $0.chat.title == title }?.chat }
+        XCTAssertEqual(chosen.count, 3)
+        var late: [String] = []
+        let result = MessageForwarder.send([MessageForwarder.picked(photo, caption: caption), .message(later)], to: chosen,
+                                           comment: "", targets: byId, manager: bed.manager,
+                                           late: { title, reason in late.append(title + ": " + reason) })
+        XCTAssertTrue(result.sound)
+
+        XCTAssertEqual(bed.files.sentFilePaths.count, 1)
+        XCTAssertEqual(bed.chats.sent, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertEqual(bed.objects.captions, 1)
+        let deadline = Date().addingTimeInterval(10)
+        while bed.groups.sent.count < 2 && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(bed.groups.sentFilePaths.count, 1)
+        XCTAssertEqual(bed.groups.sent, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
+
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
+        XCTAssertEqual(bed.objects.savedFiles, 1)
+        XCTAssertEqual(bed.objects.saved, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertTrue(late.isEmpty, late.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (inbox #153, G9): the choice of Select goes in the order of the log, the oldest first: the newest message
+    /// is at storage index 0 and at the row 0 of a group, and the choice went the newest first.
+    func testTheChoiceOfSelectGoesTheOldestFirst() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let older = try bed.text("First", in: aminaChat, from: amina)
+        let newer = try bed.text("Second", in: aminaChat, from: amina)
+        let entries = ChatPrivateController.oldestFirst([(message: newer, storageIndex: 0), (message: older, storageIndex: 1)])
+        XCTAssertEqual(entries.map { $0.storageIndex }, [1, 0])
+        XCTAssertEqual(ChatGroupController.oldestFirst([IndexPath(row: 0, section: 0), IndexPath(row: 4, section: 0),
+                                                        IndexPath(row: 2, section: 0)]).map { $0.row }, [4, 2, 0])
+    }
+
+    /// KHANDAQ (inbox #153, design/DESIGN.md "Pinned messages"): the plate of a pinned photo says the caption under it,
+    /// as its bubble does; one without a caption says what it said before.
+    func testThePlateOfAPinnedPictureSaysItsCaption() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+        let caption = try bed.text("How is your winter going?", in: aminaChat, from: amina)
+        XCTAssertEqual(ChatPrivateController.pinnedPreview(for: photo, caption: caption), "How is your winter going?")
+        XCTAssertEqual(ChatGroupController.pinnedPreview(for: photo, caption: caption), "How is your winter going?")
+        XCTAssertEqual(ChatPrivateController.pinnedPreview(for: photo), "winter.png")
+        XCTAssertEqual(ChatPrivateController.pinnedPreview(for: caption, caption: nil), "How is your winter going?")
+    }
+
     /// G4: a group that refuses what it was handed is named with why, and the others still get theirs.
     func testAChatThatFailsIsNamedAndTheOthersGetTheirs() throws {
         let bed = try PickerBed(test: self, groupsRefuse: true)
@@ -271,6 +347,8 @@ private final class PickerBed {
     let groups: PickerGroups
     let objects: PickerObjects
     let manager: PickerManager
+    /// KHANDAQ (inbox #153): the files sent to a person.
+    let files = OCTSubmanagerFilesMock()
 
     init(test: ForwardPickerTests, groupsRefuse: Bool = false) throws {
         let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
@@ -285,6 +363,7 @@ private final class PickerBed {
         let user = OCTSubmanagerUserMock()
         try user.setUserName("Yusuf")
         manager = PickerManager(chats: chats, groups: groups, objects: objects, user: user)
+        manager.files = files
         test.keep(realmManager)
         test.keep(manager)
     }
@@ -316,6 +395,30 @@ private final class PickerBed {
         chat.lastActivityDateInterval = latest
         realmManager.add(chat)
         return chat
+    }
+
+    /// KHANDAQ (inbox #153): a photo of `friend` in `chat`, here: a small picture in the folder of the test.
+    func photo(in chat: OCTChat, from friend: OCTFriend, test: ForwardPickerTests) throws -> OCTMessageAbstract {
+        let size = CGSize(width: 8, height: 8)
+        let image = UIGraphicsImageRenderer(size: size).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+        let url = try test.temporaryDirectory().appendingPathComponent("winter.png")
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "winter.png"
+        file.internalSetFilePath(url.path)
+        file.fileSize = Int64((try? Data(contentsOf: url))?.count ?? 0)
+        file.fileType = .ready
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageFile = file
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        realmManager.add(message)
+        return message
     }
 
     /// A text of `friend` in `chat`.
@@ -382,6 +485,10 @@ private final class PickerChats: OCTSubmanagerChatsMock {
                                    successBlock userSuccessBlock: ((OCTMessageAbstract?, Int) -> Void)!,
                                    failureBlock userFailureBlock: ((Error?, Int) -> Void)!) {
         sent += parts ?? []
+        // KHANDAQ (inbox #153): a row for each part, as the core writes it, so that a caption is marked as one.
+        for index in 0..<(parts?.count ?? 0) {
+            userSuccessBlock?(try? GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init(), index)
+        }
     }
 }
 
@@ -405,15 +512,39 @@ private final class PickerGroups: OCTSubmanagerGroupsMock {
     override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
         return false
     }
+
+    /// KHANDAQ (inbox #153): a file's offer goes a moment after it was handed over, as the core sends it.
+    override func sendFile(atPath filePath: String!, to chat: OCTChat!, moveToUploads: Bool, replyHeader: String?,
+                           msgIdHex: String?, offeredBlock: ((OCTMessageAbstract?) -> Void)?,
+                           successBlock: ((OCTMessageAbstract?) -> Void)!, failureBlock: ((Error?) -> Void)!) {
+        super.sendFile(atPath: filePath, to: chat, moveToUploads: moveToUploads, replyHeader: replyHeader, msgIdHex: msgIdHex,
+                       offeredBlock: offeredBlock, successBlock: successBlock, failureBlock: failureBlock)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+            offeredBlock?(nil)
+        }
+    }
 }
 
 /// Saved Messages: what they keep.
 private final class PickerObjects: OCTSubmanagerObjectsMock {
     private(set) var saved: [String] = []
+    /// KHANDAQ (inbox #153): the files kept, and the texts marked as the caption of a file.
+    private(set) var savedFiles = 0
+    private(set) var captions = 0
 
     override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append(text ?? "")
         return nil
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize,
+                                      fileUTI: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        savedFiles += 1
+        return nil
+    }
+
+    override func markMessage(asCaption message: OCTMessageAbstract!) {
+        captions += 1
     }
 }
 

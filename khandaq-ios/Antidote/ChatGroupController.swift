@@ -784,7 +784,9 @@ class ChatGroupController: PortraitChatController {
             setPinnedStripVisible(false)
             return
         }
-        pinnedStrip.configure(title: title, text: ChatGroupController.pinnedPreview(for: message))
+        // KHANDAQ (inbox #153): a picture by the caption under it, its album's for an item.
+        pinnedStrip.configure(title: title, text: ChatGroupController.pinnedPreview(for: message,
+                                                                                    caption: captionShown(under: message)))
         setPinnedStripVisible(true)
     }
 
@@ -825,8 +827,14 @@ class ChatGroupController: PortraitChatController {
         }
     }
 
-    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
-    private static func pinnedPreview(for message: OCTMessageAbstract) -> String {
+    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide. KHANDAQ (inbox #153, design/DESIGN.md
+    /// "Pinned messages"): a photo or a video with a caption, the start of its caption, as its bubble shows it; it named
+    /// the file of the photo.
+    static func pinnedPreview(for message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil) -> String {
+        if let caption = caption, !caption.isInvalidated, message.messageFile != nil,
+           let words = MessageReplyHelper.plainBody(for: caption), !words.isEmpty {
+            return EmojiShown.line(words)
+        }
         if let text = message.messageText?.text, !text.isEmpty {
             return EmojiShown.line(MessageReplyHelper.plainBody(for: message) ?? GroupMentionHelper.parse(text).bodyText)
         }
@@ -1848,7 +1856,10 @@ extension ChatGroupController: UITableViewDelegate {
               !caption.groupPrivateMessage,
               let text = caption.messageText?.text, !text.isEmpty,
               caption.isOutgoing() == file.isOutgoing(),
-              LocationMessage.parse(GroupMentionHelper.parse(text).bodyText) == nil else {
+              LocationMessage.parse(GroupMentionHelper.parse(text).bodyText) == nil,
+              // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): nor is a text forwarded right after a
+              // picture its caption.
+              ForwardHeaders.parse(MessageReplyHelper.plainBody(for: caption) ?? text) == nil else {
             return false
         }
         let delta = caption.dateInterval - file.dateInterval

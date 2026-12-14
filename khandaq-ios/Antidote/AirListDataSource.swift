@@ -1999,6 +1999,11 @@ extension AirListDataSource {
         if caption.isCaption {
             return true
         }
+        // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture stands
+        // under its own line "Forwarded from", never as its caption, as the chat draws it (ChatPrivateController.isCaption).
+        guard ForwardHeaders.parse(MessageReplyHelper.plainBody(for: caption) ?? words) == nil else {
+            return false
+        }
         let delta = caption.dateInterval - file.dateInterval
         return delta >= 0 && delta <= 5.0
     }

@@ -151,6 +151,7 @@
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
 #include "src/widget/air/aircallwindow.h"
+#include "src/widget/air/airframeprobe.h"
 #include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airchatpicker.h"
 #include "src/widget/air/airsharedialog.h"
@@ -9405,7 +9406,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
  * voicefile <path>|off | circlepreview <title>|<mp4>|<ms> | selfid <path> |
- * hold <object name> down|up |
+ * hold <object name> down|up | frameprobe <path> <ms> <runs> |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * callcamera <picture>[|<picture>...] | callmic <path> | waitcall <phase>|<ms> | trayhide |
@@ -10354,6 +10355,12 @@ void Widget::runShotScript(const QString& path)
                 if (!grab().save(rest)) {
                     qWarning() << "Screenshot not saved:" << rest;
                 }
+            } else if (command == QStringLiteral("frameprobe")) {
+                // KHANDAQ (APP-10, 14.12.2026): frameprobe <path> <ms> <runs>: how evenly
+                // animations of ms are stepped here, runs times, and what this computer offers to
+                // step them by (AirFrameProbe::run), into path; the script goes on meanwhile.
+                AirFrameProbe::run(this, rest.section(' ', 0, 0), rest.section(' ', 1, 1).toInt(),
+                                   rest.section(' ', 2, 2).toInt());
             } else if (command == QStringLiteral("frames")) {
                 AirWalk::frames(this, rest.section(' ', 0, 0).toInt(),
                                 rest.section(' ', 1, 1).toInt(), rest.section(' ', 2));

@@ -663,6 +663,8 @@ endif()
 auto_test(widget nativeframeguard "" "")
 # KHANDAQ (APP-10): the app's animations at the rate of the screen, 60 Hz under a power saver.
 auto_test(widget screenrateanimationdriver "" "")
+# KHANDAQ (APP-10, 14.12.2026): the walks' frame probe, its count of steps against a screen's frames.
+auto_test(widget airframeprobe "" "")
 if (WIN32)
   auto_test(platform nativeframe "" "")
 endif()

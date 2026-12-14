@@ -1136,6 +1136,8 @@ endif()
 if(KHANDAQ_SCREENSHOT_HOOK)
   add_definitions(-DKHANDAQ_SCREENSHOT_HOOK=1)
   set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/widget/air/airframeprobe.cpp
+    src/widget/air/airframeprobe.h
     src/widget/air/airwalk.cpp
     src/widget/air/airwalk.h)
   message(STATUS "screenshot hook ENABLED (test builds only)")

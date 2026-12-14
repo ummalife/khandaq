@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 6): the restore of a backup in two halves, so that nothing of the
@@ -693,6 +694,49 @@ final class ProfileRestore
     {
         return save != null && save.length > TOX_SAVE_MAGIC.length
                && Arrays.equals(Arrays.copyOf(save, TOX_SAVE_MAGIC.length), TOX_SAVE_MAGIC);
+    }
+
+    /**
+     * KHANDAQ (task 32): the public key a plain Tox save holds, 64 hexadecimal digits in upper case, or null. After
+     * the 8 bytes of the magic toxcore writes sections, each a length (4 bytes), a type (2) and a cookie (2), little
+     * endian; the section of type 1 holds the nospam (4 bytes), the public key (32) and the secret key (32).
+     */
+    static String publicKeyOf(final byte[] save)
+    {
+        if (!isToxSave(save))
+        {
+            return null;
+        }
+        final int header = 8;
+        final int nospam = 4;
+        final int key = 32;
+        int at = TOX_SAVE_MAGIC.length;
+        while (at + header <= save.length)
+        {
+            final long length = (save[at] & 0xffL) | ((save[at + 1] & 0xffL) << 8) | ((save[at + 2] & 0xffL) << 16)
+                                | ((save[at + 3] & 0xffL) << 24);
+            final int type = (save[at + 4] & 0xff) | ((save[at + 5] & 0xff) << 8);
+            if (type == 1)
+            {
+                final int from = at + header + nospam;
+                if ((length < nospam + key) || (from + key > save.length))
+                {
+                    return null;
+                }
+                final StringBuilder out = new StringBuilder(2 * key);
+                for (int i = from; i < from + key; i++)
+                {
+                    out.append(String.format(Locale.ROOT, "%02X", save[i] & 0xff));
+                }
+                return out.toString();
+            }
+            if (length > save.length - at - header)
+            {
+                return null;
+            }
+            at += header + (int) length;
+        }
+        return null;
     }
 
     static File staged(final File live)

@@ -336,6 +336,15 @@ public class HelperMessageDelete
             {
                 HelperGroup.cancel_ngc_file_send_by_user(gm.group_identifier, gm.msg_id_hash);
             }
+            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a member's file that still
+            // comes stops coming here, as Cancel stops it: its assembly, the chunks kept for it and its part go
+            // (NgcGroupFileTransfer.dropIncoming), and nothing is sent to the group. A file here whole is left to the
+            // deletion of the files below.
+            else if (gm.direction == 0 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value
+                     && gm.msg_id_hash != null && !HelperFiletransfer.isGroupMessageMediaReady(gm, null))
+            {
+                NgcGroupFileTransfer.dropIncoming(gm.group_identifier, gm.msg_id_hash, gm.filename_fullpath);
+            }
         }
         catch (Exception e)
         {

@@ -10,6 +10,7 @@ import android.util.LruCache;
 import android.widget.ImageView;
 
 import java.io.IOException;
+import java.net.Proxy;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -69,8 +70,30 @@ public final class LocationMapSnapshot
         });
     }
 
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 49; found 14.12.2026): the tiles went straight to tile.openstreetmap.org,
+     * past Orbot and the user's own proxy, and gave it the phone's address with the place on the map. They go as the
+     * wakes go: through the proxy Tox talks through (KhandaqPushCapability.relayProxy, which hands the name of the host
+     * to the proxy), as the system routes without one, and not at all while the network is held (null).
+     */
+    @androidx.annotation.Nullable
+    static OkHttpClient client()
+    {
+        if (KhandaqPushCapability.relayHeld())
+        {
+            return null;
+        }
+        final Proxy proxy = KhandaqPushCapability.relayProxy();
+        return proxy == null ? CLIENT : CLIENT.newBuilder().proxy(proxy).build();
+    }
+
     private static Bitmap render(double latitude, double longitude)
     {
+        final OkHttpClient client = client();
+        if (client == null)
+        {
+            return null;
+        }
         final int centerTileX = lonToTileX(longitude, ZOOM);
         final int centerTileY = latToTileY(latitude, ZOOM);
         final int offset = GRID / 2;
@@ -84,7 +107,7 @@ public final class LocationMapSnapshot
             {
                 final int tileX = centerTileX - offset + gridX;
                 final int tileY = centerTileY - offset + gridY;
-                final Bitmap tile = fetchTile(tileX, tileY);
+                final Bitmap tile = fetchTile(client, tileX, tileY);
                 if (tile == null)
                 {
                     continue;
@@ -113,14 +136,14 @@ public final class LocationMapSnapshot
         return cropped;
     }
 
-    private static Bitmap fetchTile(int tileX, int tileY)
+    private static Bitmap fetchTile(final OkHttpClient client, int tileX, int tileY)
     {
         final Request request = new Request.Builder()
                 .url(String.format(Locale.US, TILE_URL, ZOOM, tileX, tileY))
                 .header("User-Agent", USER_AGENT)
                 .build();
 
-        try (Response response = CLIENT.newCall(request).execute())
+        try (Response response = client.newCall(request).execute())
         {
             if (!response.isSuccessful() || response.body() == null)
             {

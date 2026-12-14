@@ -65,7 +65,8 @@
    "observer"
   ],
   "kindPrivate": 3,
-  "privateBindMs": 60000
+  "privateBindMs": 60000,
+  "relayWindowMs": 60000
  },
  "cases": {
   "periods": [
@@ -3119,6 +3120,148 @@
     "expect": [
      "public"
     ]
+   }
+  ],
+  "relayed": [
+   {
+    "name": "the member who served the row, its end right before it",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": true
+   },
+   {
+    "name": "another member sends a relayed end for a row a member served",
+    "end": {
+     "from": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "the member who served the row, after the window",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797156061000
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "the member who served the row, exactly 60 s after it",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797156060000
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": true
+   },
+   {
+    "name": "the member who served the row, 61 s before it",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155939000
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "a row that came live from its author",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": null,
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "a row the author served, relayed by another member",
+    "end": {
+     "from": "E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": "1111111111111111111111111111111111111111111111111111111111111111",
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "the member who served the row, to the group, not privately",
+    "end": {
+     "from": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": false,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": false
+   },
+   {
+    "name": "the author's own end, whatever brought the row and whenever",
+    "end": {
+     "from": "1111111111111111111111111111111111111111111111111111111111111111",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": false,
+     "arrived": 1797159600000
+    },
+    "row": {
+     "servedBy": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A",
+     "stored": 1797156000000
+    },
+    "expect": true
+   },
+   {
+    "name": "the author's own end for a row it served itself",
+    "end": {
+     "from": "1111111111111111111111111111111111111111111111111111111111111111",
+     "author": "1111111111111111111111111111111111111111111111111111111111111111",
+     "privately": true,
+     "arrived": 1797155999800
+    },
+    "row": {
+     "servedBy": "1111111111111111111111111111111111111111111111111111111111111111",
+     "stored": 1797156000000
+    },
+    "expect": true
    }
   ]
  }

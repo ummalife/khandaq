@@ -1,18 +1,20 @@
-# Auto-delete messages: one contract for every Khandaq client (v2)
+# Auto-delete messages: one contract for every Khandaq client (v2.1)
 
-Version 2, 13.12.2026, with the owner's answers to version 1 (written the same day against master `b11dcce9e` for the
-owner's task 31): messages delete themselves after a time chosen beforehand (off, an hour, a day, a week, a month and
-other periods), by the principle of the reference behaviour of auto-delete timers in messengers today. In a chat with
-a person the timer is the chat's, for both of them; in a group each member has a timer of their own, for their own
-messages only. Android, iOS and the desktop have it (docs/PARITY.md MSG-34). Tox has no server that could delete a
-message for everyone, so every device deletes its own copy at the same moment, by the end each message carries. The
-wording of sections 2, 3, 6, 8 and 10 was set to what the three clients do on 14.12.2026 (section 15).
+Version 2.1, 14.12.2026 (main): a relayed end of a group is taken only from the member whose serve stored that very row
+here, within 60 s of it; any other is ignored (section 8, rule 1; the `relayed` cases). Version 2, 13.12.2026, with the
+owner's answers to version 1 (written the same day against master `b11dcce9e` for the owner's task 31): messages delete
+themselves after a time chosen beforehand (off, an hour, a day, a week, a month and other periods), by the principle of
+the reference behaviour of auto-delete timers in messengers today. In a chat with a person the timer is the chat's, for
+both of them; in a group each member has a timer of their own, for their own messages only. Android, iOS and the desktop
+have it (docs/PARITY.md MSG-34). Tox has no server that could delete a message for everyone, so every device deletes its
+own copy at the same moment, by the end each message carries. The wording of sections 2, 3, 6, 8 and 10 was set to what
+the three clients do on 14.12.2026 (section 15).
 
 | File | What |
 |---|---|
 | `docs/AUTO-DELETE.md` | this document |
 | `tools/auto-delete/build_auto_delete_vectors.py` | the reference (Python, standard library) and the cases; `python3 -I tools/auto-delete/build_auto_delete_vectors.py --check` checks the file below |
-| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 12 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats, 16 cases of the ends of private messages |
+| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 12 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats, 16 cases of the ends of private messages, 10 relayed ends of a group |
 
 The words MUST / SHOULD are used as usual. Where this contract and the vectors disagree, the vectors win and the
 contract gets fixed. Paths: A = `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`,
@@ -212,14 +214,14 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    delete of a group, `0x42`, goes to every member and would name it to them all), only on the device that deletes it,
    which keeps no tombstone of it and sends nothing again at a join. A `0x42` that names a private message (from a
    client before this rule) takes nothing and leaves no tombstone.
-3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person,
-   a message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand),
-   or a row a server sends in its serve (relayed, section 8). An end that names a message of ours is dropped. An end
-   that comes before its message waits for it: to a person while the connection lasts (a client may keep them until
-   the contact next comes online and forget them then), at most 64 a contact; in a group 10 minutes, at most 256 a
-   group (never one of kind 3, rule 3a). Its end here is `min(sent, arrived) + period`, `arrived` when the message came
-   here: counted from its sending, but never longer here than the period from its arrival (a sender's clock ahead of
-   ours does not keep it longer).
+3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person, a
+   message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand), or a
+   row that member served us itself (relayed, only as section 8, rule 1 says). An end that names a message of ours is
+   dropped. An end that comes before its message waits for it: to a person while the connection lasts (a client may keep
+   them until the contact next comes online and forget them then), at most 64 a contact; in a group 10 minutes, at most
+   256 a group (never one of kind 3, rule 3a; a relayed one 60 s, and only for the row its sender serves, section 8).
+   Its end here is `min(sent, arrived) + period`, `arrived` when the message came here: counted from its sending, but
+   never longer here than the period from its arrival (a sender's clock ahead of ours does not keep it longer).
 
    **3a. Their private message, with an end** (kind 3, rule 2). Taken only privately and first hand: from the
    author's own peer, to us alone; any other is dropped. When its anchor names a private text of the author here, it
@@ -288,9 +290,22 @@ device deletes its own copy.
 1. **The history of a group** (the 130 minutes of docs/DESIGN-history-new-members.md section 0 and its serve of
    section 2): a member never serves a message that has ended or has **60 s or less** left. Before each row that has
    an end it sends the row's `02 68`, private and lossless, in the same order: `author` the row's author, `sent` and
-   `period` those of the end it holds. The receiver takes it as relayed (section 6, rule 1) for that row, named by its
-   anchor and author, from that server, until the author's own end comes (section 6, rule 2). An old server sends
-   rows without it; the author's ends sent again at the join (section 6, rule 2) still reach the member.
+   `period` those of the end it holds. An old server sends rows without it; the author's ends sent again at the join
+   (section 6, rule 2) still reach the member.
+
+   **Which relayed end a receiver takes** (version 2.1, main 14.12.2026). An end whose `author` is not the member that
+   sent it is relayed. The receiver keeps, for each row it stored from a serve, the key of the member whose serve it
+   was and when the row was stored (in memory; the window is short). It takes a relayed end only when it came
+   **privately from that very member**, for **that row** (named by its anchor and author), **at most 60 s before or
+   after the row was stored** (it goes right before its row, and a device may handle the two in either order); the
+   end then stands for that row until the author's own comes (section 6, rule 1). Every other relayed end is ignored:
+   one from a member who did not serve that row; one for a row that came live, from another member's serve or from an
+   earlier serve of the same member (a copy already here is not stored again); one to the group; one out of the
+   window. A relayed end that waits for its row (section 6, rule 3) waits 60 s, and only a row that member serves
+   takes it. The device writes one line in its log for what it ignores, naming no member, group or message. So no
+   member can end on our device a message another member wrote. The author's own end (first hand) is taken as
+   before, whatever brought the row. The `relayed` cases (`end`: `from`, `author`, `privately`, `arrived` ms; `row`:
+   `servedBy`, the member whose serve stored it, or null, and `stored` ms; whether it is taken).
 2. **A row of history** that comes after its end is never stored, a file kept only until the sweep (section 6, rule
    4), whatever path brings it.
 3. **The backup** (docs/PROFILE-BACKUP.md): a backup never holds a message that has ended when it is written.
@@ -424,6 +439,7 @@ unit tests (Android JUnit, iOS XCTest, desktop ctest). docs/PARITY.md MSG-34 fol
   the anchor (`takesAnchor`); `resend`, our own messages with `private` set on one, whose end does not go again.
 - `remaining`: an end and a time, and the words of the line under the menu.
 - `serve`: section 8, rule 4.
+- `relayed` (version 2.1): an end of a group and the row it names, and whether the device takes it (section 8, rule 1).
 - `newChat`: how a chat begins (`contact`, `groupCreated`, `groupJoined`, `saved`, `existing`), the default, and the
   timer it holds then: the chat's (`person`) or our own in a group (`own`), the line, whether a packet goes.
 
@@ -454,6 +470,10 @@ both at one moment, are used by hand before a client's commit is done (docs/PARI
 3. **A file that comes after its end** is taken as a transfer and its entry goes at once at the sweep, never shown,
    notified or counted (section 6, rule 4; section 8, rule 2). A notification of one is an error of the client.
 4. **Ends that wait for a person's message** may be kept until the contact next comes online (section 6, rule 3).
+5. **A relayed end of a group** (version 2.1, section 8 rule 1): only from the member whose serve stored that very row
+   here, within 60 s of it. Version 2 let every client take one privately from any member, so a member could end on
+   our device, at once, a message of another author who had no timer (that author's own end, which would replace it,
+   never comes).
 
 **Made here** (the owner's words do not settle them; main may overrule each):
 

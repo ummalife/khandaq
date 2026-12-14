@@ -579,6 +579,14 @@ chat's history while that chat is read (a group's history arriving) can be read 
 its end cannot. Not tested by hand on a long history: the emulator had the demo world (30 messages) and a photo; the
 JVM tests seal and read back several chunks.
 
+On a device (14.12.2026): every backup of `made_by_clients.json` is built whole into the device's own database and
+media store by the builder of the restore (`BackupRestoreDeviceTest`, androidTest): a row for every line, a call as the
+call log keeps one, a text of theirs as one that came, a text not sent as failed, each group we are in active. It found
+two faults of every restore of version 2, fixed then: a text of theirs came back as read (`read` is the receipt of
+ours), and the list drew it in the holder it never fills, "..." in place of its words; a group we are in came back
+inactive, and the first start of the restored profile left every group its save holds
+(`HelperGroup.prune_stale_tox_groups`).
+
 ### 10.2 The desktop
 
 What changes:
@@ -743,8 +751,11 @@ which a unit test cannot read back; the two "/me" lines since 13.12.2026, once A
 one the desktop's writer made in a test (`test_profilebackupexport`, `aBackupForTheOtherClients`: the lines `gather`
 lays out, a person with a note and a check of their key, a reaction, an edit, a photo pinned, a call, a "/me" line and a
 text not sent, a group with a member hidden, a reaction by the hash of a key, a private line and a synced line not
-confirmed, Saved Messages with a note and a file). Neither came out of the apps' own Export profile: `gather` on the
-desktop needs a running toxcore, and Android's needs a device.
+confirmed, Saved Messages with a note and a file). The desktop's did not come out of its Export profile: `gather` needs
+a running toxcore. Since 14.12.2026, one Android's Export profile made by hand on the emulator (the desktop's backup
+restored there, then exported: a person with a call and a text not sent, a group with a member hidden, Saved Messages
+with a file), which the desktop restores in `test_profilebackuprestore`; on a device Android builds every backup of
+the file into its own database (`BackupRestoreDeviceTest`, 10.1).
 
 How they were checked when made (12.12.2026): every KDF case, the chunks of the whole backup and the save's public key
 against libsodium 1.0.22; the parameters a client writes by the pure-Python Argon2id (`--slow`); the version 1 file

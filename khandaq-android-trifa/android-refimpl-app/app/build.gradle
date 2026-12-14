@@ -96,6 +96,9 @@ android {
             // KHANDAQ (task 18, A1): the shared vectors of the lock (spaces_vectors.json), read by
             // LockCryptoNativeTest from the test APK's assets, from where every client reads them.
             assets.srcDirs += ['../../../tools/spaces']
+            // KHANDAQ (PRF-02): the backups the clients' own writers made (made_by_clients.json), built into the
+            // device's own database by BackupRestoreDeviceTest.
+            assets.srcDirs += ['../../../tools/profile-backup']
         }
     }
 

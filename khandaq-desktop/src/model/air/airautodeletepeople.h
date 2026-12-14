@@ -206,6 +206,8 @@ public:
 
     /** Every message whose end came goes; then the next end is planned. */
     void sweep();
+    /** How long until the next sweep, ms; -1 when none is planned (no end held). */
+    qint64 nextSweepInMs() const;
 
     // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2, 6 and 8): groups.
 

@@ -47,6 +47,49 @@ final class BootstrapStalledRelaysTests: XCTestCase {
         return passes?.last?.value(forKey: field)
     }
 
+    // MARK: - Rule 7 and Use IPv6 (NET-04)
+
+    /// KHANDAQ (NET-04, docs/NETWORK.md rule 7): with Use IPv6 off toxcore has an IPv4 socket, and a pass hands it the
+    /// IPv4 address of each node alone, on a path without an IPv4 route and beside a global IPv6 address too, as the
+    /// desktop and Android do; with it on, the families are as they were. The families are decided apart from the path
+    /// monitor, whose first report would race a pass made at once.
+    func testWithIPv6OffAPassHandsToxcoreIPv4Alone() {
+        for ipv6OnlyPath in [false, true] {
+            for globalIPv6 in [false, true] {
+                XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: false, ipv6OnlyPath: ipv6OnlyPath, globalIPv6: globalIPv6),
+                               .onlyV4, "IPv6 off: IPv4 alone")
+            }
+        }
+        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: true, globalIPv6: false), .onlyV6)
+        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: true, globalIPv6: true), .onlyV6)
+        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: false, globalIPv6: true), .both)
+        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: false, globalIPv6: false), .onlyV4)
+
+        // A pass with IPv6 off hands toxcore the IPv4 address alone, whatever the path says.
+        let toxcore = StallingToxcore()
+        let bootstrap = OCTSubmanagerBootstrapImpl()
+        XCTAssertEqual(bootstrap.value(forKey: "ipv6Enabled") as? Bool, true, "on until the manager says")
+        bootstrap.setValue(toxcore.profile, forKey: "dataSource")
+        bootstrap.setValue(true, forKey: "predefinedNodesRead")
+        bootstrap.setValue([OCTNode(ipv4Host: "203.0.113.7", ipv6Host: "2001:db8::7", udpPort: 33445,
+                                    tcpPorts: [NSNumber(value: 443)], publicKey: key(7), tier: "ru", asn: "7",
+                                    fast: true)], forKey: "predefinedNodes")
+        // The path monitor reports on its queue once it starts: its report comes first, then the path is set by hand.
+        let reported = expectation(description: "the first report of the path")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            reported.fulfill()
+        }
+        wait(for: [reported], timeout: 5)
+        (bootstrap.value(forKey: "resolverQueue") as? DispatchQueue)?.sync {}
+        bootstrap.setValue(false, forKey: "ipv6Enabled")
+        bootstrap.setValue(true, forKey: "ipv6OnlyPath")
+
+        bootstrap.performKhandaqBootstrapBurst()
+
+        XCTAssertEqual(toxcore.udpHosts, ["203.0.113.7"])
+        XCTAssertEqual(toxcore.calls.filter { $0.hasPrefix("relay ") }, ["relay 203.0.113.7:443"])
+    }
+
     // MARK: - Rules 16 and 17: the drop of a pass
 
     /// Offline, a pass has toxcore drop first and only then reads the report it is planned on: a relay toxcore dropped
@@ -340,6 +383,8 @@ final class BootstrapStalledRelaysTests: XCTestCase {
 private final class StallingToxcore: NSObject {
     /// Each call, in order: "report", "drop", "forget", "udp", "relay <host>:<port>".
     private(set) var calls: [String] = []
+    /// The hosts of the UDP bootstraps, in order.
+    private(set) var udpHosts: [String] = []
     /// The calls made off the tox queue.
     private(set) var offQueue: [String] = []
     /// The relays toxcore lists for our own connections, by host.
@@ -431,6 +476,7 @@ private final class StallingToxcore: NSObject {
     @objc(bootstrapFromHost:port:publicKey:error:)
     func bootstrap(fromHost host: String, port: OCTToxPort, publicKey: String, error: NSErrorPointer) -> Bool {
         record("udp")
+        udpHosts.append(host)
         return true
     }
 

@@ -20,6 +20,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     /// push extension reads; without it the level follows the preview switch pinned below (Normal).
     private static let levelKey = "user-info/notification-level"
     private var levelBefore: Any?
+    /// KHANDAQ (NET-04): Use IPv6 and Find contacts on the local network, pinned on (a new profile's) by their raw keys.
+    private static let switchKeys = ["user-info/ipv6-enabled", "user-info/local-discovery-enabled"]
+    private var switchesBefore: [Any?] = []
     private var languageBefore: String?
     private var directionBefore: [UISemanticContentAttribute] = []
 
@@ -41,6 +44,10 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         defaults.soundSet = .drops
         defaults.autodownloadImages = .UsingWiFi
         defaults.UDPEnabled = true
+        switchesBefore = SettingsScreensSnapshotTest.switchKeys.map { UserDefaults.standard.object(forKey: $0) }
+        for key in SettingsScreensSnapshotTest.switchKeys {
+            UserDefaults.standard.set(true, forKey: key)
+        }
         defaults.LongerbgMode = false
         UserDefaults.standard.set(false, forKey: SettingsScreensSnapshotTest.callAudioOffKey)
         // The Language row names the language in effect; the strings of these snapshots are English.
@@ -75,6 +82,10 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             UserDefaults.standard.removeObject(forKey: SettingsScreensSnapshotTest.levelKey)
         }
         levelBefore = nil
+        for (key, value) in zip(SettingsScreensSnapshotTest.switchKeys, switchesBefore) {
+            UserDefaults.standard.set(value, forKey: key)
+        }
+        switchesBefore = []
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
         if directionBefore.count == 3 {
             UIView.appearance().semanticContentAttribute = directionBefore[0]
@@ -487,8 +498,10 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testNetwork() {
+        // KHANDAQ (NET-03, NET-04): Use IPv6 and Find contacts on the local network under Use UDP; taller to keep
+        // Restore default network settings in the picture.
         let controller = SettingsAdvancedController(theme: theme)
-        host(controller, size: CGSize(width: 390, height: 560), style: .light)
+        host(controller, size: CGSize(width: 390, height: 720), style: .light)
         verifyView(controller.view)
     }
 

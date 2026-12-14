@@ -2486,6 +2486,19 @@
 
 "air_settings_proxy_bad_port" = "Saisissez un port de 1 à 65535.";
 
+/* KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use IPv6 and Find contacts on the local network under Use UDP, the line of Use UDP while a proxy is set, and the question of Restore default network settings, which names what goes back. */
+"air_settings_ipv6" = "Utiliser IPv6";
+
+"air_settings_local_network" = "Trouver des contacts sur le réseau local";
+
+"air_settings_udp_proxy" = "Désactivé quand un proxy est défini : un proxy ne transporte que TCP.";
+
+"air_settings_restore_network_question" = "Restaurer les paramètres réseau par défaut ?";
+
+"air_settings_restore_network_note" = "UDP, IPv6, le réseau local et le proxy reprennent les valeurs d’un nouveau profil. L’application va redémarrer pour appliquer les réglages réseau. Restez dans Khandaq jusqu’à la fin du redémarrage.";
+
+"air_settings_restore_network_verb" = "Restaurer";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "En ligne, direct";
 

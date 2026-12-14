@@ -2486,6 +2486,19 @@
 
 "air_settings_proxy_bad_port" = "Ku shigar da port daga 1 zuwa 65535.";
 
+/* KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md "Network"): Use IPv6 and Find contacts on the local network under Use UDP, the line of Use UDP while a proxy is set, and the question of Restore default network settings, which names what goes back. */
+"air_settings_ipv6" = "Yi amfani da IPv6";
+
+"air_settings_local_network" = "Nemo abokan hulɗa a cikin hanyar sadarwa ta gida";
+
+"air_settings_udp_proxy" = "A kashe yake yayin da aka saita proxy: proxy yana ɗaukar TCP kawai.";
+
+"air_settings_restore_network_question" = "A maido da saitunan hanyar sadarwa na asali?";
+
+"air_settings_restore_network_note" = "UDP, IPv6, hanyar sadarwa ta gida da proxy za su koma ƙimomin sababbin bayanan martaba. Manhajar za ta sake farawa don aiwatar da saitunan hanyar sadarwa. Ku zauna a Khandaq har sai sake farawar ta kammala.";
+
+"air_settings_restore_network_verb" = "Maido";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Kan layi, kai tsaye";
 

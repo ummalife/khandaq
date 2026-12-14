@@ -346,6 +346,15 @@ final class ChatMessageEditor {
         end()
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the message being edited went at
+    /// its end (its row among `identifiers`): the edit ends, and the field keeps the words.
+    func messagesGone(_ identifiers: [String]) {
+        guard let session = session, identifiers.contains(session.messageId) else {
+            return
+        }
+        end(keepingWords: true)
+    }
+
     private func way(of message: OCTMessageAbstract, session: Session) -> ChatMessageEditRules.How? {
         switch rules {
             case .direct:

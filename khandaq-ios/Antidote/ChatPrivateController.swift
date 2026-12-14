@@ -184,6 +184,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var stallListeners: [String: ChatProgressBridge] = [:]
     /// What the open dossier shows, so it is rebuilt only when that changes.
     fileprivate var dossierSignature = ""
+    /// KHANDAQ (the audit of MSG-34, 2e): the read of the dossier once the minute of our waiting change is over.
+    fileprivate var autoDeleteMinute: DispatchWorkItem?
     /// Bumped whenever the rows of the log change without the loaded window changing.
     fileprivate var displayGeneration = 0
     /// Storage index of every row of the log; a nil map means each loaded message has its own row.
@@ -295,6 +297,13 @@ class ChatPrivateController: PortraitChatController {
                 selector: #selector(ChatPrivateController.sharedMediaHanded),
                 name: SharedMediaHandoff.didChange,
                 object: nil)
+        // KHANDAQ (the audit of MSG-34, 2e): what the book holds for this chat changed (our change taken, sent back,
+        // waiting again): the row of the dossier and the header say it at once.
+        NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(ChatPrivateController.autoDeleteHeldChanged(_:)),
+                name: .octAutoDeleteHeldDidChange,
+                object: nil)
 
         NotificationCenter.default.addObserver(
                 self,
@@ -319,6 +328,7 @@ class ChatPrivateController: PortraitChatController {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        autoDeleteMinute?.cancel()
         if let voicePlayerObserver = voicePlayerObserver {
             NotificationCenter.default.removeObserver(voicePlayerObserver)
         }
@@ -5219,7 +5229,7 @@ extension ChatPrivateController {
                                         blocked: AirLocalStore.shared.isBlocked(publicKey: key), member: false, role: nil) else {
             return nil
         }
-        return (book.held(friendKey: key), book.notice(friendKey: key, online: isFriendOnline), key)
+        return (book.held(friendKey: key), book.notice(friendKey: key), key)
     }
 
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 2): the choices of the chat's timer; a period picked becomes the
@@ -5243,14 +5253,36 @@ extension ChatPrivateController {
     }
 
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the timer of the chat changed, or may have (a change taken, our
-    /// own, its confirmation): the small timer of the header and the open dossier say it.
+    /// own, its confirmation): the small timer of the header and the open dossier say it. While our change waits
+    /// with its minute running, the dossier is read again once the minute is over, to say `unsupported` (the audit of
+    /// MSG-34, 2e; section 11, rule 3).
     fileprivate func autoDeleteChanged() {
+        autoDeleteMinute?.cancel()
+        autoDeleteMinute = nil
         guard let friend = friend, !friend.isInvalidated, titleView != nil else {
             return
         }
-        let period = autoDeleteState(of: friend)?.held.timer.period ?? 0
-        titleView.setAutoDelete(period: period)
+        let state = autoDeleteState(of: friend)
+        titleView.setAutoDelete(period: state?.held.timer.period ?? 0)
         refreshDossierIfNeeded()
+        if let state = state, state.notice == .waiting, state.held.sentAtMs > 0, let book = submanagerChats?.autoDelete {
+            let left = max(0, state.held.sentAtMs + kOCTAutoDeleteUnconfirmedAfterMs - book.nowMs()) + 1000
+            let work = DispatchWorkItem { [weak self] in
+                self?.autoDeleteChanged()
+            }
+            autoDeleteMinute = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(left)), execute: work)
+        }
+    }
+
+    /// KHANDAQ (the audit of MSG-34, 2e): the book kept something for a chat with a person; this one's says it.
+    @objc fileprivate func autoDeleteHeldChanged(_ note: Notification) {
+        guard managersAreThere, !chat.isInvalidated, let book = submanagerChats?.autoDelete,
+              let key = book.friendKey(of: chat),
+              (note.userInfo?[kOCTAutoDeleteFriendKeyKey] as? String) == key else {
+            return
+        }
+        autoDeleteChanged()
     }
 
     fileprivate func wireDossier(_ dossier: AirDossierView) {

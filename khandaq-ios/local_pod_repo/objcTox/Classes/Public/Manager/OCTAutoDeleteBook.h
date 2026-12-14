@@ -27,9 +27,10 @@ typedef NS_ENUM(NSInteger, OCTAutoDeleteSource) {
 typedef NS_ENUM(NSInteger, OCTAutoDeleteNotice) {
     /// Confirmed, or not ours, or none.
     OCTAutoDeleteNoticeConfirmed = 0,
-    /// The person has not been online since it was made (or it went less than a minute ago).
+    /// Toxcore has not taken our packet for the person since the change, or took it less than a minute ago.
     OCTAutoDeleteNoticeWaiting = 1,
-    /// They were online a minute after toxcore took our packet, and nothing came back: their app keeps the messages.
+    /// A minute went by after toxcore took our packet and nothing came back, online or not: their app keeps the
+    /// messages.
     OCTAutoDeleteNoticeUnsupported = 2,
 };
 
@@ -41,6 +42,11 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeleteLinePeriodKey;
 FOUNDATION_EXPORT NSString *const kOCTAutoDeleteDefaultKey;
 /// The prefix of the timer of a chat with a person in the profile's key-value rows, then the person's key (upper case).
 FOUNDATION_EXPORT NSString *const kOCTAutoDeletePersonKeyPrefix;
+/// KHANDAQ (the audit of MSG-34, 2e): posted on the main thread each time the book keeps what it holds for a chat with
+/// a person (a change made or taken, ours sent back, its send taken or waiting again), as the desktop's heldChanged;
+/// userInfo kOCTAutoDeleteFriendKeyKey: the person's key (upper case).
+FOUNDATION_EXPORT NSNotificationName const kOCTAutoDeleteHeldDidChangeNotification;
+FOUNDATION_EXPORT NSString *const kOCTAutoDeleteFriendKeyKey;
 
 /// What a device holds for a chat with a person (section 5.1, rule 1).
 @interface OCTAutoDeleteHeld : NSObject
@@ -49,9 +55,18 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeletePersonKeyPrefix;
 @property (nonatomic, copy, readonly) NSArray *changes;
 /// Whether the contact holds our change: nil when nothing was said of it.
 @property (nonatomic, strong, readonly, nullable) NSNumber *confirmed;
+/// KHANDAQ (the audit of MSG-34, 2e; section 11, rule 3): when toxcore took our change that the person has not sent
+/// back, Unix ms; 0 for none. Kept, so that an app that never answered stays unsupported after a start.
+@property (nonatomic, assign, readonly) int64_t sentAtMs;
 - (instancetype)initWithTimer:(OCTAutoDeleteTimer *)timer
                       changes:(NSArray<OCTAutoDeleteChange *> *)changes
-                    confirmed:(nullable NSNumber *)confirmed NS_DESIGNATED_INITIALIZER;
+                    confirmed:(nullable NSNumber *)confirmed;
+- (instancetype)initWithTimer:(OCTAutoDeleteTimer *)timer
+                      changes:(NSArray<OCTAutoDeleteChange *> *)changes
+                    confirmed:(nullable NSNumber *)confirmed
+                     sentAtMs:(int64_t)sentAtMs NS_DESIGNATED_INITIALIZER;
+/// The same, toxcore having taken our change for the person at atMs; 0: not yet.
+- (OCTAutoDeleteHeld *)sending:(int64_t)atMs NS_SWIFT_NAME(sending(_:));
 - (instancetype)init NS_UNAVAILABLE;
 /// The JSON the profile keeps; nil for a value that is not one.
 + (nullable OCTAutoDeleteHeld *)heldFromJSON:(nullable NSString *)json NS_SWIFT_NAME(held(json:));
@@ -96,10 +111,14 @@ FOUNDATION_EXPORT NSString *const kOCTAutoDeletePersonKeyPrefix;
 - (nullable NSString *)friendKeyOfChat:(nullable OCTChat *)chat NS_SWIFT_NAME(friendKey(of:));
 /// What this device holds for the chat with the person of this key.
 - (OCTAutoDeleteHeld *)heldOfFriendKey:(NSString *)friendKey NS_SWIFT_NAME(held(friendKey:));
-/// When our timer last went to the person in this run (Unix ms; 0: not yet).
+/// When toxcore took our change that the person has not sent back (Unix ms; 0: not yet), as the book keeps it.
 - (int64_t)sentAtOfFriendKey:(NSString *)friendKey NS_SWIFT_NAME(sentAt(friendKey:));
-/// What the choices say of our change (section 11, rule 3).
-- (OCTAutoDeleteNotice)noticeOfFriendKey:(NSString *)friendKey online:(BOOL)online NS_SWIFT_NAME(notice(friendKey:online:));
+/**
+ * What the row and the choices say of our change (section 11, rule 3), as the desktop's noticeOf: waiting until a
+ * minute went by after toxcore took it, unsupported after that while nothing came back, online or not; a change
+ * taken less than a minute before the person went offline waits for their next connection.
+ */
+- (OCTAutoDeleteNotice)noticeOfFriendKey:(NSString *)friendKey NS_SWIFT_NAME(notice(friendKey:));
 /**
  * A change of the chat's timer made on this device (its row, Apply to chats, the default). Nothing happens when it
  * changes nothing; otherwise it is kept, its line shows, it goes to the person and the messages without an end of their

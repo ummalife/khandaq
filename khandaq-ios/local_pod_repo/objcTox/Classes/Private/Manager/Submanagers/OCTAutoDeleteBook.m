@@ -19,6 +19,8 @@ NSString *const kOCTAutoDeleteLinePayloadKey = @"autoDelete";
 NSString *const kOCTAutoDeleteLinePeriodKey = @"period";
 NSString *const kOCTAutoDeleteDefaultKey = @"kqad_default";
 NSString *const kOCTAutoDeletePersonKeyPrefix = @"kqad_p:";
+NSNotificationName const kOCTAutoDeleteHeldDidChangeNotification = @"OCTAutoDeleteHeldDidChange";
+NSString *const kOCTAutoDeleteFriendKeyKey = @"friendKey";
 NSString *const kOCTAutoDeleteGroupKeyPrefix = @"kqad_g:";
 const int64_t kOCTAutoDeleteGroupPendingMs = 10 * 60 * 1000;
 const NSUInteger kOCTAutoDeleteGroupPendingMost = 256;
@@ -35,13 +37,27 @@ static const NSUInteger kPublicKeyHexLength = 64;
                       changes:(NSArray<OCTAutoDeleteChange *> *)changes
                     confirmed:(nullable NSNumber *)confirmed
 {
+    return [self initWithTimer:timer changes:changes confirmed:confirmed sentAtMs:0];
+}
+
+- (instancetype)initWithTimer:(OCTAutoDeleteTimer *)timer
+                      changes:(NSArray<OCTAutoDeleteChange *> *)changes
+                    confirmed:(nullable NSNumber *)confirmed
+                     sentAtMs:(int64_t)sentAtMs
+{
     self = [super init];
     if (self) {
         _timer = timer;
         _changes = [changes copy];
         _confirmed = confirmed;
+        _sentAtMs = MAX(sentAtMs, 0);
     }
     return self;
+}
+
+- (OCTAutoDeleteHeld *)sending:(int64_t)atMs
+{
+    return [[OCTAutoDeleteHeld alloc] initWithTimer:self.timer changes:self.changes confirmed:self.confirmed sentAtMs:atMs];
 }
 
 static int64_t OCTADInt(id value)
@@ -93,9 +109,11 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
                                                               byDefault:[one[@"default"] boolValue]]];
     }
     id confirmed = object[@"confirmed"];
+    // A value written before the time of the send was kept has none (section 11, rule 3).
     return [[OCTAutoDeleteHeld alloc] initWithTimer:timer
                                             changes:changes
-                                          confirmed:[confirmed isKindOfClass:[NSNumber class]] ? @([confirmed boolValue]) : nil];
+                                          confirmed:[confirmed isKindOfClass:[NSNumber class]] ? @([confirmed boolValue]) : nil
+                                           sentAtMs:OCTADInt(object[@"sentAt"])];
 }
 
 - (NSString *)JSONString
@@ -121,6 +139,9 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
     if (self.confirmed) {
         object[@"confirmed"] = @(self.confirmed.boolValue);
     }
+    if (self.sentAtMs > 0) {
+        object[@"sentAt"] = @(self.sentAtMs);
+    }
     NSData *data = [NSJSONSerialization dataWithJSONObject:object options:NSJSONWritingSortedKeys error:nil];
     return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"{}";
 }
@@ -133,9 +154,11 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
                                                                           atMs:timer.atMs
                                                                        changer:timer.changer
                                                                      byDefault:timer.byDefault];
+    // A change sent back has no time of its send left (section 11, rule 3).
     return [[OCTAutoDeleteHeld alloc] initWithTimer:timer
                                             changes:[OCTAutoDelete keepChanges:self.changes taken:change]
-                                          confirmed:confirmed];
+                                          confirmed:confirmed
+                                           sentAtMs:confirmed.boolValue ? 0 : self.sentAtMs];
 }
 
 @end
@@ -178,8 +201,6 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
 /// person key -> (anchor hex -> end), oldest first: ends of theirs that came before their message.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, OCTAutoDeleteEndPacket *> *> *pending;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *pendingOrder;
-/// person key -> when our timer last went to them in this run.
-@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *sentAt;
 /// group chat id -> ("AUTHOR/kind/ANCHOR" -> end), oldest first: ends of a group that came before their message.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, OCTAutoDeleteWaiting *> *> *groupPending;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *groupPendingOrder;
@@ -200,7 +221,6 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
         _realmManager = realmManager;
         _pending = [NSMutableDictionary new];
         _pendingOrder = [NSMutableDictionary new];
-        _sentAt = [NSMutableDictionary new];
         _groupPending = [NSMutableDictionary new];
         _groupPendingOrder = [NSMutableDictionary new];
         _groupServed = [NSMutableDictionary new];
@@ -273,35 +293,48 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
 {
     [self.realmManager setNgcValue:[held JSONString]
                             forKey:[kOCTAutoDeletePersonKeyPrefix stringByAppendingString:friendKey.uppercaseString]];
+    // The row of an open chat says it at once (the audit of MSG-34, 2e).
+    [[NSNotificationCenter defaultCenter] postNotificationName:kOCTAutoDeleteHeldDidChangeNotification
+                                                        object:self
+                                                      userInfo:@{kOCTAutoDeleteFriendKeyKey : friendKey.uppercaseString}];
 }
 
 - (int64_t)sentAtOfFriendKey:(NSString *)friendKey
 {
-    return [self.sentAt[friendKey.uppercaseString] longLongValue];
+    return [self heldOfFriendKey:friendKey].sentAtMs;
 }
 
-- (OCTAutoDeleteNotice)noticeOfFriendKey:(NSString *)friendKey online:(BOOL)online
+static OCTAutoDeleteNotice OCTADNoticeOf(OCTAutoDeleteHeld *held, int64_t nowMs)
 {
-    OCTAutoDeleteHeld *held = [self heldOfFriendKey:friendKey];
     if (held.timer.changer != OCTAutoDeleteChangerMe || ! held.confirmed || held.confirmed.boolValue) {
         return OCTAutoDeleteNoticeConfirmed;
     }
-    const int64_t sentAt = [self sentAtOfFriendKey:friendKey];
-    if (online && sentAt > 0 && [self nowMs] - sentAt >= kOCTAutoDeleteUnconfirmedAfterMs) {
+    if (held.sentAtMs > 0 && nowMs - held.sentAtMs >= kOCTAutoDeleteUnconfirmedAfterMs) {
         return OCTAutoDeleteNoticeUnsupported;
     }
     return OCTAutoDeleteNoticeWaiting;
 }
 
+- (OCTAutoDeleteNotice)noticeOfFriendKey:(NSString *)friendKey
+{
+    return OCTADNoticeOf([self heldOfFriendKey:friendKey], [self nowMs]);
+}
+
+/// Sends a packet to the person; YES when toxcore took it. The minute of unsupported counts from a send toxcore took,
+/// never from one it refused (the audit of MSG-34, 2e); the callers that start it say so (sentToFriendKey:).
 - (BOOL)send:(NSData *)packet toFriendKey:(NSString *)friendKey
 {
-    if (! self.sendPacket || ! self.sendPacket(friendKey, packet)) {
-        return NO;
+    return self.sendPacket && self.sendPacket(friendKey, packet);
+}
+
+/// Toxcore took our timer for the person: the minute of unsupported runs from now, unless it runs already.
+- (void)sentToFriendKey:(NSString *)friendKey
+{
+    OCTAutoDeleteHeld *held = [self heldOfFriendKey:friendKey];
+    const int64_t now = [self nowMs];
+    if (OCTADNoticeOf(held, now) != OCTAutoDeleteNoticeConfirmed && held.sentAtMs == 0) {
+        [self save:[held sending:now] friendKey:friendKey];
     }
-    if (packet.length == kOCTAutoDeleteTimerPacketLength) {
-        self.sentAt[friendKey.uppercaseString] = @([self nowMs]);
-    }
-    return YES;
 }
 
 - (nullable OCTAutoDeleteOutcome *)changePeriod:(int64_t)period inChat:(OCTChat *)chat byDefault:(BOOL)byDefault
@@ -313,12 +346,15 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
     OCTAutoDeleteHeld *held = [self heldOfFriendKey:key];
     OCTAutoDeleteOutcome *outcome = [OCTAutoDelete setHeld:held.timer period:period nowMs:[self nowMs] byDefault:byDefault];
     if (outcome.line) {
-        [self save:[held taking:outcome.held confirmed:outcome.confirmed] friendKey:key];
+        // A new change of ours: the minute of unsupported runs from when toxcore takes it.
+        [self save:[[held taking:outcome.held confirmed:outcome.confirmed] sending:0] friendKey:key];
     }
     if (outcome.sends) {
         OCTLogInfo(@"auto-delete: our change of a chat with a person, period %lld version %lld",
                    (long long)outcome.held.period, (long long)outcome.held.version);
-        [self send:[OCTAutoDelete timerPacketOfTimer:outcome.held] toFriendKey:key];
+        if ([self send:[OCTAutoDelete timerPacketOfTimer:outcome.held] toFriendKey:key]) {
+            [self sentToFriendKey:key];
+        }
         [self addLine:outcome.line period:outcome.held.period inChat:chat];
         [self rejudgeChat:chat];
     }
@@ -354,7 +390,11 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
         [self save:[held taking:outcome.held confirmed:outcome.confirmed] friendKey:key];
     }
     else if (outcome.confirmed && ! [outcome.confirmed isEqual:held.confirmed]) {
-        [self save:[[OCTAutoDeleteHeld alloc] initWithTimer:held.timer changes:held.changes confirmed:outcome.confirmed]
+        // Sent back: no time of its send left; not sent back: the time stays.
+        [self save:[[OCTAutoDeleteHeld alloc] initWithTimer:held.timer
+                                                    changes:held.changes
+                                                  confirmed:outcome.confirmed
+                                                   sentAtMs:outcome.confirmed.boolValue ? 0 : held.sentAtMs]
          friendKey:key];
     }
     if (outcome.line) {
@@ -377,12 +417,20 @@ static int64_t OCTADWaitsMs(OCTAutoDeleteWaiting *waiting)
     // The ends that wait for a message wait until the connection ends (section 6, rule 3).
     [self.pending removeObjectForKey:key];
     [self.pendingOrder removeObjectForKey:key];
+    OCTAutoDeleteHeld *held = [self heldOfFriendKey:key];
     if (! online) {
+        // Our change taken less than a minute before the person went offline waits for their next connection; one
+        // they had a minute online to answer stays unsupported (section 11, rule 3, as the desktop's friendOffline).
+        const int64_t now = [self nowMs];
+        if (OCTADNoticeOf(held, now) != OCTAutoDeleteNoticeConfirmed && held.sentAtMs > 0
+            && now - held.sentAtMs < kOCTAutoDeleteUnconfirmedAfterMs) {
+            [self save:[held sending:0] friendKey:key];
+        }
         return;
     }
-    OCTAutoDeleteHeld *held = [self heldOfFriendKey:key];
-    if (held.timer.version > 0) {
-        [self send:[OCTAutoDelete timerPacketOfTimer:held.timer] toFriendKey:key];
+    // Sent again on each connection (section 5.1, rule 6); the minute starts at the first one toxcore takes.
+    if (held.timer.version > 0 && [self send:[OCTAutoDelete timerPacketOfTimer:held.timer] toFriendKey:key]) {
+        [self sentToFriendKey:key];
     }
 }
 

@@ -100,13 +100,12 @@ final class AutoDeleteEngineTests: XCTestCase {
                                                                                    atMs: clock - 1000, byReceiver: true,
                                                                                    byDefault: false))])
 
-        // Ours then: waiting until they are online a minute after it went with nothing back.
+        // Ours then: waiting until a minute went by after toxcore took it with nothing back, then unsupported.
         let chat = try XCTUnwrap(self.chat)
         _ = book.change(period: 0, in: chat, byDefault: false)
-        XCTAssertEqual(book.notice(friendKey: theirKey, online: true), .waiting)
+        XCTAssertEqual(book.notice(friendKey: theirKey), .waiting)
         clock += kOCTAutoDeleteUnconfirmedAfterMs
-        XCTAssertEqual(book.notice(friendKey: theirKey, online: false), .waiting)
-        XCTAssertEqual(book.notice(friendKey: theirKey, online: true), .unsupported)
+        XCTAssertEqual(book.notice(friendKey: theirKey), .unsupported)
 
         // Their echo of our change confirms it: no line, no answer.
         let sentBefore = try sentHex().count
@@ -115,9 +114,74 @@ final class AutoDeleteEngineTests: XCTestCase {
                                                                           byReceiver: true, byDefault: false),
                   friendNumber: friendNumber)
         XCTAssertEqual(book.held(friendKey: theirKey).confirmed?.boolValue, true)
-        XCTAssertEqual(book.notice(friendKey: theirKey, online: true), .confirmed)
+        XCTAssertEqual(book.notice(friendKey: theirKey), .confirmed)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), 0, "a change sent back keeps no time of its send")
         XCTAssertEqual(try sentHex().count, sentBefore)
         XCTAssertEqual(try lines().count, 2)
+    }
+
+    /// KHANDAQ (the audit of MSG-34, 2e; section 11, rule 3; as the desktop's People): the minute of unsupported counts
+    /// from a packet toxcore took, never from one it refused, and runs again for each change of ours; a change taken
+    /// less than a minute before the person went offline waits for their next connection, one they had a minute online
+    /// to answer stays unsupported offline and across a start (it is kept with the timer), and a connection does not
+    /// start its minute again. Each of these is told to the row of an open chat.
+    func testTheMinuteOfUnsupportedCountsFromAPacketToxcoreTook() throws {
+        let book = try self.book()
+        let chat = try XCTUnwrap(self.chat)
+        let tox = try XCTUnwrap(self.tox)
+        var heard = 0
+        let observer = NotificationCenter.default.addObserver(forName: .octAutoDeleteHeldDidChange,
+                                                              object: book, queue: nil) { note in
+            if (note.userInfo?[kOCTAutoDeleteFriendKeyKey] as? String) == self.theirKey {
+                heard += 1
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        tox.takes = false
+        _ = book.change(period: kOCTAutoDeleteDay, in: chat, byDefault: false)
+        XCTAssertEqual(try sentHex().count, 1, "it went")
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), 0, "refused: no minute")
+        clock += 10 * kOCTAutoDeleteUnconfirmedAfterMs
+        XCTAssertEqual(book.notice(friendKey: theirKey), .waiting)
+        try connect(true)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), 0, "refused again")
+        tox.takes = true
+        try connect(false)
+        try connect(true)
+        let first = book.sentAt(friendKey: theirKey)
+        XCTAssertEqual(first, clock, "taken: its minute runs")
+
+        // A change of ours has a minute of its own.
+        clock += 5000
+        _ = book.change(period: kOCTAutoDeleteWeek, in: chat, byDefault: false)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), clock)
+
+        // Offline 30 s after: it waits for the next connection, and the row hears it.
+        heard = 0
+        clock += 30_000
+        try connect(false)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), 0)
+        XCTAssertEqual(heard, 1)
+        clock += 10 * kOCTAutoDeleteUnconfirmedAfterMs
+        XCTAssertEqual(book.notice(friendKey: theirKey), .waiting)
+
+        // Back online, taken, a minute without an answer, then offline: it stays unsupported, kept with the timer.
+        try connect(true)
+        let again = clock
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), again)
+        clock += kOCTAutoDeleteUnconfirmedAfterMs + 1000
+        try connect(false)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), again)
+        XCTAssertEqual(book.notice(friendKey: theirKey), .unsupported)
+        let json = try XCTUnwrap(try XCTUnwrap(realmManager).ngcValue(forKey: kOCTAutoDeletePersonKeyPrefix + theirKey))
+        XCTAssertEqual(OCTAutoDeleteHeld.held(json: json)?.sentAtMs, again, "a start reads it back")
+
+        // The next connection leaves its minute as it is.
+        clock += 5000
+        try connect(true)
+        XCTAssertEqual(book.sentAt(friendKey: theirKey), again)
+        XCTAssertEqual(book.notice(friendKey: theirKey), .unsupported)
     }
 
     func testOurTimerGoesToThePersonAtEachConnection() throws {
@@ -355,6 +419,14 @@ final class AutoDeleteEngineTests: XCTestCase {
         XCTAssertEqual(back.changes.map(fields), changes.map(fields))
         XCTAssertEqual(back.changes.map(fields).map { $0[4] }, [0, 1])
         XCTAssertEqual(back.confirmed?.boolValue, false)
+        XCTAssertEqual(back.sentAtMs, 0, "none kept")
+        // KHANDAQ (the audit of MSG-34, 2e): when toxcore took our change is kept with it; a value written before it
+        // was kept reads with none, and a change sent back keeps none.
+        let sent = held.sending(clock - 9000)
+        XCTAssertEqual(OCTAutoDeleteHeld.held(json: sent.jsonString())?.sentAtMs, clock - 9000)
+        XCTAssertEqual(OCTAutoDeleteHeld.held(json: "{\"period\": 3600, \"version\": 1}")?.sentAtMs, 0)
+        XCTAssertEqual(OCTAutoDeleteHeld(timer: timer, changes: changes, confirmed: NSNumber(value: false), sentAtMs: 5)
+                       .sending(0).sentAtMs, 0)
         XCTAssertNil(OCTAutoDeleteHeld.held(json: "{\"period\": 30, \"version\": 1}"), "a period no packet carries")
         XCTAssertNil(OCTAutoDeleteHeld.held(json: "nonsense"))
     }
@@ -515,10 +587,13 @@ private final class RecordingTox: NSObject {
         return number == friendNumber ? friendKey : nil
     }
 
+    /// Whether toxcore takes a packet (false: as for a friend it has no link to).
+    var takes = true
+
     @objc(sendLosslessPacketWithFriendNumber:bytes:error:)
     func sendLosslessPacket(friendNumber: OCTToxFriendNumber, bytes: Data, error: NSErrorPointer) -> Bool {
         record("packet " + OCTAutoDelete.hex(bytes))
-        return true
+        return takes
     }
 
     @objc(sendMessageWithFriendNumber:type:message:msgv3HashHex:msgv3tssec:error:)

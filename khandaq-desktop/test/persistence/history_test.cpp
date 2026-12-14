@@ -164,6 +164,7 @@ private slots:
     void aChatKeepsItsNewestDeletedMessagesHoweverOld();
     void aFileNotLoadedIsErasedForItsSenderOnly();
     void anEndTellsWhatTheHistoryStillKeptOnce();
+    void aCopyMadeToSendIsKeptByTheOtherMessagesOfItsPath();
     void theTextsOfAnAuthorThatHaveWordsComeNewestFirst();
     void theLedgerFindsWhatWeSentByItsGroupAndId();
     void theLedgerKeepsTheNewestTextsOfAGroup();
@@ -1069,6 +1070,36 @@ void TestHistory::anEndTellsWhatTheHistoryStillKeptOnce()
     restart();
     QVERIFY(!history->keepsTextAt(family, maryam, sent));
     QVERIFY(!history->keepsFile(family, fileId));
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, 2h): a copy the app made to send goes with the last
+ * message that keeps it: a forward sent the same copy to two chats, and each asks whether the other
+ * still keeps it, until that one is erased.
+ */
+void TestHistory::aCopyMadeToSendIsKeptByTheOtherMessagesOfItsPath()
+{
+    const QString copy = QStringLiteral("/data/profile/media/sent/photo_0a1b2c3d.jpg");
+    const QByteArray otherId{"fedcba9876543210fedcba9876543210"};
+    const GroupId elsewhere{QByteArray(GroupId::size, 'e')};
+    const QDateTime sent = QDateTime::fromMSecsSinceEpoch(1700000000000);
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), copy, 1234, self, sent,
+                               QStringLiteral("Me"), ToxFile::SENDING);
+    history->addNewFileMessage(elsewhere, otherId, QStringLiteral("photo.jpg"), copy, 1234, self,
+                               sent.addSecs(1), QStringLiteral("Me"), ToxFile::SENDING);
+    letRowsIn();
+    QCOMPARE(history->sentFile(family, fileId).filePath, copy);
+    QVERIFY(history->keepsFileElsewhere(copy, family, fileId));
+    QVERIFY(history->keepsFileElsewhere(copy, elsewhere, otherId));
+    QVERIFY(!history->keepsFileElsewhere(QString(), family, fileId));
+    QVERIFY(!history->keepsFileElsewhere(QStringLiteral("/data/profile/media/sent/other.jpg"), family,
+                                         fileId));
+
+    history->eraseFileEntry(elsewhere, otherId);
+    QVERIFY(!history->keepsFileElsewhere(copy, family, fileId));
+    QVERIFY(history->keepsFileElsewhere(copy, elsewhere, otherId));
+    history->eraseFileEntry(family, fileId);
+    QVERIFY(!history->keepsFileElsewhere(copy, elsewhere, otherId));
 }
 
 /**

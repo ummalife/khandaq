@@ -8095,6 +8095,19 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
             qWarning() << "Auto-delete: a file of an ended message of a group could not be removed";
         }
     }
+    if (end.kind == Air::AutoDelete::kindFile) {
+        // A transfer still going stops (section 7, rule 2): ours leaves the queue and never goes
+        // on (rule 8), theirs stops coming (the audit of MSG-34, 2h).
+        core->cancelGroupFileSend(end.anchor);
+        if (const Group* const here = groupList->findGroup(groupId)) {
+            core->dropGroupFileArrival(static_cast<int>(here->getId()), end.anchor);
+        }
+        const ToxPk author(end.author);
+        if (author == core->getSelfPublicKey()
+            || core->getOwnGroupKeys(groupId.getByteArray()).contains(author)) {
+            dropOwnCopy(groupId, end);
+        }
+    }
     // A private message goes from its conversation with the member too, ours or theirs.
     const Air::PrivateEntry privateLine =
         end.kind == Air::AutoDelete::kindPrivate && airLocal ? airLocal->privateEntry(end.entry) : Air::PrivateEntry();
@@ -8292,6 +8305,9 @@ void Widget::autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& e
             coreFile->cancelFileRecv(f->getId(), file.fileNum);
         }
     }
+    if (ToxPk(end.author) == core->getSelfPublicKey()) {
+        dropOwnCopy(friendPk, end);
+    }
     // A file of theirs the app left in the download folder goes while it is still as the app left
     // it: the same place, the same length and the same last change (the owner, 13.12.2026). A file
     // the person moved, renamed or changed is theirs; one never recorded stays.
@@ -8303,6 +8319,23 @@ void Widget::autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& e
         if (!QFile::remove(end.filePath)) {
             qWarning() << "Auto-delete: a file of an ended message could not be removed";
         }
+    }
+}
+
+void Widget::dropOwnCopy(const ChatId& chatId, const Air::AutoDelete::End& end)
+{
+    History* const history = profile.getHistory();
+    if (!history || end.anchor.isEmpty()) {
+        return;
+    }
+    const QString path = history->sentFile(chatId, end.anchor).filePath;
+    const QString mediaRoot = Spaces::mediaRoot(settings.getPaths().getAppDataDirPath());
+    if (!Air::MediaClean::isAppCopy(path, mediaRoot)
+        || history->keepsFileElsewhere(path, chatId, end.anchor)) {
+        return;
+    }
+    if (!QFile::remove(path) && QFile::exists(path)) {
+        qWarning() << "Auto-delete: a copy made to send a file could not be removed";
     }
 }
 

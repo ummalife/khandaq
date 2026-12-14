@@ -1683,6 +1683,26 @@ History::SentFile History::sentFile(const ChatId& chatId, const QByteArray& file
     return sent;
 }
 
+bool History::keepsFileElsewhere(const QString& filePath, const ChatId& chatId,
+                                 const QByteArray& fileId)
+{
+    if (historyAccessBlocked() || filePath.isEmpty()) {
+        return false;
+    }
+    QVector<QByteArray> boundParams{filePath.toUtf8(), fileId};
+    QString queryString = QStringLiteral("SELECT 1 FROM file_transfers "
+                                         "JOIN history ON history.id = file_transfers.id "
+                                         "WHERE file_transfers.file_path = ? "
+                                         "AND length(file_transfers.file_name) > 0 "
+                                         "AND NOT (file_transfers.file_restart_id = ? "
+                                         "AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(") LIMIT 1;");
+    bool found = false;
+    db->execNow({queryString, boundParams, [&found](const QVector<QVariant>&) { found = true; }});
+    return found;
+}
+
 bool History::hasReceivedFile(const ChatId& chatId, const ToxPk& author, const QByteArray& fileId)
 {
     if (historyAccessBlocked() || author.isEmpty() || fileId.isEmpty()) {

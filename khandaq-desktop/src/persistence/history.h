@@ -465,6 +465,13 @@ public:
      */
     SentFile sentFile(const ChatId& chatId, const QByteArray& fileId);
     /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2h): whether a file of the history other than the one
+     * of chatId with fileId, of any chat, still goes to filePath (not erased): a copy the app made
+     * to send (Air::MediaClean::isAppCopy) is shared by the chats a forward went to, and goes with
+     * the last of them.
+     */
+    bool keepsFileElsewhere(const QString& filePath, const ChatId& chatId, const QByteArray& fileId);
+    /**
      * KHANDAQ (LARGE-FILES section 5, 13.12.2026): the files we sent chatId, a group, that a run
      * before this one did not send whole and nobody cancelled (setGroupFileState, PAUSED), oldest
      * first: they go again, as on the phones (Widget::resumeWaitingGroupFiles).

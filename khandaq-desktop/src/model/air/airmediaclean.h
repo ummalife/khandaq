@@ -99,6 +99,12 @@ bool cleanFile(const QString& path);
 
 /** Where the copies of media for sending are kept, under the media root of the space (Spaces::mediaRoot). */
 QString sentFolder(const QString& mediaRoot);
+/**
+ * KHANDAQ (task 31, the audit of MSG-34, 2h): whether path is a copy the app made to send, a file
+ * right in sentFolder or in the folder of the pictures pasted, taken from the screen or from the
+ * camera (mediaRoot + "images"), by their clean paths. A file the person chose elsewhere is not.
+ */
+bool isAppCopy(const QString& path, const QString& mediaRoot);
 
 /**
  * The stem and the extension of a media item by its bytes, after its cleaning (section 7, media_name): "photo" with

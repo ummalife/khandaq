@@ -356,6 +356,10 @@ Section "Install"
   ${CreateDirectory} "$SMPROGRAMS\Khandaq"
   ${CreateShortCut} "$SMPROGRAMS\Khandaq\Khandaq.lnk" "$INSTDIR\${MAIN_APP_EXE}" "" "" ""
   ${CreateShortCut} "$SMPROGRAMS\Khandaq\Uninstall Khandaq.lnk" "$INSTDIR\uninstall.exe" "" "" ""
+  ; KHANDAQ (parity SYS-01): Khandaq in the Send to menu of a file: Windows starts it with the files
+  ; chosen, and the app asks the chat they go to. Settings > Data and storage takes it away or puts
+  ; it back; a portable copy puts its own there.
+  ${CreateShortCut} "$SENDTO\Khandaq.lnk" "$INSTDIR\${MAIN_APP_EXE}" "" "" ""
 
   # Write setup/app info into the registry
   SetRegView 64
@@ -461,6 +465,8 @@ Section Uninstall
 
   ;Remove start menu entries
   RMDir /r /REBOOTOK "$SMPROGRAMS\Khandaq"
+  ; KHANDAQ (parity SYS-01): and the Send to menu's.
+  Delete "$SENDTO\Khandaq.lnk"
 
   ;Remove registry keys
   SetRegView 64

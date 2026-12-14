@@ -112,6 +112,7 @@
 #include "src/model/air/airautoaway.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airmessagemenu.h"
+#include "src/model/air/airshare.h"
 #include "src/model/air/airgroupattention.h"
 #include "src/model/air/airexchange.h"
 #include "src/model/air/airfilesteps.h"
@@ -152,6 +153,7 @@
 #include "src/widget/air/aircallwindow.h"
 #include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airchatpicker.h"
+#include "src/widget/air/airsharedialog.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircontroller.h"
 #include "src/widget/air/aireditmenu.h"
@@ -7504,6 +7506,56 @@ void Widget::showLink(const Links::Link& link)
         newGroup->close();
     }
     linkCard->showLink(link);
+}
+
+void Widget::shareFiles(const QStringList& files)
+{
+    // The files of a question still up come along: one question at a time.
+    QStringList now = sharedFiles;
+    for (const QString& file : files) {
+        if (!now.contains(file)) {
+            now.append(file);
+        }
+    }
+    // Read again here: a file deleted while the share waited is gone.
+    now = Air::Share::filesOf(now);
+    if (AirDialog* const before = shareQuestion.data()) {
+        before->cancel();
+    }
+    sharedFiles = now;
+    if (now.isEmpty()) {
+        return;
+    }
+    forceShow();
+    const auto chosen = [this](const QString& entryId) {
+        const QStringList going = Air::Share::filesOf(sharedFiles);
+        sharedFiles.clear();
+        openAirEntry(entryId);
+        if (GenericChatForm* const form = formOfEntry(entryId)) {
+            form->offerSharedFiles(going);
+        }
+    };
+    AirDialog* const dialog = AirShareDialog::ask(this, forwardChats(true), chosen);
+    shareQuestion = dialog;
+    if (!dialog) {
+        sharedFiles.clear();
+        return;
+    }
+    // Cancel, Esc or a click beside it: the share is dropped.
+    connect(dialog, &AirDialog::finished, this, [this, dialog](bool confirmed) {
+        if (!confirmed && shareQuestion == dialog) {
+            sharedFiles.clear();
+        }
+    });
+    // A chat that goes while the picker is open goes from it, and one that takes no file now dims.
+    const QPointer<AirChatPicker> picker(AirShareDialog::pickerOf(dialog));
+    if (airSource) {
+        connect(airSource, &AirSource::changed, dialog, [this, picker] {
+            if (AirChatPicker* const shown = picker.data()) {
+                shown->updateChats(forwardChats(true));
+            }
+        });
+    }
 }
 
 void Widget::showLinkError(const QString& message)

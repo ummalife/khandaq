@@ -638,6 +638,9 @@ up the lock screen, not the window; `save` (profile import) waits until unlock.
 
 Items shared into Khandaq wait until unlock and then go to the chat picker of the space that was unlocked.
 - Android: `ShareActivity` waits for the unlock.
+- Desktop (parity SYS-01, 14.12.2026): files another program hands over (Open With, Send to, a second start over IPC
+  `share`) wait in memory while the lock is up, as links do, then go to the picker "Send to" of the space that was
+  unlocked (docs/DESIGN-forward-multi.md §7).
 - iOS: the share extension seals each item for the app (an ephemeral X25519 key, HKDF, ChaCha20-Poly1305, CryptoKit,
   iOS 13+) with a public key the app leaves in the app group; the private key stays in the app's own Keychain group. The
   inbox is emptied when read.

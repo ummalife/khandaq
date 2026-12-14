@@ -33,7 +33,8 @@ class QFileOpenEvent;
  * where Windows and Linux start the app with it as an argument (AppManager::run). Set as an event
  * filter of the application, the router takes these events and hands each to its taker, which says
  * whether it can take it now; one it cannot waits, in order, for deliver(): one that comes before
- * there is a window to take it, at the launch the link or the file started.
+ * there is a window to take it, at the launch the link or the file started. KHANDAQ (parity SYS-01):
+ * any other file there is (Open with, a file dropped on the Dock icon) is one to share.
  */
 class FileOpenRouter : public QObject
 {
@@ -43,6 +44,8 @@ public:
     {
         /** A profile file rather than a tox: link. */
         bool profileFile = false;
+        /** KHANDAQ (parity SYS-01): a file to share (Air::Share), neither a link nor a profile. */
+        bool shared = false;
         /** The link, or the path of the file. */
         QString target;
     };
@@ -53,7 +56,8 @@ public:
 
     /**
      * What an open event asks: a link of ours (KHANDAQ, links, task 11: khandaq:, tox: or
-     * https://khandaq.org/u#...) or a .tox file; false for anything else.
+     * https://khandaq.org/u#...), a .tox file, or a file there is to share; false for anything
+     * else.
      */
     static bool requestOf(const QFileOpenEvent& event, Request* request);
 

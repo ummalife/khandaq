@@ -43,6 +43,7 @@
 #include "src/persistence/spaces.h"
 #include "src/platform/capture.h"
 #include "src/platform/interfacescale.h"
+#include "src/platform/sendto.h"
 #if !DESKTOP_NOTIFICATIONS
 #include "src/platform/traynotify.h"
 #endif
@@ -2858,6 +2859,22 @@ void AirSettingsPage::buildStorage()
     note(files, words(Text::SettingsAttachmentsNote));
     // A group file comes whole and has no Accept: it is saved as it comes, whatever the choice.
     note(files, words(Text::SettingsAttachmentsGroups));
+    // KHANDAQ (parity SYS-01): Khandaq in the Send to menu of Windows, which the installer sets and
+    // a portable copy sets here; the shortcut starts this very program.
+    if (SendTo::isSupported()) {
+        QVBoxLayout* const sharing = group(page, nullptr, QStringLiteral("sharing"));
+        const QString program = QApplication::applicationFilePath();
+        AirSwitch* const sendTo = switchRow(
+            sharing, words(Text::SettingsShareIn), words(Text::SettingsShareInSendTo),
+            [program] { return SendTo::isOn(SendTo::folder(), program); },
+            [this, program](bool on) {
+                // A shortcut that could not be written or removed: the switch says what is there.
+                if (!SendTo::setOn(SendTo::folder(), program, on)) {
+                    refresh();
+                }
+            });
+        sendTo->setObjectName(QStringLiteral("settingsSendTo"));
+    }
     page.column->addStretch(1);
 }
 

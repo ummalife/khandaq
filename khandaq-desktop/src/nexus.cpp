@@ -108,11 +108,22 @@ Nexus::Nexus(Settings& settings_, IMessageBoxManager& messageBoxManager_,
     if (ipc.isAttached()) {
         ipc.registerEventHandler(linkEventKey, &Links::Router::takeEvent, &linkRouter);
     }
+    // KHANDAQ (parity SYS-01): shared files wait as links do, for the window and behind the lock,
+    // here in memory: the files are the other program's, and a start that does not open them has
+    // to be shared again.
+    shareInbox.setReady([this] { return linksReady(); });
+    shareInbox.setTaker([this](const QStringList& files) { widget->shareFiles(files); });
+    connect(this, &Nexus::openRequestsReady, this, [this] { shareInbox.deliver(); },
+            Qt::QueuedConnection);
+    if (ipc.isAttached()) {
+        ipc.registerEventHandler(Air::Share::eventKey, &Air::Share::Inbox::takeEvent, &shareInbox);
+    }
 }
 
 Nexus::~Nexus()
 {
     ipc.unregisterEventHandler(linkEventKey);
+    ipc.unregisterEventHandler(Air::Share::eventKey);
     // KHANDAQ (task 18, D8): the app quits with the second space open: it closes as it does when it locks, and the log
     // and the global settings are the main space's again.
     if (space) {
@@ -665,6 +676,11 @@ bool Nexus::linksReady() const
 {
     // KHANDAQ (task 18, D4; DESIGN-spaces.md 9.5): a link waits behind the lock, and goes once it opens.
     return widget && windowReady && !holdWindow && !widget->isLocked();
+}
+
+void Nexus::shareFiles(const QStringList& files, int quietMs)
+{
+    shareInbox.add(files, quietMs);
 }
 
 bool Nexus::takeOpenRequest(bool profileFile, const QString& target)

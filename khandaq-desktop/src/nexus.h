@@ -21,6 +21,7 @@
 #pragma once
 
 #include "audio/iaudiocontrol.h"
+#include "src/model/air/airshare.h"
 #include "src/model/air/airstart.h"
 #include "src/model/links/linkrouter.h"
 #include "src/persistence/lockvault.h"
@@ -94,6 +95,12 @@ public:
      * it yet: it waits for openRequestsReady.
      */
     bool takeOpenRequest(bool profileFile, const QString& target);
+    /**
+     * KHANDAQ (parity SYS-01): files another program shared (a start's arguments, another instance,
+     * macOS): once a profile is open, its window up and the lock open, the main window asks the chat
+     * they go to (Widget::shareFiles). Files that come in a burst are one share.
+     */
+    void shareFiles(const QStringList& files, int quietMs = Air::Share::Inbox::settleMs);
     /** KHANDAQ (links, task 11): the IPC event that hands a link to the instance that runs. */
     static const QString linkEventKey;
 
@@ -218,6 +225,7 @@ private:
     /** KHANDAQ (links, task 11): the one pending link and the one router (docs/LINKS.md §7, §8). */
     Links::PendingLinkStore pendingLinks;
     Links::Router linkRouter;
+    Air::Share::Inbox shareInbox;
     StartLock startLock;
     /** KHANDAQ (task 18, D8): the second space is the live one. */
     bool space = false;

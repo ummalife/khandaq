@@ -149,8 +149,30 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
 iOS already asks with the choice of Forward (`ActiveSessionCoordinator.swift:784-812`); it gets this picker and its
 many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to this picker (G7). One chat chosen: it
 opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field).
-Several: the shared text, link or files go to each as in §5, with the comment first. The desktop takes a file dropped
-on a chat and has no such picker.
+Several: the shared text, link or files go to each as in §5, with the comment first.
+
+The desktop (parity SYS-01, 14.12.2026) takes files another program hands it, and only files:
+
+- **Where they come from.** macOS: Open With and a file dropped on the Dock icon; the Info.plist declares any file
+  (`public.data`) at the rank Alternate, so Khandaq is never the default app of a file, and each file comes as an open
+  event (`QFileOpenEvent`). The Share menu of macOS lists only apps with a share extension, an app extension the Qt
+  bundle does not build, so Khandaq is not in it. Windows: Send to, a shortcut `Khandaq.lnk` in the person's SendTo folder that the installer
+  puts there and Settings > Data and storage > Sharing from other apps puts there or takes away (a portable copy puts
+  its own); Windows starts the program with the files. Linux: Open With, the `.desktop` entry listing the kinds of file
+  in `MimeType` and passing them with `%U`, as paths or `file:` URLs (one `Exec` for them and for the links of its two
+  schemes).
+- **What is taken.** A file that is here: a folder, a link to nothing, a name that names nothing and another scheme's
+  URL are left out, and so is the same file twice. One link of ours or one profile file alone keeps its way
+  (docs/LINKS.md §13, Import profile).
+- **Another instance.** A start with files whose Khandaq already runs hands them to it over IPC and quits: the event
+  `share`, each part `<part>/<parts>` on its first line and the paths one to a line, as many parts as the paths need,
+  16 at most. Files that come in a burst are one share: 300 ms of quiet, 2.5 s while parts are still to come.
+- **When.** The share waits, in memory, for a profile to be open, its window up and the lock open (docs/DESIGN-spaces.md
+  9.5, 9.6); a start that does not open a profile drops it, and the person shares again.
+- **The question.** The window comes to the front with "Send to": this picker, one chat at a time and no comment; a chat
+  that takes no file now is dimmed with its reason. Next opens that chat with the files in the dialog of files dropped
+  there (the list, or the album of two or more photos and videos with its caption), and nothing goes before its Send.
+  A share that comes while one is asked joins it; Cancel and Esc drop it.
 
 ## 8. Edge cases
 

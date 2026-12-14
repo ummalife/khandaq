@@ -1145,6 +1145,11 @@ void GenericChatForm::sendImageFromPreview()
     sendPreparedFiles({filepath});
 }
 
+void GenericChatForm::offerSharedFiles(const QStringList& paths)
+{
+    offerFiles(paths);
+}
+
 void GenericChatForm::offerFiles(const QStringList& paths)
 {
     if (paths.isEmpty()) {

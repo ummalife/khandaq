@@ -202,6 +202,11 @@ public:
      */
     void sendFilesFrom(const QStringList& paths, const QString& caption, bool asAlbum);
     /**
+     * KHANDAQ (parity SYS-01): files another program shared, listed here as dropped files are
+     * (offerFiles): nothing goes before Send.
+     */
+    void offerSharedFiles(const QStringList& paths);
+    /**
      * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 6): says over anchor that the photos and videos at refused could
      * not be cleaned of their location, device and dates, and offers to send them as files, as they are: asFiles.
      * Nothing for none.

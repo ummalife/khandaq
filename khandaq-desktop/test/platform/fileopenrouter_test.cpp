@@ -22,8 +22,11 @@
 #include "src/platform/fileopenrouter.h"
 
 #include <QCoreApplication>
+#include <QDir>
+#include <QFile>
 #include <QFileOpenEvent>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QUrl>
 #include <QtTest/QtTest>
 
@@ -50,6 +53,7 @@ class TestFileOpenRouter : public QObject
 private slots:
     void aLinkAndAProfileFileAreRequests();
     void anythingElseIsNoRequest();
+    void aFileThereIsIsOneToShare();
     void whatComesBeforeAWindowWaitsInOrder();
     void whatATakerCannotTakeYetWaitsOn();
     void otherEventsPassThrough();
@@ -120,6 +124,52 @@ void TestFileOpenRouter::anythingElseIsNoRequest()
         &request));
     QVERIFY(!FileOpenRouter::requestOf(QFileOpenEvent(QUrl(QStringLiteral("mailto:isa@example.com"))),
                                        &request));
+}
+
+/**
+ * @brief KHANDAQ (parity SYS-01): Open with Khandaq, or a file dropped on its Dock icon: a file
+ * there is, by its path or its file: URL, is one to share; a folder or a file not here is not.
+ */
+void TestFileOpenRouter::aFileThereIsIsOneToShare()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString photo = QDir::cleanPath(dir.filePath(QStringLiteral("Dates in Madinah.jpg")));
+    QFile file(photo);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("x");
+    file.close();
+    FileOpenRouter::Request request;
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(photo), &request));
+    QVERIFY(request.shared);
+    QVERIFY(!request.profileFile);
+    QCOMPARE(request.target, photo);
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(QUrl::fromLocalFile(photo)), &request));
+    QVERIFY(request.shared);
+    QCOMPARE(request.target, photo);
+    QVERIFY(!FileOpenRouter::requestOf(QFileOpenEvent(dir.path()), &request));
+    // A profile file stays one, a link stays one.
+    const QString profile = dir.filePath(QStringLiteral("Maryam.tox"));
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(profile), &request));
+    QVERIFY(request.profileFile);
+    QVERIFY(!request.shared);
+    QVERIFY(FileOpenRouter::requestOf(QFileOpenEvent(QUrl(QStringLiteral("tox:") + toxId)), &request));
+    QVERIFY(!request.shared);
+
+    // One the router keeps until the taker takes it, as any other.
+    FileOpenRouter router;
+    QStringList taken;
+    router.setTaker([&taken](const FileOpenRouter::Request& asked) {
+        if (asked.shared) {
+            taken.append(asked.target);
+        }
+        return asked.shared;
+    });
+    app()->installEventFilter(&router);
+    QFileOpenEvent open(photo);
+    QVERIFY(sendOpen(open));
+    app()->removeEventFilter(&router);
+    QCOMPARE(taken, QStringList{photo});
 }
 
 /**

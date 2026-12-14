@@ -457,6 +457,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airreplytarget.h
   src/model/air/airseenreceipts.cpp
   src/model/air/airseenreceipts.h
+  src/model/air/airshare.cpp
+  src/model/air/airshare.h
   src/model/air/airsounds.cpp
   src/model/air/airsounds.h
   src/model/air/airstart.cpp
@@ -790,6 +792,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/aircolourspage.h
   src/widget/air/airsettingspage.cpp
   src/widget/air/airsettingspage.h
+  src/widget/air/airsharedialog.cpp
+  src/widget/air/airsharedialog.h
   src/widget/air/airsource.cpp
   src/widget/air/airsource.h
   src/widget/air/airstartlock.cpp
@@ -1031,6 +1035,10 @@ endif()
 set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
   src/platform/fileopenrouter.cpp
   src/platform/fileopenrouter.h)
+# KHANDAQ (parity SYS-01): Khandaq in the Send to menu of Windows; elsewhere it says there is none.
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/sendto.cpp
+  src/platform/sendto.h)
 
 # Tox keeps its connections while the window is hidden or covered: macOS puts no App Nap on it.
 if(APPLE)
@@ -1240,7 +1248,8 @@ endif()
 if(WIN32)
   # shell32: ShellExecuteExW, which starts the update installer with elevation.
   # KHANDAQ (task 18, D1): crypt32 for DPAPI, the binding of the lock vault (src/persistence/lockvault.cpp).
-  target_link_libraries(${PROJECT_NAME}_static advapi32 crypt32 shell32)
+  # KHANDAQ (parity SYS-01): ole32 and uuid for the shortcut of the Send to menu (src/platform/sendto.cpp).
+  target_link_libraries(${PROJECT_NAME}_static advapi32 crypt32 shell32 ole32 uuid)
 endif()
 
 add_executable(${PROJECT_NAME}

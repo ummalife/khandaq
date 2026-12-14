@@ -7829,6 +7829,26 @@ Vekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di 
         <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
         <translation>Wayland nahêle bernameyek pencereya xwe li ser yên din bihêle.</translation>
     </message>
+    <message>
+        <source>Sharing from other apps</source>
+        <comment>Settings, Data and storage, Windows: the switch that puts Khandaq in the Send to menu of files</comment>
+        <translation>Parvekirina ji sepanên din</translation>
+    </message>
+    <message>
+        <source>Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose.</source>
+        <comment>Settings, Data and storage, Windows: under Sharing from other apps</comment>
+        <translation>Khandaq li menûya «Send to» ya pelan zêde dike: tiştê ku hûn ji wir bişînin diçe sohbeta ku hûn hilbijêrin.</translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <comment>title of the window that chooses the chat files another program shared go to</comment>
+        <translation>Ji kê re bişînin</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
+        <translation>Pêşve</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

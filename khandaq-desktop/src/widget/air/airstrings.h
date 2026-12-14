@@ -1234,6 +1234,9 @@ enum class Text
     SettingsChange,
     SettingsAttachmentsNote,
     SettingsAttachmentsGroups,
+    // KHANDAQ (parity SYS-01): Khandaq in the Send to menu of Windows.
+    SettingsShareIn,
+    SettingsShareInSendTo,
     SettingsLog,
     SettingsLogSave,
     SettingsLogCopy,
@@ -1466,6 +1469,9 @@ enum class Text
     PinnedMessageOf,
     ForwardTitle,
     ForwardSearch,
+    // KHANDAQ (parity SYS-01): files another program shared.
+    ShareTitle,
+    ShareNext,
     ForwardSend,
     ForwardedFrom,
     ForwardedNobody,

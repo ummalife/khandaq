@@ -7829,6 +7829,26 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
         <translation>O Wayland não permite que um programa mantenha a janela por cima das outras.</translation>
     </message>
+    <message>
+        <source>Sharing from other apps</source>
+        <comment>Settings, Data and storage, Windows: the switch that puts Khandaq in the Send to menu of files</comment>
+        <translation>Compartilhar de outros apps</translation>
+    </message>
+    <message>
+        <source>Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose.</source>
+        <comment>Settings, Data and storage, Windows: under Sharing from other apps</comment>
+        <translation>Adiciona o Khandaq ao menu Enviar para dos arquivos: o que você enviar por ali vai para a conversa que escolher.</translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <comment>title of the window that chooses the chat files another program shared go to</comment>
+        <translation>Enviar para</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
+        <translation>Avançar</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

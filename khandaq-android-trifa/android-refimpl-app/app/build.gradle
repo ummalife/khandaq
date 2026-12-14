@@ -294,6 +294,12 @@ android {
 
     testOptions {
         unitTests {
+            // KHANDAQ (14.12.2026): one test JVM runs every unit test, and by YourPhotoTest about 448 MB stay live
+            // (Robolectric on six SDK levels). Gradle's default heap of 512 MB left no room for the photo ladder's
+            // peak (57 MB on a noisy 2560x1920 picture), so the whole suite failed there; with 1 GB it passes.
+            all {
+                maxHeapSize = "1g"
+            }
         }
     }
 

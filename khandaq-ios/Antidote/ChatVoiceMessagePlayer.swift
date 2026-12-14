@@ -78,7 +78,8 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
     private(set) var activeMessageId: String?
     private var player: AVAudioPlayer?
-    private var progressTimer: Timer?
+    /// KHANDAQ (task 10, power P9): 20 times a second while a note plays, and not in the background, where nobody sees it.
+    private var progressTimer: ForegroundTimer?
     /// KHANDAQ (tester 8263): what plays is an audio file, not a voice note. KHANDAQ (task 7): it plays at the speed
     /// of the audio files, whatever the speed of the notes, and shows it.
     private var activeIsAudioFile = false
@@ -213,34 +214,31 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
                 savedPositions[messageId] = player.currentTime
             }
             else {
+                activatePlaybackSession()
                 player.play()
                 playingSince = Date()
             }
             postState(for: messageId, player: player)
             updateTimer(for: player)
+            if !player.isPlaying {
+                releaseAudioSession()
+            }
             return true
         }
 
-        stop()
+        // The note before stops; the session stays up for this one.
+        halt()
 
         guard FileManager.default.fileExists(atPath: filePath) else {
+            releaseAudioSession()
             return false
         }
 
-        // NB: `.defaultToSpeaker` is only valid for `.playAndRecord`; combining it with `.playback`
-        // makes setCategory throw, leaving the session in the recorder's category → silent playback.
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])
-            try session.setActive(true)
-        }
-        catch {
-            try? session.setCategory(AVAudioSessionCategoryPlayback)
-            try? session.setActive(true)
-        }
+        activatePlaybackSession()
 
         // KHANDAQ (task 18, I8): a voice note of the open second space plays from its bytes in memory.
         guard let audioPlayer = SpaceMedia.audioPlayer(filePath) else {
+            releaseAudioSession()
             return false
         }
 
@@ -275,6 +273,11 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func stop() {
+        halt()
+        releaseAudioSession()
+    }
+
+    private func halt() {
         progressTimer?.invalidate()
         progressTimer = nil
         let previous = activeMessageId
@@ -319,7 +322,8 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         return max(0, Int((seconds * 1_000).rounded()))
     }
 
-    /// KHANDAQ: pause whatever is playing, remembering its spot (recording starts, etc).
+    /// KHANDAQ: pause whatever is playing, remembering its spot (recording starts, etc). The session stays: the
+    /// recording that pauses it takes the session up in its own category next.
     func pauseActive() {
         guard let messageId = activeMessageId, let player = player, player.isPlaying else {
             return
@@ -396,10 +400,45 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         postState(for: messageId, player: player)
         progressTimer?.invalidate()
         progressTimer = nil
+        // KHANDAQ (task 10, power P9): the session goes before PlayNext hears of the end, since what plays next, a
+        // note or a circle with sound, takes it up as it starts.
+        releaseAudioSession()
         if !failed {
             PlayNext.tellPlayedToItsEnd(messageId: messageId, played: activeIsAudioFile ? .audioFile : .voice,
                                         since: playingSince, seekLeftMs: seekLeftMs)
         }
+    }
+
+    private func activatePlaybackSession() {
+        // NB: `.defaultToSpeaker` is only valid for `.playAndRecord`; combining it with `.playback`
+        // makes setCategory throw, leaving the session in the recorder's category → silent playback.
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])
+            try session.setActive(true)
+        }
+        catch {
+            try? session.setCategory(AVAudioSessionCategoryPlayback)
+            try? session.setActive(true)
+        }
+    }
+
+    /// KHANDAQ (task 10, power P9): once nothing plays, the session the player took up goes, so that the audio
+    /// hardware can rest and the audio of other apps goes on. Not while anything else holds it: a recording or a call
+    /// (another category), or a call that rings in a playback session of its own.
+    private func releaseAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        guard session.category == AVAudioSessionCategoryPlayback, player?.isPlaying != true else {
+            return
+        }
+        if let manager = AppDelegate.shared.activeToxManager, BackgroundActivity.callActive(manager) {
+            return
+        }
+        // A circle that plays with sound (task 26) holds the same playback session.
+        if VideoCirclePlayer.shared.withSound, !VideoCirclePlayer.shared.isPaused {
+            return
+        }
+        try? session.setActive(false, with: .notifyOthersOnDeactivation)
     }
 
     private func updateTimer(for player: AVAudioPlayer) {
@@ -410,7 +449,7 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
             return
         }
 
-        progressTimer = Timer.scheduledTimer(withTimeInterval: Self.tickInterval, repeats: true) { [weak self] _ in
+        progressTimer = ForegroundTimer(interval: Self.tickInterval) { [weak self] in
             guard let self = self, let activePlayer = self.player, self.activeMessageId == messageId else {
                 return
             }

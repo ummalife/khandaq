@@ -69,6 +69,8 @@ class CallCoordinator: NSObject {
     fileprivate var preferredAnswerVideo: Bool?
     fileprivate var toxAnswerInProgress = false
     fileprivate var toxAnswerCompleted = false
+    /// KHANDAQ (task 10, power P9): configureAudioSessionForAnswer took the session up, and it has not gone since.
+    fileprivate var callSessionTakenUp = false
 
     // KHANDAQ: track remote-video liveness by frame-count delta (see activeCallWasUpdated).
     fileprivate var lastReceivedVideoFrameCount = 0
@@ -391,6 +393,7 @@ extension CallCoordinator {
             if tonesHeldSession {
                 try? AVAudioSession.sharedInstance().setActive(false, with: .notifyOthersOnDeactivation)
             }
+            self?.releaseCallSessionIfNoCall()
         }
     }
 
@@ -497,6 +500,7 @@ extension CallCoordinator {
         }
 
         guard let activeCall = activeCall else {
+            releaseCallSessionIfNoCall()
             return
         }
 
@@ -506,6 +510,7 @@ extension CallCoordinator {
         // Bail out if the call object is no longer attached to Realm.
         guard !activeCall.call.isInvalidated else {
             print("cc:controler:performAnswerCall:skip:call_invalidated")
+            releaseCallSessionIfNoCall()
             return
         }
 
@@ -531,6 +536,7 @@ extension CallCoordinator {
             }
             guard let activeCall = self.activeCall, !activeCall.call.isInvalidated, activeCall.call.status == .ringing else {
                 self.toxAnswerInProgress = false
+                self.releaseCallSessionIfNoCall()
                 return
             }
             do {
@@ -553,7 +559,25 @@ extension CallCoordinator {
         submanagerCalls?.callKitAudioSessionIsActive = false
     }
 
+    /// KHANDAQ (task 10, power P9): the session configureAudioSessionForAnswer took up goes once no call is left. A
+    /// call whose engines ran lets it go itself (OCTAudioEngine), but a call answered from a notification that never
+    /// went ahead (it ended meanwhile, or toxav refused the answer) left it active, and the `audio` background mode
+    /// kept the app running. A session CallKit holds is CallKit's.
+    private func releaseCallSessionIfNoCall() {
+        guard callSessionTakenUp, submanagerCalls?.callKitAudioSessionIsActive != true,
+              submanagerObjects?.calls().count == 0 else {
+            return
+        }
+        callSessionTakenUp = false
+        let session = AVAudioSession.sharedInstance()
+        guard session.category == AVAudioSessionCategoryPlayAndRecord else {
+            return
+        }
+        try? session.setActive(false, with: .notifyOthersOnDeactivation)
+    }
+
     private func configureAudioSessionForAnswer(enableVideo: Bool) {
+        callSessionTakenUp = true
         let session = AVAudioSession.sharedInstance()
         let mode = enableVideo ? AVAudioSessionModeVideoChat : AVAudioSessionModeVoiceChat
         var options: AVAudioSessionCategoryOptions = [.allowBluetooth]

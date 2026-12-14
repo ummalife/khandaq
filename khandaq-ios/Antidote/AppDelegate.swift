@@ -37,7 +37,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     /// The running session's manager, if a profile is open.
-    private var activeToxManager: OCTManager? {
+    var activeToxManager: OCTManager? {
         guard let runcoord = coordinator?.activeCoordinator as? RunningCoordinator else {
             return nil
         }

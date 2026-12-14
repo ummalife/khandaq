@@ -214,7 +214,11 @@ that the save does not bring the group back.
 Where the clients stand (14 December 2026): **iOS** holds the network since 14.12.2026 (`OwnProxy.unusable`, which
 also refuses the unspecified and multicast addresses as Android does; `OCTManagerConfiguration.networkHeld`, under
 which `OCTTox` runs no loop and `iterateOnce` nothing, and `OCTSubmanagerBootstrapImpl` makes no pass; the refusal
-under the fields of Settings > Network; `network_held` in the connection log); it went direct before. **The desktop** holds since 14 December 2026: `ToxOptions::proxyFault`
+under the fields of Settings > Network; `network_held` in the connection log); it went direct before.
+A group left while it holds keeps its chat id among the leaves that wait (`OCTSubmanagerGroupsImpl`,
+`kqpendingleaves` of the profile), through a flush and a start that is held too, and the first start whose network
+runs leaves it (`GroupPendingLeaveTests`); before, iOS saved the leave with the group still in it and forgot it,
+so that start brought the group back. **The desktop** holds since 14 December 2026: `ToxOptions::proxyFault`
 is rule 47 for toxcore, for every request of the app (`UpdateNetwork::route`: the wakes, the map, the update
 check and its download) and for `-P` on the command line, which refuses to start with such a proxy (a port
 out of range was said and taken). Held, `ToxOptions::makeToxOptions` gives toxcore no proxy, no UDP, no LAN

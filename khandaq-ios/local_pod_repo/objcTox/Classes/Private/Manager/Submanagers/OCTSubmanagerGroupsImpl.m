@@ -906,6 +906,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     __block BOOL result = NO;
     __block NSError *localError = nil;
     __block NSString *deferredChatIdHex = nil;
+    __block NSString *heldChatIdHex = nil;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         // KHANDAQ (join by ID): stop asking friends to let us into a group we are leaving, so a late
@@ -938,6 +939,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
             }
         }
 
+        // KHANDAQ (NET-02, docs/NETWORK.md after rule 52): the chat id the leave is kept by while the network is held.
+        NSString *toxChatIdHex = tox.networkHeld
+            ? [self normalizedGroupChatIdHexString:[tox groupChatIdHexForGroupNumber:groupNumber error:nil]]
+            : nil;
+
         result = [tox groupLeaveWithGroupNumber:groupNumber
                                     partMessage:partMessage
                                           error:&localError];
@@ -947,10 +953,19 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
         if (result) {
             [tox iterateOnce];
         }
+
+        // KHANDAQ (NET-02, docs/NETWORK.md after rule 52): while the network is held that iterate does nothing, and
+        // toxcore keeps the group, and saves it, until a start whose network runs.
+        if (result && toxChatIdHex.length == 64) {
+            heldChatIdHex = toxChatIdHex;
+        }
     }];
 
     if (deferredChatIdHex) {
         [self recordPendingGroupLeaveOfGroupNumber:groupNumber chatIdHex:deferredChatIdHex partMessage:partMessage];
+    }
+    else if (heldChatIdHex) {
+        [self recordHeldGroupLeaveOfGroupNumber:groupNumber chatIdHex:heldChatIdHex];
     }
     else if (result) {
         // KHANDAQ: persist immediately so a left/deleted group does not reappear after a crash or
@@ -12157,6 +12172,22 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     [self pendingGroupLeavesDidChange];
 }
 
+/// Main queue: a leave made while the network is held (docs/NETWORK.md, after rule 52). toxcore lets go of a group only
+/// in its loop, which does not run then, and saves the group meanwhile: the leave stays recorded, so that the group is
+/// gone for the app, and stored by its chat id, so that the first start whose network runs leaves the group
+/// (-leaveGroupsOfStoredPendingLeaves) and the save never brings it back. Nothing is due while the network is held
+/// (-completePendingGroupLeaves:event:), so no check is scheduled and no background time asked for.
+- (void)recordHeldGroupLeaveOfGroupNumber:(OCTToxGroupNumber)groupNumber chatIdHex:(NSString *)chatIdHex
+{
+    [self.pendingGroupLeaves recordLeaveOfGroupNumber:groupNumber
+                                            chatIdHex:chatIdHex
+                                          partMessage:nil
+                                                   at:[self pendingGroupLeaveClock]];
+    OCTLogInfo(@"NGC leave while the network is held group=%u: kept for a start whose network runs", groupNumber);
+
+    [self storePendingGroupLeaves];
+}
+
 /// On the tox queue: the leave itself, when it is due, at a flush, at the start or before a rejoin. A group is left
 /// only while its number still holds its chat id; the chat id is never looked for under another number, which may be
 /// the group joined again. toxcore deletes the groups on the iterate run here, so a save after this has them no more,
@@ -12241,6 +12272,13 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
+    // KHANDAQ (NET-02, docs/NETWORK.md after rule 52): while the network is held toxcore deletes no group, its loop does
+    // not run, so the save would still hold these: they stay recorded and stored for the first start whose network runs.
+    if ([self toxInstance].networkHeld) {
+        OCTLogInfo(@"NGC pending leave %@ while the network is held: kept for a start whose network runs", event);
+        return;
+    }
+
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         [self leaveGroupsOfPendingLeaves:entries event:event onTox:tox];
     }];
@@ -12282,6 +12320,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return;
     }
 
+    __block BOOL held = NO;
+
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         NSMutableArray<OCTGroupPendingLeave *> *entries = [NSMutableArray array];
 
@@ -12299,8 +12339,31 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                                            dueAt:0]];
         }
 
+        // KHANDAQ (NET-02, docs/NETWORK.md after rule 52): a start whose network is held deletes no group (toxcore's loop
+        // does not run): the leaves stay recorded, so that their groups are gone for the app, and stored, for the first
+        // start whose network runs.
+        if (tox.networkHeld) {
+            held = YES;
+
+            for (OCTGroupPendingLeave *entry in entries) {
+                [self.pendingGroupLeaves recordLeaveOfGroupNumber:entry.groupNumber
+                                                        chatIdHex:entry.chatIdHex
+                                                      partMessage:nil
+                                                               at:[self pendingGroupLeaveClock]];
+            }
+            return;
+        }
+
         [self leaveGroupsOfPendingLeaves:entries event:@"startup" onTox:tox];
     }];
+
+    if (held) {
+        OCTLogInfo(@"NGC pending leave startup while the network is held: %lu kept for a start whose network runs",
+                   (unsigned long)self.pendingGroupLeaves.count);
+        // Only the chat ids of groups the profile has stay stored.
+        [self storePendingGroupLeaves];
+        return;
+    }
 
     // The profile is saved without the groups first, and only then is the list cleared (nothing is pending this
     // early): a stop between the two leaves them again at the next start.

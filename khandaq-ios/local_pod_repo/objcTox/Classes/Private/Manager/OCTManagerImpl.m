@@ -228,6 +228,8 @@
     // KHANDAQ (NET-04): the bootstrap knows whether toxcore has an IPv6 socket before its first pass can run (configure).
     OCTSubmanagerBootstrapImpl *bootstrap = [OCTSubmanagerBootstrapImpl new];
     bootstrap.ipv6Enabled = _currentConfiguration.options.ipv6Enabled;
+    // Rule 7: through a proxy a pass hands toxcore IPv4 first.
+    bootstrap.proxied = (_currentConfiguration.options.proxyType != OCTToxProxyTypeNone);
     bootstrap.dataSource = self;
     [bootstrap configure];
     _bootstrap = bootstrap;

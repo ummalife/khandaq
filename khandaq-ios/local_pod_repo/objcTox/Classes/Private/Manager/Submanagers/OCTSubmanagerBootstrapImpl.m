@@ -666,12 +666,20 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                droppedLog);
 }
 
-/// The address families a pass uses (rule 7): IPv4 alone while toxcore has no IPv6 socket (Use IPv6 off, NET-04), IPv6
-/// only on a path without an IPv4 route, both while the device has a global IPv6 address, IPv4 otherwise.
-+ (OCTBootstrapFamilies)familiesWithIPv6:(BOOL)ipv6Enabled ipv6OnlyPath:(BOOL)ipv6OnlyPath globalIPv6:(BOOL)globalIPv6
+/// The address families a pass uses (rule 7): IPv4 alone while toxcore has no IPv6 socket (Use IPv6 off, NET-04), IPv4
+/// first through a proxy whatever the network, IPv6 only on a path without an IPv4 route, both while the device has a
+/// global IPv6 address, IPv4 otherwise.
++ (OCTBootstrapFamilies)familiesWithIPv6:(BOOL)ipv6Enabled
+                                 proxied:(BOOL)proxied
+                            ipv6OnlyPath:(BOOL)ipv6OnlyPath
+                              globalIPv6:(BOOL)globalIPv6
 {
     if (! ipv6Enabled) {
         return OCTBootstrapFamiliesOnlyV4;
+    }
+
+    if (proxied) {
+        return OCTBootstrapFamiliesProxied;
     }
 
     if (ipv6OnlyPath) {
@@ -685,10 +693,14 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 - (OCTBootstrapFamilies)passFamilies
 {
     const BOOL ipv6Enabled = self.ipv6Enabled;
+    const BOOL proxied = self.proxied;
     const BOOL ipv6OnlyPath = self.ipv6OnlyPath;
-    const BOOL globalIPv6 = ipv6Enabled && ! ipv6OnlyPath && OCTBootstrapHasGlobalIPv6();
+    const BOOL globalIPv6 = ipv6Enabled && ! proxied && ! ipv6OnlyPath && OCTBootstrapHasGlobalIPv6();
 
-    return [OCTSubmanagerBootstrapImpl familiesWithIPv6:ipv6Enabled ipv6OnlyPath:ipv6OnlyPath globalIPv6:globalIPv6];
+    return [OCTSubmanagerBootstrapImpl familiesWithIPv6:ipv6Enabled
+                                                proxied:proxied
+                                           ipv6OnlyPath:ipv6OnlyPath
+                                             globalIPv6:globalIPv6];
 }
 
 /// The nodes of a pass: a caller's, then nodes.json, read now if nothing read it yet.

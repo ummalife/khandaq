@@ -520,6 +520,26 @@ class BootstrapPlannerTests: XCTestCase {
                        ["[2001:db8::1]:33445", "[2001:db8::2]:443"], "every add on IPv6, the ports in turn")
     }
 
+    /// Rule 7 through a proxy, SOCKS5 or HTTP, as on the desktop (bootstrapplanner_test.cpp) and Android: each node takes
+    /// its IPv4 address, and its IPv6 one only when it has no IPv4, whatever the network (an IPv6-only one too): toxcore
+    /// writes an IPv6 target into an HTTP CONNECT without brackets, and a SOCKS5 proxy reaches IPv6 only when it has it.
+    func testThroughAProxyEveryNodeTakesItsIPv4AddressAndIPv6OnlyWithoutOne() {
+        let ru = node("198.51.100.1", "2001:db8::1", tcp: [443, 3389], key: 1, tier: "ru", asn: "64500")
+        let onlyIPv6 = node(nil, "2001:db8::2", tcp: [443], key: 2, tier: "other", asn: "64501")
+        let hosting = node("198.51.100.3", "2001:db8::3", tcp: [443], key: 3, tier: "hosting", asn: "64502")
+        let nodes = [ru, onlyIPv6, hosting]
+        let planner = OCTBootstrapPlanner()
+
+        let first = pass(planner, nodes, at: 0, families: .proxied)
+        XCTAssertEqual(first.relayAddresses, ["198.51.100.1:443", "[2001:db8::2]:443", "198.51.100.3:443"])
+        XCTAssertEqual(first.udpAddresses, ["198.51.100.1:33445", "[2001:db8::2]:33445", "198.51.100.3:33445"])
+
+        // The ports go round on IPv4 alone.
+        planner.forgetFailures()
+        XCTAssertEqual(pass(planner, nodes, at: 16, families: .proxied).relayAddresses,
+                       ["198.51.100.1:3389", "[2001:db8::2]:443", "198.51.100.3:443"])
+    }
+
     func testAnIPv6RelayIsKnownInToxcoresSpellingOfItsAddress() {
         let planner = OCTBootstrapPlanner()
         let nodes = [node(nil, "2a03:c980:db:5d::", key: 1, tier: "ru", asn: "1")]

@@ -54,16 +54,23 @@ final class BootstrapStalledRelaysTests: XCTestCase {
     /// desktop and Android do; with it on, the families are as they were. The families are decided apart from the path
     /// monitor, whose first report would race a pass made at once.
     func testWithIPv6OffAPassHandsToxcoreIPv4Alone() {
-        for ipv6OnlyPath in [false, true] {
-            for globalIPv6 in [false, true] {
-                XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: false, ipv6OnlyPath: ipv6OnlyPath, globalIPv6: globalIPv6),
-                               .onlyV4, "IPv6 off: IPv4 alone")
+        let families = { (ipv6: Bool, proxied: Bool, ipv6OnlyPath: Bool, globalIPv6: Bool) -> OCTBootstrapFamilies in
+            OCTSubmanagerBootstrapImpl.families(ipv6: ipv6, proxied: proxied, ipv6OnlyPath: ipv6OnlyPath,
+                                                globalIPv6: globalIPv6)
+        }
+        for proxied in [false, true] {
+            for ipv6OnlyPath in [false, true] {
+                for globalIPv6 in [false, true] {
+                    XCTAssertEqual(families(false, proxied, ipv6OnlyPath, globalIPv6), .onlyV4, "IPv6 off: IPv4 alone")
+                    // Rule 7: through a proxy IPv4 first, whatever the network.
+                    XCTAssertEqual(families(true, true, ipv6OnlyPath, globalIPv6), .proxied)
+                }
             }
         }
-        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: true, globalIPv6: false), .onlyV6)
-        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: true, globalIPv6: true), .onlyV6)
-        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: false, globalIPv6: true), .both)
-        XCTAssertEqual(OCTSubmanagerBootstrapImpl.families(ipv6: true, ipv6OnlyPath: false, globalIPv6: false), .onlyV4)
+        XCTAssertEqual(families(true, false, true, false), .onlyV6)
+        XCTAssertEqual(families(true, false, true, true), .onlyV6)
+        XCTAssertEqual(families(true, false, false, true), .both)
+        XCTAssertEqual(families(true, false, false, false), .onlyV4)
 
         // A pass with IPv6 off hands toxcore the IPv4 address alone, whatever the path says.
         let toxcore = StallingToxcore()

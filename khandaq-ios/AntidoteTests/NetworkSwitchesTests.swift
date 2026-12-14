@@ -126,11 +126,12 @@ class NetworkSwitchesTests: XCTestCase {
         XCTAssertEqual(options.proxyType, .none)
     }
 
-    /// A manager's bootstrap knows, before its first pass, whether toxcore has an IPv6 socket (objcTox, OCTManagerImpl):
-    /// with Use IPv6 off its passes hand toxcore IPv4 alone (BootstrapStalledRelaysTests). A real core in a folder of the
-    /// test's own, without UDP and the local network.
+    /// A manager's bootstrap knows, before its first pass, whether toxcore has an IPv6 socket and whether it goes through
+    /// a proxy (objcTox, OCTManagerImpl): with Use IPv6 off its passes hand toxcore IPv4 alone, through a proxy IPv4
+    /// first (BootstrapStalledRelaysTests, rule 7). A real core in a folder of the test's own, without UDP and the local
+    /// network; the proxy at a port where nothing answers.
     func testTheBootstrapOfAManagerKnowsWhetherToxcoreHasIPv6() throws {
-        for ipv6 in [false, true] {
+        for (ipv6, proxied) in [(false, false), (true, false), (true, true)] {
             let folder = FileManager.default.temporaryDirectory
                 .appendingPathComponent("net-switches-manager-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
@@ -141,6 +142,11 @@ class NetworkSwitchesTests: XCTestCase {
             configuration.options.udpEnabled = false
             configuration.options.localDiscoveryEnabled = false
             configuration.options.ipv6Enabled = ipv6
+            if proxied {
+                configuration.options.proxyType = .socks5
+                configuration.options.proxyHost = "127.0.0.1"
+                configuration.options.proxyPort = 9
+            }
             let made = expectation(description: "the manager")
             var manager: OCTManager?
             ToxFactory.createToxWithConfiguration(configuration, encryptPassword: "netios-test", successBlock: { created in
@@ -153,6 +159,7 @@ class NetworkSwitchesTests: XCTestCase {
             wait(for: [made], timeout: 60)
             let bootstrap = try XCTUnwrap(manager?.bootstrap as? NSObject)
             XCTAssertEqual(bootstrap.value(forKey: "ipv6Enabled") as? Bool, ipv6)
+            XCTAssertEqual(bootstrap.value(forKey: "proxied") as? Bool, proxied)
             manager = nil
         }
     }

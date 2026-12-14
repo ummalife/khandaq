@@ -81,7 +81,9 @@ earlier one:
 
 1. this packet;
 2. the ID it added them by, once `tox_friend_add` took it (New contact, a QR code, a link);
-3. the group exchange (§1 of the group contract): the address in their offer or in their accept.
+3. the group exchange (§1 of the group contract): the address in their offer or in their accept,
+   once the contact confirmed that member (docs/DESIGN-group-member-proof.md §4), or at once when
+   the member is linked to them already.
 
 The packet carries the antispam the contact uses now, so it also mends an ID kept from before
 they changed it.
@@ -175,8 +177,9 @@ check 0/4), and "Send request" stays off: 64 characters never go as a request. I
 
 1. **Your own key**: the key of your ID, or your own key in one of your groups:
    "This is your own key."
-2. **A contact**: the key of a contact, or the key in a group of a member who is a contact (§1
-   there, `{group id, group key} -> contact key`): "«X» is in your contacts." with the link
+2. **A contact**: the key of a contact, or the key in a group of a member linked to a contact (§1
+   there, `{group id, group key} -> contact key`, confirmed: docs/DESIGN-group-member-proof.md §6):
+   "«X» is in your contacts." with the link
    "Open the conversation", which opens it. X is the contact's name as the list shows it.
 3. **A member of one of your groups**, not you, found among every member the client knows of:
    - those in the group now (toxcore's peer list);

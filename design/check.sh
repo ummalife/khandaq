@@ -26,6 +26,9 @@ python3 -I -W error "$ROOT/tools/play-next/build_play_next_vectors.py" --check
 # Khandaq Community explains itself (task 32): the card, the section of the info, the QA hook, the marks of a restore
 # (docs/COMMUNITY-HINT.md).
 python3 -I "$ROOT/tools/community-hint/build_community_hint_vectors.py" --check
+# A member of a group is a contact only once the contact confirms it (SEC-08, GRP-21): the subject, the packets, the
+# answers, the table of the exchange (docs/DESIGN-group-member-proof.md).
+python3 -I "$ROOT/tools/group-contacts/build_member_proof_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

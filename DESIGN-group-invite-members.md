@@ -74,7 +74,8 @@ Checked in this order; the first check that fails drops the packet, silently:
 1. the length is 69;
 2. bytes 1 and 2 are `4B 51` and byte 3 is `01` (a later version comes with its own rules: a client
    drops a version it does not know);
-3. byte 4 is `01` or `02`;
+3. byte 4 is `01` or `02` (why `03`, `04` and `05`, of 37 bytes, are the question and the answers of
+   docs/DESIGN-group-member-proof.md §2, read by its own rules);
 4. the group id is that of a group we are in;
 5. the key is not our own key in that group.
 
@@ -99,7 +100,8 @@ and only the group exchange (§1 of the group contract) proves that a member is 
 A contact is **already in the group** when the key kept for `{group, contact}` is the key of a
 member the client lists in that group now: online or offline, including the members it knew that
 toxcore does not list yet (iOS, inbox #50). The same holds for a contact the client knows to be a
-member from the group exchange (`{group id, group key} -> contact key`), when that member is listed.
+member from a link of the group exchange (`{group id, group key} -> contact key`, confirmed by the
+contact: docs/DESIGN-group-member-proof.md §6), when that member is listed.
 
 - Such a row stays in the list and is read, but cannot be chosen; its note is "already in the group"
   (`air_invite_already_member` on Android and iOS, the same words on the desktop).

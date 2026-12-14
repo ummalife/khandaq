@@ -57,8 +57,11 @@ line holding B's group key, see below):
 
 1. Drop it if the length or the checksum is wrong, if it is from ourselves, from a member muted or
    kicked, or the second offer of that member within 60 seconds.
-2. If A's key (the first 32 bytes of the address) is already a contact: answer with an accept at
-   once, ask nothing.
+2. If A's key (the first 32 bytes of the address) is already a contact: ask nothing. Since
+   14.12.2026 the accept goes only once that contact has confirmed, over their own friend
+   connection, that A's key in the group is theirs, or at once when A is linked to them already
+   (docs/DESIGN-group-member-proof.md §3, §4): the address in an offer is only what its sender
+   says it is.
 3. Otherwise it is an incoming contact request, in the place where Tox contact requests are shown,
    with A's group name and the line "From the group «G»". Its accept and its decline are the
    request's own. Declining sends nothing, as with a Tox request.
@@ -70,19 +73,21 @@ line holding B's group key, see below):
      there.
    The new contact is named with A's group name until A's own name arrives.
 
-**A receives either of them**, whichever comes first, and the second one finds the contact there
-and changes nothing:
+**A receives either of them** (since 14.12.2026, docs/DESIGN-group-member-proof.md §3):
 
 - the **accept packet** from member B of a group, with the nonce of a pending offer to that member:
-  `tox_friend_add_norequest(B's key)`, the contact named with B's group name, the offer done,
-  "B is now in your contacts";
+  when B's key is a contact of A already, the offer is done; otherwise it changes nothing, and the
+  offer waits for B's request. It adds no contact by itself any more;
 - a **Tox contact request** whose message starts `[KQ|c|` with the nonce of a pending offer:
-  accepted without asking (`tox_friend_add_norequest`), the same as above. A request with that
-  prefix and an unknown nonce is an ordinary request, shown without the prefix.
+  accepted without asking (`tox_friend_add_norequest`), the contact named with B's group name, the
+  offer done, "B is now in your contacts". A request with that prefix and an unknown nonce is an
+  ordinary request, shown without the prefix.
 
 **Both sides remember** the member behind the contact: `{group id, group key} → contact key` (and the
-member's full address), on disk. The member's sheet then offers "Open the conversation" instead of
-"Add to contacts", and "Copy ID" copies the full 76-character ID. A member who is not a contact
+member's full address), on disk, as a claim, and as a link only once the contact confirmed it over
+their own friend connection (docs/DESIGN-group-member-proof.md §4). With a link the member's sheet
+offers "Open the conversation" instead of "Add to contacts", and "Copy ID" copies the full
+76-character ID; a claim shows nothing of the contact. A member who is not a contact
 has no "Copy ID" in the sheet: their group key is shown on their own screen as "Key in this group",
 with copy, and with the sentence "This key is theirs only in this group: it does not add them as a
 contact. Use Add to contacts.".

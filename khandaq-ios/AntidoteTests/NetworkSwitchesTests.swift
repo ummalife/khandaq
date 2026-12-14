@@ -376,6 +376,35 @@ class NetworkSwitchesTests: XCTestCase {
         }
     }
 
+    /// The refusal of an address that is not one gives its examples to type, 127.0.0.1 and ::1: their digits stay 0 to 9
+    /// in Arabic, where the digits of our words are Arabic-Indic.
+    func testTheExamplesOfAnAddressKeepTheirDigitsInArabic() throws {
+        let arabic = try XCTUnwrap(Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+        let languageBefore = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        defer {
+            Bundle.setLanguageBundle(english)
+            UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
+        }
+        XCTAssertFalse(String(localized: "air_settings_proxy_bad_host").contains("127.0.0.1"), "our words take Arabic digits")
+        try withNetworkScreen { screen in
+            screen.confirm = { _, _, _ in
+                XCTFail("nothing to ask for an address that is not one")
+            }
+            let toggle = try XCTUnwrap(screen.proxyRow.accessorySwitch)
+            toggle.isOn = true
+            toggle.sendActions(for: .valueChanged)
+            screen.hostField.text = "proxy.example.org"
+            screen.hostField.field.sendActions(for: .editingDidEnd)
+            XCTAssertTrue(screen.hostField.hasError)
+            let words = screen.proxyNote.allSubviews.compactMap { ($0 as? UILabel)?.text }.joined(separator: " ")
+            XCTAssertTrue(words.contains("127.0.0.1") && words.contains("::1"), words)
+        }
+        XCTAssertFalse(UserDefaultsManager().ownProxyEnabled, "nothing kept")
+    }
+
     /// The words: the desktop's and Android's English, and their own words in every language the app ships.
     func testTheWords() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,

@@ -321,7 +321,8 @@ private extension SettingsAdvancedController {
             switch refusal {
                 case .badHost:
                     hostField.hasError = true
-                    proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_host"))
+                    // Its examples are addresses to type: their digits stay 0 to 9 in Arabic, as IPv6's 6 does.
+                    proxyNote.showRefusal(String(localizedKeepingDigits: "air_settings_proxy_bad_host"))
                 case .badPort:
                     portField.hasError = true
                     proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_port"))

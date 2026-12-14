@@ -13,7 +13,8 @@ import os
  background, each only when a day has passed since the last check that went through, or 6 h give or take 30 % since
  one that failed; and at once when the person presses Check for updates, whatever the switch. Never in the
  background: no BGTask, no push, and a check that comes due while the app is away waits for its return. Offline,
- nothing is sent, and that is neither a success nor a failure. One check at a time.
+ nothing is sent, and that is neither a success nor a failure. Through the own proxy of Settings > Network as the core
+ goes; with that proxy switched on but unusable nothing is sent at all (UpdateFetch.Route). One check at a time.
 
  What: UpdateFetch's GET of the signed manifest, If-Modified-Since the serial of the file held, and with 200 its
  signature; the signature is verified before one byte is read as JSON, and a serial below the highest verified before
@@ -62,6 +63,8 @@ final class UpdateCheck {
         var os: String?
         var timeout = UpdateFetch.timeout
         var configuration: () -> URLSessionConfiguration = { UpdateFetch.configuration() }
+        /// KHANDAQ (NET-02, docs/NETWORK.md rule 49): the way of the requests, asked as a check starts.
+        var route: () -> UpdateFetch.Route = { .direct }
         var clock: () -> Int64 = { Int64(Date().timeIntervalSince1970) }
         /// Runs a block off the main thread (the request, the files, the verification).
         var work: (@escaping () -> Void) -> Void = { block in
@@ -279,6 +282,16 @@ final class UpdateCheck {
             }
             return
         }
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 49): a proxy switched on that cannot be used holds every request, and
+        // nothing goes around it. Nothing was sent, so there is no wait of a failure either; About says it failed, as
+        // the desktop and Android do.
+        let route = setup.route()
+        if route == .held {
+            os_log("UpdateCheck: skipped, the proxy in the settings cannot be used")
+            status = .failed
+            notify(false)
+            return
+        }
         isChecking = true
         status = .checking
         notify(false)
@@ -291,7 +304,7 @@ final class UpdateCheck {
         setup.work { [weak self] in
             let outcome = UpdateFetch.fetch(manifestURL: setup.manifestURL, signatureURL: setup.signatureURL,
                                             cachedSerial: cached, configuration: setup.configuration(),
-                                            timeout: setup.timeout)
+                                            timeout: setup.timeout, route: route)
             var read: UpdateManifest?
             var why = outcome.why
             if outcome.kind == .fetched, let manifest = outcome.manifest, let signature = outcome.signature {

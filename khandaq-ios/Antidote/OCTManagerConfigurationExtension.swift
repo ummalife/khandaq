@@ -222,6 +222,23 @@ struct OwnProxy: Equatable {
         options.udpEnabled = false
     }
 
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 49): this proxy as a URLSession takes it
+    /// (URLSessionConfiguration.connectionProxyDictionary), for a request of the app that goes the way the core goes.
+    /// SOCKS5 hands the proxy the name of the host, which the proxy looks up, never this device; HTTP asks for a CONNECT
+    /// to the name, for https as for http. The HTTP and HTTPS keys are CFNetwork's by their names: iOS takes them,
+    /// though it declares those of HTTPS for macOS alone.
+    var connectionProxyDictionary: [AnyHashable: Any] {
+        switch kind {
+            case .socks5:
+                return [kCFStreamPropertySOCKSProxyHost as String: host,
+                        kCFStreamPropertySOCKSProxyPort as String: Int(port),
+                        kCFStreamPropertySOCKSVersion as String: kCFStreamSocketSOCKSVersion5 as String]
+            case .http:
+                return ["HTTPEnable": 1, "HTTPProxy": host, "HTTPPort": Int(port),
+                        "HTTPSEnable": 1, "HTTPSProxy": host, "HTTPSPort": Int(port)]
+        }
+    }
+
     /// An IPv4 or IPv6 address written as one, never a name; never the unspecified address (0.0.0.0, ::) or a multicast
     /// one, where no proxy can be (docs/NETWORK.md rule 47, as Android's SocksProxy.host).
     static func isIPAddress(_ text: String) -> Bool {

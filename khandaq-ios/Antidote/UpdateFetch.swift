@@ -11,7 +11,8 @@ import Foundation
  followed (an ephemeral session whose delegate answers a redirect with nil), no second try. The only validator sent is
  If-Modified-Since, the HTTP date of the serial of the file this copy verified before: it comes from signed content,
  so every copy that holds the same file sends the same one. With 200 the signature is fetched next. A body over its
- limit is not read past it. iOS has no proxy setting (PARITY NET-02).
+ limit is not read past it. KHANDAQ (NET-02, docs/NETWORK.md rule 49): through the own proxy of Settings > Network as
+ the core goes, and not at all while that proxy is switched on but cannot be used (Route).
  */
 enum UpdateFetch {
     static let timeout: TimeInterval = 30
@@ -34,6 +35,39 @@ enum UpdateFetch {
 
         static func failed(_ why: String) -> Outcome {
             return Outcome(kind: .failed, manifest: nil, signature: nil, why: why)
+        }
+    }
+
+    /**
+     KHANDAQ (NET-02, docs/NETWORK.md rules 47 to 49): the way the requests of a check go, the way the core goes, by the
+     settings as they are when the check starts (the desktop's UpdateNetwork::route, Android's UpdateFlow.route): through
+     the own proxy, SOCKS5 or HTTP as the person set it, which looks khandaq.org up itself; without one the usual way (the
+     system's own proxy or VPN, if any); and while it is switched on but cannot be used, nowhere: never around it.
+     */
+    enum Route: Equatable {
+        case direct
+        case proxy(OwnProxy)
+        case held
+
+        /// The route of the proxy Settings > Network holds.
+        static func of(_ defaults: UserDefaultsManager) -> Route {
+            if OwnProxy.unusable(defaults) != nil {
+                return .held
+            }
+            return OwnProxy.stored(defaults).map { .proxy($0) } ?? .direct
+        }
+
+        /// `configuration` made to go this way; nil for the held route, which sends nothing.
+        func configure(_ configuration: URLSessionConfiguration) -> URLSessionConfiguration? {
+            switch self {
+                case .direct:
+                    return configuration
+                case .proxy(let proxy):
+                    configuration.connectionProxyDictionary = proxy.connectionProxyDictionary
+                    return configuration
+                case .held:
+                    return nil
+            }
         }
     }
 
@@ -96,11 +130,15 @@ enum UpdateFetch {
     }
 
     /**
-     The manifest, and with 200 its signature; cachedSerial is the serial of the verified file this copy holds, 0 for
-     none. Blocks the calling thread for at most two timeouts: never call it on the main thread of the app.
+     The manifest, and with 200 its signature, by `route`; cachedSerial is the serial of the verified file this copy
+     holds, 0 for none. Blocks the calling thread for at most two timeouts: never call it on the main thread of the app.
      */
     static func fetch(manifestURL: URL, signatureURL: URL, cachedSerial: Int64,
-                      configuration: URLSessionConfiguration, timeout: TimeInterval) -> Outcome {
+                      configuration: URLSessionConfiguration, timeout: TimeInterval,
+                      route: Route = .direct) -> Outcome {
+        guard let configuration = route.configure(configuration) else {
+            return .failed("nothing sent: the proxy in the settings cannot be used")
+        }
         let manifest = get(request(manifestURL, cachedSerial: cachedSerial, timeout: timeout),
                            limit: UpdatePolicy.manifestLimit, configuration: configuration, timeout: timeout)
         if let error = manifest.error {

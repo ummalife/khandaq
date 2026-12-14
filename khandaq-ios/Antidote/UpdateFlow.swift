@@ -80,6 +80,10 @@ final class UpdateFlow {
             }
             return true
         }
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 49): the proxy of the settings as they are when a check starts.
+        setup.route = {
+            return UpdateFetch.Route.of(UserDefaultsManager())
+        }
         setup.inFront = {
             return UIApplication.shared.applicationState != .background
         }

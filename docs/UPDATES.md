@@ -332,8 +332,10 @@ the release manager must acknowledge with `--allow-minimum <platform>/<channel>`
 - **Proxy:**
   - Desktop: the profile's proxy, as today.
   - Android: `KhandaqPushCapability.relayProxy()`, which is the own SOCKS5 proxy or Orbot.
-  - iOS has no proxy setting (PARITY NET-02).
-  - A proxy that is set but has no address or port means no request.
+  - iOS: the own proxy of Settings > Network, SOCKS5 or HTTP as it is set (`OwnProxy`), as
+    `URLSessionConfiguration.connectionProxyDictionary` (`UpdateFetch.Route`); the proxy looks
+    khandaq.org up. Until 14.12.2026 the check went direct whatever the proxy.
+  - A proxy that is set but has no address or port means no request (NETWORK.md rules 47 and 49).
 
 **Conditional GET.**
 

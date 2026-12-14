@@ -396,6 +396,21 @@ public class AutoDeleteWiringTest
         has("BackupContent.java", "sink.autoDeleteDefault(checkAutoDeleteDefault(profile));");
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the sweep, and it alone, tells what is open on a message
+     * that ends (AutoDeleteOpen) before anything else of it goes: the choice of Select, its voice note and its circle.
+     */
+    @Test
+    public void what_is_open_on_a_message_that_ends_hears_of_it_from_the_sweep()
+    {
+        has("HelperMessageDelete.java", "static void deleteFriendMessageHere(final Message m) {"
+                                        + " if (m == null || m.tox_friendpubkey == null) { return; }"
+                                        + " AutoDeleteOpen.friendMessageGone(m);");
+        has("HelperMessageDelete.java", "static void deleteGroupMessageHere(final GroupMessage gm) {"
+                                        + " if (gm == null || gm.group_identifier == null) { return; }"
+                                        + " AutoDeleteOpen.groupMessageGone(gm);");
+    }
+
     @Test
     public void the_header_of_a_chat_with_a_person_shows_the_timer_and_says_it()
     {

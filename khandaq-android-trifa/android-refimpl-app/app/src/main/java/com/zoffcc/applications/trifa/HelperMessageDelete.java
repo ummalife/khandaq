@@ -266,6 +266,8 @@ public class HelperMessageDelete
         {
             return;
         }
+        // KHANDAQ (task 31, section 7 rule 6): the choice, the player and the circle of it let it go first.
+        AutoDeleteOpen.friendMessageGone(m);
         try
         {
             if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value && m.filetransfer_id > 0)
@@ -329,6 +331,8 @@ public class HelperMessageDelete
         {
             return;
         }
+        // KHANDAQ (task 31, section 7 rule 6): the choice, the player and the circle of it let it go first.
+        AutoDeleteOpen.groupMessageGone(gm);
         try
         {
             if (gm.direction == 1 && gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value

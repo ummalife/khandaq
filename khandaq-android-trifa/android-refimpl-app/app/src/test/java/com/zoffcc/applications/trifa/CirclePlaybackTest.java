@@ -154,6 +154,32 @@ public class CirclePlaybackTest
      * KHANDAQ (task 29, docs/PLAY-NEXT.md): a voice note that starts stops a circle that plays with sound, one sound at
      * a time, as a circle's tap pauses a voice note.
      */
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the message of a circle that plays with sound goes at its
+     * end: the circle stops at once, before the list takes its tile out, and no player is left for it; the end of
+     * another message leaves it playing, and a chain that waited to play the one that went next waits no more.
+     */
+    @Test
+    public void a_circle_whose_message_ends_stops_at_once_and_nothing_waits_for_it()
+    {
+        CirclePlayback.tap(upper);
+        settle(upper);
+        assertTrue(CirclePlayback.isSounding(upper));
+
+        CirclePlayback.messageGone(true, 2L);
+        CirclePlayback.messageGone(false, 1L);
+        assertTrue("the end of another message stopped it", CirclePlayback.isSounding(upper));
+
+        CirclePlayback.messageGone(true, 1L);
+        assertFalse(CirclePlayback.isPlaying(upper));
+        assertEquals("a player was left for the circle that went", 0, CirclePlayback.livePlayers);
+
+        CirclePlayback.playWhenShown(true, 2L, 5_000L);
+        assertTrue(CirclePlayback.waitsForNext());
+        CirclePlayback.messageGone(true, 2L);
+        assertFalse("the chain waits for a circle that went", CirclePlayback.waitsForNext());
+    }
+
     @Test
     public void a_voice_note_that_starts_stops_a_circle_with_sound()
     {

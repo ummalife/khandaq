@@ -250,6 +250,32 @@ final class CirclePlayback
         }
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the message of this row went at its end. Its circle stops
+     * at once, with sound or muted, and the chain goes no further than it; a chain that waited to play it next waits no
+     * more. The list takes the row's tile out a moment later, which stopped it only then.
+     */
+    static void messageGone(final boolean group, final long rowId)
+    {
+        if (nextRow == rowId && nextGroup == group)
+        {
+            forgetNext();
+        }
+        if (!showsRow(playing, group, rowId) && !showsRow(opening, group, rowId))
+        {
+            return;
+        }
+        stop();
+        PlayNextChain.cancel();
+        soon();
+    }
+
+    private static boolean showsRow(@Nullable final CircleTileView tile, final boolean group, final long rowId)
+    {
+        final CircleTileView.Binding b = tile == null ? null : tile.binding();
+        return b != null && b.group == group && b.rowId == rowId;
+    }
+
     /** A circle plays with sound now, not paused (PlaybackFocus). */
     static boolean soundPlays()
     {

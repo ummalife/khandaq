@@ -3529,6 +3529,42 @@ public class GroupMessageListActivity extends KqActivity
         return is_selected;
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the message of this row went at its end: the choice of
+     * Select lets it go as a tap lets it go, and its bar counts the rest; the last one gone ends it. On the main thread.
+     */
+    static void choiceLetsGo(final long rowId)
+    {
+        if (!selected_group_messages.remove(rowId))
+        {
+            return;
+        }
+        selected_group_messages_text_only.remove(rowId);
+        selected_group_messages_incoming_file.remove(rowId);
+        try
+        {
+            if (amode == null)
+            {
+                return;
+            }
+            if (selected_group_messages.isEmpty())
+            {
+                amode.finish();
+                return;
+            }
+            if (amode_info_menu_item != null)
+            {
+                amode_info_menu_item.setVisible(selected_group_messages.size() == 1 && ToolbarActionMode.MESSAGE_INFO);
+            }
+            amode.setTitle(String.valueOf(selected_group_messages.size()));
+            amode.invalidate();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "choiceLetsGo:EE:" + e.getMessage());
+        }
+    }
+
     static class long_click_message_return
     {
         boolean is_selected;

@@ -20,6 +20,7 @@
 #include "src/core/toxencrypt.h"
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airnewmemberhistory.h"
@@ -84,6 +85,20 @@ QJsonArray madeByClients()
 QByteArray hex(const QJsonValue& value)
 {
     return QByteArray::fromHex(value.toString().toLatin1());
+}
+
+/** tools/community-hint/community_hint_vectors.json (docs/COMMUNITY-HINT.md). */
+QJsonObject communityVectors()
+{
+    static const QJsonObject loaded = [] {
+        QFile file(qEnvironmentVariable("KHANDAQ_COMMUNITY_HINT_VECTORS",
+                                        QStringLiteral(KHANDAQ_COMMUNITY_HINT_VECTORS)));
+        if (!file.open(QIODevice::ReadOnly)) {
+            return QJsonObject();
+        }
+        return QJsonDocument::fromJson(file.readAll()).object();
+    }();
+    return loaded;
 }
 
 QJsonObject backup(int index)
@@ -344,6 +359,7 @@ private slots:
     void aStagingAnEndOfTheAppLeftGoesAtTheNextRestore();
     void aBackupAnotherClientMadeComesBack();
     void aRestoreWritesWhatHadNotEndedAsTheVectorsSay();
+    void aRestoredProfileNeverJoinsTheCommunityByItself();
 };
 
 void TestProfileBackupRestore::theSummaryNamesWhatTheBackupHolds()
@@ -854,4 +870,44 @@ void TestProfileBackupRestore::aRestoreWritesWhatHadNotEndedAsTheVectorsSay()
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupRestore)
+/**
+ * KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6; PROFILE-BACKUP.md section 6, rule 11): a restored profile is
+ * not a new one. The backup of the identity alone holds no group: before this the restore left the Community's marks
+ * unset, and the first connection joined the Community by itself, also for a person who had left it.
+ */
+void TestProfileBackupRestore::aRestoredProfileNeverJoinsTheCommunityByItself()
+{
+    const QJsonArray cases = communityVectors().value(QStringLiteral("restore")).toArray();
+    QCOMPARE(cases.size(), 2);
+    const QJsonObject plain = cases.at(0).toObject();
+    QVERIFY(!plain.value(QStringLiteral("backupHintSeen")).toBool());
+    const QJsonObject marks = plain.value(QStringLiteral("marks")).toObject();
+    QCOMPARE(marks.keys(), (QStringList{QStringLiteral("autoJoinDone"), QStringLiteral("soundRestored")}));
+
+    Computer computer;
+    computer.write(hex(backup(0).value(QStringLiteral("file"))));
+    const QString name = QStringLiteral("Amina");
+    const Outcome outcome = computer.restore(name, backup(0).value(QStringLiteral("password")).toString());
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    Air::LocalStore store;
+    store.load(personalOf(computer.place.profilesDir, name).store, QDateTime::currentDateTime());
+    QCOMPARE(store.communityAutoJoinDone(), marks.value(QStringLiteral("autoJoinDone")).toBool());
+    QCOMPARE(store.communitySoundRestored(), marks.value(QStringLiteral("soundRestored")).toBool());
+    QVERIFY(!store.communityLeft());
+    // Connected, the Community not in the save: never joined by itself.
+    QVERIFY(!Air::Community::shouldAutoJoin(true, store.communityAutoJoinDone(), store.communityLeft(), false));
+    int joins = 0;
+    QVERIFY(!Air::Community::autoJoin(store, true, false, [&joins] {
+        ++joins;
+        return true;
+    }));
+    QCOMPARE(joins, 0);
+    // A Community muted for good comes back muted (everythingComesBackAsTheDesktopKeepsIt: a group's mute for good),
+    // and the lift of 0.2.60 that runs at the profile's start (AirLocal) leaves it so.
+    const QString community = QString::fromLatin1(Air::Community::chatIdHex);
+    store.setMutedUntil(Air::Sounds::mutedForever, community);
+    QVERIFY(!Air::Community::restoreSound(store));
+    QCOMPARE(store.mutedUntil(community), Air::Sounds::mutedForever);
+}
+
 #include "profilebackuprestore_test.moc"

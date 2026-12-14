@@ -992,6 +992,12 @@ private:
         ps.setValue(QStringLiteral("favoriteChats"), favoriteChats.join(QLatin1Char('\n')));
         ps.setValue(QStringLiteral("pinnedChats"), pinnedChats.join(QLatin1Char('\n')));
         ps.setValue(QStringLiteral("savedUnpinned"), savedUnpinned);
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6; PROFILE-BACKUP.md section 6, rule 11): a restored
+        // profile is not a new one. Khandaq Community is among its groups when it was there (the save holds them),
+        // and it is never joined by itself, so a person who left it is not put back in; and the lift of the mute of
+        // the auto-join of 0.2.57 (Air::Community::restoreSound) never takes away a mute for good the backup gave.
+        store.setCommunityAutoJoinDone();
+        store.setCommunitySoundRestored();
         ps.setValue(QStringLiteral("airLocalStore"), QString::fromUtf8(store.save()));
         ps.endGroup();
         ps.beginGroup(QStringLiteral("Appearance"));

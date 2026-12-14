@@ -533,6 +533,13 @@ final class GroupMemberActions
                 m.text = text;
                 m.was_synced = false;
                 m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
+                // KHANDAQ (docs/AUTO-DELETE.md section 6, rule 2): toxcore gives a private message no id; under our
+                // own timer it takes one of ours, which its end (kind 3) names, sent right after it as it is stored.
+                final String own_id = AutoDeleteGroup.privateIdFor(group_id);
+                if (own_id != null)
+                {
+                    m.message_id_tox = own_id;
+                }
                 insert_into_group_message_db(m, true);
                 return true;
             }

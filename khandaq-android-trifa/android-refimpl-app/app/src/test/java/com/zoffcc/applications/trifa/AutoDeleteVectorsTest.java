@@ -556,6 +556,101 @@ public class AutoDeleteVectorsTest
         }
     }
 
+    /**
+     * Section 6, rules 2 and 3a (main, 14.12.2026): the end of a private message of a group, kind 3, with the id its
+     * author gave it; which private text of its author it names; and that it never goes again to a member who joins.
+     */
+    @Test
+    public void the_ends_of_private_messages()
+    {
+        assertEquals(constants.get("kindPrivate").getAsInt(), AutoDelete.KIND_PRIVATE);
+        assertEquals(constants.get("privateBindMs").getAsLong(), AutoDelete.PRIVATE_BIND_MS);
+        int packets = 0;
+        int binds = 0;
+        int resends = 0;
+        for (final JsonElement e : family("privateEnds"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String name = c.get("name").getAsString();
+            switch (c.get("type").getAsString())
+            {
+                case "packet":
+                {
+                    final byte[] data = unhex(c.get("hex").getAsString());
+                    final AutoDelete.EndPacket t = "groupTag".equals(c.get("kind").getAsString())
+                                                   ? AutoDelete.readGroupEnd(data, data.length)
+                                                   : AutoDelete.readEnd(data, data.length);
+                    if (c.get("read").isJsonNull())
+                    {
+                        assertNull(name + ": " + c.get("why").getAsString(), t);
+                    }
+                    else
+                    {
+                        final JsonObject r = c.getAsJsonObject("read");
+                        assertNotNull(name, t);
+                        assertEquals(name, r.get("kind").getAsInt(), t.kind);
+                        assertEquals(name, r.get("anchor").getAsString(), t.anchorHex());
+                        assertEquals(name, r.get("author").getAsString(), t.authorHex());
+                        assertEquals(name, r.get("sent").getAsLong(), t.sentSeconds);
+                        assertEquals(name, r.get("period").getAsLong(), t.period);
+                        assertEquals(name, c.get("hex").getAsString(), AutoDelete.hex(AutoDelete.groupEndPacket(
+                                t.kind, t.anchor, t.author, t.sentSeconds, t.period)));
+                    }
+                    packets++;
+                    break;
+                }
+                case "bind":
+                {
+                    final List<AutoDelete.PrivateText> texts = new ArrayList<>();
+                    for (final JsonElement t : c.getAsJsonArray("texts"))
+                    {
+                        final JsonObject o = t.getAsJsonObject();
+                        texts.add(new AutoDelete.PrivateText(o.get("arrived").getAsLong(), line(o.get("anchor"))));
+                    }
+                    final JsonObject end = c.getAsJsonObject("end");
+                    final int got = AutoDelete.bindPrivate(texts, end.get("anchor").getAsString(),
+                                                           end.get("arrived").getAsLong(),
+                                                           end.get("privately").getAsBoolean(),
+                                                           end.get("firstHand").getAsBoolean());
+                    final JsonObject want = c.getAsJsonObject("expect");
+                    assertEquals(name, want.get("binds").isJsonNull() ? -1 : want.get("binds").getAsInt(), got);
+                    assertEquals(name, want.get("takesAnchor").getAsBoolean(),
+                                 got >= 0 && texts.get(got).anchorHex == null);
+                    binds++;
+                    break;
+                }
+                case "resend":
+                {
+                    final List<AutoDelete.Own> own = new ArrayList<>();
+                    for (final JsonElement m : c.getAsJsonArray("own"))
+                    {
+                        final JsonObject o = m.getAsJsonObject();
+                        own.add(new AutoDelete.Own(o.get("id").getAsString(), o.get("sent").getAsLong(),
+                                                   o.get("expires").getAsLong(), flag(o, "private", false)));
+                    }
+                    final List<String> got = new ArrayList<>();
+                    for (final AutoDelete.Own m : AutoDelete.resend(own, c.get("now").getAsLong()))
+                    {
+                        got.add(m.id);
+                    }
+                    final List<String> want = new ArrayList<>();
+                    for (final JsonElement id : c.getAsJsonArray("expect"))
+                    {
+                        want.add(id.getAsString());
+                    }
+                    assertEquals(name, want, got);
+                    resends++;
+                    break;
+                }
+                default:
+                    throw new AssertionError("an unknown case: " + name);
+            }
+        }
+        assertEquals(5, packets);
+        assertEquals(10, binds);
+        assertEquals(1, resends);
+    }
+
     @Test
     public void the_time_left_under_the_menu()
     {

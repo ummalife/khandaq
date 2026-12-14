@@ -638,6 +638,10 @@ private extension NotificationCoordinator {
                             }
                         }
                     }
+                    // KHANDAQ (task 10, power P3): something new of ours starts the retries' backoff over.
+                    if insertions.contains(where: { messages.object(at: $0)?.isOutgoing() == true }) {
+                        MessageDeliveryWatchdog.shared.noteOutgoing()
+                    }
                     // KHANDAQ (media albums, DESIGN-media-albums.md 5.6): every new row passes the album gate first, so
                     // that an album alerts once, for its first row to come.
                     let silent = self.passAlbumGate(rows: NotificationCoordinator.newRows(insertions: insertions), of: messages)

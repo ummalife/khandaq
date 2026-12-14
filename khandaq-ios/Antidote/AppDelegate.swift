@@ -92,6 +92,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             ensurePushCapabilities(for: session, toxManager: toxManager)
             toxManager.chats.broadcastOwnPushURLToConnectedFriends()
             QaCommandHandler.consumePendingCommands(coordinator: session)
+            // KHANDAQ (task 10, power P3): in front again, what waits to go is retried at once.
+            MessageDeliveryWatchdog.shared.retryNow()
         }
         enteredBackgroundAt = nil
 
@@ -402,6 +404,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
        !ToxOptionsRestartScheduler.isRestartInProgress,
        let toxManager = activeToxManager {
         AppDelegate.reconnectForWake(toxManager.bootstrap, status: toxManager.user.connectionStatus)
+    }
+    // KHANDAQ (task 10, power P3): a push wake retries at once what waits to go.
+    if !ToxOptionsRestartScheduler.isRestartInProgress, activeToxManager != nil {
+        MessageDeliveryWatchdog.shared.retryNow()
     }
     // KHANDAQ (task 10, power P1): the wake ends once the sender's message is in and all is quiet for 3 s, or after 25
     // of the 30 s iOS gives, as before (PushWakeRule).

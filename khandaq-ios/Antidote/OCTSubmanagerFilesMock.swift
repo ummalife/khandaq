@@ -84,6 +84,10 @@ class OCTSubmanagerFilesMock: NSObject, OCTSubmanagerFiles {
         // nop
     }
 
+    func resendPendingOutgoingFiles(to friend: OCTFriend) {
+        // nop
+    }
+
     func pauseFileTransfer(_ pause: Bool, message: OCTMessageAbstract) throws {
         // nop
     }

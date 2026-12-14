@@ -55,7 +55,8 @@ final class AirListDataSource: NSObject {
     private let badgeBook: ChatBadgeBook
     private var tokens: [RLMNotificationToken] = []
     private var observers: [NSObjectProtocol] = []
-    private var presenceTimer: Timer?
+    // KHANDAQ (task 10, power P3): stops while the app is in the background.
+    private var presenceTimer: ForegroundTimer?
 
     private var chatsById: [String: OCTChat] = [:]
     private var friendsByKey: [String: OCTFriend] = [:]
@@ -357,7 +358,7 @@ private extension AirListDataSource {
         })
 
         // "3 min ago" has to age, and group peers only report when asked.
-        presenceTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        presenceTimer = ForegroundTimer(interval: 60) { [weak self] in
             guard let self = self, self.tableView.window != nil, self.mayHear() else {
                 return
             }

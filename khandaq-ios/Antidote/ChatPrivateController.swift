@@ -144,7 +144,8 @@ class ChatPrivateController: PortraitChatController {
     // KHANDAQ (#178): while the subtitle shows an offline state ("connecting…"/"last seen…"), no
     // Realm update fires if the friend stays offline — refresh it periodically so the
     // post-reconnect grace window lapses back to "last seen" and relative times stay fresh.
-    fileprivate var presenceRefreshTimer: Timer?
+    // KHANDAQ (task 10, power P3): stops while the app is in the background.
+    fileprivate var presenceRefreshTimer: ForegroundTimer?
     fileprivate var chatInputView: ChatInputView!
     fileprivate var editMessagesToolbar: UIToolbar!
 
@@ -3326,7 +3327,7 @@ private extension ChatPrivateController {
             presenceRefreshTimer?.invalidate()
             presenceRefreshTimer = nil
         } else if presenceRefreshTimer == nil {
-            presenceRefreshTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            presenceRefreshTimer = ForegroundTimer(interval: 15) { [weak self] in
                 guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                     return
                 }

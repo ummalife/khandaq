@@ -1676,6 +1676,21 @@ static void triggerPushWithPreview(NSString *used_pushToken,
 
 - (void)tickDeliveryWatchdog
 {
+    [self tickDeliveryWatchdogMsgV3Only:NO];
+}
+
+- (void)tickDeliveryWatchdogForMsgV3Friends
+{
+    [self tickDeliveryWatchdogMsgV3Only:YES];
+}
+
+/**
+ * KHANDAQ (task 10, power P3): tickDeliveryWatchdog, and with `msgV3Only` the watchdog's retry
+ * (tickDeliveryWatchdogForMsgV3Friends): a connected friend without msgV3 is passed over, and the files of a friend
+ * with it are retried for that friend alone, not for every online friend.
+ */
+- (void)tickDeliveryWatchdogMsgV3Only:(BOOL)msgV3Only
+{
     if (! [self.dataSource managerIsToxConnected]) {
         return;
     }
@@ -1684,8 +1699,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     RLMResults *friends = [OCTFriend allObjectsInRealm:realmManager.realm];
 
     for (OCTFriend *friend in friends) {
-        if (friend.isConnected) {
-            [self resendUndeliveredMessagesToFriend:friend];
+        if (friend.isConnected && (! msgV3Only || friend.msgv3Capability)) {
+            [self resendUndeliveredMessagesToFriend:friend filesToEveryOnlineFriend:! msgV3Only];
             // KHANDAQ (#179): retry queued deletions too — covers half-dead links where the
             // initial send "succeeded" into a dying connection.
             [self flushPendingDeletesForFriend:friend];
@@ -1819,12 +1834,25 @@ static void triggerPushWithPreview(NSString *used_pushToken,
 
 - (void)resendUndeliveredMessagesToFriend:(OCTFriend *)friend
 {
+    [self resendUndeliveredMessagesToFriend:friend filesToEveryOnlineFriend:YES];
+}
+
+- (void)resendUndeliveredMessagesToFriend:(OCTFriend *)friend filesToEveryOnlineFriend:(BOOL)filesToEveryOnlineFriend
+{
     // KHANDAQ: flush queued files/voice BEFORE queued texts. The receiver pins a file bubble's
     // position (dateInterval) at file_recv REQUEST arrival — not at accept/complete — and toxcore
     // delivers lossless packets in-order, so issuing queued file_send requests first preserves the
     // original send order (tester report: offline voice arrived AFTER later texts). tox_file_send
     // returns immediately; texts are delayed by microseconds, not by the transfer itself.
-    [[self.dataSource managerGetFiles] resendPendingOutgoingFilesToAllOnlineFriends];
+    // KHANDAQ (task 10, power P3): the watchdog's retry, which goes to the friends with msgV3 alone, sends this
+    // friend's files alone.
+    id<OCTSubmanagerFiles> files = [self.dataSource managerGetFiles];
+    if (filesToEveryOnlineFriend) {
+        [files resendPendingOutgoingFilesToAllOnlineFriends];
+    }
+    else {
+        [files resendPendingOutgoingFilesToFriend:friend];
+    }
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 

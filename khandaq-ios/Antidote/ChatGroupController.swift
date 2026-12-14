@@ -146,7 +146,8 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (audit#2 finding 1): fires when a signature proves a row that is already on screen.
     fileprivate var signedHistoryVerdictObserver: NSObjectProtocol?
     fileprivate let ngcVideoOverlay = GroupNgcVideoOverlayView()
-    fileprivate var incomingVideoPollTimer: Timer?
+    // KHANDAQ (task 10, power P3): stops while the app is in the background.
+    fileprivate var incomingVideoPollTimer: ForegroundTimer?
     fileprivate var incomingVideoActivityObserver: NSObjectProtocol?
     let replyController = ChatReplyController()
     /// KHANDAQ (28.11.2026): a message of yours edited in the field (viewDidLoad).
@@ -1043,16 +1044,8 @@ class ChatGroupController: PortraitChatController {
 
     private func startIncomingVideoMonitoring() {
         incomingVideoPollTimer?.invalidate()
-        incomingVideoPollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] timer in
-            guard let self = self else {
-                timer.invalidate()
-                return
-            }
-            self.pollIncomingVideo()
-        }
-
-        if let timer = incomingVideoPollTimer {
-            RunLoop.main.add(timer, forMode: RunLoop.Mode.commonModes)
+        incomingVideoPollTimer = ForegroundTimer(interval: 2.0, commonModes: true) { [weak self] in
+            self?.pollIncomingVideo()
         }
 
         incomingVideoActivityObserver = NotificationCenter.default.addObserver(

@@ -314,6 +314,45 @@ class NetworkSwitchesTests: XCTestCase {
         XCTAssertFalse(text.contains("10.9.8.7") || text.contains("9050"), text)
     }
 
+    /// KHANDAQ (NET-02, 14.12.2026): the options keep the proxy's host they were given, a copy of them too. Tox_Options
+    /// holds only a pointer to it, and the buffer behind the pointer (the UTF8String of a short string) went with the
+    /// autorelease pool that made it: the manager's copy of its configuration read back a host that named whatever had
+    /// reused that memory ("RBSTarget" on the simulator), and the wakes through the proxy looked that name up.
+    func testTheOptionsKeepTheProxyHostTheyWereGiven() throws {
+        let options = OCTToxOptions()
+        options.proxyType = .socks5
+        options.proxyHost = "127.0.0.1"
+        options.proxyPort = 9050
+        // The copy is given the host as the options read it back (a short string, which is a tagged one), as the
+        // manager's copy of its configuration is.
+        var copy: OCTToxOptions?
+        autoreleasepool {
+            copy = options.copy() as? OCTToxOptions
+        }
+        // Once that pool is gone, the buffers lent for the UTF-8 of short strings go to the next ones asked for, as the
+        // app went on to ask: what still points into one reads that string from then on. Many asks in one pool take
+        // every buffer free now, the copy's among them.
+        autoreleasepool {
+            let next = NSString(cString: "RBSTarget", encoding: String.Encoding.utf8.rawValue)
+            for _ in 0..<256 {
+                _ = next?.utf8String
+            }
+        }
+        XCTAssertEqual(copy?.proxyHost, "127.0.0.1")
+        XCTAssertEqual(copy?.proxyPort, 9050)
+        XCTAssertEqual(options.proxyHost, "127.0.0.1")
+        // toxcore reads the host through that pointer as it starts (a core of its own, no network, nothing connected);
+        // with a host it would look up, not started here.
+        guard copy?.proxyHost == "127.0.0.1" else {
+            return
+        }
+        let start = try XCTUnwrap(copy)
+        start.udpEnabled = false
+        start.ipv6Enabled = false
+        start.localDiscoveryEnabled = false
+        XCTAssertNoThrow(try OCTTox(options: start, savedData: nil))
+    }
+
     /// What the logs say of the options as the core starts: the switches and the proxy's type, never its address.
     func testTheLogLineNamesTheSwitchesAndNeverTheProxyAddress() throws {
         let defaults = UserDefaultsManager()

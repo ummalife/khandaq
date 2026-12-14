@@ -100,7 +100,8 @@ stays on this device (MSG-07 says which messages take one).
 - **Delete** asks once, as today (Delete for Everyone where every message is ours and has its id, else for me). It is
   offered in transit too: a text that waits goes from the log and from the tray and is not sent, and the delete
   packet goes when it had left once, as the tray's Cancel does (DESIGN.md, "In transit"); a file of ours on its way is
-  cancelled and goes; a file of theirs not here is declined, or stopped, and goes.
+  cancelled and goes; a file of theirs not here is declined, or stopped, and goes. A private message of a group goes
+  from this device alone, ours too, whatever id it has (docs/AUTO-DELETE.md section 6, rule 2): never for everyone.
 - **Report** as MSG-10.
 - **Select** starts the choice of several messages with this one.
 

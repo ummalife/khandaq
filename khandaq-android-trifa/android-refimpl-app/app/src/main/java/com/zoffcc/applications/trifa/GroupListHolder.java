@@ -492,31 +492,46 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
     static void ask_leave(final Context context, final String group_identifier, final String title,
                           final boolean invite_only, @Nullable final Runnable after)
     {
-        final int message = invite_only ? R.string.air_group_leave_message_invite_only : R.string.air_group_leave_message;
-        final AirSheet sheet = AirSheet.create(context, context.getString(R.string.air_group_leave_title_format,
+        // KHANDAQ (GRP-19): the question and what each answer does are the leave cases' (GroupLeaveSteps).
+        final GroupLeaveSteps.Ask ask = GroupLeaveSteps.Ask.LEAVE;
+        final AirSheet sheet = AirSheet.create(context, context.getString(GroupLeaveSteps.title(ask),
                                                                           NameRules.isolate(title)),
-                                               context.getString(message));
+                                               context.getString(GroupLeaveSteps.message(ask, invite_only)));
         if (sheet == null)
         {
             return;
         }
-        sheet.verbThen(context.getString(R.string.air_group_leave_keep), true, () -> {
-            leave_group(group_identifier);
-            if (after != null)
+        for (final GroupLeaveSteps.Choice answer : GroupLeaveSteps.answers(ask))
+        {
+            if (answer == GroupLeaveSteps.Choice.CANCEL)
             {
-                after.run();
+                sheet.cancel(null);
+                continue;
             }
-        });
-        sheet.verbThen(context.getString(R.string.air_group_leave_delete), true, () -> {
-            leave_group(group_identifier);
-            delete_group_by_id(group_identifier);
-            if (after != null)
-            {
-                after.run();
-            }
-        });
-        sheet.cancel(null);
+            final GroupLeaveSteps.Step step = GroupLeaveSteps.step(GroupLeaveSteps.State.listed(false),
+                                                                   GroupLeaveSteps.Event.LEAVE, answer);
+            sheet.verbThen(context.getString(GroupLeaveSteps.answer(ask, answer)), true, () -> {
+                take_leave_step(group_identifier, step);
+                if (after != null)
+                {
+                    after.run();
+                }
+            });
+        }
         sheet.show();
+    }
+
+    /** KHANDAQ (GRP-19, section 8): what a step of GroupLeaveSteps does here: leave the group, then delete it. */
+    static void take_leave_step(final String group_identifier, final GroupLeaveSteps.Step step)
+    {
+        if (step.leaves)
+        {
+            leave_group(group_identifier);
+        }
+        if (step.deletes)
+        {
+            delete_group_by_id(group_identifier);
+        }
     }
 
     /** KHANDAQ (X-3, section 8, rules 3 and 5): the group goes from this device, left first while we are in it. */

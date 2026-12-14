@@ -3684,7 +3684,8 @@ public class GroupMessageListActivity extends KqActivity
     {
         getMenuInflater().inflate(R.menu.menu_group_chat_header, menu);
         GroupChatOverflow.prepare(menu, (headerFit != null) && headerFit.isOut(0),
-                                  getResources().getBoolean(R.bool.air_chat_video_in_header));
+                                  getResources().getBoolean(R.bool.air_chat_video_in_header),
+                                  !HelperGroup.is_group_we_left(group_id));
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -3692,7 +3693,16 @@ public class GroupMessageListActivity extends KqActivity
     @Override
     public boolean onPrepareOptionsMenu(android.view.Menu menu)
     {
-        ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.GROUP, group_id);
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rules 2 and 7): a group left has no notifications any more,
+        // its mute went with it, as its row's menu and its dossier offer none.
+        if (HelperGroup.is_group_we_left(group_id))
+        {
+            menu.removeGroup(ChatMuteMenu.GROUP);
+        }
+        else
+        {
+            ChatMuteMenu.refresh(this, menu, ChatMuteStore.Kind.GROUP, group_id);
+        }
         // KHANDAQ (task 16, stage 3, part 2): a group this device left has no wallpaper of its own any more.
         final android.view.MenuItem wallpaper = menu.findItem(R.id.action_group_wallpaper);
         if (wallpaper != null)
@@ -3891,8 +3901,9 @@ public class GroupMessageListActivity extends KqActivity
     {
         if (ml_video_icon != null)
         {
-            ml_video_icon.setVisibility(getResources().getBoolean(R.bool.air_chat_video_in_header) ? View.VISIBLE
-                                                                                                 : View.GONE);
+            ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader(
+                    getResources().getBoolean(R.bool.air_chat_video_in_header), HelperGroup.is_group_we_left(group_id))
+                                        ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -5108,6 +5119,11 @@ public class GroupMessageListActivity extends KqActivity
         {
             stop_group_video(view.getContext(), true);
             closeCamera();
+        }
+        else if (HelperGroup.is_group_we_left(group_id))
+        {
+            // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): nothing goes from a group we left.
+            return;
         }
         else
         {

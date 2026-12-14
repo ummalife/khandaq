@@ -162,9 +162,10 @@ public class CaptionEditTest
         final String group = bare(body(read(JAVA + "AirMessagePopup.java"), "static boolean openGroup("));
         assertInOrder(group, "held.captionGroup=HelperMessageEdit.ownGroupCaption((held.album!=null)?held.album.caption"
                              + ":groupCaptionRow(m));",
-                      "held.facts.canEdit=(isText&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWay(m,"
+                      // KHANDAQ (GRP-19): in the chat of its group, none in a group we left (groupEditWayHere).
+                      "held.facts.canEdit=(isText&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWayHere(m,"
                       + "now)))||((held.captionGroup!=null)&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit"
-                      + ".groupEditWay(held.captionGroup,now)));");
+                      + ".groupEditWayHere(held.captionGroup,now)));");
         assertTrue(popup.contains("caseEDIT:if(held.captionDirect!=null){HelperMessageEdit.editDirectCaption(activity,"
                                   + "held.captionDirect);end.run();break;}if(held.captionGroup!=null){HelperMessageEdit"
                                   + ".editGroupCaption(activity,held.captionGroup);end.run();break;}"));

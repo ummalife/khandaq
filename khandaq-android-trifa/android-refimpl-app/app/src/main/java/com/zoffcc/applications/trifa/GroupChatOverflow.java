@@ -36,8 +36,24 @@ final class GroupChatOverflow
     /** Search and the live video only while their icons are out of the header. */
     static void prepare(final Menu menu, final boolean searchOut, final boolean videoInHeader)
     {
+        prepare(menu, searchOut, videoInHeader, true);
+    }
+
+    /**
+     * {@link #prepare(Menu, boolean, boolean)}; {@code videoOffered} false for a group we left, from which nothing goes,
+     * the live video neither (KHANDAQ, GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): not in the overflow, not in
+     * the header ({@link #videoInHeader}).
+     */
+    static void prepare(final Menu menu, final boolean searchOut, final boolean videoInHeader, final boolean videoOffered)
+    {
         show(menu, R.id.action_group_search, searchOut);
-        show(menu, R.id.action_group_video, !videoInHeader);
+        show(menu, R.id.action_group_video, !videoInHeader && videoOffered);
+    }
+
+    /** KHANDAQ (GRP-19): the live video's icon in the header: on a wide screen, never in a group we left. */
+    static boolean videoInHeader(final boolean wide, final boolean left)
+    {
+        return wide && !left;
     }
 
     /** True when the item was one of this menu's and its action ran. */

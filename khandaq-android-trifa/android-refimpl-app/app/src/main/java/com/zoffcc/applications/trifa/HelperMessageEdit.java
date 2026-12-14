@@ -531,6 +531,11 @@ public class HelperMessageEdit
         final GroupMessage gm = selectedOwnGroupText();
         if (gm != null)
         {
+            // KHANDAQ (GRP-19): nothing goes from a group we left.
+            if (!HelperGroup.group_takes_our_messages(gm.group_identifier))
+            {
+                return R.string.group_send_left_group;
+            }
             final EditFacts f = groupEditFacts(gm, now);
             return (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         }
@@ -662,6 +667,16 @@ public class HelperMessageEdit
     }
 
     /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): the way of an edit in the chat of its group: none in a
+     * group we left, where nothing goes; else the rule's ({@link #groupEditWay}, the vectors' rule, which knows no group).
+     */
+    static EditWay groupEditWayHere(final GroupMessage gm, final long nowMs)
+    {
+        return (gm == null || !HelperGroup.group_takes_our_messages(gm.group_identifier)) ? EditWay.NONE
+                                                                                           : groupEditWay(gm, nowMs);
+    }
+
+    /**
      * Whether the menu of a message, and the Select bar, offer Edit for {@code way} (docs/MESSAGE-MENU.md 2.2: never
      * offered to be refused on the tap): whenever the rule gives a way.
      */
@@ -760,7 +775,7 @@ public class HelperMessageEdit
             return SaveOutcome.FAILED;
         }
         final GroupMessage now = reread(edited);
-        switch (groupEditWay(now, System.currentTimeMillis()))
+        switch (groupEditWayHere(now, System.currentTimeMillis()))
         {
             case IN_PLACE:
             {
@@ -806,7 +821,7 @@ public class HelperMessageEdit
     private static SaveOutcome saveGroupEditByPacket(final long groupNumber, final GroupMessage gm,
                                                      final String newText)
     {
-        if (groupEditWay(gm, System.currentTimeMillis()) != EditWay.PACKET)
+        if (groupEditWayHere(gm, System.currentTimeMillis()) != EditWay.PACKET)
         {
             return SaveOutcome.NO_WAY;
         }
@@ -1203,6 +1218,12 @@ public class HelperMessageEdit
     /** As {@link #editDirectCaption}, in a group. */
     static void editGroupCaption(final android.content.Context context, final GroupMessage caption)
     {
+        // KHANDAQ (GRP-19): nothing goes from a group we left.
+        if (!HelperGroup.group_takes_our_messages(caption.group_identifier))
+        {
+            AirComposerNotice.say(context.getString(R.string.group_send_left_group), false);
+            return;
+        }
         final EditFacts f = groupEditFacts(caption, System.currentTimeMillis());
         final int reason = (editWay(f) != EditWay.NONE) ? 0 : noWayReason(f);
         if (reason != 0)

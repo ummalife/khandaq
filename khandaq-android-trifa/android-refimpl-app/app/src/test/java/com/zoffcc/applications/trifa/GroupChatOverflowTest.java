@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -140,7 +141,16 @@ public class GroupChatOverflowTest
                 "src/main/java/com/zoffcc/applications/trifa/GroupMessageListActivity.java"));
         assertTrue(activity.contains("getMenuInflater().inflate(R.menu.menu_group_chat_header,menu);"
                                      + "GroupChatOverflow.prepare(menu,(headerFit!=null)&&headerFit.isOut(0),"
-                                     + "getResources().getBoolean(R.bool.air_chat_video_in_header));"));
+                                     + "getResources().getBoolean(R.bool.air_chat_video_in_header),"
+                                     + "!HelperGroup.is_group_we_left(group_id));"));
+        // KHANDAQ (GRP-19): no live video from a group we left, in the header nor by the button's own tap.
+        assertTrue(activity.contains("ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader("
+                                     + "getResources().getBoolean(R.bool.air_chat_video_in_header),"
+                                     + "HelperGroup.is_group_we_left(group_id))?View.VISIBLE:View.GONE);"));
+        assertTrue(activity.contains("elseif(HelperGroup.is_group_we_left(group_id)){return;}"));
+        // And no Mute notifications in a group we left (rules 2 and 7).
+        assertTrue(activity.contains("if(HelperGroup.is_group_we_left(group_id)){menu.removeGroup(ChatMuteMenu.GROUP);}"
+                                     + "else{ChatMuteMenu.refresh(this,menu,ChatMuteStore.Kind.GROUP,group_id);}"));
         assertTrue(activity.contains("ChatMuteMenu.refresh(this,menu,ChatMuteStore.Kind.GROUP,group_id);"));
         assertTrue(activity.contains("if(GroupChatOverflow.select(item.getItemId(),overflowHost)){returntrue;}"));
         assertTrue(activity.contains("publicvoidsearch(){enterGroupSearchMode();}"));
@@ -158,6 +168,22 @@ public class GroupChatOverflowTest
                                  + "{pickSound(context,chat,changed);}"));
         assertTrue(mute.contains("publicvoiddate(finalContextcontext,finalChatchat,finalRunnablechanged)"
                                  + "{pickDate(context,chat,changed);}"));
+    }
+
+    @Test
+    public void a_group_we_left_offers_no_live_video()
+    {
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): nothing goes from a group we left.
+        final Context context = withNames();
+        final Menu menu = new PopupMenu(context, new View(context)).getMenu();
+        final MenuItem video = menu.add(Menu.NONE, R.id.action_group_video, 0, "action_group_video");
+        GroupChatOverflow.prepare(menu, false, false, true);
+        assertTrue(video.isVisible());
+        GroupChatOverflow.prepare(menu, false, false, false);
+        assertFalse(video.isVisible());
+        assertTrue(GroupChatOverflow.videoInHeader(true, false));
+        assertFalse(GroupChatOverflow.videoInHeader(true, true));
+        assertFalse(GroupChatOverflow.videoInHeader(false, false));
     }
 
     // ---- the menu ----

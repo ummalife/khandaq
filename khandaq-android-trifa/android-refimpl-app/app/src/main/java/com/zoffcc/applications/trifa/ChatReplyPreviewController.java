@@ -358,6 +358,11 @@ final class ChatReplyPreviewController
         {
             return;
         }
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a swipe in a group we left starts no reply.
+        if (!HelperGroup.group_takes_our_messages(message.group_identifier))
+        {
+            return;
+        }
         if (message.private_message != 0)
         {
             answerPrivately(context, message);

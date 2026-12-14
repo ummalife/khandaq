@@ -595,8 +595,8 @@ final class AirRepository
         final Set<String> friendKeys = new HashSet<>();
         final Map<String, FriendList> friendsByKey = new HashMap<>();
 
-        final Map<String, Integer> directTransit = directTransitCounts();
-        final Map<String, Integer> groupTransit = groupTransitCounts();
+        final Map<String, Integer> directTransit = directTransitCounts(context);
+        final Map<String, Integer> groupTransit = groupTransitCounts(context);
 
         final List<FriendList> friends = TrifaToxService.orma.selectFromFriendList().is_relayNotEq(true).toList();
         final Map<String, Integer> nameUses = new HashMap<>();
@@ -1067,11 +1067,12 @@ final class AirRepository
      * Our 1:1 messages and files that have not reached the person yet, counted per public key: texts
      * without a receipt ({@link #isWaitingDirectText}) and files the other side has not taken. A row
      * shows the count only while the person is away ({@link AirModel.Reach#messagesInTransit}), as the
-     * conversation's tray does.
+     * conversation's tray does. KHANDAQ (inbox #163): as messages the conversation shows
+     * ({@link #directTransitEntries}), a picture with its caption once, an album once.
      */
-    private static Map<String, Integer> directTransitCounts()
+    private static Map<String, Integer> directTransitCounts(final Context context)
     {
-        final Map<String, Set<Long>> byKey = new HashMap<>();
+        final Map<String, Map<Long, Message>> byKey = new HashMap<>();
         // Text without a receipt, whether toxcore has taken it or not: it waits for the person.
         collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().directionEq(1)
                 .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
@@ -1083,10 +1084,15 @@ final class AirRepository
         collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().directionEq(1)
                 .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).ft_outgoing_queuedEq(true)
                 .stateNotEq(TOX_FILE_CONTROL_CANCEL.value).limit(TRANSIT_ROWS_MAX).toList());
-        return sizes(byKey);
+        final Map<String, Integer> counts = new HashMap<>();
+        for (final Map.Entry<String, Map<Long, Message>> entry : byKey.entrySet())
+        {
+            counts.put(entry.getKey(), directTransitEntries(context, new ArrayList<>(entry.getValue().values())));
+        }
+        return counts;
     }
 
-    private static void collectDirectTransit(final Map<String, Set<Long>> byKey, final List<Message> rows)
+    private static void collectDirectTransit(final Map<String, Map<Long, Message>> byKey, final List<Message> rows)
     {
         for (final Message message : rows)
         {
@@ -1100,30 +1106,73 @@ final class AirRepository
                 continue;
             }
             final String key = message.tox_friendpubkey.toUpperCase(Locale.ROOT);
-            Set<Long> ids = byKey.get(key);
-            if (ids == null)
+            Map<Long, Message> ofPerson = byKey.get(key);
+            if (ofPerson == null)
             {
-                ids = new HashSet<>();
-                byKey.put(key, ids);
+                ofPerson = new HashMap<>();
+                byKey.put(key, ofPerson);
             }
-            ids.add(message.id);
+            ofPerson.put(message.id, message);
         }
     }
 
-    /** Our group messages that toxcore has not taken yet (no message id), counted per group id. */
-    private static Map<String, Integer> groupTransitCounts()
+    /**
+     * KHANDAQ (14.12.2026, inbox #163, design/DESIGN.md "In transit"): how many messages {@code rows}, ours in transit
+     * to one person, are as the conversation shows them: a photo or a video with the caption it draws under it is one,
+     * an album is one with its items and its caption (the tags of its ids), any other row is one.
+     */
+    static int directTransitEntries(final Context context, final List<Message> rows)
     {
-        final Map<String, Set<Long>> byGroup = new HashMap<>();
+        final List<Message> ordered = new ArrayList<>(rows);
+        Collections.sort(ordered, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
+                                            ? Long.compare(a.sent_timestamp, b.sent_timestamp) : Long.compare(a.id, b.id));
+        final Set<String> albums = new HashSet<>();
+        int count = 0;
+        Message previous = null;
+        for (final Message message : ordered)
+        {
+            if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            {
+                final MediaAlbum.Tag item = MediaAlbum.readTag(message.ft_id_anchor_hex, MediaAlbum.Where.FILE);
+                if ((item == null) || albums.add(item.albumId))
+                {
+                    count++;
+                }
+            }
+            else
+            {
+                final MediaAlbum.Tag caption = MediaAlbum.readTag(message.msg_idv3_hash, MediaAlbum.Where.TEXT);
+                final boolean ofAlbum = (caption != null) && albums.contains(caption.albumId);
+                if (!ofAlbum && !((previous != null) && ChatCaptionHelper.draws_as_caption(context, previous, message)))
+                {
+                    count++;
+                }
+            }
+            previous = message;
+        }
+        return count;
+    }
+
+    /** Our group messages that toxcore has not taken yet (no message id), counted per group id. */
+    private static Map<String, Integer> groupTransitCounts(final Context context)
+    {
+        final Map<String, Map<Long, GroupMessage>> byGroup = new HashMap<>();
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
                 .message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).limit(TRANSIT_ROWS_MAX).toList());
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
                 .message_id_toxEq("").limit(TRANSIT_ROWS_MAX).toList());
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
                 .message_id_toxIsNull().limit(TRANSIT_ROWS_MAX).toList());
-        return sizes(byGroup);
+        final Map<String, Integer> counts = new HashMap<>();
+        for (final Map.Entry<String, Map<Long, GroupMessage>> entry : byGroup.entrySet())
+        {
+            counts.put(entry.getKey(), groupTransitEntries(context, new ArrayList<>(entry.getValue().values())));
+        }
+        return counts;
     }
 
-    private static void collectGroupTransit(final Map<String, Set<Long>> byGroup, final List<GroupMessage> rows)
+    private static void collectGroupTransit(final Map<String, Map<Long, GroupMessage>> byGroup,
+                                            final List<GroupMessage> rows)
     {
         for (final GroupMessage message : rows)
         {
@@ -1132,24 +1181,45 @@ final class AirRepository
                 continue;
             }
             final String key = message.group_identifier.toLowerCase(Locale.ROOT);
-            Set<Long> ids = byGroup.get(key);
-            if (ids == null)
+            Map<Long, GroupMessage> ofGroup = byGroup.get(key);
+            if (ofGroup == null)
             {
-                ids = new HashSet<>();
-                byGroup.put(key, ids);
+                ofGroup = new HashMap<>();
+                byGroup.put(key, ofGroup);
             }
-            ids.add(message.id);
+            ofGroup.put(message.id, message);
         }
     }
 
-    private static Map<String, Integer> sizes(final Map<String, Set<Long>> sets)
+    /**
+     * KHANDAQ (14.12.2026, inbox #163): as {@link #directTransitEntries}, in a group: an album by the tags of its files,
+     * its caption and the caption of a photo or a video by the text the group draws under it.
+     */
+    static int groupTransitEntries(final Context context, final List<GroupMessage> rows)
     {
-        final Map<String, Integer> result = new HashMap<>();
-        for (final Map.Entry<String, Set<Long>> entry : sets.entrySet())
+        final List<GroupMessage> ordered = new ArrayList<>(rows);
+        Collections.sort(ordered, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
+                                            ? Long.compare(a.sent_timestamp, b.sent_timestamp) : Long.compare(a.id, b.id));
+        final Set<String> albums = new HashSet<>();
+        int count = 0;
+        GroupMessage previous = null;
+        for (final GroupMessage message : ordered)
         {
-            result.put(entry.getKey(), entry.getValue().size());
+            if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            {
+                final MediaAlbum.Tag item = MediaAlbum.readTag(message.msg_id_hash, MediaAlbum.Where.FILE);
+                if ((item == null) || albums.add(item.albumId))
+                {
+                    count++;
+                }
+            }
+            else if (!((previous != null) && ChatCaptionHelper.draws_as_group_caption(context, previous, message)))
+            {
+                count++;
+            }
+            previous = message;
         }
-        return result;
+        return count;
     }
 
     private static int count(final Map<String, Integer> counts, final String key)

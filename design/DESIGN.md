@@ -283,7 +283,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 - **In transit** counts our own messages that have not left yet: texts not delivered to a person
   who is offline (while they are online the same texts are leaving or sent, as in the conversation),
   files queued for a person who is offline, group messages still pending. The pill shows the count in
-  amber, and the row says how many are waiting.
+  amber, and the row says how many are waiting. It counts messages as the conversation shows them,
+  not the rows they are kept in (inbox #163, 14.12.2026): a photo or a video with the caption drawn
+  under it is one, an album with its items and its caption is one; a caption that waits alone, a
+  file that draws no caption and words that stand on their own count for themselves.
 - **Tiles** show the person's photo when they set one; otherwise initials in their tone. Your own
   tile is ink; Saved messages is a bookmark; a person who has not accepted your request yet is a
   dashed outline.

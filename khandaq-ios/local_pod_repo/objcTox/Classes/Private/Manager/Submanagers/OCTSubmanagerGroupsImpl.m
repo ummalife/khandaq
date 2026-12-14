@@ -4387,6 +4387,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                        kind:OCTAutoDeleteKindText
                                                   anchorHex:[OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:messageId]]]) {
         alreadyStored = YES;
+        // The notification its push preview showed goes too (the audit of MSG-34, 2j).
+        [OCTAutoDeleteBook postRefusedEvent:[OCTPushPreview groupTextEventKeyWithMessageId:(uint32_t)messageId
+                                                                  senderPeerKeyHex:senderPubkeyHex]
+                                     center:[self.dataSource managerGetNotificationCenter]];
     }
 
     if (! alreadyStored) {

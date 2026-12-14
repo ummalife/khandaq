@@ -1751,6 +1751,9 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
     OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
     if ([autoDelete refusesTheirMessageInChat:chat anchorHex:fileIdHex timeMs:[autoDelete nowMs]]) {
         [self.dataSource.managerGetTox fileSendControlForFileNumber:fileNumber friendNumber:friendNumber control:OCTToxFileControlCancel error:nil];
+        // The notification its push preview showed goes too (the audit of MSG-34, 2j).
+        [OCTAutoDeleteBook postRefusedEvent:fileIdHex.length == 64 ? [@"f:" stringByAppendingString:fileIdHex.uppercaseString] : nil
+                                     center:[self.dataSource managerGetNotificationCenter]];
         return;
     }
 

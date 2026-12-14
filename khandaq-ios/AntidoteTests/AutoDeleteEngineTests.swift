@@ -391,6 +391,42 @@ final class AutoDeleteEngineTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(chatsObject?.autoDeleteBook).nextEnd(afterMs: clock), 0)
     }
 
+    /// KHANDAQ (the audit of MSG-34, 2j): a text no push preview names (no msgV3 id) goes at its end with its row as
+    /// its event, as the app keys its own notification of it (NotificationCoordinator.rowEventKey); one that came after
+    /// its end is never kept, and the event its push preview named is told all the same, so that its notification goes.
+    func testTheNotificationsOfAKeylessTextAndOfARefusedOneGo() throws {
+        let chats = try XCTUnwrap(chatsObject)
+        let center = try XCTUnwrap(dataSource).notificationCenter
+        var heard: [String] = []
+        let observer = center.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil, queue: nil) { note in
+            heard += note.userInfo?[kOCTAutoDeleteRemovedEventKeysKey] as? [String] ?? []
+        }
+        defer { center.removeObserver(observer) }
+
+        // Refused: its end of an hour came first and passed long ago.
+        let old = clock / 1000 - 7200
+        chats.tox(nil, friendAutoDeletePacket: try endPacket(hashB, sent: old, period: kOCTAutoDeleteHour), friendNumber: friendNumber)
+        chats.tox(nil, friendMessage: "Long gone", type: .normal, friendNumber: friendNumber, msgv3HashHex: hashB,
+                  sendTimestamp: UInt32(old))
+        XCTAssertNil(try theirMessage(hashB), "never kept")
+        XCTAssertEqual(heard, ["t:" + hashB])
+
+        // Keyless: under their timer of an hour, its end by the changes kept; at the sweep, its row.
+        heard = []
+        chats.tox(nil, friendAutoDeletePacket: OCTAutoDelete.timerPacket(period: kOCTAutoDeleteHour, version: 1, atMs: clock - 60_000,
+                                                                          byReceiver: false, byDefault: false),
+                  friendNumber: friendNumber)
+        chats.tox(nil, friendMessage: "No id", type: .normal, friendNumber: friendNumber, msgv3HashHex: nil,
+                  sendTimestamp: UInt32(clock / 1000))
+        let keyless = try XCTUnwrap(try rows().first { $0.messageText?.text == "No id" })
+        let row: String = keyless.uniqueIdentifier
+        XCTAssertEqual(NotificationCoordinator.rowEventKey(of: keyless), "row:" + row)
+        clock += kOCTAutoDeleteHour * 1000 + 1000
+        chats.sweepAutoDelete()
+        XCTAssertNil(try rows().first { $0.messageText?.text == "No id" })
+        XCTAssertEqual(heard, ["row:" + row])
+    }
+
     func testTheNotificationsOfAnEventAreFound() {
         let delivered: [(identifier: String, userInfo: [AnyHashable: Any])] = [
             ("push", ["khq_ev": "t:" + hashA]),

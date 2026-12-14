@@ -236,6 +236,35 @@ enum QaCommandHandler {
                 logDone(action, detail: "ok=false tox_id=\(toxId) err=\(error.localizedDescription)")
             }
 
+        case "auto_delete":
+            // KHANDAQ (task 31): auto_delete?key=<a person's key or a group's chat id>&seconds=<whole minutes>: the
+            // timer of the chat with that person, or our own timer in that group, as its row sets it, of any whole
+            // minutes, so that a walk need not wait an hour for the first end (as the desktop's `autodelete` and
+            // Android's debug hook).
+            let key = normalizedPublicKey(param("key") ?? "")
+            guard key.count >= 64, let seconds = Int64(param("seconds") ?? ""),
+                  seconds == 0 || OCTAutoDelete.isValid(period: seconds) else {
+                logFail(action, reason: "missing_args")
+                return
+            }
+            guard let book = toxManager.chats.autoDelete else {
+                logFail(action, reason: "no_auto_delete")
+                return
+            }
+            if let chat = groupChat(for: String(key.prefix(64)), toxManager: toxManager) {
+                let line = book.setOwn(period: seconds, in: chat, byDefault: false)
+                logDone(action, detail: "group=\(key.prefix(64)) seconds=\(seconds) line=\(line ?? "")")
+                return
+            }
+            let friends = toxManager.objects.friends(predicate: NSPredicate(format: "publicKey ==[c] %@",
+                                                                            String(key.prefix(64))))
+            guard friends.count > 0, let chat = toxManager.chats.getOrCreateChat(with: friends[0]),
+                  let outcome = book.change(period: seconds, in: chat, byDefault: false) else {
+                logFail(action, reason: "no_chat")
+                return
+            }
+            logDone(action, detail: "person=\(key.prefix(64)) seconds=\(seconds) line=\(outcome.line ?? "")")
+
         case "accept_friend":
             guard let toxId = param("tox_id"), !toxId.isEmpty else {
                 logFail(action, reason: "missing_tox_id")

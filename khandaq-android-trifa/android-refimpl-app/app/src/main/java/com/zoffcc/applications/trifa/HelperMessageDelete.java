@@ -5,6 +5,8 @@ import android.util.Log;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
+import org.khandaq.messenger.R;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -855,7 +857,7 @@ public class HelperMessageDelete
 
     /**
      * A member's message deleted here (the delete of a selection), while its row is still there. Ours is kept by
-     * sendOwnGroupDelete, which deletes it for everyone.
+     * sendOwnGroupDelete, which deletes it for everyone, or by rememberOwnGroupMessageDeletedHere (Delete for me).
      */
     static void rememberDeletedGroupMessage(final GroupMessage gm)
     {
@@ -874,6 +876,85 @@ public class HelperMessageDelete
         {
             Log.i(TAG, "rememberDeletedGroupMessage:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): a message of ours deleted for me, while its row is still there.
+     * It is kept as a member's message deleted here is (Origin.LOCAL), so that a member's serve of it does not bring it
+     * back, and never sent again as our deletes for everyone are. A private message, a text not sent yet and a file
+     * without its transfer id leave nothing (GroupMessageTombstones.ofRow).
+     */
+    static void rememberOwnGroupMessageDeletedHere(final GroupMessage gm)
+    {
+        if ((gm == null) || (gm.direction != 1))
+        {
+            return;
+        }
+        try
+        {
+            if (GROUP_TOMBSTONES.record(gm, GroupMessageTombstones.Origin.LOCAL, System.currentTimeMillis()))
+            {
+                Log.i(TAG, "group message of ours deleted here alone, remembered");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "rememberOwnGroupMessageDeletedHere:EE:" + e.getMessage());
+        }
+    }
+
+    /** What the Delete of a group asks (docs/MESSAGE-MENU.md 2.2), by the messages chosen. */
+    enum GroupDeleteReach
+    {
+        /** None of them ours: deleted here with no question, as a member's message always was. */
+        HERE,
+        /** Ours among them, but not every one ours with its delete for everyone: Delete for me. */
+        FOR_ME,
+        /** Every one ours with its delete for everyone: Delete for everyone, or Delete for me. */
+        FOR_EVERYONE
+    }
+
+    /**
+     * What the Delete of a group asks for {@code chosen}, the rows of the selection (an album whole), as the desktop's
+     * Air::deleteReach and the contract (Delete for Everyone where every message is ours and has its id): FOR_EVERYONE
+     * when each has a delete for everyone (ownGroupDeletePacket: ours, not private, with its id); FOR_ME when one of
+     * ours is among them otherwise (a private message, a text not sent yet, a member's message with ours); HERE when
+     * none is ours.
+     */
+    static GroupDeleteReach groupDeleteReach(final List<GroupMessage> chosen)
+    {
+        boolean ours = false;
+        boolean everyone = (chosen != null) && !chosen.isEmpty();
+        if (chosen != null)
+        {
+            for (final GroupMessage gm : chosen)
+            {
+                ours = ours || ((gm != null) && (gm.direction == 1));
+                everyone = everyone && (ownGroupDeletePacket(gm, 0L) != null);
+            }
+        }
+        if (everyone)
+        {
+            return GroupDeleteReach.FOR_EVERYONE;
+        }
+        return ours ? GroupDeleteReach.FOR_ME : GroupDeleteReach.HERE;
+    }
+
+    /**
+     * The answers of the question of a group's Delete, in their order, in the words of the chat with a person's
+     * question; none for HERE, which asks nothing.
+     */
+    static int[] groupDeleteChoices(final GroupDeleteReach reach)
+    {
+        if (reach == GroupDeleteReach.FOR_EVERYONE)
+        {
+            return new int[]{R.string.delete_for_everyone, R.string.delete_for_me};
+        }
+        if (reach == GroupDeleteReach.FOR_ME)
+        {
+            return new int[]{R.string.delete_for_me};
+        }
+        return new int[0];
     }
 
     /** The history of a group is cleared here: what a history sync could still bring back stays deleted. */

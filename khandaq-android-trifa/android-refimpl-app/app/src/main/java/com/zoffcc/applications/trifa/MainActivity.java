@@ -12265,14 +12265,24 @@ public class MainActivity extends KqActivity
         String dialog_text = "";
         // KHANDAQ (delete-scope race): snapshot ids on the main thread (see 1:1 delete task).
         final List<Long> ids_snapshot;
+        // KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): Delete for everyone, or Delete for me.
+        final boolean for_everyone;
 
         delete_selected_group_messages_asynchtask(Context c, ProgressDialog progressDialog2, boolean update_group_message_list, String dialog_text)
+        {
+            this(c, progressDialog2, update_group_message_list, dialog_text, true);
+        }
+
+        delete_selected_group_messages_asynchtask(Context c, ProgressDialog progressDialog2,
+                                                  boolean update_group_message_list, String dialog_text,
+                                                  boolean for_everyone)
         {
             this.weakContext = new WeakReference<>(c);
             this.progressDialog2 = progressDialog2;
             this.update_group_message_list = update_group_message_list;
             this.dialog_text = dialog_text;
             this.ids_snapshot = new ArrayList<>(selected_group_messages);
+            this.for_everyone = for_everyone;
         }
 
         @Override
@@ -12305,9 +12315,18 @@ public class MainActivity extends KqActivity
 
                     // KHANDAQ (#179): broadcast retraction of own group text messages (best effort,
                     // reaches currently-online peers; old clients drop the packet silently)
+                    // KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): when Delete for everyone was the answer;
+                    // Delete for me keeps a message of ours deleted here alone, against a member's serve of it.
                     try
                     {
-                        HelperMessageDelete.sendOwnGroupDelete(m_to_delete);
+                        if (for_everyone)
+                        {
+                            HelperMessageDelete.sendOwnGroupDelete(m_to_delete);
+                        }
+                        else
+                        {
+                            HelperMessageDelete.rememberOwnGroupMessageDeletedHere(m_to_delete);
+                        }
                     }
                     catch (Exception ignored)
                     {

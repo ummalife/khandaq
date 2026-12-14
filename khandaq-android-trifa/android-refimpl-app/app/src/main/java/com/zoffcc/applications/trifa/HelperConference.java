@@ -195,12 +195,22 @@ public class HelperConference
 
     static void delete_selected_group_messages(Context c, final boolean update_group_message_list, final String dialog_text)
     {
+        delete_selected_group_messages(c, update_group_message_list, dialog_text, true);
+    }
+
+    /**
+     * KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): {@code for_everyone} is the answer of the group's question: our
+     * own messages go for everyone (0x42) where they can, or are deleted here alone (Delete for me).
+     */
+    static void delete_selected_group_messages(Context c, final boolean update_group_message_list,
+                                               final String dialog_text, final boolean for_everyone)
+    {
         ProgressDialog progressDialog2 = null;
 
         try
         {
             new MainActivity.delete_selected_group_messages_asynchtask(c, progressDialog2, update_group_message_list,
-                                                                       dialog_text).execute();
+                                                                       dialog_text, for_everyone).execute();
         }
         catch (Exception e)
         {

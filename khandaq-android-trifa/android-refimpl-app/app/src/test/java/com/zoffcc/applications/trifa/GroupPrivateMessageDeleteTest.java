@@ -11,7 +11,6 @@ import java.util.Map;
 import static com.zoffcc.applications.trifa.PowerWiringTest.bare;
 import static com.zoffcc.applications.trifa.PowerWiringTest.body;
 import static com.zoffcc.applications.trifa.PowerWiringTest.code;
-import static com.zoffcc.applications.trifa.PowerWiringTest.count;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -24,7 +23,8 @@ import static org.junit.Assert.assertTrue;
  * docs/MESSAGE-MENU.md 2.2). Since our private messages under our own timer carry an id of ours (#1455), the delete of
  * a selection sent a delete for everyone (0x42) with that id to every member of the group, which named the private
  * message to them all. The desktop deletes a private entry only here (GroupChatForm::deleteFacts), iOS likewise. And a
- * 0x42 that names a private message (a build before the rule, another client) takes nothing here.
+ * 0x42 that names a private message (a build before the rule, another client) takes nothing here. What the Delete of
+ * a group asks is GroupDeleteQuestionTest's.
  */
 public class GroupPrivateMessageDeleteTest
 {
@@ -190,33 +190,5 @@ public class GroupPrivateMessageDeleteTest
         final String task = bare(body(code("trifa/MainActivity.java"),
                                       "static class delete_selected_group_messages_asynchtask"));
         assertTrue(task.contains("HelperMessageDelete.sendOwnGroupDelete(m_to_delete);"));
-    }
-
-    @Test
-    public void the_delete_of_a_group_offers_no_delete_for_everyone()
-    {
-        // The menu of our private message offers Delete, as every message's (MESSAGE-MENU.md 2.1, item 13).
-        final AirMessageMenu.Facts facts = new AirMessageMenu.Facts();
-        facts.own = true;
-        facts.group = true;
-        facts.isText = true;
-        facts.hasText = true;
-        assertTrue(AirMessageMenu.items(facts).contains(AirMessageMenu.Item.DELETE));
-        assertTrue(bare(body(code("trifa/AirMessagePopup.java"), "private void act(final AirMessageMenu.Item item)"))
-                           .contains("caseDELETE:ToolbarActionMode.perform(activity,R.id.action_delete,end,end);break;"));
-
-        // Its Delete asks nothing in a group: the delete of the selection takes it, whose packet for everyone
-        // (ownGroupDeletePacket) a private message has none of. The question with Delete for everyone is the chat with
-        // a person's alone; a group that came to ask it would have to leave it out for a private message.
-        final String toolbar = code("trifa/ToolbarActionMode.java");
-        final String act = bare(body(toolbar, "private boolean act(final int itemId,"));
-        assertTrue(act.contains("if((selected_group_messages.isEmpty())&&(MainActivity.group_message_list_activity"
-                                + "==null)){showDeleteScopeFor1on1(end,cancelled);returntrue;}"
-                                + "else{delete_selected_group_messages(context,true,\"deletingMessages...\");}"));
-        assertEquals(1, count(act, "showDeleteScopeFor1on1("));
-        assertEquals(1, count(bare(toolbar), "R.string.delete_for_everyone"));
-        final String scope = bare(body(toolbar, "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains("R.string.delete_for_everyone"));
-        assertFalse(scope.contains("selected_group_messages"));
     }
 }

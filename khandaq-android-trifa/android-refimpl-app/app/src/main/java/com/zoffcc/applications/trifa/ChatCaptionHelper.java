@@ -98,6 +98,15 @@ public class ChatCaptionHelper
         return (file_msg.direction == 0) && within_window(file_msg.rcvd_timestamp, text_msg.rcvd_timestamp);
     }
 
+    /**
+     * KHANDAQ (14.12.2026, inbox #163): whether the chat draws {@code text}, the row right after {@code file}, under it
+     * as its caption (is_merged_caption, without the album that draws its own).
+     */
+    static boolean draws_as_caption(final Context c, final Message file, final Message text)
+    {
+        return is_caption_pair(file, text) && file_shows_inline_media(c, file);
+    }
+
     // KHANDAQ (QA live, F3): whether a 1:1 file row shows its photo or video inline in this transfer state,
     // as the row holders and AirFileEntry draw it: ours from the moment it is sent until it is cancelled
     // (iOS isFileDisplayedInline: outgoing, or ready), theirs once it is here. Ours used to merge only
@@ -294,6 +303,12 @@ public class ChatCaptionHelper
         }
         return within_window(file_msg.sent_timestamp, text_msg.sent_timestamp)
                || within_window(file_msg.rcvd_timestamp, text_msg.rcvd_timestamp);
+    }
+
+    /** KHANDAQ (14.12.2026, inbox #163): as {@link #draws_as_caption}, in a group. */
+    static boolean draws_as_group_caption(final Context c, final GroupMessage file, final GroupMessage text)
+    {
+        return is_group_caption_pair(file, text) && group_file_is_media_bubble(c, file);
     }
 
     private static boolean group_file_is_media_bubble(final Context c, final GroupMessage m)

@@ -275,6 +275,31 @@ final class ChatMessageEditRulesTests: XCTestCase {
         XCTAssertEqual(cases.count, 11)
     }
 
+    /// KHANDAQ (inbox #198): the mark of the day over a text of the person that came after midnight, written before it,
+    /// is the day it was written, as its bubble says: no mark between it and a text of that evening, and the next text of
+    /// the new day begins one of its own. It said "Today" over a bubble of 23:46 written the evening before.
+    func testTheDayOverALateTextIsTheDayItWasWritten() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 15, hour: 0, minute: 57)))
+        let written = now.addingTimeInterval(-71 * 60)
+        func text(sent: Date, came: Date) throws -> OCTMessageAbstract {
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            message.messageText?.text = "Salam"
+            message.senderUniqueIdentifier = "friend"
+            message.dateInterval = came.timeIntervalSince1970
+            message.tssent = sent.timeIntervalSince1970.rounded(.down)
+            return message
+        }
+        let evening = try text(sent: written.addingTimeInterval(-14 * 60), came: written.addingTimeInterval(-14 * 60))
+        let late = try text(sent: written, came: now)
+        let next = try text(sent: now, came: now)
+        XCTAssertNil(ChatPrivateController.dayMark(of: late, after: evening, now: now, calendar: calendar))
+        XCTAssertEqual(ChatPrivateController.dayMark(of: late, after: nil, now: now, calendar: calendar), "Yesterday")
+        XCTAssertEqual(ChatPrivateController.dayMark(of: next, after: late, now: now, calendar: calendar), "Today")
+    }
+
     // MARK: - KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03)
 
     /// Every edit case of tools/message-time-edit says whether Edit is offered and how it goes.

@@ -156,6 +156,7 @@ private slots:
     void aTextAfterItsEndIsNeverKept();
     void withoutAnEndTheKeptChangesDecide();
     void theSweepTakesWhatEnded();
+    void theSweepWaitsAMinuteAtMost();
     void anEndWaitsForItsMessageUntilTheConnectionEnds();
     void noTimerOutsideAChatWithAPerson();
     void aFileOfTheirsKeepsWhereItCame();
@@ -535,6 +536,23 @@ void TestAirAutoDeletePeople::ourOwnTimerInAGroupGivesOurMessagesTheirEnds()
     // The default of a group that begins.
     QCOMPARE(a.engine->setOwn(QStringLiteral("cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"), AD::week, true),
              AD::Line::OwnDefault);
+}
+
+/**
+ * Section 6, rule 8: a timer does not run while the computer sleeps, so the sweep looks again at
+ * least every minute while an end is held, an end an hour or a week away too; none without one.
+ */
+void TestAirAutoDeletePeople::theSweepWaitsAMinuteAtMost()
+{
+    Device a(keyA);
+    QCOMPARE(a.engine->nextSweepInMs(), qint64{-1});
+    a.engine->setOwn(groupId, AD::week, false);
+    a.keep(groupMessage(keyA, true, 1, t0, QStringLiteral("a1")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("a1")), t0 + AD::week * 1000);
+    QVERIFY(a.engine->nextSweepInMs() >= 0);
+    // A coarse timer (Qt's default) may be moved by up to 5 %.
+    QVERIFY2(a.engine->nextSweepInMs() <= 63 * 1000,
+             qPrintable(QString::number(a.engine->nextSweepInMs())));
 }
 
 /**

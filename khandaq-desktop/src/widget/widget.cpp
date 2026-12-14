@@ -1137,6 +1137,13 @@ void Widget::init()
     connect(sleepWatch, &SleepWatch::screenOff, autoLock, [this] { autoLock->setScreenOn(false); });
     connect(sleepWatch, &SleepWatch::screenOn, autoLock, [this] { autoLock->setScreenOn(true); });
     connect(sleepWatch, &SleepWatch::woke, autoLock, [this] { autoLock->setScreenOn(true); });
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 8): what ended while the computer slept
+    // goes at once, before anything is shown.
+    connect(sleepWatch, &SleepWatch::woke, this, [this] {
+        if (autoDelete) {
+            autoDelete->sweep();
+        }
+    });
 
     // KHANDAQ (task 18, D11): Block screenshots on every window of the app while this profile is open.
     if (Capture::canExclude()) {
@@ -8341,6 +8348,10 @@ void Widget::setupAir()
             &Air::SeenReceipts::setEnabled);
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
         if (state == Qt::ApplicationActive) {
+            // KHANDAQ (task 31, section 6 rule 8): what ended goes when the app comes to the front.
+            if (autoDelete) {
+                autoDelete->sweep();
+            }
             QTimer::singleShot(0, this, &Widget::reportSeenInFront);
         }
     });

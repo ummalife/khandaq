@@ -27,8 +27,9 @@
 namespace {
 /** At most this many messages go in one sweep; the next sweep follows at once. */
 constexpr int sweepMost = 200;
-/** A sweep never waits longer than this: the clock of the system may jump. */
-constexpr qint64 longestWaitMs = 60 * 60 * 1000;
+/** A sweep never waits longer than this: the clock of the system may jump, and a timer does not
+ * run while the computer sleeps (section 6, rule 8: a message past its end is never shown). */
+constexpr qint64 longestWaitMs = 60 * 1000;
 
 QByteArray pendingKey(int kind, const QByteArray& anchor)
 {
@@ -559,6 +560,11 @@ void People::sweep()
 QString People::groupChat(const QString& groupId)
 {
     return QStringLiteral("G:") + groupId.toUpper();
+}
+
+qint64 People::nextSweepInMs() const
+{
+    return sweeper.isActive() ? sweeper.remainingTime() : -1;
 }
 
 bool People::isGroupChat(const QString& chat)

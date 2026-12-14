@@ -777,6 +777,9 @@ private final class ForwardingManager: NSObject, OCTManager {
     func isManagerEncrypted(withPassword password: String) -> Bool {
         return false
     }
+
+    /// KHANDAQ (task 10, power P5): the pace of tox_iterate, which these tests do not run.
+    func setIdleIteration(allowed: Bool) {}
 }
 
 /// The core of a person's chat: what it is handed, part by part.

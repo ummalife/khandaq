@@ -728,6 +728,9 @@ private final class MediaForwardManager: NSObject, OCTManager {
     func isManagerEncrypted(withPassword password: String) -> Bool {
         return false
     }
+
+    /// KHANDAQ (task 10, power P5): the pace of tox_iterate, which these tests do not run.
+    func setIdleIteration(allowed: Bool) {}
 }
 
 /// The files a chat with a person hands to the core, with their bytes as they were handed.

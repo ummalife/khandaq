@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Ви вийшли з цієї групи.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Що це за група?";
+
+"air_community_hint_card" = "У %@ збираються люди Khandaq: новини застосунку, питання й допомога. Кожен новий профіль вступає до неї сам. Вимкнути її сповіщення або вийти з неї можна в інформації про групу: натисніть її назву вгорі. Повернутися можна за запрошенням або її посиланням.";
+
+"air_community_hint_info" = "У %@ збираються люди Khandaq: новини застосунку, питання й допомога. Кожен новий профіль вступає до неї сам. Вимкнути її сповіщення або вийти з неї можна тут. Повернутися можна за запрошенням або її посиланням.";
+
+"air_community_hint_got_it" = "Зрозуміло";
+
 "air_group_delete" = "Видалити";
 
 "air_group_member_hidden_format" = "%@: повідомлення приховано на цьому пристрої";

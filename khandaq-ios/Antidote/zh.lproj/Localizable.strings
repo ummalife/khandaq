@@ -1055,6 +1055,10 @@
 "air_group_leave_delete" = "退出并删除历史记录";
 "air_group_leave_choice_note" = "将不再收到群组消息。历史记录是否留在本设备上，由您决定。";
 "air_group_left_bar" = "你已退出该群组。";
+"air_community_hint_title" = "这是什么群组？";
+"air_community_hint_card" = "%@ 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在群组信息中关闭它的通知或退出：轻点顶部的群组名称。凭邀请或它的链接可以重新加入。";
+"air_community_hint_info" = "%@ 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在这里关闭它的通知或退出。凭邀请或它的链接可以重新加入。";
+"air_community_hint_got_it" = "知道了";
 "air_group_delete" = "删除";
 "air_group_member_hidden_format" = "%@：消息已在此设备上隐藏";
 "air_group_member_shown_format" = "%@：消息已重新显示";

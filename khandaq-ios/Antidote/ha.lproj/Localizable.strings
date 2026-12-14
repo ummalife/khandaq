@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Kun fita daga wannan rukuni.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Wane rukuni ne wannan?";
+
+"air_community_hint_card" = "%@ wuri ne da mutanen Khandaq ke haɗuwa: labaran manhajar, tambayoyi da taimako. Kowane sabon bayanan martaba yana shiga shi da kansa. Kuna iya kashe sanarwarsa ko fita daga shi a bayanin rukunin: ku taɓa sunansa a sama. Gayyata ko mahaɗinsa zai dawo da ku.";
+
+"air_community_hint_info" = "%@ wuri ne da mutanen Khandaq ke haɗuwa: labaran manhajar, tambayoyi da taimako. Kowane sabon bayanan martaba yana shiga shi da kansa. Kuna iya kashe sanarwarsa ko fita daga shi a nan. Gayyata ko mahaɗinsa zai dawo da ku.";
+
+"air_community_hint_got_it" = "Na gane";
+
 "air_group_delete" = "Goge";
 
 "air_group_member_hidden_format" = "%@: an ɓoye saƙonni a wannan naʼura";

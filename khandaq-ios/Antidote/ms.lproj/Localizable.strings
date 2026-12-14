@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Anda telah keluar daripada kumpulan ini.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Kumpulan apakah ini?";
+
+"air_community_hint_card" = "%@ ialah tempat orang Khandaq berkumpul: berita aplikasi, soalan dan bantuan. Setiap profil baharu menyertainya dengan sendiri. Anda boleh menyenyapkan atau keluar daripadanya dalam maklumat kumpulan: ketik namanya di bahagian atas. Jemputan atau pautannya membawa anda kembali.";
+
+"air_community_hint_info" = "%@ ialah tempat orang Khandaq berkumpul: berita aplikasi, soalan dan bantuan. Setiap profil baharu menyertainya dengan sendiri. Anda boleh menyenyapkan atau keluar daripadanya di sini. Jemputan atau pautannya membawa anda kembali.";
+
+"air_community_hint_got_it" = "Faham";
+
 "air_group_delete" = "Padam";
 
 "air_group_member_hidden_format" = "%@: mesej disembunyikan pada peranti ini";

@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Umeondoka kwenye kikundi hiki.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Hiki ni kikundi gani?";
+
+"air_community_hint_card" = "%@ ni mahali watu wa Khandaq hukutana: habari za programu, maswali na usaidizi. Kila wasifu mpya hujiunga nacho wenyewe. Unaweza kukinyamazisha au kuondoka kwenye kikundi hiki katika taarifa zake: gusa jina lake juu. Mwaliko au kiungo chake kitakurudisha.";
+
+"air_community_hint_info" = "%@ ni mahali watu wa Khandaq hukutana: habari za programu, maswali na usaidizi. Kila wasifu mpya hujiunga nacho wenyewe. Unaweza kukinyamazisha au kuondoka kwenye kikundi hiki hapa. Mwaliko au kiungo chake kitakurudisha.";
+
+"air_community_hint_got_it" = "Nimeelewa";
+
 "air_group_delete" = "Futa";
 
 "air_group_member_hidden_format" = "%@: jumbe zimefichwa kwenye kifaa hiki";

@@ -164,6 +164,10 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (inbox #110): the pins of the group and the one the strip shows, the latest when the group opens.
     var pins = ChatPins()
     var groupTopStack: UIStackView!
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, under the pinned strip.
+    var communityCard: AirCommunityCardView!
+    /// Where the card's Got it is kept: the profile's own store; a test gives its own.
+    var communityHintMarks: CommunityHintMarks = AirLocalStore.shared
     var readOnlyBar: AirGroupReadOnlyBar!
     fileprivate var tableToReadOnlyConstraint: Constraint!
     var groupSearchItem: UIBarButtonItem?
@@ -356,6 +360,10 @@ class ChatGroupController: PortraitChatController {
             $0.leading.trailing.equalTo(view)
             $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom)
             // At the largest text sizes the bar's text scrolls inside it past its share of the conversation.
+            $0.height.lessThanOrEqualTo(view).multipliedBy(AirGroupReadOnlyBar.screenShare)
+        }
+        // KHANDAQ (task 32): and so do the words of the card of Khandaq Community.
+        communityCard.snp.makeConstraints {
             $0.height.lessThanOrEqualTo(view).multipliedBy(AirGroupReadOnlyBar.screenShare)
         }
 

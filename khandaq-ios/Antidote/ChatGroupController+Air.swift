@@ -35,7 +35,15 @@ extension ChatGroupController {
         pinnedStrip.addTarget(self, action: #selector(ChatGroupController.pinnedBannerTapped), for: .touchUpInside)
         pinnedStrip.closeButton.addTarget(self, action: #selector(ChatGroupController.pinnedBannerClosePressed), for: .touchUpInside)
 
-        groupTopStack = UIStackView(arrangedSubviews: [networkBand, pinnedStrip])
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community under the pinned strip;
+        // refreshGroupAir decides when it stands.
+        communityCard = AirCommunityCardView()
+        communityCard.isHidden = true
+        communityCard.onGotIt = { [weak self] in
+            self?.communityHintDismissed()
+        }
+
+        groupTopStack = UIStackView(arrangedSubviews: [networkBand, pinnedStrip, communityCard])
         groupTopStack.axis = .vertical
         view.addSubview(groupTopStack)
 
@@ -73,6 +81,17 @@ extension ChatGroupController {
 
     @objc func groupTitleTapped() {
         infoButtonPressed()
+    }
+
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 3): Got it: kept with the profile, and the card goes at once.
+    func communityHintDismissed() {
+        communityHintMarks.setCommunityHintSeen()
+        UIView.animate(withDuration: KQMotion.duration(KQMotion.layout)) {
+            self.communityCard.isHidden = true
+            self.groupTopStack.layoutIfNeeded()
+            self.view.layoutIfNeeded()
+        }
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, tableView)
     }
 
     // MARK: State
@@ -162,9 +181,15 @@ extension ChatGroupController {
                                  photo: nil)
         groupTitleView.presence = reach.headerText
 
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): Khandaq Community says what it is while we are in it,
+        // until Got it.
+        let left = submanagerGroups.isGroupLeft(for: chat)
+        communityCard.isHidden = !KhandaqCommunity.hint(explains: KhandaqCommunity.explainsItself(chat), member: !left,
+                                                        seen: communityHintMarks.communityHintSeen).card
+
         // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group left with its history: the field gives way to
         // "You left this group.", nothing to ask anyone.
-        if submanagerGroups.isGroupLeft(for: chat) {
+        if left {
             readOnlyBar.configure(text: String(localized: "air_group_left_bar"), askTitle: nil, canAsk: false, note: nil)
             setGroupReadOnly(true)
         }

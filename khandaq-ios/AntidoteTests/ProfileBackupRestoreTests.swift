@@ -222,6 +222,36 @@ final class ProfileBackupRestoreTests: XCTestCase {
         XCTAssertEqual(unmuted, 0)
     }
 
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community goes in the profile
+    /// section of a backup made here, and a restore of it sets the mark beside the two of every restored profile (the
+    /// second "restore" case of tools/community-hint); a backup without it leaves the card to show.
+    func testGotItOnTheCommunityCardGoesWithTheBackup() throws {
+        let cases = try XCTUnwrap(try AppearanceCascadeTests.json("tools/community-hint/community_hint_vectors.json")["restore"]
+            as? [[String: Any]])
+        let marks = try XCTUnwrap(cases[1]["marks"] as? [String: Bool])
+        XCTAssertEqual(cases[1]["backupHintSeen"] as? Bool, true)
+        XCTAssertEqual(marks.keys.sorted(), ["autoJoinDone", "hintSeen", "soundRestored"])
+        let people = try XCTUnwrap(try vectors()["people"] as? [String: Any])
+        let me = try XCTUnwrap(people["me"] as? [String: Any])
+        for seen in [true, false] {
+            var snapshot = ProfileBackupExport.Snapshot()
+            snapshot.name = "Amina"
+            snapshot.app = "1.4.41"
+            snapshot.madeMs = 1765503600000
+            snapshot.save = hex(me["save"])
+            snapshot.communityHintSeen = seen
+            let sink = ProfileBackup.DataSink()
+            _ = try ProfileBackupExport.write(snapshot, choice: ProfileBackupExport.Choice(), to: sink,
+                                              password: "Backup 2026 here", passes: 1, memoryKib: 8)
+            let made = folder.appendingPathComponent("hint-\(seen).kbk")
+            try sink.data.write(to: made)
+            let (stager, _) = try stage(made, password: "Backup 2026 here")
+            XCTAssertEqual(stager.local.communityHintSeen, seen)
+            XCTAssertEqual(stager.local.communityAutoJoinDone, marks["autoJoinDone"])
+            XCTAssertEqual(stager.local.communitySoundRestored, marks["soundRestored"])
+        }
+    }
+
     func testANewerLookIsLeftOutAndTheRestIsRestored() throws {
         let one = try backup(3)
         let (stager, _) = try stage(one.file, password: one.password)

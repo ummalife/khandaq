@@ -484,6 +484,10 @@ enum ProfileBackupRestore {
             if period > 0 {
                 autoDeleteTimers[kOCTAutoDeleteDefaultKey] = String(period)
             }
+            // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, never cleared.
+            if case .bool(true)? = profile["communityHintSeen"] {
+                local.setCommunityHintSeen()
+            }
         }
 
         func avatar(_ picture: Data, kind: String) throws {

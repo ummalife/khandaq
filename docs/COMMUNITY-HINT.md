@@ -90,7 +90,7 @@ a group is left; the site publishes no link of the Community (the coordinator, 1
     naming it: the card is there at the first open, Got it takes it away for good, a restart does not bring it back,
     the info's section stays; another group shows neither; the group left shows neither. The auto-join stays shut
     by the hooks each client has (`KHANDAQ_QA_NO_COMMUNITY`, Android's debug build without `files/qa-join-community`,
-    iOS's demo world and the unit-test host).
+    iOS's demo world, the unit-test host and a UI test of the real messenger, `UI_TESTING_REAL`).
 
 ## 6. A restored profile and the Community
 

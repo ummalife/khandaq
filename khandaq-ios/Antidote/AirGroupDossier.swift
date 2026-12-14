@@ -259,6 +259,15 @@ final class AirGroupDossierController: AirScrollController {
         head.append(counts)
         column.addArrangedSubview(AirKit.column(head, spacing: KQSpace.x4))
 
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): Khandaq Community says what it is, why the person is in
+        // it and what they can do, under its name, while we are in it (a group left is built by buildLeft); there whether
+        // the card of its chat was dismissed or not.
+        if KhandaqCommunity.hint(explains: KhandaqCommunity.explainsItself(chat), member: true, seen: true).section {
+            let words = AirKit.body(KhandaqCommunity.infoWords)
+            words.accessibilityIdentifier = "air.group.dossier.communityHint"
+            addSection(String(localized: "air_community_hint_title"), views: [words])
+        }
+
         // Your role, a member's by who writes (GRP-05).
         let roleText = AirKit.body(AirGroupRoles.explanation(role, voiceState: voiceState))
         roleText.accessibilityIdentifier = "air.group.dossier.role"

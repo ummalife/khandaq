@@ -301,6 +301,8 @@ final class AirLocalStore {
         var left = false
         /// KHANDAQ (0.2.60): KhandaqCommunity.restoreSound is done.
         var soundRestored = false
+        /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it on the card of the Community.
+        var hintSeen = false
 
         init() {
         }
@@ -312,10 +314,11 @@ final class AirLocalStore {
             autoJoinDone = try container.decodeIfPresent(Bool.self, forKey: .autoJoinDone) ?? false
             left = try container.decodeIfPresent(Bool.self, forKey: .left) ?? false
             soundRestored = try container.decodeIfPresent(Bool.self, forKey: .soundRestored) ?? false
+            hintSeen = try container.decodeIfPresent(Bool.self, forKey: .hintSeen) ?? false
         }
 
         var isEmpty: Bool {
-            return !autoJoinDone && !left && !soundRestored
+            return !autoJoinDone && !left && !soundRestored && !hintSeen
         }
     }
 
@@ -1053,6 +1056,20 @@ final class AirLocalStore {
         return true
     }
 
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it on the card at the top of the Community's chat.
+    var communityHintSeen: Bool {
+        return community.hintSeen
+    }
+
+    /// Got it: the card never shows again in this profile. Written at once, as the other marks.
+    func setCommunityHintSeen() {
+        guard !community.hintSeen else {
+            return
+        }
+        community.hintSeen = true
+        save()
+    }
+
     // MARK: Private
 
     private func read(_ data: Data) {
@@ -1164,6 +1181,9 @@ final class AirLocalStore {
 }
 
 extension AirLocalStore: KhandaqCommunityMarks {
+}
+
+extension AirLocalStore: CommunityHintMarks {
 }
 
 // MARK: - Accepting a request

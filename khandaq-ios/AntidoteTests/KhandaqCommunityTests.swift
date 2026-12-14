@@ -597,6 +597,141 @@ class KhandaqCommunityTests: XCTestCase {
         return chat
     }
 
+    // MARK: Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md)
+
+    private func hintVectors() throws -> [String: Any] {
+        return try AppearanceCascadeTests.json("tools/community-hint/community_hint_vectors.json")
+    }
+
+    /// The "shows" cases: the card and the section only in a group that explains itself and that the profile is in,
+    /// the card until Got it; never in a chat with a person or Saved Messages (only the group's chat and dossier ask).
+    func testTheCardAndTheSectionStandAsTheVectorsSay() throws {
+        let vectors = try hintVectors()
+        XCTAssertEqual(vectors["community"] as? String, KhandaqCommunity.chatIdHex)
+        let cases = try XCTUnwrap(vectors["shows"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 15)
+        var cards = 0
+        for one in cases {
+            let name = one["case"] as? String ?? "?"
+            let group = one["kind"] as? String == "group"
+            let explains = group && KhandaqCommunity.explainsItself(chatIdHex: one["id"] as? String, qa: one["qa"] as? String)
+            let hint = KhandaqCommunity.hint(explains: explains, member: one["member"] as? Bool ?? false,
+                                             seen: one["seen"] as? Bool ?? false)
+            XCTAssertEqual(hint.card, one["card"] as? Bool, name)
+            XCTAssertEqual(hint.section, one["section"] as? Bool, name)
+            cards += hint.card ? 1 : 0
+        }
+        XCTAssertEqual(cards, 4)
+        XCTAssertFalse(KhandaqCommunity.explainsItself(chatIdHex: nil, qa: nil))
+    }
+
+    /// The "qa" cases: what a value of the hook names; digits of another script are none.
+    func testTheQaHookNamesAsTheVectorsSay() throws {
+        let cases = try XCTUnwrap(try hintVectors()["qa"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 12)
+        for one in cases {
+            XCTAssertEqual(KhandaqCommunity.qaCommunity(debugBuild: one["debug"] as? Bool ?? false, value: one["value"] as? String),
+                           one["names"] as? String, one["case"] as? String ?? "?")
+        }
+        XCTAssertNil(KhandaqCommunity.qaCommunity(debugBuild: true, value: "\u{0661}" + String(KhandaqCommunity.chatIdHex.dropFirst())))
+    }
+
+    /// A Debug build run with KHANDAQ_QA_COMMUNITY takes that group for the Community in the card and the section, and
+    /// nothing else does. The test host is a Debug build.
+    func testTheQaCommunityIsTheCommunityForTheCardAndTheSectionAlone() throws {
+        let qa = "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C"
+        let kept = ProcessInfo.processInfo.environment[KhandaqCommunity.qaCommunityVariable]
+        setenv(KhandaqCommunity.qaCommunityVariable, qa.lowercased() + "\n", 1)
+        defer {
+            if let kept = kept {
+                setenv(KhandaqCommunity.qaCommunityVariable, kept, 1)
+            }
+            else {
+                unsetenv(KhandaqCommunity.qaCommunityVariable)
+            }
+        }
+        XCTAssertEqual(KhandaqCommunity.qaCommunityHere, qa)
+        let chat = try groupChat("qa", chatIdHex: qa, name: "QA Community", topic: nil)
+        XCTAssertTrue(KhandaqCommunity.explainsItself(chat))
+        XCTAssertFalse(KhandaqCommunity.isCommunity(chat))
+        XCTAssertNil(KhandaqCommunity.displayName(for: chat))
+        let marks = FakeMarks()
+        XCTAssertFalse(KhandaqCommunity.noteGroupLeft(chatIdHex: qa, marks: marks))
+        XCTAssertFalse(marks.communityLeft)
+        let other = try groupChat("other", chatIdHex: String(repeating: "0B", count: 32), name: "Reading circle", topic: nil)
+        XCTAssertFalse(KhandaqCommunity.explainsItself(other))
+        unsetenv(KhandaqCommunity.qaCommunityVariable)
+        XCTAssertNil(KhandaqCommunity.qaCommunityHere)
+        XCTAssertFalse(KhandaqCommunity.explainsItself(chat))
+        XCTAssertTrue(KhandaqCommunity.explainsItself(try groupChat("c", chatIdHex: KhandaqCommunity.chatIdHex, name: nil, topic: nil)))
+    }
+
+    /// Got it is kept with the profile, in its air-local.json, across a restart, and only ever becomes true; another
+    /// profile has none of it; the other marks neither set it nor lose it.
+    func testGotItIsKeptWithTheProfileAcrossARestart() {
+        // The mark alone is written: a profile that never joined the Community by itself (joined by hand) has no other.
+        let alone = makeDirectory()
+        let only = AirLocalStore(sealing: PlainSealing())
+        only.attach(directory: alone)
+        only.setCommunityHintSeen()
+        only.flush()
+        let onlyAgain = AirLocalStore(sealing: PlainSealing())
+        onlyAgain.attach(directory: alone)
+        XCTAssertTrue(onlyAgain.communityHintSeen)
+        XCTAssertFalse(onlyAgain.communityAutoJoinDone)
+
+        let directory = makeDirectory()
+        let first = AirLocalStore(sealing: PlainSealing())
+        first.attach(directory: directory)
+        XCTAssertFalse(first.communityHintSeen)
+        first.setCommunityAutoJoinDone()
+        XCTAssertFalse(first.communityHintSeen)
+        first.setCommunityHintSeen()
+        first.setCommunityHintSeen()
+        first.flush()
+        let second = AirLocalStore(sealing: PlainSealing())
+        second.attach(directory: directory)
+        XCTAssertTrue(second.communityHintSeen)
+        XCTAssertTrue(second.communityAutoJoinDone)
+        second.setCommunityLeft()
+        second.flush()
+        let third = AirLocalStore(sealing: PlainSealing())
+        third.attach(directory: directory)
+        XCTAssertTrue(third.communityHintSeen)
+        let other = AirLocalStore(sealing: PlainSealing())
+        other.attach(directory: makeDirectory())
+        XCTAssertFalse(other.communityHintSeen)
+    }
+
+    /// communityHint.lines of the backup's vectors: only the JSON value true is kept, the line read either way.
+    func testTheMarkInTheBackupReadsAsTheReferenceReadsIt() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/profile-backup/profile_backup_vectors.json")
+        let lines = try XCTUnwrap((vectors["communityHint"] as? [String: Any])?["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 7)
+        var kept = 0
+        for one in lines {
+            let name = one["case"] as? String ?? "?"
+            let line = Data((one["line"] as? String ?? "").utf8)
+            let reads = try XCTUnwrap(one["reads"] as? [String: Any])
+            let made = try ProfileBackup.readProfile(line)
+            let got = try XCTUnwrap(try JSONSerialization.jsonObject(with: ProfileBackup.jsonBytes(.object(made))) as? NSDictionary)
+            XCTAssertEqual(got, reads as NSDictionary, name)
+            kept += made["communityHintSeen"] != nil ? 1 : 0
+        }
+        XCTAssertEqual(kept, 2)
+    }
+
+    /// The words: the name isolated in them, the card's with the tap at the name, the section's with "here".
+    func testTheWordsNameTheCommunityAndWhereItsInfoIs() {
+        let isolated = NameDisplay.isolate(KhandaqCommunity.displayName)
+        XCTAssertTrue(KhandaqCommunity.cardWords.contains(isolated))
+        XCTAssertTrue(KhandaqCommunity.infoWords.contains(isolated))
+        XCTAssertTrue(KhandaqCommunity.cardWords.contains("tap its name at the top"))
+        XCTAssertTrue(KhandaqCommunity.infoWords.contains("leave it here"))
+        XCTAssertEqual(String(localized: "air_community_hint_title"), "What is this group?")
+        XCTAssertEqual(String(localized: "air_community_hint_got_it"), "Got it")
+    }
+
     /// A group's chat outside any Realm, made from the app's class.
     private func groupChat(_ id: String, chatIdHex: String, name: String?, topic: String?) throws -> OCTChat {
         let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()

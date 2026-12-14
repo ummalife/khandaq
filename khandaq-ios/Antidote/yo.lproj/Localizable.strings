@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Ẹ ti fi ẹgbẹ́ yìí sílẹ̀.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Ẹgbẹ́ wo nìyí?";
+
+"air_community_hint_card" = "%@ ni ibi tí àwọn ènìyàn Khandaq ti ń pàdé: ìròyìn ìṣàfilọ́lẹ̀, ìbéèrè àti ìrànlọ́wọ́. Gbogbo profáìlì tuntun ló ń darapọ̀ mọ́ ọn fúnra rẹ̀. Ẹ lè mú u dákẹ́ tàbí kí ẹ fi sílẹ̀ nínú ìsọfúnni ẹgbẹ́: ẹ tẹ orúkọ rẹ̀ lókè. Ìkésíni tàbí ìjápọ̀ rẹ̀ yóò mú yín padà.";
+
+"air_community_hint_info" = "%@ ni ibi tí àwọn ènìyàn Khandaq ti ń pàdé: ìròyìn ìṣàfilọ́lẹ̀, ìbéèrè àti ìrànlọ́wọ́. Gbogbo profáìlì tuntun ló ń darapọ̀ mọ́ ọn fúnra rẹ̀. Ẹ lè mú u dákẹ́ tàbí kí ẹ fi sílẹ̀ níbí. Ìkésíni tàbí ìjápọ̀ rẹ̀ yóò mú yín padà.";
+
+"air_community_hint_got_it" = "Mo ti gbọ́";
+
 "air_group_delete" = "Pa rẹ́";
 
 "air_group_member_hidden_format" = "%@: a fi àwọn ìfiránṣẹ́ pamọ́ lórí ẹ̀rọ yìí";

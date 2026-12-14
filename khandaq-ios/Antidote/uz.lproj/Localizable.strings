@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Siz bu guruhni tark etdingiz.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Bu qanday guruh?";
+
+"air_community_hint_card" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.";
+
+"air_community_hint_info" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.";
+
+"air_community_hint_got_it" = "Tushunarli";
+
 "air_group_delete" = "Oʻchirish";
 
 "air_group_member_hidden_format" = "%@: xabarlar shu qurilmada yashirildi";

@@ -7048,3 +7048,252 @@ final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
         return message
     }
 }
+
+/// KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community at the top of its chat, in the
+/// group's top stack under the pinned strip: there while the profile is in the group and never pressed Got it, gone for
+/// good after Got it; never in another group or one left; at most its share of the conversation, its words scrolling.
+/// TEST_RUNNER_KQ_COMMUNITY_HINT_SHOTS names a folder for pictures of it, light and dark, in English, Russian and Arabic.
+final class CommunityHintScreenTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var savedLanguage: Any?
+    private var savedSystemLanguages: Any?
+
+    /// The profile's mark of Got it, of the test's own.
+    private final class Marks: CommunityHintMarks {
+        var communityHintSeen = false
+        var sets = 0
+
+        func setCommunityHintSeen() {
+            sets += 1
+            communityHintSeen = true
+        }
+    }
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        // AppLanguage.set writes the app's list of languages too: put back as well, for the classes after this one.
+        savedSystemLanguages = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedSystemLanguages, forKey: AppLanguage.systemLanguagesKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    /// The group, Khandaq Community by its id or another, with a few words, opened with `marks`.
+    private func openGroup(community: Bool, marks: Marks, groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
+                           height: CGFloat = 844) throws -> ChatGroupController {
+        let (chat, realmManager) = try group()
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.groupChatIdHex = community ? KhandaqCommunity.chatIdHex : String(repeating: "0B", count: 32)
+        chat.groupName = community ? "Khandaq Community" : "Book club"
+        try realm.commitWriteTransaction()
+        try storeWords("Salam! How do I move my profile to a new phone?", of: amina, at: lastRead - 300, in: chat, realmManager)
+        try storeWords("Settings, Profile, Make an encrypted backup.", of: bilal, at: lastRead - 120, in: chat, realmManager)
+        let screen = try open(chat, realmManager, groups: groups)
+        window?.frame = CGRect(x: 0, y: 0, width: 390, height: height)
+        screen.communityHintMarks = marks
+        screen.refreshGroupAir(animated: false)
+        window?.layoutIfNeeded()
+        settle(for: 0.3)
+        return screen
+    }
+
+    func testTheCommunityShowsTheCardUntilGotIt() throws {
+        let marks = Marks()
+        let screen = try openGroup(community: true, marks: marks)
+        let card = try XCTUnwrap(screen.communityCard)
+        XCTAssertFalse(card.isHidden)
+        XCTAssertEqual(card.titleText, "What is this group?")
+        XCTAssertEqual(card.wordsText, KhandaqCommunity.cardWords)
+        XCTAssertEqual(card.gotItButton.accessibilityIdentifier, "air.group.communityHint.gotIt")
+        // Over the messages, under the header: the log starts below it.
+        let table = try XCTUnwrap(screen.tableView)
+        XCTAssertLessThanOrEqual(card.convert(card.bounds, to: screen.view).maxY, table.frame.minY + 1)
+        XCTAssertGreaterThan(card.bounds.height, 0)
+
+        card.gotItButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(marks.sets, 1)
+        XCTAssertTrue(card.isHidden)
+        // A refresh of the screen (members, the network) leaves it gone.
+        screen.refreshGroupAir(animated: false)
+        XCTAssertTrue(card.isHidden)
+    }
+
+    func testGotItLastsWhenTheChatOpensAgain() throws {
+        let marks = Marks()
+        marks.communityHintSeen = true
+        let screen = try openGroup(community: true, marks: marks)
+        XCTAssertTrue(try XCTUnwrap(screen.communityCard).isHidden)
+        XCTAssertEqual(marks.sets, 0)
+    }
+
+    func testAnotherGroupShowsNoCard() throws {
+        let screen = try openGroup(community: false, marks: Marks())
+        XCTAssertTrue(try XCTUnwrap(screen.communityCard).isHidden)
+    }
+
+    func testTheCommunityLeftShowsNoCard() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let marks = Marks()
+        let screen = try openGroup(community: true, marks: marks, groups: groups)
+        XCTAssertFalse(try XCTUnwrap(screen.communityCard).isHidden)
+        groups.leftChats.insert(screen.chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        XCTAssertTrue(try XCTUnwrap(screen.communityCard).isHidden)
+        XCTAssertEqual(marks.sets, 0, "leaving is no Got it: joined again, the card is there")
+        groups.leftChats.removeAll()
+        screen.refreshGroupAir(animated: false)
+        XCTAssertFalse(try XCTUnwrap(screen.communityCard).isHidden)
+    }
+
+    /// On a short screen the card keeps to its share of the conversation; its words scroll, Got it stays in sight.
+    func testTheCardKeepsToItsShareOfTheConversation() throws {
+        let screen = try openGroup(community: true, marks: Marks(), height: 480)
+        let card = try XCTUnwrap(screen.communityCard)
+        XCTAssertFalse(card.isHidden)
+        XCTAssertLessThanOrEqual(card.frame.height, screen.view.bounds.height * AirGroupReadOnlyBar.screenShare + 1)
+        XCTAssertTrue(card.wordsAreCut)
+        XCTAssertTrue(card.bounds.contains(card.gotItButton.convert(card.gotItButton.bounds, to: card)))
+    }
+
+    /// Right to left, as the app lays out Arabic: the card mirrors, Got it at its end, the left; its words are the
+    /// language's, the name whole in them.
+    func testTheCardMirrorsFromRightToLeft() throws {
+        var english: String?
+        for language in ["en", "ar"] {
+            AppLanguage.set(language)
+            XCTAssertEqual(AppLanguage.current, language, "\(language) is not offered in this build")
+            let screen = try openGroup(community: true, marks: Marks())
+            AppLanguage.applyDirection(to: window)
+            settle(for: 0.3)
+            window?.layoutIfNeeded()
+            let card = try XCTUnwrap(screen.communityCard)
+            XCTAssertFalse(card.isHidden)
+            let rightToLeft = language == "ar"
+            XCTAssertEqual(card.effectiveUserInterfaceLayoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+            let button = card.gotItButton.convert(card.gotItButton.bounds, to: card)
+            let words = try XCTUnwrap(card.wordsText)
+            XCTAssertTrue(words.contains(NameDisplay.isolate(KhandaqCommunity.displayName)))
+            if rightToLeft {
+                XCTAssertLessThan(button.midX, card.bounds.midX, "Got it at the end of the card: its left")
+                XCTAssertNotEqual(words, english)
+            } else {
+                XCTAssertGreaterThan(button.midX, card.bounds.midX, "Got it at the end of the card: its right")
+                english = words
+            }
+            closeGroupScreen()
+        }
+    }
+
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): the section of the dossier, while we are in the Community.
+    func testTheDossierSaysWhatTheCommunityIs() throws {
+        _ = try dossier(community: true, left: false)
+        let view = try XCTUnwrap(window?.rootViewController?.view)
+        let words = try XCTUnwrap(descendant(of: view, identifier: "air.group.dossier.communityHint") as? UILabel)
+        XCTAssertEqual(words.text, KhandaqCommunity.infoWords)
+        XCTAssertTrue(labels(in: view).contains("What is this group?"))
+        closeGroupScreen()
+        _ = try dossier(community: false, left: false)
+        XCTAssertNil(descendant(of: try XCTUnwrap(window?.rootViewController?.view), identifier: "air.group.dossier.communityHint"))
+        closeGroupScreen()
+        _ = try dossier(community: true, left: true)
+        XCTAssertNil(descendant(of: try XCTUnwrap(window?.rootViewController?.view), identifier: "air.group.dossier.communityHint"))
+    }
+
+    /// The dossier of the group, in a window of the app's scene.
+    private func dossier(community: Bool, left: Bool) throws -> AirGroupDossierController {
+        let (chat, realmManager) = try group()
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.groupChatIdHex = community ? KhandaqCommunity.chatIdHex : String(repeating: "0B", count: 32)
+        chat.groupName = community ? "Khandaq Community" : "Book club"
+        try realm.commitWriteTransaction()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        if left {
+            groups.leftChats.insert(chat.uniqueIdentifier)
+        }
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let friends = OCTSubmanagerFriendsMock()
+        kept += [groups, objects, chats, files, friends]
+        let dossier = AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerGroups: groups,
+                                                submanagerObjects: objects, submanagerChats: chats, submanagerFiles: files,
+                                                submanagerFriends: friends)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: dossier)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        settle(for: 0.3)
+        return dossier
+    }
+
+    private func descendant(of view: UIView, identifier: String) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for subview in view.subviews {
+            if let found = descendant(of: subview, identifier: identifier) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func labels(in view: UIView) -> [String] {
+        return [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap { labels(in: $0) }
+    }
+
+    func testShotsOfTheCard() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment["KQ_COMMUNITY_HINT_SHOTS"], !path.isEmpty else {
+            throw XCTSkip("pictures for the eyes, only with TEST_RUNNER_KQ_COMMUNITY_HINT_SHOTS")
+        }
+        let folder = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for language in ["en", "ru", "ar"] {
+            AppLanguage.set(language)
+            for style in [UIUserInterfaceStyle.light, .dark] {
+                for seen in [false, true] {
+                    let marks = Marks()
+                    marks.communityHintSeen = seen
+                    _ = try openGroup(community: true, marks: marks)
+                    let name = "chat-\(language)-\(style == .dark ? "dark" : "light")\(seen ? "-after" : "").png"
+                    try shoot(style, into: folder.appendingPathComponent(name))
+                    closeGroupScreen()
+                }
+                _ = try dossier(community: true, left: false)
+                try shoot(style, into: folder.appendingPathComponent("dossier-\(language)-\(style == .dark ? "dark" : "light").png"))
+                closeGroupScreen()
+            }
+        }
+    }
+
+    /// The window as it is drawn, after the main loop ran, into `file`.
+    private func shoot(_ style: UIUserInterfaceStyle, into file: URL) throws {
+        let window = try XCTUnwrap(self.window)
+        window.overrideUserInterfaceStyle = style
+        AppLanguage.applyDirection(to: window)
+        settle(for: 1.0)
+        window.layoutIfNeeded()
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: file)
+    }
+}

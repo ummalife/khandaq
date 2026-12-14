@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Napustili ste ovu grupu.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Kakva je ovo grupa?";
+
+"air_community_hint_card" = "%@ je mjesto okupljanja korisnika aplikacije Khandaq: novosti o aplikaciji, pitanja i pomoć. Svaki novi profil joj se sam pridružuje. Možete je utišati ili napustiti u informacijama o grupi: dodirnite njen naziv na vrhu. Pozivnica ili njen link vraćaju vas nazad.";
+
+"air_community_hint_info" = "%@ je mjesto okupljanja korisnika aplikacije Khandaq: novosti o aplikaciji, pitanja i pomoć. Svaki novi profil joj se sam pridružuje. Ovdje je možete utišati ili napustiti. Pozivnica ili njen link vraćaju vas nazad.";
+
+"air_community_hint_got_it" = "Razumijem";
+
 "air_group_delete" = "Izbriši";
 
 "air_group_member_hidden_format" = "%@: poruke su skrivene na ovom uređaju";

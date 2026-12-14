@@ -69,6 +69,7 @@ private slots:
     void aKeptJoinThatToxcoreLoadedIsForgotten();
     void aGroupLeftBeforeItSyncsIsForgotten();
     void theGroupsLoadWithTheOnesJoinedAgain();
+    void aGroupLoadedAtAStartIsNotOneCreatedHere();
     void anInvitationFromAnInviterAwayKeepsAGroupThatNeverSynced();
     void anInvitationWeAskedForLeavesNoGroupTheJoinKeeps();
     void anInvitationIntoAGroupWeLeaveThatToxcoreRefusesIsSaid();
@@ -257,6 +258,53 @@ void TestCoreGroupJoin::theGroupsLoadWithTheOnesJoinedAgain()
     QVERIFY(shown.contains(joinedId));
     // A group that did not sync has no name yet: it shows with the start of its key.
     QVERIFY(!titles.contains(QString()));
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 2): a group created here is said so once;
+ * the same group loaded at the next start is told as held (emptyGroupCreated) and never as created
+ * here, so the default timer does not come back to it at each start.
+ */
+void TestCoreGroupJoin::aGroupLoadedAtAStartIsNotOneCreatedHere()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    QSignalSpy created(core.get(), &Core::groupCreatedHere);
+    const int founded = core->createGroup(QStringLiteral("Own"), TOX_GROUP_PRIVACY_STATE_PRIVATE);
+    QVERIFY(founded >= 0);
+    QCOMPARE(created.count(), 1);
+    QCOMPARE(created.first().first().toInt(), founded);
+    const QByteArray foundedId = chatIdOf(*core, founded);
+    const QByteArray save = core->getToxSaveData();
+    core.reset();
+
+    ToxCorePtr next = makeCore(save);
+    QVERIFY(next);
+    QMutex lock;
+    QList<QByteArray> shown;
+    int createdAgain = 0;
+    // GroupId is not registered for a queued connection in this test.
+    connect(next.get(), &Core::emptyGroupCreated, this,
+            [&](uint32_t, const GroupId& groupId, const QString&) {
+                const QMutexLocker locker{&lock};
+                shown.append(groupId.getByteArray());
+            },
+            Qt::DirectConnection);
+    connect(next.get(), &Core::groupCreatedHere, this,
+            [&](int) {
+                const QMutexLocker locker{&lock};
+                ++createdAgain;
+            },
+            Qt::DirectConnection);
+    next->start();
+    QTRY_COMPARE_WITH_TIMEOUT(([&] {
+                                  const QMutexLocker locker{&lock};
+                                  return shown.size();
+                              }()),
+                              1, 5000);
+    next.reset();
+    QVERIFY(shown.contains(foundedId));
+    QCOMPARE(createdAgain, 0);
 }
 
 /**

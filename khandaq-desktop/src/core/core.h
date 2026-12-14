@@ -902,6 +902,12 @@ signals:
     void friendLastSeenChanged(uint32_t friendId, const QDateTime& dateTime);
 
     void emptyGroupCreated(int groupnumber, const GroupId groupId, const QString& title = QString());
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10 rule 2): this device created the group now
+     * (createGroup), after its emptyGroupCreated. Never for a group held already: loadGroups tells
+     * those at each start with emptyGroupCreated alone.
+     */
+    void groupCreatedHere(int groupnumber);
     void groupInviteReceived(const GroupInvite& inviteInfo);
     /**
      * messageId: what the edits, deletions and reactions of the group point at (stage 3, item 10).

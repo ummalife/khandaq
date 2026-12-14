@@ -8025,7 +8025,9 @@ void Widget::setupGroupAutoDelete()
             autoDelete->setOwn(id, period, true);
         }
     };
-    connect(core, &Core::emptyGroupCreated, this, [begins](int groupnumber, const GroupId&, const QString&) {
+    // Only a group created now: Core::loadGroups tells each group held at every start with
+    // emptyGroupCreated as well, and a timer turned off there came back on with the default.
+    connect(core, &Core::groupCreatedHere, this, [begins](int groupnumber) {
         begins(groupnumber, Air::AutoDelete::Begins::GroupCreated);
     }, Qt::QueuedConnection);
     connect(core, &Core::groupJoinedAsNewMember, this, [begins](int groupnumber, const QByteArray&) {

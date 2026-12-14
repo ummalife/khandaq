@@ -5,8 +5,10 @@ Name=Khandaq
 GenericName=Tox client
 Comment=Khandaq Messenger — secure Tox instant messaging
 TryExec=khandaq
-Exec=khandaq %u
+# KHANDAQ (parity SYS-01): %U, one Exec for the links of the two schemes and for the files Open with
+# shares, which come as paths or as file: URLs; MimeType lists the kinds of file Open with offers Khandaq for.
+Exec=khandaq %U
 Icon=khandaq
 Categories=Network;InstantMessaging;Chat;Telephony;VideoConference;
 Terminal=false
-MimeType=x-scheme-handler/khandaq;x-scheme-handler/tox;application/x-tox;
+MimeType=x-scheme-handler/khandaq;x-scheme-handler/tox;application/x-tox;image/jpeg;image/png;image/gif;image/webp;image/heic;image/bmp;image/tiff;video/mp4;video/quicktime;video/webm;video/x-matroska;audio/mpeg;audio/mp4;audio/ogg;audio/x-wav;audio/flac;audio/aac;application/pdf;text/plain;application/zip;application/octet-stream;

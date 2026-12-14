@@ -243,6 +243,14 @@ public:
     /** The card of a link that did not open: "damaged", "update" or "not_khandaq". */
     void showLinkError(const QString& message);
     /**
+     * KHANDAQ (parity SYS-01, docs/DESIGN-forward-multi.md section 7): files another program shared,
+     * from Nexus once the window is up and the lock open: the window comes to the front and asks
+     * the chat they go to (AirShareDialog); that chat opens with them in its usual dialog of files,
+     * where Send sends them. Files that are gone by then are left out; a share that comes while
+     * another is asked replaces it, with the files of both.
+     */
+    void shareFiles(const QStringList& files);
+    /**
      * KHANDAQ (task 16, stage 5): a link of kind "a" the router gives (docs/LINKS.md §7): its look in the preview of
      * Import appearance, or the link's error screen when the look is refused. Nothing is applied by it.
      */
@@ -1077,6 +1085,9 @@ private:
 
     /** Settings (E18), in the content column like You. */
     QPointer<AirSettingsPage> settingsPage;
+    /** KHANDAQ (parity SYS-01): the question of a share while it is up, and its files. */
+    QPointer<AirDialog> shareQuestion;
+    QStringList sharedFiles;
     std::unique_ptr<UpdateCheck> updateCheck; // ownership should be moved outside Widget once non-singleton
     /** KHANDAQ (0.2.66): downloads and puts in place the version the check found, when asked. */
     std::unique_ptr<UpdateInstaller> updateInstaller;

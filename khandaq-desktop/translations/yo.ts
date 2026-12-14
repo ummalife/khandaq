@@ -7788,6 +7788,26 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
         <translation>Wayland kò jẹ́ kí ètò kan pa fèrèsé rẹ̀ mọ́ lókè àwọn mìíràn.</translation>
     </message>
+    <message>
+        <source>Sharing from other apps</source>
+        <comment>Settings, Data and storage, Windows: the switch that puts Khandaq in the Send to menu of files</comment>
+        <translation>Pínpín láti àwọn áàpù mìíràn</translation>
+    </message>
+    <message>
+        <source>Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose.</source>
+        <comment>Settings, Data and storage, Windows: under Sharing from other apps</comment>
+        <translation>Ó fi Khandaq sínú mẹ́nù “Send to” ti àwọn fáìlì: ohun tí ẹ bá fi ránṣẹ́ láti ibẹ̀ á lọ sí ìjíròrò tí ẹ yàn.</translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <comment>title of the window that chooses the chat files another program shared go to</comment>
+        <translation>Fi ránṣẹ́ sí</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
+        <translation>Tẹ̀síwájú</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

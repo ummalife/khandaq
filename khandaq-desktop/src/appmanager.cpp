@@ -30,6 +30,7 @@
 #include "src/persistence/locksession.h"
 #include "src/persistence/spacefiles.h"
 #include "src/persistence/spaces.h"
+#include "src/model/air/airshare.h"
 #include "src/model/links/linkrouter.h"
 #include "src/widget/air/airstartlock.h"
 #include "src/widget/air/airstyle.h"
@@ -407,30 +408,41 @@ int AppManager::run()
         autoLogin = false;
     }
 
-    if (parser.positionalArguments().empty()) {
-        eventType = "activate";
-    } else {
-        firstParam = parser.positionalArguments()[0];
-        // Links. If there's already another instance running, we ask it to handle the link and we
-        // exit; otherwise we start a new instance and process it ourselves.
-        // KHANDAQ (links, task 11): every link parse_link calls ours (docs/LINKS.md §2), not only
-        // tox:; anything else starts the app as no argument does, where it used to stop it.
-        switch (Links::startArgumentOf(firstParam)) {
-        case Links::StartArgument::Link:
-            eventType = Nexus::linkEventKey;
-            break;
-        case Links::StartArgument::ProfileFile:
-            eventType = ToxSave::eventHandlerKey;
-            break;
-        case Links::StartArgument::Other:
-            qWarning() << "The argument is neither a Khandaq link nor a profile file: left alone";
-            eventType = "activate";
-            firstParam.clear();
-            break;
+    // Links. If there's already another instance running, we ask it to handle the link and we
+    // exit; otherwise we start a new instance and process it ourselves.
+    // KHANDAQ (links, task 11): every link parse_link calls ours (docs/LINKS.md §2), not only
+    // tox:; anything else starts the app as no argument does, where it used to stop it.
+    // KHANDAQ (parity SYS-01): files another program shares (Send to, Open with) go the same way.
+    const Air::Share::Start start = Air::Share::startOf(parser.positionalArguments());
+    QStringList sharedFiles;
+    switch (start.kind) {
+    case Air::Share::Start::Kind::None:
+        if (!parser.positionalArguments().empty()) {
+            qWarning() << "The arguments are no Khandaq link, profile file or file to share: left alone";
         }
+        eventType = "activate";
+        break;
+    case Air::Share::Start::Kind::Link:
+        eventType = Nexus::linkEventKey;
+        firstParam = start.argument;
+        break;
+    case Air::Share::Start::Kind::ProfileFile:
+        eventType = ToxSave::eventHandlerKey;
+        firstParam = start.argument;
+        break;
+    case Air::Share::Start::Kind::Files:
+        eventType = Air::Share::eventKey;
+        sharedFiles = start.files;
+        break;
     }
 
-    if (doIpc && !ipc->isCurrentOwner()) {
+    if (doIpc && !ipc->isCurrentOwner() && eventType == Air::Share::eventKey) {
+        // Every part to the instance that runs; it was taken when the last one was.
+        if (Air::Share::handOver(*ipc, sharedFiles, ipcDest)) {
+            qDebug() << "Event" << eventType << "was handled by other client.";
+            return EXIT_SUCCESS;
+        }
+    } else if (doIpc && !ipc->isCurrentOwner()) {
         const QByteArray eventData = eventType == Nexus::linkEventKey
                                          ? Links::eventDataOf(firstParam, IPC::EVENT_DATA_SIZE)
                                          : firstParam.toUtf8();
@@ -470,8 +482,18 @@ int AppManager::run()
         nexus->openLink(firstParam);
         eventType.clear();
     }
+    // KHANDAQ (parity SYS-01): no instance took the files: this one asks where they go, once it can.
+    if (eventType == Air::Share::eventKey) {
+        nexus->shareFiles(sharedFiles);
+        eventType.clear();
+    }
     if (openRouter) {
         openRouter->setTaker([this](const FileOpenRouter::Request& request) {
+            if (nexus && request.shared) {
+                // Waits in the share's inbox; the files of one Open with come one event each.
+                nexus->shareFiles({request.target});
+                return true;
+            }
             return nexus && nexus->takeOpenRequest(request.profileFile, request.target);
         });
         // Queued: what waited goes once the window that came up is shown and in front.

@@ -46,6 +46,21 @@
 				<string>org.khandaq.backup</string>
 			</array>
 		</dict>
+		<!-- KHANDAQ (parity SYS-01): any other file, for Open With and a file dropped on the Dock
+		     icon. It is shared into a chat the person chooses, never opened as a document; the
+		     rank Alternate keeps Khandaq out of the default app of any file. -->
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Any file</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>khandaq</string>

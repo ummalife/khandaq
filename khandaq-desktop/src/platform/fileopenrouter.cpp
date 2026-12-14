@@ -19,6 +19,7 @@
 
 #include "fileopenrouter.h"
 
+#include "src/model/air/airshare.h"
 #include "src/model/links/links.h"
 
 #include <QDebug>
@@ -40,6 +41,7 @@ bool FileOpenRouter::requestOf(const QFileOpenEvent& event, Request* request)
     const QString text = url.toString(QUrl::FullyEncoded);
     if (!url.isEmpty() && !url.isLocalFile() && Links::isOurs(text)) {
         request->profileFile = false;
+        request->shared = false;
         request->target = text;
         return true;
     }
@@ -50,7 +52,17 @@ bool FileOpenRouter::requestOf(const QFileOpenEvent& event, Request* request)
         && (file.endsWith(QLatin1String(".tox"), Qt::CaseInsensitive)
             || file.endsWith(QLatin1String(".kbk"), Qt::CaseInsensitive))) {
         request->profileFile = true;
+        request->shared = false;
         request->target = file;
+        return true;
+    }
+    // KHANDAQ (parity SYS-01): Open with Khandaq, or a file dropped on its Dock icon: one to share,
+    // when it is a file there is.
+    const QStringList shared = Air::Share::filesOf({file});
+    if (!shared.isEmpty()) {
+        request->profileFile = false;
+        request->shared = true;
+        request->target = shared.constFirst();
         return true;
     }
     return false;
@@ -89,11 +101,12 @@ bool FileOpenRouter::eventFilter(QObject* watched, QEvent* event)
     }
     Request request;
     if (!requestOf(*static_cast<QFileOpenEvent*>(event), &request)) {
-        qDebug() << "The system asked to open something that is neither a link nor a profile";
+        qDebug() << "The system asked to open something that is neither a link, a profile nor a file";
         return QObject::eventFilter(watched, event);
     }
     qDebug() << "The system asked to open"
-             << (request.profileFile ? "a profile file" : "a link");
+             << (request.shared ? "a file to share"
+                                : request.profileFile ? "a profile file" : "a link");
     waiting.append(request);
     deliver();
     return true;

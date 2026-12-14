@@ -7829,6 +7829,26 @@ Hapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazh
         <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
         <translation>Wayland nuk lejon që një program ta mbajë dritaren e tij mbi të tjerat.</translation>
     </message>
+    <message>
+        <source>Sharing from other apps</source>
+        <comment>Settings, Data and storage, Windows: the switch that puts Khandaq in the Send to menu of files</comment>
+        <translation>Ndarja nga aplikacione të tjera</translation>
+    </message>
+    <message>
+        <source>Puts Khandaq in the Send to menu of files: what you send there goes to the chat you choose.</source>
+        <comment>Settings, Data and storage, Windows: under Sharing from other apps</comment>
+        <translation>Shton Khandaq te menyja „Dërgo te“ e skedarëve: ajo që dërgoni prej andej shkon në bisedën që zgjidhni.</translation>
+    </message>
+    <message>
+        <source>Send to</source>
+        <comment>title of the window that chooses the chat files another program shared go to</comment>
+        <translation>Dërgo te</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
+        <translation>Vazhdo</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -356,6 +356,8 @@ target_compile_definitions(test_airforward PRIVATE KHANDAQ_FORWARD_VECTORS="${KH
 # KHANDAQ (inbox #122): a forward to several chats, against the cases every client reads, where the
 # repository keeps them (docs/DESIGN-forward-multi.md).
 set(KHANDAQ_FORWARD_TARGET_VECTORS "${CMAKE_SOURCE_DIR}/../tools/forward-targets/forward_target_vectors.json")
+# KHANDAQ (parity SYS-01): what a start shares, the parts that hand it over, one share of a burst.
+auto_test(model airshare "" "")
 auto_test(model airforwardtargets "" "")
 target_compile_definitions(test_airforwardtargets PRIVATE
   KHANDAQ_FORWARD_TARGET_VECTORS="${KHANDAQ_FORWARD_TARGET_VECTORS}")
@@ -526,6 +528,8 @@ auto_test(widget airpinnedbar "res/air.qrc" "") # the pin icon
 auto_test(widget airmessagepopup "res/air.qrc" "") # the icons of the actions
 # KHANDAQ (inbox #122): the picker of a forward, several chats at once.
 auto_test(widget airchatpicker "res/air.qrc" "") # the check icon
+# KHANDAQ (parity SYS-01): the question of the chat shared files go to.
+auto_test(widget airsharedialog "res/air.qrc" "") # the check icon
 # KHANDAQ (06.12.2026): the plate of the day holds its words whole, the Plex faces of the app.
 auto_test(widget airdayplate "res/air.qrc" "")
 # KHANDAQ (sounds v2, 30.11.2026): Mute notifications of a chat's menus.
@@ -638,6 +642,9 @@ auto_test(platform interfacescale "" "")
 auto_test(platform fileopenrouter "" "")
 # KHANDAQ (links, task 11): a link from a second instance, over IPC, kept until sign-in.
 auto_test(platform linkipc "" "")
+# KHANDAQ (parity SYS-01): files from a second start, over IPC, as one share; Khandaq in Send to.
+auto_test(platform shareipc "" "")
+auto_test(platform sendto "" "")
 # KHANDAQ (13.12.2026, UPDATES.md 9.1): Restart after the package manager replaced the program takes the new one.
 auto_test(platform apprestart "" "")
 # KHANDAQ (task 19C, SYS-03): the start with the Mac opens the current profile, written in a temporary folder.

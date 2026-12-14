@@ -6681,6 +6681,11 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         if (! message || ! chat || message.groupSenderPeerId != 0 || message.groupHistorySync) { // own outgoing only
             break;
         }
+        // KHANDAQ (14.12.2026): a private message of the group goes from this device only. The retraction goes to the whole
+        // group, and our private text has an id of its own (docs/AUTO-DELETE.md 6.2), which it must not carry there.
+        if (message.groupPrivateMessage) {
+            break;
+        }
         OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
         uint32_t ts = (uint32_t)[[NSDate date] timeIntervalSince1970];
         const uint8_t tsbe[4] = {

@@ -143,6 +143,9 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
   file it refused), with the reason in its own words: "Not sent to «Lessons»: Read only." It stays until it is
   closed. A message that went into transit is sent, not failed.
 - The sent sound plays once, and only when something went (G4). Select ends.
+- **Left without Send** (Cancel, a swipe down, Back, a tap outside, Esc): nothing goes, and the Select the messages
+  were chosen in is there again with the same choice, to forward it once more or to do something else with it (inbox
+  #168, 14.12.2026; before, Select ended as the picker opened, and the choice was lost). Select ends only after Send.
 
 ## 7. Sharing from another app (phones)
 
@@ -267,8 +270,8 @@ share may still read them.
 
 iOS: the rule is `ForwardTargets`, the picker `ForwardPicker` (its state `ForwardPicker.Choice`), Send
 `MessageForwarder.send`, each against the same cases; the three action sheets of names (a message, the Select bar, an
-album) and the sheet of a share give way to it. The Select bar of a group offers Forward (G3); Select ends once the
-picker opens, and files not here yet keep it, with their words. A part a group refuses after Send is named in a toast
+album) and the sheet of a share give way to it. The Select bar of a group offers Forward (G3); Select stays while the
+picker is open, and files not here yet keep it, with their words. A part a group refuses after Send is named in a toast
 that stays, with that refusal's words, and the sound plays once, only when something went (G4). A file is still copied
 once per chat, since the core moves the copy it sends.
 

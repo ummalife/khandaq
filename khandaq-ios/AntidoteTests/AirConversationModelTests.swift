@@ -8062,6 +8062,57 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(table.isEditing)
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message picked in Select that
+    /// goes at its end leaves the choice; Select stays with the rest. The end of a message not picked changes nothing.
+    func testTheChoiceLetsAMessageThatGoesAtItsEndGo() throws {
+        let screen = try personChat(words: ["Salam", "The lesson is at nine"])
+        let table = try logTable(of: screen)
+        let cells = (0..<table.numberOfRows(inSection: 0)).compactMap {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) as? ChatMovableDateCell
+        }
+        XCTAssertEqual(cells.count, 2)
+        screen.chatMovableDateCellMorePressed(cells[0])
+        settle(for: 0.2)
+        screen.pickMessage(drawnBy: cells[1], in: table)
+        let picked = screen.pickedMessageIds
+        XCTAssertEqual(picked.count, 2)
+
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: ["another row"]])
+        settle(for: 0.1)
+        XCTAssertEqual(screen.pickedMessageIds, picked, "the end of another message changed the choice")
+
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: [picked[0]]])
+        settle(for: 0.1)
+        XCTAssertEqual(screen.pickedMessageIds, [picked[1]])
+        XCTAssertTrue(table.isEditing, "Select ended with a message of the choice")
+    }
+
+    /// The same in a group: the message of the choice that goes at its end leaves it, Select stays with the rest.
+    func testAGroupsChoiceLetsAMessageThatGoesAtItsEndGo() throws {
+        let (chat, realmManager) = try group()
+        try store("Bring the books", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 41)
+        try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.4)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.toggleTableViewEditing(true, animated: false)
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let indexPath = IndexPath(row: row, section: 0)
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        }
+        let picked = screen.pickedMessageIds
+        XCTAssertEqual(picked.count, 2)
+
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: [picked[0]]])
+        settle(for: 0.1)
+        XCTAssertEqual(screen.pickedMessageIds, [picked[1]])
+        XCTAssertTrue(table.isEditing, "Select ended with a message of the choice")
+    }
+
     /// The log of a chat with a person: its table, found in its view (the screen's own property is not reachable here).
     private func logTable(of screen: UIViewController) throws -> UITableView {
         func tables(in view: UIView) -> [UITableView] {

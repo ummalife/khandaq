@@ -598,7 +598,8 @@ class ChatGroupController: PortraitChatController {
         })
 
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message of this group went
-        // at its end: a reply being written to it loses its bar, an edit of it ends; the field keeps the words.
+        // at its end: a reply being written to it loses its bar, an edit of it ends; the field keeps the words; the
+        // choice of Select lets it go.
         groupAirObservers.append(NotificationCenter.default.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil,
                                                                         queue: .main) { [weak self] note in
             let gone = note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? []
@@ -607,6 +608,7 @@ class ChatGroupController: PortraitChatController {
             }
             self.replyController.targetsGone(gone)
             self.messageEditor?.messagesGone(gone)
+            self.forgetPicked(gone)
         })
 
         // KHANDAQ (GRP-09): a member hidden or shown again from the menu of an author here: their entries go or come back

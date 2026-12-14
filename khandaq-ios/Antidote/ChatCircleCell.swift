@@ -668,8 +668,14 @@ final class VideoCirclePlayer {
     private var playingSince: Date?
     /// The circles whose file did not play: autoplay does not ask for them again.
     private(set) var notPlayable = Set<String>()
+    /// KHANDAQ (task 31): messages that went at their end (messagesGone(_:)).
+    private var autoDeleteObserver: NSObjectProtocol?
 
     init() {
+        autoDeleteObserver = NotificationCenter.default.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil,
+                                                                    queue: .main) { [weak self] note in
+            self?.messagesGone(note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [])
+        }
         // A voice note that starts stops a circle that plays with sound, as a circle stops a voice note.
         voiceObserver = NotificationCenter.default.addObserver(forName: .chatVoiceMessagePlayerStateDidChange, object: nil,
                                                                queue: .main) { [weak self] notification in
@@ -779,6 +785,18 @@ final class VideoCirclePlayer {
         if currentId == id {
             stopAll()
         }
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the messages with these ids went
+    /// at their end. The circle of one that plays, with sound or muted, stops, and nothing follows it.
+    func messagesGone(_ messageIds: [String]) {
+        guard !messageIds.isEmpty else {
+            return
+        }
+        if let current = currentId, messageIds.contains(current) {
+            stopAll()
+        }
+        notPlayable.subtract(messageIds)
     }
 
     func stopAll() {

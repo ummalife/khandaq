@@ -30,6 +30,10 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
     /// ones too, as toxcore takes literals and synthesizes no NAT64 address; an IPv4 address has no route, so a node
     /// without IPv6 waits.
     OCTBootstrapFamiliesOnlyV6,
+    /// Through a proxy, SOCKS5 or HTTP, whatever the network: each node's IPv4 address, and its IPv6 one only for a node
+    /// without IPv4, as on the desktop and Android: toxcore writes an IPv6 target into an HTTP CONNECT without brackets,
+    /// and a SOCKS5 proxy reaches IPv6 only when it has IPv6 itself.
+    OCTBootstrapFamiliesProxied,
 };
 
 /**
@@ -91,7 +95,8 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  * 7. Both address families for the ru and other nodes (and a caller's): UDP to both, and a relay's families
  *    alternate from one add to the next, so that its addresses and ports all come in turn. IPv6 only while the
  *    device has a global IPv6 address; on a network without an IPv4 route, every node's IPv6 address only
- *    (OCTBootstrapFamiliesOnlyV6).
+ *    (OCTBootstrapFamiliesOnlyV6); through a proxy, each node's IPv4 address, and its IPv6 one only for a node without
+ *    IPv4 (OCTBootstrapFamiliesProxied).
  * 8. Only IP literals: nodesFromJSONData: drops a host name, and a caller's name is looked up off the tox queue.
  * 9. The fast set comes first; a list without one takes its first 8 relays, 2 of an ASN at most, as one.
  *

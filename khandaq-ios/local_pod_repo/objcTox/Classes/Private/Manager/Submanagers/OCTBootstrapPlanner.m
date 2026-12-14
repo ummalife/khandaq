@@ -246,6 +246,15 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 [hosts addObject:v6];
             }
             break;
+        case OCTBootstrapFamiliesProxied:
+            // Rule 7: through a proxy IPv4 for every node that has it, IPv6 only for one without, whatever the network.
+            if (v4) {
+                [hosts addObject:v4];
+            }
+            else if (v6) {
+                [hosts addObject:v6];
+            }
+            break;
     }
 
     NSMutableArray<OCTBootstrapEndpoint *> *udp = [NSMutableArray new];

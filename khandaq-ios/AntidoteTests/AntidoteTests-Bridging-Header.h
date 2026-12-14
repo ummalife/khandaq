@@ -1033,6 +1033,7 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
     OCTBootstrapFamiliesOnlyV4,
     OCTBootstrapFamiliesBoth,
     OCTBootstrapFamiliesOnlyV6,
+    OCTBootstrapFamiliesProxied,
 };
 
 @interface OCTBootstrapPlanner : NSObject
@@ -1096,8 +1097,11 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 // KHANDAQ (NET-04, docs/NETWORK.md rule 7): the address families of a pass, from toxcore's socket (Use IPv6) and the
 // path. objcTox is unchanged by this declaration.
 @interface OCTSubmanagerBootstrapImpl (NetworkSwitches)
-+ (OCTBootstrapFamilies)familiesWithIPv6:(BOOL)ipv6Enabled ipv6OnlyPath:(BOOL)ipv6OnlyPath globalIPv6:(BOOL)globalIPv6
-    NS_SWIFT_NAME(families(ipv6:ipv6OnlyPath:globalIPv6:));
++ (OCTBootstrapFamilies)familiesWithIPv6:(BOOL)ipv6Enabled
+                                 proxied:(BOOL)proxied
+                            ipv6OnlyPath:(BOOL)ipv6OnlyPath
+                              globalIPv6:(BOOL)globalIPv6
+    NS_SWIFT_NAME(families(ipv6:proxied:ipv6OnlyPath:globalIPv6:));
 @end
 
 @interface OCTTox (StalledRelaysTesting)

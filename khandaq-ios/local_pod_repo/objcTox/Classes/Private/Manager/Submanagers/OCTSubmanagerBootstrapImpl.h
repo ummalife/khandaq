@@ -12,4 +12,9 @@
 /// first pass.
 @property (assign, atomic) BOOL ipv6Enabled;
 
+/// KHANDAQ (docs/NETWORK.md rule 7): toxcore goes through a proxy, SOCKS5 or HTTP (OCTToxOptions.proxyType). A pass
+/// then hands it each node's IPv4 address, and its IPv6 one only for a node without IPv4. NO until the manager sets it,
+/// before its first pass.
+@property (assign, atomic) BOOL proxied;
+
 @end

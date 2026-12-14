@@ -207,7 +207,7 @@ final class AutoDeleteGroupTests: XCTestCase {
         XCTAssertEqual(book.groupEndPacketsToResend(in: chat).count, 3)
     }
 
-    // MARK: - An id with its high bit
+    // MARK: - An id with its high bit, and the ends of private texts (section 6, rules 2 and 3a)
 
     func testAnIdWithItsHighBitNamesItsTextToo() throws {
         let book = try XCTUnwrap(self.book)
@@ -224,6 +224,81 @@ final class AutoDeleteGroupTests: XCTestCase {
         book.takeGroupEndPacket(try endPacket(text: high &+ 1, author: aminaKey, sent: clock / 1000, period: kOCTAutoDeleteDay),
                                 in: chat, senderKey: aminaKey, privately: false)
         XCTAssertGreaterThan(row.autoDeleteExpires, 0, "a member's text of a high id takes its end")
+    }
+
+    func testOurPrivateTextHasAnEndOfKindThreeThatNeverGoesAgain() throws {
+        let book = try XCTUnwrap(self.book)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        _ = book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false)
+        let id: UInt32 = 0x5EC2_E7A1
+        let message = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: "Just to you", type: .normal, chat: chat, peerId: 4,
+                                                                         peerName: "", counterpartyId: 4,
+                                                                         counterpartyPubkey: aminaKey,
+                                                                         messageId: OCTToxMessageId(bitPattern: id), isOutgoing: true))
+        book.markOurGroupMessage(message, in: chat)
+        XCTAssertGreaterThan(message.autoDeleteExpires, 0)
+        let end = try XCTUnwrap(OCTAutoDelete.readGroupEnd(try XCTUnwrap(book.groupEndPacket(ofMessage: message, in: chat))))
+        XCTAssertEqual(end.kind.rawValue, 3, "the end of a private text is of kind 3")
+        XCTAssertEqual(end.anchorHex, OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: id)))
+        XCTAssertEqual(end.authorHex, ourKey)
+        XCTAssertEqual(book.groupEndPacketsToResend(in: chat).count, 0, "it never goes again to a member who joins")
+    }
+
+    func testAnEndOfKindThreeNamesTheNewestPrivateTextWithoutAnId() throws {
+        let book = try XCTUnwrap(self.book)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        func privateText(_ words: String, from key: String) throws -> OCTMessageAbstract {
+            return try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: words, type: .normal, chat: chat, peerId: 9,
+                                                                      peerName: "Amina", counterpartyId: 9,
+                                                                      counterpartyPubkey: key, messageId: 0, isOutgoing: false))
+        }
+        let older = try privateText("First", from: aminaKey)
+        let newer = try privateText("Second", from: aminaKey)
+        let yusufs = try privateText("Yusuf's", from: yusufKey)
+        let publicRow = try theirs("To the group", messageId: OCTToxMessageId(bitPattern: 0x5EC2_E7A1), author: aminaKey)
+        clock = Int64(Date().timeIntervalSince1970 * 1000) + 1000
+        let id: UInt32 = 0x5EC2_E7A1
+        let sent = clock / 1000 - 1
+        let packet = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: try XCTUnwrap(OCTAutoDeleteKind(rawValue: 3)),
+                                                                anchor: OCTAutoDelete.textAnchor(groupMessageId: id),
+                                                                author: try XCTUnwrap(OCTAutoDelete.anchor(hex: aminaKey)),
+                                                                sentSeconds: sent, period: kOCTAutoDeleteHour))
+        // Only privately and first hand.
+        book.takeGroupEndPacket(packet, in: chat, senderKey: aminaKey, privately: false)
+        book.takeGroupEndPacket(packet, in: chat, senderKey: yusufKey, privately: true)
+        XCTAssertEqual([older, newer, yusufs, publicRow].map { $0.autoDeleteExpires }, [0, 0, 0, 0])
+
+        book.takeGroupEndPacket(packet, in: chat, senderKey: aminaKey, privately: true)
+        XCTAssertEqual(older.autoDeleteExpires, 0)
+        XCTAssertEqual(yusufs.autoDeleteExpires, 0, "another member's private text")
+        XCTAssertEqual(publicRow.autoDeleteExpires, 0, "kind 3 never names a text of the group")
+        XCTAssertGreaterThan(newer.autoDeleteExpires, 0, "the newest without an id")
+        XCTAssertEqual(newer.autoDeleteSource, OCTAutoDeleteSource.author.rawValue)
+        XCTAssertEqual(UInt32(bitPattern: newer.messageText?.messageId ?? 0), id, "it takes the anchor as its id")
+
+        // A text of the group never takes an end of a private one, nor a private text one of the group's.
+        let group = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: .text, anchor: OCTAutoDelete.textAnchor(groupMessageId: id),
+                                                               author: try XCTUnwrap(OCTAutoDelete.anchor(hex: aminaKey)),
+                                                               sentSeconds: sent, period: kOCTAutoDeleteWeek))
+        let before = newer.autoDeleteExpires
+        book.takeGroupEndPacket(group, in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(newer.autoDeleteExpires, before)
+        XCTAssertGreaterThan(publicRow.autoDeleteExpires, 0)
+
+        // Past 60 s a text without an id takes no end: the end is dropped and does not wait.
+        clock += 120_000
+        let late = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: try XCTUnwrap(OCTAutoDeleteKind(rawValue: 3)),
+                                                              anchor: OCTAutoDelete.textAnchor(groupMessageId: 0x0BAD_F00D),
+                                                              author: try XCTUnwrap(OCTAutoDelete.anchor(hex: aminaKey)),
+                                                              sentSeconds: sent, period: kOCTAutoDeleteHour))
+        book.takeGroupEndPacket(late, in: chat, senderKey: aminaKey, privately: true)
+        XCTAssertEqual(older.autoDeleteExpires, 0)
+        let fresh = try privateText("Third", from: aminaKey)
+        XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: OCTAutoDeleteKind(rawValue: 3) ?? .text,
+                                                anchorHex: OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: 0x0BAD_F00D))))
+        XCTAssertEqual(fresh.autoDeleteExpires, 0, "nothing waited for it")
     }
 
     func testAServeLeavesOutARowWithSixtySecondsOrLessLeft() throws {

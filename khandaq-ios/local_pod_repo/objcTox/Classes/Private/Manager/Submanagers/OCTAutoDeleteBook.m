@@ -746,8 +746,9 @@ static BOOL OCTADIsKey(NSString *key)
     }
     // toxcore's ids are 32 random bits, which the row keeps as an int: half of them read below 0.
     if (message.messageText && message.messageText.messageId != 0) {
+        // A private text by the id its author gave it (section 6, rule 2), a text of the group by toxcore's.
         if (kind) {
-            *kind = OCTAutoDeleteKindText;
+            *kind = message.groupPrivateMessage ? OCTAutoDeleteKindPrivate : OCTAutoDeleteKindText;
         }
         return [OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:(uint32_t)message.messageText.messageId]];
     }
@@ -837,7 +838,9 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
     else {
         const uint8_t *b = end.anchor.bytes;
         const uint32_t messageId = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) | (uint32_t)b[3];
-        predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.messageId == %@ AND groupSystemMessage == NO",
+        // An end of a text of the group never names a private text (section 6, rule 3a).
+        predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.messageId == %@ AND groupSystemMessage == NO"
+                                                     @" AND groupPrivateMessage == NO",
                      chat.uniqueIdentifier, @((OCTToxMessageId)messageId)];
     }
     RLMResults *found = [self.realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
@@ -870,6 +873,10 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
         return;
     }
     const BOOL firstHand = [author isEqualToString:senderKey.uppercaseString];
+    if (end.kind == OCTAutoDeleteKindPrivate) {
+        [self takePrivateEnd:end inChat:chat author:author privately:privately firstHand:firstHand];
+        return;
+    }
     // A relayed end comes only from the server of a serve, to us alone (section 8, rule 1).
     if (! firstHand && ! privately) {
         return;
@@ -881,6 +888,61 @@ static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString
         return;
     }
     [self takeGroupEnd:end firstHand:firstHand forRow:row];
+}
+
+/// An end of kind 3 (section 6, rule 3a): only privately and first hand, the private text of the author its anchor
+/// names, else the newest one without an id that came at most 60 s before it, which takes the anchor as its id; else
+/// it is dropped and never waits (its text came before it).
+- (void)takePrivateEnd:(OCTAutoDeleteEndPacket *)end
+                inChat:(OCTChat *)chat
+                author:(NSString *)author
+             privately:(BOOL)privately
+             firstHand:(BOOL)firstHand
+{
+    const int64_t now = [self nowMs];
+    const uint8_t *b = end.anchor.bytes;
+    const uint32_t anchorId = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) | (uint32_t)b[3];
+    // The author's private texts here that may be named: the one of this id, and those without an id of the last
+    // minute, in the order they came.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSystemMessage == NO"
+                              @" AND messageText != nil AND groupPrivatePeerPubkey ==[c] %@"
+                              @" AND (messageText.messageId == %@ OR (messageText.messageId == 0 AND dateInterval >= %@))",
+                              chat.uniqueIdentifier, author, @((OCTToxMessageId)anchorId),
+                              @((double)(now - kOCTAutoDeletePrivateBindMs - 1000) / 1000.0)];
+    RLMResults *found = [[self.realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                         sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    NSMutableArray<OCTAutoDeletePrivateText *> *texts = [NSMutableArray new];
+    for (OCTMessageAbstract *message in found) {
+        if (message.isInvalidated || message.isOutgoing) {
+            continue;
+        }
+        NSString *anchor = message.messageText.messageId != 0
+            ? [OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:(uint32_t)message.messageText.messageId]]
+            : nil;
+        [rows addObject:message];
+        [texts addObject:[[OCTAutoDeletePrivateText alloc] initWithArrivedMs:(int64_t)floor(message.dateInterval * 1000.0)
+                                                                   anchorHex:anchor]];
+    }
+    BOOL takesAnchor = NO;
+    const NSInteger index = [OCTAutoDelete bindPrivateEndAnchor:end.anchorHex
+                                                      arrivedMs:now
+                                                      privately:privately
+                                                      firstHand:firstHand
+                                                          texts:texts
+                                                    takesAnchor:&takesAnchor];
+    if (index < 0) {
+        OCTLogInfo(@"auto-delete: an end of a private text named none here, dropped");
+        return;
+    }
+    OCTMessageAbstract *row = rows[(NSUInteger)index];
+    if (takesAnchor) {
+        [self.realmManager updateObject:row withBlock:^(OCTMessageAbstract *theRow) {
+            theRow.messageText.messageId = (OCTToxMessageId)anchorId;
+        }];
+    }
+    [self takeGroupEnd:end firstHand:YES forRow:row];
 }
 
 - (void)takeGroupEnd:(OCTAutoDeleteEndPacket *)end firstHand:(BOOL)firstHand forRow:(OCTMessageAbstract *)row

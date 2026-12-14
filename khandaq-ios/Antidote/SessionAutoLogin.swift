@@ -33,9 +33,8 @@ enum SessionAutoLogin {
         /// host; either makes it the test host. A normal start has neither.
         static var current: Launch {
             let process = ProcessInfo.processInfo
-            let isTestHost = process.arguments.contains(SessionAutoLogin.testHostArgument)
-                || process.environment["XCTestConfigurationFilePath"] != nil
-            return Launch(isTestHost: isTestHost,
+            return Launch(isTestHost: SessionAutoLogin.isTestHost(arguments: process.arguments,
+                                                                  environment: process.environment),
                           loggedOutByUser: SessionAutoLogin.isLoggedOutByUser,
                           lastProfilePath: UserDefaultsManager().lastActiveProfile.map {
                               ProfileManager().pathForProfileWithName($0)
@@ -45,6 +44,12 @@ enum SessionAutoLogin {
 
     /// The argument the scheme's test action launches the host app with (Antidote.xcscheme).
     static let testHostArgument = "KHANDAQ_TEST_HOST"
+
+    /// The process hosts the unit tests: the scheme passes `testHostArgument`, and XCTest sets
+    /// XCTestConfigurationFilePath in the host.
+    static func isTestHost(arguments: [String], environment: [String: String]) -> Bool {
+        return arguments.contains(testHostArgument) || environment["XCTestConfigurationFilePath"] != nil
+    }
 
     static func canAttemptAutoLogin() -> Bool {
         return canAttemptAutoLogin(in: Launch.current)

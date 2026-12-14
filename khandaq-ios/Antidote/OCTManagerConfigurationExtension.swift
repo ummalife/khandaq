@@ -42,8 +42,23 @@ struct NetworkSwitches: Equatable {
     var ipv6: Bool
     var localNetwork: Bool
 
-    /// The switches of a new profile, and of Restore default network settings: all on, as on the desktop and Android.
-    static let newProfile = NetworkSwitches(udp: true, ipv6: true, localNetwork: true)
+    /// The switches of a new profile, and of Restore default network settings: all on, as on the desktop and Android;
+    /// in a run of the tests the local network is off (`isTestRun`).
+    static let newProfile = newProfile(testRun: isTestRun(arguments: ProcessInfo.processInfo.arguments,
+                                                         environment: ProcessInfo.processInfo.environment))
+
+    static func newProfile(testRun: Bool) -> NetworkSwitches {
+        return NetworkSwitches(udp: true, ipv6: true, localNetwork: !testRun)
+    }
+
+    /// KHANDAQ (main, 14.12.2026): a run of the tests starts the core with test profiles, often on a computer where a
+    /// person's Khandaq runs too; there the local network is off unless the run turns it on, so a test profile never
+    /// finds that Khandaq by LAN discovery. A run of the tests: the host of the unit tests (SessionAutoLogin) or the real
+    /// app a UI test starts (UI_TESTING_REAL). The demo world of UI_TESTING starts no core. People keep it on.
+    static func isTestRun(arguments: [String], environment: [String: String]) -> Bool {
+        return SessionAutoLogin.isTestHost(arguments: arguments, environment: environment)
+            || arguments.contains("UI_TESTING_REAL")
+    }
 
     /// The switches as the settings hold them.
     static func stored(_ defaults: UserDefaultsManager) -> NetworkSwitches {

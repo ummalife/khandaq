@@ -1,9 +1,10 @@
 package com.zoffcc.applications.trifa;
 
-import android.net.Uri;
+import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import org.khandaq.messenger.KhandaqPush;
+import org.khandaq.messenger.WakeAddress;
 
 import java.util.regex.Pattern;
 
@@ -15,8 +16,39 @@ public final class PushUrlValidator
     /** Raw FCM registration token (not a full URL). */
     private static final Pattern FCM_RAW_TOKEN = Pattern.compile("^[A-Za-z0-9_\\-:.]{20,4096}$");
 
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): the keys of the two old switches of the relays of others,
+     * ntfy and UnifiedPush ("allow_push_server_ntfy") and Mozilla ("allow_push_server_sunup").
+     */
+    static final String[] OLD_THIRD_PARTY_SWITCHES = {"allow_push_server_ntfy", "allow_push_server_sunup"};
+
     private PushUrlValidator()
     {
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): wakes go to our relay only, so the old switches of the relays of
+     * others turn nothing on; a value an older version or a restore left is removed.
+     */
+    static void forgetOldThirdPartySwitches(final SharedPreferences settings)
+    {
+        if (settings == null)
+        {
+            return;
+        }
+        SharedPreferences.Editor editor = null;
+        for (final String key : OLD_THIRD_PARTY_SWITCHES)
+        {
+            if (settings.contains(key))
+            {
+                editor = (editor == null) ? settings.edit() : editor;
+                editor.remove(key);
+            }
+        }
+        if (editor != null)
+        {
+            editor.apply();
+        }
     }
 
     static boolean isAllowedOwnNotificationToken(final String token)
@@ -34,90 +66,17 @@ public final class PushUrlValidator
         return FCM_RAW_TOKEN.matcher(token).matches();
     }
 
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md A1 to A6, 15.12.2026): an address of our relay as the contract reads it
+     * (WakeAddress), and nothing else. The relays of others this took before, tox.zoff.xyz and toxcon2020.zoff.cc
+     * always and ntfy, UnifiedPush and Mozilla behind two settings, are refused whatever a contact's packet 181, a
+     * stored address or an old setting says: a wake there gave this phone's address and the moment it writes to a
+     * server Khandaq does not run. The audit's A33 rule (no userinfo, backslash or space, which two parsers can read
+     * as two hosts) is A2 there.
+     */
     static boolean isAllowedPushUrl(final String pushUrl)
     {
-        if (TextUtils.isEmpty(pushUrl) || pushUrl.length() < 12)
-        {
-            return false;
-        }
-
-        if (!pushUrl.startsWith("https://"))
-        {
-            return false;
-        }
-
-        try
-        {
-            final Uri uri = Uri.parse(pushUrl);
-
-            // KHANDAQ (audit A33): reject constructs where this parser (android.net.Uri) and the parser
-            // at the actual request site (OkHttp) can disagree on the host — userinfo ("host.a@host.b")
-            // and backslashes are the classic host-confusion tricks that smuggle a different host past
-            // this whitelist (SSRF / IP leak). Legit push URLs contain neither.
-            if (uri.getUserInfo() != null || pushUrl.indexOf('\\') >= 0
-                || pushUrl.indexOf('@') >= 0 || pushUrl.matches(".*\\s.*"))
-            {
-                return false;
-            }
-
-            final String host = uri.getHost();
-            final String path = uri.getPath();
-
-            if (host == null || path == null)
-            {
-                return false;
-            }
-
-            // Khandaq relay — exact path only
-            if ("push.khandaq.org".equalsIgnoreCase(host))
-            {
-                // KHANDAQ (task 18 R1; docs/PUSH_RELAY.md, Route ids): a contact's address may be a route id in
-                // place of the token, https://push.khandaq.org/wake?r=<32 lowercase hex>, with its &cap= as today.
-                if (KhandaqPush.ROUTE_PATH.equals(path))
-                {
-                    return KhandaqPush.isOwnRelayRouteUrl(pushUrl);
-                }
-                return "/toxfcm/fcm.php".equals(path) && hasNonEmptyQueryId(uri);
-            }
-
-            // Legacy migration relay
-            if ("tox.zoff.xyz".equalsIgnoreCase(host))
-            {
-                return "/toxfcm/fcm.php".equals(path) && hasNonEmptyQueryId(uri);
-            }
-
-            // Old upstream (read-only migration)
-            if ("toxcon2020.zoff.cc".equalsIgnoreCase(host))
-            {
-                return "/toxfcm/fcm.php".equals(path) && hasNonEmptyQueryId(uri);
-            }
-
-            // Optional third-party push — only when user explicitly enabled in settings
-            if (MainActivity.PREF__allow_push_server_ntfy && "ntfy.sh".equalsIgnoreCase(host))
-            {
-                final String topic = path.startsWith("/") ? path.substring(1) : path;
-                return topic.matches("^[A-Za-z0-9_\\-]{1,64}$");
-            }
-
-            if (MainActivity.PREF__allow_push_server_sunup && host.endsWith(".push.services.mozilla.com"))
-            {
-                return path.length() > 1;
-            }
-
-            // KHANDAQ (security): anchor the host. "endsWith("unifiedpush.org")" (no leading dot) let an
-            // attacker domain like "evilunifiedpush.org" pass the whitelist → SSRF + IP leak to a foreign
-            // server. Require the exact host or a real "*.unifiedpush.org" subdomain.
-            if (MainActivity.PREF__allow_push_server_ntfy
-                && (host.equalsIgnoreCase("gotify1.unifiedpush.org") || host.endsWith(".unifiedpush.org")))
-            {
-                return path.startsWith("/UP");
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
-
-        return false;
+        return WakeAddress.of(pushUrl) != null;
     }
 
     static String normalizeOwnToken(final String token)
@@ -164,11 +123,5 @@ public final class PushUrlValidator
         }
 
         return null;
-    }
-
-    private static boolean hasNonEmptyQueryId(final Uri uri)
-    {
-        final String id = uri.getQueryParameter("id");
-        return id != null && id.length() >= 10 && id.length() <= 4096;
     }
 }

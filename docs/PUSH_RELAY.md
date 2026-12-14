@@ -95,8 +95,9 @@ Configured in `config/khandaq_push.json`:
 
 - `https://push.khandaq.org/toxfcm/fcm.php?id=`
 - `https://push.khandaq.org/wake?r=` (a route id of 32 lowercase hex, task 18 R1)
-- Legacy (third-party, not Khandaq-operated): `https://tox.zoff.xyz/toxfcm/fcm.php?id=`
-- Optional: UnifiedPush / ntfy prefixes (see config)
+
+No other: since 15 December 2026 the relays of others (`tox.zoff.xyz`, `toxcon2020.zoff.cc`, ntfy, UnifiedPush,
+Mozilla) are no address on any client, Android included ([WAKE.md](WAKE.md), A3).
 
 ## Server deployment (maintainers)
 

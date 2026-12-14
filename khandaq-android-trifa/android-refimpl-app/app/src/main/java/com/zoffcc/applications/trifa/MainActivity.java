@@ -571,8 +571,6 @@ public class MainActivity extends KqActivity
     static boolean PREF__hide_setup_push_tip = true;
     static boolean PREF__show_friendnumber_on_friendlist = false;
     static int PREF__dark_mode_pref = 0;
-    static boolean PREF__allow_push_server_ntfy = false;
-    static boolean PREF__allow_push_server_sunup = false;
     static boolean PREF__messageview_paging = true;
     static int PREF__message_paging_num_msgs_per_page = 50;
     static int PREF__ngc_video_bitrate = LOWER_NGC_VIDEO_BITRATE; // ~600 kbits/s -> ~60 kbytes/s
@@ -1381,25 +1379,9 @@ public class MainActivity extends KqActivity
 
         PREF__compact_chatlist = true;
 
-        try
-        {
-            PREF__allow_push_server_ntfy = settings.getBoolean("allow_push_server_ntfy", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_push_server_ntfy = false;
-        }
-
-        try
-        {
-            PREF__allow_push_server_sunup = settings.getBoolean("allow_push_server_sunup", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_push_server_sunup = false;
-        }
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): the two old switches of third-party push relays (ntfy and
+        // UnifiedPush, Mozilla) turn nothing on any more; a value an older version or a restore left is removed.
+        PushUrlValidator.forgetOldThirdPartySwitches(settings);
 
         try
         {
@@ -4413,25 +4395,9 @@ public class MainActivity extends KqActivity
 
         PREF__compact_chatlist = true;
 
-        try
-        {
-            PREF__allow_push_server_ntfy = settings.getBoolean("allow_push_server_ntfy", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_push_server_ntfy = false;
-        }
-
-        try
-        {
-            PREF__allow_push_server_sunup = settings.getBoolean("allow_push_server_sunup", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_push_server_sunup = false;
-        }
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): the two old switches of third-party push relays (ntfy and
+        // UnifiedPush, Mozilla) turn nothing on any more; a value an older version or a restore left is removed.
+        PushUrlValidator.forgetOldThirdPartySwitches(settings);
 
         try
         {
@@ -7341,26 +7307,10 @@ public class MainActivity extends KqActivity
             }
             else if (data[0] == (byte) CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND.value)
             {
-                //HelperGeneric.logI(TAG,
-                //      "android_tox_callback_friend_lossless_packet_cb_method:CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND:len=" +
-                //      length);
-                if (length > ("https://".length() + 1))
-                {
-                    final String pushurl = new String(Arrays.copyOfRange(data, 1, data.length), StandardCharsets.UTF_8);
-                    //HelperGeneric.logI(TAG,
-                    //      "android_tox_callback_friend_lossless_packet_cb_method:CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND:pushurl=" +
-                    //      pushurl);
-                    HelperFriend.add_pushurl_for_friend(pushurl,
-                                                        HelperFriend.tox_friend_get_public_key__wrapper(friend_number));
-                }
-                else
-                {
-                    if (length == 0)
-                    {
-                        HelperFriend.remove_pushurl_for_friend(
-                                HelperFriend.tox_friend_get_public_key__wrapper(friend_number));
-                    }
-                }
+                // KHANDAQ (NOT-03, docs/WAKE.md A1 to A8): only an address of our relay is kept; anything else leaves
+                // the one kept as it was.
+                HelperFriend.read_wake_address_packet(HelperFriend.tox_friend_get_public_key__wrapper(friend_number),
+                                                      data, length);
             }
         }
     }

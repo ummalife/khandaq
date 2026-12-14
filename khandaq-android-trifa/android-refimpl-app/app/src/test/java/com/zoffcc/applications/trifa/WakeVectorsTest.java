@@ -30,16 +30,16 @@ import static org.junit.Assert.assertEquals;
 
 /**
  * KHANDAQ (NOT-03, docs/WAKE.md section 6): every vector of tools/wake/wake_vectors.json, read from the repository,
- * against what Android does today. Android is not brought to the contract here (the lead's word, 14.12.2026): each case
- * where it differs is named below and in WAKE.md, section 1, "Next" for Android, and the test is green while the cases
- * that differ are exactly those. A case that comes to agree, or one that starts to differ, turns it red.
+ * against what Android does today. Each case where it still differs is named below and in WAKE.md, section 1, "Next"
+ * for Android, and the test is green while the cases that differ are exactly those. A case that comes to agree, or one
+ * that starts to differ, turns it red. The addresses agree since 15.12.2026 (WakeAddress, A1 to A7).
  *
  * <p>What is compared, family by family:
  * <ul>
- * <li>addresses: whether PushUrlValidator.isAllowedPushUrl takes the bytes of the packet as Android reads them (new
- * String(bytes, UTF_8), MainActivity's lossless packet callback), and of what it takes, what KhandaqPush.buildWakeRequest
- * puts in its body (route or token, the id, the capability). Android names no rule of refusal: a refusal is compared as
- * refused.</li>
+ * <li>addresses: whether HelperFriend.read_wake_address_packet, through WakeAddress, takes the bytes of the packet,
+ * whether PushUrlValidator.isAllowedPushUrl takes them as stored (new String(bytes, UTF_8)), and of what both take,
+ * what KhandaqPush.buildWakeRequest puts in its body (route or token, the id, the capability). The rule of a refusal is
+ * compared too.</li>
  * <li>requests: the body of KhandaqPush.buildWakeRequest byte for byte, and its signature of the id it read, our key
  * and the time (the private hmacSha256Hex, read by reflection, under the test secret).</li>
  * <li>answers: what Android does with each status (PushBackoffPolicy: wakeAttemptUsed, the backoff of 429, the -1 of a
@@ -68,24 +68,7 @@ public class WakeVectorsTest
 
     static
     {
-        DIFFERS.put("addresses", Arrays.asList(
-                "one byte over the packet: route 0123456789abcdef0123456789abcdef",
-                "the legacy relay of others: other relay https://tox.zoff.xyz/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
-                "a letter outside ASCII: route 0123456789abcdef0123456789abcdef",
-                "a pair without =: route 0123456789abcdef0123456789abcdef",
-                "an empty name: route 0123456789abcdef0123456789abcdef",
-                "an empty pair: route 0123456789abcdef0123456789abcdef Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
-                "cap twice: route 0123456789abcdef0123456789abcdef Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
-                "a token address with r: token fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
-                "a plus in a token: token abc defghijkl",
-                "a broken escape: other relay https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789%4",
-                "an escape that is not hex: other relay https://push.khandaq.org/toxfcm/fcm.php?id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789%zz",
-                "an escape of a line feed: token fT3x9aQ_Rk-2:APA91bH.example-token_0123456789\\n",
-                "an empty capability: route 0123456789abcdef0123456789abcdef",
-                "a capability of 15: route 0123456789abcdef0123456789abcdef Qk3vN0b1Xc8sY2p",
-                "a capability of 257: route 0123456789abcdef0123456789abcdef AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-                "a capability with base64 padding: route 0123456789abcdef0123456789abcdef Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0=",
-                "a capability with a plus: route 0123456789abcdef0123456789abcdef Qk3vN0b1Xc8sY2pL7tR5 E9uI4oA6zD1fG3hJ5kM7n0"));
+        DIFFERS.put("addresses", Arrays.asList());
         DIFFERS.put("requests", Arrays.asList());
         DIFFERS.put("answers", Arrays.asList(
                 "400: used",
@@ -141,18 +124,28 @@ public class WakeVectorsTest
 
     // ------------------------------------------------------------------------------------------------- addresses
 
-    /** What Android keeps of an address: "refused", or "route id cap" / "token id cap" as its wake would carry them. */
+    /**
+     * What Android keeps of an address: "refused &lt;rule&gt;", or "route id cap" / "token id cap" as its wake would
+     * carry them. The packet's reader, the validator of what is stored and the request must agree; where they do not,
+     * that is said.
+     */
     static String androidAddress(final byte[] bytes)
     {
+        final org.khandaq.messenger.WakeAddress.Read read = org.khandaq.messenger.WakeAddress.read(bytes);
         final String text = new String(bytes, StandardCharsets.UTF_8);
-        if (!PushUrlValidator.isAllowedPushUrl(text))
+        final boolean stored = PushUrlValidator.isAllowedPushUrl(text);
+        if (read.address == null)
         {
-            return "refused";
+            return stored ? "refused " + read.refusal + " but the validator takes it" : "refused " + read.refusal;
+        }
+        if (!stored)
+        {
+            return "taken but the validator refuses it";
         }
         final KhandaqPush.WakeRequest wake = KhandaqPush.buildWakeRequest(text, "");
-        if (!wake.isJson())
+        if (wake == null)
         {
-            return "other relay " + wake.url;
+            return "taken but no request";
         }
         final JsonObject body = JsonParser.parseString(wake.jsonBody).getAsJsonObject();
         final String cap = body.has("cap") ? body.get("cap").getAsString() : "";
@@ -167,7 +160,7 @@ public class WakeVectorsTest
     {
         if (!item.has("address"))
         {
-            return "refused";
+            return "refused " + item.get("refused").getAsString();
         }
         final JsonObject address = item.getAsJsonObject("address");
         return address.get("kind").getAsString() + " " + address.get("id").getAsString() + " "
@@ -220,6 +213,12 @@ public class WakeVectorsTest
             final String sender = item.get("sender").getAsString();
             final KhandaqPush.WakeRequest wake = KhandaqPush.buildWakeRequest(item.get("text").getAsString(), sender);
             final List<String> what = new ArrayList<>();
+            if (wake == null)
+            {
+                differ.add(says + ": no request");
+                checked++;
+                continue;
+            }
             if (!item.get("url").getAsString().equals(wake.url))
             {
                 what.add("url " + wake.url);
@@ -228,7 +227,6 @@ public class WakeVectorsTest
             {
                 what.add("body " + wake.jsonBody);
             }
-            if (wake.isJson())
             {
                 final JsonObject body = JsonParser.parseString(wake.jsonBody).getAsJsonObject();
                 final String id = body.has("r") ? body.get("r").getAsString() : body.get("token").getAsString();

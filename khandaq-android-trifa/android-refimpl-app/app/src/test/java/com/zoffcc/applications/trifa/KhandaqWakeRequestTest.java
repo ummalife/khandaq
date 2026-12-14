@@ -6,6 +6,7 @@ import org.khandaq.messenger.KhandaqPush;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -34,10 +35,9 @@ public class KhandaqWakeRequestTest
     public void ourRelayIsCalledWithAnEmptyQueryString()
     {
         final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(OWN, SENDER);
-        assertTrue("our own wake URL must be recognised", KhandaqPush.isOwnRelayWakeUrl(OWN));
+        assertNotNull("our own wake URL must be recognised", r);
         assertEquals(KhandaqPush.RELAY_BASE + "/wake", r.url);
         assertFalse("the endpoint URL must carry no query string at all", r.url.contains("?"));
-        assertTrue(r.isJson());
     }
 
     @Test
@@ -67,22 +67,25 @@ public class KhandaqWakeRequestTest
     }
 
     @Test
-    public void somebodyElsesRelayIsLeftAlone()
+    public void somebodyElsesRelayGetsNoRequest()
     {
-        final String legacy = "https://tox.zoff.xyz/toxfcm/fcm.php?id=" + TOKEN + "&type=1";
-        final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(legacy, SENDER);
-        assertFalse("a relay we do not own is not ours to reinterpret", r.isJson());
-        assertNull(r.jsonBody);
-        assertTrue("the legacy shape must still carry its parameters in the URL", r.url.contains(TOKEN));
-        assertTrue(r.url.startsWith("https://tox.zoff.xyz/"));
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): a wake there gave this phone's address, the moment and the
+        // token in its URL to a server Khandaq does not run; now nothing goes.
+        for (final String others : new String[]{"https://tox.zoff.xyz/toxfcm/fcm.php?id=" + TOKEN + "&type=1",
+                                                "https://toxcon2020.zoff.cc/toxfcm/fcm.php?id=" + TOKEN,
+                                                "https://ntfy.sh/khandaq",
+                                                "https://gotify1.unifiedpush.org/UP?token=" + TOKEN,
+                                                "https://updates.push.services.mozilla.com/wpush/v2/" + TOKEN})
+        {
+            assertNull(others, KhandaqPush.buildWakeRequest(others, SENDER));
+        }
     }
 
     @Test
     public void aUrlWithoutATokenIsNotTreatedAsOurs()
     {
         final String noId = KhandaqPush.RELAY_BASE + "/toxfcm/fcm.php?type=1";
-        assertFalse(KhandaqPush.isOwnRelayWakeUrl(noId));
-        assertFalse(KhandaqPush.buildWakeRequest(noId, SENDER).isJson());
+        assertNull(KhandaqPush.buildWakeRequest(noId, SENDER));
     }
 
     @Test
@@ -94,16 +97,5 @@ public class KhandaqWakeRequestTest
         assertEquals("\"a\\\"b\"", KhandaqPush.jsonString("a\"b"));
         assertEquals("\"a\\\\b\"", KhandaqPush.jsonString("a\\b"));
         assertEquals("\"a\\nb\"", KhandaqPush.jsonString("a\nb"));
-    }
-
-    @Test
-    public void withWakeParamsStillWorksForTheLegacyShape()
-    {
-        // The legacy path is what every already-installed client uses, and what our own client falls
-        // back to for foreign relays. A change here would be an outage, not a regression.
-        final String url = KhandaqPush.withWakeParams(
-                "https://tox.zoff.xyz/toxfcm/fcm.php?id=" + TOKEN, SENDER);
-        assertTrue(url.contains("from=" + SENDER));
-        assertTrue(url.startsWith("https://tox.zoff.xyz/toxfcm/fcm.php?id=" + TOKEN));
     }
 }

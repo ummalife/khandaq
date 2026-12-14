@@ -2,13 +2,9 @@
   "schema_version": 1,
   "relay_base_url": "https://push.khandaq.org",
   "fcm_push_url_prefix": "https://push.khandaq.org/toxfcm/fcm.php?id=",
-  "legacy_push_url_prefix": "https://tox.zoff.xyz/toxfcm/fcm.php?id=",
   "allowed_push_url_prefixes": [
     "https://push.khandaq.org/toxfcm/fcm.php?id=",
-    "https://push.khandaq.org/wake?r=",
-    "https://tox.zoff.xyz/toxfcm/fcm.php?id=",
-    "https://gotify1.unifiedpush.org/UP?token=",
-    "https://ntfy.sh/"
+    "https://push.khandaq.org/wake?r="
   ],
   "privacy": {
     "payload_contains_message_content": false,

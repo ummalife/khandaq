@@ -112,6 +112,8 @@ public class AutoDeleteFriendTest
 
     private Book book;
     private final List<byte[]> sent = new ArrayList<>();
+    /** Whether toxcore takes what goes (false: as for a friend it has no link to). */
+    private boolean taken = true;
 
     @Before
     public void book()
@@ -121,6 +123,7 @@ public class AutoDeleteFriendTest
         AutoDeleteFriend.useSenderForTest((pubkey, packet) -> {
             assertEquals(THEM, pubkey);
             sent.add(packet);
+            return taken;
         });
     }
 
@@ -295,20 +298,94 @@ public class AutoDeleteFriendTest
         final AutoDeleteBook.Held ours = new AutoDeleteBook.Held(
                 new AutoDelete.Timer(AutoDelete.DAY, 2, AutoDelete.Timer.ME, NOW, false), Boolean.FALSE,
                 new ArrayList<>());
-        assertEquals("not gone yet", AutoDeleteFriend.WAITING, AutoDeleteFriend.unconfirmed(ours, true, 0L, NOW));
-        assertEquals("went 30 s ago", AutoDeleteFriend.WAITING,
-                     AutoDeleteFriend.unconfirmed(ours, true, NOW - 30_000L, NOW));
-        assertEquals("went a minute ago, online, nothing back", AutoDeleteFriend.UNSUPPORTED,
-                     AutoDeleteFriend.unconfirmed(ours, true, NOW - 60_000L, NOW));
-        assertEquals("offline now", AutoDeleteFriend.WAITING,
-                     AutoDeleteFriend.unconfirmed(ours, false, NOW - 600_000L, NOW));
+        assertEquals("not taken yet", AutoDeleteFriend.WAITING, AutoDeleteFriend.unconfirmed(ours, NOW));
+        assertEquals("taken 30 s ago", AutoDeleteFriend.WAITING,
+                     AutoDeleteFriend.unconfirmed(ours.sent(NOW - 30_000L), NOW));
+        assertEquals("taken a minute ago, nothing back, online or not", AutoDeleteFriend.UNSUPPORTED,
+                     AutoDeleteFriend.unconfirmed(ours.sent(NOW - 60_000L), NOW));
         assertEquals("sent back", AutoDeleteFriend.CONFIRMED,
-                     AutoDeleteFriend.unconfirmed(ours.confirming(Boolean.TRUE), true, NOW - 600_000L, NOW));
+                     AutoDeleteFriend.unconfirmed(ours.sent(NOW - 600_000L).confirming(Boolean.TRUE), NOW));
         final AutoDeleteBook.Held theirs = new AutoDeleteBook.Held(
                 new AutoDelete.Timer(AutoDelete.DAY, 2, AutoDelete.Timer.THEM, NOW, false), Boolean.FALSE,
-                new ArrayList<>());
+                new ArrayList<>(), NOW - 600_000L);
         assertEquals("their change says nothing", AutoDeleteFriend.CONFIRMED,
-                     AutoDeleteFriend.unconfirmed(theirs, true, NOW - 600_000L, NOW));
+                     AutoDeleteFriend.unconfirmed(theirs, NOW));
+    }
+
+    /**
+     * KHANDAQ (the audit of MSG-34, 2e; section 11, rule 3; as the desktop's People): the minute of `unsupported`
+     * counts from when toxcore took our timer, never from a send it refused, and runs again for each change of ours;
+     * a change taken less than a minute before the person went offline waits for their next connection, one they had a
+     * minute online to answer stays unsupported offline and across a start (it is kept), a connection does not start
+     * its minute again, and the time goes once they send it back. The row of an open chat hears each of these.
+     */
+    /** A time of a send long before any test runs. */
+    private static final long STALE = 1_000_000_000_000L;
+
+    /** What the book holds for THEM, written as a start would read it. */
+    private void keep(final AutoDeleteBook.Held held)
+    {
+        book.timers.put(AutoDeleteBook.personChat(THEM), AutoDeleteBook.encode(held));
+    }
+
+    @Test
+    public void the_minute_of_unsupported_counts_from_a_timer_toxcore_took()
+    {
+        final List<String> heard = new ArrayList<>();
+        final AutoDeleteFriend.Watcher watcher = heard::add;
+        AutoDeleteFriend.watch(watcher);
+        try
+        {
+            taken = false;
+            AutoDeleteFriend.change(THEM, AutoDelete.DAY, false);
+            assertEquals("it went", 1, sent.size());
+            assertEquals("refused: no minute", 0L, AutoDeleteFriend.held(THEM).sentAtMs);
+            AutoDeleteFriend.onFriendOnline(-1, THEM);
+            assertEquals("refused again", 0L, AutoDeleteFriend.held(THEM).sentAtMs);
+            taken = true;
+            AutoDeleteFriend.onFriendOnline(-1, THEM);
+            assertTrue("taken: its minute runs", AutoDeleteFriend.held(THEM).sentAtMs > 0L);
+            // A change of ours has a minute of its own, whatever the one before had.
+            keep(AutoDeleteFriend.held(THEM).sent(STALE));
+            AutoDeleteFriend.change(THEM, AutoDelete.WEEK, false);
+            final long at = AutoDeleteFriend.held(THEM).sentAtMs;
+            assertTrue("a change of ours: its own minute", at > STALE);
+            heard.clear();
+            // Offline 30 s after: it waits for the next connection.
+            AutoDeleteFriend.offline(THEM, at + 30_000L);
+            assertEquals(0L, AutoDeleteFriend.held(THEM).sentAtMs);
+            assertEquals("the row hears it", 1, heard.size());
+            assertEquals(AutoDeleteFriend.WAITING,
+                         AutoDeleteFriend.unconfirmed(AutoDeleteFriend.held(THEM), at + 600_000L));
+            // Back online, taken again, and offline after a minute without an answer: it stays unsupported.
+            AutoDeleteFriend.onFriendOnline(-1, THEM);
+            final long again = AutoDeleteFriend.held(THEM).sentAtMs;
+            assertTrue(again > 0L);
+            AutoDeleteFriend.offline(THEM, again + 61_000L);
+            assertEquals(again, AutoDeleteFriend.held(THEM).sentAtMs);
+            assertEquals(AutoDeleteFriend.UNSUPPORTED,
+                         AutoDeleteFriend.unconfirmed(AutoDeleteFriend.held(THEM), again + 600_000L));
+            // Kept: a start reads it back as it was; the next connection leaves its minute as it is.
+            assertEquals(again, AutoDeleteBook.decode(book.timers.get(AutoDeleteBook.personChat(THEM))).sentAtMs);
+            keep(AutoDeleteFriend.held(THEM).sent(STALE));
+            AutoDeleteFriend.onFriendOnline(-1, THEM);
+            assertEquals(STALE, AutoDeleteFriend.held(THEM).sentAtMs);
+            assertEquals(AutoDeleteFriend.UNSUPPORTED,
+                         AutoDeleteFriend.unconfirmed(AutoDeleteFriend.held(THEM), System.currentTimeMillis()));
+            // Sent back: confirmed, and the time of the send goes.
+            final AutoDelete.Timer held = AutoDeleteFriend.held(THEM).timer;
+            assertEquals("the timer stays ours", AutoDelete.WEEK, held.period);
+            final byte[] echo = AutoDelete.timerPacket(held.period, held.version, held.atMs, true, false);
+            AutoDeleteFriend.take(THEM, US_LOWER, echo, echo.length);
+            assertEquals(Boolean.TRUE, AutoDeleteFriend.held(THEM).confirmed);
+            assertEquals(0L, AutoDeleteFriend.held(THEM).sentAtMs);
+            assertEquals(AutoDeleteFriend.CONFIRMED,
+                         AutoDeleteFriend.unconfirmed(AutoDeleteFriend.held(THEM), again + 600_000L));
+        }
+        finally
+        {
+            AutoDeleteFriend.unwatch(watcher);
+        }
     }
 
     @Test

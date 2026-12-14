@@ -49,6 +49,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
@@ -374,6 +375,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     };
     private final Runnable foldTray = this::foldDepartedTray;
+    /** KHANDAQ (task 31, section 11 rule 3): the row's `waiting` turns `unsupported` a minute after our change went. */
+    private final Runnable autoDeleteNoticeDue = this::showDossierAutoDelete;
+    private final AutoDeleteFriend.Watcher autoDeleteWatcher = this::autoDeleteHeldChanged;
     private final Runnable finishDepart = this::finishDepart;
 
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::onLayoutPass;
@@ -542,6 +546,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         AirRepository.chatWatcher = watcher;
         AirContactMarks.addListener(this);
+        AutoDeleteFriend.watch(autoDeleteWatcher);
         MAIN.removeCallbacks(tick);
         MAIN.postDelayed(tick, TICK_MS);
         scheduleRead();
@@ -586,6 +591,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         AirContactMarks.removeListener(this);
         MAIN.removeCallbacks(tick);
+        AutoDeleteFriend.unwatch(autoDeleteWatcher);
+        MAIN.removeCallbacks(autoDeleteNoticeDue);
     }
 
     void onDestroy()
@@ -2409,12 +2416,26 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         });
     }
 
-    /** KHANDAQ (task 31): the row Auto-delete messages shows the chat's timer. */
+    /**
+     * KHANDAQ (task 31): the row Auto-delete messages shows the chat's timer, and under it, while the person has not
+     * sent our change back, that it waits for them or that their app does not support it (section 11, rule 3; the
+     * audit of MSG-34, 2e); `waiting` is shown again as `unsupported` once its minute is over.
+     */
     private void showDossierAutoDelete()
     {
+        MAIN.removeCallbacks(autoDeleteNoticeDue);
         if (dossier != null && publicKey != null)
         {
-            dossier.showAutoDelete(AutoDeleteWords.name(activity, AutoDeleteFriend.held(publicKey).timer.period));
+            final AutoDeleteBook.Held held = AutoDeleteFriend.held(publicKey);
+            final long now = System.currentTimeMillis();
+            dossier.showAutoDelete(AutoDeleteWords.name(activity, held.timer.period), autoDeleteNotice(held, now));
+            // While the panel is in sight: a paused one binds the dossier again as it comes back.
+            if (resumed && held.sentAtMs > 0
+                && AutoDeleteFriend.unconfirmed(held, now) == AutoDeleteFriend.WAITING)
+            {
+                MAIN.postDelayed(autoDeleteNoticeDue,
+                                 Math.max(0L, held.sentAtMs + AutoDelete.UNCONFIRMED_AFTER_MS - now) + 1000L);
+            }
         }
         if (shown != null)
         {
@@ -2437,28 +2458,47 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         final AutoDeleteBook.Held held = AutoDeleteFriend.held(key);
-        final Snapshot s = shown;
-        final String name = NameRules.isolate(AirConversationModel.shortName(s == null ? "" : s.name));
         final StringBuilder notes = new StringBuilder(activity.getString(R.string.air_autodelete_note_person));
         notes.append('\n').append(activity.getString(R.string.air_autodelete_note_old));
-        final long friend = HelperFriend.tox_friend_by_public_key__wrapper(key);
-        switch (AutoDeleteFriend.unconfirmed(held, friend >= 0 && HelperFriend.is_friend_online(friend) != 0,
-                                             AutoDeleteFriend.sentAt(key), System.currentTimeMillis()))
+        final String notice = autoDeleteNotice(held, System.currentTimeMillis());
+        if (notice != null)
         {
-            case AutoDeleteFriend.WAITING:
-                notes.append('\n').append(activity.getString(R.string.air_autodelete_waiting, name));
-                break;
-            case AutoDeleteFriend.UNSUPPORTED:
-                notes.append('\n').append(activity.getString(R.string.air_autodelete_unsupported, name));
-                break;
-            default:
-                break;
+            notes.append('\n').append(notice);
         }
         AutoDeleteWords.choose(activity, activity.getString(R.string.air_autodelete_title), notes, held.timer.period,
                                period -> new Thread(() -> {
                                    AutoDeleteFriend.change(key, period, false);
                                    activity.runOnUiThread(this::showDossierAutoDelete);
                                }, "kq-autodelete-set").start());
+    }
+
+    /**
+     * KHANDAQ (task 31, section 11 rule 3): our change taken, sent back or waiting again (AutoDeleteFriend.Watcher, on
+     * the thread that changed it): the row says it at once.
+     */
+    private void autoDeleteHeldChanged(final String key)
+    {
+        if (key != null && key.equalsIgnoreCase(publicKey))
+        {
+            MAIN.post(autoDeleteNoticeDue);
+        }
+    }
+
+    /** KHANDAQ (task 31, section 11 rule 3): `waiting` or `unsupported` with the person's name; null once confirmed. */
+    @Nullable
+    private String autoDeleteNotice(final AutoDeleteBook.Held held, final long now)
+    {
+        final Snapshot s = shown;
+        final String name = NameRules.isolate(AirConversationModel.shortName(s == null ? "" : s.name));
+        switch (AutoDeleteFriend.unconfirmed(held, now))
+        {
+            case AutoDeleteFriend.WAITING:
+                return activity.getString(R.string.air_autodelete_waiting, name);
+            case AutoDeleteFriend.UNSUPPORTED:
+                return activity.getString(R.string.air_autodelete_unsupported, name);
+            default:
+                return null;
+        }
     }
 
     @Override

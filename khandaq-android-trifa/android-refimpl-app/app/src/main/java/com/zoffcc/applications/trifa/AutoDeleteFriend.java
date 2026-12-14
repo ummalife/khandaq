@@ -88,6 +88,33 @@ final class AutoDeleteFriend
     private static void save(final String pubkey, final AutoDeleteBook.Held held)
     {
         store.putTimer(AutoDeleteBook.personChat(pubkey), AutoDeleteBook.encode(held));
+        for (final Watcher w : watchers)
+        {
+            w.heldChanged(pubkey);
+        }
+    }
+
+    /**
+     * KHANDAQ (task 31, section 11 rule 3): hears that what this device holds for a chat with a person changed (a
+     * change made or taken, ours sent back, its send taken or waiting again), as the desktop's heldChanged: the row
+     * of an open chat says it at once. Called under the book's lock: it only posts.
+     */
+    interface Watcher
+    {
+        void heldChanged(String pubkey);
+    }
+
+    private static final java.util.concurrent.CopyOnWriteArrayList<Watcher> watchers =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static void watch(final Watcher w)
+    {
+        watchers.addIfAbsent(w);
+    }
+
+    static void unwatch(final Watcher w)
+    {
+        watchers.remove(w);
     }
 
     /** Whether our key is the lower of the two, byte by byte (section 5.1, rule 3). */
@@ -263,29 +290,20 @@ final class AutoDeleteFriend
     static final int WAITING = 1;
     static final int UNSUPPORTED = 2;
 
-    /** person key -> when our timer last went to them in this run (0: not yet). */
-    private static final Map<String, Long> sentAt = new java.util.concurrent.ConcurrentHashMap<>();
-
-    static long sentAt(final String pubkey)
-    {
-        final Long at = sentAt.get(pubkey.toUpperCase(Locale.ROOT));
-        return at == null ? 0L : at;
-    }
-
     /**
-     * What the choices say of our change (section 11, rule 3): confirmed (or not ours, or none); waiting while it has
-     * not gone to the person yet in this run, or went less than a minute ago; unsupported once they are online a minute
-     * after it went and nothing came back. personOnline: toxcore has a link to them now.
+     * What the row and the choices say of our change (section 11, rule 3), as the desktop's noticeOf: confirmed (or
+     * not ours, or none); waiting while toxcore has not taken it for the person (held.sentAtMs 0), or took it less
+     * than a minute ago; unsupported once a minute went by after toxcore took it and nothing came back, offline too:
+     * a change taken less than a minute before the person went offline waits for their next connection
+     * (onFriendOffline).
      */
-    static int unconfirmed(final AutoDeleteBook.Held held, final boolean personOnline, final long sentAtMs,
-                           final long nowMs)
+    static int unconfirmed(final AutoDeleteBook.Held held, final long nowMs)
     {
         if (held.timer.changer != AutoDelete.Timer.ME || !Boolean.FALSE.equals(held.confirmed))
         {
             return CONFIRMED;
         }
-        return personOnline && sentAtMs > 0 && nowMs - sentAtMs >= AutoDelete.UNCONFIRMED_AFTER_MS ? UNSUPPORTED
-                                                                                                  : WAITING;
+        return held.sentAtMs > 0 && nowMs - held.sentAtMs >= AutoDelete.UNCONFIRMED_AFTER_MS ? UNSUPPORTED : WAITING;
     }
 
     /** A change of the timer made on this device (the row of the chat; the debug hook). Sends it when it goes. */
@@ -298,12 +316,16 @@ final class AutoDeleteFriend
             o = AutoDelete.set(held.timer, period, System.currentTimeMillis(), byDefault);
             if (o.line != null)
             {
-                save(pubkey, held.taking(o.held, o.confirmed));
+                // A new change of ours: the minute of `unsupported` runs from when toxcore takes it.
+                save(pubkey, held.taking(o.held, o.confirmed).sent(0L));
             }
         }
         if (o.sends)
         {
-            send(pubkey, AutoDelete.timerPacket(o.held));
+            if (send(pubkey, AutoDelete.timerPacket(o.held)))
+            {
+                taken(pubkey, System.currentTimeMillis());
+            }
             line(pubkey, o);
             rejudge(pubkey);
         }
@@ -350,11 +372,11 @@ final class AutoDeleteFriend
                 pending.remove(pubkey.toUpperCase(Locale.ROOT));
             }
             final AutoDeleteBook.Held held = held(pubkey);
-            if (held.timer.version > 0)
+            // Sent again on each connection (section 5.1, rule 6); the minute of `unsupported` starts at the first
+            // one toxcore takes.
+            if (held.timer.version > 0 && send(pubkey, AutoDelete.timerPacket(held.timer)))
             {
-                MainActivity.tox_friend_send_lossless_packet(friendNumber, AutoDelete.timerPacket(held.timer),
-                                                             AutoDelete.TIMER_LENGTH);
-                sentAt.put(pubkey.toUpperCase(Locale.ROOT), System.currentTimeMillis());
+                taken(pubkey, System.currentTimeMillis());
             }
         }
         catch (Exception e)
@@ -363,18 +385,55 @@ final class AutoDeleteFriend
         }
     }
 
-    /** Sends a packet to a person: toxcore's friend lossless packet, or a test's own. */
+    /**
+     * KHANDAQ (task 31, section 11, rule 3): a friend went offline. Our change that toxcore took for them less than a
+     * minute before waits for their next connection; one they had a minute online to answer stays unsupported.
+     */
+    static void onFriendOffline(final String pubkey)
+    {
+        offline(pubkey, System.currentTimeMillis());
+    }
+
+    static void offline(final String pubkey, final long nowMs)
+    {
+        if (noTimer(pubkey))
+        {
+            return;
+        }
+        synchronized (LOCK)
+        {
+            final AutoDeleteBook.Held held = held(pubkey);
+            if (unconfirmed(held, nowMs) != CONFIRMED && held.sentAtMs > 0
+                && nowMs - held.sentAtMs < AutoDelete.UNCONFIRMED_AFTER_MS)
+            {
+                save(pubkey, held.sent(0L));
+            }
+        }
+    }
+
+    /** Toxcore took our timer for the person: the minute of `unsupported` runs from now, unless it runs already. */
+    private static void taken(final String pubkey, final long nowMs)
+    {
+        synchronized (LOCK)
+        {
+            final AutoDeleteBook.Held held = held(pubkey);
+            if (unconfirmed(held, nowMs) != CONFIRMED && held.sentAtMs == 0L)
+            {
+                save(pubkey, held.sent(nowMs));
+            }
+        }
+    }
+
+    /** Sends a packet to a person: toxcore's friend lossless packet, or a test's own. True when it was taken. */
     interface Sender
     {
-        void send(String pubkey, byte[] packet);
+        boolean send(String pubkey, byte[] packet);
     }
 
     private static final Sender TOXCORE = (pubkey, packet) -> {
         final long friendNumber = HelperFriend.tox_friend_by_public_key__wrapper(pubkey);
-        if (friendNumber >= 0)
-        {
-            MainActivity.tox_friend_send_lossless_packet(friendNumber, packet, packet.length);
-        }
+        return friendNumber >= 0 && HelperFriend.is_friend_lossless_packet_send_ok(
+                MainActivity.tox_friend_send_lossless_packet(friendNumber, packet, packet.length));
     };
     private static Sender sender = TOXCORE;
 
@@ -383,19 +442,20 @@ final class AutoDeleteFriend
         sender = s == null ? TOXCORE : s;
     }
 
-    private static void send(final String pubkey, final byte[] packet)
+    /**
+     * Sends a timer to a person; true when toxcore took it. The minute of `unsupported` counts from a send toxcore
+     * took, never from one it refused (the audit of MSG-34, 2e).
+     */
+    private static boolean send(final String pubkey, final byte[] packet)
     {
         try
         {
-            sender.send(pubkey, packet);
-            if (packet.length == AutoDelete.TIMER_LENGTH)
-            {
-                sentAt.put(pubkey.toUpperCase(Locale.ROOT), System.currentTimeMillis());
-            }
+            return sender.send(pubkey, packet);
         }
         catch (Exception e)
         {
             Log.i(TAG, "send:EE:" + e.getMessage());
+            return false;
         }
     }
 

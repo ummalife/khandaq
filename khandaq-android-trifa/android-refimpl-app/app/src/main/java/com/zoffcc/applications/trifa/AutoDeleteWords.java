@@ -73,7 +73,8 @@ final class AutoDeleteWords
     /**
      * The choices of a timer (section 9, rule 2): the first page, the one held checked, and Other period, which opens
      * the longer list; a period held that no list has stands checked at the top of it. The notes stand under the
-     * title. chosen hears the period picked, Off as 0; a pick of the period held changes nothing.
+     * choices (section 11, rule 3; the audit of MSG-34, 2e). chosen hears the period picked, Off as 0; a pick of the
+     * period held changes nothing.
      */
     static void choose(final Context context, final String title, final CharSequence notes, final long held,
                        final LongConsumer chosen)
@@ -91,7 +92,7 @@ final class AutoDeleteWords
         labels.add(context.getString(R.string.air_autodelete_other));
         final int checked = first.contains(held) ? first.indexOf(held) : first.size();
         final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
-                .setCustomTitle(head(context, title, notes))
+                .setCustomTitle(head(context, title))
                 .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, which) -> {
                     d.dismiss();
                     if (which < first.size())
@@ -108,6 +109,12 @@ final class AutoDeleteWords
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .create();
+        // The notes end the list, after the choices: a short screen scrolls to them, and the buttons stay in sight
+        // (a view of its own under the list would share the height with it). Not one of the choices.
+        if (notes != null && notes.length() > 0)
+        {
+            dialog.getListView().addFooterView(notes(context, notes), null, false);
+        }
         AirUi.showDialog(context, dialog, false);
     }
 
@@ -215,7 +222,19 @@ final class AutoDeleteWords
         }
     }
 
-    private static View head(final Context context, final String title, final CharSequence notes)
+    /** The notes under the choices, as the dialogs of the app write a caption. */
+    private static View notes(final Context context, final CharSequence notes)
+    {
+        final Resources res = context.getResources();
+        final TextView n = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        n.setText(notes);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        n.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_8), side,
+                             res.getDimensionPixelSize(R.dimen.kq_space_8));
+        return n;
+    }
+
+    private static View head(final Context context, final String title)
     {
         final android.widget.LinearLayout box = new android.widget.LinearLayout(context);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
@@ -226,13 +245,6 @@ final class AutoDeleteWords
         final TextView t = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
         t.setText(title);
         box.addView(t);
-        if (notes != null && notes.length() > 0)
-        {
-            final TextView n = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-            n.setText(notes);
-            n.setPaddingRelative(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
-            box.addView(n);
-        }
         return box;
     }
 }

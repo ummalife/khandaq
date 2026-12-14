@@ -136,6 +136,30 @@ extension ChatGroupController {
         return groupComposeRight.canWritePrivately && privateAnswerPeer(for: message) != nil
     }
 
+    /// Whether the group takes our messages: we did not leave it (docs/GROUP-SETTINGS.md section 8; the desktop's
+    /// isLeft, Android's HelperGroup.group_takes_our_messages).
+    var groupTakesOurMessages: Bool {
+        guard !chat.isInvalidated, let groups = submanagerGroups else {
+            return false
+        }
+        return !groups.isGroupLeft(for: chat)
+    }
+
+    /// Whether our reactions can go to the group. KHANDAQ (MSG-07): a reaction is a custom packet, which toxcore refuses
+    /// to an observer alone (gc_send_custom_packet returns -3 for a self role of observer), whoever may write texts there,
+    /// and nothing goes to a group we left; the reaction stood under the message as ours and went nowhere. Read as Reply
+    /// reads our role (groupComposeRight); the desktop asks the same (GroupChatForm::canReactTo), Android too
+    /// (HelperGroup.group_may_react).
+    var mayReactInGroup: Bool {
+        return groupTakesOurMessages && groupComposeRight != .observer
+    }
+
+    /// Whether the quick reactions are offered on `message`: where our reactions can go, and not on a private message of
+    /// the group, which has no id the other side could match (Android `groupRowAddressable`).
+    func offersQuickReactions(on message: OCTMessageAbstract) -> Bool {
+        return mayReactInGroup && !message.groupPrivateMessage
+    }
+
     /// `quoting`: what the quote says instead of the message's words (an album's, ChatReplyController.startReply).
     func startReply(to message: OCTMessageAbstract, quoting: String? = nil) {
         if message.groupPrivateMessage {
@@ -651,6 +675,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
         let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+        // KHANDAQ (MSG-07): a tap on the reactions under a message opens no bar where ours cannot go.
+        guard offersQuickReactions(on: message) else {
+            return
+        }
         presentGroupReactionPicker(for: message, sourceView: cell)
     }
 
@@ -695,7 +723,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                               currentEmoji: ChatReactionsFormat.ownEmoji(from: message.reactionsJSON),
                               dark: ThemeAppearance.isDarkMode) { [weak self] emoji in
             // KHANDAQ (TF 143033): a message retracted while the bar was open is left alone (audit #11).
-            guard let self = self, !message.isInvalidated else { return }
+            // KHANDAQ (MSG-07): and so is a pick made once we became an observer or left while the bar was open.
+            guard let self = self, !message.isInvalidated, self.mayReactInGroup else { return }
             self.submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: self.chat)
         }
     }
@@ -770,10 +799,12 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                                   dark: ThemeAppearance.isDarkMode, actions: actions,
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
-                                  showsReactions: !message.groupPrivateMessage,
+                                  showsReactions: offersQuickReactions(on: message),
                                   deletesIn: AutoDeleteWords.menuLine(of: message),
                                   onPick: { [weak self] emoji in
-                                      guard let self = self else { return }
+                                      // KHANDAQ (MSG-07): a pick made once we became an observer or left while the menu was
+                                      // open goes nowhere, so it changes nothing here either.
+                                      guard let self = self, self.mayReactInGroup else { return }
                                       self.submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: self.chat)
                                   },
                                   onDismiss: { editable?.willHideMenu() })

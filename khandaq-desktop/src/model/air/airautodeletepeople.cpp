@@ -327,6 +327,26 @@ bool People::refuses(const Message& message)
     return true;
 }
 
+bool People::fileCameAfterItsEnd(const Message& message) const
+{
+    if (message.ours || message.kind != kindFile || !personChat(message.chat)
+        || message.anchor.isEmpty()) {
+        return false;
+    }
+    const QString chat = message.chat.toUpper();
+    const QByteArray key = pendingKey(message.kind, message.anchor);
+    const QList<QPair<QByteArray, EndPacket>> waiting = pending.value(chat);
+    const EndPacket* end = nullptr;
+    for (const QPair<QByteArray, EndPacket>& one : waiting) {
+        if (one.first == key) {
+            end = &one.second;
+            break;
+        }
+    }
+    return !keeps(personEnd(false, message.timeMs, message.arrivedMs, end, held(chat).changes),
+                  hooks.now());
+}
+
 void People::stored(const Message& message)
 {
     if (isGroupChat(message.chat) && !message.entry.isEmpty()) {

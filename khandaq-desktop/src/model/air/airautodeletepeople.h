@@ -188,6 +188,13 @@ public:
 
     /** A message of theirs about to be kept: true when it came after its end (section 6, rule 4). */
     bool refuses(const Message& message);
+    /**
+     * KHANDAQ (task 31, section 6, rule 4; main 14.12.2026, 3c): whether a file of a person that
+     * comes now came after its end (the one that went before its offer, else the timer's). Such a
+     * file is kept with its transfer, as the offer expects an entry, and goes at the sweep: it is
+     * never notified or counted. Takes nothing: its end is bound when the file is kept (stored).
+     */
+    bool fileCameAfterItsEnd(const Message& message) const;
     /** A message kept here: its end, if it has one, is kept and its deletion planned. */
     void stored(const Message& message);
     /**

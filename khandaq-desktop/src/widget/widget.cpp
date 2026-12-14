@@ -4166,6 +4166,19 @@ void Widget::onFriendRequestReceived(const ToxPk& friendPk, const QString& messa
 void Widget::onFileReceiveRequested(const ToxFile& file)
 {
     const ToxPk& friendPk = friendList->id2Key(file.friendId);
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 4; main 14.12.2026, 3c): a file that
+    // came after its end is kept with its transfer and goes at the sweep, never notified or counted.
+    if (autoDelete) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const Air::AutoDelete::Message theirs =
+            ChatHistory::autoDeleteMessage(friendPk.toString(), core->getSelfPublicKey(), friendPk,
+                                           Air::AutoDelete::kindFile, now, file.resumeFileId);
+        if (autoDelete->fileCameAfterItsEnd(theirs)) {
+            qInfo() << "Widget: a file of friend" << file.friendId
+                    << "came after its end; not notified";
+            return;
+        }
+    }
     // KHANDAQ (30.11.2026): one alert per album, which says what it holds.
     const Air::Album::AlertGate::Verdict album =
         albumAlerts.file(friendPk.toString(), friendPk.toString(), file.resumeFileId,

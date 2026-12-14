@@ -82,6 +82,9 @@ static const useconds_t kOCTToxAVSendRetryPauseUs = 500;
         dispatch_queue_t queue = dispatch_queue_create("me.dvor.objcTox.OCTToxAVQueue", NULL);
         self.timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
 
+        // KHANDAQ (task 10, power P4): a timer made again for the next call is set anew. The interval the timer before
+        // set would make updateTimerIntervalIfNeeded leave it unset, and a timer never set never fires.
+        self.previousIterate = 0;
         [self updateTimerIntervalIfNeeded];
 
         __weak OCTToxAV *weakSelf = self;

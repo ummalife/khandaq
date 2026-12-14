@@ -91,6 +91,98 @@ final class IdleIterationTests: XCTestCase {
         tox.idleIterationAllowed = false
         XCTAssertEqual(tox.iterationIntervalMs(), core, "in front")
     }
+
+    /// KHANDAQ (task 10, power P4): toxav_iterate runs from the first call to the end of the last, and again with the
+    /// next call. The timer of toxav kept the interval it last set, so a timer made again for the next call with the
+    /// same interval was never set and never fired: the second call of a session had no sound and no picture.
+    func testToxAVIteratesAgainWithTheNextCall() throws {
+        let options = OCTToxOptions()
+        options.udpEnabled = false
+        options.ipv6Enabled = false
+        options.localDiscoveryEnabled = false
+        let tox = try OCTTox(options: options, savedData: nil)
+        let toxAV = try OCTToxAV(tox: tox)
+        let stats = OCTCallMediaStats.shared()
+        // A report empties the counters; one dated far ahead holds the next back until the test is over.
+        _ = stats.takeReport(at: Date.distantFuture.timeIntervalSinceReferenceDate, droppedFrames: nil)
+        let iterations = { stats.valueOf(.toxAVIterations) }
+
+        toxAV.start()
+        let atFirstCall = iterations()
+        XCTAssertTrue(Self.waits(seconds: 3) { iterations() > atFirstCall }, "the first call")
+
+        toxAV.stop()
+        let afterFirstCall = iterations()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertLessThanOrEqual(iterations(), afterFirstCall + 1, "no call, no toxav_iterate")
+
+        toxAV.start()
+        let atNextCall = iterations()
+        XCTAssertTrue(Self.waits(seconds: 3) { iterations() > atNextCall }, "the next call")
+        toxAV.stop()
+    }
+
+    /// KHANDAQ (task 10, power P4): toxav_iterate starts with the first call, an incoming one that rings included, goes
+    /// on while any call is left, and stops once the last one is gone.
+    func testToxAVIteratesFromTheFirstCallToTheEndOfTheLast() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("toxav-calls-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let realmManagerClass = try Self.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(
+            databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let friendClass = try Self.appClass("OCTFriend", as: OCTFriend.Type.self)
+        let amina = friendClass.init()
+        amina.friendNumber = 3
+        amina.nickname = "Amina"
+        amina.publicKey = String(repeating: "A", count: 64)
+        amina.capabilities2 = ""
+        realmManager.add(amina)
+        let bilal = friendClass.init()
+        bilal.friendNumber = 4
+        bilal.nickname = "Bilal"
+        bilal.publicKey = String(repeating: "B", count: 64)
+        bilal.capabilities2 = ""
+        realmManager.add(bilal)
+
+        let callsClass = try XCTUnwrap(NSClassFromString("OCTSubmanagerCallsImpl") as? NSObject.Type)
+        let dataSource = IdlePaceDataSource(realmManager: realmManager)
+        let calls = callsClass.init()
+        calls.setValue(dataSource, forKey: "dataSource")
+        let iterating = { calls.value(forKey: "toxAVIterating") as? Bool }
+        XCTAssertEqual(iterating(), false, "no call yet")
+
+        let ringing = try XCTUnwrap(calls.createCall(with: amina, status: .ringing))
+        XCTAssertEqual(iterating(), true, "an incoming call that rings")
+        let dialing = try XCTUnwrap(calls.createCall(with: bilal, status: .dialing))
+
+        realmManager.delete(ringing)
+        calls.stopToxAVIterationIfNoCalls()
+        XCTAssertEqual(iterating(), true, "a call is left")
+
+        realmManager.delete(dialing)
+        calls.stopToxAVIterationIfNoCalls()
+        XCTAssertEqual(iterating(), false, "the last call is gone")
+    }
+
+    /// A class of objcTox in the app, as the type the tests declare for it (a cast fails across the two images).
+    private static func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+        return unsafeBitCast(cls, to: type)
+    }
+
+    /// Whether `condition` holds within `seconds`, the main run loop turning meanwhile.
+    private static func waits(seconds: TimeInterval, until condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            if condition() {
+                return true
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return condition()
+    }
 }
 
 /// Stands in for OCTTox: the pace alone.
@@ -98,15 +190,20 @@ private final class IdlePaceTox: NSObject {
     @objc var idleIterationAllowed = true
 }
 
-/// Stands in for OCTManager: no database, so no call to end.
+/// Stands in for OCTManager: the pace, and the database of the calls if any (none: no call to end).
 private final class IdlePaceDataSource: NSObject {
     let tox = IdlePaceTox()
+    private let realmManager: AnyObject?
+
+    init(realmManager: AnyObject? = nil) {
+        self.realmManager = realmManager
+    }
 
     @objc func managerGetTox() -> AnyObject {
         return tox
     }
 
     @objc func managerGetRealmManager() -> AnyObject? {
-        return nil
+        return realmManager
     }
 }

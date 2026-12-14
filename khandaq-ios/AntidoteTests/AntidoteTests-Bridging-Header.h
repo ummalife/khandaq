@@ -49,6 +49,7 @@
 @interface OCTRealmManager : NSObject
 - (instancetype)initWithDatabaseFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey;
 - (void)addObject:(OCTObject *)object;
+- (void)deleteObject:(OCTObject *)object;
 - (OCTChat *)getOrCreateChatWithFriend:(OCTFriend *)friend;
 - (RLMResults *)objectsWithClass:(Class)class predicate:(NSPredicate *)predicate;
 - (OCTMessageAbstract *)addMessageWithFileNumber:(OCTToxFileNumber)fileNumber
@@ -904,7 +905,16 @@ typedef NS_ENUM(NSInteger, OCTCallMediaCounter) {
     OCTCallMediaCounterPlayoutDepthMs = 16,
 };
 
+// KHANDAQ (task 10, power P4): the calls submanager of objcTox (OCTSubmanagerCallsImpl, not public) makes a call and
+// lets toxav_iterate go once none is left; declared here so the tests can run the rule. objcTox is unchanged by these
+// declarations.
+@interface NSObject (KhandaqPowerCallsTesting)
+- (nullable OCTCall *)createCallWithFriend:(nonnull OCTFriend *)friend status:(OCTCallStatus)status;
+- (void)stopToxAVIterationIfNoCalls;
+@end
+
 @interface OCTCallMediaStats : NSObject
++ (nonnull instancetype)sharedStats;
 - (nonnull instancetype)initWithReportPeriod:(NSTimeInterval)reportPeriod;
 - (void)add:(uint32_t)amount to:(OCTCallMediaCounter)counter NS_SWIFT_NAME(add(_:to:));
 - (uint32_t)valueOf:(OCTCallMediaCounter)counter NS_SWIFT_NAME(valueOf(_:));

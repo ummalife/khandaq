@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "No hay espacio suficiente: la copia de seguridad necesita %1$@ y hay %2$@ libres.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Eliminar mensajes automáticamente";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Eliminar mis mensajes automáticamente";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Desactivado";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Otro periodo";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 año";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Se elimina en %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Eliminación automática: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Se aplica a los mensajes nuevos de este chat, para los dos. Los mensajes enviados antes se mantienen.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Se aplica a los mensajes que envíes en este grupo a partir de ahora, para todos los miembros. Los mensajes enviados antes se mantienen.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Las versiones antiguas de Khandaq y otras apps de Tox conservan los mensajes.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ recibirá este cambio cuando esté en línea.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "La app de %@ no admite la eliminación automática: los mensajes se quedan en su dispositivo.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Se aplica a los chats nuevos con una persona y a tus mensajes en los grupos que crees o a los que te unas. Los chats que ya tienes se quedan como están.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Aplicar a chats";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Has configurado que los mensajes se eliminen automáticamente tras %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Has desactivado la eliminación automática.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Aquí se aplica tu temporizador predeterminado: los mensajes nuevos se eliminan %@ después de enviarse.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ha configurado que los mensajes se eliminen automáticamente tras %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ ha desactivado la eliminación automática.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ tiene activada la eliminación automática para chats nuevos: aquí los mensajes nuevos se eliminan %2$@ después de enviarse.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Tus mensajes en este grupo se eliminan %@ después de enviarse.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Has desactivado la eliminación automática de tus mensajes en este grupo.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Aquí se aplica tu temporizador predeterminado: tus mensajes en este grupo se eliminan %@ después de enviarse.";
+
+"air_autodelete_days" = "%d días";
+
+"air_autodelete_hours" = "%d horas";
+
+"air_autodelete_minutes" = "%d minutos";
+
+"air_autodelete_months" = "%d meses";
+
+"air_autodelete_weeks" = "%d semanas";

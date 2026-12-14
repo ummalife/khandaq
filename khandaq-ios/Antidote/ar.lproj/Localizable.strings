@@ -1893,3 +1893,72 @@
 "air_restore_newer" = "أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من Khandaq. حدّث التطبيق أولًا.";
 "air_restore_damaged" = "النسخة الاحتياطية تالفة ولا يمكن استعادتها.";
 "air_restore_no_room_format" = "لا توجد مساحة كافية: تحتاج النسخة الاحتياطية إلى %1$@، والمتاح %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "الحذف التلقائي للرسائل";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "الحذف التلقائي لرسائلي";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "متوقف";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "مدة أخرى";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "سنة واحدة";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "المتبقي حتى الحذف: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "الحذف التلقائي: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "ينطبق على الرسائل الجديدة في هذه المحادثة لديكما كليكما. تبقى الرسائل المرسلة سابقًا.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "ينطبق على الرسائل التي ترسلها في هذه المجموعة من الآن فصاعدًا، لدى كل الأعضاء. تبقى الرسائل المرسلة سابقًا.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "الإصدارات القديمة من Khandaq وتطبيقات Tox الأخرى تحتفظ بالرسائل.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "سيصل هذا التغيير إلى %@ عندما يكون متصلًا.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "تطبيق %@ لا يدعم الحذف التلقائي: تبقى الرسائل على جهازه.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "ينطبق على المحادثات الجديدة مع شخص وعلى رسائلك في المجموعات التي تنشئها أو تنضم إليها. تبقى محادثاتك الحالية كما هي.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "تطبيق على المحادثات";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "فعّلتَ الحذف التلقائي للرسائل: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "أوقفتَ الحذف التلقائي.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "يُطبَّق هنا مؤقتك الافتراضي: %@. تُحذف الرسائل الجديدة بعد هذه المدة من إرسالها.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "فعّل %1$@ الحذف التلقائي للرسائل: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "أوقف %@ الحذف التلقائي.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "فعّل %1$@ الحذف التلقائي للمحادثات الجديدة: %2$@. تُحذف الرسائل الجديدة هنا بعد هذه المدة من إرسالها.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "الحذف التلقائي لرسائلك في هذه المجموعة: %@ بعد الإرسال.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "أوقفتَ الحذف التلقائي لرسائلك في هذه المجموعة.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "يُطبَّق هنا مؤقتك الافتراضي: %@. تُحذف رسائلك في هذه المجموعة بعد هذه المدة من إرسالها.";

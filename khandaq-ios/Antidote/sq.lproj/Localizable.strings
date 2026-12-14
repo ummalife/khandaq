@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Nuk ka hapësirë të mjaftueshme: kopja rezervë kërkon %1$@, të lira janë %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Fshirja automatike e mesazheve";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Fshirja automatike e mesazheve të mia";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Joaktiv";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Periudhë tjetër";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 vit";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Deri në fshirje: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Fshirja automatike: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Vlen për mesazhet e reja në këtë bisedë, për të dy ju. Mesazhet e dërguara më parë mbeten.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Vlen për mesazhet që dërgoni në këtë grup tani e tutje, për çdo anëtar. Mesazhet e dërguara më parë mbeten.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Versionet e vjetra të Khandaq dhe aplikacionet e tjera Tox i mbajnë mesazhet.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ e merr këtë ndryshim kur të jetë në linjë.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@: aplikacioni i këtij personi nuk e mbështet fshirjen automatike, mesazhet mbeten në pajisjen e tij.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Vlen për bisedat e reja me një person dhe për mesazhet tuaja në grupet që krijoni ose ku bashkoheni. Bisedat ekzistuese mbeten siç janë.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Zbato te bisedat";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Aktivizuat fshirjen automatike të mesazheve: %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Çaktivizuat fshirjen automatike.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Këtu vlen kohëmatësi juaj i parazgjedhur: %@. Mesazhet e reja fshihen pas kësaj kohe nga dërgimi.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ aktivizoi fshirjen automatike të mesazheve: %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ çaktivizoi fshirjen automatike.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ka aktivizuar fshirjen automatike për bisedat e reja: %2$@. Mesazhet e reja këtu fshihen pas kësaj kohe nga dërgimi.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Fshirja automatike e mesazheve tuaja në këtë grup: %@ pas dërgimit.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Çaktivizuat fshirjen automatike për mesazhet tuaja në këtë grup.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Këtu vlen kohëmatësi juaj i parazgjedhur: %@. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.";
+
+"air_autodelete_days" = "%d ditë";
+
+"air_autodelete_hours" = "%d orë";
+
+"air_autodelete_minutes" = "%d minuta";
+
+"air_autodelete_months" = "%d muaj";
+
+"air_autodelete_weeks" = "%d javë";

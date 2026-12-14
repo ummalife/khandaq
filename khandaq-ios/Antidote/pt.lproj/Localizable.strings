@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Espaço insuficiente: o backup precisa de %1$@, há %2$@ livres.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Excluir mensagens automaticamente";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Excluir minhas mensagens automaticamente";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Desativado";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Outro período";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 ano";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Exclusão em %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Exclusão automática: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Vale para as novas mensagens desta conversa, para vocês dois. As mensagens enviadas antes continuam.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Vale para as mensagens que você enviar neste grupo a partir de agora, para todos os membros. As mensagens enviadas antes continuam.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Versões antigas do Khandaq e outros apps do Tox mantêm as mensagens.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ vai receber esta alteração quando ficar online.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "O app de %@ não oferece exclusão automática: as mensagens continuam no dispositivo dessa pessoa.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Vale para novas conversas com uma pessoa e para suas mensagens nos grupos que você criar ou em que entrar. As conversas que você já tem continuam como estão.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Aplicar às conversas";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Você definiu a exclusão automática das mensagens após %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Você desativou a exclusão automática.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Seu temporizador padrão vale aqui: as novas mensagens são excluídas %@ após o envio.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ definiu a exclusão automática das mensagens após %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ desativou a exclusão automática.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ativou a exclusão automática para novas conversas: aqui, as novas mensagens são excluídas %2$@ após o envio.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Suas mensagens neste grupo são excluídas %@ após o envio.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Você desativou a exclusão automática das suas mensagens neste grupo.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Seu temporizador padrão vale aqui: suas mensagens neste grupo são excluídas %@ após o envio.";
+
+"air_autodelete_days" = "%d dias";
+
+"air_autodelete_hours" = "%d horas";
+
+"air_autodelete_minutes" = "%d minutos";
+
+"air_autodelete_months" = "%d meses";
+
+"air_autodelete_weeks" = "%d semanas";

@@ -164,6 +164,14 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
         privacy.onReadReceiptsChange = { [weak self] on in
             self?.toxManager?.chats.setSendsSeenReceipts(on)
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 10): the default timer, and Apply to chats.
+        privacy.autoDeleteBook = toxManager?.chats.autoDelete
+        privacy.onApplyAutoDelete = { [weak self, weak privacy] in
+            guard let self = self, let manager = self.toxManager, let privacy = privacy else {
+                return
+            }
+            AutoDeleteApply.present(manager: manager, from: privacy)
+        }
         privacy.onShowLock = { [weak self] in
             guard let self = self else {
                 return

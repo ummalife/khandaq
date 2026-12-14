@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "በቂ ቦታ የለም፦ ምትኬው %1$@ ያስፈልገዋል፣ %2$@ ነፃ ነው።";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "መልእክቶችን በራስ-ሰር መሰረዝ";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "የእኔን መልእክቶች በራስ-ሰር መሰረዝ";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "ጠፍቷል";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "ሌላ ጊዜ";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 ዓመት";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "ከ%@ በኋላ ይሰረዛል";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "በራስ-ሰር መሰረዝ፦ %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "በዚህ ውይይት ውስጥ ላሉ አዲስ መልእክቶች ለሁለታችሁም ይሠራል። ቀደም ብለው የተላኩ መልእክቶች ይቀራሉ።";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "ከአሁን ጀምሮ በዚህ ቡድን ውስጥ ለሚልኳቸው መልእክቶች ለሁሉም አባላት ይሠራል። ቀደም ብለው የተላኩ መልእክቶች ይቀራሉ።";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "የቆዩ የKhandaq ስሪቶች እና ሌሎች የTox መተግበሪያዎች መልእክቶቹን ያስቀምጣሉ።";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ መስመር ላይ ሲሆኑ ይህን ለውጥ ያገኛሉ።";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "የ%@ መተግበሪያ በራስ-ሰር መሰረዝን አይደግፍም፦ መልእክቶቹ በመሣሪያቸው ላይ ይቀራሉ።";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "ከአንድ ሰው ጋር ለሚጀመሩ አዲስ ውይይቶች እና በሚፈጥሯቸው ወይም በሚቀላቀሏቸው ቡድኖች ውስጥ ላሉ መልእክቶችዎ ይሠራል። አሁን ያሉዎት ውይይቶች እንዳሉ ይቀራሉ።";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "በውይይቶች ላይ ተግብር";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "መልእክቶች ከ%@ በኋላ በራስ-ሰር እንዲሰረዙ አዘጋጅተዋል።";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "በራስ-ሰር መሰረዝን አጥፍተዋል።";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ አዲስ መልእክቶች ከተላኩ ከ%@ በኋላ ይሰረዛሉ።";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ መልእክቶች ከ%2$@ በኋላ በራስ-ሰር እንዲሰረዙ አዘጋጅተዋል።";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ በራስ-ሰር መሰረዝን አጥፍተዋል።";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ለአዲስ ውይይቶች በራስ-ሰር መሰረዝን አብርተዋል፦ እዚህ ያሉ አዲስ መልእክቶች ከተላኩ ከ%2$@ በኋላ ይሰረዛሉ።";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ%@ በኋላ ይሰረዛሉ።";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "በዚህ ቡድን ውስጥ ላሉ መልእክቶችዎ በራስ-ሰር መሰረዝን አጥፍተዋል።";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ%@ በኋላ ይሰረዛሉ።";
+
+"air_autodelete_days" = "%d ቀናት";
+
+"air_autodelete_hours" = "%d ሰዓታት";
+
+"air_autodelete_minutes" = "%d ደቂቃ";
+
+"air_autodelete_months" = "%d ወራት";
+
+"air_autodelete_weeks" = "%d ሳምንታት";

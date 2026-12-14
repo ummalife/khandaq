@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "空き容量が足りません：バックアップには%1$@が必要ですが、空きは%2$@です。";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "メッセージの自動削除";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "自分のメッセージの自動削除";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "オフ";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "その他の期間";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1年";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "%@後に削除";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "自動削除：%@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "このチャットの新しいメッセージに適用され、双方に反映されます。以前に送信されたメッセージは残ります。";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "今後このグループであなたが送信するメッセージに適用され、すべてのメンバーに反映されます。以前に送信されたメッセージは残ります。";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "古いバージョンのKhandaqやほかのToxアプリでは、メッセージは残ります。";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@がオンラインになると、この変更が届きます。";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@のアプリは自動削除に対応していません：相手のデバイスにはメッセージが残ります。";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "相手との新しいチャットと、あなたが作成または参加するグループでの自分のメッセージに適用されます。今あるチャットはそのままです。";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "チャットに適用";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "メッセージが%@後に自動削除されるように設定しました。";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "自動削除をオフにしました。";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "ここではデフォルトのタイマーが適用されます：新しいメッセージは送信から%@後に削除されます。";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@がメッセージを%2$@後に自動削除するよう設定しました。";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@が自動削除をオフにしました。";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@は新しいチャットで自動削除をオンにしています：ここでの新しいメッセージは送信から%2$@後に削除されます。";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "このグループでのあなたのメッセージは、送信から%@後に削除されます。";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "このグループでの自分のメッセージの自動削除をオフにしました。";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "ここではデフォルトのタイマーが適用されます：このグループでのあなたのメッセージは送信から%@後に削除されます。";
+
+"air_autodelete_days" = "%d日";
+
+"air_autodelete_hours" = "%d時間";
+
+"air_autodelete_minutes" = "%d分";
+
+"air_autodelete_months" = "%dか月";
+
+"air_autodelete_weeks" = "%d週間";

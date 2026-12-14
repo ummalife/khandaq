@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSubmanagerFriendsImpl.h"
+#import "OCTAutoDeleteBook.h"
 #import "OCTLogging.h"
 #import "OCTTox.h"
 #import "OCTTox+Private.h"
@@ -1047,6 +1048,12 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         friend = existingFriend;
     } else {
         [realmManager addObject:friend];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rule 2): a contact added here begins with the default timer.
+        id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+        OCTAutoDeleteBook *autoDelete = [chats respondsToSelector:@selector(autoDeleteBook)] ? chats.autoDeleteBook : nil;
+        if (autoDelete.defaultPeriod > 0) {
+            [autoDelete beginWithDefaultInChat:[realmManager getOrCreateChatWithFriend:friend]];
+        }
     }
     [self keepContactAddressHex:addressHex];
 

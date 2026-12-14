@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Yeterli alan yok: yedek için %1$@ gerekiyor, boş alan %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Mesajları otomatik silme";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Mesajlarımı otomatik silme";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Kapalı";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Başka süre";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 yıl";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "%@ sonra silinecek";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Otomatik silme: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Bu sohbetteki yeni mesajlar için, ikiniz için de geçerlidir. Daha önce gönderilen mesajlar kalır.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Bu gruba bundan sonra gönderdiğiniz mesajlar için, tüm üyelerde geçerlidir. Daha önce gönderilen mesajlar kalır.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq’ın eski sürümleri ve diğer Tox uygulamaları mesajları saklar.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ çevrimiçi olduğunda bu değişikliği alır.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ adlı kişinin uygulaması otomatik silmeyi desteklemiyor: mesajlar onun cihazında kalır.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Bir kişiyle yeni sohbetler ve oluşturduğunuz ya da katıldığınız gruplardaki mesajlarınız için geçerlidir. Mevcut sohbetler olduğu gibi kalır.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Sohbetlere uygula";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Mesajları %@ sonra otomatik silinecek şekilde ayarladınız.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Otomatik silmeyi kapattınız.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Varsayılan zamanlayıcınız burada geçerli: yeni mesajlar gönderildikten %@ sonra silinir.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@, mesajları %2$@ sonra otomatik silinecek şekilde ayarladı.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ otomatik silmeyi kapattı.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ yeni sohbetler için otomatik silmeyi açtı: buradaki yeni mesajlar gönderildikten %2$@ sonra silinir.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Bu gruptaki mesajlarınız gönderildikten %@ sonra silinir.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Bu gruptaki mesajlarınız için otomatik silmeyi kapattınız.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Varsayılan zamanlayıcınız burada geçerli: bu gruptaki mesajlarınız gönderildikten %@ sonra silinir.";
+
+"air_autodelete_days" = "%d gün";
+
+"air_autodelete_hours" = "%d saat";
+
+"air_autodelete_minutes" = "%d dakika";
+
+"air_autodelete_months" = "%d ay";
+
+"air_autodelete_weeks" = "%d hafta";

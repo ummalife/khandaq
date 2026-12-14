@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Niet genoeg ruimte: de back-up heeft %1$@ nodig, %2$@ vrij.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Berichten automatisch verwijderen";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Mijn berichten automatisch verwijderen";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Uit";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Andere periode";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 jaar";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Wordt over %@ verwijderd";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Automatisch verwijderen: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Geldt voor nieuwe berichten in deze chat, voor jullie allebei. Eerder verstuurde berichten blijven staan.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Geldt vanaf nu voor de berichten die jij in deze groep verstuurt, bij alle leden. Eerder verstuurde berichten blijven staan.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Oudere versies van Khandaq en andere Tox-apps bewaren de berichten.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ krijgt deze wijziging zodra die persoon online is.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "De app van %@ ondersteunt automatisch verwijderen niet: de berichten blijven op dat apparaat staan.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Geldt voor nieuwe chats met een persoon en voor je berichten in groepen die je maakt of waar je lid van wordt. Je huidige chats blijven zoals ze zijn.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Toepassen op chats";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Je hebt berichten ingesteld om automatisch te verwijderen na %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Je hebt automatisch verwijderen uitgezet.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Hier geldt je standaardtimer: nieuwe berichten worden %@ na het versturen verwijderd.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ heeft berichten ingesteld om automatisch te verwijderen na %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ heeft automatisch verwijderen uitgezet.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ heeft automatisch verwijderen aan voor nieuwe chats: nieuwe berichten worden hier %2$@ na het versturen verwijderd.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Je berichten in deze groep worden %@ na het versturen verwijderd.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Je hebt automatisch verwijderen uitgezet voor je berichten in deze groep.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Hier geldt je standaardtimer: je berichten in deze groep worden %@ na het versturen verwijderd.";
+
+"air_autodelete_days" = "%d dagen";
+
+"air_autodelete_hours" = "%d uur";
+
+"air_autodelete_minutes" = "%d minuten";
+
+"air_autodelete_months" = "%d maanden";
+
+"air_autodelete_weeks" = "%d weken";

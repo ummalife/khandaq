@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Spazio insufficiente: il backup richiede %1$@, liberi %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Eliminazione automatica dei messaggi";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Eliminazione automatica dei miei messaggi";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Disattivato";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Altro periodo";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 anno";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Eliminazione tra %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Eliminazione automatica: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Vale per i nuovi messaggi di questa chat, per entrambi. I messaggi inviati prima restano.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Vale per i messaggi che invii in questo gruppo da ora in poi, per tutti i membri. I messaggi inviati prima restano.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Le versioni precedenti di Khandaq e le altre app Tox conservano i messaggi.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ riceverà questa modifica quando sarà online.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "L’app di %@ non supporta l’eliminazione automatica: i messaggi restano sul suo dispositivo.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Vale per le nuove chat con una persona e per i tuoi messaggi nei gruppi che crei o a cui ti unisci. Le chat che hai ora restano come sono.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Applica alle chat";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Hai impostato l’eliminazione automatica dei messaggi dopo %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Hai disattivato l’eliminazione automatica.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Qui vale il tuo timer predefinito: i nuovi messaggi vengono eliminati %@ dopo l’invio.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ ha impostato l’eliminazione automatica dei messaggi dopo %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ ha disattivato l’eliminazione automatica.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ ha attivato l’eliminazione automatica per le nuove chat: qui i nuovi messaggi vengono eliminati %2$@ dopo l’invio.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "I tuoi messaggi in questo gruppo vengono eliminati %@ dopo l’invio.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Hai disattivato l’eliminazione automatica dei tuoi messaggi in questo gruppo.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Qui vale il tuo timer predefinito: i tuoi messaggi in questo gruppo vengono eliminati %@ dopo l’invio.";
+
+"air_autodelete_days" = "%d giorni";
+
+"air_autodelete_hours" = "%d ore";
+
+"air_autodelete_minutes" = "%d minuti";
+
+"air_autodelete_months" = "%d mesi";
+
+"air_autodelete_weeks" = "%d settimane";

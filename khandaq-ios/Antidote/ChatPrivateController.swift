@@ -2449,6 +2449,7 @@ private extension ChatPrivateController {
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
                                   footer: menuFooter(for: message, cell: cell),
+                                  deletesIn: AutoDeleteWords.menuLine(of: message),
                                   onPick: { [weak self] emoji in
                                       // KHANDAQ (audit #11): guard against a peer-retracted (invalidated) message.
                                       guard let self = self, !message.isInvalidated else { return }
@@ -2927,6 +2928,10 @@ private extension ChatPrivateController {
                     }
                     // KHANDAQ (0.2.57): what came in while the person looks at the conversation is seen.
                     self.reportSeenAfterThisChange()
+                    // KHANDAQ (task 31): a change of the timer comes with its service line.
+                    if !insertions.isEmpty {
+                        self.autoDeleteChanged()
+                    }
                     // KHANDAQ (redesign stage 2): the rows of the log change with the messages; the
                     // tray takes what waits for the person, a new message rises into the log.
                     self.displayGeneration += 1
@@ -3283,6 +3288,8 @@ private extension ChatPrivateController {
         titleView.configure(name: name,
                             style: .person(initials: AirInitials.from(name), tone: AirTone.index(for: friend.publicKey)),
                             photo: personPhoto(friend))
+        // KHANDAQ (task 31): the small timer at the picture while the chat's timer is on.
+        titleView.setAutoDelete(period: autoDeleteState(of: friend)?.held.timer.period ?? 0)
     }
 
     /// The person's photo, decoded once for its bytes (task 19A, PWR-02): every change of the person, a flip of typing
@@ -5093,7 +5100,8 @@ extension ChatPrivateController {
     /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
         return [content.name, content.statusMessage, content.linkText, content.notifications, content.notifyValue,
-                content.verification, String(content.photo != nil), content.copy.text, content.wallpaper ?? ""]
+                content.verification, String(content.photo != nil), content.copy.text, content.wallpaper ?? "",
+                content.autoDelete ?? "", content.autoDeleteNote ?? ""]
             .joined(separator: "|")
     }
 
@@ -5157,7 +5165,55 @@ extension ChatPrivateController {
                 address: friend.address)
         // KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, under Notifications.
         content.wallpaper = ChatWallpaperTarget.key(of: chat).map { ChatWallpaperTarget.rowValue(chat: $0) }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1 and 11 rule 3): the row Auto-delete messages, after them.
+        if let state = autoDeleteState(of: friend) {
+            content.autoDelete = AutoDeleteWords.name(state.held.timer.period)
+            content.autoDeleteNote = AutoDeleteNotes.pending(state.notice, personName: shortName)
+        }
         return content
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 2.1): the timer of the chat and what is said of our change, for a contact
+    /// who is not blocked; nil for any other chat (Saved Messages, a removed or blocked contact).
+    fileprivate func autoDeleteState(of friend: OCTFriend) -> (held: OCTAutoDeleteHeld, notice: OCTAutoDeleteNotice, key: String)? {
+        guard !friend.isInvalidated, !chat.isInvalidated, let book = submanagerChats.autoDelete,
+              let key = book.friendKey(of: chat),
+              OCTAutoDelete.offersTimer(person: true, saved: chat.isSavedMessages, community: false, contact: true,
+                                        blocked: AirLocalStore.shared.isBlocked(publicKey: key), member: false, role: nil) else {
+            return nil
+        }
+        return (book.held(friendKey: key), book.notice(friendKey: key, online: isFriendOnline), key)
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 2): the choices of the chat's timer; a period picked becomes the
+    /// chat's timer, for both of them (OCTAutoDeleteBook change), and the dossier and the header follow.
+    fileprivate func openAutoDeleteChoices() {
+        guard managersAreThere, let friend = friend, let state = autoDeleteState(of: friend) else {
+            return
+        }
+        let name = AirTranscript.shortName(personName(friend))
+        let choices = AutoDeleteChoicesController(title: String(localized: "air_autodelete_title"),
+                                                  held: state.held.timer.period,
+                                                  notes: AutoDeleteNotes.person(state.notice, personName: name))
+        choices.onChoose = { [weak self] period in
+            guard let self = self, self.managersAreThere, !self.chat.isInvalidated else {
+                return
+            }
+            _ = self.submanagerChats.autoDelete?.change(period: period, in: self.chat, byDefault: false)
+            self.autoDeleteChanged()
+        }
+        choices.show(from: self)
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the timer of the chat changed, or may have (a change taken, our
+    /// own, its confirmation): the small timer of the header and the open dossier say it.
+    fileprivate func autoDeleteChanged() {
+        guard let friend = friend, !friend.isInvalidated, titleView != nil else {
+            return
+        }
+        let period = autoDeleteState(of: friend)?.held.timer.period ?? 0
+        titleView.setAutoDelete(period: period)
+        refreshDossierIfNeeded()
     }
 
     fileprivate func wireDossier(_ dossier: AirDossierView) {
@@ -5206,6 +5262,9 @@ extension ChatPrivateController {
         }
         dossier.onWallpaper = { [weak self] in
             self?.openWallpaper()
+        }
+        dossier.onAutoDelete = { [weak self] in
+            self?.openAutoDeleteChoices()
         }
         dossier.onClearHistory = { [weak self] in
             self?.confirmClearHistory()

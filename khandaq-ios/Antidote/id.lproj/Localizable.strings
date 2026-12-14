@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ruang tidak cukup: cadangan memerlukan %1$@, tersedia %2$@.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Hapus pesan otomatis";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Hapus pesan saya otomatis";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Nonaktif";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Durasi lain";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 tahun";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Terhapus dalam %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Hapus otomatis: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Berlaku untuk pesan baru di chat ini, bagi Anda berdua. Pesan yang dikirim sebelumnya tetap ada.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Berlaku untuk pesan yang Anda kirim di grup ini mulai sekarang, bagi semua anggota. Pesan yang dikirim sebelumnya tetap ada.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq versi lama dan aplikasi Tox lain tetap menyimpan pesan.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ akan menerima perubahan ini saat online.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "Aplikasi %@ tidak mendukung hapus otomatis: pesan tetap ada di perangkatnya.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Berlaku untuk chat baru dengan seseorang dan untuk pesan Anda di grup yang Anda buat atau ikuti. Chat yang sudah ada tetap seperti semula.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Terapkan ke chat";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Anda mengatur pesan agar terhapus otomatis setelah %@.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Anda menonaktifkan hapus otomatis.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Timer default Anda berlaku di sini: pesan baru dihapus %@ setelah dikirim.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ mengatur pesan agar terhapus otomatis setelah %2$@.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ menonaktifkan hapus otomatis.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ mengaktifkan hapus otomatis untuk chat baru: pesan baru di sini dihapus %2$@ setelah dikirim.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Pesan Anda di grup ini dihapus %@ setelah dikirim.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Anda menonaktifkan hapus otomatis untuk pesan Anda di grup ini.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Timer default Anda berlaku di sini: pesan Anda di grup ini dihapus %@ setelah dikirim.";
+
+"air_autodelete_days" = "%d hari";
+
+"air_autodelete_hours" = "%d jam";
+
+"air_autodelete_minutes" = "%d menit";
+
+"air_autodelete_months" = "%d bulan";
+
+"air_autodelete_weeks" = "%d minggu";

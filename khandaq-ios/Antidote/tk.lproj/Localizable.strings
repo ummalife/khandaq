@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Ýer ýeterlik däl: ätiýaçlyk nusga üçin %1$@ gerek, %2$@ boş.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Habarlary awtomatik pozmak";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Habarlarymy awtomatik pozmak";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Öçük";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Başga möhlet";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 ýyl";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Pozulmagyna galdy: %@";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Awtomatik pozmak: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Bu çatdaky täze habarlara, ikiňiz üçin hem degişlidir. Öň iberilen habarlar galýar.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Mundan beýläk bu topara iberjek habarlaryňyza, ähli agzalarda degişlidir. Öň iberilen habarlar galýar.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Khandaq-yň köne wersiýalary we beýleki Tox programmalary habarlary saklaýar.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ onlaýn bolanda bu üýtgetmäni alar.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "%@ atly adamyň programmasy awtomatik pozmagy goldamaýar: habarlar onuň enjamynda galýar.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Bir adam bilen täze çatlara we özüňiz döreden ýa-da goşulan toparlaryňyzdaky habarlaryňyza degişlidir. Häzirki çatlar şol durşuna galýar.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Çatlara ulan";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Siz habarlary %@ geçenden soň awtomatik pozular ýaly sazladyňyz.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Siz awtomatik pozmagy öçürdiňiz.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Bu ýerde deslapky taýmeriňiz işleýär: täze habarlar iberilenden %@ geçende pozulýar.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ habarlary %2$@ geçenden soň awtomatik pozular ýaly sazlady.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ awtomatik pozmagy öçürdi.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ täze çatlar üçin awtomatik pozmagy açdy: bu ýerdäki täze habarlar iberilenden %2$@ geçende pozulýar.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Bu topardaky habarlaryňyz iberilenden %@ geçende pozulýar.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Siz bu topardaky habarlaryňyz üçin awtomatik pozmagy öçürdiňiz.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Bu ýerde deslapky taýmeriňiz işleýär: bu topardaky habarlaryňyz iberilenden %@ geçende pozulýar.";
+
+"air_autodelete_days" = "%d gün";
+
+"air_autodelete_hours" = "%d sagat";
+
+"air_autodelete_minutes" = "%d minut";
+
+"air_autodelete_months" = "%d aý";
+
+"air_autodelete_weeks" = "%d hepde";

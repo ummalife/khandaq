@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "Meel ku filan ma jirto: nuqulka kaydka wuxuu u baahan yahay %1$@, %2$@ ayaa bannaan.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "Si toos ah u tirtir fariimaha";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "Si toos ah u tirtir fariimahayga";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "Dansan";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "Muddo kale";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 sano";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "Waa la tirtirayaa %@ kadib";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "Tirtir toos ah: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "Waxay khusaysaa fariimaha cusub ee wada-sheekaysigan, labadiinaba. Fariimaha hore loo diray way sii jiraan.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "Waxay khusaysaa fariimaha aad kooxdan ku dirto hadda wixii ka dambeeya, xubin kasta. Fariimaha hore loo diray way sii jiraan.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "Noocyada hore ee Khandaq iyo apps-ka kale ee Tox way hayaan fariimaha.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ wuxuu helayaa isbeddelkan marka uu khadka ku jiro.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "App-ka %@ ma taageero tirtirka tooska ah: fariimuhu waxay ku hadhayaan qalabkiisa.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "Waxay khusaysaa wada-sheekaysiyada cusub ee qof iyo fariimahaaga kooxaha aad abuurto ama ku biirto. Wada-sheekaysiyada aad hadda haysato sidooda ayay ahaanayaan.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "Ku dabaq wada-sheekaysiyada";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "Waxaad dejisay in fariimaha si toos ah loo tirtiro %@ kadib.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "Waxaad damisay tirtirka tooska ah.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimaha cusub waxaa la tirtiraa %@ kadib marka la diro.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ wuxuu dejiyay in fariimaha si toos ah loo tirtiro %2$@ kadib.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ wuxuu damiyay tirtirka tooska ah.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ wuxuu shiday tirtirka tooska ah ee wada-sheekaysiyada cusub: fariimaha cusub ee halkan waxaa la tirtiraa %2$@ kadib marka la diro.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "Fariimahaaga kooxdan waxaa la tirtiraa %@ kadib marka la diro.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "Waxaad damisay tirtirka tooska ah ee fariimahaaga kooxdan.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa %@ kadib marka la diro.";
+
+"air_autodelete_days" = "%d maalmood";
+
+"air_autodelete_hours" = "%d saacadood";
+
+"air_autodelete_minutes" = "%d daqiiqo";
+
+"air_autodelete_months" = "%d bilood";
+
+"air_autodelete_weeks" = "%d toddobaad";

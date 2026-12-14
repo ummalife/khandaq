@@ -3484,3 +3484,82 @@
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
 "air_restore_no_room_format" = "فضای کافی نیست: نسخهٔ پشتیبان به %1$@ نیاز دارد، %2$@ آزاد است.";
+
+/* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
+"air_autodelete_title" = "حذف خودکار پیام‌ها";
+
+/* auto-delete: the row of our own timer in a group's settings */
+"air_autodelete_title_own" = "حذف خودکار پیام‌های من";
+
+/* auto-delete: the value of no timer */
+"air_autodelete_off" = "خاموش";
+
+/* auto-delete: the choice that opens the longer list of periods */
+"air_autodelete_other" = "مدت دیگر";
+
+/* auto-delete: a period of 365 days */
+"air_autodelete_year" = "1 سال";
+
+/* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
+"air_autodelete_remaining" = "%@ دیگر حذف می‌شود";
+
+/* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
+"air_autodelete_spoken" = "حذف خودکار: %@";
+
+/* auto-delete: the note under the choices of a chat with a person */
+"air_autodelete_note_person" = "برای پیام‌های جدید این گفت‌وگو و برای هر دوی شما اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.";
+
+/* auto-delete: the note under the choices of our own timer in a group */
+"air_autodelete_note_own" = "از این پس برای پیام‌هایی که در این گروه ارسال می‌کنید و برای همهٔ اعضا اعمال می‌شود. پیام‌هایی که قبلاً ارسال شده‌اند می‌مانند.";
+
+/* auto-delete: the note under every list of choices */
+"air_autodelete_note_old" = "نسخه‌های قدیمی Khandaq و دیگر برنامه‌های Tox پیام‌ها را نگه می‌دارند.";
+
+/* auto-delete: our change has not reached the person yet: %@ the person's name */
+"air_autodelete_waiting" = "%@ وقتی آنلاین شود این تغییر را دریافت می‌کند.";
+
+/* auto-delete: the person's app took no timer: %@ the person's name */
+"air_autodelete_unsupported" = "برنامهٔ %@ از حذف خودکار پشتیبانی نمی‌کند: پیام‌ها روی دستگاه او می‌مانند.";
+
+/* auto-delete: the note of the default timer under Settings > Privacy */
+"air_autodelete_default_note" = "برای گفت‌وگوهای جدید با یک شخص و برای پیام‌های شما در گروه‌هایی که می‌سازید یا به آن‌ها می‌پیوندید اعمال می‌شود. گفت‌وگوهای فعلی همان‌طور که هستند می‌مانند.";
+
+/* auto-delete: under the default timer, makes it the timer of the chats chosen */
+"air_autodelete_apply" = "اعمال روی گفت‌وگوها";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_set" = "شما حذف خودکار پیام‌ها را پس از %@ تنظیم کردید.";
+
+/* auto-delete: a service line */
+"air_autodelete_line_our_off" = "شما حذف خودکار را خاموش کردید.";
+
+/* auto-delete: a service line: %@ a period's name */
+"air_autodelete_line_our_default" = "زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های جدید %@ پس از ارسال حذف می‌شوند.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_set" = "%1$@ حذف خودکار پیام‌ها را پس از %2$@ تنظیم کرد.";
+
+/* auto-delete: a service line: %@ the person's name */
+"air_autodelete_line_their_off" = "%@ حذف خودکار را خاموش کرد.";
+
+/* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
+"air_autodelete_line_their_default" = "%1$@ حذف خودکار را برای گفت‌وگوهای جدید روشن کرده است: پیام‌های جدید اینجا %2$@ پس از ارسال حذف می‌شوند.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_set" = "پیام‌های شما در این گروه %@ پس از ارسال حذف می‌شوند.";
+
+/* auto-delete: a service line of our own timer in a group */
+"air_autodelete_line_own_off" = "شما حذف خودکار پیام‌های خود را در این گروه خاموش کردید.";
+
+/* auto-delete: a service line of our own timer in a group: %@ a period's name */
+"air_autodelete_line_own_default" = "زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %@ پس از ارسال حذف می‌شوند.";
+
+"air_autodelete_days" = "%d روز";
+
+"air_autodelete_hours" = "%d ساعت";
+
+"air_autodelete_minutes" = "%d دقیقه";
+
+"air_autodelete_months" = "%d ماه";
+
+"air_autodelete_weeks" = "%d هفته";

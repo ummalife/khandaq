@@ -546,3 +546,98 @@ final class AirInviteListView: UIView {
         onChange?()
     }
 }
+
+// MARK: - Khandaq Community
+
+/// KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card at the top of the chat of Khandaq Community, in the
+/// group's top stack under the pinned strip, over the log: what the group is, why the person is in it and what they
+/// can do, and Got it, which takes it away for good in the profile. The plate of the card of encryption
+/// (ChatPrivateController): sunken, the radius of a card. At most `AirGroupReadOnlyBar.screenShare` of the
+/// conversation (ChatGroupController); past that its words scroll inside it, the title and Got it in sight.
+final class AirCommunityCardView: UIView {
+    var onGotIt: (() -> Void)?
+
+    private let plate = UIView()
+    private let titleLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 0)
+    private let wordsLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    private let scroller = UIScrollView()
+    let gotItButton = AirButton(style: .ink, title: "")
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        accessibilityIdentifier = "air.group.communityHint"
+        plate.backgroundColor = KQColor.sunken
+        plate.layer.cornerRadius = KQRadius.card
+        plate.clipsToBounds = true
+        titleLabel.text = String(localized: "air_community_hint_title")
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        titleLabel.accessibilityIdentifier = "air.group.communityHint.title"
+        wordsLabel.text = KhandaqCommunity.cardWords
+        wordsLabel.accessibilityIdentifier = "air.group.communityHint.words"
+        gotItButton.setTitle(String(localized: "air_community_hint_got_it"))
+        gotItButton.accessibilityIdentifier = "air.group.communityHint.gotIt"
+        gotItButton.addTarget(self, action: #selector(gotItTapped), for: .touchUpInside)
+        scroller.contentInsetAdjustmentBehavior = .never
+        scroller.showsHorizontalScrollIndicator = false
+
+        addSubview(plate)
+        plate.addSubview(titleLabel)
+        plate.addSubview(scroller)
+        scroller.addSubview(wordsLabel)
+        plate.addSubview(gotItButton)
+
+        plate.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x8)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+            $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
+        }
+        titleLabel.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+        }
+        scroller.snp.makeConstraints {
+            $0.top.equalTo(titleLabel.snp.bottom).offset(KQSpace.x4)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+        }
+        wordsLabel.snp.makeConstraints {
+            $0.edges.equalTo(scroller.contentLayoutGuide)
+        }
+        gotItButton.snp.makeConstraints {
+            $0.top.equalTo(scroller.snp.bottom).offset(KQSpace.x8)
+            $0.trailing.equalToSuperview().offset(-KQSpace.x12)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x12)
+            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
+            // As wide as its words, at the end edge (COMMUNITY-HINT.md rule 5): an AirButton has no width of its own.
+            $0.width.equalTo(0).priority(1.0)
+        }
+        // Nothing scrolls sideways. In height the words take what they need, unless the card's share of the
+        // conversation, a required cap (ChatGroupController), stops it first: then they scroll, as the read-only bar's.
+        scroller.contentLayoutGuide.widthAnchor.constraint(equalTo: scroller.frameLayoutGuide.widthAnchor).isActive = true
+        let fit = scroller.frameLayoutGuide.heightAnchor.constraint(equalTo: scroller.contentLayoutGuide.heightAnchor)
+        fit.priority = UILayoutPriority(UILayoutPriority.defaultHigh.rawValue - 1)
+        fit.isActive = true
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The words that scroll past the card's share: the tests read whether they are cut.
+    var wordsAreCut: Bool {
+        layoutIfNeeded()
+        return scroller.contentSize.height > scroller.bounds.height + 1
+    }
+
+    var titleText: String? {
+        return titleLabel.text
+    }
+
+    var wordsText: String? {
+        return wordsLabel.text
+    }
+
+    @objc private func gotItTapped() {
+        onGotIt?()
+    }
+}

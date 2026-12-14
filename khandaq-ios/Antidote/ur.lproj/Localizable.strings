@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "آپ نے یہ گروپ چھوڑ دیا۔";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "یہ کون سا گروپ ہے؟";
+
+"air_community_hint_card" = "%@ وہ جگہ ہے جہاں Khandaq کے لوگ ملتے ہیں: ایپ کی خبریں، سوالات اور مدد۔ ہر نیا پروفائل خود ہی اس میں شامل ہو جاتا ہے۔ آپ گروپ کی معلومات میں اسے خاموش کر سکتے ہیں یا چھوڑ سکتے ہیں: اوپر اس کے نام کو ٹیپ کریں۔ دعوت یا اس کا لنک آپ کو واپس لے آتا ہے۔";
+
+"air_community_hint_info" = "%@ وہ جگہ ہے جہاں Khandaq کے لوگ ملتے ہیں: ایپ کی خبریں، سوالات اور مدد۔ ہر نیا پروفائل خود ہی اس میں شامل ہو جاتا ہے۔ آپ اسے یہیں خاموش کر سکتے ہیں یا چھوڑ سکتے ہیں۔ دعوت یا اس کا لنک آپ کو واپس لے آتا ہے۔";
+
+"air_community_hint_got_it" = "سمجھ آ گئی";
+
 "air_group_delete" = "حذف کریں";
 
 "air_group_member_hidden_format" = "%@: پیغامات اس ڈیوائس پر چھپا دیے گئے";

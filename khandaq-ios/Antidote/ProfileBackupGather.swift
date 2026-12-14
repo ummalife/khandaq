@@ -26,6 +26,8 @@ extension ProfileBackupExport {
         snapshot.avatar = manager.user.userAvatar()
         snapshot.blocked = store.blockedKeys.map { $0.uppercased() }.filter(ProfileBackup.isKey)
         snapshot.autoDeleteDefault = manager.chats.autoDelete?.defaultPeriod ?? 0
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community.
+        snapshot.communityHintSeen = store.communityHintSeen
         gatherAppearance(into: &snapshot, choice: choice)
 
         let pins = ChatPinsStore.current

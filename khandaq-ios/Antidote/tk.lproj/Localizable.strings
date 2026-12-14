@@ -1881,6 +1881,15 @@
 
 "air_group_left_bar" = "Siz bu topardan çykdyňyz.";
 
+/* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
+"air_community_hint_title" = "Bu nähili topar?";
+
+"air_community_hint_card" = "%@ Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony toparyň maglumatynda sessiz edip ýa-da ondan çykyp bilersiňiz: ýokardaky adyna basyň. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.";
+
+"air_community_hint_info" = "%@ Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony şu ýerde sessiz edip ýa-da ondan çykyp bilersiňiz. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.";
+
+"air_community_hint_got_it" = "Düşündim";
+
 "air_group_delete" = "Poz";
 
 "air_group_member_hidden_format" = "%@: habarlar bu enjamda gizlendi";

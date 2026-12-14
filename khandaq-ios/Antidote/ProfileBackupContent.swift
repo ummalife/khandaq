@@ -216,6 +216,11 @@ extension ProfileBackup {
         if let period = autoDeleteSetting(from: json.root["autoDeleteDefault"]) {
             made["autoDeleteDefault"] = integer(period)
         }
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, kept only as the JSON
+        // value true; any other value is left out, never refused.
+        if case .bool(true)? = json.root["communityHintSeen"] {
+            made["communityHintSeen"] = .bool(true)
+        }
         return made
     }
 

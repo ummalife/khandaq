@@ -2462,13 +2462,22 @@ public class TrifaToxService extends Service
     }
 
     /**
-     * "Direct connections only" in effect: on, and no proxy. A proxy carries relay connections only (toxcore sends no
-     * UDP through it), so with both Tox could reach nothing; Settings lets only one of them on, and a pair saved
-     * before that keeps the proxy.
+     * KHANDAQ (NET-03, batch 0.2.112): UDP as the core takes it (create_tox in jni-c-toxcore.c): Use UDP on, and no
+     * proxy, which carries TCP alone.
+     */
+    static boolean udp_in_effect()
+    {
+        return NetworkDefaults.udp(MainActivity.PREF__udp_enabled == 1, bootstrap_through_proxy());
+    }
+
+    /**
+     * "Direct connections only" in effect: on, and UDP in effect, so no proxy. A proxy carries relay connections only
+     * (toxcore sends no UDP through it), so with both Tox could reach nothing; Settings lets only one of them on, and a
+     * pair saved before that keeps the proxy. With Use UDP off the same: no direct path is left (NET-03).
      */
     static boolean direct_connections_only()
     {
-        return PREF__force_udp_only && !bootstrap_through_proxy();
+        return NetworkDefaults.directOnly(PREF__force_udp_only, udp_in_effect());
     }
 
     // KHANDAQ: bootstrap runs the native bootstrap (and once resolved node hostnames with BLOCKING

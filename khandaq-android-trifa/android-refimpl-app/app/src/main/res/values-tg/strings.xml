@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Мавзӯъ</string>
     <string name="pref_description_dark_mode">Аз рӯи система, торик ё равшан. Пас аз баромадан аз «Танзимот» татбиқ мешавад.</string>
-    <string name="pref_title_udp_enabled">фаъол кардани UDP</string>
-    <string name="pref_description_udp_enabled">дар аксари дастгоҳҳои мобилӣ UDP трафики интернетро хеле зиёд мекунад.\nТағйир АЗ НАВ ОҒОЗ КАРДАНРО талаб мекунад!\nТанзими пешфарз ХОМӮШ аст</string>
     <string name="pref_title_compact_friendlist">Рӯйхати фишурдаи мухотабон</string>
     <string name="pref_description_compact_friendlist">Агар мухотабони зиёд дошта бошед, рӯйхати мухотабонро фишурдатар кунед</string>
     <string name="pref_title_notification_show_content">Нишон додани мундариҷаи огоҳиномаҳо</string>
     <string name="pref_description_notification_show_content">Матни паём ва фиристандаро дар огоҳиномаҳо нишон додан</string>
     <string name="pref_title_custom_bootstrap_nodes">Истифодаи гиреҳҳои ибтидоии фармоишӣ</string>
-    <string name="pref_title_local_discovery_enabled">Ёфтан дар LAN</string>
-    <string name="pref_description_local_discovery_enabled">истифодаи гиреҳҳои шабакаи маҳаллии LAN барои пайвасти ибтидоӣ</string>
     <string name="pref_title_U_keep_nospam">нигоҳ доштани NoSpam</string>
     <string name="pref_description_U_keep_nospam">қимати NoSpam-ро нигоҳ доштан. Ин бехатар нест, танҳо агар донед, ки чӣ кор мекунед, фаъол кунед!</string>
     <string name="pref_title_speakerphone_tweak">Ислоҳи баландгӯяк барои зангҳо</string>

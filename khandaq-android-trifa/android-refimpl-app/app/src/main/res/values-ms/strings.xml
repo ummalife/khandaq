@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Lalai sistem, gelap atau cerah. Berkuat kuasa selepas keluar dari Tetapan.</string>
-    <string name="pref_title_udp_enabled">dayakan UDP</string>
-    <string name="pref_description_udp_enabled">bagi kebanyakan peranti mudah alih, UDP akan menyebabkan trafik internet yang jauh lebih banyak.\nPerubahan memerlukan MULA SEMULA!\nTetapan lalai ialah MATI</string>
     <string name="pref_title_compact_friendlist">Senarai rakan padat</string>
     <string name="pref_description_compact_friendlist">Jadikan senarai rakan lebih padat, jika anda mempunyai senarai rakan yang panjang</string>
     <string name="pref_title_notification_show_content">Tunjukkan kandungan pemberitahuan</string>
     <string name="pref_description_notification_show_content">Paparkan teks mesej dan penghantar dalam pemberitahuan</string>
     <string name="pref_title_custom_bootstrap_nodes">Gunakan nod bootstrap tersuai</string>
-    <string name="pref_title_local_discovery_enabled">Penemuan LAN</string>
-    <string name="pref_description_local_discovery_enabled">gunakan nod pada LAN setempat untuk bootstrap</string>
     <string name="pref_title_U_keep_nospam">kekalkan NoSpam</string>
     <string name="pref_description_U_keep_nospam">kekalkan nilai NoSpam. Ini tidak selamat, aktifkan hanya jika anda tahu apa yang anda lakukan!</string>
     <string name="pref_title_speakerphone_tweak">Pembaikan pembesar suara untuk panggilan</string>

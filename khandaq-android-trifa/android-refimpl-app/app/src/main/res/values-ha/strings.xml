@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Yanayi</string>
     <string name="pref_description_dark_mode">Kamar tsarin aiki, duhu ko haske. Yana fara aiki bayan kun bar “Saituna”.</string>
-    <string name="pref_title_udp_enabled">kunna UDP</string>
-    <string name="pref_description_udp_enabled">ga yawancin naʼurorin hannu, UDP zai jawo ƙarin zirga-zirgar intanet sosai.\nSauyin yana buƙatar SAKE FARAWA!\nSaitin asali A KASHE yake</string>
     <string name="pref_title_compact_friendlist">Jerin abokai a matse</string>
     <string name="pref_description_compact_friendlist">Ku matse jerin abokai idan kuna da abokai masu yawa</string>
     <string name="pref_title_notification_show_content">Nuna abin da ke cikin sanarwa</string>
     <string name="pref_description_notification_show_content">Nuna rubutun saƙo da mai aikawa a cikin sanarwa</string>
     <string name="pref_title_custom_bootstrap_nodes">Yi amfani da naʼurorin farawa (bootstrap) na musamman</string>
-    <string name="pref_title_local_discovery_enabled">Gano naʼurori a LAN</string>
-    <string name="pref_description_local_discovery_enabled">yi amfani da naʼurori a LAN na gida don farawa</string>
     <string name="pref_title_U_keep_nospam">riƙe NoSpam</string>
     <string name="pref_description_U_keep_nospam">riƙe ƙimar NoSpam. Wannan ba shi da aminci; ku kunna shi ne kawai idan kun san abin da kuke yi!</string>
     <string name="pref_title_speakerphone_tweak">Gyaran lasifika don kira</string>

@@ -22,10 +22,6 @@
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
     <string name="pref_header_general">ಸಾಮಾನ್ಯ</string>
-    <string name="pref_title_udp_enabled">enable UDP</string>
-    <string name="pref_description_udp_enabled">for most mobile devices UDP will cause much more internet traffic.\nChange needs RESTART!\nDefault setting is OFF</string>
-    <string name="pref_title_local_discovery_enabled">LAN discovery</string>
-    <string name="pref_description_local_discovery_enabled">use nodes on local LAN to bootstrap</string>
     <string name="pref_title_U_keep_nospam">keep NoSpam</string>
     <string name="pref_description_U_keep_nospam">keep NoSpam value. This is not safe, only activate if you know what you are doing!</string>
     <string name="pref_title_X_zoom_incoming_video">Zoom Videocall Window</string>

@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Yana roƙon kyamara firam 15 a kowace daƙiƙa. A wasu wayoyi, Khandaq zai iya rufewa idan kyamara ta fara.</string>
     <string name="air_pref_direct_only_title">Haɗi kai tsaye kawai</string>
     <string name="air_pref_direct_only_summary">Khandaq yana haɗuwa kai tsaye kawai, ba ta mai isarwa ba kwata-kwata, don haka ba za a iya kaiwa ga abokan hulɗa a hanyoyin sadarwa da ke toshe hanya kai tsaye ba. Yana fara aiki lokacin da Khandaq ya sake farawa.</string>
+    <string name="air_pref_udp_title">Yi amfani da UDP</string>
+    <string name="air_pref_ipv6_title">Yi amfani da IPv6</string>
+    <string name="air_pref_lan_title">Nemo abokan hulɗa a cikin hanyar sadarwa ta gida</string>
+    <string name="air_pref_network_next_start">Yana fara aiki lokacin da Khandaq ya sake farawa.</string>
+    <string name="air_pref_udp_proxy">A kashe yake yayin da aka saita proxy: proxy yana ɗaukar TCP kawai.</string>
     <string name="air_pref_tor_title">Haɗa ta Tor</string>
     <string name="air_pref_tor_summary">Zirga-zirgar bayananku tana wucewa ta hanyar sadarwar Tor, don haka abokan hulɗa ba sa ganin adireshin intanet ɗinku. Yana buƙatar manhajar Orbot, yana da jinkiri, kuma yana fara aiki lokacin da Khandaq ya sake farawa.</string>
     <string name="air_pref_own_proxy_title">Haɗa ta proxy ɗinku</string>

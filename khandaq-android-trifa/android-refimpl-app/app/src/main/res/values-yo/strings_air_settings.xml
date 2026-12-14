@@ -63,6 +63,11 @@
     <string name="air_pref_camera_fps_summary">Ó ń ní kí kámẹ́rà ya férémù 15 ní ìṣẹ́jú-àáyá kan. Lórí àwọn fóònù kan, Khandaq lè pa dé nígbà tí kámẹ́rà bá bẹ̀rẹ̀.</string>
     <string name="air_pref_direct_only_title">Ìsopọ̀ tààrà nìkan</string>
     <string name="air_pref_direct_only_summary">Khandaq ń sopọ̀ tààrà nìkan, kì í ṣe nípasẹ̀ alárinà láé, nítorí náà a kò lè dé ọ̀dọ̀ àwọn olùbásọ̀rọ̀ tí ó wà lórí nẹ́tíwọ́ọ̀kì tí ń dènà ọ̀nà tààrà. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
+    <string name="air_pref_udp_title">Lo UDP</string>
+    <string name="air_pref_ipv6_title">Lo IPv6</string>
+    <string name="air_pref_lan_title">Wá olùbásọ̀rọ̀ lórí nẹ́tíwọ́ọ̀kì àdúgbò</string>
+    <string name="air_pref_network_next_start">Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
+    <string name="air_pref_udp_proxy">Ó wà ní pípa nígbà tí a bá ṣètò proxy: proxy ń gbé TCP nìkan.</string>
     <string name="air_pref_tor_title">Sopọ̀ nípasẹ̀ Tor</string>
     <string name="air_pref_tor_summary">Dátà yín ń lọ nípasẹ̀ nẹ́tíwọ́ọ̀kì Tor, nítorí náà àwọn olùbásọ̀rọ̀ kò rí àdírẹ́sì íńtánẹ́ẹ̀tì yín. Ó nílò áàpù Orbot, ó lọ́ra jù, yóò sì bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
     <string name="air_pref_own_proxy_title">Sopọ̀ nípasẹ̀ proxy tiyín</string>

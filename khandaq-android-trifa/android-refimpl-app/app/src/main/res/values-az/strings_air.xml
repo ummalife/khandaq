@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Bağlantı</string>
     <string name="air_settings_restore_network">Standart şəbəkə ayarlarını bərpa et</string>
     <string name="air_settings_restore_network_question">Standart şəbəkə ayarları bərpa edilsin?</string>
-    <string name="air_settings_restore_network_note">Tor, öz proksiniz və «Yalnız birbaşa bağlantılar» yeni profilin dəyərlərinə qayıdır. Onlar Khandaq növbəti dəfə başlayanda qüvvəyə minir.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, yerli şəbəkə, Tor, öz proksiniz və «Yalnız birbaşa bağlantılar» yeni profilin dəyərlərinə qayıdır. Onlar Khandaq növbəti dəfə başlayanda qüvvəyə minir.</string>
     <string name="air_settings_restore_network_verb">Bərpa et</string>
     <string name="air_settings_network_restored">Şəbəkə ayarları bərpa olundu</string>
     <string name="air_settings_about">Haqqında</string>

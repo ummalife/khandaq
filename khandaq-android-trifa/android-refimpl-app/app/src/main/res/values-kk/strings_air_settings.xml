@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Камерадан секундына 15 кадр сұрайды. Кейбір телефондарда камера іске қосылғанда Khandaq жабылып қалуы мүмкін.</string>
     <string name="air_pref_direct_only_title">Тек тікелей қосылымдар</string>
     <string name="air_pref_direct_only_summary">Khandaq тек тікелей қосылады, ешқашан ретранслятор арқылы емес, сондықтан тікелей жолдарды бұғаттайтын желілердегі контактілермен байланысу мүмкін болмайды. Khandaq келесі рет іске қосылғанда қолданылады.</string>
+    <string name="air_pref_udp_title">UDP пайдалану</string>
+    <string name="air_pref_ipv6_title">IPv6 пайдалану</string>
+    <string name="air_pref_lan_title">Жергілікті желіде контактілерді табу</string>
+    <string name="air_pref_network_next_start">Khandaq келесі рет іске қосылғанда қолданылады.</string>
+    <string name="air_pref_udp_proxy">Прокси орнатылған кезде өшірулі: прокси тек TCP тасымалдайды.</string>
     <string name="air_pref_tor_title">Tor арқылы қосылу</string>
     <string name="air_pref_tor_summary">Трафигіңіз Tor желісі арқылы өтеді, сондықтан контактілер интернет мекенжайыңызды көрмейді. Оған Orbot қолданбасы керек, ол баяуырақ және Khandaq келесі рет іске қосылғанда қолданылады.</string>
     <string name="air_pref_own_proxy_title">Өз проксиңіз арқылы қосылу</string>

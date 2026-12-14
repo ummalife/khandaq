@@ -22,10 +22,6 @@
     <!-- Strings related to Settings -->
     <!-- Strings related to Settings -->
     <string name="pref_header_general">通用</string>
-    <string name="pref_title_udp_enabled">启用 UDP</string>
-    <string name="pref_description_udp_enabled">对于大多数移动设备 UDP 会产生更多网络流量。\n更改需重启！\n默认设置为关闭</string>
-    <string name="pref_title_local_discovery_enabled">LAN 发现</string>
-    <string name="pref_description_local_discovery_enabled">使用本地 LAN 节点引导</string>
     <string name="pref_title_U_keep_nospam">保存 NoSpam</string>
     <string name="pref_description_U_keep_nospam">保存 NoSpam 值。这不安全，仅在你知道自己在做什么时启用！</string>
     <string name="pref_title_X_zoom_incoming_video">缩放视频通话窗口</string>

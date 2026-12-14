@@ -322,7 +322,7 @@
     <string name="air_settings_connection">Veza</string>
     <string name="air_settings_restore_network">Vrati zadane mrežne postavke</string>
     <string name="air_settings_restore_network_question">Vratiti zadane mrežne postavke?</string>
-    <string name="air_settings_restore_network_note">Tor, vlastiti proksi i „Samo direktne veze“ vraćaju se na vrijednosti novog profila. Primjenjuju se pri sljedećem pokretanju Khandaqa.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, lokalna mreža, Tor, vlastiti proksi i „Samo direktne veze“ vraćaju se na vrijednosti novog profila. Primjenjuju se pri sljedećem pokretanju Khandaqa.</string>
     <string name="air_settings_restore_network_verb">Vrati</string>
     <string name="air_settings_network_restored">Mrežne postavke su vraćene</string>
     <string name="air_settings_about">O programu</string>

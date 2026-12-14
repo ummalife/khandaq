@@ -302,7 +302,7 @@
     <string name="air_settings_connection">Алоқа</string>
     <string name="air_settings_restore_network">Барқарор кардани танзимоти пешфарзи шабака</string>
     <string name="air_settings_restore_network_question">Танзимоти пешфарзи шабака барқарор карда шавад?</string>
-    <string name="air_settings_restore_network_note">Tor, прокси худатон ва «Танҳо пайвастҳои бевосита» ба қиматҳои профили нав бармегарданд. Онҳо дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунанд.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, шабакаи маҳаллӣ, Tor, прокси худатон ва «Танҳо пайвастҳои бевосита» ба қиматҳои профили нав бармегарданд. Онҳо дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунанд.</string>
     <string name="air_settings_restore_network_verb">Барқарор кардан</string>
     <string name="air_settings_network_restored">Танзимоти шабака барқарор шуд</string>
     <string name="air_settings_about">Дар бораи барнома</string>

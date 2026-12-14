@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">ካሜራውን በሰከንድ 15 ፍሬሞች ይጠይቃል። በአንዳንድ ስልኮች ላይ ካሜራው ሲጀምር Khandaq ሊዘጋ ይችላል።</string>
     <string name="air_pref_direct_only_title">ቀጥተኛ ግንኙነቶች ብቻ</string>
     <string name="air_pref_direct_only_summary">Khandaq የሚገናኘው በቀጥታ ብቻ ነው፣ በአስተላላፊ በኩል በጭራሽ፤ ስለዚህ ቀጥተኛ መንገዶችን በሚያግዱ አውታረ መረቦች ላይ ያሉ እውቂያዎችን ማግኘት አይቻልም። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።</string>
+    <string name="air_pref_udp_title">UDP መጠቀም</string>
+    <string name="air_pref_ipv6_title">IPv6 መጠቀም</string>
+    <string name="air_pref_lan_title">በአካባቢው አውታረ መረብ ላይ እውቂያዎችን ፈልግ</string>
+    <string name="air_pref_network_next_start">Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።</string>
+    <string name="air_pref_udp_proxy">ፕሮክሲ ሲዘጋጅ ጠፍቷል፦ ፕሮክሲ የሚያስተላልፈው TCP ብቻ ነው።</string>
     <string name="air_pref_tor_title">በTor በኩል ተገናኝ</string>
     <string name="air_pref_tor_summary">ትራፊክዎ በTor አውታረ መረብ በኩል ያልፋል፣ ስለዚህ እውቂያዎች የበይነመረብ አድራሻዎን አያዩም። የOrbot መተግበሪያን ይፈልጋል፣ ቀርፋፋ ነው፣ Khandaq በሚቀጥለው ጊዜ ሲጀምርም ይተገበራል።</string>
     <string name="air_pref_own_proxy_title">በራስዎ ፕሮክሲ በኩል ይገናኙ</string>

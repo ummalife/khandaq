@@ -302,7 +302,7 @@
     <string name="air_settings_connection">Ìsopọ̀</string>
     <string name="air_settings_restore_network">Dá ètò nẹ́tíwọ́ọ̀kì àtilẹ̀wá padà</string>
     <string name="air_settings_restore_network_question">Dá ètò nẹ́tíwọ́ọ̀kì àtilẹ̀wá padà?</string>
-    <string name="air_settings_restore_network_note">Tor, proxy tiyín àti “Ìsopọ̀ tààrà nìkan” nìkan ni yóò padà sí iye ti profáìlì tuntun. Wọn yóò bẹ̀rẹ̀ iṣẹ́ nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, nẹ́tíwọ́ọ̀kì àdúgbò, Tor, proxy tiyín àti “Ìsopọ̀ tààrà nìkan” nìkan ni yóò padà sí iye ti profáìlì tuntun. Wọn yóò bẹ̀rẹ̀ iṣẹ́ nígbà tí Khandaq bá tún bẹ̀rẹ̀.</string>
     <string name="air_settings_restore_network_verb">Dá padà</string>
     <string name="air_settings_network_restored">A ti dá ètò nẹ́tíwọ́ọ̀kì padà</string>
     <string name="air_settings_about">Nípa</string>

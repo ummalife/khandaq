@@ -369,7 +369,7 @@
     <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
     <string name="air_settings_restore_network">استعادة إعدادات الشبكة الافتراضية</string>
     <string name="air_settings_restore_network_question">استعادة إعدادات الشبكة الافتراضية؟</string>
-    <string name="air_settings_restore_network_note">تعود إعدادات Tor ووكيلك الخاص و«اتصالات مباشرة فقط» إلى قيم الملف الشخصي الجديد، وتسري عند تشغيل Khandaq في المرة التالية.</string>
+    <string name="air_settings_restore_network_note">تعود إعدادات UDP وIPv6 والشبكة المحلية وTor ووكيلك الخاص و«اتصالات مباشرة فقط» إلى قيم الملف الشخصي الجديد، وتسري عند تشغيل Khandaq في المرة التالية.</string>
     <string name="air_settings_restore_network_verb">استعادة</string>
     <string name="air_settings_network_restored">تمت استعادة إعدادات الشبكة</string>
     <string name="air_settings_about">حول التطبيق</string>

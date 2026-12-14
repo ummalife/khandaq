@@ -349,7 +349,7 @@
     <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
     <string name="air_settings_restore_network">Сбросить настройки сети</string>
     <string name="air_settings_restore_network_question">Сбросить настройки сети?</string>
-    <string name="air_settings_restore_network_note">Tor, свой прокси и «Только прямые соединения» вернутся к значениям нового профиля. Это вступит в силу при следующем запуске Khandaq.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, локальная сеть, Tor, свой прокси и «Только прямые соединения» вернутся к значениям нового профиля. Это вступит в силу при следующем запуске Khandaq.</string>
     <string name="air_settings_restore_network_verb">Сбросить</string>
     <string name="air_settings_network_restored">Настройки сети сброшены</string>
     <string name="air_settings_about">О приложении</string>

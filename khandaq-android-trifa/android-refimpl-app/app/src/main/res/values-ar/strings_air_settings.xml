@@ -70,6 +70,11 @@
     <string name="air_pref_camera_fps_summary">يطلب من الكاميرا 15 إطارًا في الثانية. في بعض الهواتف قد يُغلق Khandaq حينها عند تشغيل الكاميرا.</string>
     <string name="air_pref_direct_only_title">اتصالات مباشرة فقط</string>
     <string name="air_pref_direct_only_summary">يتصل Khandaq مباشرة فقط ولا يمر عبر خادم وسيط، فلا يمكن الوصول إلى جهات الاتصال في الشبكات التي تغلق الطريق المباشر. يسري عند تشغيل Khandaq في المرة القادمة.</string>
+    <string name="air_pref_udp_title">استخدام UDP</string>
+    <string name="air_pref_ipv6_title">استخدام IPv6</string>
+    <string name="air_pref_lan_title">البحث عن جهات الاتصال في الشبكة المحلية</string>
+    <string name="air_pref_network_next_start">يسري عند تشغيل Khandaq في المرة القادمة.</string>
+    <string name="air_pref_udp_proxy">متوقف ما دام الوكيل مضبوطًا: الوكيل ينقل TCP فقط.</string>
     <string name="air_pref_tor_title">الاتصال عبر Tor</string>
     <string name="air_pref_tor_summary">تمر بياناتك عبر شبكة Tor، فلا ترى جهات الاتصال عنوانك على الإنترنت. يحتاج إلى تطبيق Orbot، وهو أبطأ، ويسري عند تشغيل Khandaq في المرة القادمة.</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->

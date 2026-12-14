@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">كامېرادىن سېكۇنتىغا 15 كادىر سورايدۇ. بەزى تېلېفونلاردا بۇ چاغدا كامېرا قوزغالغاندا Khandaq تاقىلىپ قېلىشى مۇمكىن.</string>
     <string name="air_pref_direct_only_title">پەقەت بىۋاسىتە ئۇلىنىش</string>
     <string name="air_pref_direct_only_summary">Khandaq پەقەت بىۋاسىتە ئۇلىنىدۇ، ھەرگىز ۋاسىتىچى ئارقىلىق ئەمەس، شۇڭا بىۋاسىتە يولنى توسىدىغان توردىكى ئالاقىداشلارغا ئۇلانغىلى بولمايدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_pref_udp_title">UDP نى ئىشلىتىش</string>
+    <string name="air_pref_ipv6_title">IPv6 نى ئىشلىتىش</string>
+    <string name="air_pref_lan_title">يەرلىك توردىن ئالاقىداشلارنى ئىزدەش</string>
+    <string name="air_pref_network_next_start">Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_pref_udp_proxy">ۋاكالەتچى مۇلازىمېتىر بەلگىلەنگەندە تاقاق: ۋاكالەتچى پەقەت TCP نىلا ئۆتكۈزىدۇ.</string>
     <string name="air_pref_tor_title">Tor ئارقىلىق ئۇلىنىش</string>
     <string name="air_pref_tor_summary">تور ئېقىمىڭىز Tor تورى ئارقىلىق ماڭىدۇ، شۇڭا ئالاقىداشلار ئىنتېرنېت ئادرېسىڭىزنى كۆرمەيدۇ. ئۇنىڭغا Orbot ئەپى كېرەك، ئاستىراق، Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_own_proxy_title">ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئارقىلىق ئۇلىنىش</string>

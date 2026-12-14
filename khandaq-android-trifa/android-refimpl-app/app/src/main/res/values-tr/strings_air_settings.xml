@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Kameradan saniyede 15 kare ister. Bazı telefonlarda bu durumda kamera başladığında Khandaq kapanabilir.</string>
     <string name="air_pref_direct_only_title">Yalnızca doğrudan bağlantılar</string>
     <string name="air_pref_direct_only_summary">Khandaq yalnızca doğrudan bağlanır, hiçbir zaman aktarıcı üzerinden bağlanmaz; bu yüzden doğrudan yolları engelleyen ağlardaki kişilere ulaşılamaz. Ayar, Khandaq’ın bir sonraki açılışında geçerli olur.</string>
+    <string name="air_pref_udp_title">UDP kullan</string>
+    <string name="air_pref_ipv6_title">IPv6 kullan</string>
+    <string name="air_pref_lan_title">Yerel ağda kişileri bul</string>
+    <string name="air_pref_network_next_start">Ayar, Khandaq’ın bir sonraki açılışında geçerli olur.</string>
+    <string name="air_pref_udp_proxy">Proxy ayarlıyken kapalıdır: proxy yalnızca TCP taşır.</string>
     <string name="air_pref_tor_title">Tor üzerinden bağlan</string>
     <string name="air_pref_tor_summary">Trafiğiniz Tor ağından geçer, böylece kişiler internet adresinizi görmez. Orbot uygulaması gerekir, daha yavaştır ve Khandaq’ın bir sonraki açılışında geçerli olur.</string>
     <string name="air_pref_own_proxy_title">Kendi proxy’nizle bağlan</string>

@@ -8,8 +8,6 @@
     <string name="notification_channel_fcm_wake">‏Push سان جاڳائڻ</string>
     <string name="title_activity_share">‏Khandaq سان کوليو</string>
     <string name="layout___first_launch_import_profile_hint">‏tox فائل مان Khandaq يا Tox جو موجوده پروفائل بحال ڪريو. صرف اوهان جي Tox ID ۽ رابطا امپورٽ ٿيندا؛ چيٽ جو رڪارڊ شامل ناهي.</string>
-    <string name="pref_title_udp_enabled">‏UDP چالو ڪريو</string>
-    <string name="pref_title_local_discovery_enabled">‏LAN ۾ ڳولا</string>
     <string name="pref_title_X_eac_delay_ms">‏AEC دير</string>
     <string name="empty_state_contacts_action">‏ID ڪاپي ڪريو</string>
     <string name="MainActivity_setup_push_tip_title">‏Push نوٽيفڪيشن سيٽ ڪريو</string>
@@ -40,6 +38,7 @@
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
+    <string name="air_settings_restore_network_note">‏UDP، IPv6، مقامي نيٽ ورڪ، Tor، اوهان جي پنهنجي پراڪسي ۽ سڌا ڪنيڪشن نئين پروفائل جي قدرن تي واپس ٿين ٿا. اهي Khandaq جي ايندڙ شروعات تي لاڳو ٿيندا.</string>
     <string name="air_nc_id_placeholder">‏ID پيسٽ ڪريو: 76 اکر، انگ ۽ A کان F تائين حرف</string>
     <string name="id_not_valid">‏ID صحيح ناهي: ان ۾ ٽائيپ جي غلطي آهي يا اها پوري ڪاپي نه ٿي.</string>
     <string name="air_nc_verdict_ok">‏ID ٺيڪ آهي. هو آن لائين ٿيندي ئي درخواست رواني ٿيندي.</string>
@@ -72,6 +71,9 @@
     <string name="air_pref_boot_message">‏Android 10 ۽ ان کان پوءِ وارا ورزن ڪنهن ايپ کي فون ٻيهر شروع ٿيڻ کان پوءِ پاڻ کلڻ نٿا ڏين، تنهنڪري هن فون تي هي سوئچ ڪجھ به نٿو بدلائي. ٻيهر شروع ٿيڻ کان پوءِ، آن لائين ٿيڻ لاءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string name="air_cmd_paste_id">‏ID پيسٽ ڪريو</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سڌو ڪنيڪٽ ٿئي ٿو، ڪڏهن به وچولي ذريعي نه، تنهنڪري سڌا رستا بند ڪندڙ نيٽ ورڪن تي رابطن تائين پهچ نه ٿيندي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
+    <string name="air_pref_udp_title">‏UDP استعمال ڪريو</string>
+    <string name="air_pref_ipv6_title">‏IPv6 استعمال ڪريو</string>
+    <string name="air_pref_network_next_start">‏Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_tor_title">‏Tor ذريعي ڪنيڪٽ ٿيو</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq اوهان جي هلايل پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو، جھڙوڪ v2rayNG، NekoBox يا Hiddify جو مقامي پورٽ، ۽ پوءِ صرف وچولن ذريعي. پراڪسي کي پاسورڊ نه گھرڻ گھرجي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_own_proxy_host_summary">‏IP ايڊريس، جھڙوڪ هن فون تي ڪنهن ايپ لاءِ 127.0.0.1. نالو قبول ناهي: ان جي ڳولا پراڪسي کان ٻاهر ٿيندي.</string>

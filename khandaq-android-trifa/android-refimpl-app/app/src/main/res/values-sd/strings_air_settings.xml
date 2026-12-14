@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">ڪئميرا کان 15 فريم في سيڪنڊ گھري ٿو. ڪن فونن تي پوءِ ڪئميرا شروع ٿيڻ وقت Khandaq بند ٿي سگھي ٿو.</string>
     <string name="air_pref_direct_only_title">صرف سڌا ڪنيڪشن</string>
     <string name="air_pref_direct_only_summary">Khandaq صرف سڌو ڪنيڪٽ ٿئي ٿو، ڪڏهن به وچولي ذريعي نه، تنهنڪري سڌا رستا بند ڪندڙ نيٽ ورڪن تي رابطن تائين پهچ نه ٿيندي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
+    <string name="air_pref_udp_title">UDP استعمال ڪريو</string>
+    <string name="air_pref_ipv6_title">IPv6 استعمال ڪريو</string>
+    <string name="air_pref_lan_title">مقامي نيٽ ورڪ تي رابطا ڳوليو</string>
+    <string name="air_pref_network_next_start">Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
+    <string name="air_pref_udp_proxy">پراڪسي مقرر هجڻ دوران بند: پراڪسي صرف TCP کڻي ٿي.</string>
     <string name="air_pref_tor_title">Tor ذريعي ڪنيڪٽ ٿيو</string>
     <string name="air_pref_tor_summary">اوهان جي ٽريفڪ Tor نيٽ ورڪ ذريعي وڃي ٿي، تنهنڪري رابطا اوهان جي انٽرنيٽ ايڊريس نٿا ڏسن. ان لاءِ Orbot ايپ گھرجي، اهو سست آهي، ۽ Khandaq جي ايندڙ شروعات تي لاڳو ٿئي ٿو.</string>
     <string name="air_pref_own_proxy_title">پنهنجي پراڪسي ذريعي ڪنيڪٽ ٿيو</string>

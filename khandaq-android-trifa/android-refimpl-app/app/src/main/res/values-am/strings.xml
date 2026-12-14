@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">ገጽታ</string>
     <string name="pref_description_dark_mode">እንደ ስርዓቱ፣ ጨለማ ወይም ብሩህ። ከቅንብሮች ሲወጡ ይተገበራል።</string>
-    <string name="pref_title_udp_enabled">UDP አንቃ</string>
-    <string name="pref_description_udp_enabled">ለአብዛኞቹ የሞባይል መሣሪያዎች UDP በጣም ብዙ የበይነመረብ ትራፊክ ያስከትላል።\nለውጡ ዳግም ማስጀመር ይፈልጋል!\nነባሪው ቅንብር ጠፍቷል ነው</string>
     <string name="pref_title_compact_friendlist">የታመቀ የእውቂያዎች ዝርዝር</string>
     <string name="pref_description_compact_friendlist">ብዙ እውቂያዎች ካሉዎት የእውቂያዎችን ዝርዝር የበለጠ የታመቀ ያደርገዋል</string>
     <string name="pref_title_notification_show_content">የማሳወቂያ ይዘት አሳይ</string>
     <string name="pref_description_notification_show_content">የመልእክቱን ጽሑፍ እና ላኪውን በማሳወቂያዎች ውስጥ ያሳያል</string>
     <string name="pref_title_custom_bootstrap_nodes">ብጁ የመነሻ ኖዶችን ተጠቀም</string>
-    <string name="pref_title_local_discovery_enabled">በአካባቢ አውታረ መረብ መፈለግ</string>
-    <string name="pref_description_local_discovery_enabled">ለመነሻ በአካባቢው LAN ያሉ ኖዶችን ይጠቀማል</string>
     <string name="pref_title_U_keep_nospam">NoSpamን አቆይ</string>
     <string name="pref_description_U_keep_nospam">የNoSpam እሴትን ያቆያል። ይህ ደህንነቱ የተጠበቀ አይደለም፤ የሚያደርጉትን የሚያውቁ ከሆነ ብቻ ያብሩት!</string>
     <string name="pref_title_speakerphone_tweak">ለጥሪዎች የድምፅ ማጉያ ማስተካከያ</string>

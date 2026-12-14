@@ -63,6 +63,11 @@
     <string name="air_pref_camera_fps_summary">Аз камера 15 кадр дар сония мепурсад. Дар баъзе телефонҳо Khandaq метавонад ҳангоми оғози камера пӯшида шавад.</string>
     <string name="air_pref_direct_only_title">Танҳо пайвастҳои бевосита</string>
     <string name="air_pref_direct_only_summary">Khandaq танҳо бевосита пайваст мешавад, ҳеҷ гоҳ тавассути миёнарав, бинобар ин мухотабон дар шабакаҳое, ки роҳҳои бевоситаро мебанданд, дастнорас мешаванд. Дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.</string>
+    <string name="air_pref_udp_title">Истифодаи UDP</string>
+    <string name="air_pref_ipv6_title">Истифодаи IPv6</string>
+    <string name="air_pref_lan_title">Ёфтани мухотабон дар шабакаи маҳаллӣ</string>
+    <string name="air_pref_network_next_start">Дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.</string>
+    <string name="air_pref_udp_proxy">Ҳангоми танзим будани прокси хомӯш аст: прокси танҳо TCP-ро интиқол медиҳад.</string>
     <string name="air_pref_tor_title">Пайвастшавӣ тавассути Tor</string>
     <string name="air_pref_tor_summary">Трафики шумо тавассути шабакаи Tor меравад, бинобар ин мухотабон суроғаи интернетии шуморо намебинанд. Барои ин барномаи Orbot лозим аст, сусттар аст ва дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.</string>
     <string name="air_pref_own_proxy_title">Пайвастшавӣ тавассути прокси худатон</string>

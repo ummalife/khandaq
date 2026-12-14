@@ -332,7 +332,7 @@
     <string name="air_settings_connection">З’єднання</string>
     <string name="air_settings_restore_network">Відновити типові налаштування мережі</string>
     <string name="air_settings_restore_network_question">Відновити типові налаштування мережі?</string>
-    <string name="air_settings_restore_network_note">Tor, власний проксі й «Лише прямі з’єднання» повернуться до значень нового профілю. Зміни наберуть чинності під час наступного запуску Khandaq.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, локальна мережа, Tor, власний проксі й «Лише прямі з’єднання» повернуться до значень нового профілю. Зміни наберуть чинності під час наступного запуску Khandaq.</string>
     <string name="air_settings_restore_network_verb">Відновити</string>
     <string name="air_settings_network_restored">Налаштування мережі відновлено</string>
     <string name="air_settings_about">Про застосунок</string>

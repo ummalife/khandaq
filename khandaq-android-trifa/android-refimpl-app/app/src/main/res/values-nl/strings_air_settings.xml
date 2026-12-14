@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Vraagt de camera om 15 frames per seconde. Op sommige telefoons kan Khandaq dan sluiten als de camera start.</string>
     <string name="air_pref_direct_only_title">Alleen directe verbindingen</string>
     <string name="air_pref_direct_only_summary">Khandaq maakt alleen direct verbinding, nooit via een relay, dus contacten op netwerken die directe routes blokkeren, zijn niet bereikbaar. Geldt vanaf de volgende keer dat Khandaq start.</string>
+    <string name="air_pref_udp_title">UDP gebruiken</string>
+    <string name="air_pref_ipv6_title">IPv6 gebruiken</string>
+    <string name="air_pref_lan_title">Contacten zoeken in het lokale netwerk</string>
+    <string name="air_pref_network_next_start">Geldt vanaf de volgende keer dat Khandaq start.</string>
+    <string name="air_pref_udp_proxy">Uit zolang er een proxy is ingesteld: een proxy laat alleen TCP door.</string>
     <string name="air_pref_tor_title">Verbinden via Tor</string>
     <string name="air_pref_tor_summary">Je verkeer gaat via het Tor-netwerk, zodat contacten je internetadres niet zien. Hiervoor is de app Orbot nodig, het is trager en het geldt vanaf de volgende keer dat Khandaq start.</string>
     <string name="air_pref_own_proxy_title">Verbinden via je eigen proxy</string>

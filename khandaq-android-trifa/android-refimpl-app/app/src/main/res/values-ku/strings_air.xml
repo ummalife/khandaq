@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Pêwendî</string>
     <string name="air_settings_restore_network">Mîhengên torê yên destpêkê vegerînin</string>
     <string name="air_settings_restore_network_question">Mîhengên torê yên destpêkê vegerînin?</string>
-    <string name="air_settings_restore_network_note">Tor, proksiya we û pêwendiyên rasterast tenê vedigerin nirxên profîleke nû. Ew cara din ku Khandaq dest pê bike derbasdar dibin.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, tora herêmî, Tor, proksiya we û pêwendiyên rasterast tenê vedigerin nirxên profîleke nû. Ew cara din ku Khandaq dest pê bike derbasdar dibin.</string>
     <string name="air_settings_restore_network_verb">Vegerînin</string>
     <string name="air_settings_network_restored">Mîhengên torê hatin vegerandin</string>
     <string name="air_settings_about">Derbarê sepanê</string>

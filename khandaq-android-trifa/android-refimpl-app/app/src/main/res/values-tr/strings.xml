@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Sistem varsayılanı, koyu ya da açık. “Ayarlar” ekranından çıktıktan sonra uygulanır.</string>
-    <string name="pref_title_udp_enabled">UDP’yi etkinleştir</string>
-    <string name="pref_description_udp_enabled">Çoğu mobil cihazda UDP çok daha fazla internet trafiğine yol açar.\nDeğişiklik için YENİDEN BAŞLATMA gerekir!\nVarsayılan ayar KAPALI</string>
     <string name="pref_title_compact_friendlist">Kompakt kişi listesi</string>
     <string name="pref_description_compact_friendlist">Uzun bir kişi listeniz varsa listeyi daha kompakt yapın</string>
     <string name="pref_title_notification_show_content">Bildirim içeriğini göster</string>
     <string name="pref_description_notification_show_content">Bildirimlerde mesaj metnini ve göndereni göster</string>
     <string name="pref_title_custom_bootstrap_nodes">Özel başlangıç düğümleri kullan</string>
-    <string name="pref_title_local_discovery_enabled">LAN keşfi</string>
-    <string name="pref_description_local_discovery_enabled">Başlangıç için yerel LAN’daki düğümleri kullan</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ı koru</string>
     <string name="pref_description_U_keep_nospam">NoSpam değerini korur. Bu güvenli değildir, yalnızca ne yaptığınızı biliyorsanız açın!</string>
     <string name="pref_title_speakerphone_tweak">Aramalar için hoparlör düzeltmesi</string>

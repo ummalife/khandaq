@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Muunganisho</string>
     <string name="air_settings_restore_network">Rejesha mipangilio chaguomsingi ya mtandao</string>
     <string name="air_settings_restore_network_question">Ungependa kurejesha mipangilio chaguomsingi ya mtandao?</string>
-    <string name="air_settings_restore_network_note">Tor, proksi yako mwenyewe na “Miunganisho ya moja kwa moja pekee” vinarudi kwenye thamani za wasifu mpya. Vitaanza kutumika Khandaq itakapoanza tena.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, mtandao wa ndani, Tor, proksi yako mwenyewe na “Miunganisho ya moja kwa moja pekee” vinarudi kwenye thamani za wasifu mpya. Vitaanza kutumika Khandaq itakapoanza tena.</string>
     <string name="air_settings_restore_network_verb">Rejesha</string>
     <string name="air_settings_network_restored">Mipangilio ya mtandao imerejeshwa</string>
     <string name="air_settings_about">Kuhusu</string>

@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">له کمرې څخه په ثانیه کې 15 چوکاټونه غواړي. په ځینو تلیفونونو کې کېدای شي Khandaq د کمرې د پیلېدو پر مهال بند شي.</string>
     <string name="air_pref_direct_only_title">یوازې مستقیم نښلونونه</string>
     <string name="air_pref_direct_only_summary">Khandaq یوازې مستقیم نښلي، هېڅکله د رېلې له لارې نه، نو هغو اړیکو ته نشي رسېدلی چې په داسې شبکو کې دي چې مستقیمې لارې بندوي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
+    <string name="air_pref_udp_title">د UDP کارول</string>
+    <string name="air_pref_ipv6_title">د IPv6 کارول</string>
+    <string name="air_pref_lan_title">په محلي شبکه کې اړیکې موندل</string>
+    <string name="air_pref_network_next_start">کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
+    <string name="air_pref_udp_proxy">تر هغه بند دی چې پراکسي ټاکل شوی وي: پراکسي یوازې TCP وړي.</string>
     <string name="air_pref_tor_title">د Tor له لارې نښلول</string>
     <string name="air_pref_tor_summary">ستاسو ترافیک د Tor له شبکې تېرېږي، نو اړیکې ستاسو د انټرنېټ پته نه ویني. Orbot اپلیکېشن ته اړتیا لري، ورو دی، او کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
     <string name="air_pref_own_proxy_title">د خپل پراکسي له لارې نښلول</string>

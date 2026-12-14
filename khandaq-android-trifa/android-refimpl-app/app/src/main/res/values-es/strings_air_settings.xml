@@ -65,6 +65,11 @@
     <string name="air_pref_camera_fps_summary">Pide a la cámara 15 fotogramas por segundo. En algunos teléfonos, Khandaq puede cerrarse al iniciarse la cámara.</string>
     <string name="air_pref_direct_only_title">Solo conexiones directas</string>
     <string name="air_pref_direct_only_summary">Khandaq solo se conecta directamente, nunca a través de un repetidor, así que no llegará a los contactos que estén en redes que bloquean los caminos directos. Se aplica la próxima vez que se inicie Khandaq.</string>
+    <string name="air_pref_udp_title">Usar UDP</string>
+    <string name="air_pref_ipv6_title">Usar IPv6</string>
+    <string name="air_pref_lan_title">Buscar contactos en la red local</string>
+    <string name="air_pref_network_next_start">Se aplica la próxima vez que se inicie Khandaq.</string>
+    <string name="air_pref_udp_proxy">Desactivado mientras haya un proxy configurado: un proxy solo transporta TCP.</string>
     <string name="air_pref_tor_title">Conectar a través de Tor</string>
     <string name="air_pref_tor_summary">Tu tráfico pasa por la red Tor, así que los contactos no ven tu dirección de internet. Necesita la app Orbot, es más lento y se aplica la próxima vez que se inicie Khandaq.</string>
     <string name="air_pref_own_proxy_title">Conectar a través de tu propio proxy</string>

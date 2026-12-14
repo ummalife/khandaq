@@ -312,7 +312,7 @@
     <string name="air_settings_connection">ڪنيڪشن</string>
     <string name="air_settings_restore_network">شروعاتي نيٽ ورڪ سيٽنگون بحال ڪريو</string>
     <string name="air_settings_restore_network_question">شروعاتي نيٽ ورڪ سيٽنگون بحال ڪريو؟</string>
-    <string name="air_settings_restore_network_note">صرف Tor، اوهان جي پنهنجي پراڪسي ۽ سڌا ڪنيڪشن نئين پروفائل جي قدرن تي واپس ٿين ٿا. اهي Khandaq جي ايندڙ شروعات تي لاڳو ٿيندا.</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، مقامي نيٽ ورڪ، Tor، اوهان جي پنهنجي پراڪسي ۽ سڌا ڪنيڪشن نئين پروفائل جي قدرن تي واپس ٿين ٿا. اهي Khandaq جي ايندڙ شروعات تي لاڳو ٿيندا.</string>
     <string name="air_settings_restore_network_verb">بحال ڪريو</string>
     <string name="air_settings_network_restored">نيٽ ورڪ سيٽنگون بحال ٿي ويون</string>
     <string name="air_settings_about">ايپ بابت</string>

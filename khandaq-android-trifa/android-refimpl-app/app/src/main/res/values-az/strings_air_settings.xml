@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Kameradan saniyədə 15 kadr istəyir. Bəzi telefonlarda bu zaman kamera işə düşəndə Khandaq bağlana bilər.</string>
     <string name="air_pref_direct_only_title">Yalnız birbaşa bağlantılar</string>
     <string name="air_pref_direct_only_summary">Khandaq yalnız birbaşa qoşulur, heç vaxt retranslyator vasitəsilə yox, ona görə birbaşa yolları bloklayan şəbəkələrdəki kontaktlarla əlaqə qurmaq mümkün olmur. Khandaq növbəti dəfə başlayanda tətbiq olunur.</string>
+    <string name="air_pref_udp_title">UDP istifadə et</string>
+    <string name="air_pref_ipv6_title">IPv6 istifadə et</string>
+    <string name="air_pref_lan_title">Yerli şəbəkədə kontaktları tap</string>
+    <string name="air_pref_network_next_start">Khandaq növbəti dəfə başlayanda tətbiq olunur.</string>
+    <string name="air_pref_udp_proxy">Proksi təyin ediləndə söndürülür: proksi yalnız TCP ötürür.</string>
     <string name="air_pref_tor_title">Tor vasitəsilə qoşul</string>
     <string name="air_pref_tor_summary">Trafikiniz Tor şəbəkəsi vasitəsilə gedir, ona görə kontaktlar internet ünvanınızı görmür. Bunun üçün Orbot tətbiqi lazımdır, daha yavaşdır və Khandaq növbəti dəfə başlayanda tətbiq olunur.</string>
     <string name="air_pref_own_proxy_title">Öz proksiniz vasitəsilə qoşulma</string>

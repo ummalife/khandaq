@@ -302,7 +302,7 @@
     <string name="air_settings_connection">接続</string>
     <string name="air_settings_restore_network">ネットワーク設定をデフォルトに戻す</string>
     <string name="air_settings_restore_network_question">ネットワーク設定をデフォルトに戻しますか？</string>
-    <string name="air_settings_restore_network_note">Tor、独自のプロキシ、「直接接続のみ」が、新しいプロファイルの値に戻ります。次回Khandaqを起動したときに有効になります。</string>
+    <string name="air_settings_restore_network_note">UDP、IPv6、ローカルネットワーク、Tor、独自のプロキシ、「直接接続のみ」が、新しいプロファイルの値に戻ります。次回Khandaqを起動したときに有効になります。</string>
     <string name="air_settings_restore_network_verb">元に戻す</string>
     <string name="air_settings_network_restored">ネットワーク設定を元に戻しました</string>
     <string name="air_settings_about">Khandaqについて</string>

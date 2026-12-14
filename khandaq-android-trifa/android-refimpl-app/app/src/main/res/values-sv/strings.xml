@@ -20,10 +20,6 @@
     <string name="title_activity_maintenance">Underhåll</string>
     <string name="settings_toolbar_title">inställningar</string>
     <string name="pref_header_general">Allmän</string>
-    <string name="pref_title_udp_enabled">aktivera UDP</string>
-    <string name="pref_description_udp_enabled">för de flesta mobila enheter kommer UDP att orsaka mycket mer internettrafik. \nÄndra behov ÅTERSTART! \nFelinställningen är AV</string>
-    <string name="pref_title_local_discovery_enabled">LAN-upptäckt</string>
-    <string name="pref_description_local_discovery_enabled">använd noder på lokalt LAN för att starta upp</string>
     <string name="pref_title_U_keep_nospam">behåll NoSpam</string>
     <string name="pref_description_U_keep_nospam">behålla NoSpam-värde. Det här är inte säkert, aktivera bara om du vet vad du gör!</string>
     <string name="pref_title_X_zoom_incoming_video">Zoom Videocall-fönster</string>

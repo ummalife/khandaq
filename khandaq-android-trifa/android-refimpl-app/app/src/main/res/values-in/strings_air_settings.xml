@@ -63,6 +63,11 @@
     <string name="air_pref_camera_fps_summary">Meminta kamera merekam 15 frame per detik. Di beberapa ponsel, Khandaq mungkin tertutup saat kamera menyala.</string>
     <string name="air_pref_direct_only_title">Hanya koneksi langsung</string>
     <string name="air_pref_direct_only_summary">Khandaq hanya terhubung secara langsung, tidak pernah lewat relay, sehingga kontak di jaringan yang memblokir jalur langsung tidak dapat dijangkau. Berlaku saat Khandaq dimulai berikutnya.</string>
+    <string name="air_pref_udp_title">Gunakan UDP</string>
+    <string name="air_pref_ipv6_title">Gunakan IPv6</string>
+    <string name="air_pref_lan_title">Cari kontak di jaringan lokal</string>
+    <string name="air_pref_network_next_start">Berlaku saat Khandaq dimulai berikutnya.</string>
+    <string name="air_pref_udp_proxy">Nonaktif selama proxy diatur: proxy hanya membawa TCP.</string>
     <string name="air_pref_tor_title">Hubungkan lewat Tor</string>
     <string name="air_pref_tor_summary">Lalu lintas Anda melewati jaringan Tor, sehingga kontak tidak melihat alamat internet Anda. Memerlukan aplikasi Orbot, lebih lambat, dan berlaku saat Khandaq dimulai berikutnya.</string>
     <string name="air_pref_own_proxy_title">Hubungkan lewat proxy Anda sendiri</string>

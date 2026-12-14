@@ -18,10 +18,6 @@
     <string name="title_activity_maintenance">اعمال صيانة</string>
     <string name="settings_toolbar_title">الإعدادات</string>
     <string name="pref_header_general">جنرال لواء</string>
-    <string name="pref_title_udp_enabled">تمكين UDP</string>
-    <string name="pref_description_udp_enabled">بالنسبة لمعظم الأجهزة المحمولة ، سيتسبب UDP في حركة مرور على الإنترنت أكثر بكثير. \nالتغيير يحتاج إلى RESTART! \nإعداد الإعداد الافتراضي متوقف</string>
-    <string name="pref_title_local_discovery_enabled">اكتشاف LAN</string>
-    <string name="pref_description_local_discovery_enabled">استخدام العقد على LAN المحلية للتشغيل</string>
     <string name="pref_title_U_keep_nospam">الاحتفاظ بـ NoSpam</string>
     <string name="pref_description_U_keep_nospam">الحفاظ على قيمة NoSpam. هذا ليس آمنًا ، قم بالتنشيط فقط إذا كنت تعرف ما تفعله!</string>
     <string name="pref_title_X_zoom_incoming_video">تكبير نافذة محادثة فيديو</string>

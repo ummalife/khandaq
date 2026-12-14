@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Тема</string>
     <string name="pref_description_dark_mode">Як у системі, темна або світла. Застосовується після виходу з налаштувань.</string>
-    <string name="pref_title_udp_enabled">увімкнути UDP</string>
-    <string name="pref_description_udp_enabled">на більшості мобільних пристроїв UDP значно збільшує інтернет-трафік.\nЗміна потребує ПЕРЕЗАПУСКУ!\nТипово ВИМКНЕНО</string>
     <string name="pref_title_compact_friendlist">Компактний список друзів</string>
     <string name="pref_description_compact_friendlist">Зробити список друзів компактнішим, якщо у вас багато друзів</string>
     <string name="pref_title_notification_show_content">Показувати вміст сповіщень</string>
     <string name="pref_description_notification_show_content">Показувати текст повідомлення й відправника в сповіщеннях</string>
     <string name="pref_title_custom_bootstrap_nodes">Використовувати власні bootstrap-вузли</string>
-    <string name="pref_title_local_discovery_enabled">Пошук у локальній мережі</string>
-    <string name="pref_description_local_discovery_enabled">використовувати вузли в локальній мережі для початкового підключення</string>
     <string name="pref_title_U_keep_nospam">зберігати NoSpam</string>
     <string name="pref_description_U_keep_nospam">зберігати значення NoSpam. Це небезпечно, вмикайте, лише якщо знаєте, що робите!</string>
     <string name="pref_title_speakerphone_tweak">Виправлення динаміка для дзвінків</string>

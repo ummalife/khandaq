@@ -312,7 +312,7 @@
     <string name="air_settings_connection">نښلون</string>
     <string name="air_settings_restore_network">د شبکې لومړني ترتیبات بېرته راوړئ</string>
     <string name="air_settings_restore_network_question">د شبکې لومړني ترتیبات بېرته راوړل شي؟</string>
-    <string name="air_settings_restore_network_note">Tor، ستاسو خپل پراکسي او «یوازې مستقیم نښلونونه» د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې Khandaq بل ځل پیل شي.</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، محلي شبکه، Tor، ستاسو خپل پراکسي او «یوازې مستقیم نښلونونه» د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې Khandaq بل ځل پیل شي.</string>
     <string name="air_settings_restore_network_verb">بېرته راوړل</string>
     <string name="air_settings_network_restored">د شبکې لومړني ترتیبات بېرته راغلل</string>
     <string name="air_settings_about">په اړه</string>

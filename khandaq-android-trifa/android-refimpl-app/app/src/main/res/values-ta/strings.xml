@@ -14,12 +14,9 @@
     <string name="title_activity_export">ஏற்றுமதி</string>
     <string name="settings_toolbar_title">அமைப்புகள்</string>
     <string name="pref_header_general">பொது</string>
-    <string name="pref_title_udp_enabled">UDP ஐ இயக்கவும்</string>
     <string name="pref_title_notification_show_content">அறிவிப்பு உள்ளடக்கத்தைக் காட்டுங்கள்</string>
     <string name="pref_description_notification_show_content">மெசாக்டெக்ச்ட் மற்றும் அனுப்புநரை அறிவிப்புகளில் காண்பி</string>
     <string name="pref_title_custom_bootstrap_nodes">தனிப்பயன் தொடக்கவார் முனைகளைப் பயன்படுத்தவும்</string>
-    <string name="pref_title_local_discovery_enabled">லேன் டிச்கவரி</string>
-    <string name="pref_description_local_discovery_enabled">பூட்ச்ட்ராப்பிற்கு உள்ளக லானில் முனைகளைப் பயன்படுத்தவும்</string>
     <string name="pref_title_speakerphone_tweak">அழைப்புகளுக்கான பேச்சாளர் பிழைத்திருத்தம்</string>
     <string name="pref_description_speakerphone_tweak">பயன்பாடு அழைப்பில் ச்பீக்கருக்கு மாறவில்லை என்றால், இந்த பிழைத்திருத்தத்தை செயல்படுத்த முயற்சிக்கவும்.</string>
     <string name="pref_title_X_battery_saving_mode">பேட்டரி சேமிப்பு முறை</string>
@@ -108,7 +105,6 @@
     <string name="title_activity_set_password">கடவுச்சொல்லை அமைக்கவும்</string>
     <string name="title_activity_share">ட்ரிஃபாவுடன் திற</string>
     <string name="title_activity_maintenance">பராமரிப்பு</string>
-    <string name="pref_description_udp_enabled">பெரும்பாலான மொபைல் சாதனங்களுக்கு யுடிபி அதிக இணைய போக்குவரத்தை ஏற்படுத்தும்.\n மாற்றம் தேவை மறுதொடக்கம்!\n இயல்புநிலை அமைப்பு முடக்கப்பட்டுள்ளது</string>
     <string name="pref_title_compact_friendlist">சிறிய நண்பர்கள் பட்டியல்</string>
     <string name="pref_description_compact_friendlist">உங்களிடம் நண்பர்களின் பெரிய பட்டியல் இருந்தால், நட்பு மொழியை மேலும் சுருக்கமாக ஆக்குங்கள்</string>
     <string name="pref_title_U_keep_nospam">நோச்பாம் வைத்திருங்கள்</string>

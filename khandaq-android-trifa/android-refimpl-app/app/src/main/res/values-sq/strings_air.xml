@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Lidhja</string>
     <string name="air_settings_restore_network">Rikthe cilësimet e parazgjedhura të rrjetit</string>
     <string name="air_settings_restore_network_question">Të rikthehen cilësimet e parazgjedhura të rrjetit?</string>
-    <string name="air_settings_restore_network_note">Tor, proxy-i juaj dhe „Vetëm lidhje të drejtpërdrejta“ kthehen te vlerat e një profili të ri. Ato hyjnë në fuqi herën tjetër që niset Khandaq.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, rrjeti lokal, Tor, proxy-i juaj dhe „Vetëm lidhje të drejtpërdrejta“ kthehen te vlerat e një profili të ri. Ato hyjnë në fuqi herën tjetër që niset Khandaq.</string>
     <string name="air_settings_restore_network_verb">Rikthe</string>
     <string name="air_settings_network_restored">Cilësimet e rrjetit u rikthyen</string>
     <string name="air_settings_about">Rreth</string>

@@ -2,9 +2,6 @@
 <resources>
     <string name="title_activity_conferencepeerinfo">Bendro informacija</string>
     <string name="pref_title_X_battery_saving_mode">Baterijos taupymo režimas</string>
-    <string name="pref_description_udp_enabled">Daugeliui mobilių prietaisų UDP padidins interneto srautą.
-\nPokyčiui pritaikyti reikia PALEISTI IŠ NAUJO
-\nNumatytasis režimas IŠJUNGTA</string>
     <string name="title_activity_calling">Skambinti</string>
     <string name="title_activity_crash">Triktis</string>
     <string name="layout___peer_name">Bendro vardas</string>
@@ -14,7 +11,6 @@
     <string name="layout___remove_friends_relay">Pašalinti Draugų Relay</string>
     <string name="pref_description_X_audio_play_buffer_custom">!! Bandoma !!
 \nGarso grotuvo buferis bitais, nustatykite į 0, kad išjungtumėte reguliavimą</string>
-    <string name="pref_description_local_discovery_enabled">Naudotis mazgus vietiniame LAN, kad prijungti bootstrap</string>
     <string name="layout___export">Eksportuoti</string>
     <string name="layout___copy">Kopijuoti</string>
     <string name="layout___online">Prisijungės /-usi</string>
@@ -98,8 +94,6 @@
     <string name="pref_title_X_zoom_incoming_video">Priartinti vaizdo skambučio langą</string>
     <string name="pref_description_U_keep_nospam">Išlaikyti NoSpam reikšmę. Nesaugu, įjunkite tik jei žinote ką darote!</string>
     <string name="pref_title_U_keep_nospam">Išlaikyti NoSpam</string>
-    <string name="pref_title_local_discovery_enabled">LAN radimas</string>
-    <string name="pref_title_udp_enabled">Leisti UDP</string>
     <string name="pref_header_general">Bendri</string>
     <string name="settings_toolbar_title">Nustatymai</string>
     <string name="title_activity_maintenance">Palaikymas</string>

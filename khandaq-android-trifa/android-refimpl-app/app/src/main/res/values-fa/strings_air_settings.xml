@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">از دوربین 15 فریم در ثانیه می‌خواهد. در برخی گوشی‌ها ممکن است Khandaq هنگام شروع دوربین بسته شود.</string>
     <string name="air_pref_direct_only_title">فقط اتصال مستقیم</string>
     <string name="air_pref_direct_only_summary">Khandaq فقط به‌صورت مستقیم وصل می‌شود و هرگز از رله استفاده نمی‌کند، پس به مخاطبانی که شبکه‌شان مسیر مستقیم را می‌بندد دسترسی نخواهید داشت. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
+    <string name="air_pref_udp_title">استفاده از UDP</string>
+    <string name="air_pref_ipv6_title">استفاده از IPv6</string>
+    <string name="air_pref_lan_title">یافتن مخاطبان در شبکهٔ محلی</string>
+    <string name="air_pref_network_next_start">دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
+    <string name="air_pref_udp_proxy">تا وقتی پروکسی تنظیم شده خاموش است: پروکسی فقط TCP را منتقل می‌کند.</string>
     <string name="air_pref_tor_title">اتصال از طریق Tor</string>
     <string name="air_pref_tor_summary">ترافیک شما از شبکهٔ Tor عبور می‌کند تا مخاطبان نشانی اینترنتی شما را نبینند. به برنامهٔ Orbot نیاز دارد، کندتر است و دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_title">اتصال از طریق پروکسی خودتان</string>

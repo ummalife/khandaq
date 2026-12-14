@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Muuqaalka</string>
     <string name="pref_description_dark_mode">Sida nidaamka, mugdi ama iftiin. Waxay dhaqan gelaysaa marka aad ka baxdo Dejinta.</string>
-    <string name="pref_title_udp_enabled">shid UDP</string>
-    <string name="pref_description_udp_enabled">qalabka mobaylka intooda badan UDP wuxuu keenayaa xog internet oo aad u badan.\nBeddelku wuxuu u baahan yahay DIB U KICIN!\nDejinta asalka ahi waa DANSAN</string>
     <string name="pref_title_compact_friendlist">Liiska xiriirrada oo cufan</string>
     <string name="pref_description_compact_friendlist">Liiska xiriirrada ka dhig mid cufan, haddii aad leedahay xiriirro badan</string>
     <string name="pref_title_notification_show_content">Muuji nuxurka ogeysiiska</string>
     <string name="pref_description_notification_show_content">Ku muuji qoraalka fariinta iyo soo diraha ogeysiisyada</string>
     <string name="pref_title_custom_bootstrap_nodes">Isticmaal node-yo bootstrap oo gaar ah</string>
-    <string name="pref_title_local_discovery_enabled">Raadinta LAN</string>
-    <string name="pref_description_local_discovery_enabled">u isticmaal node-yada LAN-ka gudaha bootstrap</string>
     <string name="pref_title_U_keep_nospam">hay NoSpam</string>
     <string name="pref_description_U_keep_nospam">hay qiimaha NoSpam. Tani ammaan ma aha, shid oo keliya haddii aad garanayso waxa aad samaynayso!</string>
     <string name="pref_title_speakerphone_tweak">Hagaajinta sameecadda wicitaannada</string>

@@ -11,8 +11,6 @@
     <string name="notification_channel_toxservice_desc">‏Khandaq نىڭ ئۇلىنىشىنى ساقلايدۇ. ئۇقتۇرۇش يوق.</string>
     <string name="notification_channel_fcm_wake">‏Push ئويغىتىش</string>
     <string name="title_activity_share">‏Khandaq بىلەن ئېچىش</string>
-    <string name="pref_title_udp_enabled">‏UDP نى قوزغىتىش</string>
-    <string name="pref_description_local_discovery_enabled">‏LAN يەرلىك تورىدىكى تۈگۈنلەرنى باشلانغۇچ تۈگۈن قىلىپ ئىشلىتىش</string>
     <string name="pref_title_X_eac_delay_ms">‏AEC كېچىكىشى</string>
     <string name="empty_state_contacts_action">‏ID نى كۆچۈرۈش</string>
     <string name="MainActivity_setup_push_tip_title">‏Push ئۇقتۇرۇشىنى تەڭشەش</string>
@@ -45,7 +43,7 @@
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
-    <string name="air_settings_restore_network_note">‏Tor، ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ۋە «پەقەت بىۋاسىتە ئۇلىنىش» تەڭشىكىلا يېڭى ئارخىپنىڭ قىممەتلىرىگە قايتىدۇ. ئۇلار Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_settings_restore_network_note">‏UDP، IPv6، يەرلىك تور، Tor، ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ۋە «پەقەت بىۋاسىتە ئۇلىنىش» تەڭشىكىلا يېڭى ئارخىپنىڭ قىممەتلىرىگە قايتىدۇ. ئۇلار Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_nc_id_placeholder">‏ID نى چاپلاڭ: 76 ھەرپ، سان ۋە A دىن F گىچە ھەرپلەر</string>
     <string name="id_not_valid">‏ID ئىناۋەتسىز: ئۇنىڭدا خاتا يېزىلغان يەر بار ياكى ئۇ تولۇق كۆچۈرۈلمىگەن.</string>
     <string name="air_nc_verdict_ok">‏ID توغرا. ئۇ تورغا چىقىشى بىلەنلا ئىلتىماس يولغا چىقىدۇ.</string>
@@ -83,6 +81,9 @@
     <string name="air_pref_boot_message">‏Android 10 ۋە ئۇنىڭدىن يېڭى نەشرلىرى تېلېفون قايتا قوزغالغاندىن كېيىن ئەپنىڭ ئۆزلۈكىدىن ئېچىلىشىغا يول قويمايدۇ، شۇڭا بۇ تېلېفوندا ئالماشتۇرغۇچ ھېچنېمىنى ئۆزگەرتمەيدۇ. قايتا قوزغالغاندىن كېيىن توردا بولۇش ئۈچۈن Khandaq نى بىر قېتىم ئېچىڭ.</string>
     <string name="air_cmd_paste_id">‏ID چاپلاش</string>
     <string name="air_pref_direct_only_summary">‏Khandaq پەقەت بىۋاسىتە ئۇلىنىدۇ، ھەرگىز ۋاسىتىچى ئارقىلىق ئەمەس، شۇڭا بىۋاسىتە يولنى توسىدىغان توردىكى ئالاقىداشلارغا ئۇلانغىلى بولمايدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_pref_udp_title">‏UDP نى ئىشلىتىش</string>
+    <string name="air_pref_ipv6_title">‏IPv6 نى ئىشلىتىش</string>
+    <string name="air_pref_network_next_start">‏Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_tor_title">‏Tor ئارقىلىق ئۇلىنىش</string>
     <string name="air_pref_own_proxy_summary">‏Khandaq سىز ئىجرا قىلىۋاتقان ۋاكالەتچى مۇلازىمېتىرى (مەسىلەن، v2rayNG، NekoBox ياكى Hiddify نىڭ يەرلىك ئېغىزى) ئارقىلىق ئۇلىنىدۇ، بۇ چاغدا پەقەت ۋاسىتىچىلەر ئارقىلىقلا ئۇلىنىدۇ. ۋاكالەتچى مۇلازىمېتىر پارول سورىماسلىقى كېرەك. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_own_proxy_host_summary">‏IP ئادرېسى، مەسىلەن، بۇ تېلېفوندىكى ئەپ ئۈچۈن 127.0.0.1. نام قوبۇل قىلىنمايدۇ: ئۇنى ئىزدەش ۋاكالەتچى مۇلازىمېتىرنى ئايلىنىپ ئۆتۈپ كېتىدۇ.</string>

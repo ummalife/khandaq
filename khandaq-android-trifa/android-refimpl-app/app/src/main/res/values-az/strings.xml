@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Mövzu</string>
     <string name="pref_description_dark_mode">Sistemə uyğun, qaranlıq və ya işıqlı. Ayarlardan çıxdıqdan sonra tətbiq olunur.</string>
-    <string name="pref_title_udp_enabled">UDP-ni yandır</string>
-    <string name="pref_description_udp_enabled">əksər mobil cihazlarda UDP daha çox internet trafiki yaradacaq.\nDəyişiklik YENİDƏN BAŞLATMA tələb edir!\nStandart ayar: SÖNÜLÜ</string>
     <string name="pref_title_compact_friendlist">Yığcam kontakt siyahısı</string>
     <string name="pref_description_compact_friendlist">Kontakt siyahınız böyükdürsə, onu daha yığcam edin</string>
     <string name="pref_title_notification_show_content">Bildirişin məzmununu göstər</string>
     <string name="pref_description_notification_show_content">Bildirişlərdə mesaj mətnini və göndərəni göstər</string>
     <string name="pref_title_custom_bootstrap_nodes">Öz bootstrap qovşaqlarından istifadə et</string>
-    <string name="pref_title_local_discovery_enabled">LAN-da aşkarlama</string>
-    <string name="pref_description_local_discovery_enabled">bootstrap üçün yerli LAN-dakı qovşaqlardan istifadə et</string>
     <string name="pref_title_U_keep_nospam">NoSpam-ı saxla</string>
     <string name="pref_description_U_keep_nospam">NoSpam dəyərini saxla. Bu təhlükəsiz deyil, yalnız nə etdiyinizi bilirsinizsə yandırın!</string>
     <string name="pref_title_speakerphone_tweak">Zənglər üçün dinamik düzəlişi</string>

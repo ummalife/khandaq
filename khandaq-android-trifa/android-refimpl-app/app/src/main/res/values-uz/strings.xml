@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Mavzu</string>
     <string name="pref_description_dark_mode">Tizimga mos, qorongʻi yoki yorugʻ. Sozlamalardan chiqqandan keyin qoʻllanadi.</string>
-    <string name="pref_title_udp_enabled">UDP’ni yoqish</string>
-    <string name="pref_description_udp_enabled">Aksariyat mobil qurilmalarda UDP internet trafigini ancha koʻpaytiradi.\nOʻzgarish QAYTA ISHGA TUSHIRISHNI talab qiladi!\nStandart holatda OʻCHIQ</string>
     <string name="pref_title_compact_friendlist">Ixcham kontaktlar roʻyxati</string>
     <string name="pref_description_compact_friendlist">Kontaktlaringiz koʻp boʻlsa, roʻyxatni ixchamroq qilish</string>
     <string name="pref_title_notification_show_content">Bildirishnoma mazmunini koʻrsatish</string>
     <string name="pref_description_notification_show_content">Bildirishnomalarda xabar matni va yuboruvchini koʻrsatish</string>
     <string name="pref_title_custom_bootstrap_nodes">Oʻz bootstrap tugunlaridan foydalanish</string>
-    <string name="pref_title_local_discovery_enabled">LAN’da topish</string>
-    <string name="pref_description_local_discovery_enabled">Bootstrap uchun mahalliy LAN’dagi tugunlardan foydalanish</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ni saqlash</string>
     <string name="pref_description_U_keep_nospam">NoSpam qiymatini saqlash. Bu xavfsiz emas, nima qilayotganingizni bilsangizgina yoqing!</string>
     <string name="pref_title_speakerphone_tweak">Qoʻngʻiroqlarda dinamik uchun tuzatish</string>

@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">بڼه</string>
     <string name="pref_description_dark_mode">د سیسټم په څېر، تیاره یا روښانه. له ترتیباتو څخه د وتلو وروسته پلي کېږي.</string>
-    <string name="pref_title_udp_enabled">UDP فعال کړئ</string>
-    <string name="pref_description_udp_enabled">په ډېرو ګرځنده وسیلو کې UDP ډېر زیات انټرنېټي ترافیک جوړوي.\nبدلون بیا پیلولو ته اړتیا لري.\nاصلي ترتیب: بند</string>
     <string name="pref_title_compact_friendlist">د اړیکو ګڼ لېست</string>
     <string name="pref_description_compact_friendlist">که د اړیکو لوی لېست لرئ، لېست ګڼ کړئ</string>
     <string name="pref_title_notification_show_content">د خبرتیا منځپانګه ښودل</string>
     <string name="pref_description_notification_show_content">په خبرتیاوو کې د پیغام متن او لېږونکی ښودل</string>
     <string name="pref_title_custom_bootstrap_nodes">خپل غوره کړي bootstrap نوډونه کارول</string>
-    <string name="pref_title_local_discovery_enabled">په LAN کې موندنه</string>
-    <string name="pref_description_local_discovery_enabled">د bootstrap لپاره په محلي LAN کې نوډونه کارول</string>
     <string name="pref_title_U_keep_nospam">NoSpam ساتل</string>
     <string name="pref_description_U_keep_nospam">د NoSpam ارزښت ساتل. دا خوندي نه دی، یوازې هغه وخت یې فعال کړئ چې پوهېږئ څه کوئ.</string>
     <string name="pref_title_speakerphone_tweak">د زنګونو لپاره د سپیکر اصلاح</string>

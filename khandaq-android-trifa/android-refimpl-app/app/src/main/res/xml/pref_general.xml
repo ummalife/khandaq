@@ -221,20 +221,30 @@
             android:summary="@string/air_pref_group_notes_summary"
             android:title="@string/air_pref_group_notes_title" />
 
+        <!-- KHANDAQ (NET-03, NET-04): the desktop's three switches, on by default as there, read as the core starts.
+             Use UDP stands before the two rows that need it: android:dependency finds only a preference above it. -->
         <SwitchPreference
-            android:defaultValue="false"
-            android:key="local_discovery_enabled"
-            android:summary="@string/pref_description_local_discovery_enabled"
-            android:title="@string/pref_title_local_discovery_enabled" />
-
-        <SwitchPreference
-            android:defaultValue="false"
+            android:defaultValue="true"
             android:key="udp_enabled"
-            android:summary="@string/pref_description_udp_enabled"
-            android:title="@string/pref_title_udp_enabled" />
+            android:summary="@string/air_pref_network_next_start"
+            android:title="@string/air_pref_udp_title" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="ipv6_enabled"
+            android:summary="@string/air_pref_network_next_start"
+            android:title="@string/air_pref_ipv6_title" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:dependency="udp_enabled"
+            android:key="local_discovery_enabled"
+            android:summary="@string/air_pref_network_next_start"
+            android:title="@string/air_pref_lan_title" />
 
         <SwitchPreference
             android:defaultValue="false"
+            android:dependency="udp_enabled"
             android:key="force_udp_only"
             android:summary="@string/air_pref_direct_only_summary"
             android:title="@string/air_pref_direct_only_title" />

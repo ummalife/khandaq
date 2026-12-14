@@ -269,9 +269,11 @@ public class SocksProxyTest
                 + "if(bootstrap_through_proxy()){returnBootstrapPlanner.Ip.PROXY;}"
                 + "if(!NetworkConnectivityMonitor.globalIpv6()){returnBootstrapPlanner.Ip.V4;}"));
         // A proxy carries relay connections only, so "Direct connections only" counts only without one: a pair
-        // saved before Settings kept them apart would otherwise reach nothing.
+        // saved before Settings kept them apart would otherwise reach nothing. Nor without UDP (NET-03).
         assertTrue(body(service, "staticbooleandirect_connections_only()").contains(
-                "returnPREF__force_udp_only&&!bootstrap_through_proxy();"));
+                "returnNetworkDefaults.directOnly(PREF__force_udp_only,udp_in_effect());"));
+        assertTrue(body(service, "staticbooleanudp_in_effect()").contains(
+                "returnNetworkDefaults.udp(MainActivity.PREF__udp_enabled==1,bootstrap_through_proxy());"));
         int direct = 0;
         for (int at = main.indexOf("intPREF__force_udp_only_to_int=0;"); at >= 0;
              at = main.indexOf("intPREF__force_udp_only_to_int=0;", at + 1))
@@ -307,7 +309,8 @@ public class SocksProxyTest
         final String settings = bare(AntispamOnRequestTest.code(source("SettingsActivity.java")));
         assertTrue(settings.contains("\"orbot_enabled\",SocksProxy.PREF_OWN_ENABLED,SocksProxy.PREF_OWN_TYPE,"
                                      + "SocksProxy.PREF_OWN_HOST,SocksProxy.PREF_OWN_PORT,\"network_diagnostics\"}"));
-        assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),prefDirectOnly.isChecked(),"
+        // NET-03: Direct connections only counts while it acts, with Use UDP on (SettingsActivity.inEffect).
+        assertTrue(settings.contains("SocksProxy.refusalToTurnOn(prefTor.isChecked(),inEffect(prefDirectOnly),"
                                      + "prefOwnProxyHost.getText(),prefOwnProxyPort.getText());"));
         assertTrue(settings.contains("if(SocksProxy.host(text)!=null||(text.trim().isEmpty()"
                                      + "&&!prefOwnProxy.isChecked())){returntrue;}"));
@@ -316,7 +319,7 @@ public class SocksProxyTest
                                      + "refuseProxySetting(preference,R.string.air_pref_tor_own_proxy_on);"
                                      + "returnfalse;}"));
         // Neither proxy turns on with "Direct connections only", nor that one with either.
-        assertTrue(settings.contains("if(Boolean.TRUE.equals(newValue)&&prefDirectOnly.isChecked()){"
+        assertTrue(settings.contains("if(Boolean.TRUE.equals(newValue)&&inEffect(prefDirectOnly)){"
                                      + "refuseProxySetting(preference,R.string.air_pref_proxy_direct_only_on);"
                                      + "returnfalse;}"));
         assertTrue(settings.contains("prefDirectOnly.setOnPreferenceChangeListener((preference,newValue)->{"

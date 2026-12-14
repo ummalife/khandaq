@@ -302,7 +302,7 @@
     <string name="air_settings_connection">Koneksi</string>
     <string name="air_settings_restore_network">Pulihkan pengaturan jaringan default</string>
     <string name="air_settings_restore_network_question">Pulihkan pengaturan jaringan default?</string>
-    <string name="air_settings_restore_network_note">Tor, proxy Anda sendiri, dan “Hanya koneksi langsung” akan kembali ke nilai profil baru. Perubahan berlaku saat Khandaq dimulai berikutnya.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, jaringan lokal, Tor, proxy Anda sendiri, dan “Hanya koneksi langsung” akan kembali ke nilai profil baru. Perubahan berlaku saat Khandaq dimulai berikutnya.</string>
     <string name="air_settings_restore_network_verb">Pulihkan</string>
     <string name="air_settings_network_restored">Pengaturan jaringan dipulihkan</string>
     <string name="air_settings_about">Tentang</string>

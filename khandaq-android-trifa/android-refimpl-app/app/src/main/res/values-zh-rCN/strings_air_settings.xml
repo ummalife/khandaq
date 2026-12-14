@@ -65,6 +65,11 @@
     <string name="air_pref_camera_fps_summary">要求摄像头每秒拍摄 15 帧。在部分手机上，Khandaq 可能会在摄像头启动时关闭。</string>
     <string name="air_pref_direct_only_title">仅直连</string>
     <string name="air_pref_direct_only_summary">Khandaq 只直接连接，不经中继服务器，因此联系不上所在网络禁止直连的联系人。下次启动 Khandaq 时生效。</string>
+    <string name="air_pref_udp_title">使用 UDP</string>
+    <string name="air_pref_ipv6_title">使用 IPv6</string>
+    <string name="air_pref_lan_title">在局域网中发现联系人</string>
+    <string name="air_pref_network_next_start">下次启动 Khandaq 时生效。</string>
+    <string name="air_pref_udp_proxy">设置代理时关闭：代理只传输 TCP。</string>
     <string name="air_pref_tor_title">通过 Tor 连接</string>
     <string name="air_pref_tor_summary">你的流量经过 Tor 网络，联系人看不到你的网络地址。需要安装 Orbot 应用，速度较慢，下次启动 Khandaq 时生效。</string>
     <!-- KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy (SocksProxy) -->

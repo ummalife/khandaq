@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Ji kamerayê 15 çarçove di çirkeyê de dixwaze. Li ser hin telefonan dibe ku Khandaq gava kamera dest pê dike were girtin.</string>
     <string name="air_pref_direct_only_title">Tenê pêwendiyên rasterast</string>
     <string name="air_pref_direct_only_summary">Khandaq tenê rasterast girê dide, qet bi rêya navbeynkarekî na, ji ber vê nagihîje têkiliyên li ser torên ku rêyên rasterast asteng dikin. Cara din ku Khandaq dest pê bike derbasdar dibe.</string>
+    <string name="air_pref_udp_title">UDP bi kar bînin</string>
+    <string name="air_pref_ipv6_title">IPv6 bi kar bînin</string>
+    <string name="air_pref_lan_title">Têkiliyan li ser tora herêmî bibînin</string>
+    <string name="air_pref_network_next_start">Cara din ku Khandaq dest pê bike derbasdar dibe.</string>
+    <string name="air_pref_udp_proxy">Dema proksî hatibe danîn girtî ye: proksî tenê TCP hildigire.</string>
     <string name="air_pref_tor_title">Bi rêya Tor girê bidin</string>
     <string name="air_pref_tor_summary">Trafîka we di tora Tor re diçe, ji ber vê têkilî navnîşana we ya înternetê nabînin. Sepana Orbot pêwîst e, hêdîtir e, û cara din ku Khandaq dest pê bike derbasdar dibe.</string>
     <string name="air_pref_own_proxy_title">Bi proksiya xwe girê bidin</string>

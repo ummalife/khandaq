@@ -5,7 +5,6 @@
     <string name="kq_pattern_brand">‏Khandaq</string>
     <string name="profile_show_qr">‏QR کوډ ښودل</string>
     <string name="notification_channel_toxservice_desc">‏Khandaq نښلول شوی ساتي. خبرتیاوې نشته.</string>
-    <string name="pref_title_udp_enabled">‏UDP فعال کړئ</string>
     <string name="pref_title_U_keep_nospam">‏NoSpam ساتل</string>
     <string name="pref_title_X_tox_set_do_not_sync_av">‏AV مه همغږي کوئ</string>
     <string name="empty_state_contacts_action">‏ID کاپي کړئ</string>
@@ -29,7 +28,7 @@
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_font_naskh_spoken">‏Noto Naskh</string>
-    <string name="air_settings_restore_network_note">‏Tor، ستاسو خپل پراکسي او «یوازې مستقیم نښلونونه» د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې Khandaq بل ځل پیل شي.</string>
+    <string name="air_settings_restore_network_note">‏UDP، IPv6، محلي شبکه، Tor، ستاسو خپل پراکسي او «یوازې مستقیم نښلونونه» د نوي پروفایل ارزښتونو ته ستنېږي. دا هغه وخت پلي کېږي چې Khandaq بل ځل پیل شي.</string>
     <string name="air_nc_id_placeholder">‏ID پېسټ کړئ: 76 توري، عددونه او له A څخه تر F پورې توري</string>
     <string name="id_not_valid">‏ID سم نه دی: د لیکلو تېروتنه لري یا بشپړ نه دی کاپي شوی.</string>
     <string name="air_nc_verdict_ok">‏ID سم دی. غوښتنه به هغه مهال ولاړه شي چې هغوی آنلاین شي.</string>

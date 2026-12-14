@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Huiomba kamera fremu 15 kwa sekunde. Kwenye baadhi ya simu, Khandaq inaweza kufungwa kamera inapoanza.</string>
     <string name="air_pref_direct_only_title">Miunganisho ya moja kwa moja pekee</string>
     <string name="air_pref_direct_only_summary">Khandaq huunganisha moja kwa moja tu, kamwe si kupitia kituo cha kupitisha, kwa hiyo waasiliani walio kwenye mitandao inayozuia njia za moja kwa moja hawawezi kufikiwa. Hutumika Khandaq itakapoanza tena.</string>
+    <string name="air_pref_udp_title">Tumia UDP</string>
+    <string name="air_pref_ipv6_title">Tumia IPv6</string>
+    <string name="air_pref_lan_title">Tafuta waasiliani kwenye mtandao wa ndani</string>
+    <string name="air_pref_network_next_start">Hutumika Khandaq itakapoanza tena.</string>
+    <string name="air_pref_udp_proxy">Imezimwa wakati proksi imewekwa: proksi hubeba TCP tu.</string>
     <string name="air_pref_tor_title">Unganisha kupitia Tor</string>
     <string name="air_pref_tor_summary">Data yako hupitia mtandao wa Tor, kwa hiyo waasiliani hawaoni anwani yako ya intaneti. Inahitaji programu ya Orbot, ni ya polepole zaidi, na hutumika Khandaq itakapoanza tena.</string>
     <string name="air_pref_own_proxy_title">Unganisha kupitia proksi yako mwenyewe</string>

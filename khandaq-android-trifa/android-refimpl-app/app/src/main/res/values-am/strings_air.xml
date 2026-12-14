@@ -312,7 +312,7 @@
     <string name="air_settings_connection">ግንኙነት</string>
     <string name="air_settings_restore_network">ነባሪ የአውታረ መረብ ቅንብሮችን መልስ</string>
     <string name="air_settings_restore_network_question">ነባሪ የአውታረ መረብ ቅንብሮች ይመለሱ?</string>
-    <string name="air_settings_restore_network_note">Tor፣ የራስዎ ፕሮክሲ እና ቀጥተኛ ግንኙነቶች ብቻ ወደ አዲስ መገለጫ እሴቶች ይመለሳሉ። እነዚህ ቅንብሮች ተግባራዊ የሚሆኑት Khandaq በሚቀጥለው ጊዜ ሲጀምር ነው።</string>
+    <string name="air_settings_restore_network_note">UDP፣ IPv6፣ የአካባቢው አውታረ መረብ፣ Tor፣ የራስዎ ፕሮክሲ እና ቀጥተኛ ግንኙነቶች ብቻ ወደ አዲስ መገለጫ እሴቶች ይመለሳሉ። እነዚህ ቅንብሮች ተግባራዊ የሚሆኑት Khandaq በሚቀጥለው ጊዜ ሲጀምር ነው።</string>
     <string name="air_settings_restore_network_verb">ወደ ነባሪ መልስ</string>
     <string name="air_settings_network_restored">የአውታረ መረብ ቅንብሮች ወደ ነባሪ ተመልሰዋል</string>
     <string name="air_settings_about">ስለ መተግበሪያው</string>

@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Байланыш</string>
     <string name="air_settings_restore_network">Демейки тармак жөндөөлөрүн кайтаруу</string>
     <string name="air_settings_restore_network_question">Демейки тармак жөндөөлөрү кайтарылсынбы?</string>
-    <string name="air_settings_restore_network_note">Tor, өз проксиңиз жана «Түз туташуулар гана» жаңы профилдин маанилерине кайтат. Алар Khandaq кийинки жолу ачылганда күчүнө кирет.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, жергиликтүү тармак, Tor, өз проксиңиз жана «Түз туташуулар гана» жаңы профилдин маанилерине кайтат. Алар Khandaq кийинки жолу ачылганда күчүнө кирет.</string>
     <string name="air_settings_restore_network_verb">Кайтаруу</string>
     <string name="air_settings_network_restored">Тармак жөндөөлөрү демейкиге кайтарылды</string>
     <string name="air_settings_about">Колдонмо жөнүндө</string>

@@ -28,7 +28,6 @@
     <string name="MainActivity_notification_new_message2">Nova Mensagem</string>
     <string name="pref_title_X_audio_recording_frame_size">Tamanho de quadro de recodificação de áudio</string>
     <string name="pref_title_min_audio_samplingrate_out">Taxa de amostragem de áudio</string>
-    <string name="pref_title_udp_enabled">habilitar UDP</string>
     <string name="layout___export">Exportar</string>
     <string name="layout___copy">Copiar</string>
     <string name="layout___online">Conectado</string>
@@ -62,7 +61,6 @@
     <string name="pref_title_X_eac_delay_ms">Atraso da AEC</string>
     <string name="pref_title_X_misc_button_enabled">Botão Diversos</string>
     <string name="pref_title_U_keep_nospam">manter NoSpam</string>
-    <string name="pref_title_local_discovery_enabled">Descoberta da LAN</string>
     <string name="layout___name">Nome</string>
     <string name="layout___push_to_talk">Pressione para falar</string>
     <string name="layout___nick">Apelido:</string>
@@ -111,10 +109,6 @@
     <string name="pref_description_X_battery_saving_mode">!! Experimental !!
 \nIsto economizará um pouco mais de bateria, mas a mensagem demorará mais para ser enviada e recebida.
 \nProvavelmente também alguns outros efeitos negativos!</string>
-    <string name="pref_description_local_discovery_enabled">usar os nós na LAN local para inicializar</string>
-    <string name="pref_description_udp_enabled">para a maioria dos dispositivos móveis, o UDP vai causar muito mais tráfego na internet.
-\nA mudança precisa REINICIAR!
-\nA configuração padrão é OFF (desligado)</string>
     <string name="pref_header_notifications">Notificações</string>
     <string name="messages_search_default_text">procurar ...</string>
     <string name="wrong_credentials_error">Credenciais Erradas</string>

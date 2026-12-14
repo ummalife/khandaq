@@ -31,6 +31,7 @@ class NetworkSwitchesTests: XCTestCase {
         for (key, value) in zip(NetworkSwitchesTests.keys, saved) {
             UserDefaults.standard.set(value, forKey: key)
         }
+        NetworkSwitches.testRunAllowsLocalNetwork = false
         super.tearDown()
     }
 
@@ -49,7 +50,8 @@ class NetworkSwitchesTests: XCTestCase {
     }
 
     /// KHANDAQ (main, 14.12.2026): a run of the tests (this host, or the real app of a UI test) finds nobody on the local
-    /// network unless it turns it on: a person's Khandaq may run on the same computer. People keep it on.
+    /// network unless it allows it in memory, whatever the settings hold: a person's Khandaq may run on the same
+    /// computer. People keep it on.
     func testATestRunFindsNobodyOnTheLocalNetwork() throws {
         XCTAssertTrue(NetworkSwitches.isTestRun(arguments: ["Khandaq", SessionAutoLogin.testHostArgument], environment: [:]))
         XCTAssertTrue(NetworkSwitches.isTestRun(arguments: ["Khandaq"],
@@ -64,9 +66,29 @@ class NetworkSwitchesTests: XCTestCase {
         XCTAssertEqual(NetworkSwitches.newProfile, NetworkSwitches.newProfile(testRun: true))
         XCTAssertFalse(UserDefaultsManager().localDiscoveryEnabled)
         XCTAssertEqual(flags(try startOptions()), [true, true, false, true])
-        // A test that wants it turns it on.
+        // A test that wants it allows it in memory.
         UserDefaultsManager().localDiscoveryEnabled = true
+        NetworkSwitches.testRunAllowsLocalNetwork = true
         XCTAssertEqual(flags(try startOptions()), [true, true, true, true])
+    }
+
+    /// KHANDAQ (main, 14.12.2026): stored on in the preferences, as a full run stopped half way once left it in the
+    /// simulator's (SettingsScreensSnapshotTest stores it on for its picture and puts it back in tearDown), a run of the
+    /// tests still starts the core without the local network: only a test's own word in memory lets it. A person's
+    /// start takes the settings as they are.
+    func testStoredOnARunOfTheTestsStillStartsWithoutTheLocalNetwork() throws {
+        UserDefaults.standard.set(true, forKey: "user-info/local-discovery-enabled")
+        XCTAssertTrue(UserDefaultsManager().localDiscoveryEnabled, "the setting reads on")
+        XCTAssertFalse(NetworkSwitches.testRunAllowsLocalNetwork)
+        let options = try startOptions()
+        XCTAssertFalse(options.localDiscoveryEnabled, "a run of the tests: no local network")
+        XCTAssertTrue(NetworkSwitches.summary(of: options).contains("local_discovery=0"))
+
+        let on = NetworkSwitches(udp: true, ipv6: true, localNetwork: true)
+        XCTAssertEqual(NetworkSwitches.forTheCore(on, testRun: false, allowed: false), on, "a person's start")
+        XCTAssertEqual(NetworkSwitches.forTheCore(on, testRun: true, allowed: false),
+                       NetworkSwitches(udp: true, ipv6: true, localNetwork: false))
+        XCTAssertEqual(NetworkSwitches.forTheCore(on, testRun: true, allowed: true), on)
     }
 
     /// Nothing stored: the three are as for a new profile (on, as on the desktop and Android, the local network off in
@@ -91,6 +113,7 @@ class NetworkSwitchesTests: XCTestCase {
         let defaults = UserDefaultsManager()
         // As for a person: the local network on (a run of the tests has it off, testATestRunFindsNobodyOnTheLocalNetwork).
         defaults.localDiscoveryEnabled = true
+        NetworkSwitches.testRunAllowsLocalNetwork = true
 
         var options = try startOptions()
         XCTAssertEqual(flags(options), [true, true, true, true], "a new profile: udp, ipv6, the local network, holes")
@@ -183,6 +206,7 @@ class NetworkSwitchesTests: XCTestCase {
     func testTheLogLineNamesTheSwitchesAndNeverTheProxyAddress() throws {
         let defaults = UserDefaultsManager()
         defaults.localDiscoveryEnabled = true
+        NetworkSwitches.testRunAllowsLocalNetwork = true
         XCTAssertEqual(NetworkSwitches.summary(of: try startOptions()),
                        "udp=1 ipv6=1 local_discovery=1 hole_punching=1 proxy=none")
         defaults.ownProxyEnabled = true

@@ -23,7 +23,8 @@ extension OCTManagerConfiguration {
         let proxy = OwnProxy.stored(userDefaultsManager)
         // KHANDAQ (NET-03, NET-04): Use UDP, Use IPv6 and Find contacts on the local network as Settings > Network holds
         // them. Until then IPv6 and the local network were always on, whatever a person wanted.
-        NetworkSwitches.stored(userDefaultsManager).apply(to: configuration.options, throughProxy: proxy != nil)
+        NetworkSwitches.forTheCore(NetworkSwitches.stored(userDefaultsManager))
+            .apply(to: configuration.options, throughProxy: proxy != nil)
         proxy?.apply(to: configuration.options)
 
         configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: temporaryDirectory)
@@ -42,10 +43,29 @@ struct NetworkSwitches: Equatable {
     var ipv6: Bool
     var localNetwork: Bool
 
+    /// This process is a run of the tests (`isTestRun`).
+    static let thisRunIsATest = isTestRun(arguments: ProcessInfo.processInfo.arguments,
+                                          environment: ProcessInfo.processInfo.environment)
+
     /// The switches of a new profile, and of Restore default network settings: all on, as on the desktop and Android;
     /// in a run of the tests the local network is off (`isTestRun`).
-    static let newProfile = newProfile(testRun: isTestRun(arguments: ProcessInfo.processInfo.arguments,
-                                                         environment: ProcessInfo.processInfo.environment))
+    static let newProfile = newProfile(testRun: thisRunIsATest)
+
+    /// KHANDAQ (main, 14.12.2026): a test of this run lets the core start with the local network, as the settings hold
+    /// it; set in memory by the test alone. Without it a run of the tests starts the core without the local network
+    /// whatever the settings hold: a run stopped half way once left it stored on in the simulator's preferences.
+    static var testRunAllowsLocalNetwork = false
+
+    /// The switches a start of the core takes: as the settings hold them, but the local network off in a run of the
+    /// tests that does not allow it (`testRunAllowsLocalNetwork`).
+    static func forTheCore(_ stored: NetworkSwitches, testRun: Bool = thisRunIsATest,
+                           allowed: Bool = testRunAllowsLocalNetwork) -> NetworkSwitches {
+        var switches = stored
+        if testRun && !allowed {
+            switches.localNetwork = false
+        }
+        return switches
+    }
 
     static func newProfile(testRun: Bool) -> NetworkSwitches {
         return NetworkSwitches(udp: true, ipv6: true, localNetwork: !testRun)

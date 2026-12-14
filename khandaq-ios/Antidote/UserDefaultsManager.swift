@@ -201,7 +201,8 @@ class UserDefaultsManager {
     }
 
     /// KHANDAQ (NET-04): Find contacts on the local network (toxcore's LAN discovery), on by default as on the desktop
-    /// and Android; it works only with UDP (NetworkSwitches). Read as the core starts.
+    /// and Android, off by default in a run of the tests (NetworkSwitches.isTestRun); it works only with UDP
+    /// (NetworkSwitches). Read as the core starts.
     var localDiscoveryEnabled: Bool {
         get {
             return boolForKey(Keys.LocalDiscoveryEnabled, defaultValue: NetworkSwitches.newProfile.localNetwork)

@@ -45,13 +45,35 @@ class NetworkSwitchesTests: XCTestCase {
         XCTAssertTrue(NetworkSwitches.localNetwork(true, udp: true))
         XCTAssertFalse(NetworkSwitches.localNetwork(true, udp: false), "the local network needs UDP")
         XCTAssertFalse(NetworkSwitches.localNetwork(false, udp: true))
-        XCTAssertEqual(NetworkSwitches.newProfile, NetworkSwitches(udp: true, ipv6: true, localNetwork: true))
+        XCTAssertEqual(NetworkSwitches.newProfile(testRun: false), NetworkSwitches(udp: true, ipv6: true, localNetwork: true))
     }
 
-    /// Nothing stored: the three are on, as for a new profile on the desktop and Android; each choice is kept.
+    /// KHANDAQ (main, 14.12.2026): a run of the tests (this host, or the real app of a UI test) finds nobody on the local
+    /// network unless it turns it on: a person's Khandaq may run on the same computer. People keep it on.
+    func testATestRunFindsNobodyOnTheLocalNetwork() throws {
+        XCTAssertTrue(NetworkSwitches.isTestRun(arguments: ["Khandaq", SessionAutoLogin.testHostArgument], environment: [:]))
+        XCTAssertTrue(NetworkSwitches.isTestRun(arguments: ["Khandaq"],
+                                                environment: ["XCTestConfigurationFilePath": "/tmp/x.xctestconfiguration"]))
+        XCTAssertTrue(NetworkSwitches.isTestRun(arguments: ["Khandaq", "UI_TESTING_REAL"], environment: [:]))
+        XCTAssertFalse(NetworkSwitches.isTestRun(arguments: ["Khandaq"], environment: [:]), "a person's start")
+        XCTAssertFalse(NetworkSwitches.isTestRun(arguments: ["Khandaq", "UI_TESTING"], environment: [:]),
+                       "the demo world starts no core")
+        XCTAssertEqual(NetworkSwitches.newProfile(testRun: true), NetworkSwitches(udp: true, ipv6: true, localNetwork: false))
+
+        // This host is a run of the tests: nothing stored, the core starts without the local network.
+        XCTAssertEqual(NetworkSwitches.newProfile, NetworkSwitches.newProfile(testRun: true))
+        XCTAssertFalse(UserDefaultsManager().localDiscoveryEnabled)
+        XCTAssertEqual(flags(try startOptions()), [true, true, false, true])
+        // A test that wants it turns it on.
+        UserDefaultsManager().localDiscoveryEnabled = true
+        XCTAssertEqual(flags(try startOptions()), [true, true, true, true])
+    }
+
+    /// Nothing stored: the three are as for a new profile (on, as on the desktop and Android, the local network off in
+    /// this run of the tests); each choice is kept.
     func testANewProfileHasTheThreeOnAndAChoiceIsKept() {
         let defaults = UserDefaultsManager()
-        XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches(udp: true, ipv6: true, localNetwork: true))
+        XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches.newProfile)
         defaults.IPv6Enabled = false
         defaults.localDiscoveryEnabled = false
         XCTAssertEqual(UserDefaults.standard.object(forKey: "user-info/ipv6-enabled") as? Bool, false)
@@ -67,6 +89,8 @@ class NetworkSwitchesTests: XCTestCase {
     /// (OCTManagerConfiguration.configurationWithBaseDirectory).
     func testTheCoreTakesTheStoredSwitches() throws {
         let defaults = UserDefaultsManager()
+        // As for a person: the local network on (a run of the tests has it off, testATestRunFindsNobodyOnTheLocalNetwork).
+        defaults.localDiscoveryEnabled = true
 
         var options = try startOptions()
         XCTAssertEqual(flags(options), [true, true, true, true], "a new profile: udp, ipv6, the local network, holes")
@@ -136,6 +160,7 @@ class NetworkSwitchesTests: XCTestCase {
     /// What the logs say of the options as the core starts: the switches and the proxy's type, never its address.
     func testTheLogLineNamesTheSwitchesAndNeverTheProxyAddress() throws {
         let defaults = UserDefaultsManager()
+        defaults.localDiscoveryEnabled = true
         XCTAssertEqual(NetworkSwitches.summary(of: try startOptions()),
                        "udp=1 ipv6=1 local_discovery=1 hole_punching=1 proxy=none")
         defaults.ownProxyEnabled = true
@@ -153,6 +178,7 @@ class NetworkSwitchesTests: XCTestCase {
     /// In the desktop's order: Connection, Use UDP, Use IPv6, Find contacts on the local network, then the own proxy,
     /// Log for support and Restore default network settings.
     func testTheRowsInTheDesktopsOrder() throws {
+        UserDefaultsManager().localDiscoveryEnabled = true
         try withNetworkScreen { screen in
             let wanted = ["settings.connection", "settings.udp", "settings.ipv6", "settings.local-network", "settings.proxy",
                           "settings.connections", "settings.restore"]
@@ -177,6 +203,7 @@ class NetworkSwitchesTests: XCTestCase {
     /// is back. IPv6 needs nothing.
     func testTheLocalNetworkFollowsUseUDP() throws {
         UserDefaultsManager().UDPEnabled = false
+        UserDefaultsManager().localDiscoveryEnabled = true
         try withNetworkScreen { screen in
             let (udp, ipv6, localNetwork) = try switches3(screen)
             XCTAssertFalse(udp.isOn)
@@ -193,6 +220,7 @@ class NetworkSwitchesTests: XCTestCase {
     /// network follows it. Off again, both are as kept.
     func testUseUDPIsHeldOffWhileTheOwnProxyIsOn() throws {
         let defaults = UserDefaultsManager()
+        defaults.localDiscoveryEnabled = true
         defaults.ownProxyEnabled = true
         defaults.ownProxyHost = "127.0.0.1"
         defaults.ownProxyPort = "1080"
@@ -226,6 +254,7 @@ class NetworkSwitchesTests: XCTestCase {
     /// answered; then the choice is kept and the network restarts with it.
     func testIPv6AndTheLocalNetworkAskThenKeepAndRestart() throws {
         let defaults = UserDefaultsManager()
+        defaults.localDiscoveryEnabled = true
         try withNetworkScreen { screen in
             var answer: (() -> Void)?
             var asked = 0
@@ -280,10 +309,11 @@ class NetworkSwitchesTests: XCTestCase {
             try XCTUnwrap(answer)()
             XCTAssertEqual(NetworkSwitches.stored(defaults), NetworkSwitches.newProfile)
             XCTAssertNil(UserDefaults.standard.object(forKey: "user-info/ipv6-enabled"), "back to a new profile's")
+            XCTAssertNil(UserDefaults.standard.object(forKey: "user-info/local-discovery-enabled"))
             XCTAssertEqual(restarts, 1)
-            for toggle in try switches(screen) {
-                XCTAssertTrue(toggle.isOn)
-            }
+            let (udp, ipv6, localNetwork) = try switches3(screen)
+            XCTAssertTrue(udp.isOn && ipv6.isOn)
+            XCTAssertEqual(localNetwork.isOn, NetworkSwitches.newProfile.localNetwork, "off in this run of the tests")
 
             // All on and no proxy: nothing to ask, nothing to restart.
             answer = nil

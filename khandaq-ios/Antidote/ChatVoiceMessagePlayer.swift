@@ -98,6 +98,8 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
 
     /// KHANDAQ (task 29): the audio taken by another sound, or the headphones gone.
     private var audioObservers: [NSObjectProtocol] = []
+    /// KHANDAQ (task 31): messages that went at their end (messagesGone(_:)).
+    private var autoDeleteObserver: NSObjectProtocol?
 
     private override init() {
         super.init()
@@ -106,6 +108,27 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         // it itself for an interruption; the loudspeaker would have gone on with it after the headphones.
         audioObservers = PlayNext.observeAudioTakenAway { [weak self] in
             self?.pauseActive()
+        }
+        autoDeleteObserver = NotificationCenter.default.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil,
+                                                                    queue: .main) { [weak self] note in
+            self?.messagesGone(note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [])
+        }
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the messages with these ids went
+    /// at their end. The voice note or the audio file of one that plays, or waits paused, stops, and nothing follows it;
+    /// the spots and lengths kept for them are forgotten.
+    func messagesGone(_ messageIds: [String]) {
+        guard !messageIds.isEmpty else {
+            return
+        }
+        if let active = activeMessageId, messageIds.contains(active) {
+            stop()
+        }
+        for messageId in messageIds {
+            savedPositions[messageId] = nil
+            knownDurations[messageId] = nil
+            handSeekLeftMs[messageId] = nil
         }
     }
 

@@ -154,6 +154,16 @@ class PortraitChatController: KeyboardNotificationController {
         pickedMessageIds.removeAll()
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the messages with these ids
+    /// went at their end: the choice lets them go, and Select stays with the rest.
+    func forgetPicked(_ messageIds: [String]) {
+        guard !messageIds.isEmpty else {
+            return
+        }
+        let gone = Set(messageIds)
+        pickedMessageIds.removeAll { gone.contains($0) }
+    }
+
     /// The row of `cell`, about to show, marked while the message it draws is picked, and only then. UIKit keeps the
     /// marks by row, so they stayed at their rows when the rows moved, and a reload of the log took them all off.
     func markIfPicked(_ cell: UITableViewCell, at indexPath: IndexPath, in table: UITableView) {

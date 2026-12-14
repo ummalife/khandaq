@@ -281,7 +281,8 @@ class ChatPrivateController: PortraitChatController {
         hidesBottomBarWhenPushed = true
 
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message of this chat went
-        // at its end: a reply being written to it loses its bar, an edit of it ends; the field keeps the words.
+        // at its end: a reply being written to it loses its bar, an edit of it ends; the field keeps the words; the
+        // choice of Select lets it go.
         NotificationCenter.default.addObserver(
                 self,
                 selector: #selector(ChatPrivateController.autoDeleteRemovedMessages(_:)),
@@ -341,6 +342,7 @@ class ChatPrivateController: PortraitChatController {
         }
         replyController.targetsGone(gone)
         messageEditor?.messagesGone(gone)
+        forgetPicked(gone)
     }
 
     deinit {

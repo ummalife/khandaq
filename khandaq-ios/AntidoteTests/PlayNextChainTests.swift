@@ -342,7 +342,54 @@ final class PlayNextChainTests: XCTestCase {
         try waitFor("the table hears of the text that went") { world.table?.numberOfRows(inSection: 0) == 2 }
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the voice note that plays goes at
+    /// its end: it stops, and the note below does not start after it. The end of another message leaves it playing.
+    func testAVoiceNoteThatGoesAtItsEndStopsAndNothingFollows() throws {
+        let world = try open([.voice(ours: false, here: true, seconds: 1), .text(ours: true),
+                              .voice(ours: false, here: true, seconds: 1)])
+        let voice = ChatVoiceMessagePlayer.shared
+        try world.tapVoice(0)
+        let first = world.id(0)
+        XCTAssertTrue(voice.isPlaying)
+        try end([1], of: world)
+        XCTAssertEqual(voice.activeMessageId, first, "the end of a text stopped the note")
+        XCTAssertTrue(voice.isPlaying)
+
+        try end([0], of: world)
+        XCTAssertNil(voice.activeMessageId)
+        XCTAssertFalse(voice.isPlaying)
+        XCTAssertNil(voice.state(for: first), "a spot of the note that went is kept")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.3))
+        XCTAssertFalse(voice.isPlaying, "the note below started after the one that went")
+        XCTAssertNil(voice.activeMessageId)
+    }
+
+    /// A circle that plays with sound goes at its end: it stops, and the voice note below does not start after it.
+    func testACircleThatGoesAtItsEndStops() throws {
+        let world = try open([.circle(ours: false, here: true, seconds: 1), .voice(ours: false, here: true, seconds: 1)])
+        let circles = VideoCirclePlayer.shared, voice = ChatVoiceMessagePlayer.shared
+        try world.tapCircle(0)
+        let circle = world.id(0)
+        try waitFor("the circle plays with sound") { circles.playsWithSound(id: circle) }
+
+        try end([0], of: world)
+        XCTAssertFalse(circles.playsWithSound(id: circle))
+        XCTAssertNotEqual(circles.currentId, circle, "the circle that went still plays")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.3))
+        XCTAssertFalse(voice.isPlaying, "the voice note below started after the circle that went")
+    }
+
     // MARK: - Helpers
+
+    /// The rows of `world` at `indexes` go at their end, as the book takes them: out of the profile, then its word, as the
+    /// app hears it (ToxNotificationBridge).
+    private func end(_ indexes: [Int], of world: PlayNextWorld) throws {
+        let ids = indexes.map { world.id($0) }
+        try world.remove(indexes)
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: ids])
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    }
 
     private func open(_ rows: [PlayNextWorld.Row], group: Bool = false) throws -> PlayNextWorld {
         let world = try PlayNextWorld(rows, group: group)

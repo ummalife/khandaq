@@ -44,6 +44,8 @@ XML = os.path.join(ROOT, "khandaq-android-trifa", "android-refimpl-app", "app", 
                    "res", "xml", "network_security_config.xml")
 IOS = os.path.join(ROOT, "khandaq-ios", "local_pod_repo", "objcTox", "Classes", "Private",
                    "Manager", "Submanagers", "OCTSubmanagerChatsImpl.m")
+# KHANDAQ (NOT-03, 2026-12-14): the desktop wakes phones too, with the iOS anchors as a third copy.
+DESKTOP = os.path.join(ROOT, "khandaq-desktop", "src", "net", "wakerelay.cpp")
 
 # The one pin that exists on Android and not on iOS, on purpose.
 #
@@ -162,6 +164,37 @@ for name in names:
     except Exception as exc:
         die("iOS anchor %s is not a parseable DER certificate (%s)" % (name, exc))
 
+# --- desktop side (NOT-03): the same certificates as iOS, the same date -------------------------
+try:
+    with open(DESKTOP, encoding="utf-8") as fh:
+        desk_src = fh.read()
+except OSError as exc:
+    die("cannot read %s (%s)" % (DESKTOP, exc))
+
+# A constant is one or more adjacent string literals: join them.
+desk_consts = {}
+for name, body in re.findall(r'constexpr char (\w+B64)\[\]\s*=\s*((?:\s*"[A-Za-z0-9+/=]*")+)\s*;', desk_src):
+    desk_consts[name] = "".join(re.findall(r'"([A-Za-z0-9+/=]*)"', body))
+desk_used = re.search(r'anchorsInForce\[\]\s*=\s*\{([^}]*)\}', desk_src)
+if not desk_used:
+    die("cannot find the `anchorsInForce[] = {...}` list in %s" % DESKTOP)
+desk_names = re.findall(r'\w+B64', desk_used.group(1))
+if not desk_names:
+    die("the desktop anchor list is empty")
+desktop = set()
+for name in desk_names:
+    if name not in desk_consts:
+        die("desktop anchor %s is listed in `anchorsInForce` but never defined" % name)
+    try:
+        desktop.add(spki_pin(base64.b64decode(desk_consts[name])))
+    except Exception as exc:
+        die("desktop anchor %s is not a parseable DER certificate (%s)" % (name, exc))
+dy = re.search(r'anchorsYear\s*=\s*(\d{4});\s*constexpr int anchorsMonth\s*=\s*(\d{1,2});\s*'
+               r'constexpr int anchorsDay\s*=\s*(\d{1,2});', desk_src)
+if not dy:
+    die("cannot find anchorsYear / anchorsMonth / anchorsDay in %s" % DESKTOP)
+desktop_expiry = datetime.date(int(dy.group(1)), int(dy.group(2)), int(dy.group(3)))
+
 # --- (c) the two hard-coded expiry dates must agree --------------------------------------------
 d = re.search(r'c\.year\s*=\s*(\d{4})\s*;\s*c\.month\s*=\s*(\d{1,2})\s*;\s*c\.day\s*=\s*(\d{1,2})\s*;', src)
 if not d:
@@ -170,6 +203,9 @@ ios_expiry = datetime.date(int(d.group(1)), int(d.group(2)), int(d.group(3)))
 if ios_expiry != expiry:
     die("expiry drift: Android %s != iOS %s — one platform would fail open while the other still "
         "pins. Both dates move together or neither does." % (expiry, ios_expiry))
+if desktop_expiry != expiry:
+    die("expiry drift: Android %s != desktop %s: the three dates move together or none does."
+        % (expiry, desktop_expiry))
 
 # --- (b) the anchor sets must agree, modulo the one documented asymmetry -----------------------
 only_android = android - ios - set(ANDROID_ONLY)
@@ -185,11 +221,17 @@ if only_android or only_ios or stale:
         print("::error::the Android-only allowlist names a pin that is no longer in the XML: %s" % p,
               file=sys.stderr)
     die("push CA-anchor sets diverge between Android and iOS")
+if desktop != ios:
+    for p in sorted(desktop - ios):
+        print("::error::anchor only on the desktop: %s" % p, file=sys.stderr)
+    for p in sorted(ios - desktop):
+        print("::error::anchor on iOS, not on the desktop: %s" % p, file=sys.stderr)
+    die("push CA-anchor sets diverge between iOS and the desktop")
 
 # --- (a) the expiry window ----------------------------------------------------------------------
 left = (expiry - datetime.date.today()).days
-print("push CA-anchor restriction: %d shared anchor(s) + %d Android-only, expiry %s (%d days left)"
-      % (len(ios), len(ANDROID_ONLY), expiry, left))
+print("push CA-anchor restriction: %d shared anchor(s) (Android, iOS, desktop) + %d Android-only, expiry %s "
+      "(%d days left)" % (len(ios), len(ANDROID_ONLY), expiry, left))
 for p in sorted(ios):
     print("  both     %s" % p)
 for p, why in sorted(ANDROID_ONLY.items()):

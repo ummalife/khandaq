@@ -818,6 +818,30 @@ public:
     QDateTime getFriendActivity(const ToxPk& id) const override;
     void setFriendActivity(const ToxPk& id, const QDateTime& activity) override;
 
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md section 2): the address of the contact's phone as their packet 181
+     * gave it, when it came (ms since 1970) and whether the relay no longer knows it. Kept in the
+     * profile's file, so encrypted exactly when the profile is; gone with the contact; never in a
+     * backup (PROFILE-BACKUP.md B5).
+     */
+    struct WakeAddress
+    {
+        QString url;
+        qint64 receivedMs = 0;
+        bool dead = false;
+    };
+    WakeAddress getFriendWakeAddress(const ToxPk& id) const;
+    /**
+     * The contact sent url now. True when the profile's file has to be written for it: the address
+     * changed, it was dead, or the time kept is a day old; a contact who sends the same address
+     * again and again writes nothing.
+     */
+    bool setFriendWakeAddress(const ToxPk& id, const QString& url, qint64 nowMs);
+    /** The relay does not know the address: true when that is new. */
+    bool setFriendWakeAddressDead(const ToxPk& id);
+    /** The address goes (too old to name a route the relay keeps): true when there was one. */
+    bool dropFriendWakeAddress(const ToxPk& id);
+
     void saveFriendSettings(const ToxPk& id) override;
     void removeFriendSettings(const ToxPk& id) override;
 
@@ -1089,6 +1113,10 @@ private:
         QString note = "";
         int circleID = -1;
         QDateTime activity = QDateTime();
+        // KHANDAQ (NOT-03): the address of their phone (getFriendWakeAddress).
+        QString wakeAddress;
+        qint64 wakeAddressMs = 0;
+        bool wakeAddressDead = false;
         AutoAcceptCallFlags autoAcceptCall;
         bool autoGroupInvite = false;
     };

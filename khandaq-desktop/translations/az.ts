@@ -7854,6 +7854,21 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows bu kompüterdə bu kilidin açarını açmadı. Yenidən cəhd edin və ya onu bərpa açarınızla açın.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>%1 onlayn olan kimi özləri göndəriləcək. Telefon mətnsiz siqnal alır və onları özü götürür.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Burada gözləyə bilərsiniz: onun telefonu mətnsiz siqnal alır, o, onlayn olan kimi zəng başlayacaq.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Onun telefonuna mətnsiz siqnal göndərildi. O, onlayn olan kimi zəng özü başlayacaq.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

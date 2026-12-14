@@ -7854,6 +7854,21 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows bai buɗe maɓallin wannan makulli a wannan kwamfuta ba. Ku sake gwadawa, ko ku buɗe shi da maɓallin dawowarku.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Za su tafi da kansu da zarar %1 ya shigo kan layi. Wayar za ta samu siginar da babu rubutu a ciki, sannan ta ɗauko su da kanta.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Kuna iya jira a nan: wayarsa za ta samu siginar da babu rubutu, kuma kiran zai fara da zarar ya shigo kan layi.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>An aika siginar da babu rubutu zuwa wayarsa. Kiran zai fara da kansa da zarar ya shigo kan layi.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

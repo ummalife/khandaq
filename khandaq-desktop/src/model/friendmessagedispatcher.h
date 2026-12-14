@@ -84,6 +84,16 @@ public:
      * each send of a text, on the same connection: the end of a text written under the timer.
      */
     void setBeforeSend(std::function<void(const Message& message)> before);
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W1): the time of the newest message of ours that waits for the
+     * person, unsent or without its receipt (ms since 1970), 0 when none does.
+     */
+    qint64 newestWaitingMs();
+
+signals:
+    /** KHANDAQ (NOT-03): a message of ours began to wait for the person (or for our own node). */
+    void messageWaits();
+
 private slots:
     void onFriendOnlineOfflineChanged(const ToxPk& friendPk, bool isOnline);
 

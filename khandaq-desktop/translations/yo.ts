@@ -7813,6 +7813,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows kò ṣí kọ́kọ́rọ́ titiipa yìí lórí kọ̀ǹpútà yìí. Ẹ tún gbìyànjú, tàbí kí ẹ ṣí i pẹ̀lú kọ́kọ́rọ́ ìgbàpadà yín.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Wọn yóò lọ fúnra wọn ní kété tí %1 bá dé orí ayélujára. Fóònù náà yóò gba àmì tí kò ní ọ̀rọ̀ nínú, yóò sì gbà wọ́n fúnra rẹ̀.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Ẹ lè dúró síbí: fóònù wọn yóò gba àmì tí kò ní ọ̀rọ̀ nínú, ìpè náà yóò sì bẹ̀rẹ̀ ní kété tí wọ́n bá wà lórí ayélujára.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Àmì tí kò ní ọ̀rọ̀ nínú ti lọ sí fóònù wọn. Ìpè náà yóò bẹ̀rẹ̀ fúnra rẹ̀ ní kété tí wọ́n bá wà lórí ayélujára.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -1,0 +1,252 @@
+# Waking a contact's phone (NOT-03)
+
+A phone whose app is asleep or closed is not online for Tox, so a message or a call to it waits on the sender's
+device. A wake is a request to the push relay ([PUSH_RELAY.md](PUSH_RELAY.md)) that makes the push service wake that
+phone, which then comes online and takes what waits. This is the senders' contract: what a client accepts as a
+contact's address, when it wakes, what it sends and what an answer means, with the vectors in `tools/wake/`. The
+relay is in PUSH_RELAY.md, previews in [PUSH_PREVIEWS.md](PUSH_PREVIEWS.md), the signature in
+[PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md). Section 5 is the security review of the desktop's wakes.
+
+Written 14 December 2026 with the desktop's port (decisions D1 to D4 of the lead, section 7). The phones keep their
+own rules for now (section 1); bringing them to this contract is a task of its own for each.
+
+## 1. What the phones do (master, 14 December 2026)
+
+The two phones agree on the address and the request, and differ on when.
+
+| | Android | iOS |
+|---|---|---|
+| The address arrives | Lossless packet 181: `B5` then the URL in UTF-8, sent by the phone to every friend when the friend comes online and when its push token changes (`HelperFriend.send_pushurl_to_friend`), first without `cap`, again with it once registered | The same packet; it is checked when it arrives (`OCTPushUrlValidator`) and a refused one leaves the stored one |
+| Kept | `FriendList.push_url` in the database, whatever came, checked only when used | `OCTFriend.pushToken` in Realm |
+| Replaced, dropped | By every packet 181; never cleared by a packet; gone with the friend (removed or blocked) | The same |
+| Hosts woken | `push.khandaq.org` (token and route), `tox.zoff.xyz`, `toxcon2020.zoff.cc`, and ntfy / UnifiedPush / Mozilla when their switch is on | `push.khandaq.org` (token and route) and `tox.zoff.xyz` |
+| A text to someone offline | One wake as the message is written; again while it waits only if it went out unsent before our node was online. A text that left with an id and got no receipt: slots 10 s, 45 s, 2 min, 5 min, 12 min, 30 min, 1 h, 2 h, 4 h, 6 h after it was sent, one wake a pass for all of a friend's messages, until its receipt | One wake at once, then 8 more 21 s apart (about 3 minutes), stopped by the receipt; another chain 10 s after a send for the first undelivered text |
+| A file | A queued outgoing file: one wake | A queued file: 9 wakes 21 s apart, no stop |
+| A call | At every call that starts (also to someone online), and once when Wait and call starts | Once when Wait and call starts, then 8 more 21 s apart, not stopped when the wait ends |
+| Groups, reactions | Only with previews (190/01, 190/03) | The same |
+| A preview | When the friend's key K (190/01) is known: texts and files | The same |
+| `sender` | Our own public key | Our own public key, or a `from=` found in the address |
+| 429 | Backoff per address: 1 min, doubling, at most 2 h; other refusals use up the slot | Not read; the loop goes on |
+| Gate | Its own push switch (`PREF__use_push_service`) | None |
+| Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Direct (only the system's proxy or VPN) |
+| TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
+
+The relay coalesces wakes of one token to one in 45 s, keeps 120 requests a minute per address, and checks the
+capability of the address when the token has one. It runs soft: unsigned wakes are served
+(`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
+2027-02-19).
+
+**Next, a task of its own: iOS to this contract.** iOS sends its wakes past the user's proxy (rule 5.6), does not read
+429 (W7), wakes 9 times 21 s apart and does not stop for files and calls (W4, W6), takes a `from=` of the address as
+the sender (A7) and wakes `tox.zoff.xyz` (A2). Android's differences, also for later: one wake per waiting text where
+the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than 429 not told
+apart (W7).
+
+## 2. The address
+
+A packet 181 from friend F is read so (in this order; the vectors name each refusal):
+
+- A1. Its URL is 1 to 1372 bytes, the packet's limit (`size`), of UTF-8 (`utf8`). A packet that is only the id
+  changes nothing.
+- A2. No byte outside `!` to `~`, and no `@`, `\` or `#` (`character`), the A33 rule of the phones.
+- A3. It begins with one of two shapes of our relay, byte for byte (`prefix`):
+  `https://push.khandaq.org/toxfcm/fcm.php?` (a token address) or `https://push.khandaq.org/wake?` (a route
+  address). Any other host, scheme, port or path, and the third-party relays the phones still wake, are refused: a
+  wake there would give this computer's address and the moment it writes to a server Khandaq does not run, and the
+  old shape carries the token in the URL.
+- A4. The query is `name=value` pairs split on `&`, each with a name and an `=` (`query`); a name given twice
+  refuses the address (`twice`). A token address has `id` and no `r`, a route address `r` and no `id` (`shape`).
+- A5. `r` is 32 characters of `0-9a-f` (`route`). `id`, its `%XX` escapes decoded, is 10 to 4096 characters of
+  `A-Za-z0-9_-:.` (`token`).
+- A6. `cap`, if present, is 16 to 256 characters of `A-Za-z0-9_-`, base64url as the clients mint it (`cap`).
+- A7. Every other pair (`from`, `type`, anything new) is allowed and ignored: a request is built from `id` or `r` and
+  `cap` only, never from the URL as it came.
+- A8. A refused packet leaves the address kept as it was (as iOS). An accepted one replaces it, with the time it came.
+
+**Kept** per contact with the profile's own settings (the desktop: `wakeAddress`, `wakeAddressMs`,
+`wakeAddressDead` in the profile's file, beside the alias and the note), so encrypted exactly when the profile is;
+gone with the contact (removed or blocked); never in a backup (PROFILE-BACKUP.md B5) nor in a log. The time is
+written when the address changes and at most once a day otherwise, so a contact who sends the same packet again and
+again writes nothing. An address not sent again for 180 days (the relay's `PUSH_ROUTE_TTL_DAYS` and
+`PUSH_CAP_TTL_DAYS`) is dropped: a phone sends it again each time it comes online. A second space keeps none (5.7).
+
+## 3. When a client wakes
+
+- W1. Something of ours waits for F: a text that could not go, or went without its receipt and now waits for F, or
+  Wait and call (CALL-02) runs for F. The time of the newest of them counts.
+- W2. F is offline for Tox, and our own node is online: a wake while our node is offline would wake a phone that
+  then finds nobody. A friend whose Tox link is up counts as online even before their status says so: their packet
+  181 comes on that link first.
+- W3. F has an address that A1 to A6 accept, that is not dead (W7) and came within 180 days.
+- W4. Wakes are due at the slots of Android counted from the newest thing that waits: at once, 45 s, 2 min, 5 min,
+  12 min, 30 min, 1 h, 2 h, 4 h, 6 h. A wake goes for the last slot reached, never for the ones missed before it
+  (Android's `slotToSend`); one schedule per contact, not per message. Something newer that begins to wait starts
+  the slots again. After the 6 h slot nothing more until something new waits.
+- W5. A slot reached less than 45 s after a wake to F got through is used without a wake: the relay would coalesce
+  it.
+- W6. F online, nothing waiting any more (delivered, cancelled), Wait and call ended or the contact gone: the
+  schedule ends at once.
+- W7. The answer:
+
+  | Status | Means | What follows |
+  |---|---|---|
+  | 2xx | through | the slot is used |
+  | 429 | address backoff | this address waits 1 min, doubling at each one in a row, at most 2 h (Android's `PushBackoffPolicy`); the slot is kept |
+  | 401, 403 | profile backoff | our signature, not the address: every wake of the profile waits 1 min, doubling, at most 2 h, and the log says so once per refusal; the address stays alive |
+  | 400, 404, 410 | dead | the relay does not know the address: nothing goes to it until a new packet 181 replaces it |
+  | other 3xx, 4xx, 5xx | used | the slot is used |
+  | none (network, timeout, TLS refused, an answer over 8 KiB) | none | the same slot again in 60 s |
+
+- W8. At most 2 wakes in flight and one started a second for the whole profile; a contact whose wake is in flight
+  is not woken again until its answer.
+- W9. The schedule lives in memory. After a start, a contact with messages still waiting from before is woken for the
+  last slot their newest message has reached, once our node is online: one wake for a queue older than 6 h.
+
+Not in this contract yet: files (the desktop keeps no queue of files for someone offline), reactions, groups and
+previews (they need the key of 190/01, which the desktop does not take), a call to someone online, `"k": "call"`
+(R2). A client that sends a preview keeps the request of section 4 and adds the fields of PUSH_PREVIEWS.md.
+
+## 4. The request
+
+`POST https://push.khandaq.org/wake`, nothing in the query, as the phones send it:
+
+- Body, in this order, no spaces: `{"r":"<route id>","sender":"<64 hex>","cap":"<cap>"}` for a route address,
+  `{"token":"<id>","sender":"<64 hex>","cap":"<cap>"}` for a token address; `cap` only when the address has one.
+  `sender` is our own public key in upper-case hex (D2): iOS ends its wake by it and opens the chat it names.
+- `Content-Type: application/json; charset=utf-8`; `User-Agent` the phones'
+  (`Mozilla/5.0 (Windows NT 6.1; rv:60.0) Gecko/20100101 Firefox/60.0`), so that the relay's log does not tell a
+  desktop from a phone; `Accept-Language: *`; no cookie, no cache, no redirect followed, at most 8 KiB of the answer
+  read, 10 s in all.
+- When the build has a secret: `Authorization: Bearer <hex>` and `X-Khandaq-Ts: <unix seconds>`, the lowercase hex
+  HMAC-SHA256 of `<id or r> \n <sender> \n <ts>` under the secret. A build without one sends neither.
+
+## 5. Security review of the desktop
+
+### 5.1 What the desktop adds
+
+Until now the desktop never spoke to the relay. Now a desktop that writes to a phone contact who is offline, or waits
+to call one, makes HTTPS requests to `push.khandaq.org` by the schedule of section 3. Tox traffic is the same.
+
+### 5.2 What the relay and the network learn
+
+- The relay: the address the request came from (the computer's, or its proxy's), the time, the route id or token
+  (and through it the recipient's device), the hash of the capability, and our public key as `sender`. nginx logs
+  address, time, path, status and user agent; the relay's own log takes none of the identifiers.
+- Google or Apple: what a phone's wake gives them: the token, and `sender_pubkey`, our public key (D2).
+- The network between: that this computer talks to `push.khandaq.org` (the name in TLS), at the moments it writes to
+  someone offline. Through a proxy, the proxy and its exit see that instead; the local network sees the proxy.
+- Who wakes whom: the relay links the waker's address and key to the recipient's device, as a phone's wake does.
+
+### 5.3 What the desktop never sends
+
+The text of a message, a name (ours, the contact's, a group's), a file name, a preview, our Tox ID with its nospam,
+the contact's key, the profile's name, the app's version, a language, a cookie, or the address as it came (A7). The
+body is built from the parsed fields only (`Air::Wake::body`).
+
+### 5.4 Abuse
+
+- A wake in a loop: W4 bounds it to 10 wakes per new waiting thing per contact, W5 and the relay's 45 s coalescing to
+  one a 45 s, W8 to one request a second for the profile, W7 stops a dead address at once and holds every wake while
+  the relay refuses our signature. A contact who sends packet 181 in a flood changes one field and writes nothing
+  (section 2).
+- After being blocked or removed: the address goes with the contact's settings, and their queue with them
+  (`Outbox::removeChat`): nothing waits, nothing wakes.
+- A stale address: a dead route answers 404 and is marked dead (W7); an old token fails at the push service and the
+  slots run out; an address not sent again for 180 days is dropped.
+- A contact who gives the address of somebody else's phone: the desktop then wakes that phone when it writes to that
+  contact. The phones have the same exposure; the capability in the address is the victim's for that contact, so the
+  victim can revoke it, and A3 keeps every wake on our relay (no other host, no SSRF).
+- The relay as an attacker: it can drop wakes or answer 429, 401 or 404; it learns 5.2 and no more.
+
+### 5.5 TLS
+
+Qt Network, already linked. A wake asks TLS 1.2 or later and verifies the peer; for `push.khandaq.org` the
+certification authorities of the request are only the three anchors of iOS (ISRG Root X1, ISRG Root X2, Root YE as
+cross-signed by X2; `WakeRelay::tls`, `QSslConfiguration::setCaCertificates`, which also stops the system's roots from
+loading on demand), until 2027-08-01, from which day the system's CAs, as the phones. Nothing calls
+`ignoreSslErrors`; a redirect is an answer, never followed. `scripts/check-push-ca-anchors.py` reads the desktop's
+copy as a third one (the same certificates as iOS, the same date as both). A refused handshake is "none" (W7) in the
+log, with nothing of the address. `test_wakerelay` checks against a relay of the test on the computer that a chain of
+another authority is refused with the phones' anchors, with an anchor of the test that is not its own and with the
+system's CAs, and that its own anchor takes it; against the live relay, only with `KHANDAQ_TEST_LIVE_RELAY=1`, one
+`GET /health` that the anchors take the live chain. `WakeRelay` keeps a `QNetworkAccessManager` of its own: Qt reuses
+an open connection to a host whatever the TLS configuration of a later request, so no request of the app with other
+anchors may share it.
+
+### 5.6 Proxies and Tor
+
+A wake goes through the proxy of the profile, as Tox and the update check do (`UpdateNetwork::route`): SOCKS5 or
+HTTP, the relay's name looked up by the proxy. A proxy without an address or port means no wake at all, never a
+direct request. A person who sends Tox through a proxy or Tor does so to hide the computer's address; a direct wake
+would give that address and the moment of writing to our relay and to the local network. Android does the same;
+iOS goes direct (section 1, next). With this rule there is no switch for the wakes (D3).
+
+### 5.7 Lock and spaces
+
+- The main space stays online while the window is locked (DESIGN-spaces.md 4), and its queue keeps going: its wakes
+  go on while locked, as the phones' do. Nothing of the lock screen changes.
+- The second space (behind `-DSPACES`, off in releases) neither keeps addresses nor wakes: its wakes would come from
+  the same computer as the main space's and let the relay link the two keys by address and time (DESIGN-spaces.md 4,
+  "Who can link the spaces").
+
+### 5.8 Notification levels (SEC-05)
+
+The level is the recipient's: its phone shows a wake by the level of its space, and a space at Off gives no address.
+The desktop sends no preview, so the phone shows the relay's generic text ("Khandaq", "New message") at every level
+but Off; nothing the desktop sends can show more than the recipient's level allows. The desktop's own level does not
+touch its wakes.
+
+### 5.9 Logs and storage
+
+The log says only the outcome ("Wake: went, 200", "Wake: no answer", "Wake: the relay does not know an address,
+404", "Wake: the relay refused our signature, 401", "Wake: an address refused, prefix"), never the contact, the
+address, the token, the route id, the capability, the signature or the secret (`test_wakeservice` reads every line).
+Addresses are kept as section 2 says; the schedule is in memory.
+
+### 5.10 The signing secret
+
+The relay serves unsigned wakes while soft and refuses them once `PUSH_AUTH_ENFORCE=1` (then W7's profile backoff
+holds every wake and the log says it once per refusal). The secret is shared and already in every APK and IPA, so a
+desktop binary that carries it exposes nothing new. The build reads `KHANDAQ_PUSH_AUTH_SECRET` from the environment
+of the configure step (letters and digits only) into `khandaq/wakesecret.h` of the build folder: never in the source
+tree, never a CMake cache variable, never on a command line, never printed (configure says only "signed" or
+"unsigned"). The lead puts it into the desktop's release kit (D4); builds made by others sign nothing and work only
+while the relay is soft. Tests use a secret of their own.
+
+### 5.11 What stays
+
+The relay still learns who wakes whom and when (DESIGN-push-per-install-capabilities.md 7); a contact can still wake
+us within the relay's limits; a token address still names the device until R2 and R3; a profile without a password
+keeps addresses in a plain file, as it keeps its history.
+
+## 6. Vectors
+
+`tools/wake/build_wake_vectors.py` is the reference (standard library only) and writes `wake_vectors.json`
+(`--check` says whether the file is as made):
+
+- `addresses`: the bytes of a packet 181 after its id, and what is kept of them (kind, id, capability) or the code of
+  the rule that refuses them;
+- `requests`: the body and the signature of a wake under the test secret, byte for byte;
+- `answers`: what each status means (W7);
+- `schedules`: profiles in time, their events and answers, and the wakes they give.
+
+The desktop runs every vector (`test_airwake`). The phones may run the address and request vectors as they are.
+
+## 7. Decisions (the lead, 14 December 2026)
+
+- D1. The schedule: Android's slots to 6 h, per contact (W4).
+- D2. `sender`: our key, as the phones send it.
+- D3. No switch: the proxy rule (5.6) keeps the wakes off a direct path.
+- D4. The secret from the environment at configure (5.10); the lead puts it into the desktop's release kit.
+- 401 and 403 are our signature, not a dead address: a backoff of the whole profile and one line in the log (W7).
+
+## 8. The desktop
+
+`Air::Wake` (`src/model/air/airwake.*`: the address, the body, the signature, the answers, the plan),
+`WakeRelay` (`src/net/wakerelay.*`: one request, its TLS and proxy), `WakeService` (`src/net/wakeservice.*`: the checks
+of one profile, W8, the log), the packet in `Core::handleWakeAddressPacket`, the address in `Settings`
+(`getFriendWakeAddress`), the facts in `Widget::wakeFacts`. The words of a wait say a signal goes to the phone when one
+can (the address alive and the proxy usable), as the phones say it: the tray of waiting messages, the question before
+calling someone offline and the call band while it waits. A Debug build may wake a relay of its own on the computer
+(`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, and `KHANDAQ_QA_WAKE_ANCHORS`, a PEM file); a Release build never
+reads them.

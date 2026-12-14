@@ -134,6 +134,9 @@ docs/**
 # KHANDAQ (0.2.64): the push preview format is the contract iOS, Android and the relay all implement,
 # with the test vectors each of them checks; it has to travel with the code.
 !docs/PUSH_PREVIEWS.md
+# KHANDAQ (NOT-03, 2026-12-14): waking a contact's phone, the senders' contract with tools/wake/ and the security
+# review of the desktop's wakes; it travels with the code, like the push preview format.
+!docs/WAKE.md
 # KHANDAQ (sounds, 2026-11-29): the sound contract that Android, iOS and the desktop implement;
 # it travels with the code, like the push preview format.
 !docs/SOUNDS.md

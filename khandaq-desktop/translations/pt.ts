@@ -7854,6 +7854,21 @@ Abri-lo pode executar um programa no seu computador. Os links nas mensagens vêm
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>O Windows não abriu a chave deste bloqueio neste computador. Tente novamente ou desbloqueie com sua chave de recuperação.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Elas saem sozinhas assim que %1 ficar online. O celular recebe um sinal sem texto e as busca sozinho.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Você pode esperar aqui: o celular da pessoa recebe um sinal sem texto, e a chamada começa quando ela ficar online.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Um sinal sem texto foi para o celular da pessoa. A chamada começa sozinha quando ela ficar online.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

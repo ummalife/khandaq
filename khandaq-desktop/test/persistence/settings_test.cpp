@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/core/toxpk.h"
 #include "src/model/air/airtypescale.h"
 #include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
@@ -110,6 +111,7 @@ private slots:
     void aPersonsColoursAreInForceWhileTheyAreTheTheme();
     void onlyWhenSomeoneMentionsYouIsEachProfiles();
     void theMembersHiddenBeforeStayHidden();
+    void theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt();
 
 private:
     QString iniPath() const;
@@ -1258,6 +1260,50 @@ void TestSettings::theMembersHiddenBeforeStayHidden()
     QVERIFY(saveProfile(settings, QStringLiteral("old")));
     QVERIFY(openProfile(settings, QStringLiteral("old"), false));
     QVERIFY(settings.getHiddenMembers().isEmpty());
+}
+
+/** KHANDAQ (NOT-03, docs/WAKE.md section 2): the address of a contact's phone. */
+void TestSettings::theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt()
+{
+    const ToxPk bilal(QString(64, QLatin1Char('B')));
+    const ToxPk yusuf(QString(64, QLatin1Char('C')));
+    const QString route = QStringLiteral("https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef");
+    const qint64 day = 24LL * 60 * 60 * 1000;
+    const qint64 now = 1765700000000;
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("wakes"), true));
+    QVERIFY(settings.getFriendWakeAddress(bilal).url.isEmpty());
+    QVERIFY(settings.setFriendWakeAddress(bilal, route, now));
+    // The same address again the same day writes nothing; a day later its time is written.
+    QVERIFY(!settings.setFriendWakeAddress(bilal, route, now + 1000));
+    QCOMPARE(settings.getFriendWakeAddress(bilal).receivedMs, now);
+    QVERIFY(settings.setFriendWakeAddress(bilal, route, now + day));
+    QCOMPARE(settings.getFriendWakeAddress(bilal).receivedMs, now + day);
+    // Dead once; a new packet of the same address brings it back.
+    QVERIFY(settings.setFriendWakeAddressDead(bilal));
+    QVERIFY(!settings.setFriendWakeAddressDead(bilal));
+    QVERIFY(!settings.setFriendWakeAddressDead(yusuf));
+    QVERIFY(settings.getFriendWakeAddress(bilal).dead);
+    QVERIFY(saveProfile(settings, QStringLiteral("wakes")));
+    QVERIFY(openProfile(settings, QStringLiteral("other"), true));
+    QVERIFY(settings.getFriendWakeAddress(bilal).url.isEmpty());
+    QVERIFY(openProfile(settings, QStringLiteral("wakes"), false));
+    Settings::WakeAddress kept = settings.getFriendWakeAddress(bilal);
+    QCOMPARE(kept.url, route);
+    QCOMPARE(kept.receivedMs, now + day);
+    QVERIFY(kept.dead);
+    QVERIFY(settings.setFriendWakeAddress(bilal, route, now + day + 1000));
+    QVERIFY(!settings.getFriendWakeAddress(bilal).dead);
+    // Dropped, it is gone; the contact gone, it goes with them.
+    settings.setFriendWakeAddress(yusuf, route, now);
+    QVERIFY(settings.dropFriendWakeAddress(yusuf));
+    QVERIFY(!settings.dropFriendWakeAddress(yusuf));
+    QVERIFY(settings.getFriendWakeAddress(yusuf).url.isEmpty());
+    settings.removeFriendSettings(bilal);
+    QVERIFY(settings.getFriendWakeAddress(bilal).url.isEmpty());
+    QVERIFY(saveProfile(settings, QStringLiteral("wakes")));
+    QVERIFY(openProfile(settings, QStringLiteral("wakes"), false));
+    QVERIFY(settings.getFriendWakeAddress(bilal).url.isEmpty());
 }
 
 int main(int argc, char* argv[])

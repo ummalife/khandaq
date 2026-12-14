@@ -7854,6 +7854,21 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows نے اس کمپیوٹر پر اس لاک کی کلید نہیں کھولی۔ دوبارہ کوشش کریں، یا اسے اپنی بحالی کی کلید سے کھولیں۔</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>%1 کے آن لائن آتے ہی یہ خود روانہ ہو جائیں گے۔ فون کو متن کے بغیر ایک سگنل ملتا ہے اور وہ انہیں خود لے لیتا ہے۔</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>آپ یہاں انتظار کر سکتے ہیں: ان کے فون کو متن کے بغیر سگنل ملتا ہے، اور ان کے آن لائن ہوتے ہی کال شروع ہو جاتی ہے۔</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>ان کے فون کو متن کے بغیر سگنل بھیج دیا گیا۔ ان کے آن لائن ہوتے ہی کال خود شروع ہو جائے گی۔</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

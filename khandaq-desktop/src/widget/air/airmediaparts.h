@@ -470,6 +470,12 @@ public:
     void setSeconds(qint64 seconds);
     /** Whether our microphone and their sound are off, for the words of the two switches. */
     void setMuted(bool microphone, bool sound);
+    /**
+     * KHANDAQ (NOT-03): while it waits, whether the note says that a signal with no text went to
+     * their phone (a wake can go to it), as the phones say it.
+     */
+    void setWakeNote(bool phoneWoken);
+    bool wakeNote() const;
 
     /**
      * KHANDAQ (task 18, D4b): what the band shows, for the band of the lock screen that shows the same call
@@ -524,6 +530,7 @@ private:
     qint64 seconds = 0;
     bool microphoneMuted = false;
     bool soundMuted = false;
+    bool phoneWoken = false;
     bool callVideo = false;
     bool ourCameraOff = false;
     QPointer<VideoSource> theirVideo;

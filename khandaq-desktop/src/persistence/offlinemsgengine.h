@@ -60,6 +60,12 @@ public:
      */
     bool changeUnsent(uint64_t tag, const QString& content);
 
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W1): the time of the newest message that waits for the person,
+     * unsent or sent without its receipt, in milliseconds since 1970; 0 when none waits.
+     */
+    qint64 newestWaitingMs();
+
     struct RemovedMessage
     {
         Message message;

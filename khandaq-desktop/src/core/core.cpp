@@ -32,6 +32,7 @@
 #include "src/core/toxoptions.h"
 #include "src/core/toxstring.h"
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airwake.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupfilerepair.h"
 #include "src/model/air/airgroupleave.h"
@@ -1871,6 +1872,12 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
         emit core->friendAutoDeleteReceived(friendId,
                                             QByteArray(reinterpret_cast<const char*>(data),
                                                        static_cast<int>(length)));
+        return;
+    }
+    // KHANDAQ (NOT-03, docs/WAKE.md section 2): the address of the friend's phone (181), of any
+    // shape: the window reads it, and drops one it cannot.
+    if (length > 0 && data[0] == Air::Wake::packetId) {
+        core->handleWakeAddressPacket(friendId, data, length);
         return;
     }
     // KHANDAQ (29.11.2026): a friend's whole ID (161), of any shape, stops here too.
@@ -7808,6 +7815,19 @@ void Core::handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t 
         return;
     }
     emit friendAddressKnown(friendId, QString::fromLatin1(address.toHex().toUpper()));
+}
+
+void Core::handleWakeAddressPacket(uint32_t friendId, const uint8_t* data, size_t length)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const ToxPk friendPk = getFriendPublicKey(friendId);
+    if (friendPk.isEmpty() || length < 1) {
+        return;
+    }
+    // Nothing of it is logged: it names the friend's phone at the relay.
+    emit friendWakeAddressReceived(friendPk, QByteArray(reinterpret_cast<const char*>(data) + 1,
+                                                        static_cast<int>(length - 1)));
 }
 
 uint32_t Core::groupWeAreIn(const QByteArray& chatId) const

@@ -42,6 +42,7 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airnotifylevel.h"
+#include "src/model/air/airwake.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airforwardtargets.h"
@@ -104,6 +105,7 @@ class AirSettingsPage;
 class AirSource;
 class ChatBadgeBook;
 class AirYouPage;
+class WakeService;
 class AlSink;
 class AutoLock;
 class Camera;
@@ -870,6 +872,20 @@ private:
      */
     void setOwnNodeOnline(bool online);
     /**
+     * KHANDAQ (NOT-03, docs/WAKE.md): the facts of every contact whose phone has an address, for
+     * the wakes (WakeService); an address older than Air::Wake::addressDays goes here.
+     */
+    QVector<Air::Wake::Plan::Facts> wakeFacts(qint64 nowMs);
+    /** KHANDAQ (NOT-03): a packet 181 of a contact: the address of their phone, kept or refused. */
+    void onFriendWakeAddress(const ToxPk& friendPk, const QByteArray& bytes);
+    /** KHANDAQ (NOT-03): the relay does not know the address of their phone any more. */
+    void onWakeAddressDead(const QString& key);
+    /**
+     * KHANDAQ (NOT-03): whether a wake can go to their phone now: wakes run in this profile, an
+     * address of theirs is held and alive, and the proxy of the profile can be used.
+     */
+    bool canWakePhone(const ToxPk& friendPk) const;
+    /**
      * KHANDAQ (0.2.60): sends the invitations kept for contacts who were offline, to those online
      * now (AirLocal::outgoingInvites): when one comes online, and every outgoingInviteRetryMs.
      */
@@ -1159,6 +1175,13 @@ private:
     QHash<ToxPk, Air::LargeFiles::ReofferBudget> reofferBudgets;
     QMap<ToxPk, std::shared_ptr<FriendChatroom>> friendChatrooms;
     QMap<ToxPk, ChatForm*> chatForms;
+    /** KHANDAQ (NOT-03): the wakes of this profile's contacts' phones; none in the second space. */
+    WakeService* wakeService = nullptr;
+    /**
+     * KHANDAQ (NOT-03, W2): toxcore's link with each friend, by number. A friend whose link is up is
+     * not woken, also before their status says online: their packet 181 comes on that link first.
+     */
+    QHash<uint32_t, int> wakeLinks;
     std::map<ToxPk, std::unique_ptr<QTimer>> negotiateTimers;
 
     QMap<GroupId, GroupWidget*> groupWidgets;

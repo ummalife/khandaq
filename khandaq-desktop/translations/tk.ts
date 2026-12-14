@@ -7854,6 +7854,21 @@ Ony açmak kompýuteriňizde programmany işledip biler. Habarlardaky salgylar b
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows bu kompýuterde bu gulpuň açaryny açmady. Täzeden synanyşyň ýa-da ony dikeldiş açaryňyz bilen açyň.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>%1 onlaýn bolan badyna olar özbaşdak gider. Telefon tekstsiz signal alýar we olary özi alýar.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Şu ýerde garaşyp bilersiňiz: onuň telefony tekstsiz signal alar, ol onlaýn bolan badyna jaň başlar.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Onuň telefonyna tekstsiz signal gitdi. Ol onlaýn bolan badyna jaň özbaşdak başlar.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

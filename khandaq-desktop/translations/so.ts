@@ -7854,6 +7854,21 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
         <translation>Windows kuma furin furaha qufulkan kombiyuutarkan. Isku day mar kale, ama ku fur furahaaga soo celinta.</translation>
     </message>
+    <message>
+        <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
+        <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
+        <translation>Iskood ayay u bixi doonaan marka %1 khadka soo galo. Taleefanku wuxuu helaa calaamad aan qoraal lahayn, wuxuuna iskiis u soo qaataa.</translation>
+    </message>
+    <message>
+        <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
+        <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Halkan waad ku sugi kartaa: taleefankiisa wuxuu helayaa calaamad aan qoraal lahayn, wicitaankuna wuxuu bilaabmayaa marka uu khadka soo galo.</translation>
+    </message>
+    <message>
+        <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
+        <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
+        <translation>Calaamad aan qoraal lahayn ayaa loo diray taleefankiisa. Wicitaanku wuxuu iskiis u bilaabmayaa marka uu khadka soo galo.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

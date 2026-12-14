@@ -29,4 +29,6 @@
     <plurals name="restore_skipped">
         <item quantity="other">%d mesej jenis yang lebih baharu ditinggalkan.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Kumpulan selepas pemulihan</string>
+    <string name="air_restored_groups_left_message">Pemulihan sandaran dalam versi sebelumnya telah mengeluarkan anda daripada kumpulan ini. Pulihkan fail yang sama sekali lagi, atau sertai semula kumpulan terbuka dengan kuncinya: ketik kumpulan untuk membuka sembang dan butirannya.</string>
 </resources>

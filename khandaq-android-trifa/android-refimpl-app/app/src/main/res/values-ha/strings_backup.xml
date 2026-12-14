@@ -32,4 +32,6 @@
         <item quantity="one">An bar saƙo %d na sabon nau\'i.</item>
         <item quantity="other">An bar saƙonni %d na sabon nau\'i.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Ƙungiyoyi bayan maidowa</string>
+    <string name="air_restored_groups_left_message">Maido da ajiyar bayanai a sigar da ta gabata ya fitar da ku daga waɗannan ƙungiyoyi. Ku sake maido da fayil ɗin nan guda, ko ku sake shiga buɗaɗɗiyar ƙungiya da maɓallinta: taɓa ƙungiya don buɗe hirarta da bayananta.</string>
 </resources>

@@ -32,4 +32,6 @@
         <item quantity="one">Daha yeni növdən %d mesaj buraxıldı.</item>
         <item quantity="other">Daha yeni növdən %d mesaj buraxıldı.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Bərpadan sonra qruplar</string>
+    <string name="air_restored_groups_left_message">Əvvəlki versiyada ehtiyat nüsxənin bərpası sizi bu qruplardan çıxardı. Eyni faylı yenidən bərpa edin və ya açıq qrupa açarı ilə yenidən qoşulun: söhbətini və təfərrüatlarını açmaq üçün qrupa toxunun.</string>
 </resources>

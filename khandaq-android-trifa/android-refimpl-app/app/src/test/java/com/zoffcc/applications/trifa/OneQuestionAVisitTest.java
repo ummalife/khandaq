@@ -219,7 +219,7 @@ public class OneQuestionAVisitTest
         final int update = main.indexOf("UpdateFlow.mainReady(MainActivity.this, idPageNext || linkCard"
                                         + " || notificationDialog");
         assertTrue(resume > 0 && linkCard > resume && hold > linkCard && battery > hold && update > battery);
-        assertTrue(main.substring(update, main.indexOf(';', update)).contains("|| AirBatteryQuestion.showing())"));
+        assertTrue(main.substring(update, main.indexOf(';', update)).contains("|| AirBatteryQuestion.showing()"));
         // The answer reaches it before the return it brings (onRequestPermissionsResult comes before onResume).
         final int result = main.indexOf("public void onRequestPermissionsResult(");
         final int ours = main.indexOf("NotificationPermission.onResult(requestCode);", result);

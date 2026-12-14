@@ -35,4 +35,6 @@
         <item quantity="many">%d mensagens de um tipo mais novo foram deixadas de fora.</item>
         <item quantity="other">%d mensagens de um tipo mais novo foram deixadas de fora.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Grupos após a restauração</string>
+    <string name="air_restored_groups_left_message">Restaurar uma cópia de segurança na versão anterior tirou você destes grupos. Restaure o mesmo arquivo de novo ou volte a entrar em um grupo aberto pela chave dele: toque em um grupo para abrir a conversa e os detalhes.</string>
 </resources>

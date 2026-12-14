@@ -32,4 +32,6 @@
         <item quantity="one">Has täze görnüşdäki %d hat goýberildi.</item>
         <item quantity="other">Has täze görnüşdäki %d hat goýberildi.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Dikeldilenden soňky toparlar</string>
+    <string name="air_restored_groups_left_message">Öňki wersiýada ätiýaçlyk nusgany dikeltmek sizi bu toparlardan çykardy. Şol bir faýly täzeden dikeldiň ýa-da açyk topara onuň açary bilen täzeden goşulyň: söhbetdeşligini we jikme-jikliklerini açmak üçin topara basyň.</string>
 </resources>

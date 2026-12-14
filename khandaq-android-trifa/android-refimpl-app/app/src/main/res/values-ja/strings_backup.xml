@@ -29,4 +29,6 @@
     <plurals name="restore_skipped">
         <item quantity="other">新しい種類のメッセージ%d件を省きました。</item>
     </plurals>
+    <string name="air_restored_groups_left_title">復元後のグループ</string>
+    <string name="air_restored_groups_left_message">前のバージョンでのバックアップの復元により、これらのグループから退出しました。同じファイルをもう一度復元するか、公開グループにそのキーで再参加してください。グループをタップするとチャットと詳細が開きます。</string>
 </resources>

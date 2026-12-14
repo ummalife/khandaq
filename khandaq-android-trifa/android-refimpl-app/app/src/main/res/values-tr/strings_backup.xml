@@ -32,4 +32,6 @@
         <item quantity="one">Daha yeni türden %d mesaj atlandı.</item>
         <item quantity="other">Daha yeni türden %d mesaj atlandı.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Geri yüklemeden sonraki gruplar</string>
+    <string name="air_restored_groups_left_message">Önceki sürümde bir yedeğin geri yüklenmesi sizi bu gruplardan çıkardı. Aynı dosyayı yeniden geri yükleyin ya da açık bir gruba anahtarıyla yeniden katılın: sohbetini ve ayrıntılarını açmak için bir gruba dokunun.</string>
 </resources>

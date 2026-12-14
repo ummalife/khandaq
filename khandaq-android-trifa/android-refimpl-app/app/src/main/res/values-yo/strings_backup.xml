@@ -29,4 +29,6 @@
     <plurals name="restore_skipped">
         <item quantity="other">A fi ìfiránṣẹ́ %d ti irú tuntun sílẹ̀.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Àwọn ẹgbẹ́ lẹ́yìn ìmúpadàbọ̀sípò</string>
+    <string name="air_restored_groups_left_message">Ìmúpadàbọ̀sípò ẹ̀dà ìpamọ́ nínú ẹ̀yà tó kọjá ti mú ọ kúrò nínú àwọn ẹgbẹ́ wọ̀nyí. Mú fáìlì kan náà padà bọ̀ sípò lẹ́ẹ̀kan sí i, tàbí darapọ̀ mọ́ ẹgbẹ́ tó ṣí sílẹ̀ padà pẹ̀lú kọ́kọ́rọ́ rẹ̀: tẹ ẹgbẹ́ kan láti ṣí ìjíròrò àti àlàyé rẹ̀.</string>
 </resources>

@@ -32,4 +32,6 @@
         <item quantity="one">नए तरह का %d मैसेज छोड़ दिया गया।</item>
         <item quantity="other">नए तरह के %d मैसेज छोड़ दिए गए।</item>
     </plurals>
+    <string name="air_restored_groups_left_title">पुनर्स्थापना के बाद के समूह</string>
+    <string name="air_restored_groups_left_message">पिछले संस्करण में बैकअप की पुनर्स्थापना ने आपको इन समूहों से बाहर कर दिया। वही फ़ाइल फिर से पुनर्स्थापित करें, या किसी खुले समूह में उसकी कुंजी से फिर से जुड़ें: समूह की चैट और विवरण खोलने के लिए उस पर टैप करें।</string>
 </resources>

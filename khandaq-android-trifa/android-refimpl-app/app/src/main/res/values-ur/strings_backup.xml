@@ -32,4 +32,6 @@
         <item quantity="one">نئی قسم کا %d میسج چھوڑ دیا گیا۔</item>
         <item quantity="other">نئی قسم کے %d میسجز چھوڑ دیے گئے۔</item>
     </plurals>
+    <string name="air_restored_groups_left_title">بحالی کے بعد کے گروپ</string>
+    <string name="air_restored_groups_left_message">پچھلے ورژن میں بیک اپ کی بحالی نے آپ کو ان گروپوں سے نکال دیا۔ وہی فائل دوبارہ بحال کریں، یا کسی کھلے گروپ میں اس کی کلید سے دوبارہ شامل ہوں: گروپ کی چیٹ اور تفصیلات کھولنے کے لیے اس پر ٹیپ کریں۔</string>
 </resources>

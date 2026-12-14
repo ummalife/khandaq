@@ -3903,9 +3903,13 @@ public class MainActivity extends KqActivity
                     // KHANDAQ (redesign stage 5): the battery question, once, never over the first launch.
                     AirBatteryQuestion.askOnceIfDue(MainActivity.this, idPageNext || linkCard || notificationDialog,
                                                     commandWanted);
+                    // KHANDAQ (PRF-02, 14.12.2026): the groups a restore of 0.2.109 or 0.2.110 left, said once.
+                    RestoredGroupsHint.showOnceIfDue(MainActivity.this, idPageNext || linkCard || notificationDialog
+                                                                        || AirBatteryQuestion.showing());
                     // KHANDAQ (task 15): the window of a new version, never over any of these.
                     UpdateFlow.mainReady(MainActivity.this, idPageNext || linkCard || notificationDialog
-                                                            || AirBatteryQuestion.showing());
+                                                            || AirBatteryQuestion.showing()
+                                                            || RestoredGroupsHint.showing());
                     if (is_tox_started)
                     {
                         resume_stalled_incoming_filetransfers();

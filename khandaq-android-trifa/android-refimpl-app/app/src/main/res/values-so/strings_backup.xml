@@ -32,4 +32,6 @@
         <item quantity="one">%d fariin oo nooc cusub ah ayaa laga reebay.</item>
         <item quantity="other">%d fariimood oo nooc cusub ah ayaa laga reebay.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Kooxaha dib-u-soo-celinta kadib</string>
+    <string name="air_restored_groups_left_message">Dib u soo celinta kaydka nuqulkii hore ayaa kaa saaray kooxahan. Mar kale dib u soo celi isla faylkaas, ama mar kale ku biir koox furan adigoo isticmaalaya furaheeda: taabo koox si aad u furto sheekadeeda iyo faahfaahinteeda.</string>
 </resources>

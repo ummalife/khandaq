@@ -32,4 +32,6 @@
         <item quantity="one">%d mesazh i një lloji më të ri u la jashtë.</item>
         <item quantity="other">%d mesazhe të një lloji më të ri u lanë jashtë.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Grupet pas rikthimit</string>
+    <string name="air_restored_groups_left_message">Rikthimi i një kopjeje rezervë në versionin e mëparshëm ju nxori nga këto grupe. Riktheni sërish të njëjtin skedar, ose bashkohuni sërish me një grup të hapur me çelësin e tij: prekni një grup për të hapur bisedën dhe hollësitë e tij.</string>
 </resources>

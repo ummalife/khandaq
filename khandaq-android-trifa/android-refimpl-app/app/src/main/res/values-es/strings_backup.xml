@@ -35,4 +35,6 @@
         <item quantity="many">Se omitieron %d mensajes de un tipo más reciente.</item>
         <item quantity="other">Se omitieron %d mensajes de un tipo más reciente.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Grupos tras la restauración</string>
+    <string name="air_restored_groups_left_message">Restaurar una copia de seguridad en la versión anterior te sacó de estos grupos. Restaura de nuevo el mismo archivo o vuelve a unirte a un grupo abierto con su clave: toca un grupo para abrir su chat y sus detalles.</string>
 </resources>

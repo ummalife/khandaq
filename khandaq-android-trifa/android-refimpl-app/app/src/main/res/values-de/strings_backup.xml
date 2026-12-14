@@ -32,4 +32,6 @@
         <item quantity="one">%d Nachricht einer neueren Art wurde ausgelassen.</item>
         <item quantity="other">%d Nachrichten einer neueren Art wurden ausgelassen.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Gruppen nach der Wiederherstellung</string>
+    <string name="air_restored_groups_left_message">Die Wiederherstellung einer Sicherung in der vorigen Version hat dich aus diesen Gruppen genommen. Stelle dieselbe Datei noch einmal wieder her oder tritt einer offenen Gruppe mit ihrem Schlüssel wieder bei: Tippe auf eine Gruppe, um ihren Chat und ihre Details zu öffnen.</string>
 </resources>

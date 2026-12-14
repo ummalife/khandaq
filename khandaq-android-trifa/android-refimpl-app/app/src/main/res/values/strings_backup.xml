@@ -35,4 +35,7 @@
         <item quantity="one">%d message of a newer kind was left out.</item>
         <item quantity="other">%d messages of a newer kind were left out.</item>
     </plurals>
+    <!-- KHANDAQ (PRF-02, 14.12.2026): once, on a profile a restore of 0.2.109 or 0.2.110 took out of its groups -->
+    <string name="air_restored_groups_left_title">Groups after the restore</string>
+    <string name="air_restored_groups_left_message">Restoring a backup in the previous version took you out of these groups. Restore the same file again, or join an open group again by its key: tap a group to open its chat and its details.</string>
 </resources>

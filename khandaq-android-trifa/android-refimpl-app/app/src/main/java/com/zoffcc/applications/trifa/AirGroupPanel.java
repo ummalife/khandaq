@@ -610,6 +610,8 @@ final class AirGroupPanel
         LAST_SHOWN.put(s.groupId.toLowerCase(Locale.ROOT), s);
         setText(name, s.title);
         bindTile(s.groupId, s.title);
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, while we are in it.
+        AirCommunityCard.bind(root, s.groupId, !s.left);
 
         // KHANDAQ (UX-1, 02.12.2026): while our own node is not online, nothing of the members' presence is known:
         // the line says the state of our node in the words of the Network screen, with no count (head-and-field,

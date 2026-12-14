@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Алгачкы аты: «%1$s»</string>
     <string name="air_gs_password_set">Коюлган</string>
     <string name="air_gs_password_none">Жок</string>
+    <string name="air_community_hint_title">Бул кандай топ?</string>
+    <string name="air_community_hint_card">%1$s Khandaq колдонуучулары чогулган жер: колдонмонун жаңылыктары, суроолор жана жардам. Ар бир жаңы профиль ага өзү кошулат. Аны топтун маалыматында үнсүз кылып же андан чыгып кете аласыз: жогору жактагы аталышын басыңыз. Чакыруу же анын шилтемеси аркылуу кайра кайтасыз.</string>
+    <string name="air_community_hint_info">%1$s Khandaq колдонуучулары чогулган жер: колдонмонун жаңылыктары, суроолор жана жардам. Ар бир жаңы профиль ага өзү кошулат. Аны ушул жерден үнсүз кылып же андан чыгып кете аласыз. Чакыруу же анын шилтемеси аркылуу кайра кайтасыз.</string>
+    <string name="air_community_hint_got_it">Түшүндүм</string>
 </resources>

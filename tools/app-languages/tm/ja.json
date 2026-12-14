@@ -2751,6 +2751,7 @@
   "{1} is offline: write when they are back": "{1}はオフラインです。戻ってきたら書いてください",
   "{1} is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.": "{1} は Khandaq を使う人たちが集まる場所です。アプリのニュース、質問、ヘルプをここでやり取りします。新しいプロファイルはすべて自動でこのグループに参加します。ここでミュートしたり退出したりできます。招待かグループのリンクがあれば、また参加できます。",
   "{1} is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group's info: click its name at the top. An invitation or its link brings you back.": "{1} は Khandaq を使う人たちが集まる場所です。アプリのニュース、質問、ヘルプをここでやり取りします。新しいプロファイルはすべて自動でこのグループに参加します。グループの情報でミュートしたり退出したりできます。上部のグループ名をクリックしてください。招待かグループのリンクがあれば、また参加できます。",
+  "{1} is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group's info: tap its name at the top. An invitation or its link brings you back.": "{1} は Khandaq を使う人たちが集まる場所です。アプリのニュース、質問、ヘルプをここでやり取りします。新しいプロファイルはすべて自動でこのグループに参加します。グループの情報でミュートしたり退出したりできます。上部のグループ名をタップしてください。招待かグループのリンクがあれば、また参加できます。",
   "{1} joined the group": "{1}がグループに参加しました",
   "{1} left": "残り{1}",
   "{1} left the group": "{1}がグループを退出しました",

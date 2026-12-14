@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">元の名前：「%1$s」</string>
     <string name="air_gs_password_set">設定済み</string>
     <string name="air_gs_password_none">なし</string>
+    <string name="air_community_hint_title">これはどんなグループですか？</string>
+    <string name="air_community_hint_card">%1$s は Khandaq を使う人たちが集まる場所です。アプリのニュース、質問、ヘルプをここでやり取りします。新しいプロファイルはすべて自動でこのグループに参加します。グループの情報でミュートしたり退出したりできます。上部のグループ名をタップしてください。招待かグループのリンクがあれば、また参加できます。</string>
+    <string name="air_community_hint_info">%1$s は Khandaq を使う人たちが集まる場所です。アプリのニュース、質問、ヘルプをここでやり取りします。新しいプロファイルはすべて自動でこのグループに参加します。ここでミュートしたり退出したりできます。招待かグループのリンクがあれば、また参加できます。</string>
+    <string name="air_community_hint_got_it">了解</string>
 </resources>

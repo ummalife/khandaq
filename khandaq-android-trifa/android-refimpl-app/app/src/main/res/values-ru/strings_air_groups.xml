@@ -21,4 +21,8 @@
     <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
     <string name="air_gs_password_set">Задан</string>
     <string name="air_gs_password_none">Нет</string>
+    <string name="air_community_hint_title">Что это за группа?</string>
+    <string name="air_community_hint_card">В %1$s собираются люди Khandaq: новости приложения, вопросы и помощь. Каждый новый профиль вступает в неё сам. Выключить её уведомления или выйти из неё можно в сведениях о группе: нажмите на её название вверху. Вернуться можно по приглашению или её ссылке.</string>
+    <string name="air_community_hint_info">В %1$s собираются люди Khandaq: новости приложения, вопросы и помощь. Каждый новый профиль вступает в неё сам. Выключить её уведомления или выйти из неё можно здесь. Вернуться можно по приглашению или её ссылке.</string>
+    <string name="air_community_hint_got_it">Понятно</string>
 </resources>

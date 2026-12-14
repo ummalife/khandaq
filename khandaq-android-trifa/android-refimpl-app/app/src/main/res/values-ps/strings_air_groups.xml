@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">په اصل کې «%1$s»</string>
     <string name="air_gs_password_set">ټاکل شوی</string>
     <string name="air_gs_password_none">نشته</string>
+    <string name="air_community_hint_title">دا څه ډول ګروپ دی؟</string>
+    <string name="air_community_hint_card">%1$s هغه ځای دی چې د Khandaq کاروونکي پکې سره یوځای کېږي: د اپلیکیشن خبرونه، پوښتنې او مرسته. هر نوی پروفایل پخپله ورسره یوځای کېږي. تاسو کولای شئ د ګروپ په معلوماتو کې یې خبرتیاوې بندې کړئ یا ترې ووځئ: په سر کې یې پر نوم کېکاږئ. یوه بلنه یا د هغې لینک تاسو بېرته راولي.</string>
+    <string name="air_community_hint_info">%1$s هغه ځای دی چې د Khandaq کاروونکي پکې سره یوځای کېږي: د اپلیکیشن خبرونه، پوښتنې او مرسته. هر نوی پروفایل پخپله ورسره یوځای کېږي. تاسو کولای شئ همدلته یې خبرتیاوې بندې کړئ یا ترې ووځئ. یوه بلنه یا د هغې لینک تاسو بېرته راولي.</string>
+    <string name="air_community_hint_got_it">پوه شوم</string>
 </resources>

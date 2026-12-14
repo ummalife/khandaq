@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">İlkin adı: «%1$s»</string>
     <string name="air_gs_password_set">Təyin edilib</string>
     <string name="air_gs_password_none">Yoxdur</string>
+    <string name="air_community_hint_title">Bu hansı qrupdur?</string>
+    <string name="air_community_hint_card">%1$s Khandaq istifadəçilərinin görüş yeridir: tətbiqin xəbərləri, suallar və kömək. Hər yeni profil ona özü qoşulur. Onu qrupun məlumatlarında səssiz edə və ya tərk edə bilərsiniz: yuxarıdakı adına toxunun. Dəvət və ya onun linki sizi geri qaytarır.</string>
+    <string name="air_community_hint_info">%1$s Khandaq istifadəçilərinin görüş yeridir: tətbiqin xəbərləri, suallar və kömək. Hər yeni profil ona özü qoşulur. Onu burada səssiz edə və ya tərk edə bilərsiniz. Dəvət və ya onun linki sizi geri qaytarır.</string>
+    <string name="air_community_hint_got_it">Başa düşdüm</string>
 </resources>

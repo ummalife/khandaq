@@ -68,6 +68,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     // What waits for the end of the swap (ProfileRestore: the payload).
     private final JSONObject after = new JSONObject();
     private int skipped = 0;
+    /** KHANDAQ (task 32): the backup carries Got it on the card of Khandaq Community. */
+    private boolean hintSeen = false;
     /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the messages left out because their end had passed. */
     private int autoDeleted = 0;
     /** Where what auto-delete keeps is written: the database being restored, or a test's own. */
@@ -257,6 +259,13 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             entries.add(new AirBlockList.Entry(key, System.currentTimeMillis()));
         }
         HelperGeneric.set_g_opts(AirBlockList.OPTS_KEY, AirBlockList.encode(entries));
+    }
+
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, as it was. */
+    @Override
+    public void communityHintSeen()
+    {
+        hintSeen = true;
     }
 
     /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats, as it was. */
@@ -776,7 +785,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
      */
     void communityMarks()
     {
-        if (!CommunityAutoJoin.markRestored(ProfileRestore.publicKeyOf(save)))
+        if (!CommunityAutoJoin.markRestored(ProfileRestore.publicKeyOf(save), hintSeen))
         {
             Log.w(TAG, "community marks: the save gives no public key");
         }

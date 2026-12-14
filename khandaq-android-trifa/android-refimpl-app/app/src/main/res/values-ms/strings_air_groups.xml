@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Asalnya “%1$s”</string>
     <string name="air_gs_password_set">Ditetapkan</string>
     <string name="air_gs_password_none">Tiada</string>
+    <string name="air_community_hint_title">Kumpulan apakah ini?</string>
+    <string name="air_community_hint_card">%1$s ialah tempat orang Khandaq berkumpul: berita aplikasi, soalan dan bantuan. Setiap profil baharu menyertainya dengan sendiri. Anda boleh menyenyapkan atau keluar daripadanya dalam maklumat kumpulan: ketik namanya di bahagian atas. Jemputan atau pautannya membawa anda kembali.</string>
+    <string name="air_community_hint_info">%1$s ialah tempat orang Khandaq berkumpul: berita aplikasi, soalan dan bantuan. Setiap profil baharu menyertainya dengan sendiri. Anda boleh menyenyapkan atau keluar daripadanya di sini. Jemputan atau pautannya membawa anda kembali.</string>
+    <string name="air_community_hint_got_it">Faham</string>
 </resources>

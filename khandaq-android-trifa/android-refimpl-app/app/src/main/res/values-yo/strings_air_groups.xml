@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Ní ìbẹ̀rẹ̀: “%1$s”</string>
     <string name="air_gs_password_set">A ti ṣètò</string>
     <string name="air_gs_password_none">Kò sí</string>
+    <string name="air_community_hint_title">Ẹgbẹ́ wo nìyí?</string>
+    <string name="air_community_hint_card">%1$s ni ibi tí àwọn ènìyàn Khandaq ti ń pàdé: ìròyìn ìṣàfilọ́lẹ̀, ìbéèrè àti ìrànlọ́wọ́. Gbogbo profáìlì tuntun ló ń darapọ̀ mọ́ ọn fúnra rẹ̀. Ẹ lè mú u dákẹ́ tàbí kí ẹ fi sílẹ̀ nínú ìsọfúnni ẹgbẹ́: ẹ tẹ orúkọ rẹ̀ lókè. Ìkésíni tàbí ìjápọ̀ rẹ̀ yóò mú yín padà.</string>
+    <string name="air_community_hint_info">%1$s ni ibi tí àwọn ènìyàn Khandaq ti ń pàdé: ìròyìn ìṣàfilọ́lẹ̀, ìbéèrè àti ìrànlọ́wọ́. Gbogbo profáìlì tuntun ló ń darapọ̀ mọ́ ọn fúnra rẹ̀. Ẹ lè mú u dákẹ́ tàbí kí ẹ fi sílẹ̀ níbí. Ìkésíni tàbí ìjápọ̀ rẹ̀ yóò mú yín padà.</string>
+    <string name="air_community_hint_got_it">Mo ti gbọ́</string>
 </resources>

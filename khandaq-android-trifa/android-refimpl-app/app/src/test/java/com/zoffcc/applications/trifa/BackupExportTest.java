@@ -20,6 +20,7 @@ import static com.zoffcc.applications.trifa.ProfileRestoreTest.sha256;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -222,6 +223,30 @@ public class BackupExportTest
         assertTrue(BackupContent.text("", 4, true));
     }
 
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community goes in the profile
+     * section, which is written for it alone too, and comes back; a profile that never pressed it carries nothing.
+     */
+    @Test
+    public void got_it_on_the_card_of_the_community_goes_with_the_backup() throws IOException
+    {
+        final Fake seen = new Fake();
+        seen.hintSeen = true;
+        assertTrue(read(written(seen, new BackupExport.Choices(false, false))).hintSeen);
+        final Fake alone = new Fake();
+        alone.hintSeen = true;
+        alone.noneBlocked = true;
+        final Read onlyIt = read(written(alone, new BackupExport.Choices(false, false)));
+        assertTrue("the section is written for the mark alone", onlyIt.hintSeen);
+        assertTrue(onlyIt.blocked.isEmpty());
+        assertFalse(read(written(new Fake(), new BackupExport.Choices(false, false))).hintSeen);
+        final Fake none = new Fake();
+        none.noneBlocked = true;
+        final Read nothing = read(written(none, new BackupExport.Choices(false, false)));
+        assertFalse(nothing.hintSeen);
+        assertNull("no profile section for nothing", nothing.blocked);
+    }
+
     @Test
     public void the_name_of_a_backup_is_its_day_and_nothing_of_the_person()
     {
@@ -235,6 +260,9 @@ public class BackupExportTest
     {
         boolean changeAfterHash = false;
         boolean lookWithPhotos = false;
+        /** KHANDAQ (task 32): Got it on the card of Khandaq Community; and no key blocked. */
+        boolean hintSeen = false;
+        boolean noneBlocked = false;
         List<BackupExport.Chat> chatsInstead = null;
         java.io.File spill = null;
         int spillFilesWhileRead = -1;
@@ -273,7 +301,13 @@ public class BackupExportTest
         @Override
         public List<String> blocked()
         {
-            return Collections.singletonList(MEMBER);
+            return noneBlocked ? Collections.emptyList() : Collections.singletonList(MEMBER);
+        }
+
+        @Override
+        public boolean communityHintSeen()
+        {
+            return hintSeen;
         }
 
         @Override
@@ -433,6 +467,7 @@ public class BackupExportTest
         Map<?, ?> counts;
         byte[] identity;
         List<String> blocked;
+        boolean hintSeen;
         int pictures;
         final List<Map<String, Object>> lines = new ArrayList<>();
         final Map<String, byte[]> files = new LinkedHashMap<>();
@@ -448,6 +483,12 @@ public class BackupExportTest
         public void identity(final byte[] save)
         {
             identity = save.clone();
+        }
+
+        @Override
+        public void communityHintSeen()
+        {
+            hintSeen = true;
         }
 
         @Override

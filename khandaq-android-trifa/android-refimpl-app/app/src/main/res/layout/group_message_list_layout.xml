@@ -23,11 +23,21 @@
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true" />
 
+    <!-- KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, under the pinned message.
+         Below a card that is gone, RelativeLayout puts a view below what the card stands below. -->
+    <include
+        android:id="@+id/air_community_card"
+        layout="@layout/air_community_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/air_pinned_bar"
+        android:layout_alignWithParentIfMissing="true" />
+
     <com.l4digital.fastscroll.FastScrollRecyclerView
         android:id="@+id/msg_rv_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/air_pinned_bar"
+        android:layout_below="@id/air_community_card"
         android:layout_alignWithParentIfMissing="true"
         android:clipToPadding="false"
         android:paddingTop="@dimen/kq_space_4"
@@ -44,7 +54,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/air_pinned_bar"
+        android:layout_below="@id/air_community_card"
         android:layout_alignWithParentIfMissing="true"
         android:gravity="center_horizontal"
         android:orientation="horizontal">
@@ -75,7 +85,7 @@
         android:id="@+id/chat_search_nothing_found"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/air_pinned_bar"
+        android:layout_below="@id/air_community_card"
         android:layout_alignWithParentIfMissing="true"
         android:layout_marginTop="@dimen/kq_space_32"
         android:accessibilityLiveRegion="polite"

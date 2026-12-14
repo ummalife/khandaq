@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">اصل نام “%1$s”</string>
     <string name="air_gs_password_set">سیٹ ہے</string>
     <string name="air_gs_password_none">کوئی نہیں</string>
+    <string name="air_community_hint_title">یہ کون سا گروپ ہے؟</string>
+    <string name="air_community_hint_card">%1$s وہ جگہ ہے جہاں Khandaq کے لوگ ملتے ہیں: ایپ کی خبریں، سوالات اور مدد۔ ہر نیا پروفائل خود ہی اس میں شامل ہو جاتا ہے۔ آپ گروپ کی معلومات میں اسے خاموش کر سکتے ہیں یا چھوڑ سکتے ہیں: اوپر اس کے نام کو ٹیپ کریں۔ دعوت یا اس کا لنک آپ کو واپس لے آتا ہے۔</string>
+    <string name="air_community_hint_info">%1$s وہ جگہ ہے جہاں Khandaq کے لوگ ملتے ہیں: ایپ کی خبریں، سوالات اور مدد۔ ہر نیا پروفائل خود ہی اس میں شامل ہو جاتا ہے۔ آپ اسے یہیں خاموش کر سکتے ہیں یا چھوڑ سکتے ہیں۔ دعوت یا اس کا لنک آپ کو واپس لے آتا ہے۔</string>
+    <string name="air_community_hint_got_it">سمجھ آ گئی</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">ئەسلى نامى «%1$s»</string>
     <string name="air_gs_password_set">قويۇلغان</string>
     <string name="air_gs_password_none">يوق</string>
+    <string name="air_community_hint_title">بۇ قانداق گۇرۇپپا؟</string>
+    <string name="air_community_hint_card">%1$s Khandaq ئىشلەتكۈچىلىرى جەم بولىدىغان جاي: ئەپ خەۋەرلىرى، سوئاللار ۋە ياردەم. ھەر بىر يېڭى ئارخىپ ئۇنىڭغا ئۆزلۈكىدىن قوشۇلىدۇ. ئۇنىڭ ئۇقتۇرۇشىنى گۇرۇپپا تەپسىلاتىدا تاقىيالايسىز ياكى ئۇنىڭدىن چېكىنەلەيسىز: ئۈستىدىكى نامىنى چېكىڭ. تەكلىپ ياكى ئۇنىڭ ئۇلانمىسى سىزنى قايتۇرۇپ ئەكېلىدۇ.</string>
+    <string name="air_community_hint_info">%1$s Khandaq ئىشلەتكۈچىلىرى جەم بولىدىغان جاي: ئەپ خەۋەرلىرى، سوئاللار ۋە ياردەم. ھەر بىر يېڭى ئارخىپ ئۇنىڭغا ئۆزلۈكىدىن قوشۇلىدۇ. ئۇنىڭ ئۇقتۇرۇشىنى مۇشۇ يەردە تاقىيالايسىز ياكى ئۇنىڭدىن چېكىنەلەيسىز. تەكلىپ ياكى ئۇنىڭ ئۇلانمىسى سىزنى قايتۇرۇپ ئەكېلىدۇ.</string>
+    <string name="air_community_hint_got_it">چۈشەندىم</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Дар аввал «%1$s»</string>
     <string name="air_gs_password_set">Гузошта шудааст</string>
     <string name="air_gs_password_none">Нест</string>
+    <string name="air_community_hint_title">Ин чӣ гуна гурӯҳ аст?</string>
+    <string name="air_community_hint_card">%1$s ҷойест, ки корбарони Khandaq ҷамъ меоянд: хабарҳои барнома, саволҳо ва кӯмак. Ҳар профили нав худ ба он ҳамроҳ мешавад. Шумо метавонед огоҳиномаҳои онро дар маълумоти гурӯҳ бесадо кунед ё аз он бароед: номашро дар боло пахш кунед. Даъватнома ё пайванди он шуморо бармегардонад.</string>
+    <string name="air_community_hint_info">%1$s ҷойест, ки корбарони Khandaq ҷамъ меоянд: хабарҳои барнома, саволҳо ва кӯмак. Ҳар профили нав худ ба он ҳамроҳ мешавад. Шумо метавонед огоҳиномаҳои онро ҳамин ҷо бесадо кунед ё аз он бароед. Даъватнома ё пайванди он шуморо бармегардонад.</string>
+    <string name="air_community_hint_got_it">Фаҳмидам</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">در اصل «%1$s»</string>
     <string name="air_gs_password_set">تنظیم شده</string>
     <string name="air_gs_password_none">هیچ</string>
+    <string name="air_community_hint_title">این چه گروهی است؟</string>
+    <string name="air_community_hint_card">%1$s جای گردهمایی کاربران Khandaq است: خبرهای برنامه، پرسش‌ها و راهنمایی. هر پروفایل تازه خودبه‌خود به آن می‌پیوندد. می‌توانید آن را در اطلاعات گروه بی‌صدا کنید یا ترکش کنید: روی نامش در بالا بزنید. با دعوت‌نامه یا لینکش برمی‌گردید.</string>
+    <string name="air_community_hint_info">%1$s جای گردهمایی کاربران Khandaq است: خبرهای برنامه، پرسش‌ها و راهنمایی. هر پروفایل تازه خودبه‌خود به آن می‌پیوندد. می‌توانید آن را همین‌جا بی‌صدا کنید یا ترکش کنید. با دعوت‌نامه یا لینکش برمی‌گردید.</string>
+    <string name="air_community_hint_got_it">متوجه شدم</string>
 </resources>

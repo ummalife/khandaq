@@ -271,13 +271,17 @@ public class AirMessageMenuWiringTest
     @Test
     public void the_pinned_plate_stands_over_the_log_of_both_chats_and_follows_its_changes()
     {
-        for (final String layout : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
-        {
-            final String xml = read(RES + "layout/" + layout);
-            assertInOrder(xml, "android:id=\"@+id/air_pinned_bar\"", "layout=\"@layout/air_pinned_message_bar\"",
-                          "android:id=\"@+id/msg_rv_list\"", "android:layout_below=\"@id/air_pinned_bar\"",
-                          "android:layout_alignWithParentIfMissing=\"true\"");
-        }
+        assertInOrder(read(RES + "layout/message_list_layout.xml"), "android:id=\"@+id/air_pinned_bar\"",
+                      "layout=\"@layout/air_pinned_message_bar\"", "android:id=\"@+id/msg_rv_list\"",
+                      "android:layout_below=\"@id/air_pinned_bar\"", "android:layout_alignWithParentIfMissing=\"true\"");
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): in a group the card of Khandaq Community stands between
+        // the plate and the log; a card that is gone leaves the log right under the plate (RelativeLayout follows the
+        // rule of a view that is gone to the view it stands below).
+        assertInOrder(read(RES + "layout/group_message_list_layout.xml"), "android:id=\"@+id/air_pinned_bar\"",
+                      "layout=\"@layout/air_pinned_message_bar\"", "android:id=\"@+id/air_community_card\"",
+                      "layout=\"@layout/air_community_card\"", "android:layout_below=\"@id/air_pinned_bar\"",
+                      "android:layout_alignWithParentIfMissing=\"true\"", "android:id=\"@+id/msg_rv_list\"",
+                      "android:layout_below=\"@id/air_community_card\"", "android:layout_alignWithParentIfMissing=\"true\"");
         final String plate = read(RES + "layout/air_pinned_message_bar.xml");
         assertTrue(plate.contains("@string/air_msg_pinned_title"));
         assertTrue(plate.contains("android:contentDescription=\"@string/air_chat_unpin\""));

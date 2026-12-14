@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Asıl adı “%1$s”</string>
     <string name="air_gs_password_set">Ayarlandı</string>
     <string name="air_gs_password_none">Yok</string>
+    <string name="air_community_hint_title">Bu grup nedir?</string>
+    <string name="air_community_hint_card">%1$s, Khandaq kullanıcılarının buluştuğu yerdir: uygulama haberleri, sorular ve yardım. Her yeni profil ona kendiliğinden katılır. Onu grup bilgilerinden sessize alabilir veya ondan ayrılabilirsiniz: üstteki adına dokunun. Bir davet ya da bağlantısı sizi geri getirir.</string>
+    <string name="air_community_hint_info">%1$s, Khandaq kullanıcılarının buluştuğu yerdir: uygulama haberleri, sorular ve yardım. Her yeni profil ona kendiliğinden katılır. Onu buradan sessize alabilir veya ondan ayrılabilirsiniz. Bir davet ya da bağlantısı sizi geri getirir.</string>
+    <string name="air_community_hint_got_it">Anladım</string>
 </resources>

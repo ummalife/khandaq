@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Ilkibaşdaky ady “%1$s”</string>
     <string name="air_gs_password_set">Goýuldy</string>
     <string name="air_gs_password_none">Ýok</string>
+    <string name="air_community_hint_title">Bu nähili topar?</string>
+    <string name="air_community_hint_card">%1$s Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony toparyň maglumatynda sessiz edip ýa-da ondan çykyp bilersiňiz: ýokardaky adyna basyň. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.</string>
+    <string name="air_community_hint_info">%1$s Khandaq ulanyjylarynyň duşuşýan ýeri: programmanyň täzelikleri, soraglar we kömek. Her täze profil oňa özi goşulýar. Ony şu ýerde sessiz edip ýa-da ondan çykyp bilersiňiz. Çakylyk ýa-da onuň salgysy sizi yzyna getirýär.</string>
+    <string name="air_community_hint_got_it">Düşündim</string>
 </resources>

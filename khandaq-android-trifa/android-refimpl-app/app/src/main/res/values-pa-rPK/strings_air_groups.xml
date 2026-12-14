@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">اصل وچ “%1$s”</string>
     <string name="air_gs_password_set">رکھیا ہویا</string>
     <string name="air_gs_password_none">کوئی نہیں</string>
+    <string name="air_community_hint_title">ایہ کیہڑا گروپ اے؟</string>
+    <string name="air_community_hint_card">%1$s اوہ تھاں اے جتھے Khandaq دے لوک ملدے نیں: ایپ دیاں خبراں، سوال تے مدد۔ ہر نواں پروفائل آپے ایہدے وچ شامل ہو جاندا اے۔ تسیں گروپ دی جاݨکاری وچ ایہدیاں اطلاعاں بند کر سکدے او یا ایہنوں چھڈ سکدے او: اُتے ایہدے ناں نوں دباؤ۔ سدّا یا ایہدا لنک تہانوں واپس لے آندا اے۔</string>
+    <string name="air_community_hint_info">%1$s اوہ تھاں اے جتھے Khandaq دے لوک ملدے نیں: ایپ دیاں خبراں، سوال تے مدد۔ ہر نواں پروفائل آپے ایہدے وچ شامل ہو جاندا اے۔ تسیں ایتھے ای ایہدیاں اطلاعاں بند کر سکدے او یا ایہنوں چھڈ سکدے او۔ سدّا یا ایہدا لنک تہانوں واپس لے آندا اے۔</string>
+    <string name="air_community_hint_got_it">سمجھ آ گئی</string>
 </resources>

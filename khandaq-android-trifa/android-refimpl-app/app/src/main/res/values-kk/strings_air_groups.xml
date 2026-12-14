@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Бастапқы аты: «%1$s»</string>
     <string name="air_gs_password_set">Орнатылған</string>
     <string name="air_gs_password_none">Жоқ</string>
+    <string name="air_community_hint_title">Бұл қандай топ?</string>
+    <string name="air_community_hint_card">%1$s Khandaq қолданушылары бас қосатын орын: қолданба жаңалықтары, сұрақтар және көмек. Әр жаңа профиль оған өзі қосылады. Оның хабарландыруларын өшіруге немесе одан шығуға топ ақпаратында болады: жоғарыдағы атауын түртіңіз. Шақыру немесе оның сілтемесі арқылы қайта оралуға болады.</string>
+    <string name="air_community_hint_info">%1$s Khandaq қолданушылары бас қосатын орын: қолданба жаңалықтары, сұрақтар және көмек. Әр жаңа профиль оған өзі қосылады. Оның хабарландыруларын өшіруге немесе одан шығуға осы жерде болады. Шақыру немесе оның сілтемесі арқылы қайта оралуға болады.</string>
+    <string name="air_community_hint_got_it">Түсінікті</string>
 </resources>

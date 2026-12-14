@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Dastlab «%1$s»</string>
     <string name="air_gs_password_set">Oʻrnatilgan</string>
     <string name="air_gs_password_none">Yoʻq</string>
+    <string name="air_community_hint_title">Bu qanday guruh?</string>
+    <string name="air_community_hint_card">%1$s Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.</string>
+    <string name="air_community_hint_info">%1$s Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.</string>
+    <string name="air_community_hint_got_it">Tushunarli</string>
 </resources>

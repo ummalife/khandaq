@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">اصل ۾ “%1$s”</string>
     <string name="air_gs_password_set">رکيل</string>
     <string name="air_gs_password_none">ڪوبه نه</string>
+    <string name="air_community_hint_title">هي ڪهڙو گروپ آهي؟</string>
+    <string name="air_community_hint_card">%1$s اها جاءِ آهي جتي Khandaq جا ماڻهو ملن ٿا: ايپ جون خبرون، سوال ۽ مدد. هر نئون پروفائل پاڻمرادو ان ۾ شامل ٿي وڃي ٿو. اوهان گروپ جي معلومات ۾ ان کي خاموش ڪري سگهو ٿا يا ان کي ڇڏي سگهو ٿا: مٿي ان جي نالي کي دٻايو. دعوت يا ان جي لنڪ اوهان کي واپس آڻي ٿي.</string>
+    <string name="air_community_hint_info">%1$s اها جاءِ آهي جتي Khandaq جا ماڻهو ملن ٿا: ايپ جون خبرون، سوال ۽ مدد. هر نئون پروفائل پاڻمرادو ان ۾ شامل ٿي وڃي ٿو. اوهان هتي ئي ان کي خاموش ڪري سگهو ٿا يا ان کي ڇڏي سگهو ٿا. دعوت يا ان جي لنڪ اوهان کي واپس آڻي ٿي.</string>
+    <string name="air_community_hint_got_it">سمجهه ۾ آيو</string>
 </resources>

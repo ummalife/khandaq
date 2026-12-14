@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Awali “%1$s”</string>
     <string name="air_gs_password_set">Limewekwa</string>
     <string name="air_gs_password_none">Hakuna</string>
+    <string name="air_community_hint_title">Hiki ni kikundi gani?</string>
+    <string name="air_community_hint_card">%1$s ni mahali watu wa Khandaq hukutana: habari za programu, maswali na usaidizi. Kila wasifu mpya hujiunga nacho wenyewe. Unaweza kukinyamazisha au kuondoka kwenye kikundi hiki katika taarifa zake: gusa jina lake juu. Mwaliko au kiungo chake kitakurudisha.</string>
+    <string name="air_community_hint_info">%1$s ni mahali watu wa Khandaq hukutana: habari za programu, maswali na usaidizi. Kila wasifu mpya hujiunga nacho wenyewe. Unaweza kukinyamazisha au kuondoka kwenye kikundi hiki hapa. Mwaliko au kiungo chake kitakurudisha.</string>
+    <string name="air_community_hint_got_it">Nimeelewa</string>
 </resources>

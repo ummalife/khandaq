@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Awalnya “%1$s”</string>
     <string name="air_gs_password_set">Diatur</string>
     <string name="air_gs_password_none">Tidak ada</string>
+    <string name="air_community_hint_title">Grup apa ini?</string>
+    <string name="air_community_hint_card">%1$s adalah tempat orang-orang Khandaq berkumpul: kabar aplikasi, pertanyaan, dan bantuan. Setiap profil baru bergabung ke dalamnya dengan sendirinya. Anda dapat membisukan atau keluar dari grup ini di info grup: ketuk namanya di bagian atas. Undangan atau tautannya membawa Anda kembali.</string>
+    <string name="air_community_hint_info">%1$s adalah tempat orang-orang Khandaq berkumpul: kabar aplikasi, pertanyaan, dan bantuan. Setiap profil baru bergabung ke dalamnya dengan sendirinya. Anda dapat membisukan atau keluar dari grup ini di sini. Undangan atau tautannya membawa Anda kembali.</string>
+    <string name="air_community_hint_got_it">Mengerti</string>
 </resources>

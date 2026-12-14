@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Asal ahaan “%1$s”</string>
     <string name="air_gs_password_set">La dejiyay</string>
     <string name="air_gs_password_none">Midna</string>
+    <string name="air_community_hint_title">Waa maxay kooxdan?</string>
+    <string name="air_community_hint_card">%1$s waa meesha ay isugu yimaadaan dadka Khandaq: wararka abka, su’aalo iyo caawimaad. Profile kasta oo cusub si toos ah ayuu ugu biiraa. Waad aamusin kartaa ama ka bixi kartaa macluumaadka kooxda: taabo magaceeda xagga sare. Casuumaad ama xiriiriyaheeda ayaa dib kuu soo celinaya.</string>
+    <string name="air_community_hint_info">%1$s waa meesha ay isugu yimaadaan dadka Khandaq: wararka abka, su’aalo iyo caawimaad. Profile kasta oo cusub si toos ah ayuu ugu biiraa. Halkan waad ka aamusin kartaa ama ka bixi kartaa. Casuumaad ama xiriiriyaheeda ayaa dib kuu soo celinaya.</string>
+    <string name="air_community_hint_got_it">Waan fahmay</string>
 </resources>

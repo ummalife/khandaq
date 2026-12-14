@@ -119,6 +119,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private TextView originalName;
     private TextView counts;
     private View roleSection;
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): what Khandaq Community is, while we are in it. */
+    private View communitySection;
     private TextView roleText;
     private TextView membersHeading;
     private TextView membersNote;
@@ -539,6 +541,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             notificationsSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
         }
+        if (communitySection != null)
+        {
+            communitySection.setVisibility(
+                    KhandaqCommunity.showsSection(KhandaqCommunity.explainsItself(groupId), !s.left) ? View.VISIBLE
+                                                                                                   : View.GONE);
+        }
         showMembers();
     }
 
@@ -565,6 +573,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         countsParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
         head.addView(counts, countsParams);
         AirScreenKit.addSection(column, null, null, head);
+
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): Khandaq Community says what it is, why the person is in
+        // it and what they can do, under its name; there whether the card of its chat was dismissed or not.
+        final TextView communityWords = AirScreenKit.body(this, getString(R.string.air_community_hint_info,
+                                                                          NameRules.isolate(KhandaqCommunity.DISPLAY_NAME)));
+        communityWords.setId(R.id.air_community_hint_section);
+        communitySection = AirScreenKit.addSection(column, getString(R.string.air_community_hint_title), null,
+                                                   communityWords);
+        communitySection.setVisibility(View.GONE);
 
         // Your role and what it allows.
         roleText = AirScreenKit.body(this, "");

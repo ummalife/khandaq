@@ -1381,6 +1381,12 @@ private:
     /** KHANDAQ (task 31, section 7, rule 2): the transfer and the file of an entry at its end. */
     void autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& end);
     /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2h): a copy the app made to send a file of ours
+     * (MED-25, Air::MediaClean::isAppCopy) goes at the file's end, once no other message keeps it;
+     * a file the person chose stays where it is. Before the history erases the entry.
+     */
+    void dropOwnCopy(const ChatId& chatId, const Air::AutoDelete::End& end);
+    /**
      * KHANDAQ (task 31, docs/AUTO-DELETE.md section 10, rule 3): Apply to chats of Settings, Privacy:
      * the picker of chats, several at once; Apply makes the default the timer of each one chosen.
      */

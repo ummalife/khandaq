@@ -2114,6 +2114,16 @@ QString sentFolder(const QString& mediaRoot)
     return mediaRoot + QStringLiteral("sent");
 }
 
+bool isAppCopy(const QString& path, const QString& mediaRoot)
+{
+    if (path.isEmpty() || mediaRoot.isEmpty()) {
+        return false;
+    }
+    const QString folder = QFileInfo(QDir::cleanPath(path)).absolutePath();
+    return folder == QDir::cleanPath(sentFolder(mediaRoot))
+           || folder == QDir::cleanPath(mediaRoot + QStringLiteral("images"));
+}
+
 QString mediaName(const QString& stem, const QString& extension)
 {
     return stem + QLatin1Char('_') + randomHex() + QLatin1Char('.') + extension;

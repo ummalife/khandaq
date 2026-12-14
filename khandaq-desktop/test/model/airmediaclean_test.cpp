@@ -129,6 +129,7 @@ class TestAirMediaClean : public QObject
     Q_OBJECT
 private slots:
     void theVectorsAreRead();
+    void anAppCopyIsOneMadeToSend();
     void kindsByTheirBytes();
     void orientationOfATiff();
     void theTiffOfAnOrientation();
@@ -711,6 +712,26 @@ void TestAirMediaClean::aForwardWithoutWhatWasRefused()
                                                   QStringLiteral("/sent/video_00000003.mov")}));
     QCOMPARE(going.at(3).row.text, QStringLiteral("The garden"));
     QCOMPARE(refused, QStringList{QStringLiteral("/in/broken.jpg")});
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, 2h): a copy the app made to send is a file right in
+ * its folder of copies or of the pictures pasted, taken from the screen or the camera; a file the
+ * person chose elsewhere, or one in another folder of the media, is not.
+ */
+void TestAirMediaClean::anAppCopyIsOneMadeToSend()
+{
+    const QString root = QStringLiteral("/data/profile/media/");
+    QVERIFY(Air::MediaClean::isAppCopy(root + QStringLiteral("sent/photo_0a1b2c3d.jpg"), root));
+    QVERIFY(Air::MediaClean::isAppCopy(root + QStringLiteral("images/photo_0a1b2c3d.png"), root));
+    QVERIFY(Air::MediaClean::isAppCopy(root + QStringLiteral("sent/../sent/photo.jpg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(QStringLiteral("/home/person/Pictures/photo.jpg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(root + QStringLiteral("photo.jpg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(root + QStringLiteral("sent/inner/photo.jpg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(root + QStringLiteral("sentx/photo.jpg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(root + QStringLiteral("voice/note.ogg"), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(QString(), root));
+    QVERIFY(!Air::MediaClean::isAppCopy(root + QStringLiteral("sent/photo.jpg"), QString()));
 }
 
 QTEST_GUILESS_MAIN(TestAirMediaClean)

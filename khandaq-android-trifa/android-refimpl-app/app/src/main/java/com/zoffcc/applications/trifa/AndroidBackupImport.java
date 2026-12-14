@@ -125,6 +125,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             final BackupContent.Summary summary = BackupContent.read(content, this);
             finishFiles();
             writeMarks();
+            communityMarks();
             skipped = summary.skippedLines;
             final JSONObject notes = new JSONObject();
             notes.put("lookNewer", lookNewer);
@@ -688,6 +689,18 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             }
         }
         targets.clear();
+    }
+
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6): the restored profile never joins Khandaq Community by
+     * itself, and its mute stays as the backup gave it (CommunityAutoJoin.markRestored), under the key its save holds.
+     */
+    void communityMarks()
+    {
+        if (!CommunityAutoJoin.markRestored(ProfileRestore.publicKeyOf(save)))
+        {
+            Log.w(TAG, "community marks: the save gives no public key");
+        }
     }
 
     private void writeMarks()

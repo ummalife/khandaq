@@ -492,6 +492,27 @@ final class CommunityAutoJoin
         return ChatMute.isForever(mutedUntil) ? MARK_SET : Long.toString(mutedUntil);
     }
 
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6; PROFILE-BACKUP.md section 6, rule 11): a profile a restore
+     * writes is not a new one. Khandaq Community is among its groups when it was there (the save holds them), and it is
+     * never joined by itself, so a person who left it or deleted it is not put back in; and the lift of the mute of the
+     * auto-join of 0.2.57 (KhandaqCommunity.restoreSoundOnce) never runs on it. Sets autoJoinDone and soundRestored
+     * under the restored profile's own public key ({@code ownPublicKey}), in the database the restore writes (orma
+     * while it builds). False, writing nothing, when the key is not one.
+     */
+    static boolean markRestored(final String ownPublicKey)
+    {
+        final String doneKey = KhandaqCommunity.markKey(KhandaqCommunity.MARK_AUTO_JOIN_DONE, ownPublicKey);
+        final String soundKey = KhandaqCommunity.markKey(KhandaqCommunity.MARK_SOUND_RESTORED, ownPublicKey);
+        if ((doneKey == null) || (soundKey == null))
+        {
+            return false;
+        }
+        HelperGeneric.set_g_opts(doneKey, MARK_SET);
+        HelperGeneric.set_g_opts(soundKey, MARK_SET);
+        return true;
+    }
+
     /** The marks of the profile now running, or null while its Tox ID is not known. */
     private static KhandaqCommunity.Store profileStore()
     {

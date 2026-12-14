@@ -454,6 +454,45 @@ final class ChatMessageEditorTests: XCTestCase {
         XCTAssertEqual(button("air.chat.attach")?.isHidden, false)
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the message being edited went at
+    /// its end: the edit ends and the field keeps the words; another message going changes nothing.
+    func testAnEditOfAMessageThatWentAtItsEndEndsAndKeepsTheWords() throws {
+        let message = try begin(replyHeader + "On my way")
+        input.text = "At the gate"
+
+        editor.messagesGone(["another row"])
+        XCTAssertTrue(editor.isEditing, "another message ended the edit")
+
+        editor.messagesGone([message.uniqueIdentifier])
+        XCTAssertFalse(editor.isEditing)
+        XCTAssertEqual(input.text, "At the gate", "the words went with the edit")
+        XCTAssertFalse(input.editsMessage)
+        XCTAssertTrue(saved.isEmpty, "something was saved")
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a reply being written to a message
+    /// that went at its end loses its bar; the words in the field stay; a reply to another message keeps it.
+    func testAReplyToAMessageThatWentAtItsEndLosesItsBar() throws {
+        let theme = try defaultTheme()
+        let message = try storedText("See you at five", sentAgo: 60, before: clock, messageId: 9, delivered: true,
+                                     waitsForGroup: false)
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = MessageReplyHelper.stableLocalId(message.uniqueIdentifier)
+        meta.senderName = "Amina"
+        meta.previewText = "See you at five"
+        replyController.resumeReply(meta, theme: theme)
+        input.text = "On my way"
+        XCTAssertNotNil(replyController.pendingMeta)
+
+        replyController.targetsGone(["another row"])
+        XCTAssertNotNil(replyController.pendingMeta, "a reply to another message lost its bar")
+
+        replyController.targetsGone([message.uniqueIdentifier])
+        XCTAssertNil(replyController.pendingMeta)
+        XCTAssertTrue(replyController.previewView.isHidden, "the bar stayed")
+        XCTAssertEqual(input.text, "On my way", "the words went with the bar")
+    }
+
     func testTheSameOrNoWordsSaveNothing() throws {
         try begin("See you at six")
         input.text = " See you at six\n"

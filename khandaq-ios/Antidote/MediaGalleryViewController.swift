@@ -26,6 +26,9 @@ struct GalleryItem {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): sends this item of ours that failed alone again, under its id; nil
     /// for any other item.
     var sendAgain: (() -> Void)? = nil
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the row of the message this item shows, for the viewer to
+    /// close when it goes at its end; nil when the viewer does not know it.
+    var messageId: String? = nil
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.5): an item's place among the items of its album the viewer has, and
@@ -132,6 +135,10 @@ final class MediaGalleryViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message the viewer holds
+        // went at its end, its file with it: the viewer closes (its video stops as it goes).
+        NotificationCenter.default.addObserver(self, selector: #selector(autoDeleteRemoved(_:)),
+                                               name: .octAutoDeleteDidRemoveMessages, object: nil)
         view.backgroundColor = .black
         installBackdrop()
         installPager()
@@ -408,6 +415,14 @@ final class MediaGalleryViewController: UIViewController {
     }
 
     @objc private func closeTapped() {
+        closeGallery(animated: true)
+    }
+
+    @objc private func autoDeleteRemoved(_ note: Notification) {
+        let gone = Set(note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [])
+        guard !gone.isEmpty, items.contains(where: { $0.messageId.map(gone.contains) == true }) else {
+            return
+        }
         closeGallery(animated: true)
     }
 

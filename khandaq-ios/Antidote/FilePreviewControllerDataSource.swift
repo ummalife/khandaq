@@ -187,6 +187,8 @@ class FilePreviewControllerDataSource: NSObject , QuickLookPreviewControllerData
                                    date: Date(timeIntervalSince1970: entry.date),
                                    album: entry.album,
                                    previewOnlyNote: entry.previewOnly ? AirNewMemberHistory.previewOnly : nil)
+            // KHANDAQ (task 31): the row it shows, so that the viewer closes when it goes at its end.
+            item.messageId = entry.messageId
             // KHANDAQ (task 14): Send again on an item of ours that failed.
             if entry.failed, let handle = sendAgainHandle {
                 let messageId = entry.messageId

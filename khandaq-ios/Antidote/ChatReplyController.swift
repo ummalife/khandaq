@@ -69,6 +69,16 @@ final class ChatReplyController {
         }
     }
 
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): the message the bar replies to
+    /// went at its end (its row among `identifiers`): the bar goes, the words in the field stay.
+    func targetsGone(_ identifiers: [String]) {
+        guard let meta = pendingMeta, meta.localMessageId != 0,
+              identifiers.contains(where: { MessageReplyHelper.stableLocalId($0) == meta.localMessageId }) else {
+            return
+        }
+        clear()
+    }
+
     /// KHANDAQ (28.11.2026): the bar over the field says "Editing" with `excerpt`, the words of the edited message.
     func showEditing(excerpt: String, theme: Theme) {
         isShowingEditing = true

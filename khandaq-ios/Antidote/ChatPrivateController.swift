@@ -280,6 +280,13 @@ class ChatPrivateController: PortraitChatController {
         edgesForExtendedLayout = UIRectEdge()
         hidesBottomBarWhenPushed = true
 
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message of this chat went
+        // at its end: a reply being written to it loses its bar, an edit of it ends; the field keeps the words.
+        NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(ChatPrivateController.autoDeleteRemovedMessages(_:)),
+                name: .octAutoDeleteDidRemoveMessages,
+                object: nil)
         NotificationCenter.default.addObserver(
                 self,
                 selector: #selector(ChatPrivateController.applicationDidBecomeActive),
@@ -324,6 +331,16 @@ class ChatPrivateController: PortraitChatController {
                 queue: .main) { [weak self] notification in
             self?.handleVoicePlayerStateChange(notification)
         }
+    }
+
+    /// KHANDAQ (task 31, the audit of MSG-34, 2l): what goes with a message of this chat at its end (section 7 rule 6).
+    @objc fileprivate func autoDeleteRemovedMessages(_ note: Notification) {
+        let gone = note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? []
+        guard !gone.isEmpty else {
+            return
+        }
+        replyController.targetsGone(gone)
+        messageEditor?.messagesGone(gone)
     }
 
     deinit {

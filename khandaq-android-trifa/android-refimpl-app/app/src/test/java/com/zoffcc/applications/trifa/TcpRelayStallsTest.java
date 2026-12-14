@@ -404,7 +404,9 @@ public class TcpRelayStallsTest
                                        + "started_ms);Stringreport=null;"
                                        + "try{report=MainActivity.tox_get_all_tcp_relays();}"));
         final String before = pass.substring(0, pass.indexOf("tcp_relay_stalls.drop("));
-        assertEquals(1, count(before, "return"));
+        // And the hold of the network (NET-02), first: no pass at all.
+        assertTrue(before, before.startsWith("{if(NetworkHold.held()){return;}"));
+        assertEquals(2, count(before, "return"));
         assertTrue(before, before.contains("if(pace==RestrictedNetworkMode.Pace.WAIT){NetworkDiagnosticsLog.log("
                                            + "\"bootstrap_pass\",\"restricted:waitsfortheslowpace\");return;}"));
         assertEquals(1, count(service, "tcp_relay_stalls.drop("));

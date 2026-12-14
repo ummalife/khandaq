@@ -587,7 +587,7 @@ public class ToxThreadTasksTest
         final int open = service.indexOf("tox_thread_tasks.open();is_tox_started=true;");
         final int startupPass = service.indexOf("bootstrap_me(true);", open);
         final int loop = service.indexOf("while(!stop_me){", open);
-        final int drain = service.indexOf("MainActivity.tox_iterate();HelperGroup.run_pending_group_leaves();"
+        final int drain = service.indexOf("tox_iterate_unless_held();HelperGroup.run_pending_group_leaves();"
                                           + "HelperGroup.maintain_all_groups();}catch(Throwablet)"
                                           + "{t.printStackTrace();}tox_thread_tasks.drain();"
                                           + "ConnectionHealthMonitor.tick();", loop);
@@ -605,12 +605,17 @@ public class ToxThreadTasksTest
     {
         // Three in the tox thread of the service (startup, battery wake, its loop) and one in the flush of the group
         // leaves, which the tox thread makes once its loop has stopped, with the queue still its own.
+        // KHANDAQ (NET-02): through the gate that does not turn toxcore's loop while the network is held, which alone
+        // calls the native one.
         final Map<String, Integer> expected = new TreeMap<>();
         expected.put("HelperGroup.java", 1);
         expected.put("TrifaToxService.java", 3);
-        assertEquals(expected, callsIn(Pattern.compile("\\btox_iterate\\s*\\(\\s*\\)\\s*;"), "MainActivity.java"));
+        assertEquals(expected, callsIn(Pattern.compile("\\btox_iterate_unless_held\\s*\\(\\s*\\)\\s*;"), null));
+        assertEquals(Collections.singletonMap("TrifaToxService.java", 1),
+                     callsIn(Pattern.compile("\\btox_iterate\\s*\\(\\s*\\)\\s*;"), "MainActivity.java"));
         final String helper = bare(AntispamOnRequestTest.code(source("HelperGroup.java")));
-        assertTrue(body(helper, "staticvoidflush_pending_group_leaves()").contains("MainActivity.tox_iterate();"));
+        assertTrue(body(helper, "staticvoidflush_pending_group_leaves()").contains(
+                "TrifaToxService.tox_iterate_unless_held();"));
         assertEquals(Collections.singletonMap("TrifaToxService.java", 1),
                      callsIn(Pattern.compile("\\bflush_pending_group_leaves\\s*\\(\\s*\\)\\s*;"), null));
     }

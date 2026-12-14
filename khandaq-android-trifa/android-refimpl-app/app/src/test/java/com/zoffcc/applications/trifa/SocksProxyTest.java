@@ -215,19 +215,25 @@ public class SocksProxyTest
     {
         final String main = bare(AntispamOnRequestTest.code(source("MainActivity.java")));
         // Read at start as Tor is; with it, Orbot is neither waited for nor used.
-        assertTrue(main.contains("PREF__own_proxy=SocksProxy.own("
-                                 + "settings.getBoolean(SocksProxy.PREF_OWN_ENABLED,false),"
-                                 + "settings.getString(SocksProxy.PREF_OWN_HOST,\"\"),"
-                                 + "settings.getString(SocksProxy.PREF_OWN_PORT,SocksProxy.DEFAULT_OWN_PORT));"
-                                 + "PREF__orbot_enabled=settings.getBoolean(\"orbot_enabled\",false)"
-                                 + "&&(PREF__own_proxy==null);if(PREF__orbot_enabled){"));
+        assertTrue(main.contains("finalbooleanown_proxy_enabled=settings.getBoolean(SocksProxy.PREF_OWN_ENABLED,false);"
+                                 + "finalStringown_proxy_host=settings.getString(SocksProxy.PREF_OWN_HOST,\"\");"
+                                 + "finalStringown_proxy_port=settings.getString(SocksProxy.PREF_OWN_PORT,"
+                                 + "SocksProxy.DEFAULT_OWN_PORT);"
+                                 + "PREF__own_proxy=SocksProxy.own(own_proxy_enabled,own_proxy_host,own_proxy_port);"
+                                 + "PREF__own_proxy_fault=SocksProxy.fault(own_proxy_enabled,own_proxy_host,"
+                                 + "own_proxy_port);PREF__orbot_enabled=settings.getBoolean(\"orbot_enabled\",false)"
+                                 + "&&(PREF__own_proxy==null)&&(PREF__own_proxy_fault==null);if(PREF__orbot_enabled){"));
         // Both places that start Tox pass the proxy's address with the proxy flag, and only Orbot is waited for.
         final String choice = "Stringproxy_host=ORBOT_PROXY_HOST;longproxy_port=ORBOT_PROXY_PORT;"
                               + "if(PREF__own_proxy!=null){PREF__orbot_enabled_to_int=1;"
                               + "proxy_host=PREF__own_proxy.host;proxy_port=PREF__own_proxy.port;}"
                               + "elseif(PREF__orbot_enabled){PREF__orbot_enabled_to_int=1;";
-        final String start = "init_tox_with_heal(PREF__udp_enabled,PREF__local_discovery_enabled_to_int,"
-                             + "PREF__orbot_enabled_to_int,proxy_host,proxy_port,";
+        // KHANDAQ (NET-02): through the hold, which gives toxcore no proxy, UDP or local network for an own proxy that
+        // cannot be used (NetworkHoldTest).
+        final String start = "finalNetworkHold.Startstart=NetworkHold.begin(PREF__own_proxy_fault,"
+                             + "PREF__orbot_enabled_to_int,proxy_host,proxy_port,PREF__udp_enabled,"
+                             + "PREF__local_discovery_enabled_to_int);init_tox_with_heal(start.udp,start.lan,"
+                             + "start.proxy,start.host,start.port,";
         int from = 0;
         int sites = 0;
         int waits = 0;
@@ -284,7 +290,7 @@ public class SocksProxyTest
         }
         assertEquals("both places that start Tox", 2, direct);
         assertTrue(body(service, "staticbooleanbootstrap_through_proxy()").contains(
-                "returnPREF__orbot_enabled||(MainActivity.PREF__own_proxy!=null);"));
+                "returnPREF__orbot_enabled||(MainActivity.PREF__own_proxy!=null)||NetworkHold.held();"));
         assertTrue(bare(AntispamOnRequestTest.code(source("MaintenanceActivity.java"))).contains(
                 "if(MainActivity.PREF__own_proxy!=null){newBuilder.proxy(MainActivity.PREF__own_proxy.javaProxy());}"));
     }

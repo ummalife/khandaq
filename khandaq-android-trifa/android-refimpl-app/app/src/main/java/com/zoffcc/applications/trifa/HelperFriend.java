@@ -2755,6 +2755,12 @@ public class HelperFriend
             return -1;
         }
 
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 49): no wake while the network is held, never a direct one.
+        if (KhandaqPushCapability.relayHeld())
+        {
+            Log.i(TAG, "friend_call_push_url: the network is held, no wake");
+            return -1;
+        }
         // KHANDAQ (RU 2026-11, C7): through the proxy Tox talks through, the user's own or Orbot's.
         final Proxy proxy = KhandaqPushCapability.relayProxy();
         if (proxy != null)

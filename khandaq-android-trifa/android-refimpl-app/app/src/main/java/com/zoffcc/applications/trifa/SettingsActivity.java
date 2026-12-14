@@ -448,6 +448,11 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private TwoStatePreference torSwitch;
         @Nullable
         private TwoStatePreference ownProxySwitch;
+        /** KHANDAQ (NET-02): the fields of the own proxy, whose lines say what cannot be used (followProxy). */
+        @Nullable
+        private EditTextPreference ownProxyHost;
+        @Nullable
+        private EditTextPreference ownProxyPort;
 
         @Override
         public void onCreate(Bundle savedInstanceState)
@@ -556,9 +561,11 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             udpSwitch = (TwoStatePreference) findPreference(NetworkDefaults.UDP);
             torSwitch = prefTor;
             ownProxySwitch = prefOwnProxy;
-            followProxy();
             final EditTextPreference prefOwnProxyHost = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_HOST);
             final EditTextPreference prefOwnProxyPort = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_PORT);
+            ownProxyHost = prefOwnProxyHost;
+            ownProxyPort = prefOwnProxyPort;
+            followProxy();
             if (prefOwnProxy != null && prefTor != null && prefDirectOnly != null && prefOwnProxyHost != null
                 && prefOwnProxyPort != null)
             {
@@ -1419,6 +1426,18 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                                   || (ownProxySwitch != null && ownProxySwitch.isChecked());
             udp.setEnabled(!proxy);
             udp.setSummary(proxy ? R.string.air_pref_udp_proxy : R.string.air_pref_network_next_start);
+            // KHANDAQ (NET-02, docs/NETWORK.md rule 50): an own proxy switched on with an address or a port stored that
+            // cannot be used (an older build, a restore) holds the network; its field says why from the moment the
+            // screen opens, in the words it gives when such a value is typed.
+            final boolean own = ownProxySwitch != null && ownProxySwitch.isChecked();
+            if (ownProxyHost != null)
+            {
+                ownProxyHost.setSummary(SocksProxy.hostLine(own, ownProxyHost.getText()));
+            }
+            if (ownProxyPort != null)
+            {
+                ownProxyPort.setSummary(SocksProxy.portLine(own, ownProxyPort.getText()));
+            }
         }
 
         /**

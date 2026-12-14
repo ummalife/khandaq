@@ -405,6 +405,12 @@ public class MaintenanceActivity extends KqActivity implements StrongBuilder.Cal
             public void onClick(View v)
             {
                 Log.i(TAG, "StrongOkHttpClientBuilder:001");
+                // KHANDAQ (NET-02, docs/NETWORK.md rule 49): no node list while the network is held, never directly.
+                if (KhandaqPushCapability.relayHeld())
+                {
+                    Log.i(TAG, "update_nodelist: the network is held, nothing fetched");
+                    return;
+                }
                 try
                 {
                     if (PREF__orbot_enabled)

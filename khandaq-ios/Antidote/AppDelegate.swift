@@ -610,6 +610,8 @@ extension AppDelegate {
         }
         guard !connected.isEmpty else { return }
 
+        // The way of this profile's core (KHANDAQ NET-02): through its proxy, or nowhere while its network is held.
+        let route = KhandaqRelayRoute.route(of: toxManager.configuration())
         let group = DispatchGroup()
         var issuedAny = false
         for publicKey in connected {
@@ -617,7 +619,7 @@ extension AppDelegate {
                 continue
             }
             group.enter()
-            KhandaqPush.issueCapability(forFriend: publicKey, ownToken: ownToken) { cap in
+            KhandaqPush.issueCapability(forFriend: publicKey, ownToken: ownToken, route: route) { cap in
                 if cap != nil { issuedAny = true }
                 group.leave()
             }

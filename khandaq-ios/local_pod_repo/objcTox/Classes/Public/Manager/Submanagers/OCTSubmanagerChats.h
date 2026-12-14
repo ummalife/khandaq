@@ -8,6 +8,7 @@
 
 @class OCTAutoDeleteBook;
 @class OCTChat;
+@class OCTManagerConfiguration;
 @class OCTFriend;
 @class OCTMessageAbstract;
 
@@ -51,16 +52,64 @@ NS_ASSUME_NONNULL_BEGIN
  * own, which lets its connection go once the answer is in: one TLS handshake (about 5 KB) for every call, none carried
  * over. The wakes go through it, and so do the app's other calls to the relay.
  */
+/// KHANDAQ (NET-02; docs/WAKE.md 5.6, docs/NETWORK.md rules 47 to 49): how a call to the push relay goes.
+typedef NS_ENUM(NSInteger, KhandaqRelayRouteKind) {
+    /// No proxy of the person's own: the usual way (the system's proxy or VPN, if any).
+    KhandaqRelayRouteKindDirect = 0,
+    /// Through the person's own proxy, SOCKS5 or HTTP, as the core goes; the relay's name is looked up by the proxy.
+    KhandaqRelayRouteKindProxy,
+    /// A proxy switched on that cannot be used: the network is held, and nothing is sent.
+    KhandaqRelayRouteKindHeld,
+};
+
+/**
+ * KHANDAQ (NET-02; docs/WAKE.md 5.6): the way the calls of a profile to the push relay go, which is the way its core
+ * goes. A person who sends Tox through a proxy or Tor does so to hide the device's address: a wake or a registration
+ * sent past that proxy gave the address, and the moment, to the relay and to the local network. Through a proxy that
+ * cannot carry a call there is no call: never a direct one.
+ */
+@interface KhandaqRelayRoute : NSObject
+
+@property (nonatomic, readonly) KhandaqRelayRouteKind kind;
+/// For KhandaqRelayRouteKindProxy: OCTToxProxyTypeSocks5 or OCTToxProxyTypeHTTP; OCTToxProxyTypeNone otherwise.
+@property (nonatomic, readonly) OCTToxProxyType proxyType;
+/// For KhandaqRelayRouteKindProxy: the proxy's IP address and port; empty and 0 otherwise.
+@property (nonatomic, readonly, copy) NSString *proxyHost;
+@property (nonatomic, readonly) uint16_t proxyPort;
+
++ (instancetype)directRoute NS_SWIFT_NAME(direct());
++ (instancetype)heldRoute NS_SWIFT_NAME(held());
+/// Through a proxy of `type` (SOCKS5 or HTTP; another type gives the held route) at `host` and `port`; an empty host
+/// or port 0 gives the held route.
++ (instancetype)routeThroughProxyOfType:(OCTToxProxyType)type host:(NSString *)host port:(uint16_t)port
+    NS_SWIFT_NAME(proxy(type:host:port:));
+/// The route of the core `configuration` starts: held when it holds the network, through its proxy when it has one,
+/// else direct.
++ (instancetype)routeOfConfiguration:(OCTManagerConfiguration *)configuration NS_SWIFT_NAME(route(of:));
+
+- (instancetype)init NS_UNAVAILABLE;
+
+/// The proxy settings a session takes for this route (URLSessionConfiguration.connectionProxyDictionary): empty for
+/// the direct route, nil for the held one.
+- (nullable NSDictionary<NSString *, id> *)connectionProxyDictionary;
+
+@end
+
 @interface KhandaqPushWakeTransport : NSObject
 
-/// `request` on a new session of `configuration` and `delegate`, returned; the session is invalidated as soon as its
-/// one task is done, and with it its connection.
-+ (NSURLSession *)sendRequest:(NSURLRequest *)request
-                configuration:(NSURLSessionConfiguration *)configuration
-                     delegate:(nullable id<NSURLSessionDelegate>)delegate
-                   completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
-                                        NSError *_Nullable error))completion
-    NS_SWIFT_NAME(send(_:configuration:delegate:completion:));
+/// `request` on a new session of `configuration` and `delegate`, by `route`, returned; the session is invalidated as
+/// soon as its one task is done, and with it its connection. The held route sends nothing: no session, and
+/// `completion` comes with the error NSURLErrorNotConnectedToInternet on a queue of its own.
++ (nullable NSURLSession *)sendRequest:(NSURLRequest *)request
+                                route:(KhandaqRelayRoute *)route
+                        configuration:(NSURLSessionConfiguration *)configuration
+                             delegate:(nullable id<NSURLSessionDelegate>)delegate
+                           completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
+                                                NSError *_Nullable error))completion
+    NS_SWIFT_NAME(send(_:route:configuration:delegate:completion:));
+
+/// The delegate a call to our relay goes with: the anchors of the relay's certificate (docs/WAKE.md 5.5).
++ (id<NSURLSessionDelegate>)pinningDelegate;
 
 @end
 

@@ -231,7 +231,7 @@ enum KhandaqPush {
     ///
     /// Failure is not an error condition for the caller: the URL is then published without a
     /// capability, exactly as before this existed.
-    static func issueCapability(forFriend publicKey: String, ownToken: String,
+    static func issueCapability(forFriend publicKey: String, ownToken: String, route: KhandaqRelayRoute,
                                 completion: @escaping (String?) -> Void) {
         if let existing = capability(forFriend: publicKey, ownToken: ownToken) {
             completion(existing)
@@ -263,7 +263,7 @@ enum KhandaqPush {
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
 
-        postJSON(relayBase + "/register/challenge", ["token": ownToken]) { response in
+        postJSON(relayBase + "/register/challenge", ["token": ownToken], route: route) { response in
             guard let cid = response?["cid"] as? String, !cid.isEmpty else {
                 completion(nil)
                 return
@@ -293,7 +293,7 @@ enum KhandaqPush {
                     return
                 }
                 postJSON(relayBase + "/register/confirm",
-                         ["cid": cid, "nonce": nonce, "cap": cap]) { confirmed in
+                         ["cid": cid, "nonce": nonce, "cap": cap], route: route) { confirmed in
                     guard confirmed != nil else {
                         completion(nil)
                         return
@@ -339,11 +339,11 @@ enum KhandaqPush {
     /// contact holding the only one could hand back its own access and silently return this device
     /// to being wakeable by anyone who knows the token. The relay refuses a revoke without a
     /// challenge now.
-    static func revokeCapability(forFriend publicKey: String, ownToken: String) {
+    static func revokeCapability(forFriend publicKey: String, ownToken: String, route: KhandaqRelayRoute) {
         let key = capabilityKey(forFriend: publicKey)
         guard let cap = capabilityValue(key), !cap.isEmpty else { return }
 
-        postJSON(relayBase + "/register/challenge", ["token": ownToken]) { response in
+        postJSON(relayBase + "/register/challenge", ["token": ownToken], route: route) { response in
             guard let cid = response?["cid"] as? String, !cid.isEmpty else { return }
             // Same one-shot claim as issueCapability — see the note there.
             var settled = false
@@ -359,7 +359,7 @@ enum KhandaqPush {
                 capQueue.sync { pendingChallenges[cid] = nil }
                 guard let nonce = nonce else { return }
                 postJSON(relayBase + "/register/revoke",
-                         ["cid": cid, "nonce": nonce, "cap": cap]) { confirmed in
+                         ["cid": cid, "nonce": nonce, "cap": cap], route: route) { confirmed in
                     guard confirmed != nil else {
                         // The relay still honours it; dropping the local copy would leave a
                         // capability this device can no longer name in order to revoke.
@@ -381,8 +381,12 @@ enum KhandaqPush {
     /// the push host for every call, and a filter that freezes a connection once about 16 KB have come from the server
     /// froze registering and revoking with it. `configuration` and `delegate` are the tests'. The session, nil when no
     /// request went out.
+    ///
+    /// KHANDAQ (NET-02; docs/WAKE.md 5.6): by `route`, the way of the profile's core: through its proxy, the relay's
+    /// name looked up by the proxy, or nowhere while its network is held. A registration went direct until
+    /// 14.12.2026 and showed the relay this phone's address past the proxy, as Android's do not (C7).
     @discardableResult
-    static func postJSON(_ url: String, _ body: [String: String],
+    static func postJSON(_ url: String, _ body: [String: String], route: KhandaqRelayRoute,
                          configuration: URLSessionConfiguration = .ephemeral,
                          delegate: URLSessionDelegate? = nil,
                          completion: @escaping ([String: Any]?) -> Void) -> URLSession? {
@@ -396,7 +400,8 @@ enum KhandaqPush {
         request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         request.httpBody = data
         request.timeoutInterval = 10
-        return KhandaqPushWakeTransport.send(request, configuration: configuration, delegate: delegate) { data, response, _ in
+        return KhandaqPushWakeTransport.send(request, route: route, configuration: configuration,
+                                             delegate: delegate) { data, response, _ in
             guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
                 completion(nil)
                 return

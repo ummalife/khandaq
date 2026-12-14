@@ -792,6 +792,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 // TOX_MESSAGE_TYPE (0 normal, 1 action, 2 receipt).
 void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, const uint8_t *cMessage, size_t length, void *userData);
 
+#if DEBUG
+// KHANDAQ (D1 of 14.12.2026): the relay of a walk of a Debug build, as a call to the relay goes to it, and the anchors
+// of its CA (WakeRouteTests). objcTox is unchanged by this declaration.
+@interface KhandaqPushWakeTransport (Walk)
++ (nonnull NSURLRequest *)walkRequestFor:(nonnull NSURLRequest *)request;
++ (nullable NSArray *)walkAnchors;
+@end
+#endif
+
 @interface OCTSubmanagerChatsImpl : NSObject
 @property (strong, nonatomic, readonly) NSOperationQueue *sendMessageQueue;
 // GRP-09 (10.12.2026): the hidden members and the groups of the 190/03 sets (GroupHiddenMembersTests).
@@ -803,6 +812,10 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(OCTTox *)tox friendSeenWithAnchorType:(uint8_t)anchorType anchorHex:(NSString *)anchorHex seenTime:(uint32_t)seenTime friendNumber:(OCTToxFriendNumber)friendNumber;
 - (void)tox:(OCTTox *)tox friendHighLevelACK:(NSString *)message friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
 - (void)tox:(OCTTox *)tox messageDelivered:(OCTToxMessageId)messageId friendNumber:(OCTToxFriendNumber)friendNumber;
+// KHANDAQ (NET-02): the way of the profile's calls to the relay, and one call of a wake by it (WakeRouteTests).
+- (nonnull KhandaqRelayRoute *)relayRoute;
+- (void)sendWakeRequest:(nonnull NSURLRequest *)request
+             completion:(void (^_Nonnull)(NSData *_Nullable data, NSURLResponse *_Nullable response, NSError *_Nullable error))completion;
 // KHANDAQ (task 18 R1): the request a wake goes as (PushRouteIdsTests).
 + (nullable NSURLRequest *)khandaqWakeRequestForPushURL:(nonnull NSString *)pushUrl
                                           previewFields:(nullable NSDictionary<NSString *, NSString *> *)previewFields;

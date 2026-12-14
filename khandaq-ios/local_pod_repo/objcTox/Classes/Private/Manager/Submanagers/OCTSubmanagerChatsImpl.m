@@ -5,6 +5,7 @@
 #import "OCTAutoDeleteBook.h"
 #import "OCTChatBadgeRules.h"
 #import "OCTSubmanagerChatsImpl.h"
+#import "OCTManagerConfiguration.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
 #import "OCTProfileDefaults.h"
@@ -46,13 +47,15 @@ static inline NSString *OCTOwnFCMToken(void)
 static void triggerPush(NSString *used_pushToken,
                         NSString *msgv3HashHex,
                         OCTSubmanagerChatsImpl *strongSelf,
-                        OCTChat *chat);
+                        OCTChat *chat,
+                        OCTSubmanagerChatsImpl *sender);
 static void triggerPushWithPreview(NSString *used_pushToken,
                                    NSString *msgv3HashHex,
                                    OCTSubmanagerChatsImpl *strongSelf,
                                    OCTChat *chat,
                                    NSDictionary<NSString *, NSString *> *previewFields,
-                                   int maxAttempts);
+                                   int maxAttempts,
+                                   OCTSubmanagerChatsImpl *sender);
 static NSString *khandaqAppendRelayAuth(NSString *baseURL);
 static NSMutableURLRequest *khandaqBuildWakeRequest(NSString *pushToken);
 static void khandaqAddPreviewToWakeRequest(NSMutableURLRequest *request, NSDictionary<NSString *, NSString *> *previewFields);
@@ -112,6 +115,174 @@ static NSString *const kKhandaqISRGRootX2B64 = @"MIICGzCCAaGgAwIBAgIQQdKd0XLq7qe
 // to a key that was already trusted here before it was added.
 static NSString *const kKhandaqISRGRootYEB64 = @"MIICpjCCAiugAwIBAgIRAIchZfw0tuX7qK3Vs3BftTowCgYIKoZIzj0EAwMwTzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2VhcmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDIwHhcNMjYwNTEzMDAwMDAwWhcNMzIwOTAyMjM1OTU5WjAuMQswCQYDVQQGEwJVUzENMAsGA1UEChMESVNSRzEQMA4GA1UEAxMHUm9vdCBZRTB2MBAGByqGSM49AgEGBSuBBAAiA2IABDwS/6vhrcVqcbBo+wgdI3fwn9x7DNJJOY/lTOti0vkwuRN87RhEhTH17E7XyFjWsPYhIPt/wzOqxTd2b+4ZJNy9ID04YywF9U5zasDVyGSNErVNtz8uSGh5izW87j77GaOB6zCB6DAOBgNVHQ8BAf8EBAMCAQYwEwYDVR0lBAwwCgYIKwYBBQUHAwEwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4EFgQUo8gmWo6hTNA1Y/ybI8g6rlbzT1YwHwYDVR0jBBgwFoAUfEKWrt5LSDv6kviejM9ti6lyN5UwMgYIKwYBBQUHAQEEJjAkMCIGCCsGAQUFBzAChhZodHRwOi8veDIuaS5sZW5jci5vcmcvMBMGA1UdIAQMMAowCAYGZ4EMAQIBMCcGA1UdHwQgMB4wHKAaoBiGFmh0dHA6Ly94Mi5jLmxlbmNyLm9yZy8wCgYIKoZIzj0EAwMDaQAwZgIxAMU19WCtmxVND8UHBZRoma49Z7jPs64Dma0eTu1OChVbB/2J7GV3nvYKAx54uk1G9QIxAO0miLVJu8PLNiXXXkiE/gsK3CTRTF/aeo4bMX42Zw40csRU6AC26hSW1/IWaas6dg==";
 
+#if DEBUG
+#pragma mark - KHANDAQ (D1 of 14.12.2026) the relay of a walk, Debug builds only
+
+/// KHANDAQ (docs/WAKE.md 8, as the desktop's WakeRelay): a Debug build may send the calls to the push relay to a relay
+/// of its own on the computer: KHANDAQ_QA_WAKE_RELAY, the URL of its /wake (a call keeps its path below it), and
+/// KHANDAQ_QA_WAKE_ANCHORS, a PEM file of the CA of its certificate, which then takes the place of the relay's
+/// anchors. A Release build never reads them (scripts/check-ios-qa-hooks.py): whoever sets the environment of the
+/// process could otherwise send every call to the relay elsewhere and trust a certificate of their own for it.
+static NSURLComponents *KhandaqQARelay(void)
+{
+    NSString *relay = [NSProcessInfo processInfo].environment[@"KHANDAQ_QA_WAKE_RELAY"];
+    NSURLComponents *components = relay.length > 0 ? [NSURLComponents componentsWithString:relay] : nil;
+    if (components == nil || ! [components.scheme isEqualToString:@"https"] || components.host.length == 0) {
+        return nil;
+    }
+    return components;
+}
+
+/// `request` as it goes to the relay of the walk, or as it is.
+static NSURLRequest *KhandaqQARelayRequest(NSURLRequest *request)
+{
+    NSURLComponents *relay = KhandaqQARelay();
+    if (relay == nil || ! [request.URL.host isEqualToString:kKhandaqPushPinnedHost]) {
+        return request;
+    }
+    NSURLComponents *target = [NSURLComponents componentsWithURL:request.URL resolvingAgainstBaseURL:NO];
+    NSString *base = relay.path ?: @"";
+    if ([base hasSuffix:@"/wake"]) {
+        base = [base substringToIndex:base.length - @"/wake".length];
+    }
+    target.scheme = relay.scheme;
+    target.host = relay.host;
+    target.port = relay.port;
+    target.path = [base stringByAppendingString:target.path ?: @""];
+    NSMutableURLRequest *moved = [request mutableCopy];
+    moved.URL = target.URL;
+    return moved;
+}
+
+/// The certificates of the PEM file KHANDAQ_QA_WAKE_ANCHORS names; nil without one.
+static NSArray *KhandaqQAAnchors(void)
+{
+    NSString *path = [NSProcessInfo processInfo].environment[@"KHANDAQ_QA_WAKE_ANCHORS"];
+    NSString *pem = path.length > 0 ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] : nil;
+    if (pem.length == 0) {
+        return nil;
+    }
+    NSMutableArray *anchors = [NSMutableArray array];
+    NSArray<NSString *> *blocks = [pem componentsSeparatedByString:@"-----BEGIN CERTIFICATE-----"];
+    for (NSUInteger index = 1; index < blocks.count; index++) {
+        NSRange end = [blocks[index] rangeOfString:@"-----END CERTIFICATE-----"];
+        if (end.location == NSNotFound) {
+            continue;
+        }
+        NSString *base64 = [blocks[index] substringToIndex:end.location];
+        NSData *der = [[NSData alloc] initWithBase64EncodedString:base64
+                                                          options:NSDataBase64DecodingIgnoreUnknownCharacters];
+        SecCertificateRef certificate = der ? SecCertificateCreateWithData(NULL, (__bridge CFDataRef)der) : NULL;
+        if (certificate != NULL) {
+            [anchors addObject:(__bridge_transfer id)certificate];
+        }
+    }
+    return anchors.count > 0 ? anchors : nil;
+}
+#endif
+
+// KHANDAQ (NET-02; docs/WAKE.md 5.6, docs/NETWORK.md rules 47 to 49): the way a call to the push relay goes.
+@interface KhandaqRelayRoute ()
+
+- (instancetype)initWithKind:(KhandaqRelayRouteKind)kind
+                   proxyType:(OCTToxProxyType)proxyType
+                   proxyHost:(NSString *)proxyHost
+                   proxyPort:(uint16_t)proxyPort NS_DESIGNATED_INITIALIZER;
+
+@end
+
+@implementation KhandaqRelayRoute
+
+- (instancetype)initWithKind:(KhandaqRelayRouteKind)kind
+                   proxyType:(OCTToxProxyType)proxyType
+                   proxyHost:(NSString *)proxyHost
+                   proxyPort:(uint16_t)proxyPort
+{
+    self = [super init];
+    if (self) {
+        _kind = kind;
+        _proxyType = proxyType;
+        _proxyHost = [proxyHost copy] ?: @"";
+        _proxyPort = proxyPort;
+    }
+    return self;
+}
+
++ (instancetype)directRoute
+{
+    return [[self alloc] initWithKind:KhandaqRelayRouteKindDirect proxyType:OCTToxProxyTypeNone proxyHost:@"" proxyPort:0];
+}
+
++ (instancetype)heldRoute
+{
+    return [[self alloc] initWithKind:KhandaqRelayRouteKindHeld proxyType:OCTToxProxyTypeNone proxyHost:@"" proxyPort:0];
+}
+
++ (instancetype)routeThroughProxyOfType:(OCTToxProxyType)type host:(NSString *)host port:(uint16_t)port
+{
+    if ((type != OCTToxProxyTypeSocks5 && type != OCTToxProxyTypeHTTP) || host.length == 0 || port == 0) {
+        return [self heldRoute];
+    }
+    return [[self alloc] initWithKind:KhandaqRelayRouteKindProxy proxyType:type proxyHost:host proxyPort:port];
+}
+
++ (instancetype)routeOfConfiguration:(OCTManagerConfiguration *)configuration
+{
+    if (configuration == nil || configuration.networkHeld) {
+        return [self heldRoute];
+    }
+    OCTToxOptions *options = configuration.options;
+    if (options.proxyType == OCTToxProxyTypeNone) {
+        return [self directRoute];
+    }
+    return [self routeThroughProxyOfType:options.proxyType host:options.proxyHost port:options.proxyPort];
+}
+
+- (nullable NSDictionary<NSString *, id> *)connectionProxyDictionary
+{
+    switch (self.kind) {
+        case KhandaqRelayRouteKindDirect:
+            return @{};
+        case KhandaqRelayRouteKindHeld:
+            return nil;
+        case KhandaqRelayRouteKindProxy:
+            break;
+    }
+    if (self.proxyType == OCTToxProxyTypeSocks5) {
+        // SOCKS5 with the name of the host: the proxy looks the relay up, never this device.
+        return @{
+            (__bridge NSString *)kCFStreamPropertySOCKSProxyHost : self.proxyHost,
+            (__bridge NSString *)kCFStreamPropertySOCKSProxyPort : @(self.proxyPort),
+            (__bridge NSString *)kCFStreamPropertySOCKSVersion : (__bridge NSString *)kCFStreamSocketSOCKSVersion5,
+        };
+    }
+    // An HTTP proxy that answers CONNECT, for https (and http, which no call to the relay uses).
+    return @{
+        @"HTTPSEnable" : @1,
+        @"HTTPSProxy" : self.proxyHost,
+        @"HTTPSPort" : @(self.proxyPort),
+        @"HTTPEnable" : @1,
+        @"HTTPProxy" : self.proxyHost,
+        @"HTTPPort" : @(self.proxyPort),
+    };
+}
+
+- (NSString *)description
+{
+    // Never the address or the port of the proxy (the logs take descriptions).
+    switch (self.kind) {
+        case KhandaqRelayRouteKindDirect:
+            return @"<KhandaqRelayRoute direct>";
+        case KhandaqRelayRouteKindHeld:
+            return @"<KhandaqRelayRoute held>";
+        case KhandaqRelayRouteKindProxy:
+            return (self.proxyType == OCTToxProxyTypeSocks5) ? @"<KhandaqRelayRoute SOCKS5>" : @"<KhandaqRelayRoute HTTP>";
+    }
+    return @"<KhandaqRelayRoute>";
+}
+
+@end
+
 @interface KhandaqPushPinningDelegate : NSObject <NSURLSessionDelegate>
 @end
 
@@ -157,6 +328,23 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
  completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition, NSURLCredential *))completionHandler
 {
     SecTrustRef trust = challenge.protectionSpace.serverTrust;
+#if DEBUG
+    // KHANDAQ (D1): the relay of a walk, with the anchors of its own CA in place of the relay's (Debug builds only).
+    NSArray *walkAnchors = KhandaqQAAnchors();
+    NSString *walkHost = KhandaqQARelay().host ?: kKhandaqPushPinnedHost;
+    if (walkAnchors != nil && trust != NULL
+        && [challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]
+        && [challenge.protectionSpace.host isEqualToString:walkHost]) {
+        SecTrustSetAnchorCertificates(trust, (__bridge CFArrayRef)walkAnchors);
+        SecTrustSetAnchorCertificatesOnly(trust, true);
+        CFErrorRef walkError = NULL;
+        bool walkValid = SecTrustEvaluateWithError(trust, &walkError);
+        if (walkError != NULL) { CFRelease(walkError); }
+        completionHandler(walkValid ? NSURLSessionAuthChallengeUseCredential : NSURLSessionAuthChallengeCancelAuthenticationChallenge,
+                          walkValid ? [NSURLCredential credentialForTrust:trust] : nil);
+        return;
+    }
+#endif
     NSArray *anchors = [KhandaqPushPinningDelegate anchors];
     // Fail OPEN (default handling) unless this really is a server-trust challenge for our pinned
     // host, pinning is still in its validity window, and our anchor set loaded.
@@ -186,31 +374,69 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
 // KHANDAQ (RU wave 1, C4): the wake's own call to the relay; the class is declared in OCTSubmanagerChats.h.
 @interface KhandaqPushWakeTransport ()
 
-/// A wake on a new ephemeral session, pinned by KhandaqPushPinningDelegate.
+/// A wake on a new ephemeral session by `route`, pinned by KhandaqPushPinningDelegate.
 + (void)sendWakeRequest:(NSURLRequest *)request
+                  route:(KhandaqRelayRoute *)route
              completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion;
 
 @end
 
 @implementation KhandaqPushWakeTransport
 
++ (id<NSURLSessionDelegate>)pinningDelegate
+{
+    return [[KhandaqPushPinningDelegate alloc] init];
+}
+
+#if DEBUG
++ (NSURLRequest *)walkRequestFor:(NSURLRequest *)request
+{
+    return KhandaqQARelayRequest(request);
+}
+
++ (nullable NSArray *)walkAnchors
+{
+    return KhandaqQAAnchors();
+}
+#endif
+
 + (void)sendWakeRequest:(NSURLRequest *)request
+                  route:(KhandaqRelayRoute *)route
              completion:(void (^)(NSData *data, NSURLResponse *response, NSError *error))completion
 {
     [self sendRequest:request
+                route:route
         configuration:[NSURLSessionConfiguration ephemeralSessionConfiguration]
-             delegate:[[KhandaqPushPinningDelegate alloc] init]
+             delegate:[self pinningDelegate]
            completion:completion];
 }
 
-+ (NSURLSession *)sendRequest:(NSURLRequest *)request
-                configuration:(NSURLSessionConfiguration *)configuration
-                     delegate:(nullable id<NSURLSessionDelegate>)delegate
-                   completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
-                                        NSError *_Nullable error))completion
++ (nullable NSURLSession *)sendRequest:(NSURLRequest *)request
+                                 route:(KhandaqRelayRoute *)route
+                         configuration:(NSURLSessionConfiguration *)configuration
+                              delegate:(nullable id<NSURLSessionDelegate>)delegate
+                            completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response,
+                                                 NSError *_Nullable error))completion
 {
+    // KHANDAQ (NET-02; docs/WAKE.md 5.6, docs/NETWORK.md rule 49): the way of the core. Held: nothing goes, and the caller
+    // hears "no answer" (W7); through a proxy: its settings, which a session never leaves for a direct connection.
+    NSDictionary<NSString *, id> *proxy = [route connectionProxyDictionary];
+    if (proxy == nil) {
+        NSError *held = [NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorNotConnectedToInternet userInfo:nil];
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            completion(nil, nil, held);
+        });
+        return nil;
+    }
+    NSURLSessionConfiguration *own = [configuration copy];
+    if (proxy.count > 0) {
+        own.connectionProxyDictionary = proxy;
+    }
+#if DEBUG
+    request = KhandaqQARelayRequest(request);
+#endif
     // The session keeps its delegate until it is invalidated.
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration delegate:delegate delegateQueue:nil];
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:own delegate:delegate delegateQueue:nil];
     [[session dataTaskWithRequest:request completionHandler:completion] resume];
     [session finishTasksAndInvalidate];
     return session;
@@ -342,6 +568,21 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
         khandaqAddPreviewToWakeRequest(request, previewFields);
     }
     return request;
+}
+
+- (KhandaqRelayRoute *)relayRoute
+{
+    id<OCTSubmanagerDataSource> source = self.dataSource;
+    if ([source respondsToSelector:@selector(managerGetConfiguration)]) {
+        return [KhandaqRelayRoute routeOfConfiguration:[source managerGetConfiguration]];
+    }
+    return [KhandaqRelayRoute heldRoute];
+}
+
+- (void)sendWakeRequest:(NSURLRequest *)request
+             completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response, NSError *_Nullable error))completion
+{
+    [KhandaqPushWakeTransport sendWakeRequest:request route:[self relayRoute] completion:completion];
 }
 
 - (instancetype)init
@@ -629,7 +870,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         // a device that HAS registered is inside its own grace window here — the self-wake path is
         // the one case where the sender and the recipient are the same installation.
         NSString *my_pushToken = [OCTPushUrlValidator ownWakeURLForToken:token friendPublicKey:nil];
-        triggerPush(my_pushToken, nil, nil, nil);
+        triggerPush(my_pushToken, nil, nil, nil, self);
     } else {
         NSLog(@"PUSH:sendOwnPush:no token");
     }
@@ -815,7 +1056,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
     if (previewFields == nil) {
         return;
     }
-    triggerPushWithPreview(friend.pushToken, nil, self, nil, previewFields, 1);
+    triggerPushWithPreview(friend.pushToken, nil, self, nil, previewFields, 1, self);
 }
 
 - (void)triggerWakePushForChat:(OCTChat *)chat fileMessage:(OCTMessageAbstract *)message
@@ -851,7 +1092,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         previewFields = [OCTPushPreview wakeFieldsForFriendPublicKey:friend.publicKey fields:fields];
     }
 
-    triggerPushWithPreview(friend.pushToken, nil, self, chat, previewFields, 0);
+    triggerPushWithPreview(friend.pushToken, nil, self, chat, previewFields, 0, self);
 }
 
 - (void)setGroupHiddenMemberKeys:(NSArray<NSString *> * (^)(void))groupHiddenMemberKeys
@@ -919,7 +1160,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         }
         previewFields = [OCTPushPreview wakeFieldsForFriendPublicKey:friend.publicKey fields:fields];
     }
-    triggerPushWithPreview(pushToken, msgv3HashHex, self, chat, previewFields, 0);
+    triggerPushWithPreview(pushToken, msgv3HashHex, self, chat, previewFields, 0, self);
 }
 
 - (void)triggerWakePushForChat:(OCTChat *)chat
@@ -931,7 +1172,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         return;
     }
 
-    triggerPush(friend.pushToken, nil, self, chat);
+    triggerPush(friend.pushToken, nil, self, chat, self);
 }
 
 - (void)sendMessagePushToChat:(OCTChat *)chat
@@ -962,7 +1203,7 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
                 [realmManager updateObject:message_found withBlock:^(OCTMessageAbstract *theMessage) {
                     theMessage.messageText.sentPush = YES;
                 }];
-                triggerPush(friend_pushToken, message_found.messageText.msgv3HashHex, strongSelf, chat);
+                triggerPush(friend_pushToken, message_found.messageText.msgv3HashHex, strongSelf, chat, strongSelf);
             }
         }
     });
@@ -1174,19 +1415,22 @@ static NSString *khandaqAppendRelayAuth(NSString *baseURL)
 static void triggerPush(NSString *used_pushToken,
                         NSString *msgv3HashHex,
                         OCTSubmanagerChatsImpl *strongSelf,
-                        OCTChat *chat)
+                        OCTChat *chat,
+                        OCTSubmanagerChatsImpl *sender)
 {
-    triggerPushWithPreview(used_pushToken, msgv3HashHex, strongSelf, chat, nil, 0);
+    triggerPushWithPreview(used_pushToken, msgv3HashHex, strongSelf, chat, nil, 0, sender);
 }
 
 /// `previewFields`: the sealed `preview` and its `pid` for our own relay (docs/PUSH_PREVIEWS.md), or nil.
 /// `maxAttempts`: how many times to call the relay; 0 keeps the usual retries (9, 21 s apart).
+/// `sender`: the submanager whose route each call takes (KHANDAQ NET-02: its core's, never past its proxy).
 static void triggerPushWithPreview(NSString *used_pushToken,
                                    NSString *msgv3HashHex,
                                    OCTSubmanagerChatsImpl *strongSelf,
                                    OCTChat *chat,
                                    NSDictionary<NSString *, NSString *> *previewFields,
-                                   int maxAttempts)
+                                   int maxAttempts,
+                                   OCTSubmanagerChatsImpl *sender)
 {
     // HINT: call push token (URL) here
     //       best in a background thread
@@ -1270,7 +1514,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                     // NSLog(@"PUSH:for friend.pushToken=%@", strong_pushToken);
 
                     NSLog(@"calling PUSH URL:CALL:start");
-                    [KhandaqPushWakeTransport sendWakeRequest:urlRequest completion:^(NSData *data, NSURLResponse *response, NSError *error) {
+                    [sender sendWakeRequest:urlRequest completion:^(NSData *data, NSURLResponse *response, NSError *error) {
                         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)response;
                         if ((httpResponse.statusCode < 300) && (httpResponse.statusCode > 199)) {
                             NSLog(@"calling PUSH URL:CALL:SUCCESS");

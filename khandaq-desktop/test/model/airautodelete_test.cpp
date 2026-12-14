@@ -50,6 +50,7 @@ private slots:
     void theAuthorsEndIsFinal();
     void theEndsSentAgainToAMemberWhoJoins();
     void theEndsOfPrivateMessagesAsTheVectorsSay();
+    void aRelayedEndAsTheVectorsSay();
     void theTimeLeftUnderTheMenu();
     void servesAndBackups();
     void theDefaultOfAChatThatBegins();
@@ -260,6 +261,7 @@ void TestAirAutoDelete::theConstantsAreTheContracts()
     QCOMPARE(constants.value(QStringLiteral("personTagId")).toInt(), AD::endPacketId);
     QCOMPARE(constants.value(QStringLiteral("kindPrivate")).toInt(), AD::kindPrivate);
     QCOMPARE(number(constants.value(QStringLiteral("privateBindMs"))), AD::privateBindMs);
+    QCOMPARE(number(constants.value(QStringLiteral("relayWindowMs"))), AD::relayWindowMs);
     QCOMPARE(constants.value(QStringLiteral("groupTagId")).toInt(), AD::groupEndPacketId);
     QStringList lines;
     for (const AD::Line line : {AD::Line::OurSet, AD::Line::OurOff, AD::Line::OurDefault, AD::Line::TheirSet,
@@ -681,6 +683,33 @@ void TestAirAutoDelete::theEndsOfPrivateMessagesAsTheVectorsSay()
         QVERIFY(anchor.left(4) != QByteArray(4, '\0'));
         QCOMPARE(anchor.mid(4), QByteArray(AD::anchorLength - 4, '\0'));
     }
+}
+
+/**
+ * Section 8, rule 1 (version 2.1): a relayed end of a group only privately from the member whose
+ * serve stored that very row here, within 60 s of its storing; the author's own whatever brought
+ * it.
+ */
+void TestAirAutoDelete::aRelayedEndAsTheVectorsSay()
+{
+    const QJsonArray all = family("relayed");
+    QCOMPARE(all.size(), 10);
+    int taken = 0;
+    for (const QJsonValue& value : all) {
+        const QJsonObject c = value.toObject();
+        const QString name = c.value(QStringLiteral("name")).toString();
+        const QJsonObject end = c.value(QStringLiteral("end")).toObject();
+        const QJsonObject row = c.value(QStringLiteral("row")).toObject();
+        const bool got = AD::takesGroupEnd(end.value(QStringLiteral("from")).toString(),
+                                           end.value(QStringLiteral("author")).toString(),
+                                           end.value(QStringLiteral("privately")).toBool(),
+                                           number(end.value(QStringLiteral("arrived"))),
+                                           row.value(QStringLiteral("servedBy")).toString(),
+                                           number(row.value(QStringLiteral("stored"))));
+        QVERIFY2(got == c.value(QStringLiteral("expect")).toBool(), qPrintable(name));
+        taken += got ? 1 : 0;
+    }
+    QCOMPARE(taken, 4);
 }
 
 void TestAirAutoDelete::theTimeLeftUnderTheMenu()

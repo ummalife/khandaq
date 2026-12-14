@@ -565,6 +565,22 @@ HeldEnd takeEnd(const HeldEnd* held, const HeldEnd& incoming)
     return *held;
 }
 
+bool takesGroupEnd(const QString& senderKey, const QString& authorKey, bool privately,
+                   qint64 arrivedMs, const QString& servedByKey, qint64 storedMs)
+{
+    if (senderKey.isEmpty() || authorKey.isEmpty()) {
+        return false;
+    }
+    if (senderKey.compare(authorKey, Qt::CaseInsensitive) == 0) {
+        return true;
+    }
+    if (!privately || servedByKey.isEmpty()
+        || servedByKey.compare(senderKey, Qt::CaseInsensitive) != 0) {
+        return false;
+    }
+    return qAbs(arrivedMs - storedMs) <= relayWindowMs;
+}
+
 QVector<Own> resend(const QVector<Own>& own, qint64 nowMs)
 {
     QVector<Own> alive;

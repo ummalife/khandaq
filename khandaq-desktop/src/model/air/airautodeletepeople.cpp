@@ -287,6 +287,13 @@ bool People::refuses(const Message& message)
             if (keeps(groupEnd(false, message.arrivedMs, &waiting.at(i).end), hooks.now())) {
                 return false;
             }
+            // A relayed end refuses only the row its sender's serve brings now (version 2.1).
+            const GroupWaiting& one = waiting.at(i);
+            if (!one.firstHand
+                && (hooks.now() - one.cameMs > waitsMs(one)
+                    || !relayedTaken(chat, key, one.senderKey, message.author, one.cameMs))) {
+                return false;
+            }
             waiting.removeAt(i);
             return true;
         }
@@ -594,16 +601,76 @@ bool People::takeGroupWaiting(const Message& message, GroupWaiting* found)
     bool taken = false;
     for (int i = list->size() - 1; i >= 0; --i) {
         const GroupWaiting& waiting = list->at(i);
-        // An end waits 10 minutes for its message (section 6, rule 3).
-        if (now - waiting.cameMs > groupPendingMs) {
+        // An end waits 10 minutes for its message (section 6, rule 3); a relayed one a minute, and
+        // only for the row its sender's serve stores (version 2.1).
+        if (now - waiting.cameMs > waitsMs(waiting)) {
             list->removeAt(i);
         } else if (!taken && waiting.key == key) {
-            *found = waiting;
+            const bool fits = waiting.firstHand
+                              || relayedTaken(chat, key, waiting.senderKey, message.author,
+                                              waiting.cameMs);
+            if (fits) {
+                *found = waiting;
+            }
             list->removeAt(i);
-            taken = true;
+            taken = fits;
         }
     }
     return taken;
+}
+
+qint64 People::waitsMs(const GroupWaiting& waiting)
+{
+    return waiting.firstHand ? groupPendingMs : relayWindowMs;
+}
+
+int People::waitingInGroup(const QString& groupId) const
+{
+    return groupPending.value(groupChat(groupId).toUpper()).size();
+}
+
+void People::noteServedRow(const QString& groupId, const QString& authorKey, int kind,
+                           const QByteArray& anchor, const QString& serverKey)
+{
+    const QString chat = groupChat(groupId).toUpper();
+    if (!isGroupChat(chat) || authorKey.isEmpty() || serverKey.isEmpty()
+        || anchor.size() != anchorLength) {
+        return;
+    }
+    const qint64 now = hooks.now();
+    Served row;
+    row.key = authorKey.toUpper().toLatin1() + pendingKey(kind, anchor);
+    row.serverKey = serverKey.toUpper();
+    row.storedMs = now;
+    QList<Served>& rows = servedRows[chat];
+    for (int i = rows.size() - 1; i >= 0; --i) {
+        if (rows.at(i).key == row.key || now - rows.at(i).storedMs > relayWindowMs) {
+            rows.removeAt(i);
+        }
+    }
+    rows.append(row);
+    while (rows.size() > groupPendingMost) {
+        rows.removeFirst();
+    }
+}
+
+bool People::relayedTaken(const QString& chat, const QByteArray& key, const QString& senderKey,
+                          const QString& author, qint64 arrivedMs) const
+{
+    QString server;
+    qint64 storedMs = 0;
+    for (const Served& row : servedRows.value(chat.toUpper())) {
+        if (row.key == key) {
+            server = row.serverKey;
+            storedMs = row.storedMs;
+        }
+    }
+    if (takesGroupEnd(senderKey, author, true, arrivedMs, server, storedMs)) {
+        return true;
+    }
+    qDebug() << "auto-delete: a relayed end of a group from a member whose serve did not store its"
+                " row, ignored";
+    return false;
 }
 
 void People::storedInGroup(const Message& message)
@@ -657,9 +724,13 @@ void People::takeGroupEnd(const QString& groupId, const QString& senderKey, cons
     }
     const QString author = QString::fromLatin1(end.author.toHex().toUpper());
     const bool firstHand = author == senderKey.toUpper();
-    // A relayed end comes privately from a member serving the history (section 8, rule 1); one
-    // that names a message of ours is dropped (section 6, rule 3).
-    if ((!firstHand && !privately) || author == ourGroupKey.toUpper()) {
+    // A relayed end comes privately from the member whose serve stored that row (section 8, rule 1;
+    // version 2.1); one that names a message of ours is dropped (section 6, rule 3).
+    if (author == ourGroupKey.toUpper()) {
+        return;
+    }
+    if (!firstHand && !privately) {
+        qDebug() << "auto-delete: a relayed end of a group sent to the group, ignored";
         return;
     }
     // The end of a private text names only a private text, and nothing else names one (rule 3a).
@@ -671,6 +742,13 @@ void People::takeGroupEnd(const QString& groupId, const QString& senderKey, cons
     if (hooks.findInGroup && hooks.findInGroup(chat, author, end.kind, end.anchor, found)) {
         // An end that names a message of ours is dropped (section 6, rule 3).
         if (found.ours) {
+            return;
+        }
+        // A row already here takes a relayed end only from the member whose serve stored it, within
+        // the window (version 2.1).
+        if (!firstHand
+            && !relayedTaken(chat, author.toLatin1() + pendingKey(end.kind, end.anchor), senderKey,
+                             author, hooks.now())) {
             return;
         }
         HeldEnd incoming;
@@ -708,12 +786,16 @@ void People::takeGroupEnd(const QString& groupId, const QString& senderKey, cons
     made.end = end;
     made.firstHand = firstHand;
     made.cameMs = hooks.now();
+    made.senderKey = senderKey.toUpper();
     for (int i = waiting.size() - 1; i >= 0; --i) {
         // The author's own stays over a relayed one; a later one of the same hand replaces it.
         if (waiting.at(i).key == made.key) {
             if (waiting.at(i).firstHand && !firstHand) {
                 return;
             }
+            waiting.removeAt(i);
+        } else if (made.cameMs - waiting.at(i).cameMs > waitsMs(waiting.at(i))) {
+            // Past its wait: a relayed one after a minute, so a flood of them holds no place long.
             waiting.removeAt(i);
         }
     }

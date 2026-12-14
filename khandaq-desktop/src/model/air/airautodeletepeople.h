@@ -222,15 +222,27 @@ public:
     Line setOwn(const QString& groupId, qint64 period, bool byDefault);
     /**
      * A packet 02 68 that came from a member, senderKey their key in the group: the author's own
-     * (first hand) from anyone; a relayed one only privately, from a member serving the history
-     * (section 8, rule 1). Kept for its message, or until it comes for 10 minutes. ourGroupKey: our
-     * key in the group; an end naming a message of ours is dropped.
+     * (first hand) from anyone; a relayed one only privately, from the member whose serve stored
+     * that row here, within a minute of it (section 8, rule 1; version 2.1: noteServedRow). Kept
+     * for its message, or until it comes for 10 minutes (a relayed one a minute, for the row its
+     * sender serves). ourGroupKey: our key in the group; an end naming a message of ours is
+     * dropped.
      *
      * Our own messages are kept under the key of the profile, as the log of a group keeps them;
      * their packets name us by ourGroupKey, the key the members know.
      */
     void takeGroupEnd(const QString& groupId, const QString& senderKey, const QByteArray& packet,
                       bool privately, const QString& ourGroupKey);
+    /**
+     * A row of the group that the serve of the member serverKey brings, right before it is stored
+     * (a text by its message id, a file by its id): the only member whose relayed end may name it,
+     * within relayWindowMs (section 8, rule 1; version 2.1). Kept in memory, at most
+     * groupPendingMost a group, for a minute.
+     */
+    void noteServedRow(const QString& groupId, const QString& authorKey, int kind,
+                       const QByteArray& anchor, const QString& serverKey);
+    /** How many ends of the group wait for their message now (for the tests). */
+    int waitingInGroup(const QString& groupId) const;
     /** The packet 02 68 of a message of ours of a group, to send right after it; empty for none. */
     QByteArray groupEndAfter(const Message& ours, const QString& ourGroupKey) const;
     /**
@@ -289,9 +301,28 @@ private:
         EndPacket end;
         bool firstHand = false;
         qint64 cameMs = 0;
+        /** The member that sent it, upper case: for a relayed end, the only one whose serve of
+         * the row may take it (version 2.1). */
+        QString senderKey;
     };
     /** group chat -> ends that wait, oldest first. */
     QHash<QString, QList<GroupWaiting>> groupPending;
+    /** How long an end waits for its message: the author's 10 minutes, a relayed one a minute. */
+    static qint64 waitsMs(const GroupWaiting& waiting);
+    /** A row of a group a member's serve stored here (version 2.1). */
+    struct Served
+    {
+        QByteArray key;
+        QString serverKey;
+        qint64 storedMs = 0;
+    };
+    /** group chat -> the rows serves stored in the last minute, oldest first. */
+    QHash<QString, QList<Served>> servedRows;
+    /** Whether a relayed end from senderKey that came at arrivedMs may name the row key of chat:
+     * only when that member's serve stored it, within the window; says in the log, naming nothing,
+     * what it refuses. */
+    bool relayedTaken(const QString& chat, const QByteArray& key, const QString& senderKey,
+                      const QString& author, qint64 arrivedMs) const;
     /** group chat -> the private texts that came without an anchor, oldest first (rule 3a). */
     QHash<QString, QList<Message>> privateArrivals;
     /** An end of kind 3: the private text of its author it names (section 6, rule 3a). */

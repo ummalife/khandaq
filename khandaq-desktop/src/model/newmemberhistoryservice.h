@@ -150,6 +150,11 @@ signals:
     void serveEnded(const QByteArray& chatId, const ToxPk& asker, int status, int rows);
     /** An attempt of a new member is over (rule 20). */
     void attemptOver(const QByteArray& chatId);
+    /** KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): a file of the serve
+     * of the member serverHex (a preview or a voice note) is stored next, by its id: only that
+     * member's relayed end may name it. */
+    void servedRow(int group, const QByteArray& author, const QByteArray& fileId,
+                   const QString& serverHex);
 
 private:
     struct Job;

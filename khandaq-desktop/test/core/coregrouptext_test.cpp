@@ -49,6 +49,7 @@ private slots:
     void aTextTooLongFailsWhetherTheGroupTakesTextsOrNot();
     void aGroupThatIsNotThereTakesNoText();
     void aTextRelayedFromTheHistoryIsToldOnce();
+    void aRowOfTheHistoryNamesTheMemberWhoServedItFirst();
     void aCopyFromItsAuthorProvesARelayedTextWithoutShowingIt();
     void aPrivateMessageRelayedAsTheHistoryIsDropped();
     void aPrivateMessageGoesOnlyToAKeyInTheGroup();
@@ -282,6 +283,42 @@ void TestCoreGroupText::aGroupThatIsNotThereTakesNoText()
  * time its author wrote it: not again, not out of the window of time (and then it keeps out no
  * real one), not of version 2, not naming us, and not for a group that is not there.
  */
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): before a row of the
+ * history is told, the member whose serve brought it is, so that only that member's relayed end
+ * names it.
+ */
+void TestCoreGroupText::aRowOfTheHistoryNamesTheMemberWhoServedItFirst()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("History"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QStringList told;
+    connect(core.get(), &Core::groupServedRow,
+            [&told](int, const ToxPk& author, uint32_t messageId, const QByteArray& fileId,
+                    const ToxPk& server) {
+                told.append(QStringLiteral("served %1 %2 %3 %4")
+                                .arg(author.toString().left(4))
+                                .arg(messageId, 8, 16, QLatin1Char('0'))
+                                .arg(fileId.isEmpty() ? QStringLiteral("text")
+                                                      : QStringLiteral("file"))
+                                .arg(server.toString().left(4)));
+            });
+    connect(core.get(), &Core::groupSyncedMessageReceived,
+            [&told](int, const ToxPk&, const QString& message) { told.append(message); });
+
+    const QByteArray maryam(ToxPk::size, 'm');
+    const ToxPk server(QByteArray(ToxPk::size, 's'));
+    const quint32 now = static_cast<quint32>(QDateTime::currentSecsSinceEpoch());
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Salam")), server);
+    QCOMPARE(told, (QStringList{QStringLiteral("served 6D6D 0a0b0c0d text 7373"),
+                                QStringLiteral("Salam")}));
+    // A copy already told is no row: nobody is named for it.
+    handText(*core, group, syncText(maryam, now, QStringLiteral("Salam")), server);
+    QCOMPARE(told.size(), 2);
+}
+
 void TestCoreGroupText::aTextRelayedFromTheHistoryIsToldOnce()
 {
     ToxCorePtr core = makeCore();

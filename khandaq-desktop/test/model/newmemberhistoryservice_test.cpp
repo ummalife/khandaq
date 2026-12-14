@@ -571,6 +571,18 @@ void TestNewMemberHistoryService::aPreviewAndAVoiceNoteOfTheServeAreKept()
     // From another member than the server: dropped.
     service->onPacket(groupNumber, ToxPk(key(5)), NMH::preview(preview), false);
     QVERIFY(net->delivered.isEmpty());
+    // KHANDAQ (task 31, version 2.1): the server of the row is named before it is stored.
+    QStringList served;
+    connect(service.get(), &NewMemberHistoryService::servedRow, this,
+            [this, &served](int group, const QByteArray& author, const QByteArray& fileId,
+                            const QString& serverHex) {
+                served.append(QStringLiteral("%1 %2 %3 %4 %5")
+                                  .arg(group)
+                                  .arg(QString::fromLatin1(author.toHex().left(4)))
+                                  .arg(QString::fromLatin1(fileId.toHex().left(4)))
+                                  .arg(serverHex.left(4))
+                                  .arg(net->delivered.size()));
+            });
     service->onPacket(groupNumber, server, NMH::preview(preview), false);
     QCOMPARE(net->delivered.size(), 1);
     QVERIFY(net->delivered.first().preview);
@@ -599,6 +611,11 @@ void TestNewMemberHistoryService::aPreviewAndAVoiceNoteOfTheServeAreKept()
                       NMH::part(request.session, voice.msgId, 1, bytes, NMH::chunkPayload, 1000),
                       false);
     QCOMPARE(net->delivered.size(), 2);
+    // Each named before it was stored (the last number: how many were stored then).
+    const QString serverHex = QString::fromLatin1(key(4).toHex().toUpper().left(4));
+    QCOMPARE(served,
+             (QStringList{QStringLiteral("%1 0711 5555 %2 0").arg(groupNumber).arg(serverHex),
+                          QStringLiteral("%1 0811 6666 %2 1").arg(groupNumber).arg(serverHex)}));
     QVERIFY(!net->delivered.last().preview);
     QCOMPARE(net->delivered.last().data, bytes);
     QCOMPARE(net->delivered.last().fileName, QStringLiteral("note.file.m4a"));

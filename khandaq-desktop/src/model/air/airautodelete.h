@@ -61,6 +61,9 @@ constexpr qint64 unconfirmedAfterMs = 60000;
 /** An end of a private message of a group names a private text of its author that came at most
  * this long before it (section 6, rule 3a). */
 constexpr qint64 privateBindMs = 60000;
+/** How long before or after a row of a serve was stored here the relayed end of that row may come
+ * from the member who served it (section 8, rule 1; version 2.1). */
+constexpr qint64 relayWindowMs = 60000;
 
 /** Friend custom lossless packets (DESIGN-contact-ids.md, "Why 161"). */
 constexpr int timerPacketId = 165;
@@ -304,6 +307,13 @@ struct HeldEnd
 /** Which end of a message a device keeps: the author's first is final, a relayed one stands until
  * it comes. held null: none held yet. */
 HeldEnd takeEnd(const HeldEnd* held, const HeldEnd& incoming);
+
+/** Whether a device takes an end of a group from the member senderKey for a row of authorKey
+ * (section 8, rule 1; version 2.1): the author's own (first hand) always; a relayed one only
+ * privately, from the member whose serve stored that row here (servedByKey, empty for a row that
+ * came otherwise), at most 60 s before or after storedMs. Keys in hex, in any case. */
+bool takesGroupEnd(const QString& senderKey, const QString& authorKey, bool privately,
+                   qint64 arrivedMs, const QString& servedByKey, qint64 storedMs);
 
 /** One of our own messages of a group, for the ends sent again to a member who joins. */
 struct Own

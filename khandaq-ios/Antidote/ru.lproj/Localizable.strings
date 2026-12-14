@@ -1985,3 +1985,21 @@
 
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Здесь действует ваш таймер по умолчанию: %@. Ваши сообщения в этой группе удаляются через это время после отправки.";
+
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_minutes" = "%d минуты";
+
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d часа";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d дня";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d недели";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_months" = "%d месяца";
+
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_restored" = "%d сообщения уже были удалены автоудалением.";

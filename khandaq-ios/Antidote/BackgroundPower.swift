@@ -70,6 +70,8 @@ final class ForegroundTimer {
     private var timer: Timer?
     private var lastFire = Date()
     private var observers = [NSObjectProtocol]()
+    /// Until invalidate: paused in the background it is still valid, and goes on in front.
+    private(set) var isValid = true
 
     /// `commonModes`: fires while a scroll view tracks a touch too.
     init(interval: TimeInterval, commonModes: Bool = false, block: @escaping () -> Void) {
@@ -94,6 +96,7 @@ final class ForegroundTimer {
 
     /// Stops it for good.
     func invalidate() {
+        isValid = false
         timer?.invalidate()
         timer = nil
         observers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -122,7 +125,7 @@ final class ForegroundTimer {
     }
 
     private func resume() {
-        guard timer == nil, !observers.isEmpty else {
+        guard timer == nil, isValid else {
             return
         }
         schedule()

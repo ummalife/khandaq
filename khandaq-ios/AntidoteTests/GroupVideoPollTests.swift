@@ -54,7 +54,7 @@ final class GroupVideoPollTests: XCTestCase {
 
     /// The screen is let go: its poll goes with it.
     func testThePollStopsWhenTheScreenIsReleased() throws {
-        var timer: Timer?
+        var timer: ForegroundTimer?
         try autoreleasepool {
             let screen = try openGroup()
             timer = Self.pollTimer(of: screen)
@@ -133,10 +133,11 @@ final class GroupVideoPollTests: XCTestCase {
     // MARK: - Helpers
 
     /// The timer of the poll, read without an accessor of its own.
-    private static func pollTimer(of screen: ChatGroupController) -> Timer? {
+    /// KHANDAQ (task 10, power P3): the poll is a ForegroundTimer, which also rests while the app is in the background.
+    private static func pollTimer(of screen: ChatGroupController) -> ForegroundTimer? {
         for child in Mirror(reflecting: screen).children where child.label == "incomingVideoPollTimer" {
             if case Optional<Any>.some(let value) = child.value {
-                return value as? Timer
+                return value as? ForegroundTimer
             }
         }
         return nil

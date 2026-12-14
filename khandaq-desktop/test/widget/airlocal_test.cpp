@@ -125,6 +125,8 @@ void TestAirLocal::aRemovedContactStaysTheMemberAndTheGroupScreensHear()
     member.memberKey = memberKey;
     member.contactKey = contactKey.toString();
     member.memberName = QStringLiteral("Group member");
+    // KHANDAQ (SEC-08): a link, which its contact confirmed.
+    member.confirmed = true;
     local->keepMemberContact(member);
     QCOMPARE(local->memberOfContact(contactKey).memberKey, memberKey);
     QVERIFY(told.isEmpty());

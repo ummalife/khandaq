@@ -297,6 +297,8 @@ void TestAirContactId::theIdOfTheExchangeServesUntilOneIsKept()
     member.contactKey = exchanged.left(64);
     member.address = exchanged;
     member.memberName = QStringLiteral("Maryam");
+    // KHANDAQ (SEC-08): a link, which its contact confirmed: the ID of a claim serves nobody.
+    member.confirmed = true;
     QVERIFY(store.keepMemberContact(member));
     QCOMPARE(store.contactAddress(member.contactKey), exchanged);
 
@@ -322,6 +324,7 @@ void TestAirContactId::theIdGoesWithTheContact()
     member.memberKey = memberKey;
     member.contactKey = id.left(64);
     member.address = id;
+    member.confirmed = true;
     QVERIFY(store.keepMemberContact(member));
     QVERIFY(store.keepContactAddress(id));
     QVERIFY(store.forget(id.left(64)));

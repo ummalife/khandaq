@@ -220,6 +220,26 @@ public:
     QVector<Air::LocalStore::MemberContact> membersOfContact(const ToxPk& contactKey) const;
     void keepMemberContact(const Air::LocalStore::MemberContact& member);
     /**
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): the claims of the exchange and their
+     * proof (Air::LocalStore): what changes a link is written at once and told by
+     * memberContactsChanged.
+     */
+    Air::LocalStore::MemberContact memberRecord(const QString& groupKey,
+                                                const QString& memberKey) const;
+    QVector<Air::LocalStore::MemberContact> claimsOfContact(const ToxPk& contactKey) const;
+    QVector<Air::LocalStore::MemberContact> linksOfGroup(const QString& groupKey) const;
+    bool confirmClaim(const QString& groupKey, const QString& memberKey, const ToxPk& contactKey,
+                      const QString& selfKey);
+    void dropClaim(const QString& groupKey, const QString& memberKey);
+    void setAcceptWaits(const QString& groupKey, const QString& memberKey, bool waits);
+    void setLinkSelfKey(const QString& groupKey, const QString& memberKey, const QString& selfKey);
+    void pruneClaims();
+    Air::LocalStore::MemberContact memberRecordOfContact(const ToxPk& contactKey) const;
+    void noteMemberDenial(const QString& groupKey, const QString& memberKey,
+                          const ToxPk& contactKey);
+    qint64 memberDeniedMsAgo(const QString& groupKey, const QString& memberKey,
+                             const ToxPk& contactKey) const;
+    /**
      * KHANDAQ (29.11.2026, inbox #70): the key a contact told us they have in a group (packet 162),
      * written at once; a new one tells memberContactsChanged, so that an invite list open shows it.
      */

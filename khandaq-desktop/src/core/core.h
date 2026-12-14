@@ -47,6 +47,7 @@
 #include "src/model/air/airgroupsettings.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airinvitemembers.h"
+#include "src/model/air/airmemberproof.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airownsent.h"
@@ -237,6 +238,12 @@ public:
      * (isGroupPeerOnline); false for a key the group does not list.
      */
     bool isGroupMemberOnline(int groupId, const ToxPk& memberPk) const;
+    /**
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): asks the friend whether
+     * memberKey (32 bytes) is their key in the group of chatId (32 bytes), packet 162 of why 03.
+     * False when it did not go: not a friend, not online, or toxcore refused it.
+     */
+    bool askMemberKey(const ToxPk& friendPk, const QByteArray& chatId, const QByteArray& memberKey);
     /**
      * tox_group_is_connected of this fork: 1 once the group is synced, 0 while it connects (a
      * founder's group back from the save stays there while members come to it), -1 when it is
@@ -996,6 +1003,11 @@ signals:
     void contactGroupKeyKnown(const QString& groupKey, const QString& contactKey,
                               const QString& memberKey, bool alreadyInNotice);
     /**
+     * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): a friend answered a question
+     * about a member (packet 162 of why 04 or 05): the subject of the question, 32 bytes, and yes.
+     */
+    void memberKeyAnswered(const ToxPk& friendPk, const QByteArray& subject, bool yes);
+    /**
      * KHANDAQ (28.11.2026): the reply a file of a member was sent as, 0x45 to the group or to us
      * alone after the BEGIN of a resend, as it came (Air::readGroupFileReplyPacket reads it).
      * sender: the member's key in the group, resolved as it came.
@@ -1463,6 +1475,12 @@ private:
     /** Our key in the group to the contact whose invitation to it we took or dropped (162). */
     void sendGroupKey(uint32_t friendId, uint32_t groupNumber, Air::GroupKeyReason why);
     void handleGroupKeyPacket(uint32_t friendId, const uint8_t* data, size_t length);
+    /**
+     * KHANDAQ (SEC-08, section 5): the answer to a friend's question about a member: yes when its
+     * subject is of a group we hold and a key of ours in it, now or before. Called with
+     * coreLoopLock held.
+     */
+    void answerMemberQuestion(uint32_t friendId, const ToxPk& friendPk, const QByteArray& subject);
 
     QString getFriendRequestErrorMessage(const ToxId& friendId, const QString& message) const;
     static void registerCallbacks(Tox* tox);
@@ -1521,6 +1539,8 @@ private:
     // DESIGN-group-invite-members.md §2), and when we last invited a contact to a group, for the
     // notice of why 02. Under coreLoopLock.
     Air::ContactGroupTimes groupKeysSent{Air::groupKeyRepeatMs};
+    /** KHANDAQ (SEC-08, section 5): at most 30 answers to one friend in a minute. */
+    Air::MemberProof::AnswerGate memberProofAnswers;
     Air::ContactGroupTimes invitesSent{Air::groupKeyNoticeMs};
     // 0.2.56: the chat ids of the groups joined by their ID that did not sync yet: toxcore saves
     // a group only once it has its shared state (gc_group_is_valid), so the profile keeps them

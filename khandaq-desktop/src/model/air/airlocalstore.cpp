@@ -22,6 +22,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airgroupcontact.h"
+#include "src/model/air/airmemberproof.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/air/airsounds.h"
@@ -151,6 +152,18 @@ const QString unreadSinceField = QStringLiteral("unreadSince");
 // without them reads as before, and an older desktop skips them.
 const QString idTailField = QStringLiteral("idTail");
 const QString waitingField = QStringLiteral("waiting");
+// KHANDAQ (SEC-08, GRP-21, docs/DESIGN-group-member-proof.md): the proof of a member. A link is kept
+// in memberContacts with confirmed; a claim in memberClaims, which a desktop of before skips, so
+// that it never shows a claim as a link. A member kept by a desktop of before (no confirmed) is
+// read as a claim kept before the proof.
+const QString confirmedField = QStringLiteral("confirmed");
+const QString acceptWaitsField = QStringLiteral("acceptWaits");
+const QString madeByExchangeField = QStringLiteral("madeByExchange");
+const QString sinceField = QStringLiteral("since");
+const QString selfKeyField = QStringLiteral("selfKey");
+const QString silentField = QStringLiteral("silent");
+const QString memberClaimsField = QStringLiteral("memberClaims");
+const QString memberDenialsField = QStringLiteral("memberDenials");
 /** The antispam and the check of a whole ID: what keepContactAddress files under the key's hash. */
 constexpr int idTailLength = toxAddressHexLength - toxKeyHexLength;
 
@@ -482,7 +495,7 @@ bool LocalStore::ContactOffer::operator==(const ContactOffer& other) const
 {
     return groupKey == other.groupKey && memberKey == other.memberKey
            && memberName == other.memberName && nonce == other.nonce && date == other.date
-           && waiting == other.waiting;
+           && waiting == other.waiting && silent == other.silent;
 }
 
 bool LocalStore::MemberContact::isNull() const
@@ -494,7 +507,10 @@ bool LocalStore::MemberContact::operator==(const MemberContact& other) const
 {
     return groupKey == other.groupKey && memberKey == other.memberKey
            && contactKey == other.contactKey && address == other.address
-           && memberName == other.memberName;
+           && memberName == other.memberName && confirmed == other.confirmed
+           && nonce == other.nonce && acceptWaits == other.acceptWaits
+           && madeByExchange == other.madeByExchange && since == other.since
+           && selfKey == other.selfKey;
 }
 
 bool LocalStore::ContactGroupKey::operator==(const ContactGroupKey& other) const
@@ -558,6 +574,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     noticeSentOrder.clear();
     offers.clear();
     memberContacts.clear();
+    memberDenials.clear();
     contactGroupKeys.clear();
     privateEntries.clear();
     privateEntryOrder.clear();
@@ -788,17 +805,36 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         offer.nonce = QByteArray::fromHex(fields.value(nonceField).toString().toLatin1());
         offer.date = static_cast<qint64>(fields.value(dateField).toDouble());
         offer.waiting = fields.value(waitingField).toBool();
+        offer.silent = fields.value(silentField).toBool();
         keepContactOffer(offer, now);
     }
-    for (const QJsonValue value : root.value(memberContactsField).toArray()) {
+    // KHANDAQ (SEC-08): the links, and the claims; a member of a desktop of before is a claim.
+    for (const QString& field : {memberContactsField, memberClaimsField}) {
+        for (const QJsonValue value : root.value(field).toArray()) {
+            const QJsonObject fields = value.toObject();
+            MemberContact member;
+            member.groupKey = fields.value(groupKeyField).toString();
+            member.memberKey = fields.value(memberKeyField).toString();
+            member.contactKey = fields.value(contactField).toString();
+            member.address = fields.value(addressField).toString();
+            member.memberName = fields.value(memberNameField).toString();
+            member.confirmed =
+                field == memberContactsField && fields.value(confirmedField).toBool();
+            member.nonce =
+                QByteArray::fromHex(fields.value(nonceField).toString().toLatin1());
+            member.acceptWaits = fields.value(acceptWaitsField).toBool();
+            member.madeByExchange = fields.value(madeByExchangeField).toBool();
+            member.since = static_cast<qint64>(fields.value(sinceField).toDouble());
+            member.selfKey = fields.value(selfKeyField).toString();
+            keepMemberContact(member);
+        }
+    }
+    for (const QJsonValue value : root.value(memberDenialsField).toArray()) {
         const QJsonObject fields = value.toObject();
-        MemberContact member;
-        member.groupKey = fields.value(groupKeyField).toString();
-        member.memberKey = fields.value(memberKeyField).toString();
-        member.contactKey = fields.value(contactField).toString();
-        member.address = fields.value(addressField).toString();
-        member.memberName = fields.value(memberNameField).toString();
-        keepMemberContact(member);
+        noteMemberDenial(fields.value(groupKeyField).toString(),
+                         fields.value(memberKeyField).toString(),
+                         fields.value(contactField).toString(),
+                         static_cast<qint64>(fields.value(dateField).toDouble()));
     }
     for (const QJsonValue value : root.value(contactGroupKeysField).toArray()) {
         const QJsonObject fields = value.toObject();
@@ -1165,12 +1201,16 @@ QByteArray LocalStore::save() const
             if (offer.waiting) {
                 fields.insert(waitingField, true);
             }
+            if (offer.silent) {
+                fields.insert(silentField, true);
+            }
             offerList.append(fields);
         }
         root.insert(contactOffersField, offerList);
     }
     if (!memberContacts.isEmpty()) {
         QJsonArray memberList;
+        QJsonArray claimList;
         for (const MemberContact& member : memberContacts) {
             QJsonObject fields;
             fields.insert(groupKeyField, member.groupKey);
@@ -1180,9 +1220,44 @@ QByteArray LocalStore::save() const
                 fields.insert(addressField, member.address);
             }
             fields.insert(memberNameField, member.memberName);
-            memberList.append(fields);
+            if (member.confirmed) {
+                fields.insert(confirmedField, true);
+            }
+            if (!member.nonce.isEmpty()) {
+                fields.insert(nonceField, QString::fromLatin1(member.nonce.toHex()));
+            }
+            if (member.acceptWaits) {
+                fields.insert(acceptWaitsField, true);
+            }
+            if (member.madeByExchange) {
+                fields.insert(madeByExchangeField, true);
+            }
+            if (member.since > 0) {
+                fields.insert(sinceField, static_cast<double>(member.since));
+            }
+            if (!member.selfKey.isEmpty()) {
+                fields.insert(selfKeyField, member.selfKey);
+            }
+            (member.confirmed ? memberList : claimList).append(fields);
         }
-        root.insert(memberContactsField, memberList);
+        if (!memberList.isEmpty()) {
+            root.insert(memberContactsField, memberList);
+        }
+        if (!claimList.isEmpty()) {
+            root.insert(memberClaimsField, claimList);
+        }
+    }
+    if (!memberDenials.isEmpty()) {
+        QJsonArray denialList;
+        for (const MemberDenial& denial : memberDenials) {
+            QJsonObject fields;
+            fields.insert(groupKeyField, denial.groupKey);
+            fields.insert(memberKeyField, denial.memberKey);
+            fields.insert(contactField, denial.contactKey);
+            fields.insert(dateField, static_cast<double>(denial.at));
+            denialList.append(fields);
+        }
+        root.insert(memberDenialsField, denialList);
     }
     if (!contactGroupKeys.isEmpty()) {
         QJsonArray keyList;
@@ -1477,9 +1552,10 @@ QString LocalStore::contactAddress(const QString& publicKey) const
     if (!tail.isEmpty() && isAddress(key + tail)) {
         return key + tail;
     }
-    // A contact made through a group before the IDs were kept: the ID of their offer or accept.
+    // A contact made through a group before the IDs were kept: the ID of their offer or accept,
+    // once the contact confirmed the member (SEC-08): the ID of a claim is only what it says.
     for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
-        if (it->contactKey == key && !it->address.isEmpty()) {
+        if (it->confirmed && it->contactKey == key && !it->address.isEmpty()) {
             return it->address;
         }
     }
@@ -1504,6 +1580,11 @@ bool LocalStore::keepContactAddress(const QString& address)
 }
 
 bool LocalStore::forget(const QString& publicKey)
+{
+    return forgetKey(publicKey, false);
+}
+
+bool LocalStore::forgetKey(const QString& publicKey, bool keepLinks)
 {
     const QString key = hashedKey(publicKey);
     bool changed = contacts.remove(key) > 0;
@@ -1535,13 +1616,26 @@ bool LocalStore::forget(const QString& publicKey)
                                 }),
                  offers.end());
     changed = changed || offers.size() != offersBefore;
+    // KHANDAQ (SEC-08, section 3): the claims of a removed contact go with them; a link stays.
+    // KHANDAQ (GRP-21, section 7): so do the links of a group left with its history (keepLinks).
     const int membersBefore = memberContacts.size();
     memberContacts.erase(std::remove_if(memberContacts.begin(), memberContacts.end(),
-                                        [&inviter](const MemberContact& member) {
-                                            return member.groupKey == inviter;
+                                        [&inviter, keepLinks](const MemberContact& member) {
+                                            return (member.groupKey == inviter
+                                                    && !(keepLinks && member.confirmed))
+                                                   || (!member.confirmed
+                                                       && member.contactKey == inviter);
                                         }),
                          memberContacts.end());
     changed = changed || memberContacts.size() != membersBefore;
+    const int denialsBefore = memberDenials.size();
+    memberDenials.erase(std::remove_if(memberDenials.begin(), memberDenials.end(),
+                                       [&inviter](const MemberDenial& denial) {
+                                           return denial.groupKey == inviter
+                                                  || denial.contactKey == inviter;
+                                       }),
+                        memberDenials.end());
+    changed = changed || memberDenials.size() != denialsBefore;
     for (MemberContact& member : memberContacts) {
         if (member.contactKey == inviter && !member.address.isEmpty()) {
             member.address.clear();
@@ -2269,21 +2363,15 @@ LocalStore::ContactOffer LocalStore::waitingOffer(const QString& groupKey,
 LocalStore::MemberContact LocalStore::memberContact(const QString& groupKey,
                                                     const QString& memberKey) const
 {
-    const QString group = normalizedKey(groupKey);
-    const QString member = normalizedKey(memberKey);
-    for (const MemberContact& kept : memberContacts) {
-        if (kept.groupKey == group && kept.memberKey == member) {
-            return kept;
-        }
-    }
-    return MemberContact();
+    const MemberContact kept = memberRecord(groupKey, memberKey);
+    return kept.confirmed ? kept : MemberContact();
 }
 
 LocalStore::MemberContact LocalStore::memberOfContact(const QString& contactKey) const
 {
     const QString key = normalizedKey(contactKey);
     for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
-        if (it->contactKey == key) {
+        if (it->confirmed && it->contactKey == key) {
             return *it;
         }
     }
@@ -2295,11 +2383,186 @@ QVector<LocalStore::MemberContact> LocalStore::membersOfContact(const QString& c
     const QString key = normalizedKey(contactKey);
     QVector<MemberContact> members;
     for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
-        if (it->contactKey == key) {
+        if (it->confirmed && it->contactKey == key) {
             members.append(*it);
         }
     }
     return members;
+}
+
+LocalStore::MemberContact LocalStore::memberRecord(const QString& groupKey,
+                                                   const QString& memberKey) const
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    for (const MemberContact& kept : memberContacts) {
+        if (kept.groupKey == group && kept.memberKey == member) {
+            return kept;
+        }
+    }
+    return MemberContact();
+}
+
+QVector<LocalStore::MemberContact> LocalStore::claimsOfContact(const QString& contactKey) const
+{
+    const QString key = normalizedKey(contactKey);
+    QVector<MemberContact> claims;
+    for (const MemberContact& kept : memberContacts) {
+        if (!kept.confirmed && kept.contactKey == key) {
+            claims.append(kept);
+        }
+    }
+    return claims;
+}
+
+QVector<LocalStore::MemberContact> LocalStore::linksOfGroup(const QString& groupKey) const
+{
+    const QString group = normalizedKey(groupKey);
+    QVector<MemberContact> links;
+    for (const MemberContact& kept : memberContacts) {
+        if (kept.confirmed && kept.groupKey == group) {
+            links.append(kept);
+        }
+    }
+    return links;
+}
+
+bool LocalStore::confirmClaim(const QString& groupKey, const QString& memberKey,
+                              const QString& contactKey, const QString& selfKey)
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    const QString contact = normalizedKey(contactKey);
+    for (MemberContact& kept : memberContacts) {
+        if (kept.groupKey == group && kept.memberKey == member && kept.contactKey == contact
+            && !kept.confirmed) {
+            kept.confirmed = true;
+            kept.selfKey = normalizedKey(selfKey);
+            kept.madeByExchange = false;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LocalStore::dropClaim(const QString& groupKey, const QString& memberKey)
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    const int before = memberContacts.size();
+    memberContacts.erase(std::remove_if(memberContacts.begin(), memberContacts.end(),
+                                        [&group, &member](const MemberContact& kept) {
+                                            return !kept.confirmed && kept.groupKey == group
+                                                   && kept.memberKey == member;
+                                        }),
+                         memberContacts.end());
+    return memberContacts.size() != before;
+}
+
+bool LocalStore::setAcceptWaits(const QString& groupKey, const QString& memberKey, bool waits)
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    for (MemberContact& kept : memberContacts) {
+        if (kept.groupKey == group && kept.memberKey == member) {
+            if (kept.acceptWaits == waits) {
+                return false;
+            }
+            kept.acceptWaits = waits;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LocalStore::setLinkSelfKey(const QString& groupKey, const QString& memberKey,
+                                const QString& selfKey)
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    const QString key = normalizedKey(selfKey);
+    for (MemberContact& kept : memberContacts) {
+        if (kept.confirmed && kept.groupKey == group && kept.memberKey == member) {
+            if (kept.selfKey == key) {
+                return false;
+            }
+            kept.selfKey = key;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool LocalStore::pruneClaims(qint64 nowMs)
+{
+    bool changed = false;
+    const int before = memberContacts.size();
+    memberContacts.erase(std::remove_if(memberContacts.begin(), memberContacts.end(),
+                                        [nowMs](const MemberContact& kept) {
+                                            return !kept.confirmed && kept.since > 0
+                                                   && nowMs - kept.since
+                                                          >= MemberProof::claimKeepMs;
+                                        }),
+                         memberContacts.end());
+    changed = memberContacts.size() != before;
+    for (MemberContact& kept : memberContacts) {
+        if (kept.acceptWaits && kept.since > 0 && nowMs - kept.since >= MemberProof::claimKeepMs) {
+            kept.acceptWaits = false;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+LocalStore::MemberContact LocalStore::memberRecordOfContact(const QString& contactKey) const
+{
+    const QString key = normalizedKey(contactKey);
+    for (auto it = memberContacts.crbegin(); it != memberContacts.crend(); ++it) {
+        if (it->contactKey == key) {
+            return *it;
+        }
+    }
+    return MemberContact();
+}
+
+bool LocalStore::noteMemberDenial(const QString& groupKey, const QString& memberKey,
+                                  const QString& contactKey, qint64 nowMs)
+{
+    MemberDenial denial;
+    denial.groupKey = normalizedKey(groupKey);
+    denial.memberKey = normalizedKey(memberKey);
+    denial.contactKey = normalizedKey(contactKey);
+    denial.at = nowMs;
+    if (!isPublicKey(denial.groupKey) || !isPublicKey(denial.memberKey)
+        || !isPublicKey(denial.contactKey) || nowMs <= 0) {
+        return false;
+    }
+    memberDenials.erase(std::remove_if(memberDenials.begin(), memberDenials.end(),
+                                       [&denial](const MemberDenial& earlier) {
+                                           return earlier.groupKey == denial.groupKey
+                                                  && earlier.memberKey == denial.memberKey
+                                                  && earlier.contactKey == denial.contactKey;
+                                       }),
+                        memberDenials.end());
+    memberDenials.append(denial);
+    while (memberDenials.size() > memberDenialLimit) {
+        memberDenials.removeFirst();
+    }
+    return true;
+}
+
+qint64 LocalStore::memberDeniedMsAgo(const QString& groupKey, const QString& memberKey,
+                                     const QString& contactKey, qint64 nowMs) const
+{
+    const QString group = normalizedKey(groupKey);
+    const QString member = normalizedKey(memberKey);
+    const QString contact = normalizedKey(contactKey);
+    for (const MemberDenial& denial : memberDenials) {
+        if (denial.groupKey == group && denial.memberKey == member && denial.contactKey == contact) {
+            return std::max<qint64>(0, nowMs - denial.at);
+        }
+    }
+    return -1;
 }
 
 bool LocalStore::keepMemberContact(const MemberContact& member)
@@ -2326,6 +2589,19 @@ bool LocalStore::keepMemberContact(const MemberContact& member)
         }
         if (kept.memberName.isEmpty()) {
             kept.memberName = same->memberName;
+        }
+        // KHANDAQ (SEC-08): a claim of the contact the member is linked to already leaves the
+        // link a link.
+        if (same->confirmed && !kept.confirmed && same->contactKey == kept.contactKey) {
+            kept.confirmed = true;
+            kept.selfKey = same->selfKey;
+            kept.madeByExchange = false;
+            if (kept.nonce.isEmpty()) {
+                kept.nonce = same->nonce;
+            }
+            if (kept.since == 0) {
+                kept.since = same->since;
+            }
         }
         if (*same == kept) {
             return false;
@@ -2698,7 +2974,7 @@ bool LocalStore::forgetGroup(const QString& groupKey, bool keepMembers)
     // is new again (rule 8).
     const bool newMemberGone =
         forgetNewMemberHistory(QByteArray::fromHex(group.toLatin1()));
-    return forget(group) || changed || membersGone || newMemberGone;
+    return forgetKey(group, keepMembers) || changed || membersGone || newMemberGone;
 }
 
 EntryMarks LocalStore::entryMarks(const QString& entryKey) const

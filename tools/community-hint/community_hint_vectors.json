@@ -1,0 +1,259 @@
+{
+ "how_to_read": [
+  "docs/COMMUNITY-HINT.md. shows: a chat (kind, id, member, the mark seen, the chat id the QA hook names) and whether the card and the section of the info stand. qa: what the QA hook names from its value in a Debug or a Release build. restore: the Community's marks a restored profile has. words: the English of section 4; %1 is the name, isolated."
+ ],
+ "community": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+ "shows": [
+  {
+   "case": "the Community, a member, the card not dismissed: both",
+   "kind": "group",
+   "id": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": true,
+   "section": true
+  },
+  {
+   "case": "the Community after Got it: the section alone",
+   "kind": "group",
+   "id": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+   "member": true,
+   "seen": true,
+   "qa": null,
+   "card": false,
+   "section": true
+  },
+  {
+   "case": "the Community left, the card never dismissed: neither",
+   "kind": "group",
+   "id": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+   "member": false,
+   "seen": false,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "the Community left after Got it: neither",
+   "kind": "group",
+   "id": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+   "member": false,
+   "seen": true,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "the Community's id in lower case: both",
+   "kind": "group",
+   "id": "cff1995f235303b88c4ef1ce903dcedc77ceac82dd1323dab2cacd2ef840646f",
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": true,
+   "section": true
+  },
+  {
+   "case": "another group: neither",
+   "kind": "group",
+   "id": "0B6E1F2A3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7",
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "another group, the mark set: neither",
+   "kind": "group",
+   "id": "0B6E1F2A3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7",
+   "member": true,
+   "seen": true,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "a chat with a person: neither",
+   "kind": "person",
+   "id": "919E1890F1F35E7DF0D4B1DB3D0E3E5D1D6F42CBB35B8E54C4E4E3F2F1E0D754",
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "Saved Messages: neither",
+   "kind": "saved",
+   "id": null,
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "the QA group the hook names, a member: both",
+   "kind": "group",
+   "id": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "member": true,
+   "seen": false,
+   "qa": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "card": true,
+   "section": true
+  },
+  {
+   "case": "the QA group after Got it: the section alone",
+   "kind": "group",
+   "id": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "member": true,
+   "seen": true,
+   "qa": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "card": false,
+   "section": true
+  },
+  {
+   "case": "the QA group left: neither",
+   "kind": "group",
+   "id": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "member": false,
+   "seen": false,
+   "qa": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "the QA group without the hook: neither",
+   "kind": "group",
+   "id": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "member": true,
+   "seen": false,
+   "qa": null,
+   "card": false,
+   "section": false
+  },
+  {
+   "case": "the Community while the hook names another group: both",
+   "kind": "group",
+   "id": "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F",
+   "member": true,
+   "seen": false,
+   "qa": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "card": true,
+   "section": true
+  },
+  {
+   "case": "another group while the hook names the QA group: neither",
+   "kind": "group",
+   "id": "0B6E1F2A3C4D5E6F708192A3B4C5D6E7F8091A2B3C4D5E6F708192A3B4C5D6E7",
+   "member": true,
+   "seen": false,
+   "qa": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "card": false,
+   "section": false
+  }
+ ],
+ "qa": [
+  {
+   "case": "a Debug build, the id in upper case",
+   "debug": true,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "names": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C"
+  },
+  {
+   "case": "a Debug build, the id in lower case",
+   "debug": true,
+   "value": "5a1d0e3c9b7f4a2e8c6d1b0f3e5a7c9d2b4f6a8c0e1d3b5f7a9c2e4d6b8f0a1c",
+   "names": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C"
+  },
+  {
+   "case": "a Debug build, a line break after the id (a file)",
+   "debug": true,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C\n",
+   "names": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C"
+  },
+  {
+   "case": "a Debug build, spaces and a tab round the id",
+   "debug": true,
+   "value": "  5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C\t",
+   "names": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C"
+  },
+  {
+   "case": "a Debug build, 63 digits",
+   "debug": true,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1",
+   "names": null
+  },
+  {
+   "case": "a Debug build, 65 digits",
+   "debug": true,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1CA",
+   "names": null
+  },
+  {
+   "case": "a Debug build, a letter that is no hexadecimal digit",
+   "debug": true,
+   "value": "GA1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "names": null
+  },
+  {
+   "case": "a Debug build, a space inside the id",
+   "debug": true,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "names": null
+  },
+  {
+   "case": "a Debug build, empty",
+   "debug": true,
+   "value": "",
+   "names": null
+  },
+  {
+   "case": "a Debug build, 0",
+   "debug": true,
+   "value": "0",
+   "names": null
+  },
+  {
+   "case": "a Debug build, no variable or file",
+   "debug": true,
+   "value": null,
+   "names": null
+  },
+  {
+   "case": "a Release build, the id",
+   "debug": false,
+   "value": "5A1D0E3C9B7F4A2E8C6D1B0F3E5A7C9D2B4F6A8C0E1D3B5F7A9C2E4D6B8F0A1C",
+   "names": null
+  }
+ ],
+ "restore": [
+  {
+   "case": "a backup without communityHintSeen",
+   "backupHintSeen": false,
+   "marks": {
+    "autoJoinDone": true,
+    "soundRestored": true
+   }
+  },
+  {
+   "case": "a backup with communityHintSeen",
+   "backupHintSeen": true,
+   "marks": {
+    "autoJoinDone": true,
+    "soundRestored": true,
+    "hintSeen": true
+   }
+  }
+ ],
+ "words": {
+  "title": "What is this group?",
+  "cardTap": "%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group's info: tap its name at the top. An invitation or its link brings you back.",
+  "cardClick": "%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group's info: click its name at the top. An invitation or its link brings you back.",
+  "info": "%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.",
+  "gotIt": "Got it",
+  "name": "Khandaq Community"
+ }
+}

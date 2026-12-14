@@ -253,6 +253,10 @@ profile's password (or plain for a profile the person makes without one, as toda
 `autoDeleteDefault`: the default timer of auto-delete in seconds (docs/AUTO-DELETE.md 8.3 and 10): 0 for off or a
 period of auto-delete (whole minutes from 1 minute to 365 days).
 
+`communityHintSeen`: `true` when the person pressed Got it on the card of Khandaq Community (docs/COMMUNITY-HINT.md
+rule 9), and absent otherwise. A reader keeps it only when it is the JSON value `true`; any other value is left out and
+the line is read without it (`communityHint.lines` of the vectors). A restore sets the mark and never clears it.
+
 ### 4.4 avatar
 
 The person's own picture as the profile keeps it, PNG or JPEG, at most 1 MiB. A client decodes it and writes it again
@@ -417,6 +421,10 @@ or anything of the second space.
    byte above 2 or an unknown needed section is refused as `newer` with the words of an update; an unknown section
    that is not needed, an unknown key or a message line of an unknown kind is skipped, and what was skipped is named
    at the end. A reader never writes back what it skipped.
+11. **Khandaq Community** (docs/COMMUNITY-HINT.md section 6, 14.12.2026). A restored profile is not a new profile:
+   it never joins the Community by itself, whether its save holds the group or not, and the mute the backup gives the
+   group stays. Every client's restore sets the Community's marks `autoJoinDone` and `soundRestored` in the profile it
+   writes, and `hintSeen` when the profile section carries `communityHintSeen`.
 
 ## 7. Making a backup
 
@@ -662,7 +670,8 @@ the move fails; the pins and stars go into UserDefaults once the folder is in. W
   a password says nothing of its ID without it.
 - `selfName`, `left`, `newMemberHistory` and `signKey` are neither written nor restored (the save holds the group's own
   name and keys; iOS keeps no choice of new members' history); `note` has no place on iOS.
-- A restored profile never joins Khandaq Community by itself: it is not a new profile, and its groups come with its save.
+- A restored profile never joins Khandaq Community by itself: it is not a new profile, and its groups come with its save
+  (section 6, rule 11, for every client).
 
 ### 10.4 The order of work
 

@@ -215,6 +215,9 @@ docs/**
 # KHANDAQ (CALL-04, 13.12.2026): the small window of a call that stays over other programs on the desktop, and what
 # each system allows; it travels with the code, like the other contracts.
 !docs/CALL-ON-TOP.md
+# KHANDAQ (GRP-20, 14.12.2026): Khandaq Community explains itself, a card and a section on every client, with
+# tools/community-hint/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/COMMUNITY-HINT.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

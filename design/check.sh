@@ -23,6 +23,9 @@ python3 -I -W error "$ROOT/tools/video-messages/check_circle_file.py" --self-tes
 # Voice notes and circles one after another (task 29): the ends, the next one, the wait, the log, the speed
 # (docs/PLAY-NEXT.md).
 python3 -I -W error "$ROOT/tools/play-next/build_play_next_vectors.py" --check
+# Khandaq Community explains itself (task 32): the card, the section of the info, the QA hook, the marks of a restore
+# (docs/COMMUNITY-HINT.md).
+python3 -I "$ROOT/tools/community-hint/build_community_hint_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

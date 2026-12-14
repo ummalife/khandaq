@@ -289,6 +289,25 @@ AD = ref.auto_delete
 AD_NOW = T0 + 86_400_000
 
 
+def community_hint_lines() -> list:
+    """Lines of the profile section with the mark of the card of Khandaq Community (docs/COMMUNITY-HINT.md rule 9) and
+    what a reader keeps of each: only the JSON value true; any other value is left out and the line read without it."""
+    cases = [
+        ("the card dismissed", {"blocked": [], "communityHintSeen": True}),
+        ("with a default of auto-delete", {"blocked": [], "autoDeleteDefault": AD.DAY, "communityHintSeen": True}),
+        ("false: left out", {"blocked": [], "communityHintSeen": False}),
+        ("as a string: left out", {"blocked": [], "communityHintSeen": "true"}),
+        ("as 1: left out", {"blocked": [], "communityHintSeen": 1}),
+        ("null: left out", {"blocked": [], "communityHintSeen": None}),
+        ("absent", {"blocked": []}),
+    ]
+    out = []
+    for case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "profile", "line": line.decode("utf-8"), "reads": ref.read_profile(line)})
+    return out
+
+
 def auto_delete_lines() -> list:
     """Lines with the keys of auto-delete and what a reader keeps of each: a value that reads is kept, one that does
     not is left out and the line is read without it."""
@@ -638,6 +657,8 @@ def build(slow: bool) -> dict:
             "line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not "
             "read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' "
             "writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended.",
+            "communityHint (docs/COMMUNITY-HINT.md rule 9): lines: a line of the profile section with communityHintSeen "
+            "and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out.",
         ],
         "sealedWith": {"password": PASSWORD, "salt": SALT.hex(), "prefix": PREFIX.hex(), "t": T, "m": M,
                        "x": x.hex()},
@@ -671,6 +692,7 @@ def build(slow: bool) -> dict:
             b"\x89PNG\r\n\x1a\n")],
         "v1": v1_cases(),
         "autoDelete": {"lines": auto_delete_lines(), "backup": auto_delete_backup(x)},
+        "communityHint": {"lines": community_hint_lines()},
     }
 
 
@@ -717,10 +739,11 @@ def main(argv: list) -> int:
     text = json.dumps(vectors, indent=1, ensure_ascii=False) + "\n"
     sodium = sodium_checks(vectors)
     target = Path(files[0])
-    summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line cases; %d checked "
-               "against libsodium") % (
+    summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
+               "hint line cases; %d checked against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
-        len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]), sodium)
+        len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
+        len(vectors["communityHint"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
             print("%s is not what the reference makes: run without --check" % target.name)

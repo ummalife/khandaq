@@ -364,7 +364,9 @@ final class PlayNextChainTests: XCTestCase {
         XCTAssertNil(voice.activeMessageId)
     }
 
-    /// A circle that plays with sound goes at its end: it stops, and the voice note below does not start after it.
+    /// A circle that plays with sound goes at its end: it stops at once, in the turn the sweep tells of it, and not only
+    /// once the table takes its row out (whose cell, leaving the window, stopped it a turn or an animation later); the
+    /// voice note below does not start after it.
     func testACircleThatGoesAtItsEndStops() throws {
         let world = try open([.circle(ours: false, here: true, seconds: 1), .voice(ours: false, here: true, seconds: 1)])
         let circles = VideoCirclePlayer.shared, voice = ChatVoiceMessagePlayer.shared
@@ -372,10 +374,13 @@ final class PlayNextChainTests: XCTestCase {
         let circle = world.id(0)
         try waitFor("the circle plays with sound") { circles.playsWithSound(id: circle) }
 
-        try end([0], of: world)
-        XCTAssertFalse(circles.playsWithSound(id: circle))
+        try world.remove([0])
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: [circle]])
+        XCTAssertFalse(circles.playsWithSound(id: circle), "the circle that went plays on until its row is taken out")
         XCTAssertNotEqual(circles.currentId, circle, "the circle that went still plays")
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 1.3))
+        XCTAssertFalse(circles.playsWithSound(id: circle))
         XCTAssertFalse(voice.isPlaying, "the voice note below started after the circle that went")
     }
 

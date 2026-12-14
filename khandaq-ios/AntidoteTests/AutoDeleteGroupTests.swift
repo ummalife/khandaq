@@ -207,6 +207,25 @@ final class AutoDeleteGroupTests: XCTestCase {
         XCTAssertEqual(book.groupEndPacketsToResend(in: chat).count, 3)
     }
 
+    // MARK: - An id with its high bit
+
+    func testAnIdWithItsHighBitNamesItsTextToo() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        // toxcore's ids are 32 random bits; the row keeps one as an int, so half of them read below 0.
+        let high: UInt32 = 0xA1B2_C3D4
+        _ = book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false)
+        let mine = try ours("Ours, a high id", messageId: OCTToxMessageId(bitPattern: high))
+        book.markOurGroupMessage(mine, in: chat)
+        let packet = try XCTUnwrap(book.groupEndPacket(ofMessage: mine, in: chat), "our text of a high id has its end")
+        XCTAssertEqual(try XCTUnwrap(OCTAutoDelete.readGroupEnd(packet)).anchorHex,
+                       OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: high)))
+        let row = try theirs("Theirs, a high id", messageId: OCTToxMessageId(bitPattern: high &+ 1), author: aminaKey)
+        book.takeGroupEndPacket(try endPacket(text: high &+ 1, author: aminaKey, sent: clock / 1000, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertGreaterThan(row.autoDeleteExpires, 0, "a member's text of a high id takes its end")
+    }
+
     func testAServeLeavesOutARowWithSixtySecondsOrLessLeft() throws {
         let realmManager = try XCTUnwrap(self.realmManager)
         let chat = try XCTUnwrap(self.chat)

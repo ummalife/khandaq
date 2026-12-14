@@ -21,4 +21,8 @@
     <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
     <string name="air_gs_password_set">已设置</string>
     <string name="air_gs_password_none">无</string>
+    <string name="air_community_hint_title">这是什么群组？</string>
+    <string name="air_community_hint_card">%1$s 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在群组信息中关闭它的通知或退出：轻点顶部的群组名称。凭邀请或它的链接可以重新加入。</string>
+    <string name="air_community_hint_info">%1$s 是 Khandaq 用户相聚的地方：应用动态、提问与帮助。每个新档案都会自动加入。你可以在这里关闭它的通知或退出。凭邀请或它的链接可以重新加入。</string>
+    <string name="air_community_hint_got_it">知道了</string>
 </resources>

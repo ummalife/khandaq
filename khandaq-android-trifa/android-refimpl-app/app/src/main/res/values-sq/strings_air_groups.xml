@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Fillimisht „%1$s“</string>
     <string name="air_gs_password_set">I vendosur</string>
     <string name="air_gs_password_none">Asnjë</string>
+    <string name="air_community_hint_title">Çfarë grupi është ky?</string>
+    <string name="air_community_hint_card">%1$s është vendi ku takohen njerëzit e Khandaq: lajme për aplikacionin, pyetje dhe ndihmë. Çdo profil i ri bashkohet vetë në të. Mund ta heshtni ose ta lini te informacioni i grupit: prekni emrin e tij lart. Një ftesë ose lidhja e tij ju kthen përsëri.</string>
+    <string name="air_community_hint_info">%1$s është vendi ku takohen njerëzit e Khandaq: lajme për aplikacionin, pyetje dhe ndihmë. Çdo profil i ri bashkohet vetë në të. Mund ta heshtni ose ta lini këtu. Një ftesë ose lidhja e tij ju kthen përsëri.</string>
+    <string name="air_community_hint_got_it">E kuptova</string>
 </resources>

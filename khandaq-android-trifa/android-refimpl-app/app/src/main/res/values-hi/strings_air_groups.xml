@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">मूल नाम: “%1$s”</string>
     <string name="air_gs_password_set">सेट है</string>
     <string name="air_gs_password_none">कोई नहीं</string>
+    <string name="air_community_hint_title">यह कौन-सा ग्रुप है?</string>
+    <string name="air_community_hint_card">%1$s वह जगह है जहाँ Khandaq के लोग मिलते हैं: ऐप की ख़बरें, सवाल और मदद। हर नई प्रोफ़ाइल अपने-आप इसमें जुड़ जाती है। आप ग्रुप की जानकारी में इसे म्यूट कर सकते हैं या छोड़ सकते हैं: ऊपर इसके नाम पर टैप करें। आमंत्रण या इसका लिंक आपको वापस ले आता है।</string>
+    <string name="air_community_hint_info">%1$s वह जगह है जहाँ Khandaq के लोग मिलते हैं: ऐप की ख़बरें, सवाल और मदद। हर नई प्रोफ़ाइल अपने-आप इसमें जुड़ जाती है। आप इसे यहीं म्यूट कर सकते हैं या छोड़ सकते हैं। आमंत्रण या इसका लिंक आपको वापस ले आता है।</string>
+    <string name="air_community_hint_got_it">समझ आ गया</string>
 </resources>

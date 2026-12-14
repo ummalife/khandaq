@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Початково «%1$s»</string>
     <string name="air_gs_password_set">Встановлено</string>
     <string name="air_gs_password_none">Немає</string>
+    <string name="air_community_hint_title">Що це за група?</string>
+    <string name="air_community_hint_card">У %1$s збираються люди Khandaq: новини застосунку, питання й допомога. Кожен новий профіль вступає до неї сам. Вимкнути її сповіщення або вийти з неї можна в інформації про групу: натисніть її назву вгорі. Повернутися можна за запрошенням або її посиланням.</string>
+    <string name="air_community_hint_info">У %1$s збираються люди Khandaq: новини застосунку, питання й допомога. Кожен новий профіль вступає до неї сам. Вимкнути її сповіщення або вийти з неї можна тут. Повернутися можна за запрошенням або її посиланням.</string>
+    <string name="air_community_hint_got_it">Зрозуміло</string>
 </resources>

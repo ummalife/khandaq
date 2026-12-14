@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Prvobitno „%1$s“</string>
     <string name="air_gs_password_set">Postavljena</string>
     <string name="air_gs_password_none">Nema</string>
+    <string name="air_community_hint_title">Kakva je ovo grupa?</string>
+    <string name="air_community_hint_card">%1$s je mjesto okupljanja korisnika aplikacije Khandaq: novosti o aplikaciji, pitanja i pomoć. Svaki novi profil joj se sam pridružuje. Možete je utišati ili napustiti u informacijama o grupi: dodirnite njen naziv na vrhu. Pozivnica ili njen link vraćaju vas nazad.</string>
+    <string name="air_community_hint_info">%1$s je mjesto okupljanja korisnika aplikacije Khandaq: novosti o aplikaciji, pitanja i pomoć. Svaki novi profil joj se sam pridružuje. Ovdje je možete utišati ili napustiti. Pozivnica ili njen link vraćaju vas nazad.</string>
+    <string name="air_community_hint_got_it">Razumijem</string>
 </resources>

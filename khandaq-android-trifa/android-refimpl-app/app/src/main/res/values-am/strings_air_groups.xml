@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">በመጀመሪያ «%1$s»</string>
     <string name="air_gs_password_set">ተዘጋጅቷል</string>
     <string name="air_gs_password_none">የለም</string>
+    <string name="air_community_hint_title">ይህ ምን ዓይነት ቡድን ነው?</string>
+    <string name="air_community_hint_card">%1$s የKhandaq ሰዎች የሚገናኙበት ቦታ ነው፦ የመተግበሪያው ዜናዎች፣ ጥያቄዎች እና እገዛ። እያንዳንዱ አዲስ መገለጫ በራሱ ይቀላቀለዋል። በቡድኑ መረጃ ውስጥ ማሳወቂያዎቹን ማጥፋት ወይም ከእሱ መውጣት ይችላሉ፦ ከላይ ያለውን ስሙን ይንኩ። ግብዣ ወይም አገናኙ መልሶ ያመጣዎታል።</string>
+    <string name="air_community_hint_info">%1$s የKhandaq ሰዎች የሚገናኙበት ቦታ ነው፦ የመተግበሪያው ዜናዎች፣ ጥያቄዎች እና እገዛ። እያንዳንዱ አዲስ መገለጫ በራሱ ይቀላቀለዋል። እዚሁ ማሳወቂያዎቹን ማጥፋት ወይም ከእሱ መውጣት ይችላሉ። ግብዣ ወይም አገናኙ መልሶ ያመጣዎታል።</string>
+    <string name="air_community_hint_got_it">ገብቶኛል</string>
 </resources>

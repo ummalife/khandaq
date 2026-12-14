@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Oorspronkelijk “%1$s”</string>
     <string name="air_gs_password_set">Ingesteld</string>
     <string name="air_gs_password_none">Geen</string>
+    <string name="air_community_hint_title">Wat is dit voor groep?</string>
+    <string name="air_community_hint_card">%1$s is waar de mensen van Khandaq elkaar treffen: nieuws over de app, vragen en hulp. Elk nieuw profiel wordt er vanzelf lid van. Je kunt hem dempen of verlaten in de info van de groep: tik bovenaan op de naam. Met een uitnodiging of de link kom je terug.</string>
+    <string name="air_community_hint_info">%1$s is waar de mensen van Khandaq elkaar treffen: nieuws over de app, vragen en hulp. Elk nieuw profiel wordt er vanzelf lid van. Je kunt hem hier dempen of verlaten. Met een uitnodiging of de link kom je terug.</string>
+    <string name="air_community_hint_got_it">Begrepen</string>
 </resources>

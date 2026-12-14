@@ -115,6 +115,13 @@ final class AndroidBackupSource implements BackupExport.Source
         return AutoDeleteFriend.defaultPeriod();
     }
 
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, in this profile. */
+    @Override
+    public boolean communityHintSeen()
+    {
+        return CommunityAutoJoin.hintSeen();
+    }
+
     @Override
     public List<String> blocked()
     {

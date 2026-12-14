@@ -100,6 +100,11 @@ final class BackupContent
         {
         }
 
+        /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it was pressed on the card of Khandaq Community. */
+        default void communityHintSeen() throws IOException
+        {
+        }
+
         /** The person's own picture, "png" or "jpeg", as its bytes came: decode it before anything keeps it. */
         void avatar(byte[] picture, String kind) throws IOException;
 
@@ -269,6 +274,10 @@ final class BackupContent
                     final byte[] profile = body(content, head);
                     sink.profile(checkProfile(profile));
                     sink.autoDeleteDefault(checkAutoDeleteDefault(profile));
+                    if (checkCommunityHintSeen(profile))
+                    {
+                        sink.communityHintSeen();
+                    }
                     break;
                 case AVATAR:
                 {
@@ -485,6 +494,15 @@ final class BackupContent
     static long checkAutoDeleteDefault(final byte[] body) throws BackupV2.Refused
     {
         return AutoDeleteBook.ownFromBackup(object(body, "profile").get("autoDeleteDefault"));
+    }
+
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): "communityHintSeen" of the profile section: true only for the
+     * JSON value true; any other value, or none, is false and the line is read without it.
+     */
+    static boolean checkCommunityHintSeen(final byte[] body) throws BackupV2.Refused
+    {
+        return Boolean.TRUE.equals(object(body, "profile").get("communityHintSeen"));
     }
 
     static Map<String, Object> checkChatLooks(final byte[] body) throws BackupV2.Refused

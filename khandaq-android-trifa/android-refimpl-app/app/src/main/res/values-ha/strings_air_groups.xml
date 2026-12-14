@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Asali “%1$s”</string>
     <string name="air_gs_password_set">An saka</string>
     <string name="air_gs_password_none">Babu</string>
+    <string name="air_community_hint_title">Wane rukuni ne wannan?</string>
+    <string name="air_community_hint_card">%1$s wuri ne da mutanen Khandaq ke haɗuwa: labaran manhajar, tambayoyi da taimako. Kowane sabon bayanan martaba yana shiga shi da kansa. Kuna iya kashe sanarwarsa ko fita daga shi a bayanin rukunin: ku taɓa sunansa a sama. Gayyata ko mahaɗinsa zai dawo da ku.</string>
+    <string name="air_community_hint_info">%1$s wuri ne da mutanen Khandaq ke haɗuwa: labaran manhajar, tambayoyi da taimako. Kowane sabon bayanan martaba yana shiga shi da kansa. Kuna iya kashe sanarwarsa ko fita daga shi a nan. Gayyata ko mahaɗinsa zai dawo da ku.</string>
+    <string name="air_community_hint_got_it">Na gane</string>
 </resources>

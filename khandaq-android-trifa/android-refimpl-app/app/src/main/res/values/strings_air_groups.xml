@@ -21,4 +21,9 @@
     <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
     <string name="air_gs_password_set">Set</string>
     <string name="air_gs_password_none">None</string>
+    <!-- task 32 (docs/COMMUNITY-HINT.md section 4): Khandaq Community explains itself. The title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%1$s is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on the name at the top of the chat opens); the section's words (here: in this dossier, where its mute and Leave the group are); the card's button, which takes the card away for good -->
+    <string name="air_community_hint_title">What is this group?</string>
+    <string name="air_community_hint_card">%1$s is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group\'s info: tap its name at the top. An invitation or its link brings you back.</string>
+    <string name="air_community_hint_info">%1$s is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</string>
+    <string name="air_community_hint_got_it">Got it</string>
 </resources>

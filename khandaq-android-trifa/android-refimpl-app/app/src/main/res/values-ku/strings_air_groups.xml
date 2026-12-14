@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">Di destpêkê de «%1$s»</string>
     <string name="air_gs_password_set">Hatiye danîn</string>
     <string name="air_gs_password_none">Tune</string>
+    <string name="air_community_hint_title">Ev çi kom e?</string>
+    <string name="air_community_hint_card">%1$s cihê ku mirovên Khandaq lê dicivin e: nûçeyên sepanê, pirs û alîkarî. Her profîla nû bi xwe tevlî wê dibe. Hûn dikarin wê di agahiyên komê de bêdeng bikin an jê derkevin: li jor li ser navê wê bitikînin. Vexwendinek an girêdana wê we vedigerîne.</string>
+    <string name="air_community_hint_info">%1$s cihê ku mirovên Khandaq lê dicivin e: nûçeyên sepanê, pirs û alîkarî. Her profîla nû bi xwe tevlî wê dibe. Hûn dikarin wê li vir bêdeng bikin an jê derkevin. Vexwendinek an girêdana wê we vedigerîne.</string>
+    <string name="air_community_hint_got_it">Min fêm kir</string>
 </resources>

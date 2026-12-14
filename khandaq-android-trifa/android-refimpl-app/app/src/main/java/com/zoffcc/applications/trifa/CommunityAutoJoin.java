@@ -8,6 +8,7 @@ import org.khandaq.messenger.BuildConfig;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * KHANDAQ (0.2.57, SPEC-community part B): what the app does for Khandaq Community, by the rules of
@@ -33,6 +34,8 @@ final class CommunityAutoJoin
      * profile import, a logout and login) stops at its next step and does not hold up the join of this one.
      */
     private static final AtomicInteger JOINING_SESSION = new AtomicInteger(NO_SESSION);
+    /** KHANDAQ (task 32): the key of the mark of Got it last read or set true (hintSeen); another profile's misses. */
+    private static final AtomicReference<String> CARD_SEEN = new AtomicReference<>(null);
     /** KHANDAQ (QA, 05.12.2026): whether the log said once that a QA profile stays out (qaKeepsOut). */
     private static final AtomicBoolean QA_KEPT_OUT_LOGGED = new AtomicBoolean(false);
 
@@ -377,7 +380,8 @@ final class CommunityAutoJoin
     static void qaForgetMarks()
     {
         for (final String mark : new String[]{KhandaqCommunity.MARK_AUTO_JOIN_DONE, KhandaqCommunity.MARK_LEFT,
-                                              KhandaqCommunity.MARK_MUTED, KhandaqCommunity.MARK_SOUND_RESTORED})
+                                              KhandaqCommunity.MARK_MUTED, KhandaqCommunity.MARK_SOUND_RESTORED,
+                                              KhandaqCommunity.MARK_HINT_SEEN})
         {
             final String key = KhandaqCommunity.markKey(mark, TRIFAGlobals.global_my_toxid);
             if (key != null)
@@ -385,6 +389,8 @@ final class CommunityAutoJoin
                 HelperGeneric.del_g_opts(key);
             }
         }
+        // KHANDAQ (task 32): the card of the Community shows again at its next open.
+        CARD_SEEN.set(null);
     }
 
     /** The profile is in the group: toxcore has it, from a join by hand or an earlier one. */
@@ -498,18 +504,61 @@ final class CommunityAutoJoin
      * never joined by itself, so a person who left it or deleted it is not put back in; and the lift of the mute of the
      * auto-join of 0.2.57 (KhandaqCommunity.restoreSoundOnce) never runs on it. Sets autoJoinDone and soundRestored
      * under the restored profile's own public key ({@code ownPublicKey}), in the database the restore writes (orma
-     * while it builds). False, writing nothing, when the key is not one.
+     * while it builds), and hintSeen when the backup carries Got it on the card of the Community ({@code hintSeen},
+     * docs/COMMUNITY-HINT.md rule 9). False, writing nothing, when the key is not one.
      */
-    static boolean markRestored(final String ownPublicKey)
+    static boolean markRestored(final String ownPublicKey, final boolean hintSeen)
     {
         final String doneKey = KhandaqCommunity.markKey(KhandaqCommunity.MARK_AUTO_JOIN_DONE, ownPublicKey);
         final String soundKey = KhandaqCommunity.markKey(KhandaqCommunity.MARK_SOUND_RESTORED, ownPublicKey);
-        if ((doneKey == null) || (soundKey == null))
+        final String hintKey = KhandaqCommunity.markKey(KhandaqCommunity.MARK_HINT_SEEN, ownPublicKey);
+        if ((doneKey == null) || (soundKey == null) || (hintKey == null))
         {
             return false;
         }
         HelperGeneric.set_g_opts(doneKey, MARK_SET);
         HelperGeneric.set_g_opts(soundKey, MARK_SET);
+        if (hintSeen)
+        {
+            HelperGeneric.set_g_opts(hintKey, MARK_SET);
+        }
+        return true;
+    }
+
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): the mark of Got it on the card at the top of the Community's
+     * chat, of the profile now running; false while its Tox ID is not known. Once it was read true it stays so for the
+     * profile (CARD_SEEN), so the chat's every refresh reads the database once at most.
+     */
+    static boolean hintSeen()
+    {
+        final String key = KhandaqCommunity.markKey(KhandaqCommunity.MARK_HINT_SEEN, TRIFAGlobals.global_my_toxid);
+        if (key == null)
+        {
+            return false;
+        }
+        if (key.equals(CARD_SEEN.get()))
+        {
+            return true;
+        }
+        if (MARK_SET.equals(HelperGeneric.get_g_opts(key)))
+        {
+            CARD_SEEN.set(key);
+            return true;
+        }
+        return false;
+    }
+
+    /** Got it: the card never shows again in the profile now running. False when its Tox ID is not known yet. */
+    static boolean dismissHint()
+    {
+        final String key = KhandaqCommunity.markKey(KhandaqCommunity.MARK_HINT_SEEN, TRIFAGlobals.global_my_toxid);
+        if (key == null)
+        {
+            return false;
+        }
+        HelperGeneric.set_g_opts(key, MARK_SET);
+        CARD_SEEN.set(key);
         return true;
     }
 

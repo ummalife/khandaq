@@ -21,4 +21,8 @@
     <!-- X-3 (docs/GROUP-SETTINGS.md section 6): the founder's Group password as this device set it -->
     <string name="air_gs_password_set">مُعيّنة</string>
     <string name="air_gs_password_none">لا توجد</string>
+    <string name="air_community_hint_title">ما هذه المجموعة؟</string>
+    <string name="air_community_hint_card">في %1$s يلتقي مستخدمو Khandaq: أخبار التطبيق والأسئلة والمساعدة. ينضم إليها كل حساب جديد تلقائيًا. يمكنك كتم إشعاراتها أو مغادرتها من معلومات المجموعة: اضغط على اسمها في الأعلى. تعيدك إليها دعوة أو رابطها.</string>
+    <string name="air_community_hint_info">في %1$s يلتقي مستخدمو Khandaq: أخبار التطبيق والأسئلة والمساعدة. ينضم إليها كل حساب جديد تلقائيًا. يمكنك كتم إشعاراتها أو مغادرتها من هنا. تعيدك إليها دعوة أو رابطها.</string>
+    <string name="air_community_hint_got_it">فهمت</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="air_group_dossier_original_name_format">À l’origine « %1$s »</string>
     <string name="air_gs_password_set">Défini</string>
     <string name="air_gs_password_none">Aucun</string>
+    <string name="air_community_hint_title">Quel est ce groupe ?</string>
+    <string name="air_community_hint_card">%1$s est le lieu de rencontre des personnes de Khandaq : nouvelles de l’app, questions et aide. Chaque nouveau profil le rejoint de lui-même. Vous pouvez le mettre en sourdine ou le quitter dans les infos du groupe : appuyez sur son nom en haut. Une invitation ou son lien vous y ramène.</string>
+    <string name="air_community_hint_info">%1$s est le lieu de rencontre des personnes de Khandaq : nouvelles de l’app, questions et aide. Chaque nouveau profil le rejoint de lui-même. Vous pouvez le mettre en sourdine ou le quitter ici. Une invitation ou son lien vous y ramène.</string>
+    <string name="air_community_hint_got_it">J’ai compris</string>
 </resources>

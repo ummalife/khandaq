@@ -82,6 +82,12 @@ final class BackupExport
             return 0L;
         }
 
+        /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it was pressed on the card of Khandaq Community. */
+        default boolean communityHintSeen()
+        {
+            return false;
+        }
+
         /** The person's own picture, PNG or JPEG, or null. */
         byte[] avatar() throws IOException;
 
@@ -215,7 +221,9 @@ final class BackupExport
         final List<String> blocked = source.blocked();
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): and the default auto-delete timer.
         final long autoDeleteDefault = source.autoDeleteDefault();
-        if (!blocked.isEmpty() || autoDeleteDefault > 0)
+        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): and Got it on the card of Khandaq Community.
+        final boolean hintSeen = source.communityHintSeen();
+        if (!blocked.isEmpty() || autoDeleteDefault > 0 || hintSeen)
         {
             final Map<String, Object> profile = new LinkedHashMap<>();
             if (!blocked.isEmpty())
@@ -225,6 +233,10 @@ final class BackupExport
             if (autoDeleteDefault > 0)
             {
                 profile.put("autoDeleteDefault", autoDeleteDefault);
+            }
+            if (hintSeen)
+            {
+                profile.put("communityHintSeen", true);
             }
             BackupContent.writeSection(out, BackupContent.PROFILE, BackupContent.json(profile));
         }

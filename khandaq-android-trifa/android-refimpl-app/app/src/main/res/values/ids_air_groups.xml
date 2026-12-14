@@ -2,4 +2,6 @@
 <resources>
     <!-- GRP-10: the field of a group's password (Join with a password, Enter password) -->
     <item name="air_group_password_field" type="id" />
+    <!-- task 32: the words of the section of Khandaq Community in its dossier (docs/COMMUNITY-HINT.md section 2) -->
+    <item name="air_community_hint_section" type="id" />
 </resources>

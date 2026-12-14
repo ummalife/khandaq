@@ -43,6 +43,8 @@ final class KhandaqCommunity
      * a mute the person makes from now on stays.
      */
     static final String MARK_SOUND_RESTORED = "community.soundRestored";
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it on the card at the top of the Community's chat. */
+    static final String MARK_HINT_SEEN = "community.hintSeen";
 
     /**
      * The pause before the app asks a full Community again (SPEC-community: "a client whose join fails because the
@@ -432,5 +434,75 @@ final class KhandaqCommunity
     static boolean fileComesByItself(final String groupId, final boolean settingAllows)
     {
         return settingAllows && !isCommunity(groupId);
+    }
+
+    /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 10): the chat id of a group of a test (the QA Community) that the card
+     * and the section of the dossier take for the Community, and nothing else does; set at the start of a debug build
+     * only, from files/qa-community (QaCommunityHook, src/debug), never by a release build. Null for none.
+     */
+    static volatile String qaChatId = null;
+
+    /**
+     * The chat id a value of the hook names, in upper case: only in a debug build ({@code debugBuild}), only 64
+     * hexadecimal digits in either case, with a space, a tab or a line break round them allowed; null for anything else.
+     */
+    static String qaCommunity(final boolean debugBuild, final String value)
+    {
+        if (!debugBuild || (value == null))
+        {
+            return null;
+        }
+        int from = 0;
+        int to = value.length();
+        while ((from < to) && (" \t\r\n".indexOf(value.charAt(from)) >= 0))
+        {
+            from++;
+        }
+        while ((to > from) && (" \t\r\n".indexOf(value.charAt(to - 1)) >= 0))
+        {
+            to--;
+        }
+        final String id = value.substring(from, to);
+        if (id.length() != PUBLIC_KEY_HEX_LENGTH)
+        {
+            return null;
+        }
+        for (int i = 0; i < id.length(); i++)
+        {
+            if ("0123456789abcdefABCDEF".indexOf(id.charAt(i)) < 0)
+            {
+                return null;
+            }
+        }
+        return id.toUpperCase(Locale.ROOT);
+    }
+
+    /** Whether a group explains itself with the card and the section: Khandaq Community, or the QA group {@code qa}. */
+    static boolean explainsItself(final String groupId, final String qa)
+    {
+        if (groupId == null)
+        {
+            return false;
+        }
+        return isCommunity(groupId) || ((qa != null) && qa.equalsIgnoreCase(groupId.trim()));
+    }
+
+    /** explainsItself for the group the hook of this run names. */
+    static boolean explainsItself(final String groupId)
+    {
+        return explainsItself(groupId, qaChatId);
+    }
+
+    /** The section of the dossier: while the profile is a member of a group that explains itself (docs section 2). */
+    static boolean showsSection(final boolean explains, final boolean member)
+    {
+        return explains && member;
+    }
+
+    /** The card at the top of the chat: as the section, until Got it ({@code seen}) (docs section 1). */
+    static boolean showsCard(final boolean explains, final boolean member, final boolean seen)
+    {
+        return showsSection(explains, member) && !seen;
     }
 }

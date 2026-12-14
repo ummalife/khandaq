@@ -10,10 +10,12 @@ import java.util.Arrays;
 
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.ADD_FRIEND;
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.BOT_INFO;
+import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.HIDE;
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.KICK;
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.MAKE_OBSERVER;
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.MUTE;
 import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.OPEN_CHAT;
+import static com.zoffcc.applications.trifa.AirGroupMemberChoices.Choice.PRIVATE_MESSAGE;
 import static com.zoffcc.applications.trifa.AirGroupModel.PRIVACY_PRIVATE;
 import static com.zoffcc.applications.trifa.AirGroupModel.PRIVACY_PUBLIC;
 import static com.zoffcc.applications.trifa.AirGroupModel.PRIVACY_UNKNOWN;
@@ -66,13 +68,29 @@ public class GroupUnsyncedViewTest
     @Test
     public void the_member_s_own_page_offers_what_is_this_bot_after_the_mute()
     {
-        assertEquals(Arrays.asList(ADD_FRIEND, MUTE, BOT_INFO, MAKE_OBSERVER, KICK),
-                     AirGroupMemberChoices.screen(false, false, true, true, ROLE_USER, ROLE_MODERATOR));
+        // KHANDAQ (GRP-02, section 7, rule 5): as the sheet, but Key and link; Hide comes with the mute.
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, ADD_FRIEND, MUTE, HIDE, BOT_INFO, MAKE_OBSERVER, KICK),
+                     AirGroupMemberChoices.screen(member(false, false, true, ROLE_USER, ROLE_MODERATOR)));
         // A contact is no test client; a name of a person offers none.
-        assertEquals(Arrays.asList(OPEN_CHAT, MUTE),
-                     AirGroupMemberChoices.screen(false, true, true, true, ROLE_USER, ROLE_USER));
-        assertFalse(AirGroupMemberChoices.screen(false, false, true, false, ROLE_USER, ROLE_FOUNDER).contains(BOT_INFO));
-        assertTrue(AirGroupMemberChoices.screen(true, false, true, true, ROLE_FOUNDER, ROLE_FOUNDER).isEmpty());
+        assertEquals(Arrays.asList(PRIVATE_MESSAGE, OPEN_CHAT, MUTE, HIDE),
+                     AirGroupMemberChoices.screen(member(false, true, true, ROLE_USER, ROLE_USER)));
+        final AirGroupMemberChoices.Member person = member(false, false, false, ROLE_USER, ROLE_FOUNDER);
+        assertFalse(AirGroupMemberChoices.screen(person).contains(BOT_INFO));
+        assertTrue(AirGroupMemberChoices.screen(member(true, false, true, ROLE_FOUNDER, ROLE_FOUNDER)).isEmpty());
+    }
+
+    /** A member toxcore lists, as the page reads them. */
+    private static AirGroupMemberChoices.Member member(final boolean self, final boolean contact, final boolean botName,
+                                                       final int role, final int selfRole)
+    {
+        final AirGroupMemberChoices.Member m = new AirGroupMemberChoices.Member();
+        m.self = self;
+        m.contact = contact;
+        m.botName = botName;
+        m.listed = true;
+        m.role = role;
+        m.selfRole = selfRole;
+        return m;
     }
 
     @Test

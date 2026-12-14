@@ -211,9 +211,10 @@ final class GroupMemberActions
         }
     }
 
-    private static void runChoice(final Context context, final AirGroupMemberChoices.Choice choice,
-                                  final String group_id, final String peer_pubkey, final String display_name,
-                                  final int peer_role, @Nullable final Runnable after)
+    /** One item of the member's sheet; the member's own page runs Copy ID, Hide and Show through it too. */
+    static void runChoice(final Context context, final AirGroupMemberChoices.Choice choice,
+                          final String group_id, final String peer_pubkey, final String display_name,
+                          final int peer_role, @Nullable final Runnable after)
     {
         try
         {

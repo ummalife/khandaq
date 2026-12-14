@@ -56,12 +56,11 @@ import static com.zoffcc.applications.trifa.HelperGroup.tox_group_peer_get_name_
 /**
  * KHANDAQ (redesign, stage 5): a member of a group, in the frame of the Air screens. Who they are: the
  * name, then the role, presence and mute in one line, as their row in the group dossier and
- * GroupMemberStatusFormatter on iOS say it; a private message; what may be done with them
- * (AirGroupMemberChoices.screen: the direct chat or adding them, muting them in this group, the changes
- * of role and removing them, only those this phone's role allows); how this phone reaches them while
- * they are online; their key in this group with Copy. Opened from the member's sheet ("Key and link"),
- * from an author or a mention in the group conversation, and from the old member drawer. The screen
- * follows the member while it is open; another member's role shows only while the group is connected
+ * GroupMemberStatusFormatter on iOS say it; a private message while toxcore lists them; what may be done with them
+ * (AirGroupMemberChoices.screen: the items of their sheet but Key and link, docs/GROUP-SETTINGS.md section 7, rule 5);
+ * how this phone reaches them while they are online; their key in this group with Copy. Opened from the member's
+ * sheet ("Key and link"), from an author or a mention in the group conversation, and from the old member drawer. The
+ * screen follows the member while it is open; another member's role shows only while the group is connected
  * (AirGroupModel.shownRole), as in the dossier.
  */
 public class GroupPeerInfoActivity extends AirScreenActivity
@@ -130,6 +129,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final int muteTurns;
         /** KHANDAQ (X-3, section 7): toxcore lists the member now; a change of role or a removal needs that. */
         boolean listed;
+        /** KHANDAQ (GRP-02, section 7): what the member's sheet reads of them, so the page offers what it offers. */
+        final AirGroupMemberChoices.Member facts = new AirGroupMemberChoices.Member();
 
         State(final AirGroupModel.Member member, final boolean friend, final int selfRole,
               final boolean writesPrivately, final int link, final boolean muted, final int muteTurns)
@@ -323,12 +324,19 @@ public class GroupPeerInfoActivity extends AirScreenActivity
 
         boolean friend = false;
         boolean muted = false;
+        boolean id = false;
+        boolean hidden = false;
+        boolean left = false;
         try
         {
             // KHANDAQ (26.11.2026): the contact behind the member is the one the two traded IDs for; their key
             // here is theirs in this group only (GroupContactExchange).
             friend = GroupContactExchange.contactOfMember(groupId, peerKey) != null;
             muted = group_notification_silent_peer_get(groupId, peerKey);
+            // KHANDAQ (GRP-02, section 7, rules 1 and 5): Copy ID, Hide or Show, and nothing in a group we left.
+            id = GroupContactExchange.idOfMember(groupId, peerKey) != null;
+            hidden = GroupHiddenMembers.isHidden(groupId, peerKey);
+            left = HelperGroup.is_group_we_left(groupId);
         }
         catch (Throwable e)
         {
@@ -336,6 +344,17 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         }
         final State state = new State(member, friend, selfRole, writesPrivately, link, muted, muteTurns);
         state.listed = HelperGroup.group_peer_number_by_key(groupNum, peerKey) >= 0;
+        final AirGroupMemberChoices.Member facts = state.facts;
+        facts.self = member.self;
+        facts.groupLeft = left;
+        facts.listed = state.listed;
+        facts.contact = friend;
+        facts.id = id;
+        facts.muted = muted;
+        facts.hidden = hidden;
+        facts.botName = HelperGroup.is_automated_test_name(member.name);
+        facts.role = member.role;
+        facts.selfRole = selfRole;
         return state;
     }
 
@@ -435,13 +454,12 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         }
         setText(status, line);
 
-        messageSection.setVisibility(member.self ? View.GONE : View.VISIBLE);
+        // KHANDAQ (GRP-02, section 7, rules 1, 2 and 5): the field while toxcore lists the member, in a group we are in;
+        // an observer sees it off with the reason (showWritesPrivately), as before.
+        messageSection.setVisibility(writesHere(s.facts) ? View.VISIBLE : View.GONE);
         showWritesPrivately(s.writesPrivately);
 
-        // KHANDAQ (X-3, section 7, rule 5): What is this bot? on the member's own page too.
-        final List<AirGroupMemberChoices.Choice> rows = AirGroupMemberChoices.screen(
-                member.self, s.friend, s.listed, HelperGroup.is_automated_test_name(member.name), member.role,
-                s.selfRole);
+        final List<AirGroupMemberChoices.Choice> rows = pageRows(AirGroupMemberChoices.screen(s.facts));
         final String next = rows.toString();
         if (!next.equals(actionsShown))
         {
@@ -475,6 +493,33 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         {
             setText(linkText, getString(linkWords));
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-02): whether the page has the private message's field: Write privately is an item while toxcore
+     * lists the member (section 7, rule 2), and nothing is offered of a member of a group we left (rule 1) or of us.
+     */
+    static boolean writesHere(final AirGroupMemberChoices.Member m)
+    {
+        return m.listed && !m.self && !m.groupLeft;
+    }
+
+    /**
+     * KHANDAQ (GRP-02): the rows of the page from the items of rule 5: Write privately is the field above them, and the
+     * mute is one switch whatever its state, so a turn of it does not build the rows again.
+     */
+    static List<AirGroupMemberChoices.Choice> pageRows(final List<AirGroupMemberChoices.Choice> items)
+    {
+        final List<AirGroupMemberChoices.Choice> rows = new java.util.ArrayList<>();
+        for (final AirGroupMemberChoices.Choice choice : items)
+        {
+            if (choice == AirGroupMemberChoices.Choice.PRIVATE_MESSAGE)
+            {
+                continue;
+            }
+            rows.add(choice == AirGroupMemberChoices.Choice.UNMUTE ? AirGroupMemberChoices.Choice.MUTE : choice);
+        }
+        return rows;
     }
 
     /** The name as the screen's heading, yours with "(you)", and in the private message's heading. */
@@ -527,6 +572,17 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             else if (choice == AirGroupMemberChoices.Choice.BOT_INFO)
             {
                 row.setOnClickListener(v -> GroupMemberActions.showBotInfoDialog(this, peer_pubkey));
+            }
+            else if (choice == AirGroupMemberChoices.Choice.COPY_ID || choice == AirGroupMemberChoices.Choice.HIDE
+                     || choice == AirGroupMemberChoices.Choice.SHOW)
+            {
+                // KHANDAQ (GRP-02, section 7, rule 5): as the member's sheet does them; the page reads them again.
+                row.setOnClickListener(v -> {
+                    AirUi.endLine(actionNote);
+                    final State s = shown;
+                    GroupMemberActions.runChoice(this, choice, group_id, peer_pubkey, displayName(),
+                                                 s == null ? AirGroupModel.ROLE_UNKNOWN : s.member.role, this::refresh);
+                });
             }
             else if (action != null)
             {

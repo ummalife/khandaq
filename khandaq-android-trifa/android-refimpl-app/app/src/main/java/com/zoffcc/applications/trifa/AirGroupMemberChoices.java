@@ -131,44 +131,16 @@ final class AirGroupMemberChoices
     }
 
     /**
-     * The rows of the member's own screen, under the private message: the direct chat or adding them,
-     * muting them in this group (a switch, so {@link Choice#MUTE} whatever its state), and, while toxcore lists them,
-     * the changes of role and removing them last, in the danger colour (section 7, rule 5). Your own screen has none.
+     * The member's own page (docs/GROUP-SETTINGS.md section 7, rule 5): the items of rule 2 but Key and link, in their
+     * order and on their conditions, so the page offers what the member's sheet offers ({@link #sheet}). The page shows
+     * {@link Choice#PRIVATE_MESSAGE} as its field with Send and the mute as a switch. Our own page, and the page of a
+     * member of a group we left (rule 1), offer nothing. KHANDAQ (GRP-02, 14.12.2026): the page had a list of its own,
+     * without Copy ID and Hide or Show their messages, and its field stood for a member toxcore does not list.
      */
-    static List<Choice> screen(final boolean self, final boolean friend, final boolean listed, final int target,
-                               final int actor)
+    static List<Choice> screen(final Member m)
     {
-        return screen(self, friend, listed, false, target, actor);
-    }
-
-    /**
-     * {@link #screen(boolean, boolean, boolean, int, int)}, and What is this bot? after the mute for a test client who
-     * is not a contact (docs/GROUP-SETTINGS.md section 7, rule 5: the page offers the items of rule 2 but Key and link,
-     * in their order; a test client is out of the dossier's list, so their name in the chat leads here).
-     */
-    static List<Choice> screen(final boolean self, final boolean friend, final boolean listed, final boolean botName,
-                               final int target, final int actor)
-    {
-        final List<Choice> choices = new ArrayList<>();
-        if (self)
-        {
-            return choices;
-        }
-        choices.add(friend ? Choice.OPEN_CHAT : Choice.ADD_FRIEND);
-        choices.add(Choice.MUTE);
-        if (botName && !friend)
-        {
-            choices.add(Choice.BOT_INFO);
-        }
-        if (!listed)
-        {
-            return choices;
-        }
-        // available() keeps the order of the menu: the changes of role, then removing.
-        for (final AirGroupModel.MemberAction action : AirGroupModel.MemberAction.available(target, actor))
-        {
-            choices.add(of(action));
-        }
+        final List<Choice> choices = sheet(m);
+        choices.remove(Choice.DETAILS);
         return choices;
     }
 

@@ -134,27 +134,67 @@ public class GroupSettingsMenuVectorsTest
         for (final JsonElement element : cases)
         {
             final JsonObject c = element.getAsJsonObject();
-            final String name = c.get("name").getAsString();
-            final JsonObject m = c.getAsJsonObject("member");
-            final AirGroupMemberChoices.Member member = new AirGroupMemberChoices.Member();
-            member.self = m.get("self").getAsBoolean();
-            member.groupLeft = m.get("groupLeft").getAsBoolean();
-            member.listed = m.get("listed").getAsBoolean();
-            member.key = m.get("key").getAsBoolean();
-            member.contact = m.get("contact").getAsBoolean();
-            member.id = m.get("id").getAsBoolean();
-            member.muted = m.get("muted").getAsBoolean();
-            member.hidden = m.get("hidden").getAsBoolean();
-            member.botName = HelperGroup.is_automated_test_name(m.get("name").getAsString());
-            member.role = ROLES.get(m.get("role").getAsString());
-            member.selfRole = ROLES.get(m.get("selfRole").getAsString());
-            final List<AirGroupMemberChoices.Choice> expected = new ArrayList<>();
-            for (final JsonElement item : c.getAsJsonArray("expect"))
-            {
-                expected.add(ITEMS.get(item.getAsString()));
-            }
-            assertEquals(name, expected, AirGroupMemberChoices.sheet(member));
+            assertEquals(c.get("name").getAsString(), expected(c), AirGroupMemberChoices.sheet(member(c)));
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-02, section 7, rule 5): the member's own page offers the items of rule 2 but Key and link, in their
+     * order and on their conditions: every {@code menu} case without {@code details}. Its own list had no Copy ID and no
+     * Hide or Show, and offered Add to contacts and the mute for a member of a group we left.
+     */
+    @Test
+    public void the_member_s_own_page_offers_the_menu_but_key_and_link()
+    {
+        final JsonArray cases = cases("menu");
+        assertEquals(21, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final List<AirGroupMemberChoices.Choice> expected = expected(c);
+            expected.remove(AirGroupMemberChoices.Choice.DETAILS);
+            final AirGroupMemberChoices.Member member = member(c);
+            final String name = c.get("name").getAsString();
+            assertEquals(name, expected, AirGroupMemberChoices.screen(member));
+            // The field with Send is the page's Write privately: there for a member toxcore lists, in a group we are
+            // in, never on our own page (an observer sees it off, with the reason).
+            assertEquals(name, member.listed && !member.self && !member.groupLeft,
+                         GroupPeerInfoActivity.writesHere(member));
+            if (expected.contains(AirGroupMemberChoices.Choice.PRIVATE_MESSAGE))
+            {
+                assertTrue(name, GroupPeerInfoActivity.writesHere(member));
+            }
+        }
+    }
+
+    /** What a {@code menu} case says of the member, as AirGroupMemberChoices reads it. */
+    private static AirGroupMemberChoices.Member member(final JsonObject c)
+    {
+        final JsonObject m = c.getAsJsonObject("member");
+        final AirGroupMemberChoices.Member member = new AirGroupMemberChoices.Member();
+        member.self = m.get("self").getAsBoolean();
+        member.groupLeft = m.get("groupLeft").getAsBoolean();
+        member.listed = m.get("listed").getAsBoolean();
+        member.key = m.get("key").getAsBoolean();
+        member.contact = m.get("contact").getAsBoolean();
+        member.id = m.get("id").getAsBoolean();
+        member.muted = m.get("muted").getAsBoolean();
+        member.hidden = m.get("hidden").getAsBoolean();
+        member.botName = HelperGroup.is_automated_test_name(m.get("name").getAsString());
+        member.role = ROLES.get(m.get("role").getAsString());
+        member.selfRole = ROLES.get(m.get("selfRole").getAsString());
+        return member;
+    }
+
+    /** The items a {@code menu} case expects, in their order. */
+    private static List<AirGroupMemberChoices.Choice> expected(final JsonObject c)
+    {
+        final List<AirGroupMemberChoices.Choice> expected = new ArrayList<>();
+        for (final JsonElement item : c.getAsJsonArray("expect"))
+        {
+            expected.add(ITEMS.get(item.getAsString()));
+        }
+        return expected;
     }
 
     @Test
@@ -245,8 +285,15 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(actions.contains("if (choices.isEmpty())"));
         final int gone = actions.indexOf("if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(");
         assertTrue(gone > 0 && actions.indexOf("R.string.air_group_member_not_here_format", gone) > gone);
-        assertTrue(source("GroupPeerInfoActivity.java").contains(
-                "AirGroupMemberChoices.screen(\n                member.self, s.friend, s.listed, HelperGroup.is_automated_test_name(member.name),"));
+        // The member's own page offers what the sheet offers but Key and link, read as the sheet reads it (rule 5).
+        final String page = source("GroupPeerInfoActivity.java");
+        assertTrue(page.contains("final List<AirGroupMemberChoices.Choice> rows = pageRows(AirGroupMemberChoices.screen(s.facts));"));
+        assertTrue(page.contains("messageSection.setVisibility(writesHere(s.facts) ? View.VISIBLE : View.GONE);"));
+        assertTrue(page.contains("facts.id = id;") && page.contains("facts.hidden = hidden;")
+                   && page.contains("facts.groupLeft = left;") && page.contains("facts.listed = state.listed;"));
+        // Rule 1: a name in the chat of a group we left opens nothing.
+        assertTrue(source("GroupMessageListActivity.java").contains(
+                "&& HelperGroup.is_group_we_left(group_identifier)))"));
         final String settings = source("GroupInfoActivity.java");
         assertTrue(settings.contains("final AirGroupSettingsModel.SettingsView view = AirGroupSettingsModel.settingsView("));
         // No number before the group synced (section 6, rule 6, GroupUnsyncedViewTest).

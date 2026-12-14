@@ -72,6 +72,7 @@ private slots:
     void toneFollowsTheGroupKeyWhenKnown();
     void headerAndHintCountTheMembersAndTheOnesOnline();
     void everyoneOnlineNobodyOnlineAloneAndNotConnected();
+    void whatGoesIntoTheQueueSaysItWaitsWhereSendWaits();
     void countsNeverContradictEachOther();
     void theHeaderCountsAndTheFieldSaysOnlyWhatHoldsAMessage();
     void aMemberIsRecentForAsLongAsTheRuleSays();
@@ -732,6 +733,35 @@ void TestAirGroup::headerAndHintCountTheMembersAndTheOnesOnline()
     QCOMPARE(AirStrings::groupHeaderText(large), QStringLiteral("31 участник, 21 в сети"));
     QCOMPARE(AirStrings::groupHeaderText(Air::GroupReach::make(3, 3, 1, true)),
              QStringLiteral("3 участника, 1 в сети"));
+}
+
+/**
+ * KHANDAQ (MED-19, 14.12.2026): while what shows goes into the group's queue now (a recording with
+ * its Send, the question of files), the line under the field says that it waits, as its entry will,
+ * where it said that Send waits for the group or for someone online; alone, our own node away, or
+ * someone online, it says what it says for a text.
+ */
+void TestAirGroup::whatGoesIntoTheQueueSaysItWaitsWhereSendWaits()
+{
+    const QString waits = QStringLiteral("Waits for someone in the group to come online");
+    QCOMPARE(AirStrings::text(AirStrings::Text::FileWaitsMembers), waits);
+    const Air::GroupReach nobody = Air::GroupReach::make(9, 9, 0, true);
+    const Air::GroupReach offline = Air::GroupReach::make(9, 9, 4, false);
+    for (const Air::GroupReach& reach : {nobody, offline}) {
+        const Air::GroupHint hint = Air::GroupHint::make(reach);
+        QVERIFY(hint.sendWaits());
+        QVERIFY(AirStrings::groupHintText(hint, false) != waits);
+        QCOMPARE(AirStrings::groupHintText(hint, false), AirStrings::groupHintText(hint));
+        QCOMPARE(AirStrings::groupHintText(hint, true), waits);
+    }
+    const Air::GroupReach alone = Air::GroupReach::make(1, 1, 0, true);
+    const Air::GroupReach all = Air::GroupReach::make(5, 5, 4, true);
+    for (const Air::GroupHint& hint :
+         {Air::GroupHint::make(alone), Air::GroupHint::make(all),
+          Air::GroupHint::make(offline, Air::NetworkState::Connecting),
+          Air::GroupHint::make(offline, Air::NetworkState::Offline)}) {
+        QCOMPARE(AirStrings::groupHintText(hint, true), AirStrings::groupHintText(hint));
+    }
 }
 
 void TestAirGroup::everyoneOnlineNobodyOnlineAloneAndNotConnected()

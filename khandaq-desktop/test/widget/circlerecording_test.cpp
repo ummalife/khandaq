@@ -289,14 +289,27 @@ public:
             GroupChatForm::sendCircle(path, tag);
         }
     }
+    /** KHANDAQ (MED-19, 14.12.2026): a voice note's file, kept as the group would take it. */
+    void sendPreparedFiles(const QStringList& paths) override
+    {
+        voiceSent.append(paths);
+    }
     /** The group of the test has nobody online: whether a send goes now is the test's. */
     bool canSendNow() const override
     {
         return sendable;
     }
+    /** KHANDAQ (MED-19, 14.12.2026): nine members and nobody else online, once the test says so. */
+    Air::GroupHint groupHint() const override
+    {
+        return nobodyOnline ? Air::GroupHint::make(Air::GroupReach::make(9, 9, 0, true))
+                            : GroupChatForm::groupHint();
+    }
     QVector<QPair<QString, QByteArray>> sent;
+    QStringList voiceSent;
     bool passOn = false;
     bool sendable = true;
+    bool nobodyOnline = false;
 };
 
 #ifndef KHANDAQ_VIDEO_MESSAGE_VECTORS
@@ -545,6 +558,8 @@ private slots:
     void aClickSwitchesAndIsKeptAndSaidOnce();
     void aHeldCircleGoesWhenLetGoWithItsTag();
     void aCircleIntoAGroupWhereNobodyIsGoesIntoItsQueue();
+    void aVoiceNoteIntoAGroupWhereNobodyIsGoesIntoItsQueue();
+    void whileWhatGoesIntoTheQueueShowsTheLineSaysItWaits();
     void underASecondNothingGoes();
     void aLockedCircleIsStoppedShownAndSent();
     void deleteAndSlideToCancelSendNothing();
@@ -1082,6 +1097,113 @@ void TestCircleRecording::aCircleIntoAGroupWhereNobodyIsGoesIntoItsQueue()
     for (const auto& sent : form->sent) {
         removeSent(sent.first);
     }
+}
+
+/**
+ * KHANDAQ (MED-19, 14.12.2026): a voice note into a group where nobody would get it yet goes into
+ * the group's queue as a circle does, held and let go or by Send while recorded hands-free; it
+ * waited with Send while the microphone kept recording, in memory only, and a quit lost it. While
+ * it is recorded with its Send, the line under the field says that it waits, where it said that
+ * Send waits (AirStrings::groupHintText, forQueue).
+ */
+void TestCircleRecording::aVoiceNoteIntoAGroupWhereNobodyIsGoesIntoItsQueue()
+{
+    form->sendable = false;
+    form->nobodyOnline = true;
+    const auto line = [this] {
+        return composer()->findChild<QLabel*>(QStringLiteral("composerHint"))->text();
+    };
+    const QString sendWaits = AirStrings::text(AirStrings::Text::GroupHintNobody);
+    const QString itWaits = AirStrings::text(AirStrings::Text::FileWaitsMembers);
+    settings->setRecordsCircles(false);
+    form->setVisible(false);
+    form->setVisible(true);
+    QCOMPARE(composer()->recordKind(), AirComposer::RecordKind::Voice);
+    // Held and let go: it goes at once, once written.
+    holdDown(button());
+    QVERIFY(AirVoiceRecorder::instance().isRecordingFor(form.get()));
+    QCOMPARE(line(), itWaits);
+    say(1200);
+    letGo(button());
+    QTRY_COMPARE_WITH_TIMEOUT(form->voiceSent.size(), 1, 20000);
+    QCOMPARE(line(), sendWaits);
+    QVERIFY(!AirVoiceRecorder::instance().isRecording());
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+
+    // Hands-free: Send goes, where Send of a text waits.
+    auto* const send = composer()->findChild<QAbstractButton*>(QStringLiteral("composerSend"));
+    QVERIFY(send);
+    holdDown(button());
+    moveBy(button(), QPoint(0, -AirRecordGesture::lockDistance - 4));
+    letGo(button());
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::Locked);
+    say(1200);
+    QCOMPARE(line(), itWaits);
+    QVERIFY(send->isVisible());
+    QVERIFY(send->isEnabled());
+    send->click();
+    QTRY_COMPARE_WITH_TIMEOUT(form->voiceSent.size(), 2, 20000);
+    QVERIFY(form->voiceSent.at(0) != form->voiceSent.at(1));
+    QVERIFY(!AirVoiceRecorder::instance().isRecording());
+    // Nothing recorded now: Send of a text waits again.
+    QCOMPARE(composer()->recordingStage(), AirComposer::RecordingStage::None);
+    QVERIFY(!send->isEnabled());
+    QCOMPARE(line(), sendWaits);
+    for (const QString& path : form->voiceSent) {
+        QFile::remove(path);
+    }
+}
+
+/**
+ * KHANDAQ (MED-19, 14.12.2026): in a group where nobody would get a text now, the line under the
+ * field says that what shows waits, while it goes into the group's queue: a circle in its preview
+ * with its Send, and the question of files to send; once it went or the question closed, that Send
+ * waits again (AirStrings::groupHintText, forQueue).
+ */
+void TestCircleRecording::whileWhatGoesIntoTheQueueShowsTheLineSaysItWaits()
+{
+    form->sendable = false;
+    form->nobodyOnline = true;
+    const auto line = [this] {
+        return composer()->findChild<QLabel*>(QStringLiteral("composerHint"))->text();
+    };
+    const QString sendWaits = AirStrings::text(AirStrings::Text::GroupHintNobody);
+    const QString itWaits = AirStrings::text(AirStrings::Text::FileWaitsMembers);
+
+    holdACircle();
+    moveBy(button(), QPoint(0, -AirRecordGesture::lockDistance - 4));
+    letGo(button());
+    say(1500);
+    composer()->findChild<QAbstractButton*>(QStringLiteral("composerCircleStop"))->click();
+    QTRY_COMPARE_WITH_TIMEOUT(overlay()->stage(), AirCircleRecording::Stage::Preview, 20000);
+    QCOMPARE(line(), itWaits);
+    composer()->findChild<QAbstractButton*>(QStringLiteral("composerSend"))->click();
+    QCOMPARE(form->sent.size(), 1);
+    QCOMPARE(line(), sendWaits);
+    removeSent(form->sent.first().first);
+
+    // Files go into the queue whoever is there: while their question is open, the line says so.
+    QTemporaryDir files;
+    QVERIFY(files.isValid());
+    const QString paper = files.filePath(QStringLiteral("notes.txt"));
+    QFile written(paper);
+    QVERIFY(written.open(QIODevice::WriteOnly) && written.write("notes") == 5);
+    written.close();
+    QVERIFY(QMetaObject::invokeMethod(form.get(), "onPasteFiles",
+                                      Q_ARG(QStringList, QStringList{paper})));
+    AirDialog* dialog = nullptr;
+    QTRY_VERIFY((dialog = form->window()->findChild<AirDialog*>()) != nullptr);
+    QCOMPARE(line(), itWaits);
+    dialog->cancel();
+    QTRY_VERIFY(!form->window()->findChild<AirDialog*>());
+    QTRY_COMPARE(line(), sendWaits);
+
+    // The form goes while a question of its files is open, its child: the question going after the
+    // form's own parts calls nothing of the form (it did, and crashed).
+    QVERIFY(QMetaObject::invokeMethod(form.get(), "onPasteFiles",
+                                      Q_ARG(QStringList, QStringList{paper})));
+    QTRY_VERIFY(form->findChild<AirDialog*>() != nullptr);
+    form.reset();
 }
 
 void TestCircleRecording::underASecondNothingGoes()

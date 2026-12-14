@@ -384,6 +384,7 @@ private slots:
     void aFileThatDoesNotPlayIsNotAskedForAgain();
     void theTranscriptAutoplaysTheNearestToTheEndOnlyWhenItMay();
     void theChatListAndAReplySayVideoMessage();
+    void aCircleOfOursThatWaitsHasTheClockOnThePlateOfItsTime();
     void aScreenReaderHearsOneElement();
     void circleShots();
 
@@ -1167,6 +1168,105 @@ void TestVideoMessage::theChatListAndAReplySayVideoMessage()
     QVERIFY2(quote->getSpokenText().contains(QStringLiteral("Video message")),
              qPrintable(quote->getSpokenText()));
     QVERIFY(quote->boundingRect().height() >= Air::VideoMessage::quoteSide + 8);
+}
+
+/**
+ * KHANDAQ (MED-19, 14.12.2026): a circle of ours that waits has the clock on the plate of its time,
+ * as a text that waits: in a group while it waits in the queue for a member or for our own node
+ * (PAUSED: FileNote::WaitsMembers, WaitsOwnNode), the clock of transit, and nothing once it goes or
+ * went, a group file having no receipt; with a person while they have not taken it yet
+ * (FileNote::WaitsAccept), as a file of ours there always had. A circle of a member, and a file of
+ * ours that is not a circle (its own line says it waits), have no mark.
+ */
+void TestVideoMessage::aCircleOfOursThatWaitsHasTheClockOnThePlateOfItsTime()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = copyOfFixture(dir, QStringLiteral("circle_1a2b3c4e.mp4"));
+    QVERIFY(!path.isEmpty());
+    uint8_t bytes[ToxPk::size];
+    std::fill(std::begin(bytes), std::end(bytes), uint8_t{0x33});
+    const ToxPk bilalKey(bytes);
+    const ToxPk self = core->getSelfPublicKey();
+    FriendList friends;
+    GroupList groups;
+    SessionChatLog log(*core, friends, groups);
+    // Each made by its offer (INITIALIZING), as the log takes a file, then waiting.
+    ToxFile ours = circleFile(31, path, QFileInfo(path).size(), fixtureMs, ToxFile::SENDING,
+                              ToxFile::INITIALIZING);
+    ToxFile theirs =
+        circleFile(32, QString(), 1600000, 8000, ToxFile::RECEIVING, ToxFile::INITIALIZING);
+    ToxFile paper(33, 0, QStringLiteral("notes.pdf"), path, 4000, ToxFile::SENDING);
+    paper.resumeFileId = QByteArray(32, '\x5D');
+    for (const std::pair<ToxPk, ToxFile*>& one :
+         {std::make_pair(self, &ours), std::make_pair(bilalKey, &theirs),
+          std::make_pair(self, &paper)}) {
+        log.onFileUpdated(one.first, *one.second);
+        one.second->status = ToxFile::PAUSED;
+        log.onFileUpdated(one.first, *one.second);
+    }
+    ChatWidget transcript(log, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                          ChatWidget::Kind::Group);
+    transcript.resize(560, 900);
+    transcript.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&transcript));
+    // The mark of the line whose file is number, or null where it has none.
+    const auto markOf = [&transcript](uint32_t number) -> AirMark* {
+        for (const ChatLine::Ptr& line : transcript.spokenLines()) {
+            FileTransferWidget* const card = line ? cardOf(*line) : nullptr;
+            if (card && card->file().fileNum == number) {
+                return qobject_cast<AirMark*>(line->getContent(3));
+            }
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(markOf(31) != nullptr, 3000);
+    QCOMPARE(markOf(31)->getStatus(), Air::EntryStatus::Transit);
+    QVERIFY(markOf(31)->isShown());
+    QVERIFY(!markOf(32));
+    QVERIFY(!markOf(33));
+
+    // It goes: no mark; it waits again (the member left before all of it went): the clock; it went:
+    // none.
+    for (const std::pair<ToxFile::FileStatus, bool>& step :
+         {std::make_pair(ToxFile::TRANSMITTING, false), std::make_pair(ToxFile::PAUSED, true),
+          std::make_pair(ToxFile::FINISHED, false)}) {
+        ours.status = step.first;
+        log.onFileUpdated(self, ours);
+        QTRY_COMPARE_WITH_TIMEOUT(markOf(31)->isShown(), step.second, 3000);
+        QCOMPARE(markOf(31)->getStatus(),
+                 step.second ? Air::EntryStatus::Transit : Air::EntryStatus::None);
+    }
+
+    // With a person, one they have not taken yet: a clock, as a file of ours there.
+    uint8_t aminaBytes[ToxPk::size];
+    std::fill(std::begin(aminaBytes), std::end(aminaBytes), uint8_t{0x34});
+    const ToxPk aminaKey(aminaBytes);
+    friends.addFriend(3, aminaKey, *settings)->setName(QStringLiteral("Amina"));
+    SessionChatLog personLog(*core, friends, groups);
+    ToxFile offered = circleFile(34, path, QFileInfo(path).size(), fixtureMs, ToxFile::SENDING,
+                                 ToxFile::INITIALIZING);
+    offered.friendId = 3;
+    personLog.onFileUpdated(self, offered);
+    ChatWidget person(personLog, *core, *documents, *smileys, *settings, style, messages, nullptr,
+                      ChatWidget::Kind::Person);
+    person.resize(560, 900);
+    person.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&person));
+    const auto offeredMarkOf = [&person]() -> AirMark* {
+        for (const ChatLine::Ptr& line : person.spokenLines()) {
+            FileTransferWidget* const card = line ? cardOf(*line) : nullptr;
+            if (card && card->isCircle()) {
+                return qobject_cast<AirMark*>(line->getContent(3));
+            }
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(offeredMarkOf() != nullptr, 3000);
+    AirMark* const offeredMark = offeredMarkOf();
+    QVERIFY(offeredMark->isShown());
+    QVERIFY(offeredMark->getStatus() == Air::EntryStatus::Transit
+            || offeredMark->getStatus() == Air::EntryStatus::Sending);
 }
 
 /**

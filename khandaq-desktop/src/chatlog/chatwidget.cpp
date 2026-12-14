@@ -92,6 +92,23 @@ int constexpr maxWindowSize = 300;
 // Amount of messages to purge when removing messages
 int constexpr windowChunkSize = 100;
 
+/**
+ * KHANDAQ (MED-19, 14.12.2026): a file of the log that stands as a circle, by the rules of its
+ * tile (FileTransferWidget): its name, size and tag, and a build that reads video.
+ */
+bool isCircleItem(const ChatLogItem& item)
+{
+    if (item.getContentType() != ChatLogItem::ContentType::fileTransfer) {
+        return false;
+    }
+    const ToxFile& file = item.getContentAsFile().file;
+    return Air::VideoMessage::kindOf(file.fileName,
+                                     static_cast<qint64>(file.progress.getFileSize()),
+                                     file.resumeFileId)
+               .isCircle()
+           && AirVideoFrame::canRead();
+}
+
 template <class T>
 T clamp(T x, T min, T max)
 {
@@ -3169,11 +3186,13 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
     }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     const ChatLogItem::ContentType type = item.getContentType();
+    // KHANDAQ (MED-19, 14.12.2026): and a circle of ours in a group, the clock while it waits.
     look.hasMark = isSelf
                    && ((personChat
                         && (type == ChatLogItem::ContentType::message
                             || type == ChatLogItem::ContentType::fileTransfer))
-                       || (groupChat && type == ChatLogItem::ContentType::message));
+                       || (groupChat
+                           && (type == ChatLogItem::ContentType::message || isCircleItem(item))));
     look.status = look.hasMark ? statusOf(item, !entry.isNull()) : Air::EntryStatus::None;
     // KHANDAQ (28.11.2026, inbox #10): a reply to a message deleted here says so. KHANDAQ
     // (29.11.2026, review) Its quote leads only where its head names the message by its time
@@ -3430,8 +3449,13 @@ Air::EntryStatus ChatWidget::statusOf(const ChatLogItem& item, bool privateEntry
         return personChat && seenUpToMs >= 0 && time.toMSecsSinceEpoch() <= seenUpToMs;
     };
     if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
-        // Two checks once the person has all of it, a clock while it waits or moves.
         const ChatLogFile& file = item.getContentAsFile();
+        if (groupChat) {
+            // KHANDAQ (MED-19, 14.12.2026): a circle of ours, the clock while it waits.
+            return isCircleItem(item) ? Air::groupCircleStatus(file.file.status)
+                                      : Air::EntryStatus::None;
+        }
+        // Two checks once the person has all of it, a clock while it waits or moves.
         return Air::seenStatus(Air::fileStatus(file.file, personOnline), seen(file.timestamp));
     }
     if (item.getContentType() != ChatLogItem::ContentType::message) {

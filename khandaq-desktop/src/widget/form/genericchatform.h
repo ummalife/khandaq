@@ -156,7 +156,7 @@ public:
     /**
      * KHANDAQ (MED-19, 13.12.2026), test builds only: a copy of the MP4 at source shows as a
      * circle of ours in its preview, as a recording stopped there, with Send and the cross; what
-     * Send does then is the form's (sendCirclePreview, canSendCircleNow).
+     * Send does then is the form's (sendCirclePreview, canSendRecordingNow).
      */
     void showCirclePreviewForShots(const QString& source, qint64 durationMs);
 #endif
@@ -430,18 +430,25 @@ protected:
     /** Whether Send may hand the text over now; a form that limits it says why under the field. */
     virtual bool canSendNow() const;
     /**
-     * KHANDAQ (MED-19, 13.12.2026): whether a circle goes now, held and let go or by Send of its
-     * preview: as a text by default (canSendNow). A group's queue takes one while nobody in it
-     * would get it yet (GroupChatForm).
+     * KHANDAQ (MED-19, 13.12.2026): whether a recording goes now, a circle held and let go or by
+     * Send of its preview, and since 14.12.2026 a voice note too: as a text by default
+     * (canSendNow). A group's queue takes one while nobody in it would get it yet (GroupChatForm).
      */
-    virtual bool canSendCircleNow() const;
+    virtual bool canSendRecordingNow() const;
     /**
-     * KHANDAQ (MED-19, 13.12.2026): a circle shows in its preview, or its preview went: Send may
-     * go where it does not for a text (canSendCircleNow).
+     * KHANDAQ (MED-19, 14.12.2026): what may go shows or went: a recording in the field's row (a
+     * voice note recorded, a circle in its preview; the composer's stage changed), or the question
+     * of files or an album to send opened or closed. Send and the line under the field may say
+     * otherwise than for a text (GroupChatForm). Nothing by default.
      */
-    virtual void circlePreviewChanged();
-    /** KHANDAQ (MED-19, 13.12.2026): a circle shows in its preview, written or being written. */
-    bool showsCirclePreview() const;
+    virtual void toSendShownChanged();
+    /**
+     * KHANDAQ (MED-19, 14.12.2026): a recording of this chat shows with its Send: a circle in its
+     * preview, written or being written, or a voice note being recorded.
+     */
+    bool showsRecordingToSend() const;
+    /** KHANDAQ (MED-19, 14.12.2026): the question of files or an album to send here is open. */
+    bool showsFilesToSend() const;
     /**
      * KHANDAQ (28.11.2026): whether Edit shows in the menu on the entry at idx; a form that sends
      * edits says so (editWayOf). Nowhere by default.
@@ -596,6 +603,11 @@ protected:
      * through sendPreparedAlbum.
      */
     void offerAlbum(const QStringList& paths);
+    /**
+     * KHANDAQ (MED-19, 14.12.2026): the question of files or an album to send, open until dialog
+     * goes, counts for showsFilesToSend; toSendShownChanged both ways.
+     */
+    void countFilesOffer(QWidget* dialog);
     /**
      * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): Send of that dialog. Each photo and video among paths
      * (Air::MediaClean::isMediaName) goes as its clean copy (Air::MediaClean::prepare, off the main thread), every
@@ -776,6 +788,15 @@ private:
     bool recordingHeld = false;
     /** A circle stopped: being written for its preview, or shown with Send and Delete. */
     bool circleInPreview = false;
+    /** KHANDAQ (MED-19, 14.12.2026): questions of files or an album to send open. */
+    int filesOffered = 0;
+    /**
+     * KHANDAQ (MED-19, 14.12.2026): the context of what calls toSendShownChanged (the composer's
+     * stage, a question of files that goes). It goes with the members, so that nothing calls it
+     * once the form is no longer one: a question that is a child of the form goes after them, in
+     * ~QWidget.
+     */
+    QObject toSendWatch;
     QString circlePreviewPath;
     QByteArray circlePreviewTag;
     /** Which circle a write that ends belongs to: a later one makes it stale. */

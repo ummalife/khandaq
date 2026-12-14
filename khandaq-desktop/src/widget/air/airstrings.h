@@ -2104,6 +2104,13 @@ QString groupHeaderText(const Air::GroupReach& reach);
  */
 QString groupHintText(const Air::GroupHint& hint);
 /**
+ * KHANDAQ (MED-19, 14.12.2026): the line under the field while what shows goes into the group's
+ * queue now, a recording or files (forQueue): where groupHintText says Send waits for the group or
+ * for someone online, it says what that one does instead, as its entry will ("Waits for someone in
+ * the group to come online", FileNote::WaitsMembers); else as groupHintText.
+ */
+QString groupHintText(const Air::GroupHint& hint, bool forQueue);
+/**
  * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join by the group's ID
  * after Enter password waits for an invitation, "If the group does not open, ask Amina to invite
  * you again.", the contact whose invitation was taken isolated; with no contact to name (empty),

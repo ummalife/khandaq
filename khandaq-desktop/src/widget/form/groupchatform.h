@@ -236,16 +236,26 @@ protected:
     void dropEvent(QDropEvent* ev) final;
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
+    /**
+     * Who gets a message sent now, for the line under the field and whether Send waits
+     * (Air::GroupHint::make of the group's reach and our own node). KHANDAQ (MED-19, 14.12.2026):
+     * a test's form may give another.
+     */
+    virtual Air::GroupHint groupHint() const;
     bool canSendNow() const override;
     /**
      * KHANDAQ (MED-19, 13.12.2026): a circle goes whenever we may write in the group, also while
      * nobody in it would get it yet: it waits in the group's queue, as a file does, keeps its row
      * across a start (Widget::resumeWaitingGroupFiles) and goes with its tag once someone can get
-     * it. It waited in its preview with Send, in memory only, and a quit lost it.
+     * it. It waited in its preview with Send, in memory only, and a quit lost it. Since 14.12.2026
+     * a voice note too, which waited with Send while the microphone kept recording.
      */
-    bool canSendCircleNow() const override;
-    /** Send of a circle's preview goes while it does not for a text (canSendCircleNow). */
-    void circlePreviewChanged() override;
+    bool canSendRecordingNow() const override;
+    /**
+     * Send of a recording goes while it does not for a text (canSendRecordingNow), and the line
+     * under the field says what waits (refreshComposeHint).
+     */
+    void toSendShownChanged() override;
     /** Report shows on a message or a file someone else sent (SPEC-community, item 5). */
     void prepareChatMenu(QPoint globalPos) override;
     /**
@@ -412,6 +422,11 @@ private:
      * someone besides us would get them (Air::groupTakesText), and we are more than an observer.
      */
     void sendPendingEdits();
+    /**
+     * The line under the field while we may write: why a message cannot go now (groupHintText);
+     * KHANDAQ (MED-19, 14.12.2026): while what shows goes into the queue, that it waits.
+     */
+    void refreshComposeHint();
     void refreshCounter();
     void toggleDossier();
     AirGroupInfo dossierInfo() const;

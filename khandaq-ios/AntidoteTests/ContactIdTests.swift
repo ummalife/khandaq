@@ -550,8 +550,8 @@ final class ContactIdTests: XCTestCase {
     // once. No row of a contact changes then, so the screens that draw the group's members (the photo of the contact, Add
     // to contacts, where the contact is online) hear of it as a change of its members.
 
-    /// Bilal, a contact already, offers in this group: the accept goes at once, Bilal is known as the contact here, and
-    /// the screens of the group hear of it.
+    /// Bilal, whose offer in this group names a contact: once that contact confirms him (SEC-08), the accept goes, Bilal
+    /// is known as the contact here, and the screens of the group hear of it.
     func testAnOfferFromAMemberWhoIsAContactAlreadyTellsTheScreensOfTheGroup() throws {
         let world = try offerWorld(listing: [bilal(online: true)])
         world.groups.refreshPeers(for: world.chat)
@@ -560,13 +560,19 @@ final class ContactIdTests: XCTestCase {
 
         try deliver(.offer, nonce: "0123456789abcdef", fromBilalIn: world)
 
+        // KHANDAQ (SEC-08): nothing until the contact confirms the member over their own connection.
+        XCTAssertNil(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat))
+        XCTAssertEqual(world.tox.offers.count, 0, "the accept went before the contact confirmed the member")
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member the contact has not confirmed")
+        world.impl.contact(bilalContactKey, answeredSubject: try bilalSubject(in: world), yes: true)
+
         XCTAssertEqual(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat), bilalContactKey)
         XCTAssertEqual(world.tox.offers.compactMap { OCTGroupContactExchange.parsePacket($0.data)?.kind }, [.accept])
         XCTAssertEqual(heard.chats, [world.chat.uniqueIdentifier], "the screens of the group did not hear that Bilal is the contact")
     }
 
-    /// Add to contacts on Bilal, a contact already: their accept makes them known as the contact here, and the screens of
-    /// the group hear of it.
+    /// Add to contacts on Bilal, whose accept names a contact: once that contact confirms him (SEC-08), Bilal is known as
+    /// the contact here, and the screens of the group hear of it.
     func testAnAcceptFromAMemberWhoIsAContactAlreadyTellsTheScreensOfTheGroup() throws {
         let world = try offerWorld(listing: [bilal(online: true)])
         world.groups.refreshPeers(for: world.chat)
@@ -577,6 +583,11 @@ final class ContactIdTests: XCTestCase {
         let heard = listenForMembers(of: world)
 
         try deliver(.accept, nonce: offer.nonceHex, fromBilalIn: world)
+
+        // KHANDAQ (SEC-08): nothing until the contact confirms the member over their own connection.
+        XCTAssertNil(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat))
+        XCTAssertEqual(heard.chats, [], "the screens heard of a member the contact has not confirmed")
+        world.impl.contact(bilalContactKey, answeredSubject: try bilalSubject(in: world), yes: true)
 
         XCTAssertEqual(world.groups.contactPublicKey(forMemberPublicKeyHex: bilalKey, in: world.chat), bilalContactKey)
         XCTAssertEqual(heard.chats, [world.chat.uniqueIdentifier], "the screens of the group did not hear that Bilal is the contact")
@@ -798,6 +809,11 @@ final class ContactIdTests: XCTestCase {
                           realmManager: bed.realmManager,
                           chat: bed.chat,
                           chatId: chatId)
+    }
+
+    /// KHANDAQ (SEC-08): the subject of the question about Bilal's key in the group of `world`.
+    private func bilalSubject(in world: OfferWorld) throws -> Data {
+        return try XCTUnwrap(OCTGroupMemberProof.subject(chatIdHex: world.chatId, memberPublicKeyHex: bilalKey))
     }
 
     /// Hands objcTox a packet of the exchange with Bilal's own ID from Bilal (peer 2) in the group of `world`, as toxcore's

@@ -7,6 +7,7 @@
 #import "OCTToxConstants.h"
 
 @class OCTTox;
+@class OCTGroupMemberProofPacket;
 
 /**
  * All delegate methods will be called on main thread.
@@ -146,6 +147,12 @@
                                              groupChatIdHex:(NSString *)groupChatIdHex
                                          memberPublicKeyHex:(NSString *)memberPublicKeyHex
                                                friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
+ * KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 2): a friend asks whether a member's key in a group is ours,
+ * or answers our question about a member ("KQ" lossless packet 162 of why 03, 04 or 05, 37 bytes; its bytes held).
+ */
+- (void)tox:(OCTTox *)tox friendMemberProofPacket:(OCTGroupMemberProofPacket *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
  * KHANDAQ (0.2.64): the friend's push preview key (lossless packet 190/01, docs/PUSH_PREVIEWS.md): what

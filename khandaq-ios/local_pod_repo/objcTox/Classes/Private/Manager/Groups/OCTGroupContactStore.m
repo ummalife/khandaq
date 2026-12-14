@@ -36,6 +36,11 @@ static NSString *const kOCTGroupContactLinkPrefix = @"kqgclink|";
 static NSString *const kOCTGroupContactNamePrefix = @"kqgcname|";
 // KHANDAQ (#48 packet copies): kqgcans|<group>|<member>|<nonce>, lower case, the time it was answered.
 static NSString *const kOCTGroupContactAnsweredPrefix = @"kqgcans|";
+// KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): kqgcclaim|<group>|<member>, a claim no client of before reads;
+// a link of kqgclink carries "v" 1 once its contact confirmed it. kqgcdeny|<group>|<member>|<contact>: when that
+// contact said no about that member.
+static NSString *const kOCTGroupContactClaimPrefix = @"kqgcclaim|";
+static NSString *const kOCTGroupContactDenialPrefix = @"kqgcdeny|";
 
 static NSString *OCTGroupContactString(NSDictionary *fields, NSString *key)
 {
@@ -49,6 +54,12 @@ static NSTimeInterval OCTGroupContactTime(NSDictionary *fields, NSString *key)
     return [value isKindOfClass:[NSNumber class]] ? [value doubleValue] : 0;
 }
 
+/// KHANDAQ (SEC-08): a row of kqgclink its contact confirmed.
+static BOOL OCTGroupContactConfirmed(NSDictionary *fields)
+{
+    return OCTGroupContactTime(fields, @"v") > 0;
+}
+
 @implementation OCTGroupContactPendingOffer
 
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
@@ -57,6 +68,7 @@ static NSTimeInterval OCTGroupContactTime(NSDictionary *fields, NSString *key)
                               nonceHex:(NSString *)nonceHex
                                 sentAt:(NSTimeInterval)sentAt
                                waiting:(BOOL)waiting
+                                silent:(BOOL)silent
 {
     self = [super init];
     if (self) {
@@ -66,8 +78,25 @@ static NSTimeInterval OCTGroupContactTime(NSDictionary *fields, NSString *key)
         _nonceHex = [nonceHex.lowercaseString copy];
         _sentAt = sentAt;
         _waiting = waiting;
+        _silent = silent;
     }
     return self;
+}
+
+- (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
+                    memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                            memberName:(NSString *)memberName
+                              nonceHex:(NSString *)nonceHex
+                                sentAt:(NSTimeInterval)sentAt
+                               waiting:(BOOL)waiting
+{
+    return [self initWithGroupChatIdHex:groupChatIdHex
+                     memberPublicKeyHex:memberPublicKeyHex
+                             memberName:memberName
+                               nonceHex:nonceHex
+                                 sentAt:sentAt
+                                waiting:waiting
+                                 silent:NO];
 }
 
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
@@ -128,6 +157,39 @@ static NSTimeInterval OCTGroupContactTime(NSDictionary *fields, NSString *key)
     if (self) {
         _contactPublicKeyHex = [contactPublicKeyHex.uppercaseString copy];
         _contactAddressHex = contactAddressHex.length > 0 ? [contactAddressHex.uppercaseString copy] : nil;
+    }
+    return self;
+}
+
+@end
+
+@implementation OCTGroupContactClaim
+
+- (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
+                    memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                   contactPublicKeyHex:(NSString *)contactPublicKeyHex
+                     contactAddressHex:(nullable NSString *)contactAddressHex
+                            memberName:(NSString *)memberName
+                              nonceHex:(NSString *)nonceHex
+                           acceptWaits:(BOOL)acceptWaits
+                        madeByExchange:(BOOL)madeByExchange
+                                 since:(NSTimeInterval)since
+                             confirmed:(BOOL)confirmed
+                            selfKeyHex:(NSString *)selfKeyHex
+{
+    self = [super init];
+    if (self) {
+        _groupChatIdHex = [groupChatIdHex.lowercaseString copy];
+        _memberPublicKeyHex = [memberPublicKeyHex.lowercaseString copy];
+        _contactPublicKeyHex = [contactPublicKeyHex.uppercaseString copy];
+        _contactAddressHex = contactAddressHex.length > 0 ? [contactAddressHex.uppercaseString copy] : nil;
+        _memberName = [memberName ?: @"" copy];
+        _nonceHex = [(nonceHex ?: @"").lowercaseString copy];
+        _acceptWaits = acceptWaits;
+        _madeByExchange = madeByExchange;
+        _since = since;
+        _confirmed = confirmed;
+        _selfKeyHex = [(selfKeyHex ?: @"").uppercaseString copy];
     }
     return self;
 }
@@ -199,7 +261,8 @@ static NSTimeInterval OCTGroupContactTime(NSDictionary *fields, NSString *key)
                                                                                           memberName:OCTGroupContactString(fields, @"n")
                                                                                             nonceHex:OCTGroupContactString(fields, @"o")
                                                                                               sentAt:OCTGroupContactTime(fields, @"t")
-                                                                                             waiting:OCTGroupContactTime(fields, @"w") > 0];
+                                                                                             waiting:OCTGroupContactTime(fields, @"w") > 0
+                                                                                              silent:OCTGroupContactTime(fields, @"q") > 0];
     if (offer.groupChatIdHex.length != 64 || offer.memberPublicKeyHex.length != 64 || offer.nonceHex.length != 16) {
         return nil;
     }
@@ -247,6 +310,9 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
     } mutableCopy];
     if (offer.waiting) {
         fields[@"w"] = @1;
+    }
+    if (offer.silent) {
+        fields[@"q"] = @1;
     }
     [self write:fields forKey:key];
 }
@@ -361,7 +427,8 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
                                                                                  memberName:offer.memberName
                                                                                    nonceHex:offer.nonceHex
                                                                                      sentAt:sentAt
-                                                                                    waiting:NO]
+                                                                                    waiting:NO
+                                                                                     silent:offer.silent]
                          forKey:key];
         return YES;
     }
@@ -507,6 +574,7 @@ static NSObject *OCTGroupContactAnsweredOffersLock(void)
     [self write:@{
         @"c": link.contactPublicKeyHex,
         @"a": link.contactAddressHex ?: @"",
+        @"v": @1,
     } forKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactLinkPrefix member:memberPublicKeyHex group:groupChatIdHex]];
 }
 
@@ -519,7 +587,8 @@ static NSObject *OCTGroupContactAnsweredOffersLock(void)
                                                                                  member:memberPublicKeyHex
                                                                                   group:groupChatIdHex]];
     NSString *contact = OCTGroupContactString(fields, @"c");
-    if (contact.length != 64) {
+    // KHANDAQ (SEC-08): a link only, which its contact confirmed.
+    if (contact.length != 64 || ! OCTGroupContactConfirmed(fields)) {
         return nil;
     }
     NSString *address = OCTGroupContactString(fields, @"a");
@@ -538,9 +607,10 @@ static NSObject *OCTGroupContactAnsweredOffersLock(void)
     NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
     for (NSString *key in rows) {
         NSString *member = [key substringFromIndex:prefix.length];
-        // As linkForMember:inGroup: reads a row.
-        NSString *contact = OCTGroupContactString([OCTGroupContactStore fieldsFromValue:rows[key]], @"c");
-        if (member.length == 64 && contact.length == 64) {
+        // As linkForMember:inGroup: reads a row: a link only, which its contact confirmed.
+        NSDictionary *fields = [OCTGroupContactStore fieldsFromValue:rows[key]];
+        NSString *contact = OCTGroupContactString(fields, @"c");
+        if (member.length == 64 && contact.length == 64 && OCTGroupContactConfirmed(fields)) {
             contacts[member] = contact.uppercaseString;
         }
     }
@@ -555,8 +625,10 @@ static NSObject *OCTGroupContactAnsweredOffersLock(void)
     }
     NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactLinkPrefix];
     for (NSString *key in rows) {
-        NSString *contact = OCTGroupContactString([OCTGroupContactStore fieldsFromValue:rows[key]], @"c");
-        if (contact.length != 64 || [contact caseInsensitiveCompare:contactPublicKeyHex] != NSOrderedSame) {
+        NSDictionary *fields = [OCTGroupContactStore fieldsFromValue:rows[key]];
+        NSString *contact = OCTGroupContactString(fields, @"c");
+        if (contact.length != 64 || [contact caseInsensitiveCompare:contactPublicKeyHex] != NSOrderedSame
+            || ! OCTGroupContactConfirmed(fields)) {
             continue;
         }
         // kqgclink|<group>|<member>
@@ -571,6 +643,359 @@ static NSObject *OCTGroupContactAnsweredOffersLock(void)
         [members[group] addObject:parts[1].lowercaseString];
     }
     return members;
+}
+
+#pragma mark - Claims and their proof
+
+/// The lock of the claims and links, whichever store writes them: an answer and a packet of the group may come together.
+static NSObject *OCTGroupContactClaimsLock(void)
+{
+    static NSObject *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lock = [NSObject new];
+    });
+    return lock;
+}
+
+/// The claim or the link a row holds; `key` names the group and the member after `prefix`.
++ (nullable OCTGroupContactClaim *)claimFromKey:(NSString *)key value:(nullable NSString *)value prefix:(NSString *)prefix
+{
+    NSArray<NSString *> *parts = [[key substringFromIndex:prefix.length] componentsSeparatedByString:@"|"];
+    NSDictionary *fields = [self fieldsFromValue:value];
+    NSString *contact = OCTGroupContactString(fields, @"c");
+    if (parts.count != 2 || parts[0].length != 64 || parts[1].length != 64 || contact.length != 64) {
+        return nil;
+    }
+    NSString *address = OCTGroupContactString(fields, @"a");
+    BOOL addressHolds = [OCTGroupContactExchange isValidAddressHex:address]
+        && [[address substringToIndex:64] caseInsensitiveCompare:contact] == NSOrderedSame;
+    BOOL link = [prefix isEqualToString:kOCTGroupContactLinkPrefix];
+    return [[OCTGroupContactClaim alloc] initWithGroupChatIdHex:parts[0]
+                                             memberPublicKeyHex:parts[1]
+                                            contactPublicKeyHex:contact
+                                              contactAddressHex:addressHolds ? address : nil
+                                                     memberName:OCTGroupContactString(fields, @"n")
+                                                       nonceHex:OCTGroupContactString(fields, @"o")
+                                                    acceptWaits:OCTGroupContactTime(fields, @"w") > 0
+                                                 madeByExchange:OCTGroupContactTime(fields, @"m") > 0
+                                                          since:OCTGroupContactTime(fields, @"s")
+                                                      confirmed:link && OCTGroupContactConfirmed(fields)
+                                                     selfKeyHex:OCTGroupContactString(fields, @"k")];
+}
+
+/// The fields a claim or a link is written with.
++ (NSDictionary *)fieldsOfClaim:(OCTGroupContactClaim *)claim confirmed:(BOOL)confirmed selfKeyHex:(nullable NSString *)selfKeyHex
+{
+    NSMutableDictionary *fields = [NSMutableDictionary dictionary];
+    fields[@"c"] = claim.contactPublicKeyHex;
+    fields[@"a"] = claim.contactAddressHex ?: @"";
+    if (claim.memberName.length > 0) {
+        fields[@"n"] = claim.memberName;
+    }
+    if (claim.nonceHex.length > 0) {
+        fields[@"o"] = claim.nonceHex;
+    }
+    if (claim.acceptWaits) {
+        fields[@"w"] = @1;
+    }
+    if (claim.madeByExchange && ! confirmed) {
+        fields[@"m"] = @1;
+    }
+    if (claim.since > 0) {
+        fields[@"s"] = @(claim.since);
+    }
+    if (confirmed) {
+        fields[@"v"] = @1;
+        if (selfKeyHex.length == 64) {
+            fields[@"k"] = selfKeyHex.uppercaseString;
+        }
+    }
+    return fields;
+}
+
+- (nullable OCTGroupContactClaim *)recordForMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+{
+    if (memberPublicKeyHex.length != 64 || groupChatIdHex.length != 64) {
+        return nil;
+    }
+    for (NSString *prefix in @[kOCTGroupContactClaimPrefix, kOCTGroupContactLinkPrefix]) {
+        NSString *key = [OCTGroupContactStore memberKeyWithPrefix:prefix member:memberPublicKeyHex group:groupChatIdHex];
+        OCTGroupContactClaim *claim = [OCTGroupContactStore claimFromKey:key value:[self.realmManager ngcValueForKey:key] prefix:prefix];
+        if (claim != nil) {
+            return claim;
+        }
+    }
+    return nil;
+}
+
+- (BOOL)saveClaim:(OCTGroupContactClaim *)claim at:(NSTimeInterval)now
+{
+    if (claim.groupChatIdHex.length != 64 || claim.memberPublicKeyHex.length != 64 || claim.contactPublicKeyHex.length != 64) {
+        return NO;
+    }
+    @synchronized(OCTGroupContactClaimsLock()) {
+        NSTimeInterval deniedAgo = [self deniedAgoOfMember:claim.memberPublicKeyHex
+                                                   inGroup:claim.groupChatIdHex
+                                                 byContact:claim.contactPublicKeyHex
+                                                        at:now];
+        if (! [OCTGroupMemberProof keptOnArrivalDeniedAgo:deniedAgo]) {
+            return NO;
+        }
+        OCTGroupContactLink *link = [self linkForMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex];
+        if (link != nil && [link.contactPublicKeyHex caseInsensitiveCompare:claim.contactPublicKeyHex] == NSOrderedSame) {
+            return NO;
+        }
+        [self write:[OCTGroupContactStore fieldsOfClaim:claim confirmed:NO selfKeyHex:nil]
+             forKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactClaimPrefix
+                                                       member:claim.memberPublicKeyHex
+                                                        group:claim.groupChatIdHex]];
+        // A member kept before the proof is this claim from now on.
+        NSString *linkKey = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactLinkPrefix
+                                                               member:claim.memberPublicKeyHex
+                                                                group:claim.groupChatIdHex];
+        NSDictionary *before = [self fieldsForKey:linkKey];
+        if (before != nil && ! OCTGroupContactConfirmed(before)) {
+            [self.realmManager removeNgcValueForKey:linkKey];
+        }
+        return YES;
+    }
+}
+
+- (NSArray<OCTGroupContactClaim *> *)claimsOfContact:(NSString *)contactPublicKeyHex
+{
+    NSMutableArray<OCTGroupContactClaim *> *claims = [NSMutableArray array];
+    if (contactPublicKeyHex.length != 64) {
+        return claims;
+    }
+    for (NSString *prefix in @[kOCTGroupContactClaimPrefix, kOCTGroupContactLinkPrefix]) {
+        NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
+        for (NSString *key in rows) {
+            OCTGroupContactClaim *claim = [OCTGroupContactStore claimFromKey:key value:rows[key] prefix:prefix];
+            if (claim != nil && ! claim.confirmed
+                && [claim.contactPublicKeyHex caseInsensitiveCompare:contactPublicKeyHex] == NSOrderedSame) {
+                [claims addObject:claim];
+            }
+        }
+    }
+    return claims;
+}
+
+- (NSArray<OCTGroupContactClaim *> *)linksInGroup:(NSString *)groupChatIdHex
+{
+    NSMutableArray<OCTGroupContactClaim *> *links = [NSMutableArray array];
+    if (groupChatIdHex.length != 64) {
+        return links;
+    }
+    NSString *prefix = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactLinkPrefix, groupChatIdHex.lowercaseString];
+    NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
+    for (NSString *key in rows) {
+        OCTGroupContactClaim *link = [OCTGroupContactStore claimFromKey:key value:rows[key] prefix:kOCTGroupContactLinkPrefix];
+        if (link.confirmed) {
+            [links addObject:link];
+        }
+    }
+    return links;
+}
+
+- (void)confirmClaim:(OCTGroupContactClaim *)claim selfKeyHex:(nullable NSString *)selfKeyHex
+{
+    @synchronized(OCTGroupContactClaimsLock()) {
+        [self write:[OCTGroupContactStore fieldsOfClaim:claim confirmed:YES selfKeyHex:selfKeyHex]
+             forKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactLinkPrefix
+                                                       member:claim.memberPublicKeyHex
+                                                        group:claim.groupChatIdHex]];
+        [self.realmManager removeNgcValueForKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactClaimPrefix
+                                                                                   member:claim.memberPublicKeyHex
+                                                                                    group:claim.groupChatIdHex]];
+    }
+}
+
+- (void)dropClaimForMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+{
+    if (memberPublicKeyHex.length != 64 || groupChatIdHex.length != 64) {
+        return;
+    }
+    @synchronized(OCTGroupContactClaimsLock()) {
+        [self.realmManager removeNgcValueForKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactClaimPrefix
+                                                                                   member:memberPublicKeyHex
+                                                                                    group:groupChatIdHex]];
+        NSString *linkKey = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactLinkPrefix
+                                                               member:memberPublicKeyHex
+                                                                group:groupChatIdHex];
+        NSDictionary *before = [self fieldsForKey:linkKey];
+        if (before != nil && ! OCTGroupContactConfirmed(before)) {
+            [self.realmManager removeNgcValueForKey:linkKey];
+        }
+    }
+}
+
+/// Writes the link of that member again with `change` made to its fields; nothing when it is no link.
+- (void)changeLinkOfMember:(NSString *)memberPublicKeyHex
+                   inGroup:(NSString *)groupChatIdHex
+                    change:(void (^)(NSMutableDictionary *fields))change
+{
+    if (memberPublicKeyHex.length != 64 || groupChatIdHex.length != 64) {
+        return;
+    }
+    @synchronized(OCTGroupContactClaimsLock()) {
+        NSString *key = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactLinkPrefix member:memberPublicKeyHex group:groupChatIdHex];
+        NSDictionary *before = [self fieldsForKey:key];
+        if (before == nil || ! OCTGroupContactConfirmed(before)) {
+            return;
+        }
+        NSMutableDictionary *fields = [before mutableCopy];
+        change(fields);
+        if (! [fields isEqualToDictionary:before]) {
+            [self write:fields forKey:key];
+        }
+    }
+}
+
+- (void)setAcceptWaits:(BOOL)acceptWaits forMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+{
+    [self changeLinkOfMember:memberPublicKeyHex inGroup:groupChatIdHex change:^(NSMutableDictionary *fields) {
+        if (acceptWaits) {
+            fields[@"w"] = @1;
+        }
+        else {
+            [fields removeObjectForKey:@"w"];
+        }
+    }];
+}
+
+- (void)setSelfKeyHex:(NSString *)selfKeyHex forLinkOfMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+{
+    if (selfKeyHex.length != 64) {
+        return;
+    }
+    [self changeLinkOfMember:memberPublicKeyHex inGroup:groupChatIdHex change:^(NSMutableDictionary *fields) {
+        fields[@"k"] = selfKeyHex.uppercaseString;
+    }];
+}
+
+- (void)setAddressHex:(NSString *)addressHex forLinkOfMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
+{
+    if (! [OCTGroupContactExchange isValidAddressHex:addressHex]) {
+        return;
+    }
+    [self changeLinkOfMember:memberPublicKeyHex inGroup:groupChatIdHex change:^(NSMutableDictionary *fields) {
+        NSString *contact = OCTGroupContactString(fields, @"c");
+        if ([[addressHex substringToIndex:64] caseInsensitiveCompare:contact] == NSOrderedSame) {
+            fields[@"a"] = addressHex.uppercaseString;
+        }
+    }];
+}
+
+- (BOOL)fillAddressHex:(NSString *)addressHex
+             ofContact:(NSString *)contactPublicKeyHex
+             forMember:(NSString *)memberPublicKeyHex
+               inGroup:(NSString *)groupChatIdHex
+                filled:(nullable BOOL *)filled
+{
+    if (filled) {
+        *filled = NO;
+    }
+    if (! [OCTGroupContactExchange isValidAddressHex:addressHex] || contactPublicKeyHex.length != 64
+        || [[addressHex substringToIndex:64] caseInsensitiveCompare:contactPublicKeyHex] != NSOrderedSame) {
+        return NO;
+    }
+    @synchronized(OCTGroupContactClaimsLock()) {
+        for (NSString *prefix in @[kOCTGroupContactClaimPrefix, kOCTGroupContactLinkPrefix]) {
+            NSString *key = [OCTGroupContactStore memberKeyWithPrefix:prefix member:memberPublicKeyHex group:groupChatIdHex];
+            NSDictionary *before = [self fieldsForKey:key];
+            NSString *contact = OCTGroupContactString(before, @"c");
+            if (before == nil || [contact caseInsensitiveCompare:contactPublicKeyHex] != NSOrderedSame) {
+                continue;
+            }
+            if (OCTGroupContactString(before, @"a").length > 0) {
+                return NO;
+            }
+            NSMutableDictionary *fields = [before mutableCopy];
+            fields[@"a"] = addressHex.uppercaseString;
+            [self write:fields forKey:key];
+            if (filled) {
+                *filled = YES;
+            }
+            return [prefix isEqualToString:kOCTGroupContactLinkPrefix] && OCTGroupContactConfirmed(before);
+        }
+    }
+    return NO;
+}
+
+- (void)pruneClaimsAt:(NSTimeInterval)now
+{
+    @synchronized(OCTGroupContactClaimsLock()) {
+        NSDictionary<NSString *, NSString *> *claims = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactClaimPrefix];
+        for (NSString *key in claims) {
+            OCTGroupContactClaim *claim = [OCTGroupContactStore claimFromKey:key value:claims[key] prefix:kOCTGroupContactClaimPrefix];
+            if (claim == nil || (claim.since > 0 && now - claim.since >= kOCTGroupMemberProofClaimLifetime)) {
+                [self.realmManager removeNgcValueForKey:key];
+            }
+        }
+    }
+    NSDictionary<NSString *, NSString *> *links = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactLinkPrefix];
+    for (NSString *key in links) {
+        OCTGroupContactClaim *link = [OCTGroupContactStore claimFromKey:key value:links[key] prefix:kOCTGroupContactLinkPrefix];
+        if (link.confirmed && link.acceptWaits && link.since > 0 && now - link.since >= kOCTGroupMemberProofClaimLifetime) {
+            [self setAcceptWaits:NO forMember:link.memberPublicKeyHex inGroup:link.groupChatIdHex];
+        }
+    }
+}
+
+- (void)removeClaimsOfContact:(NSString *)contactPublicKeyHex
+{
+    for (OCTGroupContactClaim *claim in [self claimsOfContact:contactPublicKeyHex]) {
+        [self dropClaimForMember:claim.memberPublicKeyHex inGroup:claim.groupChatIdHex];
+    }
+}
+
+- (void)removeClaimsInGroup:(NSString *)groupChatIdHex
+{
+    if (groupChatIdHex.length != 64) {
+        return;
+    }
+    @synchronized(OCTGroupContactClaimsLock()) {
+        NSString *prefix = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactClaimPrefix, groupChatIdHex.lowercaseString];
+        for (NSString *key in [[self.realmManager ngcValuesWithKeyPrefix:prefix] allKeys]) {
+            [self.realmManager removeNgcValueForKey:key];
+        }
+    }
+}
+
++ (nullable NSString *)denialKeyOfMember:(NSString *)memberPublicKeyHex
+                                 inGroup:(NSString *)groupChatIdHex
+                               byContact:(NSString *)contactPublicKeyHex
+{
+    if (memberPublicKeyHex.length != 64 || groupChatIdHex.length != 64 || contactPublicKeyHex.length != 64) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%@%@|%@|%@", kOCTGroupContactDenialPrefix, groupChatIdHex.lowercaseString,
+            memberPublicKeyHex.lowercaseString, contactPublicKeyHex.uppercaseString];
+}
+
+- (void)noteDenialOfMember:(NSString *)memberPublicKeyHex
+                   inGroup:(NSString *)groupChatIdHex
+                 byContact:(NSString *)contactPublicKeyHex
+                        at:(NSTimeInterval)now
+{
+    NSString *key = [OCTGroupContactStore denialKeyOfMember:memberPublicKeyHex inGroup:groupChatIdHex byContact:contactPublicKeyHex];
+    if (key != nil) {
+        [self.realmManager setNgcValue:[NSString stringWithFormat:@"%.6f", now] forKey:key];
+    }
+}
+
+- (NSTimeInterval)deniedAgoOfMember:(NSString *)memberPublicKeyHex
+                            inGroup:(NSString *)groupChatIdHex
+                          byContact:(NSString *)contactPublicKeyHex
+                                 at:(NSTimeInterval)now
+{
+    NSString *key = [OCTGroupContactStore denialKeyOfMember:memberPublicKeyHex inGroup:groupChatIdHex byContact:contactPublicKeyHex];
+    NSString *value = key != nil ? [self.realmManager ngcValueForKey:key] : nil;
+    if (value.length == 0) {
+        return -1;
+    }
+    return MAX(0, now - value.doubleValue);
 }
 
 - (void)saveMemberName:(NSString *)memberName forContact:(NSString *)contactPublicKeyHex

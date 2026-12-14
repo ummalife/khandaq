@@ -49,6 +49,7 @@ TEST_FILES = {
     "desktop": "khandaq-desktop/test/model/airmemberproof_test.cpp",
     "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
                "GroupMemberProofVectorsTest.java",
+    "ios": "khandaq-ios/AntidoteTests/GroupMemberProofTests.swift",
 }
 
 

@@ -4,6 +4,8 @@
 
 #import "OCTGroupContactExchange.h"
 
+#import <CommonCrypto/CommonDigest.h>
+
 const NSUInteger kOCTGroupContactPacketLength = 54;
 NSString *const kOCTGroupContactRequestMarkerPrefix = @"[KQ|c|";
 
@@ -287,3 +289,235 @@ static BOOL OCTGroupContactChecksumHolds(const uint8_t *address)
 }
 
 @end
+
+#pragma mark - The proof of a member (SEC-08, GRP-21)
+
+const NSUInteger kOCTGroupMemberProofPacketLength = 37;
+const NSTimeInterval kOCTGroupMemberProofClaimLifetime = 30.0 * 24.0 * 60.0 * 60.0;
+const NSTimeInterval kOCTGroupMemberProofQuietInterval = 24.0 * 60.0 * 60.0;
+const NSTimeInterval kOCTGroupMemberProofAnswerWindow = 60.0;
+const NSUInteger kOCTGroupMemberProofAnswerLimit = 30;
+
+static const uint8_t kOCTGroupMemberProofVersion = 1;
+static const NSUInteger kOCTGroupMemberProofSubjectLength = 32;
+static const char kOCTGroupMemberProofPrefix[] = "KQ member proof 1";
+
+static BOOL OCTGroupMemberProofKnowsWhy(uint8_t why)
+{
+    return why == OCTGroupMemberProofWhyQuestion || why == OCTGroupMemberProofWhyYes || why == OCTGroupMemberProofWhyNo;
+}
+
+@implementation OCTGroupMemberProofPacket
+
+- (instancetype)initWithWhy:(OCTGroupMemberProofWhy)why subject:(NSData *)subject
+{
+    self = [super init];
+    if (self) {
+        _why = why;
+        _subject = [subject copy];
+    }
+    return self;
+}
+
+@end
+
+@implementation OCTGroupMemberProof
+
++ (nullable NSData *)subjectWithChatIdHex:(NSString *)chatIdHex memberPublicKeyHex:(NSString *)memberPublicKeyHex
+{
+    NSData *chatId = OCTGroupContactBytes(chatIdHex, kOCTGroupMemberProofSubjectLength);
+    NSData *member = OCTGroupContactBytes(memberPublicKeyHex, kOCTGroupMemberProofSubjectLength);
+    if (chatId == nil || member == nil) {
+        return nil;
+    }
+    NSMutableData *input = [NSMutableData dataWithBytes:kOCTGroupMemberProofPrefix
+                                                 length:sizeof(kOCTGroupMemberProofPrefix) - 1];
+    [input appendData:chatId];
+    [input appendData:member];
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(input.bytes, (CC_LONG)input.length, digest);
+    return [NSData dataWithBytes:digest length:CC_SHA256_DIGEST_LENGTH];
+}
+
++ (nullable NSData *)packetWithWhy:(OCTGroupMemberProofWhy)why subject:(NSData *)subject
+{
+    if (subject.length != kOCTGroupMemberProofSubjectLength || ! OCTGroupMemberProofKnowsWhy(why)) {
+        return nil;
+    }
+    NSMutableData *packet = [NSMutableData dataWithCapacity:kOCTGroupMemberProofPacketLength];
+    const uint8_t header[5] = {kOCTGroupInviteMemberPacketId, 'K', 'Q', kOCTGroupMemberProofVersion, why};
+    [packet appendBytes:header length:sizeof(header)];
+    [packet appendData:subject];
+    return packet;
+}
+
++ (nullable OCTGroupMemberProofPacket *)parseBytes:(const uint8_t *)bytes length:(size_t)length
+{
+    if (bytes == NULL || length != kOCTGroupMemberProofPacketLength || bytes[0] != kOCTGroupInviteMemberPacketId
+        || bytes[1] != 'K' || bytes[2] != 'Q' || bytes[3] != kOCTGroupMemberProofVersion
+        || ! OCTGroupMemberProofKnowsWhy(bytes[4])) {
+        return nil;
+    }
+    return [[OCTGroupMemberProofPacket alloc] initWithWhy:(OCTGroupMemberProofWhy)bytes[4]
+                                                  subject:[NSData dataWithBytes:bytes + 5
+                                                                         length:kOCTGroupMemberProofSubjectLength]];
+}
+
++ (BOOL)answersYesToSubject:(NSData *)subject heldGroups:(NSDictionary<NSString *, NSArray<NSString *> *> *)heldGroups
+{
+    if (subject.length != kOCTGroupMemberProofSubjectLength) {
+        return NO;
+    }
+    for (NSString *chatIdHex in heldGroups) {
+        for (NSString *key in heldGroups[chatIdHex]) {
+            if ([[self subjectWithChatIdHex:chatIdHex memberPublicKeyHex:key] isEqualToData:subject]) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
++ (OCTGroupMemberProofClaimActions)actionsForEvent:(OCTGroupMemberProofEvent)event
+                                           contact:(BOOL)contact
+                                            linked:(BOOL)linked
+                                      offerMatches:(BOOL)offerMatches
+                                    claimWithoutId:(BOOL)claimWithoutId
+{
+    switch (event) {
+        case OCTGroupMemberProofEventOffer:
+            if (! contact) {
+                return OCTGroupMemberProofClaimActionCard;
+            }
+            if (linked) {
+                return OCTGroupMemberProofClaimActionAcceptNow | OCTGroupMemberProofClaimActionKeepId;
+            }
+            return OCTGroupMemberProofClaimActionClaim | OCTGroupMemberProofClaimActionAcceptWaits
+                | OCTGroupMemberProofClaimActionAsk;
+        case OCTGroupMemberProofEventCardAccept:
+            if (linked) {
+                return OCTGroupMemberProofClaimActionAcceptNow | OCTGroupMemberProofClaimActionKeepId;
+            }
+            return OCTGroupMemberProofClaimActionAcceptNow | OCTGroupMemberProofClaimActionClaim
+                | OCTGroupMemberProofClaimActionAsk
+                | (contact ? 0 : (OCTGroupMemberProofClaimActionRequest | OCTGroupMemberProofClaimActionMadeByExchange));
+        case OCTGroupMemberProofEventAccept:
+            if (! offerMatches) {
+                return claimWithoutId ? OCTGroupMemberProofClaimActionFillId : 0;
+            }
+            if (! contact) {
+                // The offer waits for their own request with its nonce: an accept adds nobody.
+                return 0;
+            }
+            if (linked) {
+                return OCTGroupMemberProofClaimActionTakeOffer | OCTGroupMemberProofClaimActionKeepId;
+            }
+            return OCTGroupMemberProofClaimActionTakeOffer | OCTGroupMemberProofClaimActionClaim
+                | OCTGroupMemberProofClaimActionAsk;
+        case OCTGroupMemberProofEventRequest:
+            if (! offerMatches) {
+                return OCTGroupMemberProofClaimActionPlainRequest;
+            }
+            return OCTGroupMemberProofClaimActionTakeOffer | OCTGroupMemberProofClaimActionAddContact
+                | OCTGroupMemberProofClaimActionClaim | OCTGroupMemberProofClaimActionMadeByExchange
+                | OCTGroupMemberProofClaimActionAsk;
+    }
+    return 0;
+}
+
++ (OCTGroupMemberProofAnswerActions)actionsForAnswerYes:(BOOL)yes
+                                            acceptWaits:(BOOL)acceptWaits
+                                           memberOnline:(BOOL)memberOnline
+                                         madeByExchange:(BOOL)madeByExchange
+                                             otherLinks:(BOOL)otherLinks
+                                                idKnown:(BOOL)idKnown
+{
+    if (! yes) {
+        return OCTGroupMemberProofAnswerActionDrop | OCTGroupMemberProofAnswerActionQuiet
+            | (madeByExchange && ! otherLinks ? OCTGroupMemberProofAnswerActionRemoveContact : 0);
+    }
+    OCTGroupMemberProofAnswerActions actions = OCTGroupMemberProofAnswerActionLink;
+    if (idKnown) {
+        actions |= OCTGroupMemberProofAnswerActionKeepId;
+    }
+    if (acceptWaits) {
+        actions |= memberOnline ? OCTGroupMemberProofAnswerActionAcceptNow : OCTGroupMemberProofAnswerActionAcceptStillWaits;
+    }
+    return actions;
+}
+
++ (BOOL)mayAskOnline:(BOOL)online askedThisConnection:(BOOL)askedThisConnection linked:(BOOL)linked
+{
+    return online && ! askedThisConnection && ! linked;
+}
+
++ (BOOL)keptOnArrivalDeniedAgo:(NSTimeInterval)deniedAgo
+{
+    return deniedAgo < 0 || deniedAgo >= kOCTGroupMemberProofQuietInterval;
+}
+
++ (BOOL)reofferLinked:(BOOL)linked
+              contact:(BOOL)contact
+          keptSelfKey:(NSString *)keptSelfKey
+           selfKeyNow:(NSString *)selfKeyNow
+     keptSelfKeyAfter:(NSString *_Nullable *_Nullable)keptSelfKeyAfter
+{
+    NSString *kept = keptSelfKey ?: @"";
+    if (! linked || ! contact) {
+        if (keptSelfKeyAfter) {
+            *keptSelfKeyAfter = kept;
+        }
+        return NO;
+    }
+    NSString *now = (selfKeyNow ?: @"").uppercaseString;
+    if (keptSelfKeyAfter) {
+        *keptSelfKeyAfter = now;
+    }
+    return kept.length > 0 && [kept caseInsensitiveCompare:now] != NSOrderedSame;
+}
+
+@end
+
+@interface OCTGroupMemberProofAnswerGate ()
+
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSNumber *> *> *answered;
+
+@end
+
+@implementation OCTGroupMemberProofAnswerGate
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self) {
+        _answered = [NSMutableDictionary dictionary];
+    }
+    return self;
+}
+
+- (BOOL)admitContact:(NSString *)contactPublicKeyHex at:(NSTimeInterval)now
+{
+    @synchronized(self) {
+        NSString *contact = contactPublicKeyHex.uppercaseString;
+        NSMutableArray<NSNumber *> *recent = [NSMutableArray array];
+        for (NSNumber *at in self.answered[contact]) {
+            if (now - at.doubleValue < kOCTGroupMemberProofAnswerWindow) {
+                [recent addObject:at];
+            }
+        }
+        if (recent.count >= kOCTGroupMemberProofAnswerLimit) {
+            self.answered[contact] = recent;
+            return NO;
+        }
+        [recent addObject:@(now)];
+        // The windows of the others are long over by then: start again rather than grow.
+        if (self.answered[contact] == nil && self.answered.count >= 1024) {
+            [self.answered removeAllObjects];
+        }
+        self.answered[contact] = recent;
+        return YES;
+    }
+}
+
+@end
+

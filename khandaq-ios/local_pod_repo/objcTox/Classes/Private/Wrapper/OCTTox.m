@@ -4878,6 +4878,18 @@ void friendLosslessPacketCallback(
     }
 
     if (pktType == kOCTGroupInviteMemberPacketId) {
+        // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 2): why 03, 04 and 05, of 37 bytes, are a question
+        // about a member and its answers; the groups submanager answers about ourselves and takes the answers.
+        OCTGroupMemberProofPacket *proof = [OCTGroupMemberProof parseBytes:data length:length];
+        if (proof != nil) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if ([tox.delegate respondsToSelector:@selector(tox:friendMemberProofPacket:friendNumber:)]) {
+                    [tox.delegate tox:tox friendMemberProofPacket:proof friendNumber:friendNumber];
+                }
+            });
+            return;
+        }
+
         // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): a friend tells which member of a group they
         // are ("KQ" packet 162, exactly 69 bytes). The checks of the bytes come here, in the contract's order; the groups
         // submanager makes the other two (a group we are in, a key that is not ours there). Anything that fails is

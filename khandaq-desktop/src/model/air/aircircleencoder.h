@@ -70,13 +70,36 @@ struct VideoSettings
     int threads = 0;
 };
 
+/**
+ * KHANDAQ (parity MED-07, docs/MESSAGE-MENU.md section 4.3): what a track is coded as: a circle's
+ * square (circle()), or the picture of a video of the camera. Always H.264 Main, 30 a second, no B
+ * pictures, a key picture every two seconds, held under its peak by the VBV.
+ */
+struct Format
+{
+    /** Even, at least 2. */
+    int width = 0;
+    int height = 0;
+    int kbps = 0;
+    int maxKbps = 0;
+    /** level_idc: 31 for 3.1 (up to 1280 by 720 at 30 a second). */
+    int level = 31;
+
+    /** A circle's: 480 by 480 at kbps, its peak in the proportion of section 2. */
+    static Format circle(int kbps);
+};
+
 /** The settings x264 takes for a circle coded at kbps. */
 VideoSettings videoSettings(int kbps);
+/** The settings x264 takes for format. */
+VideoSettings videoSettings(const Format& format);
 
 /** The coded pictures of a circle, one sample each, in their order, as an MP4 track holds them. */
 struct Video
 {
-    int side = 0;
+    /** The pictures' size; a circle's is a square. */
+    int width = 0;
+    int height = 0;
     int fps = 0;
     /** Each picture: its NAL units with a 4-byte length before each. */
     std::vector<QByteArray> samples;
@@ -98,6 +121,8 @@ class VideoTrack
 {
 public:
     explicit VideoTrack(int kbps = Air::VideoMessage::videoKbps);
+    /** KHANDAQ (parity MED-07): a track of format's size and rate. */
+    explicit VideoTrack(const Format& format);
     ~VideoTrack();
     VideoTrack(const VideoTrack&) = delete;
     VideoTrack& operator=(const VideoTrack&) = delete;
@@ -105,7 +130,7 @@ public:
     /** x264 opened: pictures can be added. */
     bool isOpen() const;
     /**
-     * Codes the next picture: planes of 4:2:0, the luma side by side, the chroma half that;
+     * Codes the next picture: planes of 4:2:0, the luma of the track's size, the chroma half that;
      * false on an error, after finish(), or when not open.
      */
     bool add(const uint8_t* y, int yStride, const uint8_t* u, int uStride, const uint8_t* v,

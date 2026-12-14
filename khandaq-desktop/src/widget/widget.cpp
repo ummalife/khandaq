@@ -159,6 +159,7 @@
 #include "src/widget/air/airlocal.h"
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/aircirclerecorder.h"
+#include "src/widget/air/aircameracapture.h"
 #include "src/widget/air/airqrcamera.h"
 #include "src/video/callvideomode.h"
 #include "src/video/cameradevice.h"
@@ -544,6 +545,20 @@ void Widget::init()
         };
         AirQrCamera::setCamera(reader);
         connect(&cameraSource, &CameraSource::openFailed, this, [] { AirQrCamera::cameraFailed(); },
+                Qt::QueuedConnection);
+
+        // KHANDAQ (parity MED-07): Camera of the attach menu takes photos and videos with the same
+        // camera, the one of Settings, turning to another as a circle does, and the microphone of calls.
+        AirCameraCapture::Camera shooter;
+        shooter.source = &cameraSource;
+        shooter.present = [cameras] { return !cameras().isEmpty(); };
+        shooter.prepare = camera.prepare;
+        shooter.canSwitch = camera.canSwitch;
+        shooter.switchCamera = camera.switchCamera;
+        shooter.restore = camera.restore;
+        AirCameraShot::setCamera(shooter);
+        AirCameraShot::setAudio(&audio);
+        connect(&cameraSource, &CameraSource::openFailed, this, [] { AirCameraShot::cameraFailed(); },
                 Qt::QueuedConnection);
     }
     // KHANDAQ (media speed, 30.11.2026): the speed of the notes is the app's, kept for the next
@@ -1327,6 +1342,8 @@ Widget::~Widget()
     AirCircleRecorder::instance().setCamera(AirCircleRecorder::Camera());
     // The camera of calls goes with the window.
     AirQrCamera::setCamera(AirQrCamera::Camera());
+    AirCameraShot::setCamera(AirCameraCapture::Camera());
+    AirCameraShot::setAudio(nullptr);
     AirCirclePlayer::instance().setPlayedMarks(AirCirclePlayer::PlayedMarks());
     AirMuteMenu::setSounds({});
     ipc.unregisterEventHandler(activateHandlerKey);
@@ -9896,6 +9913,24 @@ void Widget::runShotScript(const QString& path)
                                               : what == QStringLiteral("undecided")
                                                   ? MediaAccess::State::Undecided
                                                   : MediaAccess::State::Granted);
+            } else if (command == QStringLiteral("camerastandins")) {
+                // KHANDAQ (parity MED-07): camerastandins: Camera of the attach menu takes a made-up
+                // camera and microphone from now on; those of the computer are never opened.
+                AirCameraShot::useStandIns();
+            } else if (command == QStringLiteral("camera")) {
+                // camera <title>: Camera of the attach menu of that chat, as chosen in the menu.
+                const QString entryId = entryByTitle(rest.trimmed());
+                QObject* form = nullptr;
+                if (entryId.startsWith(QStringLiteral("f:"))) {
+                    form = chatForms.value(ToxPk(entryId.mid(2)));
+                } else if (entryId == AirSource::savedEntryId()) {
+                    form = notesForm;
+                } else if (entryId.startsWith(QStringLiteral("c:"))) {
+                    form = groupChatForms.value(GroupId(QByteArray::fromHex(entryId.mid(2).toLatin1()))).data();
+                }
+                if (!form || !QMetaObject::invokeMethod(form, "openCamera")) {
+                    qWarning() << "No chat to open the camera of:" << rest;
+                }
             } else if (command == QStringLiteral("qrcamera")) {
                 // KHANDAQ (parity CNT-03, wave 3): qrcamera <picture>[|<picture>...]|none: Camera
                 // of the QR menu reads made-up pictures of the walk (AirWalk::pictureCamera), or the

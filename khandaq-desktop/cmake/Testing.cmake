@@ -402,6 +402,8 @@ auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 # KHANDAQ (task 26): video messages, the circles, against the vectors every client reads (docs/VIDEO-MESSAGES.md).
 # KHANDAQ (task 26, desktop recording): the circles the desktop writes, from made-up pictures and a tone.
 auto_test(model aircircleencoder "" "")
+# KHANDAQ (parity MED-07): the size, rate and length of a video of the camera of the attach menu.
+auto_test(model aircamerashot "" "")
 auto_test(model airvideomessage "" "")
 # KHANDAQ (MED-04): the rules of the video viewer: a start, the bar let go, the volume, the keys.
 auto_test(model airvideoplayback "" "")
@@ -558,6 +560,8 @@ auto_test(widget netcamview "${${PROJECT_NAME}_RESOURCES}" "") # the Plex faces,
 auto_test(widget airvoicerecorder "" "")
 # KHANDAQ (task 26, desktop recording): a circle recorded from a camera and a microphone of the test.
 auto_test(widget aircirclerecorder "" "")
+# KHANDAQ (parity MED-07): Camera of the attach menu, from a camera and a microphone of the test.
+auto_test(widget aircameracapture "" "")
 # KHANDAQ (parity CNT-03, wave 3): a QR code read with the camera, from made-up pictures.
 auto_test(widget airqrcamera "" "")
 target_compile_definitions(test_airqrcamera PRIVATE

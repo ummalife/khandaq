@@ -315,7 +315,7 @@ bytes leave, with the place, the device and the dates.
 | Way | Android | iOS | Desktop |
 |---|---|---|---|
 | Gallery, picker | kept (copy of the file) | re-encoded by UIKit: no Exif of the original | kept (the file dialog is its only way) |
-| Camera | kept (the camera app's file, with the place when it records one) | re-encoded by UIKit | n/a (MED-07) |
+| Camera | kept (the camera app's file, with the place when it records one) | re-encoded by UIKit | clean since MED-07 on the desktop (14.12.2026): a JPEG of the camera's pixels alone, an MP4 of the app's own writer with no udta and its times 0 (MESSAGE-MENU.md 4.3) |
 | Album | kept | re-encoded | kept |
 | Crop, turn | **uCrop copies the place, the make, the model and the dates into the crop** | re-encoded (TOCropViewController) | clean since MED-02 on the desktop: a new JPEG of the pixels with the photo's RGB colour profile alone, upright (`Air::PhotoEdit`) |
 | Drawing | clean (Bitmap.compress, read) | re-encoded | clean since MED-02 on the desktop (11.12.2026): a new JPEG of the pixels drawn on with the photo's RGB colour profile alone, upright (`Air::PhotoMarkup`, written as `Air::PhotoEdit` writes a crop) |

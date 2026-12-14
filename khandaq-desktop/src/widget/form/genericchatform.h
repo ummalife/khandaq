@@ -243,6 +243,12 @@ signals:
 
 public slots:
     void focusInput();
+    /**
+     * KHANDAQ (parity MED-07, docs/MESSAGE-MENU.md section 4.3): Camera of the attach menu: a photo
+     * or a video of the camera waits over the field as a pasted picture does, the words of the field
+     * its caption.
+     */
+    void openCamera();
     void onMessageTextChanged();
     void setColorizedNames(bool enable);
     virtual void reloadTheme();
@@ -265,6 +271,8 @@ protected slots:
      * sends it as a file of the chat, or Esc or its cross puts it away; in a group as with a person.
      */
     void previewImage(const QPixmap& pixmap);
+    /** KHANDAQ (parity MED-07): a photo or a video of the camera, written already, waits so too. */
+    void previewShot(const QString& path, const QImage& picture);
     void cancelImagePreview();
     void sendImageFromPreview();
     void onEmoteButtonClicked();
@@ -625,6 +633,8 @@ protected:
     /** The field with the paperclip and "Send", and the line about the next message. */
     AirComposer* composer;
     QPixmap imagePreviewSource;
+    /** KHANDAQ (parity MED-07): the file of the camera that waits; empty for a pasted picture. */
+    QString imagePreviewFile;
     ImagePreviewButton* imagePreview;
     /** A group's file limit, said by the paperclip and the attach menu before a file is chosen. */
     void setAttachLimit(const QString& words);

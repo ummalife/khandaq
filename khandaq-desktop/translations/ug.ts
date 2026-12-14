@@ -7263,6 +7263,41 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>ئېكران رەسىمى</translation>
     </message>
     <message>
+        <source>Camera</source>
+        <comment>the paper clip&apos;s menu: takes a photo or records a video with the camera of calls; the title of its window too</comment>
+        <translation>كامېرا</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that takes a photo, and the shutter&apos;s words then</comment>
+        <translation>سۈرەت</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that records a video, and the shutter&apos;s words then</comment>
+        <translation>سىن</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>the camera of the paper clip&apos;s menu: the shutter while a video records; it ends it and the video waits over the field</comment>
+        <translation>توختىتىش</translation>
+    </message>
+    <message>
+        <source>Camera access is disabled. Allow camera access in Settings to use this feature.</source>
+        <comment>the system refuses the camera for Camera of the paper clip&apos;s menu; Open Settings follows</comment>
+        <translation>كامېرا ھوقۇقى چەكلەنگەن. بۇ ئىقتىدارنى ئىشلىتىش ئۈچۈن «Settings» ئەپىدە كامېراغا رۇخسەت قىلىڭ.</translation>
+    </message>
+    <message>
+        <source>Microphone access is disabled. Allow microphone access in Settings to use this feature.</source>
+        <comment>the system refuses the microphone as a video of the paper clip&apos;s camera starts; Open Settings follows</comment>
+        <translation>مىكروفون ھوقۇقى چەكلەنگەن. بۇ ئىقتىدارنى ئىشلىتىش ئۈچۈن «Settings» ئەپىدە مىكروفونغا رۇخسەت قىلىڭ.</translation>
+    </message>
+    <message>
+        <source>Could not prepare video for sending.</source>
+        <comment>the camera of the paper clip&apos;s menu: the video could not be recorded or written</comment>
+        <translation>سىننى يوللاشقا تەييارلىغىلى بولمىدى.</translation>
+    </message>
+    <message>
         <source>Info</source>
         <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
         <translation>تەپسىلات</translation>

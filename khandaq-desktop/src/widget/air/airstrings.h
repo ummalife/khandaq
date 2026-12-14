@@ -1574,6 +1574,13 @@ enum class Text
     // the phones say them.
     AttachFile,
     AttachScreenshot,
+    AttachCamera,
+    CameraShotPhoto,
+    CameraShotVideo,
+    CameraShotStop,
+    CameraShotDenied,
+    CameraShotMicDenied,
+    CameraShotVideoFailed,
     // KHANDAQ (parity CNT-12, docs/MESSAGE-MENU.md 5.2): Info in the menu of a chat's row, and the
     // questions of its Delete (iOS's for a person and Saved Messages, GROUP-SETTINGS.md 8.5 for a
     // group).

@@ -35,18 +35,18 @@
           "version": "1.4.40"
         },
         "testflight": {
-          "build": 143040,
+          "build": 143041,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Groups with a password: Join takes the password typed; a wrong or missing one is refused and Enter password lets you type it again, and the right one joins.\n- Leave the group, in a group's info and when you hold a group in the chat list, asks Leave and keep the history or Leave and delete the history. Kept: the chat stays in the list with You left this group., with fewer items in its row, and an invitation or a join by its ID brings you back into the same chat.",
-            "ru": "- Группы с паролем: вход в группу берёт введённый пароль; неверный или пустой отклоняется, «Введите пароль» позволяет ввести его снова, а верный пароль впускает в группу.\n- «Выйти из группы» в инфо группы и при долгом нажатии на группу в списке спрашивает «Выйти и сохранить историю» или «Выйти и удалить историю». С историей чат остаётся в списке с надписью «Вы вышли из этой группы.» и меньшим меню строки, а приглашение или вход по ID возвращают вас в тот же чат."
+            "en": "- Video messages (circles) stand as the phone is held. Record circles with the front camera and with the back camera, with the phone upright, on its left side, on its right side and upside down. On the other phone every circle stands with the head up and is not mirrored: a text held up to the camera reads normally. While you record with the front camera the live circle is mirrored, as a mirror is; the circle that goes is not.",
+            "ru": "- Видеосообщения (кружки) стоят так, как держат телефон. Запишите кружки фронтальной и задней камерой, держа телефон вертикально, на левом боку, на правом боку и вверх ногами. На другом телефоне каждый кружок стоит головой вверх и не зеркальный: надпись, поднесённая к камере, читается как обычно. Во время записи фронтальной камерой живой кружок зеркальный, как зеркало; отправленный кружок нет.\n- «Сменить камеру» во время закреплённой записи: после смены кружок так же стоит ровно."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.40"
+          "version": "1.4.41"
         }
       },
       "enabled": true
@@ -138,5 +138,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797195810
+  "serial": 1797225154
 }

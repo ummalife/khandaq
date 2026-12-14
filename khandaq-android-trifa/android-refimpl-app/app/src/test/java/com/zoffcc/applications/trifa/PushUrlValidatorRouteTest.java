@@ -36,7 +36,18 @@ public class PushUrlValidatorRouteTest
     public void aTokenAddressIsStillAccepted()
     {
         assertTrue(PushUrlValidator.isAllowedPushUrl("https://push.khandaq.org/toxfcm/fcm.php?id=fcm-token-value-12&type=1"));
-        assertTrue(PushUrlValidator.isAllowedPushUrl("https://tox.zoff.xyz/toxfcm/fcm.php?id=fcm-token-value-12"));
+    }
+
+    @Test
+    public void noRelayOfOthersIsAnAddress()
+    {
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): taken before, tox.zoff.xyz and toxcon2020.zoff.cc always, the
+        // others behind two settings.
+        assertFalse(PushUrlValidator.isAllowedPushUrl("https://tox.zoff.xyz/toxfcm/fcm.php?id=fcm-token-value-12"));
+        assertFalse(PushUrlValidator.isAllowedPushUrl("https://toxcon2020.zoff.cc/toxfcm/fcm.php?id=fcm-token-value-12"));
+        assertFalse(PushUrlValidator.isAllowedPushUrl("https://ntfy.sh/khandaq"));
+        assertFalse(PushUrlValidator.isAllowedPushUrl("https://gotify1.unifiedpush.org/UP?token=fcm-token-value-12"));
+        assertFalse(PushUrlValidator.isAllowedPushUrl("https://updates.push.services.mozilla.com/wpush/v2/abcdef"));
     }
 
     @Test

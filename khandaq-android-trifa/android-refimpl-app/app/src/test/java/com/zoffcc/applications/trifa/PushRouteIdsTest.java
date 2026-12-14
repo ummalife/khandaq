@@ -65,7 +65,7 @@ public class PushRouteIdsTest
     public void aRouteIsWokenWithTheRouteInTheBody()
     {
         final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(ADDRESS + "&cap=" + CAP, SENDER);
-        assertTrue(r.isJson());
+        assertNotNull(r);
         assertEquals(KhandaqPush.RELAY_BASE + "/wake", r.url);
         assertFalse("the route id leaves the URL as the token did", r.url.contains(ROUTE));
         assertTrue(r.jsonBody.startsWith("{\"r\":\"" + ROUTE + "\""));
@@ -95,10 +95,8 @@ public class PushRouteIdsTest
     @Test
     public void aMalformedRouteAddressIsNotReinterpreted()
     {
-        // Not ours to read: it goes the legacy way, which the validator never lets it reach (PushUrlValidatorRouteTest).
-        final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(
-                "https://push.khandaq.org/wake?r=" + ROUTE.toUpperCase(), SENDER);
-        assertFalse(r.isJson());
+        // KHANDAQ (NOT-03, docs/WAKE.md A5): no address of the contract, so no request at all.
+        assertNull(KhandaqPush.buildWakeRequest("https://push.khandaq.org/wake?r=" + ROUTE.toUpperCase(), SENDER));
     }
 
     // ---- a call in a preview

@@ -20,6 +20,7 @@
 package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
+import org.khandaq.messenger.WakeAddress;
 
 import android.content.Context;
 import android.util.Log;
@@ -42,7 +43,6 @@ import java.util.concurrent.TimeUnit;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import okhttp3.CacheControl;
-import okhttp3.FormBody;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
@@ -68,7 +68,6 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_friend_send_lossles
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ECHOBOT_LEGACY_PUBKEY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GENERIC_TOR_USERAGENT;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.GENERIC_UNIFIED_WEBPUSH_CONTENT_ENCODING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GENERIC_UNIFIED_WEBPUSH_TTL_SECONDS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_V2_MSG_SENT_OK;
@@ -942,6 +941,30 @@ public class HelperFriend
             }
         };
         t.start();
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md A1 to A8, 15.12.2026): a contact's packet 181, its id and then their address for a
+     * wake, {@code length} bytes of {@code data}. Only an address of the contract is kept, replacing the one before;
+     * anything else, a relay of others included, leaves the one kept as it was (A8), and a packet that is only the id
+     * changes nothing. Returns whether the address was taken. The address itself is never logged.
+     */
+    static boolean read_wake_address_packet(final String friend_pubkey, final byte[] data, final long length)
+    {
+        final int end = (data == null) ? 0 : (int) Math.min(Math.max(length, 0L), data.length);
+        if (friend_pubkey == null || end <= 1)
+        {
+            return false;
+        }
+        final byte[] url = java.util.Arrays.copyOfRange(data, 1, end);
+        final WakeAddress.Read read = WakeAddress.read(url);
+        if (read.address == null)
+        {
+            Log.i(TAG, "read_wake_address_packet: refused (" + read.refusal + "), the address kept stays");
+            return false;
+        }
+        add_pushurl_for_friend(new String(url, java.nio.charset.StandardCharsets.UTF_8), friend_pubkey);
+        return true;
     }
 
     static void add_pushurl_for_friend(final String friend_push_url, final String friend_pubkey)
@@ -2803,12 +2826,18 @@ public class HelperFriend
         // it reaches every log along the path — proxies, crash reporters, client diagnostics — not
         // only the one nginx redacts. A body reaches none of them by default.
         //
-        // For any other host the request is byte-for-byte what it was. A push URL we do not own is
-        // not ours to reinterpret, and the legacy tox.zoff.xyz relay speaks only the old shape.
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): and nothing for any other address, a relay of others
+        // included (null): it used to get the old request, which gave it this phone's address, the moment and the
+        // token in its URL.
         final org.khandaq.messenger.KhandaqPush.WakeRequest wake =
                 org.khandaq.messenger.KhandaqPush.buildWakeRequest(pushurl_for_friend, sender_pubkey,
                                                                    (preview != null) ? preview.sealed : null,
                                                                    (preview != null) ? preview.pid : null);
+        if (wake == null)
+        {
+            Log.i(TAG, "friend_call_push_url: no address of our relay, no wake");
+            return -1;
+        }
 
         final Request.Builder builder = new Request.Builder().
                 cacheControl(new CacheControl.Builder().noCache().build()).
@@ -2816,23 +2845,13 @@ public class HelperFriend
                 header("User-Agent", GENERIC_TOR_USERAGENT).
                 header("TTL", "" + GENERIC_UNIFIED_WEBPUSH_TTL_SECONDS);
 
-        if (wake.isJson())
+        // Deliberately NO Content-Encoding here: the old request carried the WebPush aes128gcm value, which would be
+        // a lie about a JSON body, and an intermediary that believes it would try to decode the body.
+        builder.post(RequestBody.create(wake.jsonBody, okhttp3.MediaType.parse("application/json; charset=utf-8")));
+        if (wake.auth != null)
         {
-            // Deliberately NO Content-Encoding here. The legacy request carries the WebPush
-            // aes128gcm value, which is a lie about a plaintext form body and would be a worse lie
-            // about a JSON one — an intermediary that believes it would try to decode the body.
-            builder.post(RequestBody.create(wake.jsonBody,
-                                            okhttp3.MediaType.parse("application/json; charset=utf-8")));
-            if (wake.auth != null)
-            {
-                builder.header("Authorization", wake.auth);
-                builder.header("X-Khandaq-Ts", wake.ts);
-            }
-        }
-        else
-        {
-            builder.header("Content-Encoding", GENERIC_UNIFIED_WEBPUSH_CONTENT_ENCODING);
-            builder.post(new FormBody.Builder().add("ping", "1").build());
+            builder.header("Authorization", wake.auth);
+            builder.header("X-Khandaq-Ts", wake.ts);
         }
 
         Request request = builder.build();
@@ -2871,12 +2890,17 @@ public class HelperFriend
         }
 
         final String pushurl_for_friend = get_pushurl_for_friend(friend_pubkey);
-        if ((pushurl_for_friend == null) || (pushurl_for_friend.length() <= "https://".length())
-            || !is_valid_pushurl_for_friend_with_whitelist(pushurl_for_friend))
-        {
-            return null;
-        }
-        return pushurl_for_friend;
+        return can_wake_address(pushurl_for_friend) ? pushurl_for_friend : null;
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): whether a stored address is one a wake goes to: the push service
+     * on, and an address of our relay. What the words of a wait and the marks of a contact say a signal goes by, so
+     * that an address of a relay of others an older version kept says none, as none goes.
+     */
+    static boolean can_wake_address(final String push_url)
+    {
+        return PREF__use_push_service && is_valid_pushurl_for_friend_with_whitelist(push_url);
     }
 
     /**

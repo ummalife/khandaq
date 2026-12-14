@@ -136,14 +136,17 @@ public class PushPreviewWiringTest
         // which for a route address puts the route id in the body.
         final String wakeUrl = method(read(TRIFA + "HelperFriend.java"),
                                       "static String wake_url_for_friend(final String friend_pubkey)");
-        assertTrue(wakeUrl.contains("is_valid_pushurl_for_friend_with_whitelist(pushurl_for_friend)"));
+        assertTrue(wakeUrl.contains("return can_wake_address(pushurl_for_friend) ? pushurl_for_friend : null;"));
+        assertTrue(method(read(TRIFA + "HelperFriend.java"), "static boolean can_wake_address(final String push_url)")
+                           .contains("is_valid_pushurl_for_friend_with_whitelist(push_url)"));
         assertTrue(read(TRIFA + "HelperRelay.java").contains("return PushUrlValidator.isAllowedPushUrl(push_url);"));
         final String validator = read(TRIFA + "PushUrlValidator.java");
-        assertTrue(validator.contains("return KhandaqPush.isOwnRelayRouteUrl(pushUrl);"));
+        assertTrue(validator.contains("return WakeAddress.of(pushUrl) != null;"));
         final String build = method(read(MESSENGER + "KhandaqPush.java"),
                                     "public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex,\n"
                                     + "                                               final String preview, final String pid)");
-        assertTrue(build.contains("final boolean route = isOwnRelayRouteUrl(pushUrl);"));
+        assertTrue(build.contains("final WakeAddress address = WakeAddress.of(pushUrl);"));
+        assertTrue(build.contains("final boolean route = address.isRoute();"));
         assertTrue(build.contains("id + \"\\n\" + from + \"\\n\" + ts"));
     }
 

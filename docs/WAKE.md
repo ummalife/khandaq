@@ -17,9 +17,9 @@ The two phones agree on the address and the request, and differ on when.
 | | Android | iOS |
 |---|---|---|
 | The address arrives | Lossless packet 181: `B5` then the URL in UTF-8, sent by the phone to every friend when the friend comes online and when its push token changes (`HelperFriend.send_pushurl_to_friend`), first without `cap`, again with it once registered | The same packet; since 14.12.2026 read by the contract when it arrives (A1 to A8, `OCTWakeRules`): a refused one leaves the stored one and the log names the rule (`OCTPushUrlValidator` before, which took `tox.zoff.xyz`) |
-| Kept | `FriendList.push_url` in the database, whatever came, checked only when used | `OCTFriend.pushToken` in Realm, written when it changes; when it came and whether it is dead in the profile's defaults (`OCTWakeAddressBook`), gone with the friend |
-| Replaced, dropped | By every packet 181; never cleared by a packet; gone with the friend (removed or blocked) | The same |
-| Hosts woken | `push.khandaq.org` (token and route), `tox.zoff.xyz`, `toxcon2020.zoff.cc`, and ntfy / UnifiedPush / Mozilla when their switch is on | `push.khandaq.org` (token and route) only, since 14.12.2026 (`tox.zoff.xyz` too before) |
+| Kept | `FriendList.push_url` in the database; since 15.12.2026 only an address of A1 to A6, read when it arrives (`HelperFriend.read_wake_address_packet`, `WakeAddress`: a refused packet leaves the stored one, A8) and when used; whatever came, before | `OCTFriend.pushToken` in Realm, written when it changes; when it came and whether it is dead in the profile's defaults (`OCTWakeAddressBook`), gone with the friend |
+| Replaced, dropped | By every packet 181 that A1 to A6 accept (by every one before 15.12.2026); never cleared by a packet; gone with the friend (removed or blocked) | The same |
+| Hosts woken | `push.khandaq.org` (token and route) only, since 15.12.2026: before, `tox.zoff.xyz` and `toxcon2020.zoff.cc` too, and ntfy / UnifiedPush / Mozilla when their switch was on; an address of theirs kept from before is never woken, and the two switches are forgotten at start | `push.khandaq.org` (token and route) only, since 14.12.2026 (`tox.zoff.xyz` too before) |
 | A text to someone offline | One wake as the message is written; again while it waits only if it went out unsent before our node was online. A text that left with an id and got no receipt: slots 10 s, 45 s, 2 min, 5 min, 12 min, 30 min, 1 h, 2 h, 4 h, 6 h after it was sent, one wake a pass for all of a friend's messages, until its receipt | By the contract since 14.12.2026 (`OCTWakePlan`, `OCTWakeService`): at once, then the slots per contact from the newest text that waits, while our node is online and they are offline, ended by the receipt, their coming online or the text gone; it woke 9 times 21 s apart, also while our node was offline |
 | A file | A queued outgoing file: one wake | One wake, as Android (since 14.12.2026; 9 wakes 21 s apart, no stop, before) |
 | A call | At every call that starts (also to someone online), and once when Wait and call starts | Wait and call: by the slots while it waits, ended with the wait (since 14.12.2026; 9 wakes 21 s apart, not stopped, before) |
@@ -36,32 +36,18 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 (`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
 2027-02-19).
 
-iOS follows this contract since 14 December 2026 (section 9). **Next for Android**, a task of its own: one wake per
-waiting text where the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than
-429 not told apart (W7), case by case below.
+iOS follows this contract since 14 December 2026 (section 9), Android's addresses since 15 December 2026 (A1 to A8,
+`WakeAddress`: no relay of others is woken). **Next for Android**: one wake per waiting text where the slots of W4 apply
+only to a text sent without its receipt, refusals other than 429 not told apart (W7), an address without an age, case
+by case below.
 
-Android against the vectors (`WakeVectorsTest`, 14 December 2026, a JVM test that is green while the cases that
-differ are exactly these; its adapter models Android's two loops of wakes from their code, which it does not run).
+Android against the vectors (`WakeVectorsTest`, 14 December 2026, the addresses 15 December 2026, a JVM test that is
+green while the cases that differ are exactly these; its adapter models Android's two loops of wakes from their code,
+which it does not run).
 Each line a case of `tools/wake/wake_vectors.json`, then what Android does:
 
-- Addresses (17 of 51 differ; Android takes each of these, the contract refuses it):
-  - one byte over the packet: kept (no limit of length; toxcore's limit of a packet stops it on the wire);
-  - the legacy relay of others: `tox.zoff.xyz` woken, in the old form with the token in the URL;
-  - a letter outside ASCII: kept;
-  - a pair without =: kept, the pair ignored;
-  - an empty name: kept;
-  - an empty pair: kept;
-  - cap twice: kept, the first one sent;
-  - a token address with r: kept as a token;
-  - a plus in a token: kept, the `+` read as a space;
-  - a broken escape: woken in the old form, the token in the URL;
-  - an escape that is not hex: the same;
-  - an escape of a line feed: kept, the line feed sent in the token;
-  - an empty capability: kept, no capability sent;
-  - a capability of 15: kept and sent;
-  - a capability of 257: kept and sent;
-  - a capability with base64 padding: kept and sent;
-  - a capability with a plus: kept, the `+` sent as a space.
+- Addresses: none differ since 15 December 2026 (17 of 51 before: Android kept, and woke, what the contract refuses,
+  `tox.zoff.xyz` in the old form with the token in the URL among them).
 - Requests: none differ (4 of 4 byte for byte, the signature too).
 - Answers (5 of 16 differ): 400, 404 and 410 use the slot and keep the address alive (no dead address); 401 and 403
   use the slot (no backoff of the profile).
@@ -102,9 +88,9 @@ A packet 181 from friend F is read so (in this order; the vectors name each refu
 - A2. No byte outside `!` to `~`, and no `@`, `\` or `#` (`character`), the A33 rule of the phones.
 - A3. It begins with one of two shapes of our relay, byte for byte (`prefix`):
   `https://push.khandaq.org/toxfcm/fcm.php?` (a token address) or `https://push.khandaq.org/wake?` (a route
-  address). Any other host, scheme, port or path, and the third-party relays the phones still wake, are refused: a
-  wake there would give this computer's address and the moment it writes to a server Khandaq does not run, and the
-  old shape carries the token in the URL.
+  address). Any other host, scheme, port or path, and the third-party relays Android woke until 15 December 2026,
+  are refused: a wake there would give this computer's address and the moment it writes to a server Khandaq does not
+  run, and the old shape carries the token in the URL.
 - A4. The query is `name=value` pairs split on `&`, each with a name and an `=` (`query`); a name given twice
   refuses the address (`twice`). A token address has `id` and no `r`, a route address `r` and no `id` (`shape`).
 - A5. `r` is 32 characters of `0-9a-f` (`route`). `id`, its `%XX` escapes decoded, is 10 to 4096 characters of

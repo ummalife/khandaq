@@ -9,6 +9,7 @@ import static com.zoffcc.applications.trifa.PushPreviewCryptoTest.PREVIEW;
 import static com.zoffcc.applications.trifa.PushPreviewCryptoTest.repeat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -30,7 +31,7 @@ public class KhandaqWakePreviewTest
     public void the_preview_and_its_id_follow_the_capability()
     {
         final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(OWN + "&cap=" + CAP, SENDER, PREVIEW, PID);
-        assertTrue(r.isJson());
+        assertNotNull(r);
         assertEquals(KhandaqPush.RELAY_BASE + "/wake", r.url);
         assertEquals("{\"token\":\"" + TOKEN + "\",\"sender\":\"" + SENDER + "\",\"cap\":\"" + CAP + "\","
                      + "\"preview\":\"" + PREVIEW + "\",\"pid\":\"" + PID + "\"}", r.jsonBody);
@@ -91,11 +92,8 @@ public class KhandaqWakePreviewTest
     @Test
     public void somebody_elses_relay_never_sees_a_preview()
     {
+        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): it gets no request at all, so no preview either.
         final String legacy = "https://tox.zoff.xyz/toxfcm/fcm.php?id=" + TOKEN + "&type=1";
-        final KhandaqPush.WakeRequest r = KhandaqPush.buildWakeRequest(legacy, SENDER, PREVIEW, PID);
-        assertFalse(r.isJson());
-        assertNull(r.jsonBody);
-        assertEquals(KhandaqPush.withWakeParams(legacy, SENDER), r.url);
-        assertFalse(r.url.contains(PREVIEW) || r.url.contains(PID));
+        assertNull(KhandaqPush.buildWakeRequest(legacy, SENDER, PREVIEW, PID));
     }
 }

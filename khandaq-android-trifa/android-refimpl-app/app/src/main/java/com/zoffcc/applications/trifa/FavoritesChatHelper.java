@@ -992,7 +992,7 @@ final class FavoritesChatHelper
         {
             final Message message = (Message) row;
             source = resolveDirectMessageFileSource(message);
-            name = directFileName(message);
+            name = directForwardName(message);
         }
         else if (row instanceof GroupMessage)
         {
@@ -1020,6 +1020,35 @@ final class FavoritesChatHelper
         final java.io.File folder = new java.io.File(SD_CARD_TMP_DIR, "fwd_" + System.nanoTime());
         final java.io.File named = new java.io.File(folder, safe);
         return (folder.mkdirs() && file.renameTo(named)) ? named : file;
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): the name a file of a person's chat is forwarded under:
+     * the one it came with or went out under, which the first line of its message's text keeps ("name\nN bytes"),
+     * never the one this device keeps it under (a name taken already is kept with "_", letters and digits and its
+     * extension after it: HelperFiletransfer.get_incoming_filetransfer_local_filename), by the rule of forwardName. A
+     * group's file keeps only the name it is kept under, so it goes on under that one.
+     */
+    @Nullable
+    static String directForwardName(final Message message)
+    {
+        return forwardName(HelperFiletransfer.display_name_from_message_text(message.text), directFileName(message));
+    }
+
+    /**
+     * KHANDAQ (15.12.2026): cameWith, the name a file came with, unless it is empty, "." or could step out of a folder
+     * ("/", "\" or ".."): then kept, the name it is kept under here; as the desktop's Air::forwardFileName and the
+     * forwardFileName of iOS.
+     */
+    @Nullable
+    static String forwardName(@Nullable final String cameWith, @Nullable final String kept)
+    {
+        if ((cameWith == null) || cameWith.isEmpty() || ".".equals(cameWith) || cameWith.contains("/")
+            || cameWith.contains("\\") || cameWith.contains(".."))
+        {
+            return kept;
+        }
+        return cameWith;
     }
 
     /** Whether {@code file} is a copy this helper made out of the encrypted store (in SD_CARD_TMP_DIR itself). */

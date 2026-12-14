@@ -201,10 +201,14 @@ uint64_t FriendMessageDispatcher::tagOf(DispatchedMessageId messageId)
  * @param[in] content Unprocessed toxcore message
  */
 void FriendMessageDispatcher::onMessageReceived(bool isAction, const QString& content,
-                                                const QByteArray& msgV3Id)
+                                                const QByteArray& msgV3Id, quint32 msgV3Time)
 {
     Message message = processor.processIncomingCoreMessage(isAction, content);
     message.wireId = msgV3Id;
+    // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): when it says it was sent.
+    if (msgV3Time > 0) {
+        message.sentAt = QDateTime::fromSecsSinceEpoch(static_cast<qint64>(msgV3Time));
+    }
     emit messageReceived(f.getPublicKey(), message);
 }
 

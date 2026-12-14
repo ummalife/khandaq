@@ -108,6 +108,50 @@ final class MessageClock
         return best;
     }
 
+    /**
+     * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the one moment a message is dated by, wherever the
+     * app shows its time (the bubble, the row of the list of chats) and in the head of a reply to it: ours when we sent
+     * it; another's when it says it was sent ({@code sentMs}: the msgV3 trailer of a text to a person, the record of a
+     * group's history), never later than it came here ({@code arrivedMs}); when it came, for one that says no such time.
+     * 0 or less for a time not known.
+     */
+    static long shownMs(final boolean ours, final long sentMs, final long arrivedMs)
+    {
+        final long sent = Math.max(0L, sentMs);
+        final long came = Math.max(0L, arrivedMs);
+        if (ours || (came == 0L))
+        {
+            return (sent > 0L) ? sent : came;
+        }
+        return (sent > 0L) ? Math.min(sent, came) : came;
+    }
+
+    /** The moment of a message of a person or of Saved Messages (a row of ours there, sent then). */
+    static long shownMs(final com.zoffcc.applications.sorm.Message m)
+    {
+        return shownMs(m.direction == 1, m.sent_timestamp, m.rcvd_timestamp);
+    }
+
+    /**
+     * The moment of a message of a group: ours when we sent it; a row of the group's history by its record, never after
+     * it came here; a member's live one when it came, as it says no time of its own (the sent of its row is a stamp of
+     * this device, QA live 0.2.61).
+     */
+    static long shownMs(final boolean ours, final boolean synced, final long sentMs, final long arrivedMs)
+    {
+        if (!ours && !synced && (arrivedMs > 0L))
+        {
+            return arrivedMs;
+        }
+        return shownMs(ours, sentMs, arrivedMs);
+    }
+
+    /** The moment of a message of a group, by its direction and whether it came by the history of the group. */
+    static long shownMs(final com.zoffcc.applications.sorm.GroupMessage m)
+    {
+        return shownMs(m.direction == 1, m.was_synced, m.sent_timestamp, m.rcvd_timestamp);
+    }
+
     /** {@code atMs} by {@code pattern} on the clock of {@code zone}, in {@code locale}. */
     static String format(final String pattern, final long atMs, final TimeZone zone, final Locale locale)
     {

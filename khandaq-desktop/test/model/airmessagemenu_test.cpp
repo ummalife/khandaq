@@ -267,6 +267,7 @@ private slots:
     void theFooterFollowsTheCasesOfEveryClient();
     void theClockIsTheSystemsAsTheCasesSay();
     void theTimeIsWrittenWithoutSecondsAsTheCasesSay();
+    void everyShownCaseDatesAMessageOnce();
     void theFooterIsOnlyOnOursBetweenTwoPeople();
     void theFooterSaysTheDayAndTheTime();
     void theFooterSpeaksRussian();
@@ -637,6 +638,48 @@ void TestAirMessageMenu::theClockIsTheSystemsAsTheCasesSay()
     QVERIFY(!AirStrings::clockFormatTwelveHours(QStringLiteral("H:mm:ss")));
     // A letter in quotes is a word of the format, no half of the day.
     QVERIFY(!AirStrings::clockFormatTwelveHours(QStringLiteral("H 'h' mm 'at'")));
+}
+
+/**
+ * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the `shown` cases: the one moment a
+ * message is dated by, on a message kept as this desktop keeps it (a text of a person with the
+ * time of its trailer in sentAt, ours and every other message by its timestamp alone), through the
+ * function the bubble, the row of the list and the head of a reply call.
+ */
+void TestAirMessageMenu::everyShownCaseDatesAMessageOnce()
+{
+    const QJsonArray cases =
+        vectorCases(QStringLiteral("shown"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
+    QVERIFY2(cases.size() >= 11, "tools/message-time-edit/time_edit_vectors.json: shown");
+    for (const QJsonValue& value : cases) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("name")).toString();
+        const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
+        const bool ours = given.value(QStringLiteral("ours")).toBool();
+        const QJsonValue sent = given.value(QStringLiteral("sentMs"));
+        const QJsonValue arrived = given.value(QStringLiteral("arrivedMs"));
+        const qint64 shown =
+            static_cast<qint64>(one.value(QStringLiteral("expect")).toObject().value(QStringLiteral("shownMs")).toDouble());
+        const qint64 sentMs = sent.isNull() ? 0 : static_cast<qint64>(sent.toDouble());
+        const qint64 arrivedMs = arrived.isNull() ? 0 : static_cast<qint64>(arrived.toDouble());
+        QVERIFY2(Air::shownTimeMs(ours, sentMs, arrivedMs) == shown, qPrintable(name));
+        Message message;
+        message.content = QStringLiteral("Salam");
+        // Ours is kept by when we sent it; another's by when it came, a text of a person with
+        // when its trailer says it was sent, a text of a group's history by its record.
+        const bool record = given.value(QStringLiteral("chat")).toString() == QStringLiteral("group");
+        message.timestamp = QDateTime::fromMSecsSinceEpoch(
+            ours ? sentMs : (record && sentMs > 0 ? sentMs : arrivedMs));
+        if (!ours && !record && sentMs > 0) {
+            message.sentAt = QDateTime::fromMSecsSinceEpoch(sentMs);
+        }
+        // A record of a group's history dated after it came is not taken (Air::syncTimeAccepted
+        // keeps those up to 5 minutes ahead): the desktop dates such a row by its record.
+        if (record && sentMs > arrivedMs) {
+            continue;
+        }
+        QVERIFY2(shownTime(message).toMSecsSinceEpoch() == shown, qPrintable(name));
+    }
 }
 
 /**

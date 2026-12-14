@@ -6,7 +6,9 @@ its seconds, on every client; a text of ours may be edited by one rule (MSG-03).
 section 9 found both. Nothing here changes what goes over the wire: an edit is still the packet 186 to a person and
 0x41 in a group (design/DESIGN.md, "Unknown markup" and "Edits"). Version 2, 12.12.2026 (B1, MSG-33): section 6, what
 the quote of a reply shows once the message it quotes was edited. Version 3, 14.12.2026 (inbox #154): a forwarded text
-is never edited, ours and a note of Saved Messages too (section 3.1, 1; the five `forward` cases).
+is never edited, ours and a note of Saved Messages too (section 3.1, 1; the five `forward` cases). Version 4,
+14.12.2026 (inbox #198): section 2.4, the one moment a message is dated by on every client and screen, its `shown`
+cases, and the time the head of a reply carries.
 
 | File | What |
 |---|---|
@@ -78,6 +80,46 @@ Every time of day the app writes for a message or the last message of a chat, th
 A date (a day plate, "12 Nov") is not a time of day and stays as docs/MESSAGE-MENU.md section 3.4 and each screen
 say. A clock the person sets (the time of a mute, Until a date and time) uses the system's own picker.
 
+### 2.4 Which moment
+
+Version 4 (inbox #198, a tester on iOS 1.4.34, 08.12.2026: a message of a person said 15:19 in the chat and 16:30 in
+the list of chats). A message is dated by one moment, the same in every place of 2.3, on every client, and in the head
+of a reply to it (design/DESIGN.md "Replies, forwards, reactions"):
+
+1. **Ours:** when we sent it, as each client keeps it today (a text that waited in transit says when it was written).
+2. **Another's:** when its author sent it, as the message itself says: the time of the msgV3 trailer of a text to a
+   person, the time of the record of a text of a group's history; **never later than it came here**, so a clock of the
+   author's that runs ahead never dates it after its arrival.
+3. **A message that says no such time** (a file, a call line, a text of a group that came live, a text of an older
+   client without the trailer): when it came here.
+
+So a text written while its person was away, which came an hour later, says when it was written, in its bubble and
+in the row of the list alike; a clock of the author's that runs behind dates it that far back (the coordinator,
+14.12.2026: accepted).
+
+What 2.4 does not change: the order of the list of chats stays the order of what came last (a message that came late
+lifts its chat, and its row then says the moment of that message, which may be earlier than the row under it); the
+order of the log, the unread mark and count, the notifications, auto-delete and the days of the log stay as each
+client has them. The row of a chat says the moment of the message it shows.
+
+#### 2.4.1 What each client did, and does
+
+| | Android | iOS | Desktop |
+|---|---|---|---|
+| A person's text in the bubble | when it came (A HelperGeneric.java `format_chat_message_time`) | when it was sent, the trailer's time, even after it came (I ChatPrivateController.swift, the cell of a text) | when it came (D model/message.cpp: the time of its arrival) |
+| A text of a group's history in the bubble | the record's, even after it came (A `group_message_time_ms`) | the record's, never after it came (objcTox: `MIN(original, now)`) | the record's (D `Air::syncedTextTimeMs`) |
+| The row of the list | the later of sent and came (A AirRepository.java `effectiveTimeMs`, GroupMessageLayoutHelper.java `effectiveSortTimestampMs`) | when the last message came (I AirListDataSource.swift `lastActivityDate`) | the time of its last message (D airsource.cpp `lastTime`) |
+| The head of a reply | when a person's text came, the later of the two for a group (#162) | when it came here (`dateInterval`) | its time in the log |
+| Now | `MessageClock.shownMs` everywhere | `shownDate()` of a message everywhere | `Air::shownTimeMs`; a person's text keeps its trailer's time in `text_messages.sent_at` (schema 21) |
+
+#### 2.4.2 Cases
+
+`shown` of `tools/message-time-edit/time_edit_vectors.json`: what a client knows of a message (`chat`, `ours`, `kind`,
+`sentMs`: the time it says it was sent, ours when we sent it, null for none; `arrivedMs`: when it came here, null for
+ours) and the moment it is dated by (`shownMs`). A client's test puts each case on a row of its own and reads the
+moment back through the function its screens call; and the row of a chat whose last message is a case shows that
+moment.
+
 ## 3. When a text of ours may be edited
 
 ### 3.1 The rule
@@ -144,7 +186,7 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
 ## 4. Cases
 
 `tools/message-time-edit/time_edit_vectors.json`, made by `tools/message-time-edit/build_time_edit_vectors.py`
-(4 cycle, 10 clock, 23 edit and 5 forward cases):
+(4 cycle, 10 clock, 23 edit, 5 forward and 11 shown cases):
 
 - `cycle`: the system's `setting` (`24`, `12` or `auto`) and the `regionDefault` (`h23` or `h12`); the clock, `h23` or
   `h12`. A client's test feeds its own reading of the setting (Android `is24HourFormat` with a stubbed setting, iOS a
@@ -158,7 +200,8 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
   (true when left out), `forwarded` (its words open with the header lines of a forward; false when left out),
   `ageMs`; whether Edit is offered (`editable`) and `how` (`local`, `inPlace`, `packet`).
 - `forward` (version 3): edit cases of a forwarded text, `forwarded` true, none editable, in a list of their own so
-  that a client reads them in the commit that gives it the rule. A client's test also reads `forwarded` off a row of
+  that a client reads them in the commit that gives it the rule.
+- `shown` (version 4): the moment a message is dated by (section 2.4), in a list of its own for the same reason. A client's test also reads `forwarded` off a row of
   its own whose words open with a header line, and off one that only has the mark further on.
 
 ## 5. Choices made here that the coordinator's words do not settle
@@ -173,6 +216,10 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
    Messages too, at any state and age: the words under "Forwarded from" are another's as they came, and an edit would
    put new words under that line, to people as the packet. A text that never left is no exception: it is a forward
    all the same. To change the words, send them as a new message.
+5. **A message is dated by when its author sent it, never after it came** (version 4, inbox #198; the coordinator,
+   14.12.2026, decisions D1 to D4): the list keeps its order of what came last; the desktop keeps the trailer's time
+   in a column of its own (schema 21), read for this alone; the head of a reply carries the same moment; a clock that
+   runs behind is believed.
 
 ## 6. The quote of a reply after an edit
 

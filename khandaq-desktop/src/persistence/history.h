@@ -194,6 +194,7 @@ public:
             , extensionSet{other.extensionSet}
             , content{other.content}
             , msgV3Id{other.msgV3Id}
+            , sentAt{other.sentAt}
         {}
 
         HistMessage& operator=(const HistMessage& other)
@@ -207,6 +208,7 @@ public:
             extensionSet = other.extensionSet;
             content = other.content;
             msgV3Id = other.msgV3Id;
+            sentAt = other.sentAt;
             return *this;
         }
 
@@ -220,6 +222,8 @@ public:
         HistMessageContent content;
         /** KHANDAQ (0.2.57): the msgV3 id of a text between two people; empty for any other. */
         QByteArray msgV3Id;
+        /** KHANDAQ (inbox #198): when a text of a person says it was sent; invalid for any other. */
+        QDateTime sentAt;
     };
 
     struct DateIdx
@@ -351,11 +355,16 @@ public:
      * that went (FirstHandMark), kept with the row in the transaction that puts it in; none for
      * one that is not valid.
      */
+    /**
+     * KHANDAQ (inbox #198): sentAt, when a text of a person says it was sent (Message::sentAt);
+     * invalid for every other text.
+     */
     void addNewMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                        const QDateTime& time, bool isDelivered, ExtensionSet extensions,
                        QString dispName, const std::function<void(RowId)>& insertIdCallback = {},
                        const QByteArray& msgV3Id = QByteArray(),
-                       const FirstHandMark& firstHand = FirstHandMark());
+                       const FirstHandMark& firstHand = FirstHandMark(),
+                       const QDateTime& sentAt = QDateTime());
     void addNewOutgoingMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                                const QDateTime& time, ExtensionSet extensions, const QString& dispName,
                                qint64 outboxId, const QByteArray& msgV3Id = QByteArray());

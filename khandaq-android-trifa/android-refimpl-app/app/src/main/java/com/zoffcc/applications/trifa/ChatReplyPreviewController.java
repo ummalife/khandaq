@@ -327,7 +327,8 @@ final class ChatReplyPreviewController
         }
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = message.id;
-        meta.sortTimestampMs = message.direction == 0 ? message.rcvd_timestamp : message.sent_timestamp;
+        // KHANDAQ (inbox #198): the moment its bubble shows, when it was sent and never after it came.
+        meta.sortTimestampMs = HelperReply.replyDate(message);
         // KHANDAQ (inbox #46): the tail names the message's author, as iOS and the desktop write it: us for our own
         // message. Every row of the chat carries the person's key, so a reply to our own message named the person,
         // and its quote named no message on the person's side.

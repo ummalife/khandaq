@@ -22,6 +22,7 @@
 #include "src/core/core.h"
 #include "src/model/air/airmodel.h"
 
+#include <algorithm>
 #include <cassert>
 
 namespace {
@@ -133,6 +134,25 @@ std::vector<Message> MessageProcessor::processOutgoingMessage(bool isAction, QSt
                    });
 
     return ret;
+}
+
+qint64 Air::shownTimeMs(bool ours, qint64 sentMs, qint64 arrivedMs)
+{
+    const qint64 sent = std::max<qint64>(0, sentMs);
+    const qint64 came = std::max<qint64>(0, arrivedMs);
+    if (ours || came == 0) {
+        return sent > 0 ? sent : came;
+    }
+    return sent > 0 ? std::min(sent, came) : came;
+}
+
+QDateTime shownTime(const Message& message)
+{
+    if (!message.sentAt.isValid() || !message.timestamp.isValid()
+        || message.sentAt >= message.timestamp) {
+        return message.timestamp;
+    }
+    return message.sentAt;
 }
 
 /**

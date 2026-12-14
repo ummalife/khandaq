@@ -29,6 +29,11 @@ public final class AirDemoWorldActivity extends Activity
             // KHANDAQ (MSG-06): with "bare" too, without the captions (Copy Photo).
             AirDemoCaptions.request(this, getIntent().getBooleanExtra(AirDemoCaptions.EXTRA_BARE, false));
         }
+        // KHANDAQ (inbox #198): the extra "late" adds a late text of Amina's and a late row of a history (AirDemoLate).
+        else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoLate.EXTRA, false))
+        {
+            AirDemoLate.request(this);
+        }
         // KHANDAQ (task 29): the extra "voices" adds voice notes, an audio file and a circle in a row (AirDemoVoices).
         else if (getIntent() != null && getIntent().getBooleanExtra(AirDemoVoices.EXTRA, false))
         {

@@ -185,7 +185,8 @@ generateNewTextMessageQueries(const ChatId& chatId, const QString& message, cons
                               const QDateTime& time, bool isDelivered, ExtensionSet extensionSet,
                               QString dispName, std::function<void(RowId)> insertIdCallback,
                               const QByteArray& msgV3Id,
-                              const History::FirstHandMark& firstHand)
+                              const History::FirstHandMark& firstHand,
+                              const QDateTime& sentAt = QDateTime())
 {
     QVector<RawDatabase::Query> queries;
 
@@ -196,7 +197,7 @@ generateNewTextMessageQueries(const ChatId& chatId, const QString& message, cons
 
     QVector<QByteArray> boundParams;
     QString queryString = QStringLiteral(
-                "INSERT INTO text_messages (id, message_type, sender_alias, message, msgv3_id) "
+                "INSERT INTO text_messages (id, message_type, sender_alias, message, msgv3_id, sent_at) "
                 "VALUES ( "
                 "    last_insert_rowid(), "
                 "    'T', "
@@ -213,6 +214,9 @@ generateNewTextMessageQueries(const ChatId& chatId, const QString& message, cons
         queryString += ", ?";
         boundParams += msgV3Id;
     }
+    // KHANDAQ (inbox #198): when a text of a person says it was sent, in ms; NULL for every other.
+    queryString += sentAt.isValid() ? QStringLiteral(", %1").arg(sentAt.toMSecsSinceEpoch())
+                                    : QStringLiteral(", NULL");
     queryString += ");";
     queries += RawDatabase::Query(queryString, boundParams, insertIdCallback);
 
@@ -868,7 +872,8 @@ void History::addNewSystemMessage(const ChatId& chatId, const SystemMessage& sys
 void History::addNewMessage(const ChatId& chatId, const QString& message, const ToxPk& sender,
                             const QDateTime& time, bool isDelivered, ExtensionSet extensionSet,
                             QString dispName, const std::function<void(RowId)>& insertIdCallback,
-                            const QByteArray& msgV3Id, const FirstHandMark& firstHand)
+                            const QByteArray& msgV3Id, const FirstHandMark& firstHand,
+                            const QDateTime& sentAt)
 {
     if (historyAccessBlocked()) {
         return;
@@ -876,7 +881,7 @@ void History::addNewMessage(const ChatId& chatId, const QString& message, const 
 
     db->execLater(generateNewTextMessageQueries(chatId, message, sender, time, isDelivered,
                                                 extensionSet, dispName, insertIdCallback, msgV3Id,
-                                                firstHand));
+                                                firstHand, sentAt));
 }
 
 void History::setFileFinished(const QByteArray& fileId, bool success, const QString& filePath,
@@ -1002,6 +1007,7 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
         constexpr auto systemOffset = 15;
         constexpr auto msgV3Offset = 20;
         constexpr auto fileHashOffset = 21;
+        constexpr auto sentAtOffset = 22;
 
         auto it = row.begin();
 
@@ -1029,6 +1035,10 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             HistMessage text(id, messageState, requiredExtensions, timestamp, chatId.clone(),
                              senderName, senderKey, messageContent);
             text.msgV3Id = row[msgV3Offset].toByteArray();
+            // KHANDAQ (inbox #198): when it says it was sent; a text kept before schema 21 has none.
+            if (!row[sentAtOffset].isNull()) {
+                text.sentAt = QDateTime::fromMSecsSinceEpoch(row[sentAtOffset].toLongLong());
+            }
             messages += text;
             break;
         }
@@ -1090,7 +1100,7 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             "    file_state, authors.public_key as sender_key, aliases.display_name, "
             "    system_messages.system_message_type, system_messages.arg1, system_messages.arg2, "
             "    system_messages.arg3, system_messages.arg4, text_messages.msgv3_id, "
-            "    file_transfers.file_hash "
+            "    file_transfers.file_hash, text_messages.sent_at "
             "FROM history "
             "LEFT JOIN text_messages ON history.id = text_messages.id "
             "LEFT JOIN file_transfers ON history.id = file_transfers.id "

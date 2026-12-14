@@ -870,7 +870,7 @@ final class AirRepository
                                   hasConversation ? AirModel.EntryKind.DIRECT : AirModel.EntryKind.CONTACT,
                                   title, reach, preview, style,
                                   last == null ? null : directDelivery(last, reach.isLive()),
-                                  last == null ? "" : ChatListUiHelper.format_chat_list_time(context, activity),
+                                  last == null ? "" : ChatListUiHelper.format_chat_list_time(context, shownMs(last)),
                                   activity, reach.messagesInTransit(transitCount),
                                   ChatListUiHelper.cached_friend_unread_count(publicKey),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.friendKey(publicKey)),
@@ -965,6 +965,22 @@ final class AirRepository
     {
         final List<Message> shown = AutoDeleteFriend.shown(newestFirst);
         return shown.isEmpty() ? shown : shown.subList(0, 1);
+    }
+
+    /**
+     * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment the row says, the one the bubble of its last
+     * message shows (MessageClock.shownMs): a text that came late says when it was sent. The row keeps its place in the
+     * list by when it came (its activity), so a late text still lifts its chat.
+     */
+    static long shownMs(final Message message)
+    {
+        return ChatListUiHelper.normalize_message_timestamp_ms(MessageClock.shownMs(message));
+    }
+
+    /** The same for the last message of a group. */
+    static long shownMs(final GroupMessage message)
+    {
+        return ChatListUiHelper.normalize_message_timestamp_ms(MessageClock.shownMs(message));
     }
 
     private static long effectiveTimeMs(final Message message)
@@ -1288,7 +1304,7 @@ final class AirRepository
 
         return new AirModel.Entry(GROUP_PREFIX + groupId, AirModel.EntryKind.GROUP, title, AirModel.Reach.group(online),
                                   preview, style, groupDelivery(last),
-                                  activity > 0L ? ChatListUiHelper.format_chat_list_time(context, activity) : "",
+                                  activity > 0L ? ChatListUiHelper.format_chat_list_time(context, shownMs(last)) : "",
                                   activity, transitCount, ChatListUiHelper.cached_group_unread_count(groupId),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.groupKey(groupId)),
                                   null, AirModel.Tone.index(groupId),
@@ -1370,7 +1386,7 @@ final class AirRepository
         }
         return new AirModel.Entry(SAVED_ID, AirModel.EntryKind.SAVED, context.getString(R.string.favorites_chat_title),
                                   AirModel.Reach.LOCAL, preview, style, null,
-                                  activity > 0L ? ChatListUiHelper.format_chat_list_time(context, activity) : "",
+                                  activity > 0L ? ChatListUiHelper.format_chat_list_time(context, shownMs(last)) : "",
                                   activity, 0, FavoritesChatHelper.unreadCount(), false, null, 0);
     }
 

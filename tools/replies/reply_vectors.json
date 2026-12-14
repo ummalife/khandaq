@@ -8640,6 +8640,76 @@
     "reads": []
    },
    {
+    "says": "Between two people, a text that came an hour after its person sent it (they wrote it while we were away): the head of a reply to it carries when it was sent, as its trailer says, the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md section 2.4, inbox #198); a text that came at once, when it was sent; and one of ours, when we sent it.",
+    "group": false,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?",
+      "arrived": 3600000
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 3660000,
+      "words": "At ten"
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 7200000,
+      "words": "Thank you",
+      "arrived": 7201000
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name",
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "author": "me",
+      "name": "Yusuf",
+      "over": "you",
+      "ms": 3660000
+     },
+     {
+      "row": 3,
+      "author": "A",
+      "name": "Amina",
+      "over": "name",
+      "ms": 7200000
+     }
+    ],
+    "reads": []
+   },
+   {
     "says": "On the device of its author: a head that names nobody finds the message by the time it was sent and its words, and says You; a head that carried the time the message came by the history, an hour later, found nothing there and said Author not confirmed (inbox #162).",
     "group": true,
     "known": {

@@ -614,6 +614,151 @@
      "how": null
     }
    }
+  ],
+  "shown": [
+   {
+    "name": "s1 a text of a person that came at once: when it was sent",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "text",
+     "sentMs": 1797260400800,
+     "arrivedMs": 1797260401500
+    },
+    "expect": {
+     "shownMs": 1797260400800
+    }
+   },
+   {
+    "name": "s2 the testers' report: a text written at 15:19 that came at 16:30 says 15:19",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "text",
+     "sentMs": 1797261540000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   },
+   {
+    "name": "s3 a clock of the author's ten minutes ahead: never after it came",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "text",
+     "sentMs": 1797266400000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s4 a text of an older client, without the trailer: when it came",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "text",
+     "sentMs": null,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s5 a file of a person: when it came",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "file",
+     "sentMs": null,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s6 a call line: when it came",
+    "facts": {
+     "chat": "person",
+     "ours": false,
+     "kind": "call",
+     "sentMs": null,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s7 a text of ours that waited in transit: when we sent it",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "sentMs": 1797261540000,
+     "arrivedMs": null
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   },
+   {
+    "name": "s8 a text of a group that came live: when it came",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "text",
+     "sentMs": null,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s9 a text of a group's history, its record of 15:19, that came at 16:30: 15:19",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "text",
+     "sentMs": 1797261540000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   },
+   {
+    "name": "s10 a record of a group's history dated after it came: when it came",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "text",
+     "sentMs": 1797265980000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s11 a note of Saved Messages: when it was written",
+    "facts": {
+     "chat": "saved",
+     "ours": true,
+     "kind": "text",
+     "sentMs": 1797261540000,
+     "arrivedMs": null
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   }
   ]
  }
 }

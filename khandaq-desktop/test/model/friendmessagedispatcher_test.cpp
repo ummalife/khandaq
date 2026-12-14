@@ -176,6 +176,7 @@ private slots:
     void testEverySendOfATextKeepsItsIdAndTime();
     void testResentMessageKeepsItsIdAndTime();
     void testIncomingTextKeepsItsId();
+    void testIncomingTextKeepsWhenItSaysItWasSent();
 
     void onMessageSent(DispatchedMessageId id, Message message)
     {
@@ -775,7 +776,7 @@ void TestFriendMessageDispatcher::testResentMessageKeepsItsIdAndTime()
     const QByteArray keptId(32, '\x5A');
     const QDateTime keptTime = QDateTime::fromMSecsSinceEpoch(1700000000000);
     const auto kept = friendMessageDispatcher->resendMessage(
-        Message{false, "kept", keptTime, ExtensionSet(), {}, keptId});
+        Message{false, "kept", keptTime, ExtensionSet(), {}, keptId, QDateTime()});
     QCOMPARE(messageSender->attempts.size(), 1);
     QCOMPARE(messageSender->attempts[0].msgV3Id, keptId);
     QCOMPARE(messageSender->attempts[0].msgV3Time, quint32{1700000000});
@@ -785,12 +786,12 @@ void TestFriendMessageDispatcher::testResentMessageKeepsItsIdAndTime()
     // Retry of a broken one: the same id, a fresh time.
     const qint64 before = QDateTime::currentSecsSinceEpoch();
     friendMessageDispatcher->resendMessage(
-        Message{false, "retried", QDateTime(), ExtensionSet(), {}, keptId});
+        Message{false, "retried", QDateTime(), ExtensionSet(), {}, keptId, QDateTime()});
     QCOMPARE(messageSender->attempts[1].msgV3Id, keptId);
     QVERIFY(static_cast<qint64>(messageSender->attempts[1].msgV3Time) >= before);
 
     friendMessageDispatcher->resendMessage(
-        Message{false, "legacy", keptTime, ExtensionSet(), {}, QByteArray()});
+        Message{false, "legacy", keptTime, ExtensionSet(), {}, QByteArray(), QDateTime()});
     QVERIFY(messageSender->attempts[2].msgV3Id.isEmpty());
     QCOMPARE(messageSender->attempts[2].text, QStringLiteral("legacy"));
 }
@@ -807,6 +808,23 @@ void TestFriendMessageDispatcher::testIncomingTextKeepsItsId()
     QCOMPARE(receivedMessages.size(), size_t(2));
     QCOMPARE(receivedMessages[0].wireId, id);
     QVERIFY(receivedMessages[1].wireId.isEmpty());
+}
+
+/**
+ * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): a text of a person keeps when its msgV3
+ * trailer says it was sent, which its bubble, the row of the list and the head of a reply say; a
+ * text without the trailer keeps none.
+ */
+void TestFriendMessageDispatcher::testIncomingTextKeepsWhenItSaysItWasSent()
+{
+    const quint32 written = 1797261540;
+    friendMessageDispatcher->onMessageReceived(false, "late", QByteArray(32, '\x34'), written);
+    friendMessageDispatcher->onMessageReceived(false, "plain");
+    QCOMPARE(receivedMessages.size(), size_t(2));
+    QCOMPARE(receivedMessages[0].sentAt, QDateTime::fromSecsSinceEpoch(written));
+    QCOMPARE(shownTime(receivedMessages[0]), QDateTime::fromSecsSinceEpoch(written));
+    QVERIFY(!receivedMessages[1].sentAt.isValid());
+    QCOMPARE(shownTime(receivedMessages[1]), receivedMessages[1].timestamp);
 }
 
 QTEST_GUILESS_MAIN(TestFriendMessageDispatcher)

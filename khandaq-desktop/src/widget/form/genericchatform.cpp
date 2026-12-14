@@ -1548,7 +1548,12 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words, const QSt
     author.name = Air::carriedName(author.name);
     Air::ReplyMeta meta;
     meta.authorKey = author.key.isEmpty() ? QString() : author.key.toString();
-    meta.timeMs = item.getTimestamp().toMSecsSinceEpoch();
+    // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when a
+    // text of a person says it was sent, which the device of its author finds it by.
+    meta.timeMs = (item.getContentType() == ChatLogItem::ContentType::message
+                       ? shownTime(item.getContentAsMessage().message)
+                       : item.getTimestamp())
+                      .toMSecsSinceEpoch();
     meta.authorName = author.name;
     const bool ownWords = words.trimmed().isEmpty();
     meta.words = ownWords ? carried : wireWords.isEmpty() ? words : wireWords;

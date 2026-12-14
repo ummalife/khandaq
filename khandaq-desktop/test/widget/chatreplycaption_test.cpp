@@ -508,7 +508,7 @@ private:
      */
     void putText(CaseLog& into, int place, const ToxPk& author, const QString& sender,
                  qint64 timeMs, const QString& words, const QByteArray& wireId,
-                 const Air::EntryMarks& marks = Air::EntryMarks());
+                 const Air::EntryMarks& marks = Air::EntryMarks(), qint64 sentAtMs = 0);
     /** A file that came, or went, whole; with an empty path one that is not here. */
     void putFile(int place, const ToxPk& author, qint64 timeMs, const QString& name,
                  const QString& path, const QByteArray& fileId = QByteArray());
@@ -694,13 +694,18 @@ void TestChatReplyCaption::putText(int place, const ToxPk& author, qint64 timeMs
 
 void TestChatReplyCaption::putText(CaseLog& into, int place, const ToxPk& author,
                                    const QString& sender, qint64 timeMs, const QString& words,
-                                   const QByteArray& wireId, const Air::EntryMarks& marks)
+                                   const QByteArray& wireId, const Air::EntryMarks& marks,
+                                   qint64 sentAtMs)
 {
     Message message;
     message.isAction = false;
     message.content = words;
     message.timestamp = QDateTime::fromMSecsSinceEpoch(timeMs);
     message.wireId = wireId;
+    // KHANDAQ (inbox #198): a text of a person that says when it was sent (its msgV3 trailer).
+    if (sentAtMs > 0) {
+        message.sentAt = QDateTime::fromMSecsSinceEpoch(sentAtMs);
+    }
     into.insertCompleteMessageAtIdx(ChatLogIdx(static_cast<size_t>(place)), author, sender,
                                     ChatLogMessage{MessageState::complete, message, marks,
                                                    QStringList()});
@@ -745,7 +750,12 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
     const ToxPk author = authorOf(textIn(row, QStringLiteral("author")));
     // KHANDAQ (inbox #162): a row that came by the history of a group ("arrived") is kept by the
     // time of its record, as ChatHistory::onMessageSynced keeps it (Air::syncedTextTimeMs).
-    const qint64 timeMs = start + numberIn(row, QStringLiteral("ms"));
+    // KHANDAQ (inbox #198): a text of a person that came late is kept by when it came, with when
+    // its trailer says it was sent (Message::sentAt), as FriendMessageDispatcher keeps it.
+    const bool late = !group && row.contains(QStringLiteral("arrived"));
+    const qint64 timeMs =
+        start + numberIn(row, late ? QStringLiteral("arrived") : QStringLiteral("ms"));
+    const qint64 sentAtMs = late ? start + numberIn(row, QStringLiteral("ms")) : 0;
     const QString kind = textIn(row, QStringLiteral("kind"));
     // KHANDAQ (02.12.2026, inbox #115): a file of the heads has a name of its own.
     const QString named = textIn(row, QStringLiteral("name"));
@@ -770,7 +780,7 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
         marks.edited = row.value(QStringLiteral("edited")).toBool();
         marks.editedAt = marks.edited ? static_cast<quint32>(timeMs / 1000 + 60) : 0;
         putText(into, place, author, sender, timeMs, head + textIn(row, QStringLiteral("words")),
-                id, marks);
+                id, marks, sentAtMs);
     } else if (kind == QStringLiteral("video")) {
         const QString name = named.isEmpty() ? QStringLiteral("video %1.mp4").arg(place) : named;
         putFile(into, place, author, sender, timeMs, name, video(name), id);

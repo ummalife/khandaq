@@ -64,6 +64,78 @@ public class MessageTimeEditVectorsTest
         Settings.System.putString(context().getContentResolver(), Settings.System.TIME_12_24, null);
     }
 
+    /**
+     * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): every case of the one moment a message is dated by, on a
+     * row kept as this phone keeps it (a text of a person without the trailer, a file and a call line keep when they
+     * came as their sent time too; ours has no time it came): the moment of its bubble, of the row of the list of chats
+     * whose last message it is, and of the head of a reply to it.
+     */
+    @Test
+    public void every_shown_case_dates_the_bubble_the_row_and_the_head_alike()
+    {
+        int cases = 0;
+        for (final JsonElement e : vectors.getAsJsonObject("cases").getAsJsonArray("shown"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final JsonObject f = c.getAsJsonObject("facts");
+            final String name = c.get("name").getAsString();
+            final boolean ours = f.get("ours").getAsBoolean();
+            final long arrived = f.get("arrivedMs").isJsonNull() ? 0L : f.get("arrivedMs").getAsLong();
+            final long sent = f.get("sentMs").isJsonNull() ? arrived : f.get("sentMs").getAsLong();
+            final long shown = c.getAsJsonObject("expect").get("shownMs").getAsLong();
+            if ("group".equals(f.get("chat").getAsString()))
+            {
+                final GroupMessage m = new GroupMessage();
+                m.direction = ours ? 1 : 0;
+                m.sent_timestamp = sent;
+                m.rcvd_timestamp = arrived;
+                m.was_synced = !f.get("sentMs").isJsonNull();
+                assertEquals(name, shown, MessageClock.shownMs(m));
+                assertEquals(name, shown, HelperGeneric.group_message_time_ms(m, ours));
+                assertEquals(name, shown, AirRepository.shownMs(m));
+                assertEquals(name, shown, HelperReply.replyDate(m));
+            }
+            else
+            {
+                final Message m = new Message();
+                m.direction = ours ? 1 : 0;
+                m.sent_timestamp = sent;
+                m.rcvd_timestamp = arrived;
+                assertEquals(name, shown, MessageClock.shownMs(m));
+                assertEquals(name, HelperGeneric.short_time_format(shown),
+                             HelperGeneric.format_chat_message_time(m, ours));
+                assertEquals(name, shown, AirRepository.shownMs(m));
+                assertEquals(name, shown, HelperReply.replyDate(m));
+            }
+            cases++;
+        }
+        assertEquals(11, cases);
+    }
+
+    /**
+     * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the row of a person, of a group and of Saved Messages says
+     * the moment of the message it shows (AirRepository.shownMs), and keeps its place in the list by when that came (its
+     * activity, the coordinator's D1): it said when the message came. Read in the code of AirRepository.
+     */
+    @Test
+    public void the_row_of_a_chat_says_the_moment_of_its_last_message() throws Exception
+    {
+        final String repository = new String(Files.readAllBytes(
+                new File("src/main/java/com/zoffcc/applications/trifa/AirRepository.java").toPath()), StandardCharsets.UTF_8);
+        for (final String[] entry : new String[][]{{"private static AirModel.Entry friendEntry(", "private static AirModel.Reach friendReach("},
+                                                   {"static AirModel.Entry groupEntry(", "private static AirModel.Entry conferenceEntry("},
+                                                   {"private static AirModel.Entry savedEntry(", "// ---- message search"}})
+        {
+            final int start = repository.indexOf(entry[0]);
+            final int end = repository.indexOf(entry[1], start + 1);
+            assertTrue(entry[0], (start >= 0) && (end > start));
+            final String body = repository.substring(start, end).replaceAll("\\s+", " ");
+            assertTrue(entry[0], body.contains("format_chat_list_time(context, shownMs(last))"));
+            assertFalse(entry[0], body.contains("format_chat_list_time(context, activity)"));
+            assertTrue(entry[0], body.contains(" activity, "));
+        }
+    }
+
     @Test
     public void the_window_of_an_edit_is_the_contracts()
     {

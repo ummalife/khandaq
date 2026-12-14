@@ -913,7 +913,8 @@ void ChatForm::retryQueued(qint64 id)
             // KHANDAQ (0.2.57): with the msgV3 id it went with, so that a phone that got it after
             // all keeps one copy; the time is new.
             const Message again{message.isAction, message.text, QDateTime(),
-                                ExtensionSet(),   {},           message.msgV3Id};
+                                ExtensionSet(),   {},           message.msgV3Id,
+                                QDateTime()};
             queueLog->cancelQueuedMessage(id);
             messageDispatcher.resendMessage(again);
             emit updateFriendActivity(*f);

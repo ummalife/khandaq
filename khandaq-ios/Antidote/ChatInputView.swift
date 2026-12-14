@@ -365,6 +365,9 @@ class ChatInputView: UIView {
         createViews(theme)
         installConstraints()
         updateViews()
+
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidEnterBackground),
+                                               name: .UIApplicationDidEnterBackground, object: nil)
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
@@ -634,6 +637,10 @@ extension ChatInputView {
     /// The timer stops while paused; Send and Cancel work in both states.
     @objc func recordingPauseTapped() {
         guard isVoiceRecording, !recordingEndedByControl, recordingPauseButton.isHidden == false else { return }
+        // KHANDAQ (task 10, power P9): a recording paused at its cap goes no further; Send and Cancel still work.
+        if recordingPaused, recordingClock.reachedHandsFreeCap(at: Date()) {
+            return
+        }
         recordingPaused = !recordingPaused
         if recordingPaused {
             recordingClock.pause(at: Date())
@@ -669,6 +676,13 @@ extension ChatInputView {
         }
         recordingPauseButton.accessibilityLabel = String(localized: recordingPaused ? "voice_recording_resume" : "voice_recording_pause")
         recordingDot?.alpha = recordingPaused ? 0.3 : 1.0
+    }
+
+    /// KHANDAQ (task 10, power P9): a recording a finger holds ends as the app goes to the background, as a hold the
+    /// system cancels does. A hands-free one goes on in the background, up to its cap.
+    @objc fileprivate func applicationDidEnterBackground() {
+        guard isVoiceRecording, !recordingEndedByControl, recordingPauseButton.isHidden else { return }
+        finishVoiceRecording(cancelled: true)
     }
 
     /// KHANDAQ (#G7-lock, review): abort an in-progress recording when the chat is torn down. Slide-up
@@ -1170,7 +1184,16 @@ private extension ChatInputView {
     }
 
     func updateRecordingTimerLabel() {
-        guard let elapsed = recordingClock.elapsed(at: Date()) else { return }
+        let now = Date()
+        // KHANDAQ (task 10, power P9): a hands-free recording pauses at its cap (VoiceRecordingClock.handsFreeCap).
+        if isVoiceRecording, !recordingEndedByControl, !recordingPaused, recordingPauseButton.isHidden == false,
+           recordingClock.reachedHandsFreeCap(at: now) {
+            recordingPaused = true
+            recordingClock.pause(at: now)
+            delegate?.chatInputViewVoiceRecordDidPause(self)
+            updateRecordingPauseButton()
+        }
+        guard let elapsed = recordingClock.elapsed(at: now) else { return }
         let total = Int(elapsed)
         // In the digits of the app's language (UX-1, CNT-10).
         recordingTimerLabel.text = AppDigits.local(String(format: "%d:%02d", total / 60, total % 60))

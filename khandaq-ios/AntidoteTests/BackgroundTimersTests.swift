@@ -86,4 +86,18 @@ final class BackgroundTimersTests: XCTestCase {
         longer.check(now: start)
         XCTAssertEqual(longer.nextLookDelay(now: start), 15)
     }
+
+    /// KHANDAQ (task 10, power P9): a hands-free recording pauses at 15 minutes of sound; the paused stretches do not
+    /// count.
+    func testAHandsFreeRecordingReachesItsCapAfterFifteenMinutesOfSound() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var clock = VoiceRecordingClock()
+        XCTAssertFalse(clock.reachedHandsFreeCap(at: start), "not started")
+        clock.start(at: start)
+        clock.pause(at: start.addingTimeInterval(600))
+        clock.resume(at: start.addingTimeInterval(1_800))
+        XCTAssertFalse(clock.reachedHandsFreeCap(at: start.addingTimeInterval(2_099)), "14:59 of sound")
+        XCTAssertTrue(clock.reachedHandsFreeCap(at: start.addingTimeInterval(2_100)), "15:00 of sound")
+        XCTAssertEqual(VoiceRecordingClock.handsFreeCap, 900)
+    }
 }

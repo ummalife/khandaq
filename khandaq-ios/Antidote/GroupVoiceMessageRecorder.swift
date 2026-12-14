@@ -272,6 +272,15 @@ struct VoiceRecordingClock {
         let end = pausedAt ?? date
         return max(0, end.timeIntervalSince(start) - pausedTotal)
     }
+
+    /// KHANDAQ (task 10, power P9): the longest hands-free recording. One forgotten in a pocket kept the microphone
+    /// and the app running for as long as the battery lasted; at the cap it pauses, with nothing lost or sent, and
+    /// goes no further.
+    static let handsFreeCap: TimeInterval = 15 * 60
+
+    func reachedHandsFreeCap(at date: Date) -> Bool {
+        return (elapsed(at: date) ?? 0) >= VoiceRecordingClock.handsFreeCap
+    }
 }
 
 /// TEMPORARY on-screen diagnostic overlay for voice-note send failures on real devices

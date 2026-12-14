@@ -203,6 +203,11 @@ private extension SettingsAdvancedController {
         if !hostField.field.isFirstResponder && !portField.field.isFirstResponder {
             hostField.text = userDefaults.ownProxyHost
             portField.text = userDefaults.ownProxyPort
+            // KHANDAQ (NET-02, docs/NETWORK.md rule 50): kept on with an address or a port that cannot work, the proxy
+            // holds the network; the fields say why, as they do when such a value is typed.
+            if let refusal = OwnProxy.unusable(userDefaults) {
+                showRefusal(refusal)
+            }
         }
         let shown = on || proxyPending
         for view in proxyPlace where view.isHidden == shown {
@@ -313,20 +318,25 @@ private extension SettingsAdvancedController {
         keepProxy(enabled: true)
     }
 
+    /// The field that cannot work marked, and why under the fields.
+    func showRefusal(_ refusal: OwnProxy.Refusal) {
+        switch refusal {
+            case .badHost:
+                hostField.hasError = true
+                // Its examples are addresses to type: their digits stay 0 to 9 in Arabic, as IPv6's 6 does.
+                proxyNote.showRefusal(String(localizedKeepingDigits: "air_settings_proxy_bad_host"))
+            case .badPort:
+                portField.hasError = true
+                proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_port"))
+        }
+    }
+
     /// Refuses what cannot work under the fields and keeps nothing; asks, then keeps what can and restarts the network.
     func keepProxy(enabled: Bool) {
         let host = hostField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         let port = portField.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if case .refused(let refusal) = OwnProxy.make(host: host, port: port) {
-            switch refusal {
-                case .badHost:
-                    hostField.hasError = true
-                    // Its examples are addresses to type: their digits stay 0 to 9 in Arabic, as IPv6's 6 does.
-                    proxyNote.showRefusal(String(localizedKeepingDigits: "air_settings_proxy_bad_host"))
-                case .badPort:
-                    portField.hasError = true
-                    proxyNote.showRefusal(String(localized: "air_settings_proxy_bad_port"))
-            }
+            showRefusal(refusal)
             return
         }
         // The rows show what is kept until the restart is confirmed, as the switch of UDP does.

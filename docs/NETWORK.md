@@ -207,8 +207,10 @@ connection must never turn into a direct connection, for Tox or for anything els
     the network starts again with what is then stored (the restart of the network the client asks for
     after a change of the proxy).
 
-Where the clients stand (14 December 2026): **iOS** went direct (OwnProxy gave no proxy and the core started
-without one); this rule is its next commit. **The desktop** starts toxcore without a proxy, UDP as set, when
+Where the clients stand (14 December 2026): **iOS** holds the network since 14.12.2026 (`OwnProxy.unusable`, which
+also refuses the unspecified and multicast addresses as Android does; `OCTManagerConfiguration.networkHeld`, under
+which `OCTTox` runs no loop and `iterateOnce` nothing, and `OCTSubmanagerBootstrapImpl` makes no pass; the refusal
+under the fields of Settings > Network; `network_held` in the connection log); it went direct before. **The desktop** starts toxcore without a proxy, UDP as set, when
 the type is set and the address is empty or the port 0 (`ToxOptions::makeToxOptions`, `toxoptions.cpp`): the
 switch of Settings > Network stores the type at once, so turning it on and restarting before the address is
 typed goes direct; its HTTP already sends nothing (`UpdateNetwork::route`). **Android** gets no proxy from

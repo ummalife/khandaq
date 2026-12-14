@@ -103,6 +103,14 @@
 - (NSData *)save;
 
 /**
+ * KHANDAQ (NET-02, docs/NETWORK.md rule 48): YES holds the network, for a proxy switched on that cannot be used: -start
+ * makes the queue of the core but never runs its loop, and -iterateOnce does nothing, so toxcore opens no connection
+ * (with UDP off it has no socket either). A group left meanwhile stays in the save until the core runs. Set it before
+ * -start; NO by default.
+ */
+@property (assign, atomic) BOOL networkHeld;
+
+/**
  * Starts the main loop of the Tox on it's own unique queue.
  *
  * @warning Tox won't do anything without calling this method.

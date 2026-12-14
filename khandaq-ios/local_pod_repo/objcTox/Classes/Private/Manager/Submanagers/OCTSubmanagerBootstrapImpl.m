@@ -386,6 +386,9 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 - (void)rebootstrapOnNetworkChange
 {
+    if (self.networkHeld) {
+        return;
+    }
     NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 
     if ((now - self.lastUrgentRebootstrapTime) < 2.0) {
@@ -431,6 +434,11 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 - (void)bootstrap
 {
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): the network is held, no pass runs (and performPassOnTox: makes none).
+    if (self.networkHeld) {
+        OCTLogInfo(@"network held: no bootstrap pass");
+        return;
+    }
     NSUInteger generation;
 
     @synchronized(self.bootstrappingLock) {
@@ -547,6 +555,9 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
  */
 - (void)performPassOnTox:(OCTTox *)tox fastOnly:(BOOL)fastOnly sendUDP:(BOOL)sendUDP reason:(NSString *)reason
 {
+    if (self.networkHeld) {
+        return;
+    }
     NSDate *startedAt = [NSDate date];
     const NSTimeInterval started = OCTBootstrapClock();
     NSString *report = [tox connectedTCPRelaysReport];

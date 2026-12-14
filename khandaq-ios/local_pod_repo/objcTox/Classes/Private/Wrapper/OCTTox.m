@@ -414,8 +414,16 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
             return;
         }
 
-        self.toxQueue = dispatch_queue_create("me.dvor.objcTox.OCTToxQueue", DISPATCH_QUEUE_SERIAL);
-        dispatch_queue_set_specific(self.toxQueue, kOCTToxQueueSpecificKey, kOCTToxQueueSpecificKey, NULL);
+        if (self.toxQueue == nil) {
+            self.toxQueue = dispatch_queue_create("me.dvor.objcTox.OCTToxQueue", DISPATCH_QUEUE_SERIAL);
+            dispatch_queue_set_specific(self.toxQueue, kOCTToxQueueSpecificKey, kOCTToxQueueSpecificKey, NULL);
+        }
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 48): the queue is made, so that blocks run where they always do, but no
+        // loop runs: not a packet leaves.
+        if (self.networkHeld) {
+            OCTLogInfo(@"network held: the loop of the core does not run");
+            return;
+        }
         self.timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.toxQueue);
 
         [self updateTimerIntervalIfNeeded];
@@ -520,6 +528,9 @@ static long long jittered_offline_rebootstrap_interval_ms(void)
 
 - (void)iterateOnce
 {
+    if (self.networkHeld) {
+        return;
+    }
     [self performSyncBlockOnToxQueue:^{
         [self.iterateClock iterateAt:OCTToxSleepCountingClock() uptime:OCTToxCoreClock()];
         tox_iterate(self.tox, (__bridge void *)self);

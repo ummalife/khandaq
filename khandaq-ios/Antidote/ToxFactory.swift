@@ -25,6 +25,12 @@ struct ToxFactory {
         let options = NetworkSwitches.summary(of: configuration.options)
         NetworkDiagnosticsLog.log("tox_options", detail: options)
         NSLog("Khandaq: the core starts with %@", options)
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 51): a held network says so once per start, without the proxy's address.
+        if configuration.networkHeld {
+            let held = OwnProxy.heldLine(UserDefaultsManager())
+            NetworkDiagnosticsLog.log("network_held", detail: held)
+            NSLog("Khandaq: %@", held)
+        }
         OCTManagerFactory.manager(with: configuration,
                                                 encryptPassword: encryptPassword,
                                                 successBlock: { manager in

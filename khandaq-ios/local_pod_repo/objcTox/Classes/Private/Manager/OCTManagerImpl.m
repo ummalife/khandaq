@@ -69,6 +69,8 @@
     _realmManager = realmManager;
     _notificationCenter = [[NSNotificationCenter alloc] init];
 
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 48): a proxy switched on that cannot be used holds the network.
+    _tox.networkHeld = _currentConfiguration.networkHeld;
     [_tox start];
     [self saveTox];
 
@@ -230,6 +232,7 @@
     bootstrap.ipv6Enabled = _currentConfiguration.options.ipv6Enabled;
     // Rule 7: through a proxy a pass hands toxcore IPv4 first.
     bootstrap.proxied = (_currentConfiguration.options.proxyType != OCTToxProxyTypeNone);
+    bootstrap.networkHeld = _currentConfiguration.networkHeld;
     bootstrap.dataSource = self;
     [bootstrap configure];
     _bootstrap = bootstrap;

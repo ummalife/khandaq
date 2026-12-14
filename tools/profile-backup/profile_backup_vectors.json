@@ -8,7 +8,8 @@
   "refusals: whole files a restore refuses, with the code; one too large to write out gives its content in parts (hex, or a byte repeated count times) to seal with sealedWith, and the SHA-256 of the file. multiChunk: edits of the 131077-byte chunk case (drop or swap chunks by index, cut after a chunk, mark a chunk last), the SHA-256 of the result.",
   "kindOfFile: what Import profile does with a file from its first bytes.",
   "v1: Android's version 1 file and how each client takes it.",
-  "autoDelete (docs/AUTO-DELETE.md 8.3): lines: a line of the profile section, a chat line or a message line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended."
+  "autoDelete (docs/AUTO-DELETE.md 8.3): lines: a line of the profile section, a chat line or a message line (of the chat named) and what a reader keeps of it ('reads'): a value of auto-delete that does not read is left out, never refused. backup: a whole file read as in backups, and what a restore at 'now' writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended.",
+  "communityHint (docs/COMMUNITY-HINT.md rule 9): lines: a line of the profile section with communityHintSeen and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out."
  ],
  "sealedWith": {
   "password": "Sabr 2026 hikmah",
@@ -2571,5 +2572,68 @@
    ],
    "autoDeleted": 3
   }
+ },
+ "communityHint": {
+  "lines": [
+   {
+    "case": "the card dismissed",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"communityHintSeen\":true}",
+    "reads": {
+     "blocked": [],
+     "communityHintSeen": true
+    }
+   },
+   {
+    "case": "with a default of auto-delete",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"autoDeleteDefault\":86400,\"communityHintSeen\":true}",
+    "reads": {
+     "blocked": [],
+     "autoDeleteDefault": 86400,
+     "communityHintSeen": true
+    }
+   },
+   {
+    "case": "false: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"communityHintSeen\":false}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "as a string: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"communityHintSeen\":\"true\"}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "as 1: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"communityHintSeen\":1}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "null: left out",
+    "section": "profile",
+    "line": "{\"blocked\":[],\"communityHintSeen\":null}",
+    "reads": {
+     "blocked": []
+    }
+   },
+   {
+    "case": "absent",
+    "section": "profile",
+    "line": "{\"blocked\":[]}",
+    "reads": {
+     "blocked": []
+    }
+   }
+  ]
  }
 }

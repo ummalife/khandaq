@@ -362,8 +362,10 @@ AVATAR_MAX = 1024 * 1024
 
 
 def read_profile(body: bytes) -> dict:
-    """The choices about people that belong to no chat: "blocked", the keys this profile blocks, and
-    "autoDeleteDefault", the default timer of auto-delete (kept when it reads, left out when it does not)."""
+    """The choices about people that belong to no chat: "blocked", the keys this profile blocks,
+    "autoDeleteDefault", the default timer of auto-delete (kept when it reads, left out when it does not), and
+    "communityHintSeen", the card of Khandaq Community dismissed (kept only as the JSON value true,
+    docs/COMMUNITY-HINT.md rule 9)."""
     obj = parse_object(body, "profile")
     blocked = obj.get("blocked", [])
     if not isinstance(blocked, list) or len(blocked) > BLOCKED_MAX or not all(_key(k) for k in blocked) \
@@ -372,6 +374,8 @@ def read_profile(body: bytes) -> dict:
     out = {"blocked": blocked}
     if "autoDeleteDefault" in obj and auto_delete_period(obj["autoDeleteDefault"]):
         out["autoDeleteDefault"] = obj["autoDeleteDefault"]
+    if obj.get("communityHintSeen") is True:
+        out["communityHintSeen"] = True
     return out
 
 

@@ -276,6 +276,8 @@ jobs:
         run: python3 -I tools/forward-targets/build_forward_target_vectors.py --check
       - name: Resume position vectors match their reference and name tests that exist (docs/DESIGN-resume-position.md)
         run: python3 -I tools/resume-position/build_resume_vectors.py --check
+      - name: Community hint vectors match their reference (docs/COMMUNITY-HINT.md)
+        run: python3 -I tools/community-hint/build_community_hint_vectors.py --check
       - name: Web address vectors match their reference (docs/LINKS.md section 16)
         run: python3 -I tools/links/build_url_end_vectors.py --check
       - name: Text formatting vectors match their reference (docs/TEXT-FORMATTING.md)

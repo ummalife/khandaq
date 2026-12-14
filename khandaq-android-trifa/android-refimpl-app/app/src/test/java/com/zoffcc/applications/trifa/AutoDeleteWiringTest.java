@@ -225,6 +225,20 @@ public class AutoDeleteWiringTest
         has("HelperGroup.java", "if (!AutoDeleteGroup.fileTold(group_id, new_msg_id)) { do_notification = false; }");
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2h; section 7): at its end, or at Delete for me, a member's file that still comes
+     * stops coming here, as Cancel stops it; a file here whole is left to the deletion of the files.
+     */
+    @Test
+    public void a_file_of_a_member_that_still_comes_stops_coming_at_its_end()
+    {
+        has("HelperMessageDelete.java", "else if (gm.direction == 0 && gm.TRIFA_MESSAGE_TYPE =="
+                                        + " TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value && gm.msg_id_hash != null"
+                                        + " && !HelperFiletransfer.isGroupMessageMediaReady(gm, null))"
+                                        + " { NgcGroupFileTransfer.dropIncoming(gm.group_identifier,"
+                                        + " gm.msg_id_hash, gm.filename_fullpath); }");
+    }
+
     @Test
     public void the_person_sees_the_timer_its_choices_and_the_time_left()
     {

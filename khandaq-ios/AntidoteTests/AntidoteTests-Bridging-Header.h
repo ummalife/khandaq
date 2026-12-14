@@ -10,6 +10,8 @@
 #import <objcTox/OCTGroupMember.h>
 #import <objcTox/OCTChatBadge.h>
 #import <objcTox/OCTChatBadgeRules.h>
+#import <objcTox/OCTAutoDelete.h>
+#import <objcTox/OCTAutoDeleteBook.h>
 #import <objcTox/OCTGroupContactExchange.h>
 #import <objcTox/OCTFileReoffer.h>
 #import <objcTox/OCTManager.h>
@@ -803,6 +805,15 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 // KHANDAQ (task 18 R1): the request a wake goes as (PushRouteIdsTests).
 + (nullable NSURLRequest *)khandaqWakeRequestForPushURL:(nonnull NSString *)pushUrl
                                           previewFields:(nullable NSDictionary<NSString *, NSString *> *)previewFields;
+// KHANDAQ (task 31): auto-delete as the manager sets it up and toxcore hands it the packets, the texts and the changes of
+// a friend's connection (AutoDeleteEngineTests).
+- (void)configure;
+@property (nonatomic, strong, readonly, nullable) OCTAutoDeleteBook *autoDeleteBook;
+- (void)sweepAutoDelete;
+- (void)tox:(nullable OCTTox *)tox friendAutoDeletePacket:(nonnull NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
+- (void)tox:(nullable OCTTox *)tox friendMessage:(nonnull NSString *)message type:(OCTToxMessageType)type friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(nullable NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
+- (void)friendConnectionStatusChangeNotification:(nonnull NSNotification *)notification;
+- (void)resendUndeliveredMessagesToFriend:(nonnull OCTFriend *)friend;
 @end
 
 // KHANDAQ (task 18 R1): objcTox's check of a contact's push address, declared here so the tests can read which

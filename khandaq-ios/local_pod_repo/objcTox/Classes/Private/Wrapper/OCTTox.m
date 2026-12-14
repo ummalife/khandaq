@@ -8,6 +8,7 @@
 #import "OCTSeenReceipt.h"
 #import "OCTFileReplyPacket.h"
 #import "OCTFileReoffer.h"
+#import "OCTAutoDelete.h"
 #import "OCTContactIdPacket.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
@@ -4608,6 +4609,18 @@ void friendLosslessPacketCallback(
             }
         });
 
+        return;
+    }
+
+    if (pktType == kOCTAutoDeleteTimerPacketId || pktType == kOCTAutoDeleteEndPacketId) {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): the timer of the chat (165, 21 bytes) and the end of a message
+        // (166, 49 bytes); the chats submanager reads them (OCTAutoDelete), and drops any other shape without a word.
+        NSData *packet = [NSData dataWithBytes:data length:length];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendAutoDeletePacket:friendNumber:)]) {
+                [tox.delegate tox:tox friendAutoDeletePacket:packet friendNumber:friendNumber];
+            }
+        });
         return;
     }
 

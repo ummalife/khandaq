@@ -798,6 +798,10 @@ private extension NotificationCoordinator {
         if message.isOutgoing() || message.groupHistorySync || message.groupSystemMessage || areNotificationsMuted(for: message) {
             return false
         }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): a message past its end tells of nothing, whether it went yet or not.
+        if AutoDeleteSweeper.isHidden(message) {
+            return false
+        }
         // KHANDAQ (GRP-09): a hidden member's message tells of nothing; KHANDAQ (GRP-08): Only when someone mentions you
         // holds back what does not mention us, which still counts on the group's row.
         if AirHiddenMembers.hides(message) || heldByMentionsOnly(message) {
@@ -978,7 +982,7 @@ private extension NotificationCoordinator {
         lastLocalNotificationTime = now
 
         guard eventKey != nil || !textMarks.isEmpty || albumId != nil else {
-            presentLocalNotification(object, body: body, owner: owner, sound: sound)
+            presentLocalNotification(object, body: body, owner: owner, sound: sound, eventKey: eventKey)
             showNextNotification()
             return
         }
@@ -1005,14 +1009,17 @@ private extension NotificationCoordinator {
                 }
                 // On the main queue, so that two texts saying the same never both take one notification.
                 if !shown && !self.pushTextMarkMatches.match(textMarks, in: marked) {
-                    self.presentLocalNotification(object, body: body, owner: owner, sound: sound)
+                    self.presentLocalNotification(object, body: body, owner: owner, sound: sound, eventKey: eventKey)
                 }
             }
         }
         showNextNotification()
     }
 
-    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: ChatSoundDecision) {
+    /// `eventKey`: the event it tells of (eventKey(of:)), kept with it so that it goes when its message goes at its end
+    /// (AutoDeleteSweeper, docs/AUTO-DELETE.md 7.3).
+    func presentLocalNotification(_ object: NotificationObject, body: String, owner: String?, sound: ChatSoundDecision,
+                                  eventKey: String? = nil) {
         // KHANDAQ (task 18, I10; DESIGN-spaces.md 9.2): the open second space's, under its category and tag.
         if OpenSpace.current != nil {
             SpaceNotifications.post(body: body, userInfo: object.action.archive(), soundName: sound.fileName)
@@ -1031,7 +1038,11 @@ private extension NotificationCoordinator {
             DispatchQueue.main.async {
                 let local = UILocalNotification()
                 local.alertBody = body
-                local.userInfo = object.action.archive()
+                var userInfo: [String: String] = object.action.archive()
+                if let eventKey = eventKey {
+                    userInfo[AutoDeleteSweeper.eventUserInfoKey] = eventKey
+                }
+                local.userInfo = userInfo
                 // KHANDAQ (sounds, 29.11.2026): the banner of this message rang already; it does not ring twice.
                 let rang = sound.sound == .notification && WakeBanners.rang(deliveredAt: generic.map { $0.date }, now: Date())
                 local.soundName = rang ? nil : sound.fileName

@@ -258,7 +258,8 @@ class ChatPrivateController: PortraitChatController {
         self.delegate = delegate
         self.showKeyboardOnAppear = showKeyboardOnAppear
 
-        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier)
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): without the messages past their end, whether they went yet or not.
+        let predicate = AutoDeleteSweeper.shown(NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
         // KHANDAQ (#H5): sort by sortTimestamp (sender send-time, clamped), NOT dateInterval (local
         // arrival). A late/offline-flushed message then lands in its true chronological slot — matching
         // its displayed time — and the order is identical across devices.
@@ -1347,6 +1348,15 @@ extension ChatPrivateController: UITableViewDataSource {
             return PortraitChatController.emptyRow()
         }
 
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 5.1 rule 8): a service line of the chat's timer, a quiet line of the log as
+        // a group's system line is: no menu, no Select, nothing to reply to.
+        if message.groupSystemMessage {
+            let line = tableView.dequeueReusableCell(withIdentifier: AirSystemLineCell.reuseIdentifier, for: indexPath) as! AirSystemLineCell
+            line.show(AirSystemLine.of(message), selfKey: nil,
+                      insets: AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false), onOpen: nil)
+            return line
+        }
+
         // setting default values to avoid crash
         var model: ChatMovableDateCellModel  = ChatMovableDateCellModel()
         var cell: ChatMovableDateCell  = tableView.dequeueReusableCell(withIdentifier: ChatMovableDateCell.staticReuseIdentifier) as! ChatMovableDateCell
@@ -1507,6 +1517,10 @@ extension ChatPrivateController: UITableViewDataSource {
     /// album drawn by its entry) takes no part in Select: it has no height, and the mark of the row stood out of it,
     /// half a circle under the photo. Its message is picked with the one that draws it.
     func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        // KHANDAQ (task 31): nor does a service line of the chat's timer.
+        if let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row), entry.message.groupSystemMessage {
+            return false
+        }
         return !isFoldedRow(indexPath.row)
     }
 
@@ -2342,6 +2356,7 @@ private extension ChatPrivateController {
         tableView.register(ChatOutgoingFileCell.self, forCellReuseIdentifier: ChatOutgoingFileCell.staticReuseIdentifier)
         tableView.register(ChatAlbumCell.self, forCellReuseIdentifier: ChatAlbumCell.staticReuseIdentifier)
         tableView.register(ChatCircleCell.self, forCellReuseIdentifier: ChatCircleCell.staticReuseIdentifier)
+        tableView.register(AirSystemLineCell.self, forCellReuseIdentifier: AirSystemLineCell.reuseIdentifier)
 
         tableViewTapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(ChatPrivateController.tapOnTableView))
         // KHANDAQ: don't cancel touches in the table. This keyboard-dismiss tap defaults to

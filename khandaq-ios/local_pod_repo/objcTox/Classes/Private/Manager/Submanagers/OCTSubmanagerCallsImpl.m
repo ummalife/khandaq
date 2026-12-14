@@ -6,6 +6,9 @@
 #import "OCTLogging.h"
 #import "OCTTox.h"
 #import "OCTVideoBitRateAdapter.h"
+#import "OCTAutoDeleteBook.h"
+#import "OCTSubmanagerChats.h"
+#import "OCTMessageAbstract.h"
 
 // KHANDAQ (calls, CALL-05 of docs/DESIGN-call-quality.md): Audio quality of Settings > Calls, in kbit/s (High 64,
 // Medium 32, Low 16), as on Android and the desktop. A call sent 48 kbit/s, with no row for it.
@@ -383,7 +386,13 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 - (void)addMessageAndDeleteCall:(OCTCall *)call
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
-    [realmManager addMessageCall:call];
+    OCTMessageAbstract *line = [realmManager addMessageCall:call];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 3.5): a call line carries no end of its own; it ends by the timer this device
+    // held at the call's time.
+    id<OCTSubmanagerChats> chats = [self.dataSource managerGetChats];
+    if ([chats respondsToSelector:@selector(autoDeleteBook)]) {
+        [chats.autoDeleteBook judgeNewMessage:line inChat:call.chat];
+    }
 
     if (! [call isPaused]) {
         [self.timer stopTimer];

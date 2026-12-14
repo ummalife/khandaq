@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+#import "OCTAutoDeleteBook.h"
 #import "OCTChatBadgeRules.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTPushUrlValidator.h"
@@ -14,6 +15,7 @@
 #import "OCTMessageAbstract.h"
 #import "OCTMessageText.h"
 #import "OCTMessageFile.h"
+#import "OCTMessageCall.h"
 #import "OCTChat.h"
 #import "OCTFriend.h"
 #import "OCTGroupPeer.h"
@@ -61,6 +63,12 @@ NSString *const kOCTMessageReactionMessageUniqueIdentifierKey = @"messageUniqueI
 NSString *const kOCTMessageReactionEmojiKey = @"emoji";
 NSString *const kOCTMessageReactionReactorNameKey = @"reactorName";
 NSString *const kOCTMessageReactionEventKeyKey = @"eventKey";
+NSNotificationName const kOCTAutoDeleteDidRemoveMessagesNotification = @"kOCTAutoDeleteDidRemoveMessagesNotification";
+NSString *const kOCTAutoDeleteRemovedIdentifiersKey = @"identifiers";
+NSString *const kOCTAutoDeleteRemovedEventKeysKey = @"eventKeys";
+NSString *const kOCTAutoDeleteRemovedChatsKey = @"chats";
+// KHANDAQ (task 31): at most this many messages go in one sweep; the next sweep follows at once.
+static const NSUInteger kOCTAutoDeleteSweepMost = 200;
 int bin_to_hex(const char *bin_id, size_t bin_id_size, char *output);
 
 #pragma mark - KHANDAQ (audit A47) push.khandaq.org certificate pinning
@@ -237,6 +245,11 @@ static const NSTimeInterval kOCTSeenReportedMaxLeadSec = 300.0;
 // KHANDAQ (GRP-09): the keys groupHiddenMemberKeys gave, in upper case, read on any thread (the voice of a group comes on
 // toxcore's); taken again whenever the list changes (refreshGroupHiddenMemberKeys).
 @property (atomic, copy) NSSet<NSString *> *hiddenMemberKeyCache;
+// KHANDAQ (task 31): auto-delete on this device (docs/AUTO-DELETE.md), made in -configure.
+@property (nonatomic, strong, readwrite, nullable) OCTAutoDeleteBook *autoDeleteBook;
+// KHANDAQ (task 31): the sweep planned for the nearest end, and its time (Unix ms).
+@property (nonatomic, strong, nullable) NSTimer *autoDeleteTimer;
+@property (nonatomic, assign) int64_t autoDeleteTimerAt;
 
 @end
 
@@ -390,6 +403,152 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
                                                      selector:@selector(friendConnectionStatusChangeNotification:)
                                                          name:kOCTFriendConnectionStatusChangeNotification
                                                        object:nil];
+    [self configureAutoDelete];
+}
+
+#pragma mark -  KHANDAQ (task 31) auto-delete
+
+- (void)configureAutoDelete
+{
+    OCTAutoDeleteBook *book = [[OCTAutoDeleteBook alloc] initWithRealmManager:[self.dataSource managerGetRealmManager]];
+    __weak OCTSubmanagerChatsImpl *weakSelf = self;
+    book.sendPacket = ^BOOL (NSString *friendPublicKey, NSData *packet) {
+        OCTTox *tox = [weakSelf.dataSource managerGetTox];
+        NSError *error;
+        const OCTToxFriendNumber friendNumber = [tox friendNumberWithPublicKey:friendPublicKey error:&error];
+        if (error) {
+            return NO;
+        }
+        return [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil];
+    };
+    book.ourPublicKey = ^NSString *{
+        return [weakSelf.dataSource managerGetTox].publicKey;
+    };
+    book.planned = ^(int64_t expiresMs) {
+        [weakSelf planAutoDeleteSweepAt:expiresMs];
+    };
+    self.autoDeleteBook = book;
+}
+
+/// Plans a sweep at an end, when it is earlier than the one planned.
+- (void)planAutoDeleteSweepAt:(int64_t)atMs
+{
+    if (atMs <= 0) {
+        return;
+    }
+    dispatch_block_t plan = ^{
+        if (self.autoDeleteTimer.isValid && self.autoDeleteTimerAt > 0 && self.autoDeleteTimerAt <= atMs) {
+            return;
+        }
+        [self.autoDeleteTimer invalidate];
+        const int64_t now = [self.autoDeleteBook nowMs];
+        const NSTimeInterval delay = MAX(0.0, (NSTimeInterval)(atMs - now) / 1000.0) + 0.05;
+        __weak OCTSubmanagerChatsImpl *weakSelf = self;
+        self.autoDeleteTimerAt = atMs;
+        self.autoDeleteTimer = [NSTimer timerWithTimeInterval:delay repeats:NO block:^(NSTimer *timer) {
+            weakSelf.autoDeleteTimer = nil;
+            weakSelf.autoDeleteTimerAt = 0;
+            [weakSelf sweepAutoDelete];
+        }];
+        [[NSRunLoop mainRunLoop] addTimer:self.autoDeleteTimer forMode:NSRunLoopCommonModes];
+    };
+    if ([NSThread isMainThread]) {
+        plan();
+    }
+    else {
+        dispatch_async(dispatch_get_main_queue(), plan);
+    }
+}
+
+/// The event of a message of a chat with a person, as a push preview names it in `khq_ev` (docs/PUSH_PREVIEWS.md): a text
+/// "t:" and its msgV3 id, a file "f:" and its Tox file id.
+static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message)
+{
+    if (message.messageFile) {
+        NSString *fileId = message.messageFile.fileIdHex;
+        return fileId.length == 64 ? [@"f:" stringByAppendingString:fileId.uppercaseString] : nil;
+    }
+    NSString *hash = message.messageText.msgv3HashHex;
+    return hash.length == 64 ? [@"t:" stringByAppendingString:hash.uppercaseString] : nil;
+}
+
+- (void)sweepAutoDelete
+{
+    OCTAutoDeleteBook *book = self.autoDeleteBook;
+    if (! book) {
+        return;
+    }
+    const int64_t now = [book nowMs];
+    NSArray<OCTMessageAbstract *> *due = [book dueMessagesAtMs:now limit:kOCTAutoDeleteSweepMost];
+    if (due.count > 0) {
+        NSMutableArray<NSString *> *identifiers = [NSMutableArray new];
+        NSMutableArray<NSString *> *eventKeys = [NSMutableArray new];
+        NSMutableSet<NSString *> *chats = [NSMutableSet new];
+        NSMutableArray<OCTMessageAbstract *> *gone = [NSMutableArray new];
+        id<OCTSubmanagerFiles> files = [self.dataSource managerGetFiles];
+        for (OCTMessageAbstract *message in due) {
+            if (message.isInvalidated) {
+                continue;
+            }
+            // A part of a file still coming, or a file of ours still going, is called off first (section 7, rules 2
+            // and 8).
+            OCTMessageFile *file = message.messageFile;
+            if (file && (file.fileType == OCTMessageFileTypeLoading || file.fileType == OCTMessageFileTypePaused
+                         || file.fileType == OCTMessageFileTypeWaitingConfirmation)) {
+                [files cancelFileTransfer:message error:nil];
+            }
+            if (message.isInvalidated) {
+                continue;
+            }
+            if (message.uniqueIdentifier) {
+                [identifiers addObject:message.uniqueIdentifier];
+            }
+            NSString *eventKey = KQAutoDeleteEventKey(message);
+            if (eventKey) {
+                [eventKeys addObject:eventKey];
+            }
+            [chats addObject:message.chatUniqueIdentifier];
+            [gone addObject:message];
+        }
+        OCTLogInfo(@"auto-delete: %lu messages went at their end", (unsigned long)gone.count);
+        if (gone.count > 0) {
+            [self removeMessages:gone];
+        }
+        [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTAutoDeleteDidRemoveMessagesNotification
+                                                                      object:nil
+                                                                              userInfo:@{
+                                                                        kOCTAutoDeleteRemovedIdentifiersKey : identifiers,
+                                                                        kOCTAutoDeleteRemovedEventKeysKey : eventKeys,
+                                                                        kOCTAutoDeleteRemovedChatsKey : chats.allObjects,
+                                                                    }];
+        if (due.count >= kOCTAutoDeleteSweepMost) {
+            [self planAutoDeleteSweepAt:now];
+            return;
+        }
+    }
+    const int64_t next = [book nextEndAfterMs:now];
+    if (next > 0) {
+        [self planAutoDeleteSweepAt:next];
+    }
+}
+
+// KHANDAQ (task 31): 165 and 166 from a friend (docs/AUTO-DELETE.md section 4).
+- (void)tox:(OCTTox *)tox friendAutoDeletePacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    OCTFriend *friend = publicKey ? [realmManager friendWithPublicKey:publicKey] : nil;
+    if (! friend || packet.length == 0) {
+        return;
+    }
+    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+    const uint8_t *bytes = packet.bytes;
+    if (bytes[0] == kOCTAutoDeleteTimerPacketId) {
+        [self.autoDeleteBook takeTimerPacket:packet inChat:chat];
+    }
+    else if (bytes[0] == kOCTAutoDeleteEndPacketId) {
+        [self.autoDeleteBook takeEndPacket:packet inChat:chat];
+    }
 }
 
 #pragma mark -  Public
@@ -1267,6 +1426,19 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         free(message_v3_hash_hexstr);
      }
 
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under the chat's timer the text carries its end, sent + period, sent its
+    // msgV3 stamp; its 166 goes right before it, and again before each resend.
+    OCTAutoDeleteBook *autoDelete = self.autoDeleteBook;
+    const int64_t autoDeletePeriod = [autoDelete periodOfOursInChat:chat atMs:[autoDelete nowMs]];
+    NSData *autoDeletePacket = nil;
+    if (autoDeletePeriod > 0 && msgv3tssec > 0) {
+        NSData *anchor = [OCTAutoDelete anchorFromHex:msgv3HashHex];
+        autoDeletePacket = anchor ? [OCTAutoDelete endPacketWithKind:OCTAutoDeleteKindText
+                                                              anchor:anchor
+                                                         sentSeconds:msgv3tssec
+                                                              period:autoDeletePeriod] : nil;
+    }
+
     __weak OCTSubmanagerChatsImpl *weakSelf = self;
     OCTSendMessageOperationSuccessBlock successBlock = ^(OCTToxMessageId messageId) {
         __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
@@ -1294,6 +1466,9 @@ static void triggerPushWithPreview(NSString *used_pushToken,
 
         OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
         OCTMessageAbstract *message = [realmManager addMessageWithText:text type:type chat:chat sender:nil messageId:messageId msgv3HashHex:msgv3HashHex sentPush:sent_push tssent:msgv3tssec tsrcvd:0 sentDateInterval:sentDateInterval];
+        if (autoDeletePacket) {
+            [autoDelete markOurs:message sentSeconds:msgv3tssec period:autoDeletePeriod];
+        }
 
         if (userSuccessBlock) {
             userSuccessBlock(message);
@@ -1345,6 +1520,7 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                                                                            msgv3tssec:msgv3tssec
                                                                          successBlock:successBlock
                                                                          failureBlock:failureBlock];
+    operation.precedingPacket = autoDeletePacket;
     [self.sendMessageQueue addOperation:operation];
 }
 
@@ -1450,6 +1626,11 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         OCTLogWarn(@"no friend received in notification %@, exiting", notification);
         return;
     }
+
+    // KHANDAQ (task 31): the ends that waited for their messages are forgotten; once they are online our timer goes to them
+    // first, before any text that waited (docs/AUTO-DELETE.md 5.1 rule 6).
+    OCTChat *autoDeleteChat = [[self.dataSource managerGetRealmManager] getOrCreateChatWithFriend:friend];
+    [self.autoDeleteBook connectionOfChat:autoDeleteChat changedOnline:friend.isConnected];
 
     if (friend.isConnected) {
         [self resendUndeliveredMessagesToFriend:friend];
@@ -1631,7 +1812,12 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     // KHANDAQ: preserve intra-batch order — RLMResults is unsorted by default
     results = [results sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
 
+    const int64_t autoDeleteNow = [self.autoDeleteBook nowMs];
     for (OCTMessageAbstract *message in results) {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 7.8): a text that ended while it waited never goes; the sweep takes it.
+        if ([OCTAutoDeleteBook isMessage:message hiddenAtMs:autoDeleteNow]) {
+            continue;
+        }
         OCTLogInfo(@"Resending message to friend %@", friend);
 
         __weak OCTSubmanagerChatsImpl *weakSelf = self;
@@ -1657,6 +1843,8 @@ static void triggerPushWithPreview(NSString *used_pushToken,
                                                                                msgv3tssec:message.tssent
                                                                              successBlock:successBlock
                                                                              failureBlock:failureBlock];
+        // KHANDAQ (task 31): its end again, right before it (docs/AUTO-DELETE.md 6.2).
+        operation.precedingPacket = [self.autoDeleteBook endPacketOfOurMessage:message];
         [self.sendMessageQueue addOperation:operation];
     }
 }
@@ -1725,7 +1913,14 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         }
     }
 
-    [realmManager addMessageWithText:message type:type chat:chat sender:friend messageId:0 msgv3HashHex:msgv3HashHex sentPush:NO tssent:sendTimestamp tsrcvd:0];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.4): one that came after its end is acknowledged (OCTTox did) and never kept.
+    if ([self.autoDeleteBook refusesTheirMessageInChat:chat anchorHex:msgv3HashHex timeMs:(int64_t)sendTimestamp * 1000]) {
+        return;
+    }
+
+    OCTMessageAbstract *stored = [realmManager addMessageWithText:message type:type chat:chat sender:friend messageId:0 msgv3HashHex:msgv3HashHex sentPush:NO tssent:sendTimestamp tsrcvd:0];
+    // KHANDAQ (task 31): its end, the one that came before it or the timer this device holds (6.3, 6.6).
+    [self.autoDeleteBook judgeNewMessage:stored inChat:chat];
 }
 
 // KHANDAQ (#179): the friend retracted one of their own messages (KQ delete packet, id 187).

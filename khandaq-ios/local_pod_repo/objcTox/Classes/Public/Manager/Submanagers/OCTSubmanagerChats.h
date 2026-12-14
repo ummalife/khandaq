@@ -6,6 +6,7 @@
 
 #import "OCTToxConstants.h"
 
+@class OCTAutoDeleteBook;
 @class OCTChat;
 @class OCTFriend;
 @class OCTMessageAbstract;
@@ -24,6 +25,20 @@ FOUNDATION_EXPORT NSString *const kOCTMessageReactionEmojiKey;
 FOUNDATION_EXPORT NSString *const kOCTMessageReactionReactorNameKey;
 /// The event key of docs/PUSH_PREVIEWS.md (`r:<anchor>:<emoji>`), to match a push already shown for it.
 FOUNDATION_EXPORT NSString *const kOCTMessageReactionEventKeyKey;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7): messages went from this device at their end. Posted on the manager's
+ * notification center (the app's ToxNotificationBridge passes it on), on the main thread, with the keys below, after the
+ * rows went.
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTAutoDeleteDidRemoveMessagesNotification;
+/// The uniqueIdentifiers of the messages that went.
+FOUNDATION_EXPORT NSString *const kOCTAutoDeleteRemovedIdentifiersKey;
+/// Their events as a push preview names them in `khq_ev` (docs/PUSH_PREVIEWS.md: "t:" and a msgV3 id, "f:" and a Tox
+/// file id), so that the notifications shown for them go too.
+FOUNDATION_EXPORT NSString *const kOCTAutoDeleteRemovedEventKeysKey;
+/// The uniqueIdentifiers of their chats.
+FOUNDATION_EXPORT NSString *const kOCTAutoDeleteRemovedChatsKey;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -269,5 +284,21 @@ NS_ASSUME_NONNULL_END
  * KHANDAQ (GRP-09): whether `memberPublicKeyHex` (any case) is on that list.
  */
 - (BOOL)isGroupMemberHidden:(nullable NSString *)memberPublicKeyHex;
+
+@optional
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md): auto-delete on this device: the timers, the ends of messages, the default.
+ * Nil before the manager is configured.
+ */
+@property (nonatomic, strong, readonly, nullable) OCTAutoDeleteBook *autoDeleteBook;
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md 6.8): every message whose end came goes from this device now, as a delete for
+ * this device goes (its transfer cancelled, its files, its row; kOCTAutoDeleteDidRemoveMessagesNotification tells the
+ * app), and the sweep is planned for the next end. The app calls it at a start before any list shows, and when it comes
+ * to the front. Main thread.
+ */
+- (void)sweepAutoDelete;
 
 @end

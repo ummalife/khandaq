@@ -110,6 +110,12 @@
 - (void)tox:(OCTTox *)tox friendFileReactionWithFileIdHex:(NSString *)fileIdHex emoji:(NSString *)emoji add:(BOOL)add friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 4): a packet of auto-delete from the friend, as it came: 165, the timer of
+ * the chat, or 166, the end of a message. Its shape is checked by the reader (OCTAutoDelete).
+ */
+- (void)tox:(OCTTox *)tox friendAutoDeletePacket:(NSData *)packet friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (0.2.57): the friend has seen every message and file we sent them in our 1:1 chat, up to and
  * including the anchored one (read receipt, "KQ" lossless packet 189). anchorType is 1 for a text, named
  * by its msgV3 id, or 2 for a file, named by its Tox file id; anchorHex is that id in uppercase hex.

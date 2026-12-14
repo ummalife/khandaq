@@ -224,6 +224,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                               payload:(nullable NSString *)payload
                                                inChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md 5.1 rule 8 and 5.2 rule 3): a service line of a timer in a chat with a person or
+ * a group: a system row (groupSystemMessage) that is never sent, never ends and names the change in `payload`
+ * (OCTAutoDeleteBook lineKey...); `text` is the line in English, for a reader that does not know the payload.
+ */
+- (OCTMessageAbstract *)addAutoDeleteLineWithText:(NSString *)text payload:(NSString *)payload inChat:(OCTChat *)chat;
+
 - (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
                                            fileSize:(uint64_t)fileSize
                                            filePath:(NSString *)filePath

@@ -193,6 +193,13 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
 /// `voice`, `video`, `photo` or `file`, from a file name.
 + (NSString *)kindForFileName:(nullable NSString *)fileName;
 
+/// KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"; tools/video-messages voiceNames):
+/// whether `name`, the name a file came with, is a voice note's by the one rule of every client: it ends with
+/// `.file.m4a`, in any case, after at least one other character; or it is the name Android keeps a voice note under
+/// when its own is taken already, and forwards it under (`.file.m4a`, `_`, 30 to 43 letters and digits, `.m4a`). The
+/// letters are the Latin ones alone. Every part of the app that tells a voice note by its name asks this.
++ (BOOL)isVoiceNoteName:(nullable NSString *)name NS_SWIFT_NAME(isVoiceNoteName(_:));
+
 /// The first `limit` user-perceived characters of `text`, never splitting one.
 + (NSString *)prefixOfString:(nullable NSString *)text characters:(NSUInteger)limit;
 

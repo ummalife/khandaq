@@ -522,14 +522,11 @@ enum MessageReplyHelper {
     }
 
     /// KHANDAQ (wave 1, 30.11.2026, spec C): a quote that is the name of a voice message alone, as the clients before
-    /// this one put it in the header ("voice_E4954286.file.m4a": one word ending in .file.m4a, longer than it), is
-    /// shown as a voice message.
+    /// this one put it in the header ("voice_E4954286.file.m4a": one word that is a voice note's name by the one rule
+    /// of every client, OCTPushPreview.isVoiceNoteName), is shown as a voice message.
     static func isQuotedVoiceFileName(_ text: String) -> Bool {
         let word = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let suffix = ".file.m4a"
-        return word.count > suffix.count
-            && word.lowercased().hasSuffix(suffix)
-            && word.rangeOfCharacter(from: .whitespacesAndNewlines) == nil
+        return word.rangeOfCharacter(from: .whitespacesAndNewlines) == nil && OCTPushPreview.isVoiceNoteName(word)
     }
 
     /// KHANDAQ (#38): the user-visible body of a message for copy/forward — reply-quote markup

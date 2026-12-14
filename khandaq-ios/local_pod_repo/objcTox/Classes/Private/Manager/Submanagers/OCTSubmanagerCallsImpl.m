@@ -325,6 +325,10 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 
 - (void)startToxAVIterationIfNeeded
 {
+    // KHANDAQ (task 10, power P5): a call may begin in the background at the idle pace, and its signalling (MSI) goes
+    // past the callbacks of OCTTox, so it is no event of the core there: the call takes toxcore's pace here.
+    [self.dataSource managerGetTox].idleIterationAllowed = NO;
+
     if (self.toxAVIterating) {
         return;
     }

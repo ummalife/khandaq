@@ -179,6 +179,17 @@ NSString *OCTToxStringFromUTF8BytesLossy(const uint8_t *bytes, size_t length)
     return [[NSString alloc] initWithCharacters:units.bytes length:units.length / sizeof(unichar)];
 }
 
+const uint32_t kOCTToxIdleIterationIntervalMs = 200;
+
+uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL coreEventSeen)
+{
+    if (! idleAllowed || coreEventSeen) {
+        return coreIntervalMs;
+    }
+
+    return MAX(coreIntervalMs, kOCTToxIdleIterationIntervalMs);
+}
+
 /// KHANDAQ (RU wave 1): a gap this long between two runs of tox_iterate is a pause. The loop runs every 50 ms or sooner
 /// (tox_iteration_interval), so only the app suspended or the device asleep holds it up this long.
 static const NSTimeInterval kOCTToxIteratePause = 1.0;
@@ -259,6 +270,9 @@ static NSTimeInterval OCTToxCoreClock(void)
     /// KHANDAQ (13.12.2026): our own connection status as the core last reported it (connectionStatusCallback, on the
     /// tox queue inside tox_iterate). Read from any thread without the core's lock.
     atomic_int _selfConnectionStatus;
+    /// KHANDAQ (task 10, power P5): idleIterationAllowed, and whether the core reported an event since it was set.
+    atomic_bool _idleIterationFlag;
+    atomic_bool _coreEventFlag;
 }
 
 @property (assign, nonatomic) Tox *tox;
@@ -270,6 +284,7 @@ static NSTimeInterval OCTToxCoreClock(void)
 @property (strong, nonatomic) OCTToxIterateClock *iterateClock;
 
 - (void)noteSelfConnectionStatus:(TOX_CONNECTION)status;
+- (void)noteCoreEvent;
 
 @end
 
@@ -2497,9 +2512,38 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
 #pragma mark -  Private methods
 
+- (BOOL)idleIterationAllowed
+{
+    return atomic_load(&_idleIterationFlag);
+}
+
+- (void)setIdleIterationAllowed:(BOOL)allowed
+{
+    atomic_store(&_coreEventFlag, false);
+    const bool was = atomic_exchange(&_idleIterationFlag, (bool)allowed);
+
+    if (was != (bool)allowed) {
+        OCTLogInfo(@"idle iteration %@", allowed ? @"allowed" : @"off");
+    }
+}
+
+/// KHANDAQ (task 10, power P5): the core reported an event: tox_iterate goes at toxcore's pace until
+/// idleIterationAllowed is set again. On the tox queue, from the callbacks.
+- (void)noteCoreEvent
+{
+    atomic_store_explicit(&_coreEventFlag, true, memory_order_relaxed);
+}
+
+- (uint32_t)iterationIntervalMs
+{
+    return OCTToxIterationIntervalMs(tox_iteration_interval(self.tox),
+                                     atomic_load(&_idleIterationFlag),
+                                     atomic_load_explicit(&_coreEventFlag, memory_order_relaxed));
+}
+
 - (void)updateTimerIntervalIfNeeded
 {
-    uint64_t nextIterate = tox_iteration_interval(self.tox) * USEC_PER_SEC;
+    uint64_t nextIterate = (uint64_t)[self iterationIntervalMs] * USEC_PER_SEC;
 
     if (self.previousIterate == nextIterate) {
         return;
@@ -4184,6 +4228,17 @@ enum {
 
 #pragma mark -  Callbacks
 
+/**
+ * KHANDAQ (task 10, power P5): every callback but the log reports a core event first. Only an OCTTox keeps the pace of
+ * tox_iterate; the tests hand the callbacks stand-ins of their own, which need not know of it.
+ */
+static inline void OCTToxNoteCoreEvent(id tox)
+{
+    if ([tox isKindOfClass:[OCTTox class]]) {
+        [(OCTTox *)tox noteCoreEvent];
+    }
+}
+
 void logCallback(Tox *tox,
                  TOX_LOG_LEVEL level,
                  const char *file,
@@ -4214,6 +4269,7 @@ void logCallback(Tox *tox,
 void connectionStatusCallback(Tox *cTox, TOX_CONNECTION cStatus, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     // KHANDAQ (13.12.2026): kept at once, so that a read after the delegate hears of it says the same.
     [tox noteSelfConnectionStatus:cStatus];
@@ -4234,6 +4290,7 @@ static NSString *OCTToxUTF8StringFromBytes(const uint8_t *bytes, size_t length);
 void friendNameCallback(Tox *cTox, uint32_t friendNumber, const uint8_t *cName, size_t length, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     // KHANDAQ (audit #31): tox passes a NON-NUL-terminated `length`-byte buffer; stringWithCString reads
     // until a NUL, over-reading adjacent heap (garbage name persisted to Realm, or a crash). Bound to `length`.
@@ -4251,6 +4308,7 @@ void friendNameCallback(Tox *cTox, uint32_t friendNumber, const uint8_t *cName, 
 void friendStatusMessageCallback(Tox *cTox, uint32_t friendNumber, const uint8_t *cMessage, size_t length, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     // KHANDAQ (audit #31): length-bounded decode of the non-NUL-terminated tox buffer (see friendNameCallback).
     NSString *message = OCTToxUTF8StringFromBytes(cMessage, length);
@@ -4267,6 +4325,7 @@ void friendStatusMessageCallback(Tox *cTox, uint32_t friendNumber, const uint8_t
 void friendStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_USER_STATUS cStatus, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTToxUserStatus status = [tox userStatusFromCUserStatus:cStatus];
 
@@ -4282,6 +4341,7 @@ void friendStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_USER_STATUS cSta
 void friendConnectionStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_CONNECTION cStatus, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTToxConnectionStatus status = [tox userConnectionStatusFromCUserStatus:cStatus];
 
@@ -4297,6 +4357,7 @@ void friendConnectionStatusCallback(Tox *cTox, uint32_t friendNumber, TOX_CONNEC
 void friendTypingCallback(Tox *cTox, uint32_t friendNumber, bool isTyping, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTLogCInfo(@"typingChangeCallback with isTyping %d, friend number %d", tox, isTyping, friendNumber);
 
@@ -4310,6 +4371,7 @@ void friendTypingCallback(Tox *cTox, uint32_t friendNumber, bool isTyping, void 
 void friendReadReceiptCallback(Tox *cTox, uint32_t friendNumber, uint32_t messageId, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTLogCInfo(@"readReceiptCallback with message id %d, friendNumber %d", tox, messageId, friendNumber);
 
@@ -4323,6 +4385,7 @@ void friendReadReceiptCallback(Tox *cTox, uint32_t friendNumber, uint32_t messag
 void friendRequestCallback(Tox *cTox, const uint8_t *cPublicKey, const uint8_t *cMessage, size_t length, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     NSString *publicKey = [OCTTox binToHexString:(uint8_t *)cPublicKey length:TOX_PUBLIC_KEY_SIZE];
     NSString *message = [[NSString alloc] initWithBytes:cMessage length:length encoding:NSUTF8StringEncoding];
@@ -4345,6 +4408,7 @@ void friendMessageCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     // HINT: invalid UTF-8 will make realm manager crash later, or if length is shorter than bytes in cMessage
     // so check at least for NULL bytes and shorten length accordingly
@@ -4563,6 +4627,7 @@ void friendLosslessPacketCallback(
     }
 
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     uint8_t pktType = data[0];
 
     if (pktType == 184) {
@@ -4847,6 +4912,7 @@ void friendLosslessPacketCallback(
 void fileReceiveControlCallback(Tox *cTox, uint32_t friendNumber, OCTToxFileNumber fileNumber, TOX_FILE_CONTROL cControl, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTToxFileControl control = [tox fileControlFromCFileControl:cControl];
 
@@ -4863,6 +4929,7 @@ void fileReceiveControlCallback(Tox *cTox, uint32_t friendNumber, OCTToxFileNumb
 void fileChunkRequestCallback(Tox *cTox, uint32_t friendNumber, OCTToxFileNumber fileNumber, uint64_t position, size_t length, void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     dispatch_once(&sOCTFileTransferQueueOnceToken, ^{
         sOCTFileTransferQueue = dispatch_queue_create("me.dvor.objcTox.fileTransferQueue", DISPATCH_QUEUE_SERIAL);
@@ -4889,6 +4956,7 @@ void fileReceiveCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     OCTToxFileKind kind;
 
@@ -4929,6 +4997,7 @@ void fileReceiveChunkCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     NSData *chunk = nil;
 
@@ -4964,6 +5033,7 @@ void groupMessageCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *message = OCTToxUTF8StringFromBytes(cMessage, length);
     OCTToxMessageType type = [tox messageTypeFromCMessageType:(TOX_MESSAGE_TYPE)cType];
 
@@ -4983,6 +5053,7 @@ void groupConnectionStatusCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     // KHANDAQ (group connection): toxcore passes its own connection state here (1 disconnected,
     // 2 connecting, 3 connected), not the 1 / 0 / -1 of tox_group_is_connected that the delegate and
     // every poll speak. Every state read as connected, so a group still connecting, or disconnected,
@@ -5005,6 +5076,7 @@ void groupPeerJoinCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         OCTLogCInfo(@"groupPeerJoinCallback group=%u peer=%u", tox, groupNumber, peerId);
@@ -5024,6 +5096,7 @@ void groupPeerNameCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *name = OCTToxUTF8StringFromBytes(cName, length);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5045,6 +5118,7 @@ void groupInviteCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSData *data = [NSData dataWithBytes:inviteData length:inviteDataLength];
     NSString *name = OCTToxUTF8StringFromBytes(groupName, groupNameLength);
 
@@ -5069,6 +5143,7 @@ void groupPeerExitCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *name = OCTToxUTF8StringFromBytes(cName, nameLength);
     NSString *partMessage = partMessageLength > 0 ? OCTToxUTF8StringFromBytes(cPartMessage, partMessageLength) : nil;
     OCTToxGroupExitType type = [tox groupExitTypeFromCExitType:exitType];
@@ -5091,6 +5166,7 @@ void groupCustomPacketCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSData *packet = [NSData dataWithBytes:data length:length];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5111,6 +5187,7 @@ void groupCustomPrivatePacketCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSData *packet = [NSData dataWithBytes:data length:length];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5131,6 +5208,7 @@ void groupModerationCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     OCTToxGroupModEvent event = [tox groupModEventFromCEvent:modEvent];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5155,6 +5233,7 @@ void groupTopicCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *topicString = OCTToxUTF8StringFromBytes(topic, length);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5172,6 +5251,7 @@ void groupPasswordCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *passwordString = length > 0 ? OCTToxUTF8StringFromBytes(password, length) : nil;
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5188,6 +5268,7 @@ void groupTopicLockCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     OCTToxGroupTopicLock lock = [tox groupTopicLockFromCLock:topicLock];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5204,6 +5285,7 @@ void groupPeerLimitCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([tox.delegate respondsToSelector:@selector(tox:groupPeerLimitUpdate:groupNumber:)]) {
@@ -5219,6 +5301,7 @@ void groupPrivacyStateCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     OCTToxGroupPrivacyState state = [tox groupPrivacyStateFromCPrivacyState:privacyState];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5235,6 +5318,7 @@ void groupVoiceStateCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     OCTToxGroupVoiceState state = [tox groupVoiceStateFromCVoiceState:voiceState];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5251,6 +5335,7 @@ void groupJoinFailCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     OCTToxGroupJoinFail fail = [tox groupJoinFailFromCFail:failType];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5270,6 +5355,7 @@ void groupPrivateMessageCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
+    OCTToxNoteCoreEvent(tox);
     NSString *text = OCTToxUTF8StringFromBytes(message, length);
     OCTToxMessageType messageType = [tox messageTypeFromCMessageType:(TOX_MESSAGE_TYPE)type];
 

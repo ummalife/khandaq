@@ -142,6 +142,11 @@
     return [self isDataAtPath:toxFilePath encryptedWithPassword:password];
 }
 
+- (void)setIdleIterationAllowed:(BOOL)allowed
+{
+    self.tox.idleIterationAllowed = allowed;
+}
+
 #pragma mark -  OCTSubmanagerDataSource
 
 - (OCTTox *)managerGetTox

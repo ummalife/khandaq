@@ -75,6 +75,13 @@ class OCTManagerMock: NSObject, OCTManager {
     func isManagerEncrypted(withPassword password: String) -> Bool {
         return true
     }
+
+    /// What the app last set (tests).
+    private(set) var idleIterationAllowed = false
+
+    func setIdleIteration(allowed: Bool) {
+        idleIterationAllowed = allowed
+    }
 }
 
 private extension OCTManagerMock {

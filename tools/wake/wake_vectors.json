@@ -22,7 +22,8 @@
  "testSecret": "khandaq wake test secret",
  "tests": {
   "desktop": "khandaq-desktop/test/model/airwake_test.cpp",
-  "ios": "khandaq-ios/AntidoteTests/WakeVectorsTests.swift"
+  "ios": "khandaq-ios/AntidoteTests/WakeVectorsTests.swift",
+  "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/WakeVectorsTest.java"
  },
  "addresses": [
   {

@@ -526,6 +526,11 @@ EntryStatus fileStatus(const ToxFile& file, bool personOnline)
     return fileStatus(file.connectionLost ? ToxFile::INITIALIZING : file.status, personOnline);
 }
 
+EntryStatus groupCircleStatus(ToxFile::FileStatus status)
+{
+    return status == ToxFile::PAUSED ? EntryStatus::Transit : EntryStatus::None;
+}
+
 bool isOffer(const ToxFile& file)
 {
     return file.status == ToxFile::INITIALIZING && file.direction == ToxFile::RECEIVING

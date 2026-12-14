@@ -439,7 +439,7 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
                 recordingHeld = false;
                 sendVoiceNote(true);
                 if (recorder->isRecordingFor(this)) {
-                    // It waits for Send (a group where nobody would get it): no longer held.
+                    // It waits for Send (a person gone offline): no longer held.
                     composer->setRecordingStage(AirComposer::RecordingStage::Locked);
                 }
             }
@@ -954,8 +954,9 @@ void GenericChatForm::startVoiceNote(bool locked)
 void GenericChatForm::sendVoiceNote(bool atLimit)
 {
     AirVoiceRecorder& recorder = AirVoiceRecorder::instance();
-    if (!recorder.isRecordingFor(this) || !canSendNow()) {
-        // A group where nobody would get it: the note waits with Send, as a message does.
+    if (!recorder.isRecordingFor(this) || !canSendRecordingNow()) {
+        // It cannot go now: it waits with Send, as a message does. KHANDAQ (MED-19, 14.12.2026):
+        // a group where nobody would get it yet takes it into its queue (canSendRecordingNow).
         return;
     }
     const QString refusal = voiceRefusal();
@@ -1040,6 +1041,16 @@ void GenericChatForm::sendComposed()
     onSendTriggered();
     sending = false;
     captionFile.clear();
+}
+
+void GenericChatForm::countFilesOffer(QWidget* dialog)
+{
+    ++filesOffered;
+    toSendShownChanged();
+    connect(dialog, &QObject::destroyed, &toSendWatch, [this] {
+        --filesOffered;
+        toSendShownChanged();
+    });
 }
 
 void GenericChatForm::previewImage(const QPixmap& pixmap)
@@ -1170,6 +1181,7 @@ void GenericChatForm::offerFiles(const QStringList& paths)
         delete list;
         return;
     }
+    countFilesOffer(dialog);
     dialog->setContent(list);
     dialog->setAccessibleDescription(list->spokenText());
     for (QWidget* const control : list->editControls()) {
@@ -1245,6 +1257,7 @@ void GenericChatForm::offerAlbum(const QStringList& paths)
         delete album;
         return;
     }
+    countFilesOffer(dialog);
     dialog->setContent(album);
     dialog->setAccessibleDescription(album->spokenText());
     for (QWidget* const control : album->editControls()) {
@@ -1597,18 +1610,23 @@ bool GenericChatForm::canSendNow() const
     return true;
 }
 
-bool GenericChatForm::canSendCircleNow() const
+bool GenericChatForm::canSendRecordingNow() const
 {
     return canSendNow();
 }
 
-void GenericChatForm::circlePreviewChanged()
+void GenericChatForm::toSendShownChanged()
 {
 }
 
-bool GenericChatForm::showsCirclePreview() const
+bool GenericChatForm::showsRecordingToSend() const
 {
-    return circleInPreview;
+    return circleInPreview || AirVoiceRecorder::instance().isRecordingFor(this);
+}
+
+bool GenericChatForm::showsFilesToSend() const
+{
+    return filesOffered > 0;
 }
 
 bool GenericChatForm::canEdit(ChatLogIdx idx) const

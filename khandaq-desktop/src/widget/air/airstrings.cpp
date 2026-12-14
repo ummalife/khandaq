@@ -3256,6 +3256,16 @@ QString groupHeaderText(const Air::GroupReach& reach)
     return text(Text::GroupHeader).arg(members, appNumber(reach.online));
 }
 
+QString groupHintText(const Air::GroupHint& hint, bool forQueue)
+{
+    if (forQueue
+        && (hint.kind == Air::GroupHint::Kind::Offline
+            || hint.kind == Air::GroupHint::Kind::Nobody)) {
+        return text(Text::FileWaitsMembers);
+    }
+    return groupHintText(hint);
+}
+
 QString groupHintText(const Air::GroupHint& hint)
 {
     switch (hint.kind) {

@@ -208,6 +208,8 @@ signals:
     void voiceSendRequested();
     /** KHANDAQ (task 26): Stop while a video message is recorded hands-free: its preview. */
     void circleStopRequested();
+    /** KHANDAQ (MED-19, 14.12.2026): the recording's stage changed (setRecordingStage). */
+    void recordingStageChanged();
     /**
      * KHANDAQ (beta feedback 2026-11-22): the pause button while a note is recorded: true to pause
      * it, false to let it go on. The bar changes once setRecordingPaused says so.

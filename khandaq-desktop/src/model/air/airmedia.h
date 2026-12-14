@@ -373,6 +373,14 @@ FileEntryState fileEntryState(const FileFacts& facts);
 EntryStatus fileStatus(ToxFile::FileStatus status, bool personOnline);
 /** The mark of a file; one that waits for its friend to come back waits as an offer does. */
 EntryStatus fileStatus(const ToxFile& file, bool personOnline);
+/**
+ * KHANDAQ (MED-19, 14.12.2026): the mark of a circle of ours in a group, on the plate of its time:
+ * the clock of transit while it waits in the group's queue for a member or for our own node
+ * (PAUSED: FileNote::WaitsMembers, WaitsOwnNode), as a text that waits; none else, a group file
+ * having no receipt. A file of ours in a person's chat has its mark already (fileStatus), the
+ * clock while it waits for the person to take it (FileNote::WaitsAccept) among them.
+ */
+EntryStatus groupCircleStatus(ToxFile::FileStatus status);
 
 /**
  * KHANDAQ (0.2.57): whether a file of the person is an offer the window answers (an entry, the

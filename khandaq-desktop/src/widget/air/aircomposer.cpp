@@ -409,6 +409,7 @@ void AirComposer::setRecordingStage(RecordingStage stage_)
     }
     placeLockHint();
     restyle();
+    emit recordingStageChanged();
 }
 
 AirComposer::RecordingStage AirComposer::recordingStage() const

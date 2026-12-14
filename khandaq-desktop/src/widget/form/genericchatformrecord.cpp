@@ -132,7 +132,6 @@ void GenericChatForm::showCirclePreviewForShots(const QString& source, qint64 du
     circleRecording->setPreview(copy);
     circleRecording->setStage(AirCircleRecording::Stage::Preview);
     circleRecording->show();
-    circlePreviewChanged();
 }
 #endif
 
@@ -150,6 +149,9 @@ void GenericChatForm::setUpRecording()
     connect(composer, &AirComposer::recordSwitchRequested, this,
             &GenericChatForm::switchRecordKind);
     connect(composer, &AirComposer::voiceCancelRequested, this, &GenericChatForm::cancelRecording);
+    // KHANDAQ (MED-19, 14.12.2026): a recording shows or went (toSendShownChanged).
+    connect(composer, &AirComposer::recordingStageChanged, &toSendWatch,
+            [this] { toSendShownChanged(); });
     connect(composer, &AirComposer::voiceSendRequested, this, [this] {
         if (circleInPreview) {
             sendCirclePreview();
@@ -183,7 +185,7 @@ void GenericChatForm::setUpRecording()
     // shows itself first.
     const auto ended = [this, recorder] {
         if (recorder->isRecordingFor(this)) {
-            finishCircle(!recordingHeld || !canSendCircleNow() || !voiceRefusal().isEmpty());
+            finishCircle(!recordingHeld || !canSendRecordingNow() || !voiceRefusal().isEmpty());
         }
     };
     connect(recorder, &AirCircleRecorder::limitReached, this, ended);
@@ -280,8 +282,9 @@ void GenericChatForm::releaseRecording()
         }
         sendVoiceNote(false);
         if (voice.isRecordingFor(this)) {
-            // It waits (a group where nobody would get it, a person gone offline): Send or the
-            // cross, as a note recorded hands-free.
+            // It waits (a person gone offline): Send or the cross, as a note recorded hands-free.
+            // KHANDAQ (MED-19, 14.12.2026): into a group where nobody would get it yet it goes, to
+            // wait in the group's queue (canSendRecordingNow).
             composer->setRecordingStage(AirComposer::RecordingStage::Locked);
         }
         return;
@@ -289,8 +292,8 @@ void GenericChatForm::releaseRecording()
     if (AirCircleRecorder::instance().isRecordingFor(this)) {
         // Sent at once; or, where it cannot go now (a person gone offline), shown with Send, which
         // waits, as a voice note waits. KHANDAQ (MED-19, 13.12.2026): into a group where nobody
-        // would get it yet it goes, to wait in the group's queue (canSendCircleNow).
-        finishCircle(!canSendCircleNow() || !voiceRefusal().isEmpty());
+        // would get it yet it goes, to wait in the group's queue (canSendRecordingNow).
+        finishCircle(!canSendRecordingNow() || !voiceRefusal().isEmpty());
         return;
     }
     recordingHeld = false;
@@ -400,7 +403,6 @@ void GenericChatForm::finishCircle(bool toPreview)
         // Shown before it goes: the last picture stays while the file is written.
         circleInPreview = true;
         composer->setRecordingStage(AirComposer::RecordingStage::Preview);
-        circlePreviewChanged();
     } else {
         composer->setRecordingStage(AirComposer::RecordingStage::None);
         closeCircleRecording();
@@ -489,9 +491,9 @@ void GenericChatForm::sendCirclePreview()
         // Still being written: Send waits for it.
         return;
     }
-    if (!canSendCircleNow()) {
+    if (!canSendRecordingNow()) {
         // It cannot go now: it waits with Send, as a message does. KHANDAQ (MED-19, 13.12.2026):
-        // a group where nobody would get it yet takes it into its queue (canSendCircleNow).
+        // a group where nobody would get it yet takes it into its queue (canSendRecordingNow).
         return;
     }
     const QString refusal = voiceRefusal();
@@ -506,7 +508,6 @@ void GenericChatForm::sendCirclePreview()
     circleInPreview = false;
     composer->setRecordingStage(AirComposer::RecordingStage::None);
     closeCircleRecording();
-    circlePreviewChanged();
     sendCircle(path, tag);
 }
 
@@ -523,16 +524,12 @@ void GenericChatForm::dropCirclePreview()
             QStringLiteral("dropCirclePreview: could not delete the preview of a circle");
         Air::removeHeldFile(circlePreviewPath, warning);
     }
-    const bool wasInPreview = circleInPreview;
     circlePreviewPath.clear();
     circlePreviewTag.clear();
     circleInPreview = false;
     closeCircleRecording();
     if (!AirVoiceRecorder::instance().isRecordingFor(this)) {
         composer->setRecordingStage(AirComposer::RecordingStage::None);
-    }
-    if (wasInPreview) {
-        circlePreviewChanged();
     }
 }
 

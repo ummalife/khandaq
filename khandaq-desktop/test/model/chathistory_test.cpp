@@ -463,6 +463,7 @@ private slots:
     void aFileOfAMemberUnderWayAtTheCloseSaysSoAfterARestart();
     void ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart();
     void ourCircleQueuedForAGroupStillWaitsAfterARestart();
+    void ourVoiceNoteQueuedForAGroupStillWaitsAfterARestart();
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
@@ -3144,7 +3145,7 @@ void TestChatHistory::ourGroupFileThatDidNotGoWholeWaitsAgainAfterARestart()
 
 /**
  * KHANDAQ (MED-19, 13.12.2026): a circle of ours into a group where nobody could get it yet waits
- * in the group's queue (GroupChatForm::canSendCircleNow), and still waits after a start: its row
+ * in the group's queue (GroupChatForm::canSendRecordingNow), and still waits after a start: its row
  * reads as one that waits, under its tag and its name, still a circle, and the history lists it to
  * go again under that tag (Widget::resumeWaitingGroupFiles, Core::queueWaitingGroupFile), as iOS
  * keeps its circle since task 30. One that went whole is not listed.
@@ -3193,6 +3194,42 @@ void TestChatHistory::ourCircleQueuedForAGroupStillWaitsAfterARestart()
     QCOMPARE(waiting.at(0).fileName, QStringLiteral("circle_0a0b0c0d.mp4"));
     QCOMPARE(waiting.at(0).filePath, QStringLiteral("/files/circle_0a0b0c0d.mp4"));
     QCOMPARE(waiting.at(0).size, qint64{1234});
+}
+
+/**
+ * KHANDAQ (MED-19, 14.12.2026): a voice note of ours into a group where nobody would get it yet
+ * goes into the group's queue too (GroupChatForm::canSendRecordingNow) and still waits after a
+ * start, under its id, a voice note by its name, as the one the history lists to go again
+ * (Widget::resumeWaitingGroupFiles).
+ */
+void TestChatHistory::ourVoiceNoteQueuedForAGroupStillWaitsAfterARestart()
+{
+    const ChatId& chatId = group->getPersistentId();
+    const ToxPk self = idHandler.getSelfPublicKey();
+    const size_t before = chatHistory->getNextIdx().get();
+    const QByteArray id(32, '\x6a');
+    const QString name = QStringLiteral("voice_0A0B0C0D.file.m4a");
+    QVERIFY(Air::isVoiceNote(name));
+    ToxFile note = offeredFile(3, id, name, ToxFile::SENDING);
+    chatHistory->onFileUpdated(self, note);
+    note.status = ToxFile::PAUSED;
+    chatHistory->onFileUpdated(self, note);
+
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 1);
+    const ToxFile& shown = chatHistory->at(ChatLogIdx(before)).getContentAsFile().file;
+    QCOMPARE(shown.status, ToxFile::PAUSED);
+    QCOMPARE(shown.direction, ToxFile::SENDING);
+    QCOMPARE(shown.resumeFileId, id);
+    QCOMPARE(shown.fileName, name);
+    QVERIFY(Air::isVoiceNote(shown.fileName));
+    const QVector<History::SentFile> waiting = history->waitingSentFiles(chatId);
+    QCOMPARE(waiting.size(), 1);
+    QCOMPARE(waiting.at(0).fileId, id);
+    QCOMPARE(waiting.at(0).fileName, name);
+    QCOMPARE(waiting.at(0).filePath, QStringLiteral("/files/") + name);
 }
 
 /** KHANDAQ (parity GRP-06): also those the conversation has not loaded. */

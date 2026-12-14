@@ -1036,12 +1036,7 @@ void GroupChatForm::refreshMembers()
     // gets it (task 19A: who gets it is the dossier's).
     if (right == Air::ComposeRight::Write) {
         composer->setReadOnly(QString(), QString());
-        const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
-        // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
-        // password waits for an invitation, who to ask for one, in place of the words of offline.
-        const QString waits =
-            hint.kind == Air::GroupHint::Kind::Offline ? joinWaitsText() : QString();
-        composer->setHint(waits.isEmpty() ? AirStrings::groupHintText(hint) : waits, hint.dot);
+        refreshComposeHint();
     } else {
         const bool founderOnly = right == Air::ComposeRight::FounderOnly;
         const bool nobody = Air::askable(members, founderOnly).isEmpty();
@@ -1066,6 +1061,23 @@ void GroupChatForm::refreshMembers()
     refreshMemberPage();
 }
 
+void GroupChatForm::refreshComposeHint()
+{
+    if (right != Air::ComposeRight::Write) {
+        return;
+    }
+    const Air::GroupHint hint = groupHint();
+    // KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
+    // password waits for an invitation, who to ask for one, in place of the words of offline.
+    const QString waits = hint.kind == Air::GroupHint::Kind::Offline ? joinWaitsText() : QString();
+    // KHANDAQ (MED-19, 14.12.2026): what shows goes into the queue now, a recording with its Send
+    // or the question of files: the line says it waits, not that Send does.
+    const bool forQueue =
+        (showsRecordingToSend() && canSendRecordingNow()) || showsFilesToSend();
+    composer->setHint(waits.isEmpty() ? AirStrings::groupHintText(hint, forQueue) : waits,
+                      hint.dot);
+}
+
 void GroupChatForm::refreshCounter()
 {
     // The room left once a tenth of a group message remains; past the limit the text goes in
@@ -1081,25 +1093,31 @@ void GroupChatForm::refreshCounter()
     // Send waits while nobody would get the message: see Air::GroupHint::sendWaits. KHANDAQ
     // (parity MSG-03): Save of a text that never left changes it where it waits, and sends nothing.
     const bool inPlace = isEditing() && editWayOf(editedEntry()) == Air::EditWay::InPlace;
-    // KHANDAQ (MED-19, 13.12.2026): a circle in its preview goes into the group's queue.
-    const bool circleGoes = showsCirclePreview() && canSendCircleNow();
-    composer->setSendBlocked(Air::GroupHint::make(reach, selfNetwork).sendWaits() && !inPlace
-                             && !circleGoes);
+    // KHANDAQ (MED-19, 13.12.2026): a circle in its preview goes into the group's queue; since
+    // 14.12.2026 a voice note being recorded too.
+    const bool recordingGoes = showsRecordingToSend() && canSendRecordingNow();
+    composer->setSendBlocked(groupHint().sendWaits() && !inPlace && !recordingGoes);
+}
+
+Air::GroupHint GroupChatForm::groupHint() const
+{
+    return Air::GroupHint::make(reach, selfNetwork);
 }
 
 bool GroupChatForm::canSendNow() const
 {
     return right == Air::ComposeRight::Write
-           && !Air::GroupHint::make(reach, selfNetwork).sendWaits();
+           && !groupHint().sendWaits();
 }
 
-bool GroupChatForm::canSendCircleNow() const
+bool GroupChatForm::canSendRecordingNow() const
 {
     return right == Air::ComposeRight::Write;
 }
 
-void GroupChatForm::circlePreviewChanged()
+void GroupChatForm::toSendShownChanged()
 {
+    refreshComposeHint();
     refreshCounter();
 }
 
@@ -2525,7 +2543,7 @@ QString GroupChatForm::forwardRefusal(bool withFiles) const
     if (right != Air::ComposeRight::Write) {
         return AirStrings::text(AirStrings::Text::ForwardReadOnly);
     }
-    const Air::GroupHint hint = Air::GroupHint::make(reach, selfNetwork);
+    const Air::GroupHint hint = groupHint();
     return hint.sendWaits() ? AirStrings::groupHintText(hint) : QString();
 }
 

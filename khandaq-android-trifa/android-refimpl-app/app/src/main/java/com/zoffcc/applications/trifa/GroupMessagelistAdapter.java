@@ -999,8 +999,15 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     @Nullable
     GroupMessage captionOf(final GroupMessage file)
     {
+        return captionOfRow(file.id);
+    }
+
+    /** KHANDAQ (inbox #146): as {@link #captionOf}, for the row {@code fileId}; null for none. */
+    @Nullable
+    GroupMessage captionOfRow(final long fileId)
+    {
         return ChatCaptionHelper.group_caption_row(context, messagelistitems,
-                                                   MediaAlbumUi.positionOf(messagelistitems, file.id), album_index);
+                                                   MediaAlbumUi.positionOf(messagelistitems, fileId), album_index);
     }
 
     public GroupMessage get_item(int position)

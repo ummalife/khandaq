@@ -460,6 +460,7 @@ private slots:
     void anEditedCaptionLetsNoRemovedEmojiThrough();
     void theMenuOfAnAlbumEditsItsCaption();
     void theMenuOfAPhotoEditsItsCaption();
+    void aPhotoIsDeletedWithItsCaption();
     void escCancelsAndGivesTheQuoteBack();
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
@@ -952,6 +953,100 @@ void TestNotesForm::theMenuOfAPhotoEditsItsCaption()
     QTest::keyClick(field, Qt::Key_Return);
     QVERIFY(!bar->isEdit());
     QCOMPARE(text(caption), QStringLiteral("At the river"));
+    dispatcher->setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (14.12.2026, inbox #146, MESSAGE-MENU.md 2.2): Delete of a photo takes the caption drawn
+ * under it, from the photo's menu and from Select, as an album takes its own: the caption stayed as
+ * a note of its own. The question counts them as one message.
+ */
+void TestNotesForm::aPhotoIsDeletedWithItsCaption()
+{
+    Translator::translate(QStringLiteral("en"));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    QImage image(120, 90, QImage::Format_RGB32);
+    image.fill(Qt::darkCyan);
+    const QString path = dir.filePath(QStringLiteral("lake.png"));
+    QVERIFY(image.save(path));
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    const QWidget* const viewport = transcript->viewport();
+    const auto pointOf = [&](ChatLogIdx wanted) {
+        for (int y = 0; y < viewport->height(); y += 4) {
+            for (int x = 0; x < viewport->width(); x += 16) {
+                ChatLogIdx entry{0};
+                if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), entry)
+                    && entry == wanted) {
+                    return QPoint(x, y);
+                }
+            }
+        }
+        return QPoint(-1, -1);
+    };
+    const auto clickRow = [&](const QString& words) {
+        QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+        if (!menu) {
+            return false;
+        }
+        for (AirMessageMenuRow* const row : menu->actionRows()) {
+            if (row->text() == words) {
+                row->click();
+                return true;
+            }
+        }
+        return false;
+    };
+    // The question's Delete for Me, once it shows: found without a click, as QTRY_VERIFY asks it again.
+    const auto forMeButton = [&]() -> QAbstractButton* {
+        const QString forMe = AirStrings::text(AirStrings::Text::MessageDeleteForMe);
+        for (AirDialog* const dialog : form->window()->findChildren<AirDialog*>()) {
+            if (!dialog->isVisible()) {
+                continue;
+            }
+            for (QAbstractButton* const button : dialog->findChildren<QAbstractButton*>()) {
+                if (button->isVisible() && button->text() == forMe) {
+                    return button;
+                }
+            }
+        }
+        return nullptr;
+    };
+
+    for (const bool fromSelect : {false, true}) {
+        const ChatLogIdx photo = log->getNextIdx();
+        Air::ForwardPiece piece;
+        piece.kind = Air::ForwardPiece::Kind::Album;
+        piece.paths = QStringList{path};
+        piece.text = fromSelect ? QStringLiteral("Chosen in Select") : QStringLiteral("At the lake");
+        QVERIFY(form->takeForward({piece}).went);
+        QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(photo.get() + 2));
+        const ChatLogIdx caption(photo.get() + 1);
+        ChatLogIdx found{0};
+        QTRY_VERIFY(transcript->captionOf(photo, &found));
+        QCOMPARE(found, caption);
+        QTest::qWait(200);
+        QPoint point(-1, -1);
+        QTRY_VERIFY((point = pointOf(photo)).y() >= 0);
+        QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+        QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+        QVERIFY(form->findChild<AirMessagePopup*>());
+        if (fromSelect) {
+            QVERIFY(clickRow(AirStrings::text(AirStrings::Text::MessageSelect)));
+            AirSelectionBar* const selectionBar = form->findChild<AirSelectionBar*>();
+            QVERIFY(selectionBar);
+            QTRY_VERIFY(selectionBar->isVisible());
+            emit selectionBar->deleteRequested();
+        } else {
+            QVERIFY(clickRow(AirStrings::text(AirStrings::Text::MessageDelete)));
+        }
+        QTRY_VERIFY(forMeButton());
+        forMeButton()->click();
+        QTRY_VERIFY(!dispatcher->hasNote(photo));
+        QVERIFY2(!dispatcher->hasNote(caption), fromSelect ? "the caption stayed after Select" : "the caption stayed");
+    }
     dispatcher->setSavedFolder(QString());
 }
 

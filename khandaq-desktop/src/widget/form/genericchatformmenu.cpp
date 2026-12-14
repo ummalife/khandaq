@@ -965,14 +965,20 @@ void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)
     QVector<Air::DeleteFacts> facts;
     std::vector<ChatLogIdx> chosen;
     // KHANDAQ (30.11.2026): an album counts as one message, and its items, their copies and its
-    // caption all go (DESIGN-media-albums.md 5.3).
+    // caption all go (DESIGN-media-albums.md 5.3). KHANDAQ (inbox #146, MESSAGE-MENU.md 2.2): a
+    // photo or a video with the caption drawn under it, from the menu and from Select alike.
     int shown = 0;
     for (const ChatLogIdx idx : entries) {
         if (!opensMessageMenu(idx)) {
             continue;
         }
         ++shown;
-        for (const ChatLogIdx part : albumEntries(idx, true)) {
+        std::vector<ChatLogIdx> parts = albumEntries(idx, true);
+        ChatLogIdx caption{0};
+        if (!chatWidget->albumOf(idx) && chatWidget->captionOf(idx, &caption)) {
+            parts.push_back(caption);
+        }
+        for (const ChatLogIdx part : parts) {
             if (opensMessageMenu(part)
                 && std::find(chosen.begin(), chosen.end(), part) == chosen.end()) {
                 facts.append(deleteFacts(part));

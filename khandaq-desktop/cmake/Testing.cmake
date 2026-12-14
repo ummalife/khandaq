@@ -174,8 +174,11 @@ target_compile_definitions(test_profilebackup PRIVATE KHANDAQ_BACKUP_VECTORS="${
 auto_test(persistence profilebackuprestore "" "")
 # And the backups the other clients' own writers made (tools/profile-backup/made_by_clients.json).
 set(KHANDAQ_MADE_BY_CLIENTS "${CMAKE_SOURCE_DIR}/../tools/profile-backup/made_by_clients.json")
+# KHANDAQ (task 32): the marks of Khandaq Community a restore leaves (tools/community-hint, docs/COMMUNITY-HINT.md).
+set(KHANDAQ_COMMUNITY_HINT_VECTORS "${CMAKE_SOURCE_DIR}/../tools/community-hint/community_hint_vectors.json")
 target_compile_definitions(test_profilebackuprestore PRIVATE KHANDAQ_BACKUP_VECTORS="${KHANDAQ_BACKUP_VECTORS}"
-                           KHANDAQ_MADE_BY_CLIENTS="${KHANDAQ_MADE_BY_CLIENTS}")
+                           KHANDAQ_MADE_BY_CLIENTS="${KHANDAQ_MADE_BY_CLIENTS}"
+                           KHANDAQ_COMMUNITY_HINT_VECTORS="${KHANDAQ_COMMUNITY_HINT_VECTORS}")
 auto_test(persistence profilebackupexport "" "")
 target_compile_definitions(test_profilebackupexport PRIVATE KHANDAQ_BACKUP_VECTORS="${KHANDAQ_BACKUP_VECTORS}")
 # KHANDAQ (task 18, D2): the wrong tries and the running clock of the lock against the same vectors.

@@ -6576,6 +6576,9 @@ public class MainActivity extends KqActivity
             // KHANDAQ (0.2.57, SPEC-community item 1): Khandaq Community, joined once by itself; after a start and
             // after every reconnect, until a join took.
             CommunityAutoJoin.onNodeConnected();
+            // KHANDAQ (14.12.2026, docs/GROUP-SETTINGS.md section 2, rule 7): the groups joined by their ID that toxcore
+            // did not save, as they had not synced, are joined again, once a start.
+            GroupRejoinAtStart.onNodeConnected();
         }
 
         if (bootstrapping)

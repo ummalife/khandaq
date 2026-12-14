@@ -1,6 +1,8 @@
 # Group settings: one contract for every Khandaq client (v2)
 
-Version 2, 10.12.2026, written against master `ed6dea667` (#1195). It adds an invitation to a group with a password
+Version 2.1, 14.12.2026, against master `ba8e22cf3` (#1531), adds rule 7 of section 2: a group joined by its ID
+that had not synced is joined again at every start, and what becomes of one an invitation began. Version 2,
+10.12.2026, written against master `ed6dea667` (#1195). It adds an invitation to a group with a password
 (section 4, rule 9: GRP-10 of docs/PARITY.md), what a member and the founder see of the password and the member limit
 (section 6, which makes rule 2 of section 1 a MUST), the member menu, with the members toxcore does not list now
 (section 7), and leaving a group, with its history kept or deleted as the person chooses (section 8). Version 1, 01.12.2026, was written against master `007466de` after reading what Android, iOS and the
@@ -54,6 +56,18 @@ win and the contract gets fixed.
 6. A password a group was joined with MUST be kept until the group synced, beside the chat id of that
    join: toxcore saves neither before. After the sync, after leaving, or once the group is joined with
    another, it MUST be gone from there; so is one the members refused, in the join of rule 9 of §4.
+7. A group joined by its ID that has not synced MUST be kept with the profile, by its chat id, and joined by
+   its ID again at every start, with the password of rule 6, until it synced or was left. toxcore does not
+   save it before: its chat would stay with no group in toxcore under it, and no message, member or
+   presence of ours until the person opened it. Once a start: the desktop before toxcore starts
+   (`Core::rejoinStoredGroups`), iOS once its node is online (`syncGroupsWithTox`), Android when its node
+   first connects (`GroupRejoinAtStart`, since 14.12.2026). Never a group being left; Khandaq Community
+   comes back by its own rules (SPEC-community, part B).
+   - An invitation is taken once (§4, rule 9) and toxcore keeps nothing of it across a start, so a group an
+     invitation began that had not synced cannot be taken again as it came. iOS and Android join it by its
+     ID at the next start, as every group chat they keep: a public group comes in so, a group by invitation
+     only stays connecting until a new invitation. The desktop keeps nothing of it: the next start lists no
+     such group, and its history comes back with an invitation or a join by its ID.
 
 ## 3. The member limit
 
@@ -297,3 +311,16 @@ Decided by the coordinator (10.12.2026):
 - Automated test clients are left out of the member lists and the numbers on every client, as Android
   left them out alone (`HelperGroup.should_hide_peer_from_member_lists`); What is this bot? is reached
   from their name in the chat and from their own page. The rule is docs/MEMBERS.md's (version 2).
+
+Decided by the coordinator (14.12.2026):
+
+- Android takes section 2, rule 7 (`GroupRejoinAtStart`). Before, it joined such a group again only when
+  its chat or its info was opened, a message was sent to it, its members were listed or a contact was
+  invited into it (`HelperGroup.ensure_group_in_tox`); the desktop and iOS joined it at every start
+  already.
+- A group an invitation began that had not synced stays as each client has it (the item under rule 7):
+  nothing changes on iOS or the desktop.
+
+Android asks no friend for an invitation (184) at the join of rule 7: its row keeps no privacy before the
+group synced, and the chat id of a group by invitation only would go to every friend online. The desktop
+asks its friends at that join (`requestGroupInviteFromFriends`), as it keeps the joins by ID alone.

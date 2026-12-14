@@ -211,6 +211,16 @@
 
 namespace {
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the file of an entry at its end: its voice note or audio
+ * file stops and the player lets go of it, its circle too, and nothing plays after them (ChatHistory::autoDeleteLetGo).
+ */
+void letGoOfPlayers(const QString& path)
+{
+    AirVoicePlayer::instance().release(path);
+    AirCirclePlayer::instance().release(path);
+}
+
 /** A contact as the invitation lists and Core::inviteToGroup take it. */
 Air::InviteCandidate inviteCandidateOf(const Friend& frnd)
 {
@@ -7891,6 +7901,10 @@ void Widget::setupAutoDelete()
         }
         const ToxPk friendPk(end.chat);
         const auto chatLog = friendChatLogs.value(friendPk);
+        // What plays of it stops first (section 7, rule 6): the file goes free before it goes.
+        if (chatLog) {
+            chatLog->autoDeleteLetGo(end, letGoOfPlayers);
+        }
         if (end.kind == Air::AutoDelete::kindFile) {
             autoDeleteFile(friendPk, end);
         }
@@ -8087,6 +8101,10 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
 {
     const GroupId groupId(QByteArray::fromHex(end.chat.mid(2).toLatin1()));
     const auto chatLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
+    // What plays of it stops first (section 7, rule 6): the file goes free before it goes.
+    if (chatLog) {
+        chatLog->autoDeleteLetGo(end, letGoOfPlayers);
+    }
     // A file of theirs the app left in the download folder goes while it is still so.
     if (end.kind == Air::AutoDelete::kindFile
         && Air::fileUntouchedAt(end.filePath, end.fileBytes, end.fileModifiedMs)

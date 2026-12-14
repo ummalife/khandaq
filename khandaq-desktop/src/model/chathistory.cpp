@@ -1975,6 +1975,24 @@ bool ChatHistory::findFileEntry(const QByteArray& fileId, ToxFile::FileDirection
     return sessionChatLog.findFileEntry(fileId, direction, found);
 }
 
+void ChatHistory::autoDeleteLetGo(const Air::AutoDelete::End& end,
+                                  const std::function<void(const QString&)>& letGo) const
+{
+    if (end.kind != Air::AutoDelete::kindFile || !letGo) {
+        return;
+    }
+    QString named;
+    for (const ToxFile::FileDirection direction : {ToxFile::SENDING, ToxFile::RECEIVING}) {
+        ToxFile file;
+        if (!sessionChatLog.findFileEntry(end.anchor, direction, &file) || file.filePath.isEmpty()
+            || file.filePath == named) {
+            continue;
+        }
+        named = file.filePath;
+        letGo(file.filePath);
+    }
+}
+
 bool ChatHistory::holdsSentFileEntry(const QByteArray& fileId, qint64 sentMs) const
 {
     if (sessionChatLog.findFileEntry(fileId, ToxFile::SENDING, nullptr)) {

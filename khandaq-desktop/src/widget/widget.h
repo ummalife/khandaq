@@ -221,7 +221,8 @@ public:
      */
     /** KHANDAQ (task 18, D6): file, the message is a file of the group (its words, groupFileWords). */
     bool newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk, const QString& message,
-                              bool notify, bool backlog = false, bool mentioned = false, bool file = false);
+                              bool notify, bool backlog = false, bool mentioned = false, bool file = false,
+                              const QString& entry = QString());
     bool getIsWindowMinimized();
     void updateIcons();
 
@@ -1394,6 +1395,8 @@ private:
      * message id, a file by its id): only that member's relayed end may name it. */
     void noteServedRow(int groupnumber, const QByteArray& author, uint32_t messageId,
                        const QByteArray& fileId, const QString& serverHex);
+    /** KHANDAQ (task 31): the band or the system notification that spoke of entry goes with it. */
+    void entryAlertGone(const QString& entry);
     void groupEntryGone(const GroupId& groupId, const ChatHistory& chatLog, ChatLogIdx idx,
                         const QString& entry);
     /**

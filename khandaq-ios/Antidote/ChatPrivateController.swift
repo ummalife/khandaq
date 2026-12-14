@@ -1060,13 +1060,16 @@ extension ChatPrivateController {
 
     // KHANDAQ (#G3, inbox #122): every selected message, oldest first, to the chats chosen in the picker.
     @objc func editMessagesForwardButtonPressed(_ barButtonItem: UIBarButtonItem) {
-        // KHANDAQ (TF 143033): the messages picked that are still here, in the order of the rows (see the delete path).
-        let entries = pickedEntries().sorted { $0.storageIndex < $1.storageIndex }
+        // KHANDAQ (TF 143033): the messages picked that are still here. KHANDAQ (inbox #153, DESIGN-forward-multi.md 5,
+        // G9): oldest first, in the order of the log: the newest is at storage index 0, and the choice went the newest
+        // first.
+        let entries = Self.oldestFirst(pickedEntries())
         guard !entries.isEmpty else {
             return
         }
-        // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
-        let ordered = picked(entries)
+        // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album. KHANDAQ (inbox
+        // #153): a photo or a video with the caption under it.
+        let ordered = pickedForForward(entries)
         // KHANDAQ (inbox #168, DESIGN-forward-multi.md 9): Select stays while the picker is open: Cancel and a swipe down
         // bring the choice back as it was, and Send ends it. Files not here yet keep the picker shut, and the toast says
         // why.
@@ -1369,6 +1372,43 @@ extension ChatPrivateController {
         return rows
     }
 
+    /// KHANDAQ (inbox #153, DESIGN-forward-multi.md 5, G9): the entries picked in the order of the log, oldest first:
+    /// the messages are kept newest first, so the highest storage index first.
+    static func oldestFirst(_ entries: [(message: OCTMessageAbstract, storageIndex: Int)])
+        -> [(message: OCTMessageAbstract, storageIndex: Int)] {
+        return entries.sorted { $0.storageIndex > $1.storageIndex }
+    }
+
+    /// KHANDAQ (inbox #153, DESIGN-forward-multi.md 5): what a forward of `entries` takes, as `picked` does, a photo or
+    /// a video with the caption the log shows under it; that caption, picked too, is not forwarded apart.
+    func pickedForForward(_ entries: [(message: OCTMessageAbstract, storageIndex: Int)]) -> [MessageForwarder.Picked] {
+        let forward = entries.map { entry -> MessageForwarder.Picked in
+            if let album = album(anchoredAt: entry.message) {
+                return .album(album)
+            }
+            return MessageForwarder.picked(entry.message, caption: pictureCaption(of: entry.message))
+        }
+        var captions = Set<String>()
+        for case .picture(_, let caption) in forward {
+            captions.insert(caption.uniqueIdentifier ?? "")
+        }
+        return forward.filter { entry in
+            guard case .message(let message) = entry else {
+                return true
+            }
+            return message.isInvalidated || !captions.contains(message.uniqueIdentifier ?? "")
+        }
+    }
+
+    /// KHANDAQ (inbox #153): the caption the log shows under the photo or the video `message`, which goes with it; nil for
+    /// none and for an item of an album, whose caption is the album's.
+    func pictureCaption(of message: OCTMessageAbstract) -> OCTMessageAbstract? {
+        guard !message.isInvalidated, albumLog.album(containing: message) == nil else {
+            return nil
+        }
+        return captionShown(under: message)
+    }
+
     /// The album whose entry `message` stands at, as the log draws it; nil for any other entry.
     fileprivate func album(anchoredAt message: OCTMessageAbstract) -> MediaAlbumLog.Album? {
         guard messageSearchQuery.isEmpty else {
@@ -1540,25 +1580,12 @@ extension ChatPrivateController: UITableViewDataSource {
             }
         }
 
-        var incoming_text_message: Bool = false
-        if (!message.isOutgoing()) {
-            if let messageText = message.messageText {
-                incoming_text_message = true
-            }
-        }
-
         // KHANDAQ design (Figma): message timestamps show the time only (no per-message date stamp,
         // which rendered as a cramped second line like "июня22").
-        if (incoming_text_message) {
-            if (message.tssent == 0) {
-                model.dateString = timeFormatter.string(from: message.date())
-            } else {
-               let real_datetime = Date(timeIntervalSince1970: TimeInterval(message.tssent))
-                model.dateString = timeFormatter.string(from: real_datetime)
-            }
-        } else {
-            model.dateString = timeFormatter.string(from: message.date())
-        }
+        // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the one moment of the message, the row of the list's
+        // and the head of a reply's too: a text of the person by when its trailer says it was sent, never later than it
+        // came. It said the trailer's time even later than that, and the list said when it came.
+        model.dateString = timeFormatter.string(from: message.shownDate())
 
         markTranscriptEntry(model, message: message, row: indexPath.row)
 
@@ -1722,7 +1749,10 @@ extension ChatPrivateController: UITableViewDelegate {
               !caption.groupSystemMessage,
               let text = caption.messageText?.text, !text.isEmpty,
               caption.isOutgoing() == file.isOutgoing(),
-              LocationMessage.parse(text) == nil else {
+              LocationMessage.parse(text) == nil,
+              // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture
+              // stands under its own line "Forwarded from", never as the picture's caption.
+              ForwardHeaders.parse(MessageReplyHelper.plainBody(for: caption) ?? text) == nil else {
             return false
         }
         let delta = caption.dateInterval - file.dateInterval
@@ -2106,7 +2136,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-        MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: cell)
+        // KHANDAQ (inbox #153): a photo or a video goes with the caption under it.
+        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message), from: self, sourceView: cell)
     }
 
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
@@ -2151,7 +2182,9 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
 
         // KHANDAQ (redesign stage 2): the pinned message lies as a quiet strip under the header, in the
         // stack above the log, so the log no longer needs room kept free under a floating card.
-        pinnedStrip.configure(title: title, text: ChatPrivateController.pinnedPreview(for: message))
+        // KHANDAQ (inbox #153): a picture by the caption under it, its album's for an item.
+        pinnedStrip.configure(title: title, text: ChatPrivateController.pinnedPreview(for: message,
+                                                                                      caption: captionShown(under: message)))
         setPinnedStripVisible(true)
     }
 
@@ -2171,8 +2204,14 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         }
     }
 
-    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide.
-    private static func pinnedPreview(for message: OCTMessageAbstract) -> String {
+    /// KHANDAQ (task 27): the words as drawn, without the emoji the rules hide. KHANDAQ (inbox #153, design/DESIGN.md
+    /// "Pinned messages"): a photo or a video with a caption, the start of its caption, as its bubble shows it; it named
+    /// the file of the photo.
+    static func pinnedPreview(for message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil) -> String {
+        if let caption = caption, !caption.isInvalidated, message.messageFile != nil,
+           let words = MessageReplyHelper.plainBody(for: caption), !words.isEmpty {
+            return EmojiShown.line(words)
+        }
         if let text = message.messageText?.text, !text.isEmpty {
             return EmojiShown.line(MessageReplyHelper.plainBody(for: message) ?? text)
         }
@@ -2697,9 +2736,8 @@ private extension ChatPrivateController {
         }
 
         let message = messageEntry(atDisplayIndex: row).message
-        let date = (message.tssent != 0)
-            ? Date(timeIntervalSince1970: TimeInterval(message.tssent))
-            : message.date()
+        // KHANDAQ (inbox #198): the day of the moment its bubble shows.
+        let date = message.shownDate()
         floatingDateView.show(AirDayMark.text(for: date, locale: AppLanguage.locale), ink: KQColor.ink2)
     }
 
@@ -4673,8 +4711,8 @@ extension ChatPrivateController {
 
     fileprivate func runKey(forDisplayIndex row: Int) -> AirRunKey {
         let message = messageEntry(atDisplayIndex: row).message
-        let outgoing = message.isOutgoing()
-        let date = (!outgoing && message.tssent != 0) ? Date(timeIntervalSince1970: TimeInterval(message.tssent)) : message.date()
+        // KHANDAQ (inbox #198): the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md 2.4).
+        let date = message.shownDate()
         let author = rowSide(of: message) == .own ? "" : "peer"
         return AirRunKey(author: author, date: date, standsAlone: AirLargeEmoji.stands(in: message))
     }

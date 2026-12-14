@@ -229,6 +229,52 @@ final class ChatMessageEditRulesTests: XCTestCase {
         XCTAssertFalse(ChatMessageEditRules.canEdit(file, inSavedMessages: true, now: now))
     }
 
+    // MARK: - KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4)
+
+    /// Every `shown` case of tools/message-time-edit: the one moment a message is dated by, on a row kept as objcTox
+    /// keeps it (a text of a person with its trailer's time in tssent; a row of a group's history by its record, bounded
+    /// by when it came; ours and anything else by dateInterval), through what the bubble, the row of the list and the
+    /// head of a reply call; and the row of a chat whose last message it is says that moment.
+    func testEveryShownCaseDatesAMessageOnce() throws {
+        let vectors = try AppearanceCascadeTests.json("tools/message-time-edit/time_edit_vectors.json")
+        let cases = try XCTUnwrap((vectors["cases"] as? [String: Any])?["shown"] as? [[String: Any]])
+        for item in cases {
+            let name = item["name"] as? String ?? ""
+            let facts = try XCTUnwrap(item["facts"] as? [String: Any])
+            let ours = facts["ours"] as? Bool ?? false
+            let group = facts["chat"] as? String == "group"
+            let sent = ((facts["sentMs"] as? NSNumber)?.doubleValue ?? 0) / 1000
+            let arrived = ((facts["arrivedMs"] as? NSNumber)?.doubleValue ?? 0) / 1000
+            let shown = try XCTUnwrap(((item["expect"] as? [String: Any])?["shownMs"] as? NSNumber)?.doubleValue) / 1000
+            XCTAssertEqual(MessageClock.shownInterval(ours: ours, sent: sent, arrived: arrived), shown, accuracy: 0.0005,
+                           name)
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            message.messageText?.text = "Salam"
+            if ours {
+                message.dateInterval = sent
+            }
+            else if group {
+                message.groupSenderPeerId = 7
+                message.dateInterval = sent > 0 ? min(sent, arrived) : arrived
+            }
+            else {
+                message.senderUniqueIdentifier = "friend"
+                message.dateInterval = arrived
+                message.tssent = sent.rounded(.down)
+            }
+            XCTAssertEqual(message.isOutgoing(), ours, name)
+            // tssent keeps whole seconds, as the trailer carries them.
+            XCTAssertEqual(message.shownDate().timeIntervalSince1970, shown, accuracy: 1, name)
+            let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+            chat.lastActivityDateInterval = message.dateInterval
+            chat.lastMessage = message
+            XCTAssertEqual(try XCTUnwrap(AirListDataSource.shownDate(of: chat), name).timeIntervalSince1970, shown,
+                           accuracy: 1, name)
+        }
+        XCTAssertEqual(cases.count, 11)
+    }
+
     // MARK: - KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1, MSG-03)
 
     /// Every edit case of tools/message-time-edit says whether Edit is offered and how it goes.

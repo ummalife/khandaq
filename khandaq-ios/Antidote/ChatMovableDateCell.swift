@@ -701,16 +701,20 @@ enum MessageForwarder {
     }
 
     /// KHANDAQ (inbox #122): Forward of one message: the picker of several chats (ForwardPicker). `sourceView` was the
-    /// anchor of the old action sheet; the picker is a sheet of its own.
-    static func presentForwardPicker(for message: OCTMessageAbstract, from controller: UIViewController, sourceView: UIView) {
-        present([.message(message)], from: controller)
+    /// anchor of the old action sheet; the picker is a sheet of its own. KHANDAQ (inbox #153): `caption`, the caption
+    /// the chat shows under a photo or a video, goes with it.
+    static func presentForwardPicker(for message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil,
+                                     from controller: UIViewController, sourceView: UIView) {
+        present([picked(message, caption: caption)], from: controller)
     }
 
     /// One entry of a forward, in the order of the log: a message, or an album, which goes whole
-    /// (DESIGN-media-albums.md 5.2).
+    /// (DESIGN-media-albums.md 5.2), or (inbox #153) a photo or a video with the caption the chat shows under it, which
+    /// goes with it (docs/DESIGN-forward-multi.md section 5).
     enum Picked {
         case message(OCTMessageAbstract)
         case album(MediaAlbumLog.Album)
+        case picture(OCTMessageAbstract, caption: OCTMessageAbstract)
 
         /// The rows it stands for.
         var rows: [OCTMessageAbstract] {
@@ -719,8 +723,19 @@ enum MessageForwarder {
                     return [message]
                 case .album(let album):
                     return album.allRows
+                case .picture(let message, let caption):
+                    return [message, caption]
             }
         }
+    }
+
+    /// KHANDAQ (inbox #153): `message` as a forward takes it: with the caption the chat shows under it (nil for none),
+    /// which is never forwarded apart from its picture.
+    static func picked(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?) -> Picked {
+        guard let caption = caption, !caption.isInvalidated, message.messageFile != nil else {
+            return .message(message)
+        }
+        return .picture(message, caption: caption)
     }
 
     /// KHANDAQ (inbox #122): the picker of several chats for every entry picked, each going as a message of its own.
@@ -877,10 +892,34 @@ enum MessageForwarder {
             return true
         }
 
+        guard let prepared = preparedFile(of: message, asFile: asFile, unprepared: unprepared) else {
+            return false
+        }
+        let tempURL = prepared.url
+        let circleTag = prepared.circleTag
+
+        if chat.isGroup {
+            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: circleTag,
+                                    offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { _ in
+                failed?(String(localized: "group_file_send_failed"))
+            })
+        }
+        else {
+            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, replyHeader: nil, fileIdHex: circleTag, to: chat) { _ in
+                failed?(String(localized: "group_file_send_failed"))
+            }
+        }
+        return true
+    }
+
+    /// The copy of the file of `message` a forward sends, and the tag of a circle; nil when its file is not here or, a
+    /// photo or a video that could not be cleaned, it may not go (`unprepared` hears of it). `asFile`: it goes as it is.
+    static func preparedFile(of message: OCTMessageAbstract, asFile: Bool = false,
+                             unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> (url: URL, circleTag: String?)? {
         guard let file = message.messageFile,
               let path = file.filePath(),
               FileManager.default.fileExists(atPath: path) else {
-            return false
+            return nil
         }
 
         // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): a circle forwarded is a new circle: a new tag of the same
@@ -907,7 +946,7 @@ enum MessageForwarder {
         }
         else if prepared != .notMedia {
             unprepared?(message)
-            return false
+            return nil
         }
         else {
             // Copy to a temp path so sendFile(moveToUploads:) doesn't move the source message's file away.
@@ -919,22 +958,118 @@ enum MessageForwarder {
                 ? SpaceMedia.data(path).map { (try? $0.write(to: tempURL)) != nil } ?? false
                 : (try? FileManager.default.copyItem(atPath: path, toPath: tempURL.path)) != nil
             guard copied else {
-                return false
+                return nil
             }
         }
+        return (tempURL, circleTag)
+    }
 
-        if chat.isGroup {
-            manager.groups.sendFile(atPath: tempURL.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: circleTag,
-                                    offeredBlock: { _ in }, successBlock: { _ in }, failureBlock: { _ in
+    /// KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a photo or a video with the caption the chat shows
+    /// under it goes as one message, as the Send of a picture with a caption sends it: the file, then its caption right
+    /// after it as a text without a header; to a group once the file's offer went (GroupMediaBatch, inbox #77), to a
+    /// person marked as the caption of its file. True when the file went. `then` runs once, on the main queue, when the
+    /// caption went or will not (in a group the rest of a forward waits for it, so that nothing comes between a picture
+    /// and its caption, as the group sends what comes after a held caption first); at once elsewhere.
+    @discardableResult
+    static func forward(_ picture: OCTMessageAbstract, caption: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
+                        failed: ((String) -> Void)? = nil, unprepared: ((OCTMessageAbstract) -> Void)? = nil,
+                        then: (() -> Void)? = nil) -> Bool {
+        var thenOnce = then
+        let done = {
+            let next = thenOnce
+            thenOnce = nil
+            next?()
+        }
+        guard let words = captionWords(of: caption), !chat.isSavedMessages,
+              VideoMessage.circleTag(of: picture) == nil else {
+            defer { done() }
+            return forward(picture, to: chat, manager: manager, failed: failed, unprepared: unprepared)
+        }
+        if let source = manager.objects.object(withUniqueIdentifier: picture.chatUniqueIdentifier, for: .chat) as? OCTChat,
+           KhandaqCommunity.fileHold(of: picture, in: source) != .none {
+            done()
+            return false
+        }
+        guard let prepared = preparedFile(of: picture, unprepared: unprepared) else {
+            done()
+            return false
+        }
+        guard chat.isGroup else {
+            defer { done() }
+            manager.files.sendFile(atPath: prepared.url.path, moveToUploads: true, replyHeader: nil, fileIdHex: nil, to: chat) { _ in
                 failed?(String(localized: "group_file_send_failed"))
+            }
+            manager.chats.sendMessageParts(to: chat, parts: AirComposeLimit.parts(ofComposed: words, body: words), type: .normal,
+                                           successBlock: { message, index in
+                if index == 0, let message = message {
+                    manager.objects.markMessage(asCaption: message)
+                }
+            }, failureBlock: { _, _ in })
+            return true
+        }
+        let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
+            var settledOnce = false
+            let settle = {
+                DispatchQueue.main.async {
+                    guard !settledOnce else {
+                        return
+                    }
+                    settledOnce = true
+                    settled()
+                }
+            }
+            var refused = false
+            manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: nil,
+                                    offeredBlock: { _ in settle() },
+                                    successBlock: { _ in settle() },
+                                    failureBlock: { _ in
+                                        refused = true
+                                        failed?(String(localized: "group_file_send_failed"))
+                                        settle()
+                                    })
+            staged(refused ? .stopped : .staged)
+            if refused {
+                // Refused on the spot: neither the file nor its caption goes, and the rest of the forward may.
+                DispatchQueue.main.async(execute: done)
+            }
+        }, holdCaption: { text in
+            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat)
+        }, releaseCaption: { identifiers in
+            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+            done()
+        }, sendCaption: { text in
+            sendPlainCaption(text, to: chat, manager: manager)
+            done()
+        }, playSent: {})
+        GroupMediaBatch(count: 1, caption: words, replyHeader: nil, steps: steps).start()
+        return true
+    }
+
+    /// KHANDAQ (inbox #153): the words of a caption as a forward sends it: as the chat shows them, without the markup of
+    /// a reply and the removed emoji (task 27); nil when nothing is left.
+    static func captionWords(of caption: OCTMessageAbstract) -> String? {
+        guard !caption.isInvalidated, caption.messageText != nil, let body = MessageReplyHelper.plainBody(for: caption) else {
+            return nil
+        }
+        let words = EmojiRules.typed(body)
+        return EmojiRules.isBlank(words) ? nil : words
+    }
+
+    /// KHANDAQ (inbox #153): the steps that keep a photo or a video and its caption in Saved Messages: its copy, then the
+    /// caption as a note right after it; nil when the file cannot be kept.
+    static func savedSteps(of picture: OCTMessageAbstract, caption: OCTMessageAbstract, to chat: OCTChat,
+                           manager: OCTManager) -> [SavedMessagesQueue.Step]? {
+        guard var steps = savedSteps(of: picture, to: chat, manager: manager) else {
+            return nil
+        }
+        if let words = captionWords(of: caption) {
+            steps.append(.text {
+                if !chat.isInvalidated {
+                    manager.objects.addSavedTextMessage(words, to: chat)
+                }
             })
         }
-        else {
-            manager.files.sendFile(atPath: tempURL.path, moveToUploads: true, replyHeader: nil, fileIdHex: circleTag, to: chat) { _ in
-                failed?(String(localized: "group_file_send_failed"))
-            }
-        }
-        return true
+        return steps
     }
 
     /// The messages a forwarded text goes as: the header line, then the body, in parts that each fit one

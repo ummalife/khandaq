@@ -423,15 +423,41 @@ extension ChatGroupController {
         }
     }
 
-    /// What the entries chosen at `rows` stand for, in the order of the log: a message, or an album whole.
+    /// What the entries chosen at `rows` stand for, in the order of the log: a message, or an album whole, or (inbox
+    /// #153) a photo or a video with the caption under it, which is not forwarded apart. KHANDAQ (inbox #153, G9): the
+    /// oldest first; the newest is the row at 0, and the choice went the newest first.
     func pickedForForward(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
-        return rows.sorted { $0.row < $1.row }.map { indexPath in
+        let forward = Self.oldestFirst(rows).map { indexPath -> MessageForwarder.Picked in
             let message = messageEntry(atDisplayIndex: indexPath.row).message
             if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
                 return .album(album)
             }
-            return .message(message)
+            return MessageForwarder.picked(message, caption: pictureCaption(of: message))
         }
+        var captions = Set<String>()
+        for case .picture(_, let caption) in forward {
+            captions.insert(caption.uniqueIdentifier ?? "")
+        }
+        return forward.filter { entry in
+            guard case .message(let message) = entry else {
+                return true
+            }
+            return message.isInvalidated || !captions.contains(message.uniqueIdentifier ?? "")
+        }
+    }
+
+    /// KHANDAQ (inbox #153, G9): the rows of a choice in the order of the log, oldest first.
+    static func oldestFirst(_ rows: [IndexPath]) -> [IndexPath] {
+        return rows.sorted { $0.row > $1.row }
+    }
+
+    /// KHANDAQ (inbox #153): the caption the log shows under the photo or the video `message`, which goes with it; nil for
+    /// none and for an item of an album, whose caption is the album's.
+    func pictureCaption(of message: OCTMessageAbstract) -> OCTMessageAbstract? {
+        guard !message.isInvalidated, messageSearchQuery.isEmpty, albumLog.album(containing: message) == nil else {
+            return nil
+        }
+        return captionShown(under: message)
     }
 
     @objc func editMessagesCopyButtonPressed() {
@@ -475,7 +501,8 @@ extension ChatGroupController {
 
         alert.addAction(UIAlertAction(title: String(localized: "chat_forward_action"), style: .default) { [weak self] _ in
             guard let self = self else { return }
-            MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: sourceView)
+            MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message), from: self,
+                                                  sourceView: sourceView)
         })
 
         alert.addAction(UIAlertAction(title: String(localized: "group_messages_select_action"), style: .default) { [weak self] _ in
@@ -722,7 +749,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         guard let message = drawnEntry(of: cell)?.message else {
             return
         }
-        MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: cell)
+        // KHANDAQ (inbox #153): a photo or a video goes with the caption under it.
+        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message), from: self, sourceView: cell)
     }
 
     // KHANDAQ (#192): quick reaction bar for group messages (broadcasts KQ NGC packet 0x43).
@@ -957,7 +985,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                         MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: source)
                         return
                     }
-                    MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: source)
+                    MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message),
+                                                          from: self, sourceView: source)
                 case .delete:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
                     if let album = album {

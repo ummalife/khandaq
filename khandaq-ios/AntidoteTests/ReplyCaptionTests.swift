@@ -56,7 +56,16 @@ final class ReplyCaptionTests: XCTestCase {
     /// Every case: the row that shows each message and whether it is folded into another, what a reply begun to a
     /// message quotes, and the row each head leads to.
     func testEveryCaseOfTheVectors() throws {
-        let cases = try Self.cases()
+        try everyCase(of: try Self.cases())
+    }
+
+    /// KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): the cases of texts forwarded right after a picture:
+    /// a forwarded text is never a caption, and the plain caption a forward of a picture sends after it is.
+    func testEveryCaseOfTheForwards() throws {
+        try everyCase(of: try Self.cases(in: "forwards"))
+    }
+
+    private func everyCase(of cases: [Case]) throws {
         XCTAssertGreaterThan(cases.count, 0)
         var differ: [String] = []
         for one in cases {
@@ -688,7 +697,7 @@ final class ReplyCaptionTests: XCTestCase {
     // MARK: - The vectors
 
     /// The cases of tools/replies/reply_vectors.json in the checkout the tests were built from.
-    private static func cases() throws -> [Case] {
+    private static func cases(in list: String = "cases") throws -> [Case] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios
@@ -696,7 +705,7 @@ final class ReplyCaptionTests: XCTestCase {
             .appendingPathComponent("tools/replies/reply_vectors.json")
         let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable from here")
         let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        let cases = try XCTUnwrap(vectors["cases"] as? [[String: Any]], "the vectors have no cases")
+        let cases = try XCTUnwrap(vectors[list] as? [[String: Any]], "the vectors have no \(list)")
         return try cases.map { one in
             let shownBy = try XCTUnwrap(one["shownBy"] as? [String: Any])
             return Case(says: one["says"] as? String ?? "",

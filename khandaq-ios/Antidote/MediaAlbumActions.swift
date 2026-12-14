@@ -148,6 +148,18 @@ enum MediaAlbumActions {
 /// KHANDAQ (task 14, DESIGN-media-albums.md 1.2 and 1.4): what failed, in one place, for the cells of an album, its menu
 /// and its tests.
 extension OCTMessageAbstract {
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the moment the message is dated by (MessageClock
+    /// .shownInterval): a text of a person by when its trailer says it was sent (tssent), never later than it came here
+    /// (dateInterval); a row of a group's history is kept by its record already, bounded so (objcTox); ours and anything
+    /// else by dateInterval. The bubble said tssent, later than it came for a clock that runs ahead, and the list said
+    /// when it came.
+    func shownDate() -> Date {
+        let outgoing = isOutgoing()
+        return Date(timeIntervalSince1970: MessageClock.shownInterval(ours: outgoing,
+                                                                    sent: outgoing ? dateInterval : tssent,
+                                                                    arrived: outgoing ? 0 : dateInterval))
+    }
+
     /// A file of ours, cancelled, that nobody called off (OCTMessageFilePausedByUserCancel): it failed, and Send again
     /// offers it. One a person called off did not fail; one cancelled before the mark was kept has none, and counts as
     /// failed. "Not sent" of the album counts both.
@@ -185,13 +197,22 @@ extension MessageForwarder {
     }
 
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `album` in Saved Messages: its
-    /// files, copied off the main thread one at a time, then its caption.
+    /// files, copied off the main thread one at a time, then its caption. KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md
+    /// section 5): the caption as a note of its own words, without the line of a forward, so that it stays the caption
+    /// of what it came with: a forwarded text is never a caption.
     static func savedSteps(of album: MediaAlbumLog.Album, to chat: OCTChat,
                            manager: OCTManager) -> [SavedMessagesQueue.Step] {
-        let rows = forwardableItems(of: album, manager: manager) + (album.caption.map { [$0] } ?? [])
-        return rows.filter { !$0.isInvalidated }.flatMap { row in
+        let items = forwardableItems(of: album, manager: manager).filter { !$0.isInvalidated }.flatMap { row in
             savedSteps(of: row, to: chat, manager: manager) ?? []
         }
+        guard !items.isEmpty, let words = album.caption.flatMap({ captionWords(of: $0) }) else {
+            return items
+        }
+        return items + [.text {
+            if !chat.isInvalidated {
+                manager.objects.addSavedTextMessage(words, to: chat)
+            }
+        }]
     }
 
     /// The items of `album` that can go: here, on the disk, and not waiting for Accept in Khandaq Community.
@@ -338,7 +359,7 @@ extension MessageForwarder {
         return copies
     }
 
-    private static func groupCaptionParts(_ text: String) -> [String] {
+    static func groupCaptionParts(_ text: String) -> [String] {
         return AirComposeLimit.parts(ofComposed: text, body: text, maxBytes: AirGroupComposeLimit.bytes)
     }
 

@@ -598,6 +598,8 @@ extension MessageForwarder {
                         return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     }
                     return message.messageFile != nil
+                case .picture(let message, _):
+                    return !message.isInvalidated && message.messageFile != nil
             }
         }
     }
@@ -613,7 +615,7 @@ extension MessageForwarder {
                         || forwardableItems(of: album, manager: manager).count != album.items.count {
                         return false
                     }
-                case .message(let message):
+                case .message(let message), .picture(let message, _):
                     if message.messageFile != nil && !fileHere(message, manager: manager) {
                         return false
                     }
@@ -640,7 +642,7 @@ extension MessageForwarder {
             switch entry {
                 case .album(let album):
                     return ForwardTargets.Fact(kind: .album, gone: forwardableItems(of: album, manager: manager).isEmpty)
-                case .message(let message):
+                case .message(let message), .picture(let message, _):
                     if message.isInvalidated {
                         return ForwardTargets.Fact(kind: .text, gone: true)
                     }
@@ -691,35 +693,76 @@ extension MessageForwarder {
             let failed: (String) -> Void = { reason in late(title, reason) }
             var handed = false
             var refusal = ""
-            for send in one.sends {
-                switch send.kind {
-                    case .comment:
-                        sendComment(send.words, to: chat, manager: manager)
-                        handed = true
-                    case .text, .file:
-                        guard case .message(let message)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
-                            continue
-                        }
-                        if forward(message, to: chat, manager: manager, failed: failed,
-                                   unprepared: { unprepared.append((message: $0, chat: chat, title: title)) }) {
-                            handed = true
-                        }
-                        else if send.kind == .file {
-                            refusal = String(localized: "group_file_send_failed")
-                        }
-                    case .album:
-                        guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
-                            continue
-                        }
-                        if forward(album, to: chat, manager: manager,
-                                   unprepared: { unprepared.append((message: $0, chat: chat, title: title)) }) {
-                            handed = true
-                        }
-                        else {
-                            refusal = String(localized: "group_file_send_failed")
-                        }
+            // A photo or a video that could not be cleaned: asked about after the forward, or at once once the forward
+            // went on later (below).
+            var asksNow = false
+            let keep: (OCTMessageAbstract) -> Void = { message in
+                if asksNow {
+                    offerAsFiles([(message: message, chat: chat, title: title)], manager: manager, late: late)
+                }
+                else {
+                    unprepared.append((message: message, chat: chat, title: title))
                 }
             }
+            // KHANDAQ (inbox #153): in a group what comes after a picture with its caption waits for that caption, which
+            // waits for its file's offer: the group sends what was written after a held caption first, and a text between
+            // a picture and its caption keeps the caption from it.
+            func goOn(from start: Int) {
+                var index = start
+                while index < one.sends.count {
+                    let send = one.sends[index]
+                    index += 1
+                    switch send.kind {
+                        case .comment:
+                            sendComment(send.words, to: chat, manager: manager)
+                            handed = true
+                        case .text, .file:
+                            let entry = picked.indices.contains(send.message) ? picked[send.message] : nil
+                            let went: Bool
+                            if case .message(let message)? = entry {
+                                went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep)
+                            }
+                            else if case .picture(let message, let caption)? = entry {
+                                // KHANDAQ (inbox #153): with its caption right after it.
+                                let next = index
+                                let waits = chat.isGroup && next < one.sends.count
+                                let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
+                                went = forward(message, caption: caption, to: chat, manager: manager, failed: failed,
+                                               unprepared: keep, then: rest)
+                                if waits {
+                                    if went {
+                                        handed = true
+                                    }
+                                    else {
+                                        refusal = String(localized: "group_file_send_failed")
+                                    }
+                                    return
+                                }
+                            }
+                            else {
+                                continue
+                            }
+                            if went {
+                                handed = true
+                            }
+                            else if send.kind == .file {
+                                refusal = String(localized: "group_file_send_failed")
+                            }
+                        case .album:
+                            guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
+                                continue
+                            }
+                            if forward(album, to: chat, manager: manager, unprepared: keep) {
+                                handed = true
+                            }
+                            else {
+                                refusal = String(localized: "group_file_send_failed")
+                            }
+                    }
+                }
+            }
+            goOn(from: 0)
+            asksNow = true
             outcomes.append(ForwardTargets.Outcome(id: one.id, title: title, went: handed, refusal: refusal))
         }
         if !unprepared.isEmpty {
@@ -783,7 +826,16 @@ extension MessageForwarder {
                     })
                     handed = true
                 case .text, .file:
-                    guard case .message(let message)? = entry else {
+                    let message: OCTMessageAbstract
+                    var caption: OCTMessageAbstract?
+                    if case .message(let one)? = entry {
+                        message = one
+                    }
+                    else if case .picture(let one, let words)? = entry {
+                        message = one
+                        caption = words
+                    }
+                    else {
                         continue
                     }
                     // A file of Khandaq Community that waits for Accept stays where it is (forward).
@@ -796,7 +848,10 @@ extension MessageForwarder {
                         }
                         continue
                     }
-                    if let more = savedSteps(of: message, to: chat, manager: manager) {
+                    // KHANDAQ (inbox #153): a picture with its caption, a note right after its copy.
+                    let kept = caption.map { savedSteps(of: message, caption: $0, to: chat, manager: manager) }
+                        ?? savedSteps(of: message, to: chat, manager: manager)
+                    if let more = kept {
                         steps += more
                         handed = true
                     }

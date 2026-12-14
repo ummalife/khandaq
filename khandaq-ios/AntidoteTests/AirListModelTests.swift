@@ -1132,6 +1132,16 @@ final class TransitEntriesTests: XCTestCase {
                                 try file("b.jpg", at: 60), try text("Second", at: 60.3)]), 2)
     }
 
+    /// KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture stands under
+    /// its own line "Forwarded from", never as the picture's caption: the count says two, as the conversation shows them.
+    func testATextForwardedAfterAPictureIsAMessageOfItsOwn() throws {
+        let forwarded = "\u{21AA} Forwarded from Amina\nSalam"
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0), try text(forwarded, at: 0.3)]), 2)
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0), try text("Salam", at: 0.3)]), 1)
+        XCTAssertEqual(AirListDataSource.transitEntries([try file("photo.jpg", at: 0), try text(forwarded, at: 0.3)],
+                                                        isGroup: true), 2)
+    }
+
     func testAnAlbumIsOneMessageWithItsCaption() throws {
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
         var rows: [OCTMessageAbstract] = []

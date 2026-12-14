@@ -7,6 +7,20 @@ import Foundation
 /// KHANDAQ (13.12.2026, docs/MESSAGE-TIME-AND-EDITS.md section 2, MSG-31): a time of day of a message, on the clock of
 /// the system and in the app's language: the hour and the minutes, never the seconds.
 enum MessageClock {
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the one moment a message is dated by, wherever
+    /// its time is shown (the bubble, the row of the list of chats) and in the head of a reply to it: ours when we sent
+    /// it; another's when it says it was sent (`sent`: the msgV3 trailer of a text to a person, the record of a group's
+    /// history), never later than it came here (`arrived`); when it came, for one that says no such time. 0 or less for
+    /// a time not known.
+    static func shownInterval(ours: Bool, sent: TimeInterval, arrived: TimeInterval) -> TimeInterval {
+        let sent = max(0, sent)
+        let came = max(0, arrived)
+        if ours || came == 0 {
+            return sent > 0 ? sent : came
+        }
+        return sent > 0 ? min(sent, came) : came
+    }
+
     /// Whether the system's clock is of 24 hours: the template j of `system`, which carries the phone's 24-Hour Time
     /// switch (Locale.current); not the app's language, which knows nothing of the switch.
     static func twentyFourHours(system: Locale = Locale.current) -> Bool {

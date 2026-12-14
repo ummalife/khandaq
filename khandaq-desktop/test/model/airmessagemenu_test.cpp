@@ -708,7 +708,15 @@ void TestAirMessageMenu::anEditGoesByTheRuleOfEveryClient()
     const QJsonArray cases =
         vectorCases(QStringLiteral("edit"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
     QVERIFY2(cases.size() >= 23, "tools/message-time-edit/time_edit_vectors.json");
-    for (const QJsonValue& value : cases) {
+    // KHANDAQ (inbox #154, version 3): and the cases of a forwarded text, which none is edited.
+    const QJsonArray forwards =
+        vectorCases(QStringLiteral("forward"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
+    QVERIFY2(forwards.size() >= 5, "tools/message-time-edit/time_edit_vectors.json: forward");
+    QJsonArray all = cases;
+    for (const QJsonValue& value : forwards) {
+        all.append(value);
+    }
+    for (const QJsonValue& value : all) {
         const QJsonObject one = value.toObject();
         const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
         const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
@@ -731,6 +739,7 @@ void TestAirMessageMenu::anEditGoesByTheRuleOfEveryClient()
         facts.groupPrivate = given.value(QStringLiteral("groupPrivate")).toBool();
         facts.chunked = given.value(QStringLiteral("chunked")).toBool();
         facts.wordsApart = given.value(QStringLiteral("wordsApart")).toBool(true);
+        facts.forwarded = given.value(QStringLiteral("forwarded")).toBool();
         facts.ageMs = static_cast<qint64>(given.value(QStringLiteral("ageMs")).toDouble());
         const EditWay way = editWay(facts);
         const QMap<EditWay, QString> hows{{EditWay::Local, QStringLiteral("local")},

@@ -926,9 +926,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                      ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
             final boolean neverLeft = neverLeft(m);
             // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. A text
-            // that left once is corrected on the person's device too, by the rules of a correction.
+            // that left once is corrected on the person's device too, by the rules of a correction. KHANDAQ (inbox
+            // #154): a forwarded text never, as in the menu (HelperMessageEdit.editWay).
             final String markup = HelperMessageEdit.keptMarkup(m.text, body);
-            final boolean editable = markup != null && location == null
+            final boolean editable = markup != null && location == null && !HelperMessageEdit.isForwarded(body)
                                      && (neverLeft || HelperMessageEdit.directEditBlockReason(m, now) == 0);
             items.add(new TrayItem(m.id, shownText, body, markup == null ? "" : markup,
                                    HelperGeneric.format_chat_message_time(m, true), neverLeft, editable));

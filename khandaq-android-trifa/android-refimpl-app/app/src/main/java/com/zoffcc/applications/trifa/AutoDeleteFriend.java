@@ -489,7 +489,9 @@ final class AutoDeleteFriend
         {
             return new long[]{0L, 0};
         }
-        return new long[]{(time / 1000L) * 1000L + period * 1000L, 1};
+        // A call line goes with no end of ours to the person: as a message without one, it is judged again at each
+        // change taken (section 6, rule 6; the audit of MSG-34, 2g), so its end is never final.
+        return new long[]{(time / 1000L) * 1000L + period * 1000L, HelperMessageEdit.isLocalCallLogRow(m) ? 0 : 1};
     }
 
     @Nullable

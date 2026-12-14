@@ -258,6 +258,33 @@ public class AutoDeleteFriendTest
         assertEquals("a text written now", AutoDelete.WEEK, AutoDeleteFriend.periodBefore(THEM, now / 1000L, -1L));
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2g; section 6, rule 6): a call line ends by the changes kept, as a message
+     * without an end of its own, and that end is never final: rejudge takes it again at each change, as it takes no
+     * text of ours, whose end went to the person before it.
+     */
+    @Test
+    public void a_call_line_is_judged_again_at_each_change()
+    {
+        final List<AutoDelete.Change> changes = new ArrayList<>();
+        changes.add(new AutoDelete.Change(1, AutoDelete.DAY, NOW - 3_600_000L));
+        final AutoDeleteBook.Held on = new AutoDeleteBook.Held(
+                new AutoDelete.Timer(AutoDelete.DAY, 1, AutoDelete.Timer.ME, NOW - 3_600_000L, false), true, changes);
+        final Message call = theirs(NOW, 0);
+        call.direction = 1;
+        call.message_id = -1;
+        call.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
+        long[] end = AutoDeleteFriend.endOf(call, on, null);
+        assertEquals(NOW + AutoDelete.DAY * 1000, end[0]);
+        assertEquals("judged again at each change", 0, end[1]);
+        final Message text = theirs(NOW, 0);
+        text.direction = 1;
+        text.message_id = 5;
+        end = AutoDeleteFriend.endOf(text, on, null);
+        assertEquals(NOW + AutoDelete.DAY * 1000, end[0]);
+        assertEquals("a text of ours: its end went before it", 1, end[1]);
+    }
+
     @Test
     public void a_message_of_theirs_that_came_after_its_end_is_not_stored()
     {

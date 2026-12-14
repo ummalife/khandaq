@@ -438,6 +438,10 @@ enum ProfileBackupRestore {
             // A restored profile is not a new one: Khandaq Community is among its groups when it was there (the save
             // holds them), and it never joins by itself once more (SPEC-community B).
             local.setCommunityAutoJoinDone()
+            // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6; PROFILE-BACKUP.md section 6, rule 11): and the lift
+            // of the mute of the auto-join of 0.2.57 (KhandaqCommunity.restoreSound) never runs on it: a mute for good
+            // the backup gave the Community is the person's. Without this mark the first start turned its sound on.
+            local.setCommunitySoundRestored()
         }
 
         private var configuration: OCTManagerConfiguration? {

@@ -189,6 +189,39 @@ final class ProfileBackupRestoreTests: XCTestCase {
         XCTAssertTrue(photos.contains("a1b2c3d4e5f60718.jpg"))
     }
 
+    /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 6; PROFILE-BACKUP.md section 6, rule 11): a restored profile is
+    /// not a new one. It never joins Khandaq Community by itself, and a mute for good the backup gave the Community
+    /// stays: before this the restore set autoJoinDone alone, and the lift of 0.2.60 turned that sound on at the first
+    /// start. The marks are those of the "restore" cases of tools/community-hint.
+    func testARestoredProfileNeverJoinsTheCommunityAndKeepsItsMute() throws {
+        let cases = try XCTUnwrap(try AppearanceCascadeTests.json("tools/community-hint/community_hint_vectors.json")["restore"]
+            as? [[String: Any]])
+        XCTAssertEqual(cases.count, 2)
+        XCTAssertEqual(cases[0]["backupHintSeen"] as? Bool, false)
+        let marks = try XCTUnwrap(cases[0]["marks"] as? [String: Bool])
+        XCTAssertEqual(marks.keys.sorted(), ["autoJoinDone", "soundRestored"])
+
+        let one = try backup(0)
+        let (stager, staging) = try stage(one.file, password: one.password)
+        XCTAssertEqual(stager.local.communityAutoJoinDone, marks["autoJoinDone"])
+        XCTAssertEqual(stager.local.communitySoundRestored, marks["soundRestored"])
+        XCTAssertFalse(stager.local.communityLeft)
+        // Kept in the restored profile's air-local.json, as the next start reads it.
+        let read = AirLocalStore(sealing: AirSpaceSealing(key: Data(repeating: 7, count: 32)))
+        read.attach(directory: staging)
+        XCTAssertTrue(read.communityAutoJoinDone)
+        XCTAssertTrue(read.communitySoundRestored)
+        XCTAssertFalse(read.communityLeft)
+        // Connected, the Community not in the save: never joined by itself.
+        XCTAssertFalse(KhandaqCommunity.shouldAutoJoin(connected: true, autoJoinDone: read.communityAutoJoinDone,
+                                                       left: read.communityLeft, alreadyInGroup: false))
+        // The Community in the save, muted for good: the start's lift (ActiveSessionCoordinator) leaves it so.
+        var unmuted = 0
+        XCTAssertFalse(KhandaqCommunity.restoreSound(marks: read, chat: { () -> String? in KhandaqCommunity.chatIdHex },
+                                                     isSilent: { _ in true }, unmute: { _ in unmuted += 1 }))
+        XCTAssertEqual(unmuted, 0)
+    }
+
     func testANewerLookIsLeftOutAndTheRestIsRestored() throws {
         let one = try backup(3)
         let (stager, _) = try stage(one.file, password: one.password)

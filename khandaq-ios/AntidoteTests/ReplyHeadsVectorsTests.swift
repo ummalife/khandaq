@@ -353,6 +353,14 @@ final class ReplyHeadsVectorsTests: XCTestCase {
         let date = Double(Self.start + Self.int64(row["ms"])) / 1000
         message.dateInterval = date
         message.sortTimestamp = date
+        // KHANDAQ (inbox #162): a row that came after it was sent. Of the history of a group, kept as objcTox keeps
+        // one (OCTRealmManager): dated by its record, never after it came here; whether its author is confirmed is the
+        // case's (below).
+        if let arrived = row["arrived"], group {
+            let came = Double(Self.start + Self.int64(arrived)) / 1000
+            message.dateInterval = min(date, came)
+            message.sortTimestamp = message.dateInterval
+        }
 
         let kind = row["kind"] as? String ?? "text"
         if kind == "text" {
@@ -453,7 +461,15 @@ final class ReplyHeadsVectorsTests: XCTestCase {
                             name: write["name"] as? String ?? "",
                             over: write["over"] as? String ?? "?")
         let got = describeSent(meta)
-        return got == want ? [] : ["\(chat.number). \(chat.says) Row \(number): \(got), not \(want)"]
+        var wrong = got == want ? [] : ["\(chat.number). \(chat.says) Row \(number): \(got), not \(want)"]
+        // KHANDAQ (inbox #162): the time it carries, when the message was sent, never when it came here.
+        if let ms = write["ms"] {
+            let carried = MessageReplyHelper.parse(MessageReplyHelper.encode(meta, bodyText: "Thank you")).reply?.sortTimestampMs
+            if carried != Self.start + Self.int64(ms) {
+                wrong.append("\(chat.number). \(chat.says) Row \(number): carries \(String(describing: carried)), not \(Self.start + Self.int64(ms))")
+            }
+        }
+        return wrong
     }
 
     /// What the line over the quote of `read` shows, its reply being `reply`.

@@ -28,6 +28,7 @@
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstartparts.h"
 #include "src/widget/air/airstrings.h"
+#include "test/widget/lockvaultkit.h"
 
 #include <QDir>
 #include <QElapsedTimer>
@@ -225,6 +226,7 @@ private slots:
     void aKeyNotKeptIsSaidInOneSentence();
     void changingThePinAsksTheOneInForceAndKeepsTheKey();
     void aWrongPinInForceCountsAndSaysTheLockWords();
+    void aKeyWindowsDoesNotGiveIsNoWrongPinInForce();
     void anotherFormatTakesANewKey();
     void aMistypedPasswordIsSaidInThePasswordsWords();
     void aNewRecoveryKeyReplacesTheOld();
@@ -446,6 +448,28 @@ void TestAirLockFlow::aWrongPinInForceCountsAndSaysTheLockWords()
     // The one counter of the lock took it.
     LockStore store(path, LockStore::Place(), false);
     QCOMPARE(store.load().tries.n, 1);
+}
+
+/**
+ * KHANDAQ (DESIGN-spaces.md 5.5): the PIN in force asked for a change, under a vault bound by Windows whose pepper is
+ * not given back: the words of the lock for it, not "Wrong PIN.", nothing counted, nothing written.
+ */
+void TestAirLockFlow::aKeyWindowsDoesNotGiveIsNoWrongPinInForce()
+{
+    LockVaultKit::makeVault(path, firstPin, Format::Six, LockVault::Binding::Windows, LockVault::randomBytes(32));
+    const QByteArray before = vaultIn(path);
+    AirLockFlow::changePin(window.get(), place(), done);
+    AirDialog* const current = waitForDialogWith(window.get(), QStringLiteral("lockCurrentField"));
+    QVERIFY(current);
+    type(current, QStringLiteral("lockCurrentField"), firstPin);
+    current->accept();
+    QVERIFY(finished());
+    QVERIFY(!changed);
+    QCOMPARE(waitForNotice(window.get(), AirStrings::text(Text::LockFailedTitle)),
+             AirStrings::text(Text::LockUnbound));
+    QCOMPARE(vaultIn(path), before);
+    LockStore store(path, LockStore::Place(), false);
+    QCOMPARE(store.load().tries.n, 0);
 }
 
 void TestAirLockFlow::anotherFormatTakesANewKey()

@@ -66,19 +66,27 @@ bool readVault(const QString& folder, QByteArray& vault, Header& header)
     return readHeader(vault, header);
 }
 
-/** The pepper of the binding: read or made for Windows, none for the others. */
-bool pepperFor(const QString& folder, Binding binding, QByteArray& pepper)
+/**
+ * The pepper of the binding, none for the others. Windows: the one there, read; KHANDAQ (DESIGN-spaces.md 5.5) a new
+ * one only for a vault made anew (fresh), when none is there or DPAPI does not give it back: the old vault's PINs
+ * opened nothing then, and its recovery slots need no pepper. A vault that stays never gets a new one.
+ */
+bool pepperFor(const QString& folder, Binding binding, QByteArray& pepper, bool fresh)
 {
     if (binding != Binding::Windows) {
         pepper.clear();
         return binding == Binding::None;
     }
-    return windowsPepper(pathIn(folder, LockSession::pepperFile), pepper);
+    const QString path = pathIn(folder, LockSession::pepperFile);
+    return windowsPepper(path, pepper) || (fresh && newWindowsPepper(path, pepper));
 }
 
-/** The keys of both unlock slots for typed under header; false for input that is not of its format. */
+/**
+ * The keys of both unlock slots for typed under header; false for input that is not of its format, or when the
+ * binding gives no answer. fresh: for a vault made anew (pepperFor).
+ */
 bool unlockKeysFor(const QString& folder, const Header& header, const QString& typed, SecretKey& key0,
-                   SecretKey& key1)
+                   SecretKey& key1, bool fresh = false)
 {
     QByteArray input;
     if (!normalizeInput(typed, header.format, input)) {
@@ -91,7 +99,7 @@ bool unlockKeysFor(const QString& folder, const Header& header, const QString& t
         return false;
     }
     QByteArray pepper;
-    if (!pepperFor(folder, header.binding, pepper)) {
+    if (!pepperFor(folder, header.binding, pepper, fresh)) {
         return false;
     }
     SecretKey y;
@@ -106,10 +114,11 @@ bool unlockKeysFor(const QString& folder, const Header& header, const QString& t
 }
 
 /** The key of unlock slot 0 for typed under header; false for input that is not of its format. */
-bool unlockKeyFor(const QString& folder, const Header& header, const QString& typed, SecretKey& key)
+bool unlockKeyFor(const QString& folder, const Header& header, const QString& typed, SecretKey& key,
+                  bool fresh = false)
 {
     SecretKey other;
-    return unlockKeysFor(folder, header, typed, key, other);
+    return unlockKeysFor(folder, header, typed, key, other, fresh);
 }
 
 /** What the main space's slots hold, with the SK given. */
@@ -222,7 +231,8 @@ Result make(const QString& folder, const QString& typed, LockVault::Format forma
     header.format = format;
     const QByteArray head = headerBytes(header);
     SecretKey key;
-    if (!unlockKeyFor(folder, header, typed, key)) {
+    // A vault made anew: a Windows pepper that is not there, or that DPAPI does not give back, is made anew with it.
+    if (!unlockKeyFor(folder, header, typed, key, true)) {
         return result;
     }
     QByteArray fresh = kept ? kept->toByteArray() : randomBytes(keySize);

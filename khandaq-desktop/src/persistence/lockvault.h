@@ -168,10 +168,18 @@ Binding localBinding();
 
 /**
  * The 32-byte pepper of the Windows binding, kept in the file at path protected by DPAPI for this
- * user: read, or made and written when there is no file yet. False on other systems, or when DPAPI
- * or the file fails.
+ * user, read. False when there is no file, when DPAPI does not give it back (another computer or
+ * account, a password reset by an administrator), and on other systems. KHANDAQ (DESIGN-spaces.md
+ * 5.5): never made here: a pepper made beside a vault there is would only turn its PIN wrong.
  */
 bool windowsPepper(const QString& path, QByteArray& pepper);
+
+/**
+ * A new pepper of the Windows binding, protected by DPAPI and written at path in place of any
+ * there; false on other systems, or when DPAPI or the file fails. Only for a vault made anew
+ * (LockSetup::make), which no PIN of an older one opens.
+ */
+bool newWindowsPepper(const QString& path, QByteArray& pepper);
 
 // ---- the vault (5.4, 5.5) ----
 

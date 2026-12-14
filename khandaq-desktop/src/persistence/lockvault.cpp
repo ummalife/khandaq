@@ -407,24 +407,32 @@ bool windowsPepper(const QString& path, QByteArray& pepper)
 {
 #ifdef Q_OS_WIN
     QFile stored(path);
-    if (stored.exists()) {
-        if (!stored.open(QIODevice::ReadOnly)) {
-            return false;
-        }
-        QByteArray protectedBytes = stored.readAll();
-        DATA_BLOB in{static_cast<DWORD>(protectedBytes.size()), reinterpret_cast<BYTE*>(protectedBytes.data())};
-        DATA_BLOB out{0, nullptr};
-        if (!CryptUnprotectData(&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
-            return false;
-        }
-        const bool whole = out.cbData == static_cast<DWORD>(pepperSize);
-        if (whole) {
-            pepper = QByteArray(reinterpret_cast<const char*>(out.pbData), static_cast<int>(out.cbData));
-        }
-        SecureZeroMemory(out.pbData, out.cbData);
-        LocalFree(out.pbData);
-        return whole;
+    if (!stored.open(QIODevice::ReadOnly)) {
+        return false;
     }
+    QByteArray protectedBytes = stored.readAll();
+    DATA_BLOB in{static_cast<DWORD>(protectedBytes.size()), reinterpret_cast<BYTE*>(protectedBytes.data())};
+    DATA_BLOB out{0, nullptr};
+    if (!CryptUnprotectData(&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
+        return false;
+    }
+    const bool whole = out.cbData == static_cast<DWORD>(pepperSize);
+    if (whole) {
+        pepper = QByteArray(reinterpret_cast<const char*>(out.pbData), static_cast<int>(out.cbData));
+    }
+    SecureZeroMemory(out.pbData, out.cbData);
+    LocalFree(out.pbData);
+    return whole;
+#else
+    Q_UNUSED(path)
+    Q_UNUSED(pepper)
+    return false;
+#endif
+}
+
+bool newWindowsPepper(const QString& path, QByteArray& pepper)
+{
+#ifdef Q_OS_WIN
     QByteArray made = randomBytes(pepperSize);
     DATA_BLOB in{static_cast<DWORD>(made.size()), reinterpret_cast<BYTE*>(made.data())};
     DATA_BLOB out{0, nullptr};

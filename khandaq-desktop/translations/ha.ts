@@ -7849,6 +7849,11 @@ Buɗe shi zai iya gudanar da shiri a kwamfutarku. Mahaɗan da ke cikin saƙonni 
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>Na gaba</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>Windows bai buɗe maɓallin wannan makulli a wannan kwamfuta ba. Ku sake gwadawa, ko ku buɗe shi da maɓallin dawowarku.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

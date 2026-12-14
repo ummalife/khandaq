@@ -7849,6 +7849,11 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>Xiga</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>Windows kuma furin furaha qufulkan kombiyuutarkan. Isku day mar kale, ama ku fur furahaaga soo celinta.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

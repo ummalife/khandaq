@@ -1114,6 +1114,8 @@ const Source sources[] = {
     {Text::LockEnterPassword, QT_TRANSLATE_NOOP3("Air", "Enter your password", "Lock screen: the prompt of a password")},
     {Text::LockWrongPin, QT_TRANSLATE_NOOP3("Air", "Wrong PIN.", "Lock screen: after any wrong PIN, the same words")},
     {Text::LockWrongPassword, QT_TRANSLATE_NOOP3("Air", "Wrong password.", "Lock screen: after any wrong password, the same words")},
+    // KHANDAQ (DESIGN-spaces.md 5.5): the binding gave no answer, so nothing was checked and the try is not counted.
+    {Text::LockUnbound, QT_TRANSLATE_NOOP3("Air", "Windows did not open this lock's key on this computer. Try again, or open it with your recovery key.", "Lock screen and the current PIN's question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked")},
     {Text::LockWait, QT_TRANSLATE_NOOP3("Air", "Too many tries. Try again in %1.", "Lock screen: a wait; %1 is minutes and seconds, such as 4:59")},
     {Text::LockRemaining, QT_TRANSLATE_NOOP3("Air", "Tries left before everything on this device is erased: %1.", "Lock screen: from the seventh wrong try when erasing is on; %1 is a number")},
     {Text::LockEntered, QT_TRANSLATE_NOOP3("Air", "%1 of %2 entered", "Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers")},

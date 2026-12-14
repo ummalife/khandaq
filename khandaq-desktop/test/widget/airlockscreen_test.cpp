@@ -225,6 +225,7 @@ private slots:
     void theKeypadKeepsItsOrderFromRightToLeft();
     void aScreenReaderHearsHowManyDigitsAndNoSpace();
     void aRecoveryKeyOpensFromForgotPin();
+    void aKeyWindowsDoesNotGiveIsNoWrongPin();
     void theProfilePasswordOpensFromForgotPinAndAWrongOneCounts();
     void aPasswordIsTypedInItsFieldAndSentWithEnter();
     void eraseEverythingNamesTheProfilesAndActsOnlyOnceHeld();
@@ -496,6 +497,38 @@ void TestAirLockScreen::aRecoveryKeyOpensFromForgotPin()
     QVERIFY(waitFor(unlocked));
     QCOMPARE(unlocked.first().at(0).toInt(), 0);
     QCOMPARE(unlocked.first().at(1).toBool(), true);
+}
+
+/**
+ * KHANDAQ (DESIGN-spaces.md 5.5): a vault bound by Windows whose pepper is not given back: the right PIN and a wrong
+ * one get the same words, which are not those of a wrong PIN and point at the recovery key; nothing counted, the
+ * keys take a PIN again, and Forgot PIN stays.
+ */
+void TestAirLockScreen::aKeyWindowsDoesNotGiveIsNoWrongPin()
+{
+    recovery = LockVaultKit::makeVault(folder->path(), mainPin, Format::Six, Binding::Windows, randomBytes(32));
+    session.reset(new LockSession(folder->path(), LockStore(folder->path(), LockStore::Place(), false)));
+    AirLockScreen screen(window.get(), *session, AirLockScreen::PasswordCheck());
+    screen.open();
+    QSignalSpy unbound(session.get(), &LockSession::unbound);
+    QSignalSpy wrong(session.get(), &LockSession::wrong);
+    for (const QString& typed : {mainPin, QStringLiteral("730264")}) {
+        QTest::keyClicks(&screen, typed);
+        QVERIFY(unbound.wait(5000));
+        QCOMPARE(screen.statusText(), AirStrings::text(AirStrings::Text::LockUnbound));
+        QVERIFY(screen.statusText() != AirLockScreen::wrongWords(false, -1));
+        QCOMPARE(screen.typedCount(), 0);
+        QVERIFY(screen.takesInput());
+    }
+    QCOMPARE(wrong.count(), 0);
+    QCOMPARE(session->store().load().tries.n, 0);
+    // The words: a refusal now and then (DPAPI may refuse for a few seconds) and the way out when it stays.
+    QCOMPARE(AirStrings::text(AirStrings::Text::LockUnbound),
+             QStringLiteral("Windows did not open this lock's key on this computer. Try again, or open it with your "
+                            "recovery key."));
+    auto* const forgot = screen.findChild<AirButton*>(QStringLiteral("lockForgot"));
+    QVERIFY(forgot);
+    QVERIFY(forgot->isVisible());
 }
 
 void TestAirLockScreen::theProfilePasswordOpensFromForgotPinAndAWrongOneCounts()

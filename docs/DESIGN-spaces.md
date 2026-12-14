@@ -334,6 +334,12 @@ after a right PIN (the space opening) takes the time the space takes; that is no
 
 When the binding gives no answer (the key store refuses, or its key is gone), nothing was checked: the try is not
 counted, and the lock says that the phone's key store did not answer, not that the PIN was wrong (Android, A3).
+The desktop on Windows (14.12.2026): DPAPI does not give `lock.pepper` back on another computer or account, after a
+password reset by an administrator, or when the file is gone. Then the lock screen and the question of the PIN in
+force say "Windows did not open this lock's key on this computer. Try again, or open it with your recovery key.", after the same
+600 ms as any answer, and count nothing (a wait in force is said first). The pepper is asked again at each try. A
+pepper is made only with a vault made anew (the lock turned on, or the PIN set after the recovery key opened it),
+which replaces one DPAPI does not give back; beside a vault there is, never. macOS and Linux bind nothing (5.3).
 
 ### 5.6 Levels of the main space
 

@@ -67,6 +67,14 @@ class PortraitChatController: KeyboardNotificationController {
         return nil
     }
 
+    /// KHANDAQ (14.12.2026, inbox #168, docs/DESIGN-forward-multi.md 9): how Forward of the Select bar opens the picker
+    /// over this screen: false when it did not open (files not here yet say so). `sent` runs once Send went; Cancel and
+    /// a swipe down leave the choice as it was. A test puts a stand-in here, the picker needing the app's session.
+    var presentsForwardPicker: (_ picked: [MessageForwarder.Picked], _ over: UIViewController,
+                                _ sent: @escaping () -> Void) -> Bool = { picked, controller, sent in
+        return MessageForwarder.present(picked, from: controller, sent: sent)
+    }
+
     /// `cell` draws the message with `messageId`; nil for a row that draws none.
     func noteDrawn(_ cell: UITableViewCell, as messageId: String?) {
         if let messageId = messageId {

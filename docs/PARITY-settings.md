@@ -213,6 +213,7 @@ rows follow the shared ones of their group.
 | 5 | The desktop's microphone, speaker, levels and tests (CALL-06); Android's Screen off at your ear (CALL-07) | | the same (Android since A4; Screen off at your ear stood first) |
 | 6 | **Call video**: Camera resolution | Standard, HD on the phones, the camera's modes on the desktop; Standard by default | the same (the desktop since K5, "Resolution" under "Video Settings"; Android since A4, it stood after three of its own camera rows) |
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
+| 8 | The desktop's Keep the call on top (CALL-04, [CALL-ON-TOP.md](CALL-ON-TOP.md) section 3), at the head of its page, above the devices, whose part of the page scrolls by itself | On by default; "A small window of the call stays over other programs while Khandaq's window is minimised or behind them."; under Wayland off and not to be turned, its line "Wayland does not let a program keep its window over others." | new (14.12.2026); the phones' picture in picture is the system's setting of each app |
 
 iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
 

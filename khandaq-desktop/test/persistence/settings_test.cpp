@@ -85,6 +85,7 @@ private slots:
     void soundsInChatStartOn();
     void soundsInChatOffIsKept();
     void echoCancellationIsOnUntilTurnedOff();
+    void theCallOnTopIsOnAndItsPlacesAreKeptPerScreen();
     void noiseReductionAndTheLevelAreOnUntilTurnedOff();
     void theAudioQualityIsHighMediumOrLow();
     void theSoundSetIsDropsUntilChosen();
@@ -309,6 +310,39 @@ void TestSettings::soundsInChatOffIsKept()
     }
     Settings again(messages);
     QVERIFY(!again.getInChatSounds());
+}
+
+void TestSettings::theCallOnTopIsOnAndItsPlacesAreKeptPerScreen()
+{
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md sections 1.2 and 3): on for the computer until
+    // turned off, and where the small window of a call was let go on each screen, the last one too.
+    const QString wide = QStringLiteral("DELL U2720Q 2560x1440");
+    const QString builtIn = QStringLiteral("Built-in Retina Display 1512x982");
+    {
+        Settings settings(messages);
+        QVERIFY(settings.getCallOnTop());
+        QVERIFY(settings.getCallWindowPlaces().isEmpty());
+        QVERIFY(settings.getCallWindowScreen().isEmpty());
+        QSignalSpy changed(&settings, &Settings::callOnTopChanged);
+        settings.setCallOnTop(false);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.at(0).at(0).toBool(), false);
+        settings.setCallOnTop(false);
+        QCOMPARE(changed.count(), 1);
+        settings.setCallWindowPlace(wide, QPoint(1900, 40));
+        settings.setCallWindowPlace(builtIn, QPoint(16, 41));
+        settings.setCallWindowPlace(wide, QPoint(1800, -60));
+        settings.setCallWindowPlace(QString(), QPoint(1, 1));
+        QCOMPARE(settings.getCallWindowScreen(), wide);
+        settings.saveGlobal();
+    }
+    Settings again(messages);
+    QVERIFY(!again.getCallOnTop());
+    const QHash<QString, QPoint> places = again.getCallWindowPlaces();
+    QCOMPARE(places.size(), 2);
+    QCOMPARE(places.value(wide), QPoint(1800, -60));
+    QCOMPARE(places.value(builtIn), QPoint(16, 41));
+    QCOMPARE(again.getCallWindowScreen(), wide);
 }
 
 void TestSettings::echoCancellationIsOnUntilTurnedOff()

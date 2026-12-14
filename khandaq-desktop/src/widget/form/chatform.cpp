@@ -233,6 +233,8 @@ ChatForm::ChatForm(Profile& profile_, Friend* chatFriend, IChatLog& chatLog_,
     connect(callBand, &AirCallBand::microphoneToggled, this, &ChatForm::onMicMuteToggle);
     connect(callBand, &AirCallBand::soundToggled, this, &ChatForm::onVolMuteToggle);
     connect(callBand, &AirCallBand::waitCancelled, this, &ChatForm::cancelWaiting);
+    // KHANDAQ (CALL-04, 13.12.2026): Camera of the small window of the call, as Camera of the stage.
+    connect(callBand, &AirCallBand::cameraToggled, this, &ChatForm::onCameraToggle);
 
     // Between the transcript and the field: the messages the network gave up on, each in its own
     // row, then the tray of those waiting for the person.
@@ -508,6 +510,7 @@ void ChatForm::refreshName()
     if (callBand->phase() == AirCallBand::Phase::Waiting) {
         callBand->setPhase(AirCallBand::Phase::Waiting, Air::shortName(name));
     }
+    refreshCallFace();
 }
 
 void ChatForm::refreshHead()
@@ -659,6 +662,18 @@ void ChatForm::refreshPhoto()
     if (dossier->isOpen()) {
         dossier->setInfo(dossierInfo());
     }
+    refreshCallFace();
+}
+
+void ChatForm::refreshCallFace()
+{
+    // KHANDAQ (CALL-04, 13.12.2026): the small window of the call draws them as the head does.
+    AirTile::Face face;
+    face.title = f->getDisplayedName();
+    face.tone = Air::toneIndex(f->getPublicKey().toString());
+    face.kind = AirTile::Kind::Person;
+    face.photo = photo;
+    callBand->setFace(face);
 }
 
 void ChatForm::toggleDossier()
@@ -1384,6 +1399,10 @@ void ChatForm::onAvStart(uint32_t friendId, bool video)
     emit stopNotification();
     emit callConnectedNotification();
     startCounter();
+    // KHANDAQ (CALL-04, 13.12.2026): what the small window of the call shows of it.
+    CoreAV* const av = core.getAv();
+    callBand->setVideo(video, av->isCallCameraOff(friendId));
+    callBand->setRemoteVideo(video ? av->getVideoSourceFromCall(static_cast<int>(friendId)) : nullptr);
     callBand->setPhase(AirCallBand::Phase::Active, Air::shortName(f->getDisplayedName()));
     updateCallButtons();
 }
@@ -1408,6 +1427,8 @@ void ChatForm::onAvEnd(uint32_t friendId, bool error)
         recordCall(answered, error);
     }
     stopCounter();
+    callBand->setVideo(false, false);
+    callBand->setRemoteVideo(nullptr);
     callBand->setPhase(AirCallBand::Phase::None);
     updateCallButtons();
     hideNetcam();
@@ -1874,9 +1895,13 @@ void ChatForm::updateMuteVolButton()
 
 void ChatForm::updateCameraButton()
 {
+    const CoreAV* const av = core.getAv();
+    const bool off = av->isCallCameraOff(f->getId());
     if (netcam) {
-        netcam->updateCameraButton(core.getAv()->isCallCameraOff(f->getId()));
+        netcam->updateCameraButton(off);
     }
+    // KHANDAQ (CALL-04, 13.12.2026): and the switch of the small window of the call.
+    callBand->setVideo(av->isCallVideoEnabled(f), off);
 }
 
 void ChatForm::startCounter()

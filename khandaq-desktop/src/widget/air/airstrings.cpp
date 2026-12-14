@@ -1724,6 +1724,13 @@ const Source sources[] = {
     {Text::AutoDeleteLineOwnDefault, QT_TRANSLATE_NOOP3("Air", "Your default timer applies here: your messages in this group are deleted %1 after they are sent.", "service line of a new group, on this device only, %1 a period as 1 week")},
     // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 4).
     {Text::CallCamera, QT_TRANSLATE_NOOP3("Air", "Camera", "the video call stage: the switch of our camera, under its circle")},
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md sections 1, 3).
+    {Text::CallWindowTitle, QT_TRANSLATE_NOOP3("Air", "Call with %1", "the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person")},
+    {Text::CallCameraOff, QT_TRANSLATE_NOOP3("Air", "Turn the camera off", "the small window of a video call: the tooltip of the switch of our camera while it is on")},
+    {Text::CallCameraOn, QT_TRANSLATE_NOOP3("Air", "Turn the camera on", "the small window of a video call: the tooltip of the switch of our camera while it is off")},
+    {Text::SettingsCallOnTop, QT_TRANSLATE_NOOP3("Air", "Keep the call on top", "Settings, Calls: the switch of the small window of a call that stays over other programs")},
+    {Text::SettingsCallOnTopLine, QT_TRANSLATE_NOOP3("Air", "A small window of the call stays over other programs while Khandaq's window is minimised or behind them.", "Settings, Calls: the line under Keep the call on top")},
+    {Text::SettingsCallOnTopWayland, QT_TRANSLATE_NOOP3("Air", "Wayland does not let a program keep its window over others.", "Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off")},
 };
 // clang-format on
 

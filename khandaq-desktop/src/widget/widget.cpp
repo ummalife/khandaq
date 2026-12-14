@@ -60,6 +60,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/content/aircircletile.h"
 #include "src/chatlog/content/text.h"
+#include "src/platform/callwindow.h"
 #include "src/platform/mediaaccess.h"
 #include "src/widget/air/airaccessible.h"
 #include "src/widget/tool/chatquotepreview.h"
@@ -148,6 +149,7 @@
 #include "src/widget/lockcover.h"
 #include "src/platform/timer.h"
 #include "src/widget/air/airband.h"
+#include "src/widget/air/aircallwindow.h"
 #include "src/widget/air/airlockflow.h"
 #include "src/widget/air/airchatpicker.h"
 #include "src/widget/air/airchatparts.h"
@@ -904,6 +906,20 @@ void Widget::init()
     // KHANDAQ (task 18, D2): the lock over this window and the app's other windows. What the menu bar, the dock and
     // the tray could do behind it waits until it opens; Show, Quit and the window's own items stay.
     lockCover = new LockCover(*this, this);
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md): the small window of a call over other
+    // programs while this window is not in front, its places kept in khandaq.ini.
+    callOnTop = new AirCallOnTop(*this, this);
+    callOnTop->setEnabled(settings.getCallOnTop());
+    AirCallOnTop::Store callPlaces;
+    callPlaces.places = [this] { return settings.getCallWindowPlaces(); };
+    callPlaces.lastScreen = [this] { return settings.getCallWindowScreen(); };
+    callPlaces.keep = [this](const QString& screen, const QPoint& at) {
+        settings.setCallWindowPlace(screen, at);
+        settings.saveGlobal();
+    };
+    callOnTop->setStore(callPlaces);
+    connect(&settings, &Settings::callOnTopChanged, callOnTop, &AirCallOnTop::setEnabled);
+    connect(callOnTop, &AirCallOnTop::openRequested, this, &Widget::openCallOf);
     // KHANDAQ (task 18, D8): Log out leads to the sign-in window of the computer's profiles, which the second space is
     // not one of: it locks instead (Lock), and Log out is not offered in it.
     actionLogout->setVisible(!space);
@@ -1160,6 +1176,8 @@ bool Widget::lockNow()
             return opens;
         };
     }
+    // KHANDAQ (CALL-04, 13.12.2026): the small window of a call goes before the lock covers the windows.
+    callOnTop->setLocked(true);
     const bool locked = lockCover->lock(std::move(session), std::move(profilePassword));
     refreshLock();
     return locked;
@@ -1175,6 +1193,10 @@ void Widget::refreshLock()
     // KHANDAQ (SET-05, task 18): while the lock is up, the app's appearance and the title bar are
     // the system's, as the lock is (design/DESIGN.md, "Before a profile is open").
     AirStyle::instance().setLocked(lockCover->locked());
+    // KHANDAQ (CALL-04, 13.12.2026): while the lock is up the lock screen carries the call.
+    if (callOnTop) {
+        callOnTop->setLocked(lockCover->locked());
+    }
     const bool lockSet = LockSession::exists(settings.getPaths().getSettingsDirPath());
     lockAction->setVisible(lockSet);
     showLockPlace();
@@ -6900,6 +6922,44 @@ void Widget::followCall()
     const Air::Notify::Shown shown = Air::Notify::shown(settings.getNotifyLevel(), Air::Notify::Event::Call, false);
     lockCover->setCall(chosen, shown.shown && shown.title != Air::Notify::Title::Khandaq
                                    && !settings.getNotifyNameless());
+
+    // KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md section 2): the small window shows a call that
+    // is on, else ours that rings; never theirs that rings.
+    AirCallBand* onTop = nullptr;
+    int onTopRank = 0;
+    for (ChatForm* const form : chatForms) {
+        AirCallBand* const band = form ? form->callBandOfChat() : nullptr;
+        if (!band) {
+            continue;
+        }
+        const Phase phase = band->phase();
+        const int bandRank = phase == Phase::Active ? 2 : phase == Phase::Outgoing ? 1 : 0;
+        if (bandRank > onTopRank) {
+            onTopRank = bandRank;
+            onTop = band;
+        }
+    }
+    if (callOnTop) {
+        callOnTop->setCall(onTop);
+    }
+}
+
+void Widget::openCallOf(AirCallBand* band)
+{
+    // As Show of the tray, then the chat of the call in front. A platform that shows a minimised
+    // window minimised again (offscreen) keeps it so through forceShow: it is restored here.
+    forceShow();
+    if (isMinimized()) {
+        setWindowState(windowState() & ~Qt::WindowMinimized);
+        raise();
+        activateWindow();
+    }
+    for (auto it = chatForms.constBegin(); it != chatForms.constEnd(); ++it) {
+        if (it.value() && it.value()->callBandOfChat() == band) {
+            openAirEntry(AirSource::friendEntryId(it.key()));
+            return;
+        }
+    }
 }
 
 void Widget::seenAtTheWindow()
@@ -9284,6 +9344,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * hold <object name> down|up |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
+ * callcamera <picture>[|<picture>...] | callmic <path> | waitcall <phase>|<ms> | trayhide |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
  * frames <count> <ms> <path prefix> | audit <label> | idle <ms> <label> |
  * least <name> <depth> <label> | lock | quit
@@ -9976,6 +10037,39 @@ void Widget::runShotScript(const QString& path)
                 const bool present = camera.source != nullptr;
                 camera.present = [present] { return present; };
                 AirQrCamera::setCamera(camera);
+            } else if (command == QStringLiteral("callcamera")) {
+                // KHANDAQ (CALL-04, 13.12.2026): callcamera <picture>[|<picture>...]: the camera of
+                // calls (the call and our box of the stage) shows made-up pictures of the walk
+                // (AirWalk::pictureCamera); the computer's own camera stays off. Before any call.
+                static QPointer<VideoSource> callCamera;
+                cameraSource.setStandIn(nullptr);
+                delete callCamera.data();
+                QStringList paths = rest.split(QLatin1Char('|'));
+                paths.removeAll(QString());
+                std::unique_ptr<VideoSource> made = AirWalk::pictureCamera(paths);
+                if (made) {
+                    made->setParent(this);
+                    callCamera = made.release();
+                    cameraSource.setStandIn(callCamera.data());
+                } else {
+                    qWarning() << "No camera of pictures for calls:" << rest;
+                }
+            } else if (command == QStringLiteral("callmic")) {
+                // KHANDAQ (CALL-04, 13.12.2026): callmic <path>: the microphone of calls says raw
+                // 16-bit samples at 48 kHz from a file (AirWalk::fileCallAudio), not the computer's
+                // microphone. Before any call: the calls keep the sound they started with.
+                static std::unique_ptr<IAudioControl> callAudio;
+                std::unique_ptr<IAudioControl> made = AirWalk::fileCallAudio(audio, rest);
+                if (made) {
+                    core->getAv()->setAudio(*made);
+                    callAudio = std::move(made);
+                } else {
+                    qWarning() << "No sound for the microphone of calls:" << rest;
+                }
+            } else if (command == QStringLiteral("trayhide")) {
+                // KHANDAQ (CALL-04, 13.12.2026): trayhide: the window goes to the tray, as Close does
+                // with Close to tray on.
+                hide();
             } else if (command == QStringLiteral("circlefile")) {
                 // KHANDAQ (MED-19): circlefile <chat title>|<mp4>|<ms>: a circle of ours from that
                 // file, sent the way a recording sends one (GenericChatForm::sendCircleForShots).
@@ -10033,6 +10127,42 @@ void Widget::runShotScript(const QString& path)
                 } else {
                     if (!found) {
                         qWarning() << "No band came:" << words;
+                    }
+                    waited->invalidate();
+                }
+            } else if (command == QStringLiteral("waitcall")) {
+                // KHANDAQ (CALL-04, 13.12.2026): waitcall incoming|outgoing|active|none|<ms>: holds the
+                // script until the call band of a chat is in that phase (none: of every chat), ms at
+                // most; the other side calls and answers when the network brings it.
+                const QString wanted = rest.section('|', 0, 0).trimmed();
+                const qint64 most = rest.section('|', 1).trimmed().toLongLong();
+                bool found = wanted == QStringLiteral("none");
+                for (ChatForm* const form : chatForms) {
+                    const AirCallBand* const callBand = form ? form->callBandOfChat() : nullptr;
+                    if (!callBand) {
+                        continue;
+                    }
+                    const AirCallBand::Phase phase = callBand->phase();
+                    const QString named = phase == AirCallBand::Phase::Incoming   ? QStringLiteral("incoming")
+                                          : phase == AirCallBand::Phase::Outgoing ? QStringLiteral("outgoing")
+                                          : phase == AirCallBand::Phase::Active   ? QStringLiteral("active")
+                                          : phase == AirCallBand::Phase::Waiting  ? QStringLiteral("waiting")
+                                                                                  : QStringLiteral("none");
+                    if (wanted == QStringLiteral("none")) {
+                        found = found && named == wanted;
+                    } else if (named == wanted) {
+                        found = true;
+                    }
+                }
+                if (!waited->isValid()) {
+                    waited->start();
+                }
+                if (!found && waited->elapsed() < most) {
+                    lines->prepend(line);
+                    delay = 100;
+                } else {
+                    if (!found) {
+                        qWarning() << "No call came to be" << wanted;
                     }
                     waited->invalidate();
                 }
@@ -10216,12 +10346,16 @@ void Widget::runShotScript(const QString& path)
                 // window <object name> grab <file.png> | key <key> | click <button name>: KHANDAQ
                 // (MED-04) a window of its own that shows now, such as the viewer of a picture or a
                 // video: its picture, a key to the widget with its focus, or a click on a button.
+                // KHANDAQ (CALL-04, 13.12.2026): | tap: a press and a release in the middle of its
+                // top edge, 4 px down | drag <dx> <dy>: from there by so much | where: its place and
+                // size into the log, with its screen's work area and whether it shows.
                 const QString name = rest.section(' ', 0, 0);
                 const QString verb = rest.section(' ', 1, 1);
                 const QString what = rest.section(' ', 2);
                 QWidget* window = nullptr;
                 for (QWidget* const candidate : QApplication::topLevelWidgets()) {
-                    if (candidate->isVisible() && candidate->objectName() == name) {
+                    if ((candidate->isVisible() || verb == QStringLiteral("where"))
+                        && candidate->objectName() == name) {
                         window = candidate;
                     }
                 }
@@ -10230,8 +10364,43 @@ void Widget::runShotScript(const QString& path)
                         ? window->findChild<QAbstractButton*>(what)
                         : nullptr;
                 const QKeySequence sequence = QKeySequence::fromString(what);
+                const auto mouseOn = [](QWidget* target, QEvent::Type type, const QPoint& local,
+                                        Qt::MouseButtons buttons) {
+                    const Qt::MouseButton which =
+                        type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
+                    QMouseEvent event(type, local, target->mapToGlobal(local), which, buttons,
+                                      Qt::NoModifier);
+                    QCoreApplication::sendEvent(target, &event);
+                };
                 if (!window) {
                     qWarning() << "No window" << name;
+                } else if (verb == QStringLiteral("tap") || verb == QStringLiteral("drag")) {
+                    const QPoint from(window->width() / 2, 4);
+                    const QPoint by(what.section(' ', 0, 0).toInt(), what.section(' ', 1, 1).toInt());
+                    // Global points as the press saw them: a window that moves under the pointer
+                    // does not move the points.
+                    const QPoint globalFrom = window->mapToGlobal(from);
+                    const auto at = [window, globalFrom](const QPoint& offset) {
+                        return window->mapFromGlobal(globalFrom + offset);
+                    };
+                    mouseOn(window, QEvent::MouseButtonPress, from, Qt::LeftButton);
+                    if (verb == QStringLiteral("drag")) {
+                        mouseOn(window, QEvent::MouseMove, at(by / 2), Qt::LeftButton);
+                        mouseOn(window, QEvent::MouseMove, at(by), Qt::LeftButton);
+                    }
+                    mouseOn(window, QEvent::MouseButtonRelease, at(verb == QStringLiteral("drag") ? by : QPoint()),
+                            Qt::NoButton);
+                } else if (verb == QStringLiteral("where")) {
+                    const QScreen* const screen = QGuiApplication::screenAt(window->geometry().center());
+                    qDebug().noquote() << "Walk window" << name << "at" << window->geometry()
+                                       << "work area" << (screen ? screen->availableGeometry() : QRect())
+                                       << "shown" << window->isVisible() << "app active"
+                                       << (QGuiApplication::applicationState() == Qt::ApplicationActive)
+                                       << "main shown" << (isVisible() && !isMinimized());
+                    if (window->isVisible()) {
+                        qDebug().noquote() << "Walk window" << name << "native"
+                                           << CallWindow::nativeState(window->windowHandle());
+                    }
                 } else if (verb == QStringLiteral("grab")) {
                     if (!window->grab().save(what)) {
                         qWarning() << "Screenshot not saved:" << what;

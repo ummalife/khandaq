@@ -21,6 +21,8 @@
 
 #ifdef KHANDAQ_SCREENSHOT_HOOK
 
+#include "audio/iaudiocontrol.h"
+#include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
 #include "src/video/videoframe.h"
 #include "src/video/videosource.h"
@@ -52,9 +54,12 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <functional>
 #include <cstring>
 #include <memory>
+#include <thread>
 
 extern "C"
 {
@@ -583,6 +588,161 @@ std::unique_ptr<VideoSource> pictureCamera(const QStringList& paths)
         return nullptr;
     }
     return std::unique_ptr<VideoSource>(new PictureCamera(std::move(pictures)));
+}
+
+namespace {
+/**
+ * The microphone of a call of fileCallAudio: 20 ms frames of the file from a thread of its own, then
+ * silence. A call lets its microphone go on CoreAV's thread: no timer of another thread may go with it.
+ */
+class FileCallMicrophone : public IAudioSource
+{
+public:
+    explicit FileCallMicrophone(QByteArray raw)
+        : sound(std::move(raw))
+        , sender([this] { say(); })
+    {
+    }
+
+    ~FileCallMicrophone() override
+    {
+        ended = true;
+        sender.join();
+    }
+
+    operator bool() const override
+    {
+        return true;
+    }
+
+private:
+    void say()
+    {
+        std::array<int16_t, 960> frame{};
+        int at = 0;
+        auto next = std::chrono::steady_clock::now();
+        while (!ended) {
+            frame.fill(0);
+            const int bytes = sound.size();
+            for (int16_t& sample : frame) {
+                if (at + 2 > bytes) {
+                    break;
+                }
+                sample = qFromLittleEndian<qint16>(sound.constData() + at);
+                at += 2;
+            }
+            emit frameAvailable(frame.data(), frame.size(), 1, 48000);
+            next += std::chrono::milliseconds(20);
+            std::this_thread::sleep_until(next);
+        }
+    }
+
+    const QByteArray sound;
+    std::atomic<bool> ended{false};
+    std::thread sender;
+};
+
+/** The sound of calls of fileCallAudio: real's in all but the microphone. */
+class FileCallAudio : public IAudioControl
+{
+public:
+    FileCallAudio(IAudioControl& real_, QByteArray sound_)
+        : real(real_)
+        , sound(std::move(sound_))
+    {
+    }
+
+    void setOutputVolume(qreal volume) override
+    {
+        real.setOutputVolume(volume);
+    }
+    qreal maxOutputVolume() const override
+    {
+        return real.maxOutputVolume();
+    }
+    qreal minOutputVolume() const override
+    {
+        return real.minOutputVolume();
+    }
+    qreal minInputGain() const override
+    {
+        return real.minInputGain();
+    }
+    qreal maxInputGain() const override
+    {
+        return real.maxInputGain();
+    }
+    qreal inputGain() const override
+    {
+        return real.inputGain();
+    }
+    void setInputGain(qreal dB) override
+    {
+        real.setInputGain(dB);
+    }
+    qreal minInputThreshold() const override
+    {
+        return real.minInputThreshold();
+    }
+    qreal maxInputThreshold() const override
+    {
+        return real.maxInputThreshold();
+    }
+    qreal getInputThreshold() const override
+    {
+        return real.getInputThreshold();
+    }
+    void setInputThreshold(qreal percent) override
+    {
+        real.setInputThreshold(percent);
+    }
+    void reinitInput(const QString& inDevDesc) override
+    {
+        real.reinitInput(inDevDesc);
+    }
+    bool reinitOutput(const QString& outDevDesc) override
+    {
+        return real.reinitOutput(outDevDesc);
+    }
+    bool isOutputReady() const override
+    {
+        return real.isOutputReady();
+    }
+    QStringList outDeviceNames() override
+    {
+        return real.outDeviceNames();
+    }
+    QStringList inDeviceNames() override
+    {
+        return real.inDeviceNames();
+    }
+    std::unique_ptr<IAudioSink> makeSink() override
+    {
+        return real.makeSink();
+    }
+    std::unique_ptr<IAudioSink> makeCallSink() override
+    {
+        return real.makeCallSink();
+    }
+    std::unique_ptr<IAudioSource> makeSource() override
+    {
+        // A microphone of its own for each call, from the start of the file.
+        return std::unique_ptr<IAudioSource>(new FileCallMicrophone(sound));
+    }
+
+private:
+    IAudioControl& real;
+    const QByteArray sound;
+};
+} // namespace
+
+std::unique_ptr<IAudioControl> fileCallAudio(IAudioControl& real, const QString& path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return nullptr;
+    }
+    return std::unique_ptr<IAudioControl>(new FileCallAudio(real, file.readAll()));
 }
 
 std::unique_ptr<IAudioSource> fileMicrophone(const QString& path)

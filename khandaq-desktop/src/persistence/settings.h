@@ -202,6 +202,8 @@ signals:
     void autostartInTrayChanged(bool enabled);
     void closeToTrayChanged(bool enabled);
     void lightTrayIconChanged(bool enabled);
+    /** KHANDAQ (CALL-04, 13.12.2026): Keep the call on top. */
+    void callOnTopChanged(bool enabled);
     void minimizeToTrayChanged(bool enabled);
     void notifyChanged(bool enabled);
     void desktopNotifyChanged(bool enabled);
@@ -492,6 +494,17 @@ public:
 
     float getCamVideoFPS() const override;
     void setCamVideoFPS(float newValue) override;
+
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026; docs/CALL-ON-TOP.md sections 1.2 and 3), in khandaq.ini: Keep
+     * the call on top, and where the small window of a call was let go on each screen
+     * (Air::CallOnTop::screenKey; from the top left of the screen) and on which screen last.
+     */
+    bool getCallOnTop() const;
+    void setCallOnTop(bool enabled);
+    QHash<QString, QPoint> getCallWindowPlaces() const;
+    QString getCallWindowScreen() const;
+    void setCallWindowPlace(const QString& screen, const QPoint& at);
 
     SIGNAL_IMPL(Settings, videoDevChanged, const QString& device)
     SIGNAL_IMPL(Settings, screenRegionChanged, const QRect& region)
@@ -1059,6 +1072,10 @@ private:
     QRect screenRegion;
     bool screenGrabbed;
     float camVideoFPS;
+    // KHANDAQ (CALL-04, 13.12.2026)
+    bool callOnTop = true;
+    QHash<QString, QPoint> callWindowPlaces;
+    QString callWindowScreen;
 
     struct friendProp
     {

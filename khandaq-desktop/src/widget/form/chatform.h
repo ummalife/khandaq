@@ -163,6 +163,8 @@ private:
     void updateMuteMicButton();
     void updateMuteVolButton();
     void updateCameraButton();
+    /** KHANDAQ (CALL-04, 13.12.2026): who the call band's call is with, for the small window. */
+    void refreshCallFace();
     void retranslateUi();
     /**
      * KHANDAQ (13.12.2026): the person's name wherever the conversation shows it: the head's

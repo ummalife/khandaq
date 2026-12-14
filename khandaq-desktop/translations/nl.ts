@@ -7799,6 +7799,36 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <comment>the video call stage: the switch of our camera, under its circle</comment>
         <translation>Camera</translation>
     </message>
+    <message>
+        <source>Call with %1</source>
+        <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
+        <translation>Gesprek met %1</translation>
+    </message>
+    <message>
+        <source>Turn the camera off</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
+        <translation>Camera uitzetten</translation>
+    </message>
+    <message>
+        <source>Turn the camera on</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is off</comment>
+        <translation>Camera aanzetten</translation>
+    </message>
+    <message>
+        <source>Keep the call on top</source>
+        <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
+        <translation>Gesprek bovenop houden</translation>
+    </message>
+    <message>
+        <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
+        <comment>Settings, Calls: the line under Keep the call on top</comment>
+        <translation>Een klein venster van het gesprek blijft boven andere programma’s zolang het venster van Khandaq geminimaliseerd is of erachter ligt.</translation>
+    </message>
+    <message>
+        <source>Wayland does not let a program keep its window over others.</source>
+        <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
+        <translation>Wayland laat een programma zijn venster niet boven andere houden.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

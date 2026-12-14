@@ -7758,6 +7758,36 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the video call stage: the switch of our camera, under its circle</comment>
         <translation>カメラ</translation>
     </message>
+    <message>
+        <source>Call with %1</source>
+        <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
+        <translation>%1との通話</translation>
+    </message>
+    <message>
+        <source>Turn the camera off</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
+        <translation>カメラをオフにする</translation>
+    </message>
+    <message>
+        <source>Turn the camera on</source>
+        <comment>the small window of a video call: the tooltip of the switch of our camera while it is off</comment>
+        <translation>カメラをオンにする</translation>
+    </message>
+    <message>
+        <source>Keep the call on top</source>
+        <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
+        <translation>通話を最前面に表示</translation>
+    </message>
+    <message>
+        <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
+        <comment>Settings, Calls: the line under Keep the call on top</comment>
+        <translation>Khandaqのウインドウが最小化されているか他のプログラムの後ろにある間、通話の小さなウインドウが他のプログラムの上に表示されます。</translation>
+    </message>
+    <message>
+        <source>Wayland does not let a program keep its window over others.</source>
+        <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
+        <translation>Waylandでは、プログラムが自分のウインドウを他のウインドウより前面に保つことはできません。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

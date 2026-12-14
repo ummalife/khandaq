@@ -86,6 +86,12 @@ public:
     /** A dot on the circle: messages came while the conversation was hidden. */
     void setNotice(bool notice);
     bool hasNotice() const;
+    /**
+     * KHANDAQ (CALL-04, 13.12.2026): the control of the small window of a call: a circle of 36 px
+     * without the word under it, which stays its name for a screen reader.
+     */
+    void setSmall(bool small);
+    bool isSmall() const;
 
     /** The height of a control: the circle, the gap and the line of its word. */
     static int controlHeight();
@@ -101,9 +107,14 @@ private:
     QRectF circleRect() const;
     QRect wordRect() const;
 
+    /** The side of the circle and of its glyph. */
+    int circleSide() const;
+    int glyphSide() const;
+
     const Kind controlKind;
     bool engaged = false;
     bool notice = false;
+    bool small = false;
     AirShadowedText word;
 };
 

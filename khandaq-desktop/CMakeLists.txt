@@ -357,6 +357,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airchatchoice.cpp
   src/model/air/airchatchoice.h
   src/model/air/airautoaway.h
+  src/model/air/aircallontop.cpp
+  src/model/air/aircallontop.h
   src/model/air/aircallstage.cpp
   src/model/air/aircallstage.h
   src/model/air/airchatpins.cpp
@@ -698,6 +700,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airband.h
   src/widget/air/aircallparts.cpp
   src/widget/air/aircallparts.h
+  src/widget/air/aircallwindow.cpp
+  src/widget/air/aircallwindow.h
   src/widget/air/airchatparts.cpp
   src/widget/air/airchatparts.h
   src/widget/air/airchatpicker.cpp
@@ -1060,6 +1064,21 @@ elseif(WIN32)
 else()
   set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
     src/platform/capture_other.cpp)
+endif()
+
+# KHANDAQ (CALL-04, 13.12.2026): the small window of a call kept over other programs
+# (src/platform/callwindow.h); macOS needs more than Qt's flags.
+set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+  src/platform/callwindow.h)
+if(APPLE)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/callwindow_osx.mm)
+elseif(WIN32)
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/callwindow_win.cpp)
+else()
+  set(${PROJECT_NAME}_SOURCES ${${PROJECT_NAME}_SOURCES}
+    src/platform/callwindow_other.cpp)
 endif()
 
 # KHANDAQ (SET-05): the ground and the title bar of a window in the app's theme from its first frame

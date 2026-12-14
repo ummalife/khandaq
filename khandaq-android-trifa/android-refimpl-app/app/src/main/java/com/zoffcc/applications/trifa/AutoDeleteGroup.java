@@ -1076,6 +1076,35 @@ final class AutoDeleteGroup
         }
     }
 
+    /**
+     * KHANDAQ (docs/AUTO-DELETE.md section 15; the audit of MSG-34, 3c): whether a member's file stored as rowId may be
+     * told of. Not one that was not stored (-1), nor one that came after its end (its end came first, from the member
+     * or with a serve of the history): such a file is taken as a transfer and goes at the sweep, never notified.
+     */
+    static boolean fileTold(@Nullable final String groupId, final long rowId)
+    {
+        if (rowId < 0)
+        {
+            return false;
+        }
+        if (noTimer(groupId))
+        {
+            return true;
+        }
+        try
+        {
+            synchronized (AutoDeleteFriend.LOCK)
+            {
+                return !AutoDeleteFriend.store.ended(AutoDeleteBook.groupChat(groupId), rowId,
+                                                     System.currentTimeMillis());
+            }
+        }
+        catch (Exception e)
+        {
+            return true;
+        }
+    }
+
     /** The end of a message of a group (Unix ms), or 0 when it has none. */
     static long expiresOf(@Nullable final GroupMessage m)
     {

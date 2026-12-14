@@ -9281,6 +9281,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * hidemember|showmember <group title>|<key> |
  * pace <members> [relayed] | access microphone|camera granted|undecided|denied |
  * voicefile <path>|off | circlepreview <title>|<mp4>|<ms> | selfid <path> |
+ * hold <object name> down|up |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
@@ -9702,6 +9703,29 @@ void Widget::runShotScript(const QString& path)
                     QTimer::singleShot(0, button, &QAbstractButton::click);
                 } else {
                     qWarning() << "Nothing to press:" << rest;
+                }
+            } else if (command == QStringLiteral("hold")) {
+                // KHANDAQ (MED-19, 14.12.2026): hold <object name> down|up: the left button
+                // pressed in the middle of the widget so named that shows, and let go there by a
+                // later line: a hold of the field's button records a voice note while it lasts.
+                QWidget* target = nullptr;
+                for (QWidget* const candidate : findChildren<QWidget*>(rest.section(' ', 0, 0))) {
+                    if (candidate->isVisible()) {
+                        target = candidate;
+                        break;
+                    }
+                }
+                const QString way = rest.section(' ', 1, 1);
+                if (!target || (way != QStringLiteral("down") && way != QStringLiteral("up"))) {
+                    qWarning() << "Nothing to hold:" << rest;
+                } else {
+                    const QPoint middle = target->rect().center();
+                    QMouseEvent event(way == QStringLiteral("down") ? QEvent::MouseButtonPress
+                                                                   : QEvent::MouseButtonRelease,
+                                      middle, target->mapToGlobal(middle), Qt::LeftButton,
+                                      way == QStringLiteral("down") ? Qt::LeftButton : Qt::NoButton,
+                                      Qt::NoModifier);
+                    QCoreApplication::sendEvent(target, &event);
                 }
             } else if (command == QStringLiteral("drag")) {
                 // KHANDAQ (parity MED-02, 11.12.2026): drag <object name> <x1> <y1> <x2> <y2>: the left button

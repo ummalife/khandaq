@@ -1407,6 +1407,13 @@ private:
      */
     void friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QString& entry);
     /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2i): an entry the chat's log had not loaded went from
+     * the history alone, as one whose end passed while the app was closed goes at the start. The
+     * row counted it unread when it was theirs and came after the chat was last read
+     * (AirSource::unreadAt, as the marks of the row count it); its band or notification goes too.
+     */
+    void keptEntryGone(const QString& entryId, const Air::AutoDelete::End& end, bool theirs);
+    /**
      * The entry the newest alert of a message of a person is for; the band that spoke of an entry
      * and that entry; the entry the newest system notification spoke of.
      */

@@ -76,6 +76,8 @@ public:
     int unreadCount(const QString& key) const;
     QDateTime unreadSince(const QString& key) const;
     void setUnread(const QString& key, int count, const QDateTime& firstAt);
+    /** KHANDAQ (task 31, the audit of MSG-34, 2i): Air::LocalStore::dropUnreadAt. */
+    bool dropUnreadAt(const QString& key, qint64 messageMs, qint64 slackMs);
 
     /** Invalid when the key is not verified. */
     QDateTime verifiedAt(const ToxPk& publicKey) const;

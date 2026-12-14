@@ -257,6 +257,14 @@ public:
     int unreadCount(const QString& publicKey) const;
     QDateTime unreadSince(const QString& publicKey) const;
     bool setUnread(const QString& publicKey, int count, const QDateTime& firstAt);
+    /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2i): one message of the conversation, at messageMs,
+     * went while the row did not count it in memory (its end passed while the app was closed,
+     * and the start sweeps before the rows come): the count loses it when it came after the first
+     * unread one, within slackMs (as AirSource::unreadAt), and the time of the first goes with
+     * the last. True when it counted.
+     */
+    bool dropUnreadAt(const QString& publicKey, qint64 messageMs, qint64 slackMs);
 
     /** Invalid when the key is not verified. */
     QDateTime verifiedAt(const QString& publicKey) const;

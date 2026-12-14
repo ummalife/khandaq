@@ -177,6 +177,14 @@ public:
      */
     void dropUnread(const QString& entryId, int count);
     /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2i): a message of theirs at messageMs went from the
+     * history alone, its conversation's log had not loaded it. A row that counts it loses it as
+     * one loaded does (unreadAt, dropUnread); a row not here yet (the start sweeps before the rows
+     * come) loses it from the count the profile keeps, which the row takes when it comes
+     * (restoreUnread). True when it counted.
+     */
+    bool dropKeptUnread(const QString& entryId, qint64 messageMs);
+    /**
      * KHANDAQ (beta ideas 2026-11-20): what arrived while a conversation was not in front, as its
      * row counts it, taken as it opens (Widget::openDialog): the count starts again from none.
      * hasEvent is its event flag, which opening it clears: none while it is down. since, when

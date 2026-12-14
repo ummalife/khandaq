@@ -7881,13 +7881,21 @@ void Widget::setupAutoDelete()
         if (end.kind == Air::AutoDelete::kindFile) {
             autoDeleteFile(friendPk, end);
         }
+        bool keptGone = false;
         if (chatLog) {
             ChatLogIdx gone{0};
-            if (chatLog->autoDeleteEntry(end, &gone)) {
+            if (chatLog->autoDeleteEntry(end, &gone, nullptr, &keptGone)) {
                 friendEntryGone(friendPk, gone, end.entry);
             }
         } else if (History* const kept = profile.getHistory()) {
-            ChatHistory::autoDeleteKept(*kept, friendPk, end);
+            keptGone = ChatHistory::autoDeleteKept(*kept, friendPk, end);
+        }
+        if (keptGone) {
+            keptEntryGone(AirSource::friendEntryId(friendPk), end,
+                          ToxPk(end.author) != core->getSelfPublicKey());
+            if (FriendWidget* const row = friendWidgets.value(friendPk)) {
+                row->updateStatusLight();
+            }
         }
     };
     hooks.now = [] { return QDateTime::currentMSecsSinceEpoch(); };
@@ -8079,10 +8087,24 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
         end.kind == Air::AutoDelete::kindPrivate && airLocal ? airLocal->privateEntry(end.entry) : Air::PrivateEntry();
     ChatLogIdx gone{0};
     Message removed;
-    if (chatLog && chatLog->autoDeleteEntry(end, &gone, &removed)) {
+    // An entry the log of this run had not loaded goes from the history (autoDeleteEntry erases it
+    // then, and the history once more only when that did not): the unread count of the row loses
+    // it as one that was loaded.
+    bool keptGone = false;
+    if (chatLog && chatLog->autoDeleteEntry(end, &gone, &removed, &keptGone)) {
         groupEntryGone(groupId, *chatLog, gone, end.entry);
-    } else if (History* const kept = profile.getHistory()) {
-        ChatHistory::autoDeleteKept(*kept, groupId, end);
+    } else if (!keptGone) {
+        if (History* const kept = profile.getHistory()) {
+            keptGone = ChatHistory::autoDeleteKept(*kept, groupId, end);
+        }
+    }
+    if (keptGone) {
+        // Ours, under any key we had in the group, and a hidden member's (GRP-09) never counted.
+        const ToxPk author(end.author);
+        const bool theirs = author != core->getSelfPublicKey()
+                            && !core->getOwnGroupKeys(groupId.getByteArray()).contains(author)
+                            && !hiddenMembersKnown.contains(end.author, Qt::CaseInsensitive);
+        keptEntryGone(AirSource::groupEntryId(groupId), end, theirs);
     }
     if (!privateLine.isNull()) {
         const QString text =
@@ -8129,6 +8151,15 @@ void Widget::friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QStrin
         }
     }
     entryAlertGone(entry);
+}
+
+void Widget::keptEntryGone(const QString& entryId, const Air::AutoDelete::End& end, bool theirs)
+{
+    if (airSource && theirs && airSource->dropKeptUnread(entryId, end.timeMs)
+        && !airSource->anyUnread()) {
+        resetIcon();
+    }
+    entryAlertGone(end.entry);
 }
 
 void Widget::entryAlertGone(const QString& entry)
@@ -8324,9 +8355,10 @@ void Widget::setupAir()
     // with the history of this device, which the rows read from memory.
     badgeBook = new ChatBadgeBook(profile.getHistory(), this);
     airSource->setBadges(badgeBook);
-    setupAutoDelete();
-    // KHANDAQ (GRP-09, 10.12.2026): a member hidden here takes back what they brought.
+    // KHANDAQ (GRP-09, 10.12.2026): a member hidden here takes back what they brought. Known before
+    // the auto-delete sweeps at its start (keptEntryGone).
     hiddenMembersKnown = settings.getHiddenMembers();
+    setupAutoDelete();
     connect(&settings, &Settings::hiddenMembersChanged, this, &Widget::onHiddenMembersChanged);
     // KHANDAQ (29.11.2026, P0): the private messages members sent us lately, which a member may
     // relay to us again as the group's history (Core::handleSyncedGroupText), after a restart too.

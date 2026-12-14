@@ -318,11 +318,17 @@ public:
      */
     /**
      * True when the entry was in the log of this run, at gone; false when only the history held it.
-     * removed: the text that went, for its private conversation (kind 3).
+     * removed: the text that went, for its private conversation (kind 3). keptGone: whether the
+     * history alone held it, not erased, and it went from there (autoDeleteKept).
      */
-    bool autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone = nullptr, Message* removed = nullptr);
-    /** KHANDAQ (task 31): the same from the history alone, for a chat this run did not load. */
-    static void autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end);
+    bool autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone = nullptr,
+                         Message* removed = nullptr, bool* keptGone = nullptr);
+    /**
+     * KHANDAQ (task 31): the same from the history alone, for a chat this run did not load. True
+     * when the history still kept the entry, not erased (the audit of MSG-34, 2i: the unread count
+     * of its row loses it once).
+     */
+    static bool autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end);
     /** KHANDAQ (task 31): the message as auto-delete names it. */
     static Air::AutoDelete::Message autoDeleteMessage(const QString& chatKey, const ToxPk& self,
                                                       const ToxPk& author, int kind, qint64 timeMs,

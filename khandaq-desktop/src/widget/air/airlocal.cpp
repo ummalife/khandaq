@@ -144,6 +144,15 @@ void AirLocal::setUnread(const QString& key, int count, const QDateTime& firstAt
     }
 }
 
+bool AirLocal::dropUnreadAt(const QString& key, qint64 messageMs, qint64 slackMs)
+{
+    if (!store.dropUnreadAt(key, messageMs, slackMs)) {
+        return false;
+    }
+    saveLater.start();
+    return true;
+}
+
 QDateTime AirLocal::verifiedAt(const ToxPk& publicKey) const
 {
     return store.verifiedAt(publicKey.toString());

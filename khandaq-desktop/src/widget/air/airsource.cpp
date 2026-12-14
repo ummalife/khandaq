@@ -918,6 +918,19 @@ void AirSource::dropUnread(const QString& entryId, int count)
     emit changed();
 }
 
+bool AirSource::dropKeptUnread(const QString& entryId, qint64 messageMs)
+{
+    if (unread.contains(entryId)) {
+        if (!unreadAt(entryId, messageMs)) {
+            return false;
+        }
+        dropUnread(entryId, 1);
+        return true;
+    }
+    AirLocal* const store = local.data();
+    return store != nullptr && store->dropUnreadAt(entryId.mid(2), messageMs, Air::absenceSlackMs);
+}
+
 void AirSource::noteUnread(const QString& entryId)
 {
     if (!unread.contains(entryId)) {

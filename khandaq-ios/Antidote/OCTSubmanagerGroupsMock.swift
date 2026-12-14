@@ -91,8 +91,14 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         // nop
     }
 
+    /// The reactions the screen toggled, by the id of the message (GroupReactionRightTests). Nothing else changes: the
+    /// demo world keeps no reaction of ours.
+    private(set) var toggledReactions: [(messageId: String, emoji: String)] = []
+
     func toggleReaction(onGroupMessage message: OCTMessageAbstract!, emoji: String!, in chat: OCTChat!) {
-        // nop
+        if let message = message, !message.isInvalidated, let messageId = message.uniqueIdentifier, let emoji = emoji {
+            toggledReactions.append((messageId, emoji))
+        }
     }
 
     /// The ids of the messages the screen deleted for everyone and only from this phone (GroupMessageMenuTests).

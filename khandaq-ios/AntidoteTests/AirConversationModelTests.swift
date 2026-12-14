@@ -1446,6 +1446,190 @@ final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (MSG-07, 14.12.2026): the quick reactions of a group only where ours can go, as on the desktop
+ (GroupChatForm::canReactTo) and Android (HelperGroup.group_may_react). A reaction is a custom packet, which toxcore
+ refuses to an observer (gc_send_custom_packet returns -3 for a self role of observer), and nothing goes to a group we
+ left: the menu offered an observer the seven and the list, and the reaction stood under the message as ours and went
+ nowhere. Where the moderators or the founder alone write, a member keeps them: toxcore takes their custom packets.
+ */
+final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        screen?.reactionPopup.dismiss(animated: false)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAnObserverIsOfferedNoQuickReactionsAndAMemberAgainIs() throws {
+        let (chat, realmManager, groups, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        XCTAssertTrue(try menuHasReactionBar(pressing: theirs, in: screen), "a member has no quick reactions")
+
+        try become(.observer, in: chat, groups)
+        XCTAssertEqual(screen.groupComposeRight, .observer)
+        XCTAssertFalse(try menuHasReactionBar(pressing: theirs, in: screen), "an observer is offered the quick reactions")
+
+        try become(.user, in: chat, groups)
+        XCTAssertTrue(try menuHasReactionBar(pressing: theirs, in: screen), "a member again has no quick reactions")
+
+        // Only the moderators, then only the founder, write: a member reacts still, as toxcore lets them.
+        for voice in [OCTToxGroupVoiceState.moderator, .founder] {
+            try inOneWrite(realmManager) {
+                chat.groupVoiceState = Int32(voice.rawValue)
+            }
+            screen.refreshGroupAir(animated: false)
+            XCTAssertNotEqual(screen.groupComposeRight, .write, "\(voice)")
+            XCTAssertTrue(try menuHasReactionBar(pressing: theirs, in: screen), "\(voice): a member has no quick reactions")
+        }
+    }
+
+    func testAGroupWeLeftOffersNoQuickReactions() throws {
+        let (chat, _, groups, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        XCTAssertNotEqual(screen.groupComposeRight, .observer, "the role of a group left is no observer's")
+        XCTAssertFalse(try menuHasReactionBar(pressing: theirs, in: screen), "a group we left offers the quick reactions")
+    }
+
+    /// A private message of the group has no id the other side could match: no bar, a member's either.
+    func testAPrivateMessageOfTheGroupHasNoQuickReactions() throws {
+        let (_, realmManager, _, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        try inOneWrite(realmManager) {
+            theirs.groupPrivateMessage = true
+            theirs.groupPrivatePeerId = 7
+        }
+        screen.tableView.reloadData()
+        screen.tableView.layoutIfNeeded()
+        XCTAssertFalse(try menuHasReactionBar(pressing: theirs, in: screen), "a private message offers the quick reactions")
+    }
+
+    /// A tap on the reactions under a message opens the bar for a member, and nothing for an observer or in a group left.
+    func testATapOnTheReactionsUnderAMessageOpensNoBarWhereOursCannotGo() throws {
+        let (chat, _, groups, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+
+        screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
+        XCTAssertTrue(screen.reactionPopup.isVisible, "a member's tap opened no bar")
+        XCTAssertEqual(reactionBars(in: screen).count, 1)
+        screen.reactionPopup.dismiss(animated: false)
+
+        try become(.observer, in: chat, groups)
+        screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
+        XCTAssertFalse(screen.reactionPopup.isVisible, "an observer's tap opened the bar")
+
+        try become(.user, in: chat, groups)
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
+        XCTAssertFalse(screen.reactionPopup.isVisible, "a tap in a group we left opened the bar")
+    }
+
+    /// A pick in a bar opened while we were a member, made once we became an observer or left, changes nothing: toxcore
+    /// would refuse the reaction, which would stand here as ours. A member's pick goes.
+    func testAPickMadeOnceOursCannotGoChangesNothing() throws {
+        let (chat, _, groups, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let theirsId = try XCTUnwrap(theirs.uniqueIdentifier)
+        let emoji = try XCTUnwrap(ChatReactionBar.quickReactions.first)
+
+        // The menu of a long press.
+        try press(theirs, in: screen)
+        try pick(emoji, in: screen)
+        XCTAssertEqual(groups.toggledReactions.map { $0.messageId }, [theirsId], "a member's pick did not go")
+        XCTAssertEqual(groups.toggledReactions.map { $0.emoji }, [emoji])
+
+        try press(theirs, in: screen)
+        try become(.observer, in: chat, groups)
+        try pick(emoji, in: screen)
+        XCTAssertEqual(groups.toggledReactions.count, 1, "a pick made once we became an observer went")
+
+        // The bar of a tap on the reactions under the message.
+        try become(.user, in: chat, groups)
+        screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
+        try pick(emoji, in: screen)
+        XCTAssertEqual(groups.toggledReactions.count, 2, "a member's pick from the reactions under the message did not go")
+
+        screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        try pick(emoji, in: screen)
+        XCTAssertEqual(groups.toggledReactions.count, 2, "a pick made once we left went")
+    }
+
+    // MARK: - Helpers
+
+    /// A group with a member's text, its screen open.
+    private func openGroup() throws -> (OCTChat, OCTRealmManager, OCTSubmanagerGroupsMock, OCTMessageAbstract) {
+        let (chat, realmManager) = try group()
+        let theirs = try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let groups = OCTSubmanagerGroupsMock()
+        _ = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        return (chat, realmManager, groups, theirs)
+    }
+
+    /// Our role in the group becomes `role`, and the screen hears it, as from a moderation event of toxcore.
+    private func become(_ role: OCTToxGroupRole, in chat: OCTChat, _ groups: OCTSubmanagerGroupsMock) throws {
+        groups.selfRoles[chat.groupNumber] = role
+        try XCTUnwrap(screen).refreshGroupAir(animated: false)
+    }
+
+    /// The cell of `message` as the table shows it.
+    private func shownCell(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> ChatMovableDateCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+        table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "the entry is not on the screen")
+    }
+
+    /// The menu of `message`, opened by a long press on its entry, as the table's recognizer hands it over.
+    private func press(_ message: OCTMessageAbstract, in screen: ChatGroupController) throws {
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = try shownCell(of: message, in: screen)
+        screen.longPressOnGroupTable(HeldPress(at: table.convert(CGPoint(x: cell.bounds.midX, y: cell.bounds.midY), from: cell)))
+        settle(for: 0.3)
+        XCTAssertTrue(screen.reactionPopup.isVisible, "the menu did not open")
+    }
+
+    /// Whether the menu of a long press on `message` has the bar of the quick reactions. The menu is closed again.
+    private func menuHasReactionBar(pressing message: OCTMessageAbstract, in screen: ChatGroupController) throws -> Bool {
+        try press(message, in: screen)
+        defer {
+            screen.reactionPopup.dismiss(animated: false)
+        }
+        return !reactionBars(in: screen).isEmpty
+    }
+
+    /// The bars of quick reactions on the screen, but those of a menu fading out after a pick.
+    private func reactionBars(in screen: ChatGroupController) -> [ChatReactionBar] {
+        func bars(_ view: UIView) -> [ChatReactionBar] {
+            return view.subviews.flatMap { [$0 as? ChatReactionBar].compactMap { $0 } + bars($0) }
+        }
+        return bars(screen.view).filter { $0.alpha > 0.01 }
+    }
+
+    /// A tap on `emoji` in the bar on the screen, as UIKit sends it.
+    private func pick(_ emoji: String, in screen: ChatGroupController) throws {
+        let bar = try XCTUnwrap(reactionBars(in: screen).first, "no bar of quick reactions")
+        func buttons(_ view: UIView) -> [UIButton] {
+            return view.subviews.flatMap { [$0 as? UIButton].compactMap { $0 } + buttons($0) }
+        }
+        let button = try XCTUnwrap(buttons(bar).first { $0.title(for: .normal) == emoji }, "no \(emoji) in the bar")
+        button.sendActions(for: .touchUpInside)
+        screen.reactionPopup.dismiss(animated: false)
+    }
+}
+
+/**
  KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): Reply on a private entry of a group's feed would
  quote the private words to every member, so it opens the private conversation with the other one of the two and
  quotes nothing into the group; once that member is gone from the group, a private entry has no Reply.

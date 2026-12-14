@@ -28,6 +28,11 @@ ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-relea
     -s khandaq-messenger_amd64.deb.sig < khandaq-messenger_amd64.deb
 ```
 
+The APK on khandaq.org (since 0.2.111, docs/UPDATES.md section 12.6) is signed the same way, as
+`khandaq-android.apk.sig` in the namespace `khandaq-release`, and listed in `SHA256SUMS.txt`: that is how a
+person checks it on a computer before it goes to a phone. Its own Android signature is Google Play's key,
+which Android checks at every install; `scripts/site_apk.py` lets no other APK onto the site.
+
 **Back up that private key.** Losing it does not break anything already published, but it forces a
 new public key onto every user who has learned the old one.
 

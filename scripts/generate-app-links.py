@@ -23,11 +23,12 @@ assetlinks.json names android.applicationId of web/release-manifest.json (com.kh
 Play and every install use it; org.khandaq.messenger is only the code namespace) and the SHA-256 of
 two certificates, in this order, as the release session read them from the Play Console:
 
-  1. the Play App Signing key: Google re-signs every install from Play with it;
+  1. the Play App Signing key: Google re-signs every install from Play with it, and the APK on
+     khandaq.org/downloads is Google Play's own (since 0.2.111, scripts/site_apk.py);
   2. the upload key: the release builds installed outside Play (the release session's emulator).
 
-The site hosts no APK, and testers' APKs are signed with another key: they fall back to the
-khandaq:// filter, which needs no verification. A fingerprint is 32 bytes as upper-case hex pairs
+Testers' APKs are signed with another key: they fall back to the khandaq:// filter, which needs no
+verification. A fingerprint is 32 bytes as upper-case hex pairs
 joined by colons, the form the Play Console and keytool print; any other form, a third value or a
 missing one fails the check. Changing a certificate means changing APP_SIGNING_FINGERPRINTS here.
 
@@ -56,7 +57,8 @@ COMPONENT = {"/": "/?", "comment": "Khandaq links: /<kind>#<body>, docs/LINKS.md
 
 # The certificates Android checks an app against before it hands it khandaq.org links, in this order.
 APP_SIGNING_FINGERPRINTS = (
-    # Play App Signing key (Play Console, App integrity): what every install from Play is signed with.
+    # Play App Signing key (Play Console, App integrity): what every install from Play is signed with, and the APK of
+    # khandaq.org (scripts/site_apk.py CERTIFICATE, which its self-test holds to this one).
     "F6:FA:D4:E9:5D:EC:C5:9B:B9:DF:36:71:0B:F1:88:A1:9D:E9:B2:A6:2E:CF:70:98:08:20:EE:FC:2C:C7:84:2A",
     # Upload key: the release builds installed without Play, on the release session's emulator.
     "D9:AF:BB:34:AD:2E:D1:8D:48:26:38:12:14:3E:B0:4A:9D:E9:44:B6:CA:1E:88:AA:CA:A5:63:58:48:BF:4C:5E",

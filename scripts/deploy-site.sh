@@ -132,12 +132,6 @@ python3 "$ROOT/scripts/build-site-languages.py" --check
 python3 "$ROOT/scripts/check-link-page.py"
 python3 "$ROOT/scripts/generate-app-links.py" --check
 
-# KHANDAQ: Android is now distributed via Google Play (official), so the website no longer hosts a
-# sideload/debug APK. (This also closes KHQ-01: a debug-signed APK could previously be published here
-# via the build-script fallback.) The site links to the Play listing instead. The tester APK still goes
-# to the GitHub release for internal testers only — never to the public site.
-echo "==> Android: skipping APK hosting (site links to Google Play)"
-
 # KHANDAQ (deep review 2026-08-23, RR3-08): staging a freshly built artifact must take its stale
 # signature with it.
 #
@@ -157,6 +151,42 @@ drop_stale_sig() {
 # update manifest is written from these files and nothing else, and above all never from a file
 # fetched from the server further down: the manifest tells every app which bytes to install.
 UPDATE_STAGED=()
+
+# KHANDAQ (SYS-07, 14.12.2026): the APK for phones without Google services (docs/UPDATES.md 12.6).
+#
+# From July (KHQ-01) the site hosted no APK: the build script could fall back to the debug keystore,
+# whose password is public, or leave an unsigned "release", and this step published whatever stood
+# in dist/android. The owner wants the APK back from 0.2.111. It is Google Play's own APK of the
+# release (the universal APK Play makes of the bundle and signs with the Play App Signing key), so
+# it installs over a copy from Google Play and Google Play updates it, each keeping the profile.
+# Whatever made the file, scripts/site_apk.py decides whether it may go up: one signer, the Play App
+# Signing certificate, never the debug key, no Google Play automatic protection (its license check
+# stops the app without Google Play), not debuggable, com.khandaq.messenger at the versionCode and
+# versionName of this checkout's build.gradle. A file that is there and fails stops the deploy: a
+# release that thinks it published the APK must not go out with the old one. No file: the live one
+# stays, fetched below with its signature like any download this run did not stage.
+SITE_APK_STAGED=0
+stage_site_apk() {
+  local src="${KHANDAQ_ANDROID_APK:-$ROOT/dist/android/khandaq-android.apk}"
+  if [[ ! -f "$src" ]]; then
+    if [[ -n "${KHANDAQ_ANDROID_APK:-}" ]]; then
+      echo "ERROR: KHANDAQ_ANDROID_APK=$KHANDAQ_ANDROID_APK is not a file" >&2
+      return 1
+    fi
+    echo "    no dist/android/khandaq-android.apk: the APK live on the site stays"
+    return 0
+  fi
+  if ! python3 "$ROOT/scripts/site_apk.py" check "$src" --root "$ROOT" > /dev/null; then
+    echo "ERROR: $src may not go to khandaq.org (above); the deploy stops" >&2
+    return 1
+  fi
+  cp -f "$src" "$DL/khandaq-android.apk"
+  drop_stale_sig khandaq-android.apk
+  SITE_APK_STAGED=1
+  echo "    staged khandaq-android.apk"
+}
+echo "==> Android: the APK for phones without Google Play"
+stage_site_apk
 
 echo "==> Package desktop/mobile mirrors (optional — skip missing)"
 if [[ -d "$ROOT/dist/macos/khandaq.app" ]]; then
@@ -243,6 +273,11 @@ fi
 for allowed in ${KHANDAQ_ALLOW_MINIMUM:-}; do
   UPDATE_V2+=(--allow-minimum "$allowed")
 done
+# KHANDAQ (SYS-07): the channel android/direct offers the APK this run staged, and nothing else: the
+# generator writes a new build there only from the APK it is shown, which it checks again.
+if [[ $SITE_APK_STAGED -eq 1 ]]; then
+  UPDATE_V2+=(--direct-apk "$DL/khandaq-android.apk")
+fi
 UPDATE_V2_BEFORE="$(shasum -a 256 "$DL/khandaq-update.json" 2>/dev/null || true)"
 "${UPDATE_V2[@]}"
 UPDATE_V2_WRITTEN=0
@@ -511,9 +546,10 @@ ssh "$REMOTE" "set -e
 
 echo "==> Upload Khandaq site to $REMOTE:$REMOTE_SITE_DIR"
 ssh "$REMOTE" "mkdir -p '$REMOTE_SITE_DIR/downloads'"
-# KHANDAQ (KHQ-01): purge any previously-published sideload APK from the live server so it can't be
-# fetched by direct URL after the site switched to Google Play.
-ssh "$REMOTE" "rm -f '$REMOTE_SITE_DIR/downloads/khandaq-android.apk' '$REMOTE_SITE_DIR/downloads/khandaq-release.apk' '$REMOTE_SITE_DIR/downloads/SHA256SUMS.android.txt' 2>/dev/null || true"
+# KHANDAQ (KHQ-01): purge the sideload APKs published before July from the live server, so they can't
+# be fetched by direct URL. KHANDAQ (SYS-07, 14.12.2026): not khandaq-android.apk any more, which is
+# again the site's APK, staged above only through scripts/site_apk.py.
+ssh "$REMOTE" "rm -f '$REMOTE_SITE_DIR/downloads/khandaq-release.apk' '$REMOTE_SITE_DIR/downloads/SHA256SUMS.android.txt' 2>/dev/null || true"
 # KHANDAQ (18.08): privacy.html was missing from this list, so every edit to it silently stayed
 # local while the other pages shipped - the page drifted behind for as long as that lasted.
 # KHANDAQ (audit round 3, R-07): release-manifest.json is the generated source of truth the

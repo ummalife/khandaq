@@ -159,15 +159,15 @@ parse as `unsupported_form`.
   `scheme="https" host="khandaq.org" pathPattern="/."`); `assetlinks.json` names
   `com.khandaq.messenger` (the applicationId: Play and every APK install under it; `org.khandaq.messenger`
   is only the code namespace, app/build.gradle:288, :368) with the SHA-256 of two certificates, in
-  this order: (1) the **Play App Signing** key, which Google signs every install from Play with;
+  this order: (1) the **Play App Signing** key, which Google signs every install from Play with, and,
+  since 0.2.111, the APK on khandaq.org/downloads, which is Google Play's own (UPDATES.md section 12.6);
   (2) the **upload key**, which signs the release builds installed without Play (the release
   session's emulator): without it their `https://khandaq.org` filter stays unverified and those links
   open the browser instead of the app. Both are written by `scripts/generate-app-links.py`; its
   `--check` (CI, `deploy-site.sh`) accepts exactly these two values in this order, each 32 bytes of
-  upper-case hex joined by colons, and the package of `web/release-manifest.json`. The site hosts no
-  APK (scripts/deploy-site.sh:129-133), so no third certificate is needed; testers' APKs
-  (`build-tester-apk.sh`) are signed with another key and fall back to the `khandaq://` filter,
-  which needs no verification.
+  upper-case hex joined by colons, and the package of `web/release-manifest.json`. The APK of the site
+  needs no third certificate; testers' APKs (`build-tester-apk.sh`) are signed with another key and
+  fall back to the `khandaq://` filter, which needs no verification.
 - **Schemes** `khandaq` and `tox`, registered by: iOS `Antidote-Info.plist:59-77` (both);
   Android `AndroidManifest.xml` (both, on `ShareActivity`); desktop: Linux `khandaq.desktop`
   (`x-scheme-handler/khandaq`, `x-scheme-handler/tox`), macOS `osx/info.plist` `CFBundleURLTypes` (both),

@@ -25,6 +25,8 @@ So this runs against the public HTTPS endpoint, never against localhost, and fai
     bytes;
   * the desktop update manifest verifies against the release key from this repository, in its own
     namespace, and every SHA-256 and size it gives is the one published for that download;
+  * when the update manifest of every platform offers android/direct, the APK it sends people to is
+    served, as an APK;
   * TLS 1.0/1.1 are refused and 1.2/1.3 negotiate.
 
     scripts/verify-site-deploy.py                      # expect this checkout's HEAD
@@ -55,6 +57,7 @@ from pathlib import Path
 _sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tls_probe  # noqa: E402
 import desktop_update_manifest as update_manifest  # noqa: E402
+import site_apk  # noqa: E402
 import update_manifest as update_manifest_v2  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -605,6 +608,20 @@ def check_update_manifest(base: str, sums_body: bytes | None, exact: bool, kept:
             fail("the served update manifest is not the one in this checkout")
 
 
+def check_direct_apk(base: str, manifest: dict) -> None:
+    """KHANDAQ (SYS-07, 14.12.2026): an offer on android/direct sends the person to khandaq.org for the APK, which must
+    be there, and served as one: a phone's browser names and opens a download by its type."""
+    if "direct" not in ((manifest.get("platforms") or {}).get("android") or {}).get("channels", {}):
+        return
+    status, headers, _ = get(f"{base}/downloads/{site_apk.NAME}", method="HEAD")
+    kind = headers.get("content-type", "") if status == 200 else ""
+    if not kind.startswith("application/vnd.android.package-archive"):
+        fail(f"{update_manifest_v2.MANIFEST_NAME} offers android/direct, and /downloads/{site_apk.NAME} answers "
+             f"{status} ({kind or 'no type'})")
+    else:
+        ok(f"android/direct: /downloads/{site_apk.NAME} is served, as {kind}")
+
+
 def check_update_manifest_v2(base: str, exact: bool, kept: bool = False) -> None:
     """KHANDAQ (task 15): the update manifest of every platform (scripts/generate-update-manifest.py,
     docs/UPDATES.md), as the apps get it. The release key's signature verifies with allowed_signers
@@ -672,6 +689,7 @@ def check_update_manifest_v2(base: str, exact: bool, kept: bool = False) -> None
              f"{update_manifest.MANIFEST_NAME} names")
     else:
         ok(f"{um.MANIFEST_NAME}: its desktop entries name the bytes of {update_manifest.MANIFEST_NAME}")
+    check_direct_apk(base, manifest)
     since = dt.datetime.fromtimestamp(manifest["serial"], dt.timezone.utc).strftime("%a, %d %b %Y %H:%M:%S GMT")
     if "etag" in headers:
         fail(f"{um.MANIFEST_NAME} is served with an ETag, a validator that could tell one app from another "

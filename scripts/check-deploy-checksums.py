@@ -70,6 +70,8 @@ def check_sequence(function: str, failures: list[str]) -> None:
         (downloads / "khandaq-kept.deb.sig").write_bytes(published["khandaq-kept.deb.sig"])
         (downloads / "khandaq-app.zip").write_bytes(b"app, this release")
         (downloads / "khandaq-app_2.zip").write_bytes(b"app, this release")
+        # KHANDAQ (SYS-07): the APK of the release, staged by stage_site_apk, which dropped its old signature.
+        (downloads / "khandaq-android.apk").write_bytes(b"apk, this release")
         (downloads / "khandaq-desktop-update.json").write_bytes(b"{}")
         # KHANDAQ (task 15): nor is the update manifest of every platform.
         (downloads / "khandaq-update.json").write_bytes(b"{}")
@@ -80,6 +82,7 @@ def check_sequence(function: str, failures: list[str]) -> None:
         made = {
             "khandaq-app.zip.sig": b"signature of this release",
             "khandaq-app_2.zip.sig": b"signature of this release, versioned",
+            "khandaq-android.apk.sig": b"signature of the apk",
             "khandaq-desktop-update.json.sig": b"signature of the manifest",
             "khandaq-update.json.sig": b"signature of the manifest of every platform",
         }
@@ -99,6 +102,8 @@ def check_sequence(function: str, failures: list[str]) -> None:
             "khandaq-app.zip.sig": sha(made["khandaq-app.zip.sig"]),
             "khandaq-app_2.zip": sha(b"app, this release"),
             "khandaq-app_2.zip.sig": sha(made["khandaq-app_2.zip.sig"]),
+            "khandaq-android.apk": sha(b"apk, this release"),
+            "khandaq-android.apk.sig": sha(made["khandaq-android.apk.sig"]),
             "khandaq-kept.deb": sha(published["khandaq-kept.deb"]),
             "khandaq-kept.deb.sig": sha(published["khandaq-kept.deb.sig"]),
             "khandaq-server-only.deb": sha(published["khandaq-server-only.deb"]),

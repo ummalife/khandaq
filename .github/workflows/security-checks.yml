@@ -157,6 +157,15 @@ jobs:
       # sequence and checks that the list is made again after signing and held to the bytes.
       - name: The published checksum list must match the signatures the deploy made
         run: python3 scripts/check-deploy-checksums.py
+      # KHANDAQ (SYS-07, 14.12.2026): khandaq.org publishes an APK again (docs/UPDATES.md 12.6). The
+      # deploy may stage only Google Play's own APK of the release: one signer with the Play App Signing
+      # certificate, no debug key, no automatic protection, the release's version. The guard is tried on
+      # real APKs made and signed for the run where the runner has the Android SDK, and says so where not.
+      - name: The site publishes no APK but the release's own, signed by Google Play
+        run: |
+          set -euo pipefail
+          python3 scripts/site_apk.py --self-test
+          python3 scripts/check-site-apk-guard.py
       # KHANDAQ (0.2.66): the desktop app installs what a manifest signed by the release key names.
       # The app must trust that key and no other, agree with the release scripts on what it reads,
       # and every release build must have the update on and the QA mode off. The generator reads each

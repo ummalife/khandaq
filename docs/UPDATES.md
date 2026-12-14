@@ -135,7 +135,7 @@ would take six bytes a character.
 | Platform | Channel | Who is on it | Axis |
 |---|---|---|---|
 | android | `play` | Installer package `com.android.vending` | `build` = `versionCode` |
-| android | `direct` | Any other installer (a signed APK from khandaq.org) | `build` |
+| android | `direct` | Any other installer, for a copy signed with the Play App Signing certificate: the APK from khandaq.org (section 12.6), or Google Play's APK installed from elsewhere | `build` |
 | ios | `appstore` | Production receipt | `build` = `CFBundleVersion` |
 | ios | `testflight` | `sandboxReceipt` | `build` |
 | windows | `installer`, `zip` | `UpdatePlatform::Kind` as today | `version` |
@@ -143,7 +143,9 @@ would take six bytes a character.
 | linux | `deb`, `portable` | `Kind::LinuxDeb`, `Kind::LinuxPortable` | `version` |
 
 A copy that fits no channel never checks. That covers a development or Nightly build, an iOS
-Simulator or Xcode build, AppImage, Snap, Flatpak and macOS x86-64.
+Simulator or Xcode build, AppImage, Snap, Flatpak and macOS x86-64, and on Android a copy signed with
+any other key (a tester's APK, a build of the upload key): the APK of khandaq.org would not install
+over it.
 
 **Channel entry fields.**
 
@@ -492,7 +494,7 @@ and "TestFlight" are not translated.
 | iOS | `appstore` | Opens `https://apps.apple.com/app/id6778094710` with `UIApplication.open`. The App Store id is compiled in, never taken from the manifest. | The store keeps the app container. |
 | iOS | `testflight` | Opens `itms-beta://beta.itunes.apple.com/v1/app/6778094710` (the TestFlight app). If that fails, the App Store page `https://apps.apple.com/app/id6778094710` (since 07.12.2026, when Khandaq went on the App Store; it was the public TestFlight invitation). Both compiled in. The exact `itms-beta` form is to be checked by hand. | The same. |
 | Android | `play` | When Play said available: Play Core's flexible flow for `prompt` (Play downloads while the person keeps chatting; the restart into the new version waits until nothing is busy), the immediate flow for `required`. When Play cannot answer, or the flow fails: `market://details?id=com.khandaq.messenger` with `setPackage("com.android.vending")`, and if that fails the https Play page (today's `openStorePage`, moved to a shared helper). | Play keeps app data: same package, same Play signing key. |
-| Android | `direct` | Opens `https://khandaq.org/#dl-android` (compiled in). Today no APK is published, so the manifest has no `direct` entry and tester APKs are never asked. | Only an APK signed with the same key installs over it. Play and direct are never crossed: that would need an uninstall, and an uninstall loses the profile. |
+| Android | `direct` | Opens `https://khandaq.org/#dl-android` (compiled in): the Android row of the download section, whose APK button downloads `khandaq-android.apk`, which the system installs over the copy. The app downloads and installs nothing itself (no `REQUEST_INSTALL_PACKAGES`). | The APK is Google Play's own, signed with the same key (section 12.6): it installs over the copy and keeps the profile, as an update from Google Play does, and Google Play can update a copy from khandaq.org. A copy signed with another key has no channel (section 2.2). |
 | Windows | `installer` | Today's flow: download, check SHA-256 and size, NSIS `/S /UPDATE /WAITPID`, elevated, after the person's yes. | The profile lives in `%APPDATA%`, which the installer does not touch. |
 | Windows | `zip` | Today's swap helper, with rollback. Under Program Files the file is left to the person. | The portable folder's settings and profiles are carried by name; a rollback puts them back. |
 | macOS | `zip` | The bundle swapped by the helper (section 9.1): by the person's own rights when the folder it is in and the bundle are theirs, else once as root after macOS's own password dialog. Only a copy on a read-only volume (a disk image, a download macOS runs translocated), or a Mac with no `osascript`, has the verified file shown in Finder. | The profile is in `~/Library/Application Support`, outside the bundle. A portable bundle keeps it in `Contents/MacOS`: carried into the new bundle by name; a rollback puts it back. |
@@ -622,7 +624,8 @@ Putting the new bundle in place first (Finder's Replace) loses the profile insid
   desktop channels may also give `minOs`. A channel that is `null` or absent has no entry.
 - The phones name their `build`: the build that is to be offered. The desktop takes its version from the artifacts
   through `/1`.
-- `android/direct` is refused: khandaq.org publishes no APK (KHQ-01).
+- `android/direct` names the build of the APK khandaq.org publishes (section 12.6). A new build is written only from
+  the APK the deploy stages (section 12.2).
 - An entry is never taken away: once published, a channel stays, and `rollout: 0` pauses it.
 
 ### 12.2 Generator
@@ -645,6 +648,13 @@ only the policy's fields change. A new build is written only when all of this ho
    is, and a channel that had none gets none; the generator says so.
 
 `released` is the day the store state was taken.
+
+**The channel android/direct** (SYS-07, 14.12.2026). Its store is khandaq.org itself. A new build is written only when
+the deploy publishes its APK: `deploy-site.sh` passes `--direct-apk` once it has staged one, the generator checks it
+again with `scripts/site_apk.py` (section 12.6), and the APK's versionCode is the policy's build and the project's.
+`released` is the day of the deploy; the notes are the Play notes of the versionCode, as for `android/play`. A deploy
+that stages an APK the policy does not offer, or offers at another build, stops: an APK the apps are not offered is a
+release half done. Without an APK the entry before stays as it is.
 
 **Store state.** `scripts/update-store-state.py --out FILE`, on the release machine, which has the Play service
 account and the App Store Connect key of `play-api.py` and `distribute-testflight.py`. It only reads (the Play edit it
@@ -718,8 +728,9 @@ store and the app at once.
 
 `deploy-site.sh`, on every deploy:
 
+0. stages the APK of khandaq.org (section 12.6) before it lists or signs anything;
 1. writes `/2` after `/1` (`KHANDAQ_STORE_STATE=<file>` passes the store state; `KHANDAQ_ALLOW_MINIMUM="android/play
-   ..."` acknowledges a new minimum);
+   ..."` acknowledges a new minimum; `--direct-apk` names the APK staged);
 2. `--check`, then `--against-live` with the live file copied over ssh. It goes up when it differs from the live one
    and takes nothing back. When the live one is newer and this run changed nothing, the live one stays; when this
    run wrote one that would take something back, the deploy stops;
@@ -740,8 +751,57 @@ under the deploy lock. `/2` must be live before the first client release that re
 
 1. The release pull request changes `config/updates/policy.json` (and the notes sources).
 2. Once the stores have the builds: `scripts/update-store-state.py --out /tmp/store-state.json`.
-3. `KHANDAQ_STORE_STATE=/tmp/store-state.json scripts/deploy-site.sh`.
-4. The manifest and its signature are committed with the other `.sig` files in the post-release site pull request.
+3. Once Google Play has processed the bundle: its universal APK of the build, signed with the Play App Signing key, as
+   `dist/android/khandaq-android.apk` (or `KHANDAQ_ANDROID_APK=<file>`); section 12.6.
+4. `KHANDAQ_STORE_STATE=/tmp/store-state.json scripts/deploy-site.sh`.
+5. The manifest and its signature are committed with the other `.sig` files (`khandaq-android.apk.sig` among them) in
+   the post-release site pull request.
+
+### 12.6 The APK on khandaq.org (SYS-07, 14.12.2026)
+
+The owner (14.12.2026, inbox #144): khandaq.org publishes an APK from 0.2.111, for phones without Google services, and
+a copy installed from it updates from the site, on `android/direct`. In July (KHQ-01) the site had stopped publishing
+one: the build script could fall back to the debug keystore, whose password is public, or leave an unsigned "release",
+and the deploy published whatever stood in `dist/android`.
+
+- **The file** is `downloads/khandaq-android.apk`, one name replaced at each release: the universal APK Google Play makes
+  of the release's bundle (the API's `generatedApks`, the release kit's `play-generated.mjs --download`), signed with the
+  Play App Signing key, the first certificate of `assetlinks.json`. Google Play signs every copy it installs with that
+  key, so the APK installs over a copy from Google Play and Google Play updates a copy from here, each keeping the
+  profile. Google Play's automatic protection was turned off on 14.12.2026 (the owner): with it, every APK Play made of
+  0.2.100 to 0.2.110 carried a license check (pairip) that stops the app on a phone without Google Play (inbox #63).
+  The upload key's APK was not taken: it installs over no copy from Google Play, nor Play over it, and it would have
+  made the upload key, which Play can replace, the one key of every copy from the site.
+- **The guard**, `scripts/site_apk.py`, decides whatever made the file. It reads the signers from the APK Signing Block
+  (v2, v3 and v3.1) and lets the APK through only when apksigner verifies it; it is signed with APK Signature Scheme v2
+  or v3 by exactly one signer, whose certificate is the Play App Signing certificate (never `CN=Android Debug`, never
+  another key); no trace of the automatic protection is in it (`com.pairip.*` and `CHECK_LICENSE` in its manifest, a
+  pairip library among its files); it is not debuggable; and it is `com.khandaq.messenger` at the versionCode and
+  versionName of `app/build.gradle`.
+- **The signatures.** Android checks the APK's own signature at every install. The release key signs it as it signs the
+  desktop files (`khandaq-android.apk.sig`, namespace `khandaq-release`), and `SHA256SUMS.txt` lists both: the way to
+  check the file on a computer before it goes to a phone.
+- **The deploy** stages `KHANDAQ_ANDROID_APK`, else `dist/android/khandaq-android.apk` (`stage_site_apk`). A file that
+  is there and fails the guard stops the deploy with nothing changed; with no file the live APK stays, fetched with its
+  signature and never signed again (section 12.4). On the server the APK is held to `SHA256SUMS.txt` with the other
+  downloads and renamed into place before `/2`, which may offer it. The server no longer deletes `khandaq-android.apk`;
+  it still deletes the names of before July, `khandaq-release.apk` and `SHA256SUMS.android.txt`.
+  `verify-site-deploy.py` then wants the APK served as `application/vnd.android.package-archive` whenever `/2` offers
+  `android/direct`.
+- **The channel.** A copy is on `direct` when anything but Google Play installed it and the Play App Signing certificate
+  is its signing certificate or one before it in its rotation history (`UpdateFlow.channelFor`;
+  `UpdateCheck.PLAY_SIGNING_CERTIFICATE`, held to `site_apk.CERTIFICATE` by `check-desktop-update-key.py`). A copy signed
+  with another key has no channel. Copies older than 0.2.111 have no such rule: every one Google Play did not install is
+  on `direct`, so a tester's APK of 0.2.110 or before is offered a version that will not install over it (main,
+  14.12.2026: a few testers, who are told).
+- **What a person sees.** The APK opened over a copy from Google Play: Android asks whether to update the app, and the
+  profile stays. Over a copy from khandaq.org: the same. Over a tester's APK, or a copy of another key: Android refuses
+  ("App not installed"), and the person keeps the copy they have. Google Play offers its updates to a copy from
+  khandaq.org as to its own. The first install from a browser asks once to allow installs from that browser. Without
+  Google services no push wakes the app: messages arrive while its connection runs in the background (SYS-04).
+- **Tests.** `scripts/check-site-apk-guard.py` (real APKs made and signed for the run, the deploy's step in a scratch
+  checkout, build-android-trifa.sh with a stand-in gradle), `site_apk.py --self-test`, the generator's self-test
+  (section 12.2), `check-deploy-checksums.py` with the APK among the downloads.
 
 ## 13. Android in-app updates (Play Core)
 
@@ -833,7 +893,10 @@ same bytes, as `KhandaqLinkVectorTests` does):
   to `available`, `not-available` or `unknown` as in section 13; the flexible restart waits for busy; a failed
   immediate flow leaves the required screen with the Play page.
 - **Generator:** `--self-test` covers every refusal of section 12.2, against-live, the copy of the desktop entries
-  from `/1`, the store state and the rollout of a staged Play release.
+  from `/1`, the store state and the rollout of a staged Play release, and `android/direct` from the APK a deploy
+  publishes.
+- **The APK of the site** (section 12.6): `check-site-apk-guard.py` and `site_apk.py --self-test`; on Android,
+  `UpdateChannelTest` for the channel of a copy by its installer and its certificate.
 - **Signing script:** the cases of D9, and that no signature crosses the three namespaces.
 
 **Mutants** (each must turn a test red; run by hand and noted in the PR):
@@ -880,6 +943,8 @@ platforms.
 4. Android: `SshSig`, the check, `decide`, Play Core behind `PlayAvailability` (section 13), the sheet, the
    required screen, the About rows, the busy hooks, and strings in `values`, `-ru`, `-ar`, `-zh-rCN`.
 5. iOS: the same without Play Core, the App Store and TestFlight by receipt, and strings in `en`, `ru`, `ar`, `zh`.
+6. SYS-07 (14.12.2026): the APK on khandaq.org (section 12.6): its guard and deploy, `android/direct` in the generator,
+   the channel of a copy by its certificate on Android, and the pages in every language of the site.
 
 Clients land after commit 2. On the server, `/2` goes live before the first client release that
 reads it (section 11).

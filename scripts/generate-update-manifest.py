@@ -14,6 +14,8 @@ What it is made from, and nothing else:
   * what the stores say (--store-state, written by update-store-state.py on the release machine): a
     phone build is offered only once its store has it. Without it, every phone entry stays as the
     manifest before has it;
+  * the APK this deploy publishes on khandaq.org (--direct-apk, checked again by site_apk.py): the
+    channel android/direct offers a new build only once the site has its APK;
   * the notes the stores and the changelog already have: the Play notes of the versionCode, the App
     Store's whatsNew, the TestFlight What to Test, and the desktop changes of the release.
 
@@ -21,7 +23,7 @@ A manifest that changes gets a higher serial (the UTC time in seconds) and loses
 written again with nothing changed it keeps its serial, its bytes and its signature. Its mtime is
 set to its serial, which nginx sends as Last-Modified and compares If-Modified-Since with.
 
-    generate-update-manifest.py [--store-state FILE] [--allow-minimum PLATFORM/CHANNEL ...]
+    generate-update-manifest.py [--store-state FILE] [--direct-apk APK] [--allow-minimum PLATFORM/CHANNEL ...]
     generate-update-manifest.py --check                  the policy and the committed manifest
     generate-update-manifest.py --against-live FILE      would publishing take anything back?
     generate-update-manifest.py --self-test
@@ -41,6 +43,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import desktop_update_manifest as dum  # noqa: E402
+import site_apk  # noqa: E402
 import update_manifest as um  # noqa: E402
 from update_manifest import Refused, ref  # noqa: E402
 
@@ -110,7 +113,9 @@ def phone_entry(root: Path, platform: str, channel: str, wanted: dict, before: d
                       f"build that is live, from the commit that built it")
     store = um.store_confirms(stores, platform, channel, build)
     if store is None:
-        warnings.append(f"{key}: build {build} is not confirmed live in its store (--store-state); "
+        source = ("not the APK this deploy publishes on khandaq.org (--direct-apk)" if channel == "direct"
+                  else "not confirmed live in its store (--store-state)")
+        warnings.append(f"{key}: build {build} is {source}; "
                         + ("the entry stays at build %d" % before["build"] if before else "no entry is written"))
         return (copy.deepcopy(before), False) if before is not None else (None, False)
     entry = {"build": build, "version": truth["version"], "released": utc_date(checked), "minOs": truth["minOs"],
@@ -150,7 +155,10 @@ def desktop_entry(root: Path, platform: str, channel: str, before: dict | None, 
 
 
 def generate(root: Path, policy: dict, v1: dict | None, previous: dict | None, truth: dict | None,
-             stores: dict | None, allowed: set[str], clock: int, warnings: list[str]) -> dict:
+             stores: dict | None, allowed: set[str], clock: int, warnings: list[str],
+             direct: dict | None = None) -> dict:
+    """direct: {"build", "version"} of the APK this deploy publishes on khandaq.org (site_apk.py has let it through),
+    or None when it publishes none."""
     errors = um.check_policy(policy)
     if errors:
         raise Refused("; ".join(errors))
@@ -159,7 +167,18 @@ def generate(root: Path, policy: dict, v1: dict | None, previous: dict | None, t
         if errors:
             raise Refused("; ".join(errors))
     checked = um.parse_time(stores["checked"]) if stores is not None else None
-    notes_of = {"play": um.android_notes, "appstore": um.appstore_notes, "testflight": um.testflight_notes}
+    notes_of = {"play": um.android_notes, "direct": um.android_notes, "appstore": um.appstore_notes,
+                "testflight": um.testflight_notes}
+    if direct is not None:
+        # The APK goes up with its entry: an APK the apps are not offered, or offered at another build, is a
+        # release half done.
+        offered = ((policy["platforms"].get("android") or {}).get("channels") or {}).get("direct")
+        if offered is None:
+            raise Refused(f"android/direct: this deploy publishes the APK of build {direct['build']} on khandaq.org, "
+                          f"and the policy offers none: name it in {um.POLICY}")
+        if int(offered["build"]) != direct["build"]:
+            raise Refused(f"android/direct: this deploy publishes the APK of build {direct['build']}, and the policy "
+                          f"names build {offered['build']}")
     old = (previous or {}).get("platforms") or {}
     platforms = {}
     for platform, channels in ref.CHANNELS.items():
@@ -178,8 +197,14 @@ def generate(root: Path, policy: dict, v1: dict | None, previous: dict | None, t
             if platform in ref.PHONES:
                 if truth is None:
                     truth = um.project_truth(root)
-                entry, follows = phone_entry(root, platform, channel, wanted, before, truth[platform], stores,
-                                             checked, notes_of, warnings)
+                if channel == "direct":
+                    # Its "store" is khandaq.org itself: the APK this deploy publishes, from the day of the deploy.
+                    confirmed = {"android": {"direct": {"build": direct["build"]}}} if direct is not None else None
+                    entry, follows = phone_entry(root, platform, channel, wanted, before, truth[platform],
+                                                 confirmed, clock, notes_of, warnings)
+                else:
+                    entry, follows = phone_entry(root, platform, channel, wanted, before, truth[platform], stores,
+                                                 checked, notes_of, warnings)
                 if entry is None:
                     continue
                 store = entry.pop("_store", None)
@@ -222,7 +247,18 @@ def write(manifest: dict, path: Path) -> bool:
     return changed
 
 
-def run(root: Path, stores_path: Path | None, allowed: set[str], clock: int) -> int:
+def direct_of(root: Path, apk: Path) -> dict:
+    """The build and version of the APK this deploy publishes, once site_apk.py lets it through again."""
+    try:
+        facts, errors = site_apk.check(apk, root)
+    except site_apk.GuardError as exc:
+        raise Refused(f"{apk.name}: {exc}") from exc
+    if errors:
+        raise Refused(f"{apk.name} may not go to khandaq.org: " + "; ".join(errors))
+    return {"build": facts.version_code, "version": facts.version_name}
+
+
+def run(root: Path, stores_path: Path | None, allowed: set[str], clock: int, direct_apk: Path | None = None) -> int:
     downloads = root / DOWNLOADS
     warnings: list[str] = []
     try:
@@ -230,8 +266,9 @@ def run(root: Path, stores_path: Path | None, allowed: set[str], clock: int) -> 
         if previous is not None and um.validate(previous):
             raise Refused("the manifest in web/downloads is not one this writer made: "
                           + "; ".join(um.validate(previous)))
+        direct = direct_of(root, direct_apk) if direct_apk is not None else None
         manifest = generate(root, load(root / um.POLICY), load(downloads / dum.MANIFEST_NAME), previous, None,
-                            load(stores_path) if stores_path else None, allowed, clock, warnings)
+                            load(stores_path) if stores_path else None, allowed, clock, warnings, direct)
     except Refused as exc:
         print(f"ERROR: {um.MANIFEST_NAME}: {exc}", file=sys.stderr)
         return 1
@@ -384,11 +421,11 @@ def self_test() -> int:
 
     def expect_refusal(name: str, needle: str, **kwargs):
         args = dict(policy=fake_policy(), v1=fake_v1(), previous=None, truth=TRUTH, stores=None, allowed=set(),
-                    clock=CLOCK)
+                    clock=CLOCK, direct=None)
         args.update(kwargs)
         try:
             generate(root, args["policy"], args["v1"], args["previous"], args["truth"], args["stores"],
-                     args["allowed"], args["clock"], [])
+                     args["allowed"], args["clock"], [], args["direct"])
         except Refused as exc:
             if needle not in str(exc):
                 failures.append(f"{name}: refused, but for something else: {exc}")
@@ -397,11 +434,11 @@ def self_test() -> int:
 
     def make(**kwargs) -> tuple[dict, list[str]]:
         args = dict(policy=fake_policy(), v1=fake_v1(), previous=None, truth=TRUTH, stores=None, allowed=set(),
-                    clock=CLOCK)
+                    clock=CLOCK, direct=None)
         args.update(kwargs)
         warnings: list[str] = []
         manifest = generate(root, args["policy"], args["v1"], args["previous"], args["truth"], args["stores"],
-                            args["allowed"], args["clock"], warnings)
+                            args["allowed"], args["clock"], warnings, args["direct"])
         return manifest, warnings
 
     with tempfile.TemporaryDirectory(prefix="khandaq-update-manifest-") as folder:
@@ -539,10 +576,48 @@ def self_test() -> int:
                        policy=fake_policy(platforms__android__channels__play__minimum={"build": 10835}))
         expect_refusal("a kind of required", "kind must be",
                        policy=fake_policy(platforms__windows__channels__zip__kind="required"))
-        expect_refusal("an APK channel", "publishes no APK",
-                       policy=fake_policy(platforms__android__channels__direct={"build": 1, "kind": "regular",
-                                                                                "rollout": 100, "remindHours": 72,
-                                                                                "minimum": None}))
+        # 6a. The APK on khandaq.org (SYS-07): android/direct offers a new build only once this deploy publishes it.
+        site = {"build": 10840, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": None}
+        with_site = fake_policy(platforms__android__channels__direct=dict(site))
+        waiting, warnings = make(policy=with_site, previous=first)
+        if "direct" in waiting["platforms"].get("android", {}).get("channels", {}):
+            failures.append("android/direct was written with no APK published")
+        if not any("android/direct" in w and "--direct-apk" in w for w in warnings):
+            failures.append(f"a direct build with no APK is not named in the notes: {warnings}")
+        published, _ = make(policy=with_site, previous=first, direct={"build": 10840, "version": "0.2.98"})
+        apk_entry = published["platforms"]["android"]["channels"].get("direct")
+        if apk_entry != {"build": 10840, "version": "0.2.98", "released": utc_date(CLOCK), "minOs": 26,
+                         "notesUrl": um.NOTES_URL, "notes": {"en": "Fixes.", "ru": "Исправления."}, "kind": "regular",
+                         "rollout": 100, "remindHours": 72}:
+            failures.append(f"the entry of the APK published: {apk_entry}")
+        if "play" in published["platforms"]["android"]["channels"]:
+            failures.append("the APK on khandaq.org confirmed the Play build")
+        # A later deploy with no APK of its own keeps the entry as published, serial and all.
+        kept_site, _ = make(policy=with_site, previous=published, clock=CLOCK + 86400)
+        if kept_site != published:
+            failures.append("a deploy without the APK changed android/direct")
+        raised_site = fake_policy(platforms__android__channels__direct=dict(site, build=10850),
+                                  platforms__android__channels__play=None)
+        newer_apk = dict(TRUTH, android={"build": 10850, "version": "0.2.99", "minOs": 26})
+        still_site, warnings = make(policy=raised_site, truth=newer_apk, previous=published)
+        if still_site["platforms"]["android"]["channels"]["direct"] != apk_entry:
+            failures.append("a direct build whose APK is not published changed the entry before")
+        moved, _ = make(policy=raised_site, truth=newer_apk, previous=published,
+                        direct={"build": 10850, "version": "0.2.99"}, clock=CLOCK + 60)
+        if (moved["platforms"]["android"]["channels"]["direct"]["build"], moved["serial"] > published["serial"]) != (
+                10850, True):
+            failures.append(f"the APK of a newer build did not move android/direct: {moved['platforms']['android']}")
+        expect_refusal("an APK the policy does not offer", "the policy offers none",
+                       previous=first, direct={"build": 10840, "version": "0.2.98"})
+        expect_refusal("an APK of another build than the policy's", "the policy names build 10840",
+                       policy=with_site, previous=first, direct={"build": 10850, "version": "0.2.99"})
+        expect_refusal("android/direct going back", "apps never go back",
+                       policy=fake_policy(platforms__android__channels__direct=dict(site, build=10830)),
+                       previous=published)
+        expect_refusal("android/direct taken away", "an entry is not taken away", previous=published)
+        if not any("below the live" in e for e in um.against_live(
+                published, dict(moved, serial=published["serial"] - 1))):
+            failures.append("against the live file: android/direct below the live one was taken")
         expect_refusal("a field the writer does not know", "does not know",
                        policy=fake_policy(platforms__linux__channels__deb__beta=True))
         (root / "khandaq-android-trifa" / "scripts" / "release-notes" / "10840.json").write_text(
@@ -621,6 +696,7 @@ def self_test() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--store-state", type=Path)
+    parser.add_argument("--direct-apk", type=Path, help="the APK this deploy publishes on khandaq.org")
     parser.add_argument("--allow-minimum", action="append", default=[])
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--against-live", type=Path)
@@ -640,7 +716,7 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1 if errors else 0
-    return run(ROOT, args.store_state, set(args.allow_minimum), int(time.time()))
+    return run(ROOT, args.store_state, set(args.allow_minimum), int(time.time()), args.direct_apk)
 
 
 if __name__ == "__main__":

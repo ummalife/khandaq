@@ -301,6 +301,31 @@ final class AutoDeleteGroupTests: XCTestCase {
         XCTAssertEqual(fresh.autoDeleteExpires, 0, "nothing waited for it")
     }
 
+    func testOurPrivateTextIsDeletedHereAloneWithNothingToTheGroup() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let privateText = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: "Just to you", type: .normal, chat: chat,
+                                                                             peerId: 4, peerName: "", counterpartyId: 4,
+                                                                             counterpartyPubkey: aminaKey,
+                                                                             messageId: OCTToxMessageId(bitPattern: 0x5EC2_E7A1),
+                                                                             isOutgoing: true))
+        let publicText = try ours("To the group", messageId: 7)
+        XCTAssertFalse(ChatGroupController.retractsForEveryone(privateText), "no Delete for Everyone on a private text")
+        XCTAssertTrue(ChatGroupController.retractsForEveryone(publicText))
+
+        let tox = GroupPacketsTox()
+        let source = GroupDeleteDataSource(tox: tox, realmManager: realmManager)
+        let impl = try appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        impl.setValue(source, forKey: "dataSource")
+        let groups = impl as AnyObject as! OCTSubmanagerGroups
+        groups.deleteGroupMessage(forBoth: privateText, in: chat)
+        XCTAssertEqual(tox.packets.count, 0, "no retraction to the group for a private text")
+        XCTAssertTrue(privateText.isInvalidated, "it goes from this device")
+        groups.deleteGroupMessage(forBoth: publicText, in: chat)
+        XCTAssertEqual(tox.packets.count, 1, "a text of the group still retracts for everyone")
+        withExtendedLifetime([source, impl] as [AnyObject]) {}
+    }
+
     func testAServeLeavesOutARowWithSixtySecondsOrLessLeft() throws {
         let realmManager = try XCTUnwrap(self.realmManager)
         let chat = try XCTUnwrap(self.chat)
@@ -394,5 +419,45 @@ final class AutoDeleteGroupTests: XCTestCase {
                 "\($0[kOCTAutoDeleteLinePayloadKey] as? String ?? "?") \(($0[kOCTAutoDeleteLinePeriodKey] as? NSNumber)?.int64Value ?? -1)"
             }
         }
+    }
+}
+
+/// The packets toxcore takes for the group, for a delete for everyone.
+private final class GroupPacketsTox: NSObject {
+    private(set) var packets: [Data] = []
+
+    @objc(groupSendCustomPacket:groupNumber:lossless:error:)
+    func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
+        packets.append(data)
+        return true
+    }
+}
+
+/// What a delete in a group asks of the manager: toxcore, the profile's rows and its notifications.
+private final class GroupDeleteDataSource: NSObject {
+    private let tox: GroupPacketsTox
+    private let realmManager: OCTRealmManager
+    private let notificationCenter = NotificationCenter()
+
+    init(tox: GroupPacketsTox, realmManager: OCTRealmManager) {
+        self.tox = tox
+        self.realmManager = realmManager
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return notificationCenter
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
     }
 }

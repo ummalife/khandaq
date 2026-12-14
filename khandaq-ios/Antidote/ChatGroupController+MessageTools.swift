@@ -588,8 +588,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     }
 
     /// KHANDAQ (#193): only a text of your own retracts for everyone; the rest delete from this phone.
+    /// KHANDAQ (14.12.2026): never a private message of the group: it has no delete for everyone, and the retraction
+    /// goes to the whole group (since our private text has an id of its own, docs/AUTO-DELETE.md 6.2, it would carry it).
     static func retractsForEveryone(_ message: OCTMessageAbstract) -> Bool {
-        return message.messageText != nil && message.groupSenderPeerId == 0
+        return message.messageText != nil && message.groupSenderPeerId == 0 && !message.groupPrivateMessage
     }
 
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {

@@ -243,6 +243,12 @@ final class OwnGroupKeys
             OwnSentLedger.ROWS.put(row, encode(after));
         }
         READ.put(normalized(groupIdentifier), Collections.unmodifiableList(after));
+        // KHANDAQ (GRP-21, docs/DESIGN-group-member-proof.md section 7): a key of ours new in a group we had another
+        // key in (we joined it again): the members we are linked with there hear a silent offer from it.
+        if (newest && !before.isEmpty() && !before.get(0).equals(normalized(key)))
+        {
+            GroupContactExchange.ownKeyChangedLater(groupIdentifier, key);
+        }
     }
 
     /** A new run, or another profile: the rows are read again. */

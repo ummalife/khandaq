@@ -6883,6 +6883,9 @@ public class MainActivity extends KqActivity
             // change between the two, and never to a relay (161, DESIGN-contact-ids.md).
             ContactIds.onConnectionChanged(friend_number, f.tox_public_key_string, f.TOX_CONNECTION_real,
                                            a_TOX_CONNECTION);
+            // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 4): the claims of members to be this contact
+            // are asked about, once a connection.
+            GroupMemberProof.onConnectionChanged(f.tox_public_key_string, f.TOX_CONNECTION_real, a_TOX_CONNECTION);
 
             if (f.TOX_CONNECTION_real != a_TOX_CONNECTION)
             {

@@ -51,9 +51,11 @@ public class AirMemberContactsWiringTest
     @Test
     public void what_is_kept_goes_with_an_exchange_a_removed_contact_a_new_photo_and_a_profile() throws Exception
     {
-        assertTrue(bare(body(code("GroupContactExchange.java"), "private static void rememberMember(")).contains(
-                "ROWS.put(slot,next.toString());AirMemberContacts.forgetGroup(gid);"
-                + "AirRepository.requestChatRefresh();"));
+        // KHANDAQ (SEC-08): a link is kept once its contact confirmed the member (GroupMemberProof).
+        assertTrue(bare(body(code("GroupContactExchange.java"), "static synchronized void confirmClaim(")).contains(
+                "rows.put(memberSlot(claim.groupId,claim.memberKey),link.toString());"
+                + "rows.remove(claimSlot(claim.groupId,claim.memberKey));"
+                + "AirMemberContacts.forgetGroup(claim.groupId);AirRepository.requestChatRefresh();"));
         assertTrue(bare(body(code("HelperFriend.java"), "static void delete_friend(final String friend_pubkey)"))
                            .contains("AirMemberContacts.forgetContact(friend_pubkey);"));
         assertTrue(bare(body(code("HelperGeneric.java"), "static void update_display_friend_avatar(")).contains(

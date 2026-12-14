@@ -339,6 +339,14 @@ GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::Fo
     if (!taken.refusal.isEmpty() || pieces.isEmpty()) {
         return taken;
     }
+    // KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): each file under the name it came
+    // with (sendNameOf), never the name this device keeps it under.
+    for (const Air::ForwardPiece& piece : pieces) {
+        for (int i = 0; i < piece.paths.size() && i < piece.names.size(); ++i) {
+            forwardNames.insert(piece.paths.at(i),
+                                Air::forwardFileName(piece.names.at(i), piece.paths.at(i)));
+        }
+    }
     // KHANDAQ (inbox #122): each as a message of its own, through the paths of this chat, which
     // say what went (personSent) and why a file did not (sayFilesNotSent) back here.
     forwarding = true;
@@ -974,6 +982,7 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
                 return;
             }
             forwarded.filePath = file.filePath;
+            forwarded.fileName = file.fileName;
             withFiles = true;
             // KHANDAQ (inbox #153, DESIGN-forward-multi.md section 5): a photo or a video goes with
             // the caption the transcript shows under it, right after it as this chat sends a

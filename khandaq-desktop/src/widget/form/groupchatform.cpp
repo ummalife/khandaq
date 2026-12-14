@@ -2005,7 +2005,7 @@ bool GroupChatForm::sendFilesToGroup(const QStringList& paths)
             continue;
         }
 
-        QString sendName = info.fileName();
+        QString sendName = sendNameOf(path);
         QByteArray payload;
 
         if (info.size() <= static_cast<qint64>(NGC_SINGLE_PKT_MAX_FILESIZE)) {

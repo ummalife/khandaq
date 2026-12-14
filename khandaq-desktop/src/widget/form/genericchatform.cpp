@@ -880,6 +880,12 @@ void GenericChatForm::onPasteFiles(const QStringList& paths)
     std::ignore = paths;
 }
 
+QString GenericChatForm::sendNameOf(const QString& path) const
+{
+    const auto named = forwardNames.constFind(path);
+    return named != forwardNames.cend() ? named.value() : QFileInfo(path).fileName();
+}
+
 void GenericChatForm::sendPreparedFiles(const QStringList& paths)
 {
     std::ignore = paths;

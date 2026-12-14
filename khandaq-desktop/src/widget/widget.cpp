@@ -9558,6 +9558,13 @@ void Widget::sendForward(GenericChatForm* from, const QVector<Air::ForwardItem>&
                 for (const QString& path : refused) {
                     Air::ForwardItem file;
                     file.filePath = path;
+                    // KHANDAQ (15.12.2026): as a file, under the name it came with.
+                    for (const Air::ForwardItem& item : items) {
+                        if (item.filePath == path) {
+                            file.fileName = item.fileName;
+                            break;
+                        }
+                    }
                     asFiles.append(file);
                 }
                 const QString words = going.isEmpty() ? comment : QString();

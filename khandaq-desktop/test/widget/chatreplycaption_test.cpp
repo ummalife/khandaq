@@ -490,6 +490,7 @@ private slots:
     void theLineOverAForwardSaysWhomItsHeaderNames();
     void forwardScreenshots();
     void anAlbumIsForwardedAsOneAlbum();
+    void aFileIsForwardedUnderTheNameItCameWith();
     void aPictureGoesWithItsCaption();
     void thePlateOfAPinnedPictureSaysItsCaption();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data();
@@ -2551,6 +2552,38 @@ void TestChatReplyCaption::forwardScreenshots()
  * files one by one and its caption as a text of its own. Chosen with words before it, the words go
  * first, as they stand in the log.
  */
+/**
+ * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): Forward on a file hands the window the
+ * name it came with beside the file on this device, which the chat it goes to sends it under: a
+ * group's voice note whose name was taken is kept as "voice_1A2B3C4D.file (1).m4a" here, and went
+ * on under that name before, a file to every client and no voice note.
+ */
+void TestChatReplyCaption::aFileIsForwardedUnderTheNameItCameWith()
+{
+    makeLog(1);
+    const QString path = files.filePath(QStringLiteral("voice_1A2B3C4D.file (1).m4a"));
+    {
+        QFile out(path);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(QByteArray(4000, 'v')), qint64{4000});
+    }
+    putFile(0, maryam, start, QStringLiteral("voice_1A2B3C4D.file.m4a"), path, QByteArray());
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form = formOf(friendList.findFriend(maryam), dispatcher, true);
+
+    const QVector<Air::ForwardItem> items = forwardOf(*form, {0});
+    QCOMPARE(items.size(), 1);
+    QCOMPARE(items.first().filePath, path);
+    QCOMPARE(items.first().fileName, QStringLiteral("voice_1A2B3C4D.file.m4a"));
+    const Air::ForwardPlan plan =
+        Air::forwardPlan({QStringLiteral("f:A1")}, Air::forwardFactsOf(items, nullptr), QString());
+    QCOMPARE(plan.chats.size(), 1);
+    const QVector<Air::ForwardPiece> pieces =
+        Air::forwardPieces(plan.chats.first(), items, Air::englishForwardWords());
+    QCOMPARE(pieces.size(), 1);
+    QCOMPARE(pieces.first().names, QStringList{QStringLiteral("voice_1A2B3C4D.file.m4a")});
+}
+
 void TestChatReplyCaption::anAlbumIsForwardedAsOneAlbum()
 {
     Air::Album::Tag tag;

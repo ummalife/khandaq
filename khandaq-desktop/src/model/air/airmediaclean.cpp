@@ -2250,7 +2250,13 @@ QVector<ForwardItem> forwardPrepared(const QVector<ForwardItem>& items,
                 }
                 continue;
             }
-            item.filePath = prepared.value(item.filePath);
+            const QString copy = prepared.value(item.filePath);
+            // KHANDAQ (15.12.2026): a copy cleaned for the forward goes under the name it was
+            // written under; a file that goes as it is keeps the name it came with.
+            if (copy != item.filePath) {
+                item.fileName.clear();
+            }
+            item.filePath = copy;
         }
         going.append(item);
     }

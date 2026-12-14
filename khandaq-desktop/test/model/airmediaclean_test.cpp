@@ -148,6 +148,7 @@ private slots:
     void theSourceIsNeverChanged();
     void theMediaOfAForward();
     void aForwardWithoutWhatWasRefused();
+    void aFileThatGoesAsItIsKeepsTheNameItCameWith();
 };
 
 void TestAirMediaClean::theVectorsAreRead()
@@ -712,6 +713,38 @@ void TestAirMediaClean::aForwardWithoutWhatWasRefused()
                                                   QStringLiteral("/sent/video_00000003.mov")}));
     QCOMPARE(going.at(3).row.text, QStringLiteral("The garden"));
     QCOMPARE(refused, QStringList{QStringLiteral("/in/broken.jpg")});
+}
+
+/**
+ * @brief KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): a file that goes on as it is
+ * keeps the name it came with; a photo cleaned for the forward goes under the name of its copy, and
+ * one that goes as it is (nothing to clean) keeps its name too.
+ */
+void TestAirMediaClean::aFileThatGoesAsItIsKeepsTheNameItCameWith()
+{
+    Air::ForwardItem photo;
+    photo.filePath = QStringLiteral("/in/IMG_1 (1).jpg");
+    photo.fileName = QStringLiteral("IMG_1.jpg");
+    Air::ForwardItem voice;
+    voice.filePath = QStringLiteral("/in/voice_1A2B3C4D.file (1).m4a");
+    voice.fileName = QStringLiteral("voice_1A2B3C4D.file.m4a");
+    Air::ForwardItem asItIs;
+    asItIs.filePath = QStringLiteral("/in/clip (1).mp4");
+    asItIs.fileName = QStringLiteral("clip.mp4");
+    const QHash<QString, QString> prepared = {
+        {QStringLiteral("/in/IMG_1 (1).jpg"), QStringLiteral("/sent/photo_00000001.jpg")},
+        {QStringLiteral("/in/clip (1).mp4"), QStringLiteral("/in/clip (1).mp4")},
+    };
+    QStringList refused;
+    const QVector<Air::ForwardItem> going =
+        MC::forwardPrepared({photo, voice, asItIs}, prepared, &refused);
+    QCOMPARE(going.size(), 3);
+    QCOMPARE(going.at(0).filePath, QStringLiteral("/sent/photo_00000001.jpg"));
+    QVERIFY(going.at(0).fileName.isEmpty());
+    QCOMPARE(going.at(1).filePath, QStringLiteral("/in/voice_1A2B3C4D.file (1).m4a"));
+    QCOMPARE(going.at(1).fileName, QStringLiteral("voice_1A2B3C4D.file.m4a"));
+    QCOMPARE(going.at(2).fileName, QStringLiteral("clip.mp4"));
+    QVERIFY(refused.isEmpty());
 }
 
 /**

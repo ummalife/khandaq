@@ -146,7 +146,7 @@ void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool
     qint64 needed = 0;
     for (const QString& path : paths) {
         const QFileInfo info(path);
-        const QString fileName = info.fileName();
+        const QString fileName = sendNameOf(path);
         if (!info.isFile() || !info.isReadable()) {
             refusals.append(
                 AirStrings::text(AirStrings::Text::FileUnreadable).arg(Names::isolate(fileName)));

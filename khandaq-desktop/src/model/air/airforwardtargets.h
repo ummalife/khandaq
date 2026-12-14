@@ -197,9 +197,23 @@ struct ForwardPiece
     QString text;
     /** The file, or the files of an album in their order. */
     QStringList paths;
+    /**
+     * KHANDAQ (15.12.2026): the names the files came with, in the order of paths, which they go out
+     * under (forwardFileName); empty when not known.
+     */
+    QStringList names;
 
     bool operator==(const ForwardPiece& other) const;
 };
+
+/**
+ * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): the name a forwarded file goes out
+ * under: name, the one it came with or went out under, never the one this device keeps it under at
+ * path (a group's file whose name was taken is kept as "voice_1A2B3C4D.file (1).m4a", no voice
+ * note's name any more; iOS ChatMovableDateCell.forwardFileName). A name that is empty, "." or
+ * could step out of a folder ("/", "\\" or "..") gives the name of the path.
+ */
+QString forwardFileName(const QString& name, const QString& path);
 
 /**
  * The sends of one chat as it takes them: the comment as it is, a text as writeForward writes it

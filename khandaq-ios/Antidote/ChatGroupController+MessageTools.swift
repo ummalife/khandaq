@@ -769,6 +769,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                                   bubbleSnapshot: snapshot,
                                   keepingAbove: logBottom,
                                   showsReactions: !message.groupPrivateMessage,
+                                  deletesIn: AutoDeleteWords.menuLine(of: message),
                                   onPick: { [weak self] emoji in
                                       guard let self = self else { return }
                                       self.submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: self.chat)

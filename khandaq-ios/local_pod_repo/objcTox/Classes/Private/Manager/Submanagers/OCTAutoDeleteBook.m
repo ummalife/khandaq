@@ -12,12 +12,18 @@
 #import "OCTMessageText.h"
 #import "OCTMessageFile.h"
 #import "OCTMessageCall.h"
+#import "OCTNgcKeyValue.h"
 #import "OCTLogging.h"
 
 NSString *const kOCTAutoDeleteLinePayloadKey = @"autoDelete";
 NSString *const kOCTAutoDeleteLinePeriodKey = @"period";
 NSString *const kOCTAutoDeleteDefaultKey = @"kqad_default";
 NSString *const kOCTAutoDeletePersonKeyPrefix = @"kqad_p:";
+NSString *const kOCTAutoDeleteGroupKeyPrefix = @"kqad_g:";
+const int64_t kOCTAutoDeleteGroupPendingMs = 10 * 60 * 1000;
+const NSUInteger kOCTAutoDeleteGroupPendingMost = 256;
+/// Khandaq Community: no timer, and no end taken for it (section 2, rule 3; OCTNewMemberHistory keeps its id).
+static NSString *const kOCTAutoDeleteCommunityChatIdHex = @"CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F";
 
 static const NSUInteger kPublicKeyHexLength = 64;
 
@@ -134,6 +140,17 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
 
 @end
 
+#pragma mark - An end of a group that waits for its message
+
+@interface OCTAutoDeleteWaiting : NSObject
+@property (nonatomic, strong) OCTAutoDeleteEndPacket *end;
+@property (nonatomic, assign) BOOL firstHand;
+@property (nonatomic, assign) int64_t heldAtMs;
+@end
+
+@implementation OCTAutoDeleteWaiting
+@end
+
 #pragma mark - The book
 
 @interface OCTAutoDeleteBook ()
@@ -144,6 +161,9 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *pendingOrder;
 /// person key -> when our timer last went to them in this run.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *sentAt;
+/// group chat id -> ("AUTHOR/kind/ANCHOR" -> end), oldest first: ends of a group that came before their message.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableDictionary<NSString *, OCTAutoDeleteWaiting *> *> *groupPending;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray<NSString *> *> *groupPendingOrder;
 
 @end
 
@@ -157,6 +177,8 @@ static OCTAutoDeleteChanger OCTADChanger(id value)
         _pending = [NSMutableDictionary new];
         _pendingOrder = [NSMutableDictionary new];
         _sentAt = [NSMutableDictionary new];
+        _groupPending = [NSMutableDictionary new];
+        _groupPendingOrder = [NSMutableDictionary new];
     }
     return self;
 }
@@ -633,6 +655,331 @@ static NSString *OCTADEnglishPeriod(int64_t period)
              kOCTAutoDeleteLinePeriodKey : @(OCTADInt(object[kOCTAutoDeleteLinePeriodKey]))};
 }
 
+#pragma mark Our own timer in a group, and the ends of its messages
+
+static BOOL OCTADIsKey(NSString *key)
+{
+    if (key.length != kPublicKeyHexLength) {
+        return NO;
+    }
+    NSCharacterSet *hex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"];
+    return [[key stringByTrimmingCharactersInSet:hex] length] == 0;
+}
+
+- (nullable NSString *)groupKeyOfChat:(nullable OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup || chat.isSavedMessages) {
+        return nil;
+    }
+    NSString *key = chat.groupChatIdHex.uppercaseString;
+    if (! OCTADIsKey(key) || [key isEqualToString:kOCTAutoDeleteCommunityChatIdHex]) {
+        return nil;
+    }
+    return key;
+}
+
+- (int64_t)ownPeriodInChat:(OCTChat *)chat
+{
+    NSString *key = [self groupKeyOfChat:chat];
+    if (! key) {
+        return 0;
+    }
+    const int64_t period = [[self.realmManager ngcValueForKey:[kOCTAutoDeleteGroupKeyPrefix stringByAppendingString:key]] longLongValue];
+    return [OCTAutoDelete isValidPeriod:period] ? period : 0;
+}
+
+- (nullable NSString *)setOwnPeriod:(int64_t)period inChat:(OCTChat *)chat byDefault:(BOOL)byDefault
+{
+    NSString *key = [self groupKeyOfChat:chat];
+    if (! key || (period != 0 && ! [OCTAutoDelete isValidPeriod:period])) {
+        return nil;
+    }
+    NSString *line = [OCTAutoDelete ownLineFromPeriod:[self ownPeriodInChat:chat] toPeriod:period byDefault:byDefault];
+    if (! line) {
+        return nil;
+    }
+    [self.realmManager setNgcValue:[NSString stringWithFormat:@"%lld", (long long)period]
+                            forKey:[kOCTAutoDeleteGroupKeyPrefix stringByAppendingString:key]];
+    OCTLogInfo(@"auto-delete: our own timer in a group, line %@, period %lld", line, (long long)period);
+    [self addLine:line period:period inChat:chat];
+    return line;
+}
+
+- (void)beginGroupWithDefaultInChat:(OCTChat *)chat
+{
+    NSString *key = [self groupKeyOfChat:chat];
+    const int64_t period = [OCTAutoDelete defaultOwnBegins:kOCTAutoDeleteBeginsGroupJoined defaultPeriod:self.defaultPeriod];
+    if (! key || period == 0 || [self.realmManager ngcValueForKey:[kOCTAutoDeleteGroupKeyPrefix stringByAppendingString:key]]) {
+        return;
+    }
+    [self setOwnPeriod:period inChat:chat byDefault:YES];
+}
+
+- (void)markOurGroupMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    if (! message || message.isInvalidated || message.groupSystemMessage || message.groupHistorySync
+        || message.restoredFromBackup || message.autoDeleteExpires > 0) {
+        return;
+    }
+    const int64_t period = [self ownPeriodInChat:chat];
+    if (period == 0) {
+        return;
+    }
+    const int64_t sent = (int64_t)floor(message.dateInterval);
+    [self write:message expires:(sent + period) * 1000 source:OCTAutoDeleteSourceAuthor sent:sent period:period];
+}
+
++ (nullable NSString *)groupAnchorHexOfMessage:(OCTMessageAbstract *)message kind:(nullable OCTAutoDeleteKind *)kind
+{
+    if (! message || message.isInvalidated) {
+        return nil;
+    }
+    if (message.messageFile) {
+        NSString *hex = message.messageFile.groupMsgIdHashHex.uppercaseString;
+        if (! OCTADIsKey(hex)) {
+            return nil;
+        }
+        if (kind) {
+            *kind = OCTAutoDeleteKindFile;
+        }
+        return hex;
+    }
+    if (message.messageText && message.messageText.messageId > 0) {
+        if (kind) {
+            *kind = OCTAutoDeleteKindText;
+        }
+        return [OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:(uint32_t)message.messageText.messageId]];
+    }
+    return nil;
+}
+
+/// The key of the author a row of a member's kept (the key toxcore gave for the peer that delivered it).
+static NSString *OCTADAuthorOf(OCTMessageAbstract *message)
+{
+    NSString *key = message.messageFile ? message.messageFile.groupSenderPubkey : message.messageText.groupSenderPubkey;
+    return OCTADIsKey(key) ? key.uppercaseString : nil;
+}
+
+- (nullable NSData *)groupEndPacketOfMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    if (! [self groupKeyOfChat:chat] || ! message || message.isInvalidated || message.autoDeleteExpires == 0
+        || message.autoDeleteSource == OCTAutoDeleteSourceJudged || message.autoDeleteSent <= 0
+        || ! [OCTAutoDelete isValidPeriod:message.autoDeletePeriod]) {
+        return nil;
+    }
+    OCTAutoDeleteKind kind = OCTAutoDeleteKindText;
+    NSData *anchor = [OCTAutoDelete anchorFromHex:[OCTAutoDeleteBook groupAnchorHexOfMessage:message kind:&kind]];
+    NSString *author = message.isOutgoing ? (self.ourGroupKey ? self.ourGroupKey(chat) : nil) : OCTADAuthorOf(message);
+    NSData *authorBytes = OCTADIsKey(author) ? [OCTAutoDelete anchorFromHex:author] : nil;
+    if (! anchor || ! authorBytes) {
+        return nil;
+    }
+    return [OCTAutoDelete groupEndPacketWithKind:kind
+                                          anchor:anchor
+                                          author:authorBytes
+                                     sentSeconds:message.autoDeleteSent
+                                          period:message.autoDeletePeriod];
+}
+
+static NSString *OCTADWaitKey(NSString *author, OCTAutoDeleteKind kind, NSString *anchorHex)
+{
+    return [NSString stringWithFormat:@"%@/%d/%@", author.uppercaseString, (int)kind, anchorHex.uppercaseString];
+}
+
+- (nullable OCTAutoDeleteWaiting *)waitingInGroup:(NSString *)group key:(NSString *)waitKey remove:(BOOL)remove nowMs:(int64_t)nowMs
+{
+    OCTAutoDeleteWaiting *waiting = self.groupPending[group][waitKey];
+    if (waiting && remove) {
+        [self.groupPending[group] removeObjectForKey:waitKey];
+        [self.groupPendingOrder[group] removeObject:waitKey];
+    }
+    return (waiting && nowMs - waiting.heldAtMs <= kOCTAutoDeleteGroupPendingMs) ? waiting : nil;
+}
+
+- (void)holdGroupEnd:(OCTAutoDeleteEndPacket *)end group:(NSString *)group firstHand:(BOOL)firstHand nowMs:(int64_t)nowMs
+{
+    NSMutableDictionary<NSString *, OCTAutoDeleteWaiting *> *map = self.groupPending[group];
+    NSMutableArray<NSString *> *order = self.groupPendingOrder[group];
+    if (! map) {
+        map = [NSMutableDictionary new];
+        order = [NSMutableArray new];
+        self.groupPending[group] = map;
+        self.groupPendingOrder[group] = order;
+    }
+    NSString *key = OCTADWaitKey(end.authorHex, end.kind, end.anchorHex);
+    OCTAutoDeleteWaiting *there = map[key];
+    // The author's own waits already: a relayed one does not replace it.
+    if (there && there.firstHand && ! firstHand && nowMs - there.heldAtMs <= kOCTAutoDeleteGroupPendingMs) {
+        return;
+    }
+    OCTAutoDeleteWaiting *waiting = [OCTAutoDeleteWaiting new];
+    waiting.end = end;
+    waiting.firstHand = firstHand;
+    waiting.heldAtMs = nowMs;
+    [order removeObject:key];
+    map[key] = waiting;
+    [order addObject:key];
+    while (order.count > 0 && (order.count > kOCTAutoDeleteGroupPendingMost
+                               || nowMs - map[order.firstObject].heldAtMs > kOCTAutoDeleteGroupPendingMs)) {
+        [map removeObjectForKey:order.firstObject];
+        [order removeObjectAtIndex:0];
+    }
+}
+
+- (nullable OCTMessageAbstract *)groupRowInChat:(OCTChat *)chat author:(NSString *)author end:(OCTAutoDeleteEndPacket *)end
+{
+    NSPredicate *predicate;
+    if (end.kind == OCTAutoDeleteKindFile) {
+        predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
+                     chat.uniqueIdentifier, end.anchorHex];
+    }
+    else {
+        const uint8_t *b = end.anchor.bytes;
+        const uint32_t messageId = ((uint32_t)b[0] << 24) | ((uint32_t)b[1] << 16) | ((uint32_t)b[2] << 8) | (uint32_t)b[3];
+        predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText.messageId == %@ AND groupSystemMessage == NO",
+                     chat.uniqueIdentifier, @(messageId)];
+    }
+    RLMResults *found = [self.realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+    for (OCTMessageAbstract *message in found) {
+        if (message.isInvalidated || message.isOutgoing) {
+            continue;
+        }
+        NSString *kept = OCTADAuthorOf(message);
+        if (! kept || [kept isEqualToString:author.uppercaseString]) {
+            return message;
+        }
+    }
+    return nil;
+}
+
+- (void)takeGroupEndPacket:(NSData *)packet
+                    inChat:(OCTChat *)chat
+                 senderKey:(nullable NSString *)senderKey
+                 privately:(BOOL)privately
+{
+    NSString *group = [self groupKeyOfChat:chat];
+    OCTAutoDeleteEndPacket *end = [OCTAutoDelete readGroupEndPacket:packet];
+    if (! group || ! end || ! OCTADIsKey(senderKey)) {
+        return;
+    }
+    NSString *author = end.authorHex;
+    NSString *ours = self.ourGroupKey ? self.ourGroupKey(chat).uppercaseString : nil;
+    // An end that names a message of ours is dropped (section 6, rule 3).
+    if (ours && [author isEqualToString:ours]) {
+        return;
+    }
+    const BOOL firstHand = [author isEqualToString:senderKey.uppercaseString];
+    // A relayed end comes only from the server of a serve, to us alone (section 8, rule 1).
+    if (! firstHand && ! privately) {
+        return;
+    }
+    const int64_t now = [self nowMs];
+    OCTMessageAbstract *row = [self groupRowInChat:chat author:author end:end];
+    if (! row) {
+        [self holdGroupEnd:end group:group firstHand:firstHand nowMs:now];
+        return;
+    }
+    [self takeGroupEnd:end firstHand:firstHand forRow:row];
+}
+
+- (void)takeGroupEnd:(OCTAutoDeleteEndPacket *)end firstHand:(BOOL)firstHand forRow:(OCTMessageAbstract *)row
+{
+    OCTAutoDeleteHeldEnd *held = nil;
+    if (row.autoDeleteExpires > 0 && row.autoDeleteSource != OCTAutoDeleteSourceJudged) {
+        held = [[OCTAutoDeleteHeldEnd alloc] initWithFirstHand:(row.autoDeleteSource == OCTAutoDeleteSourceAuthor)
+                                                     expiresMs:row.autoDeleteExpires];
+    }
+    const int64_t expires = [OCTAutoDelete groupEndOurs:NO arrivedMs:(int64_t)(row.dateInterval * 1000.0) end:end];
+    OCTAutoDeleteHeldEnd *incoming = [[OCTAutoDeleteHeldEnd alloc] initWithFirstHand:firstHand expiresMs:expires];
+    OCTAutoDeleteHeldEnd *after = [OCTAutoDelete takeEndHeld:held incoming:incoming];
+    if (after != incoming) {
+        return;
+    }
+    [self write:row
+        expires:after.expiresMs
+         source:(after.firstHand ? OCTAutoDeleteSourceAuthor : OCTAutoDeleteSourceRelayed)
+           sent:end.sentSeconds
+         period:end.period];
+}
+
+- (BOOL)refusesGroupMessageInChat:(OCTChat *)chat
+                        authorKey:(nullable NSString *)authorKey
+                             kind:(OCTAutoDeleteKind)kind
+                        anchorHex:(nullable NSString *)anchorHex
+{
+    NSString *group = [self groupKeyOfChat:chat];
+    if (! group || ! OCTADIsKey(authorKey) || ! OCTADIsKey(anchorHex)) {
+        return NO;
+    }
+    const int64_t now = [self nowMs];
+    NSString *key = OCTADWaitKey(authorKey, kind, anchorHex);
+    OCTAutoDeleteWaiting *waiting = [self waitingInGroup:group key:key remove:NO nowMs:now];
+    if (! waiting || [OCTAutoDelete keepsExpires:[OCTAutoDelete groupEndOurs:NO arrivedMs:now end:waiting.end] nowMs:now]) {
+        return NO;
+    }
+    [self waitingInGroup:group key:key remove:YES nowMs:now];
+    OCTLogInfo(@"auto-delete: a message of a group came after its end, not kept");
+    return YES;
+}
+
+- (void)judgeGroupMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat authorKey:(nullable NSString *)authorKey
+{
+    NSString *group = [self groupKeyOfChat:chat];
+    if (! group || ! message || message.isInvalidated || message.groupSystemMessage || message.isOutgoing) {
+        return;
+    }
+    OCTAutoDeleteKind kind = OCTAutoDeleteKindText;
+    NSString *anchor = [OCTAutoDeleteBook groupAnchorHexOfMessage:message kind:&kind];
+    NSString *author = OCTADIsKey(authorKey) ? authorKey : OCTADAuthorOf(message);
+    if (! anchor || ! OCTADIsKey(author)) {
+        return;
+    }
+    OCTAutoDeleteWaiting *waiting = [self waitingInGroup:group key:OCTADWaitKey(author, kind, anchor) remove:YES nowMs:[self nowMs]];
+    if (waiting) {
+        [self takeGroupEnd:waiting.end firstHand:waiting.firstHand forRow:message];
+    }
+}
+
+- (NSArray<NSData *> *)groupEndPacketsToResendInChat:(OCTChat *)chat
+{
+    if (! [self groupKeyOfChat:chat]) {
+        return @[];
+    }
+    const int64_t now = [self nowMs];
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND autoDeleteSource == %ld AND autoDeleteExpires > %@ AND "
+                              @"groupPrivateMessage == NO AND groupSystemMessage == NO AND dateInterval >= %@",
+                              chat.uniqueIdentifier, (long)OCTAutoDeleteSourceAuthor, @(now + kOCTAutoDeleteServeMarginMs),
+                              @((double)(now - kOCTAutoDeleteResendWindowMs) / 1000.0)];
+    RLMResults *rows = [self.realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+    NSMutableArray<OCTAutoDeleteOwn *> *own = [NSMutableArray new];
+    NSMutableDictionary<NSString *, OCTMessageAbstract *> *byId = [NSMutableDictionary new];
+    for (OCTMessageAbstract *message in rows) {
+        if (! message.isOutgoing || message.uniqueIdentifier.length == 0
+            || ! [OCTAutoDeleteBook groupAnchorHexOfMessage:message kind:nil]) {
+            continue;
+        }
+        [own addObject:[[OCTAutoDeleteOwn alloc] initWithIdentifier:message.uniqueIdentifier
+                                                        sentSeconds:message.autoDeleteSent
+                                                          expiresMs:message.autoDeleteExpires]];
+        byId[message.uniqueIdentifier] = message;
+    }
+    NSMutableArray<NSData *> *packets = [NSMutableArray new];
+    for (OCTAutoDeleteOwn *one in [OCTAutoDelete resendOwn:own nowMs:now]) {
+        NSData *packet = [self groupEndPacketOfMessage:byId[one.identifier] inChat:chat];
+        if (packet) {
+            [packets addObject:packet];
+        }
+    }
+    return packets;
+}
+
++ (NSPredicate *)servedPredicateAtMs:(int64_t)nowMs
+{
+    return [NSPredicate predicateWithFormat:@"autoDeleteExpires == 0 OR autoDeleteExpires > %@",
+            @(nowMs + kOCTAutoDeleteServeMarginMs)];
+}
+
 #pragma mark What is due
 
 - (NSArray<OCTMessageAbstract *> *)dueMessagesAtMs:(int64_t)nowMs limit:(NSUInteger)limit
@@ -669,6 +1016,32 @@ static NSString *OCTADEnglishPeriod(int64_t period)
         return NO;
     }
     return ! [OCTAutoDelete keepsExpires:message.autoDeleteExpires nowMs:nowMs];
+}
+
+#pragma mark - A restored backup
+
++ (void)restoreTimers:(NSDictionary<NSString *, NSString *> *)timers inRealm:(RLMRealm *)realm
+{
+    for (NSString *key in timers) {
+        NSString *value = timers[key];
+        const BOOL ours = [key isEqualToString:kOCTAutoDeleteDefaultKey]
+                          || ([key hasPrefix:kOCTAutoDeletePersonKeyPrefix] && key.length > kOCTAutoDeletePersonKeyPrefix.length)
+                          || ([key hasPrefix:kOCTAutoDeleteGroupKeyPrefix] && key.length > kOCTAutoDeleteGroupKeyPrefix.length
+                              && ! [key isEqualToString:[kOCTAutoDeleteGroupKeyPrefix stringByAppendingString:kOCTAutoDeleteCommunityChatIdHex]]);
+        if (! ours || value.length == 0) {
+            continue;
+        }
+        OCTNgcKeyValue *row = [OCTNgcKeyValue objectInRealm:realm forPrimaryKey:key];
+        if (row) {
+            row.value = value;
+        }
+        else {
+            row = [OCTNgcKeyValue new];
+            row.uniqueIdentifier = key;
+            row.value = value;
+            [realm addObject:row];
+        }
+    }
 }
 
 @end

@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d মাস";
 
+"air_autodelete_restored" = "%dটি মেসেজ আগেই স্বয়ংক্রিয়ভাবে মুছে গিয়েছিল।";
+
 "air_autodelete_weeks" = "%d সপ্তাহ";

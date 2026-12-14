@@ -16,6 +16,7 @@
 #import "OCTGroupPeer.h"
 #import "OCTGroupMember.h"
 #import "OCTChatBadge.h"
+#import "OCTAutoDeleteBook.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTToxConstants.h"
@@ -2294,6 +2295,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
                                   chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
+        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]];
         // KHANDAQ (0.2.56): in the order the chat shows them, ties included (+chatOrderSortDescriptorsAscending:).
         RLMResults *sorted = [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 
@@ -2337,6 +2340,8 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                   @"(messageText != nil OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.fileSize <= %llu))",
                                   chat.uniqueIdentifier, since, (int)OCTMessageFileTypeReady, kMaxSyncFileBytes];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
+        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]];
         // KHANDAQ (0.2.56): in the order the chat shows them, ties included (+chatOrderSortDescriptorsAscending:).
         RLMResults *sorted = [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 
@@ -2375,6 +2380,9 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                   @"chatUniqueIdentifier == %@ AND dateInterval >= %@ AND groupSystemMessage == NO AND "
                                   @"restoredFromBackup == NO AND (messageText != nil OR messageFile != nil)",
                                   chat.uniqueIdentifier, @(since)];
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): never a row past its end or with 60 s or less left.
+        predicate = [NSCompoundPredicate andPredicateWithSubpredicates:@[
+            predicate, [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0)]]];
         RLMResults *sorted = [[OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]
                               sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
 

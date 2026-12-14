@@ -1,0 +1,304 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (task 31, docs/AUTO-DELETE.md sections 2.2, 5.2, 6 and 8): auto-delete in a group on iOS, through objcTox's book
+ (OCTAutoDeleteBook) on a Realm of the test's own: our own timer and its line on this device alone, the default for a
+ group that begins here, the end of a message of ours (02 68) as the contract's packets are built, a member's end first
+ hand and one a server relays, an end that comes before its message, a message of history that came after its end, the
+ ends sent again to a member who joins, the rows a serve leaves out, and the sweep of a group's rows through the delete of
+ the group. Khandaq Community has none of it.
+ */
+final class AutoDeleteGroupTests: XCTestCase {
+    private var directory: URL?
+    private var realmManager: OCTRealmManager?
+    private var book: OCTAutoDeleteBook?
+    private var chat: OCTChat?
+    private var sent: [(peer: String?, hex: String)] = []
+    private var clock: Int64 = Int64(Date().timeIntervalSince1970) * 1000
+
+    private let ourKey = String(repeating: "A", count: 64)
+    private let aminaKey = String(repeating: "B", count: 64)
+    private let yusufKey = String(repeating: "C", count: 64)
+    private let groupId = String(repeating: "D", count: 64)
+    private let communityId = "CFF1995F235303B88C4EF1CE903DCEDC77CEAC82DD1323DAB2CACD2EF840646F"
+
+    override func setUp() {
+        super.setUp()
+        do {
+            try makeGroup()
+        }
+        catch {
+            XCTFail("no group: \(error)")
+        }
+    }
+
+    override func tearDown() {
+        book = nil
+        chat = nil
+        realmManager = nil
+        if let directory = directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        super.tearDown()
+    }
+
+    // MARK: - Our own timer (section 5.2)
+
+    func testOurOwnTimerIsKeptAndSaidOnThisDeviceAlone() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        XCTAssertEqual(book.ownPeriod(in: chat), 0)
+        XCTAssertEqual(book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false), kOCTAutoDeleteLineOwnSet)
+        XCTAssertEqual(book.ownPeriod(in: chat), kOCTAutoDeleteDay)
+        XCTAssertNil(book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false), "the same period changes nothing")
+        XCTAssertEqual(book.setOwn(period: 0, in: chat, byDefault: false), kOCTAutoDeleteLineOwnOff)
+        XCTAssertEqual(try lines(), ["ownSet 86400", "ownOff 0"])
+        XCTAssertTrue(sent.isEmpty, "nothing goes to the group for our own timer")
+    }
+
+    func testTheDefaultBeginsAGroupMadeOrJoinedHereOnce() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        book.beginGroupWithDefault(in: chat)
+        XCTAssertEqual(book.ownPeriod(in: chat), 0, "the default is off")
+        book.defaultPeriod = kOCTAutoDeleteWeek
+        book.beginGroupWithDefault(in: chat)
+        XCTAssertEqual(book.ownPeriod(in: chat), kOCTAutoDeleteWeek)
+        XCTAssertEqual(try lines(), ["ownDefault 604800"])
+        _ = book.setOwn(period: 0, in: chat, byDefault: false)
+        book.beginGroupWithDefault(in: chat)
+        XCTAssertEqual(book.ownPeriod(in: chat), 0, "a group that holds a timer of its own keeps it")
+    }
+
+    func testKhandaqCommunityHasNone() throws {
+        let book = try XCTUnwrap(self.book)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let community = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 7, chatIdHex: communityId,
+                                                                        groupName: "Khandaq Community", privacyState: .public))
+        XCTAssertNil(book.groupKey(of: community))
+        XCTAssertNil(book.setOwn(period: kOCTAutoDeleteDay, in: community, byDefault: false))
+        let row = try theirs("Salam", messageId: 9, author: aminaKey, in: community)
+        book.takeGroupEndPacket(try endPacket(text: 9, author: aminaKey, sent: clock / 1000, period: kOCTAutoDeleteHour),
+                                in: community, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, 0, "an end for Khandaq Community is dropped")
+    }
+
+    // MARK: - Ours (section 6, rule 2)
+
+    func testOurMessageKeepsItsEndAndItsPacketIsTheContracts() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let before = try ours("No timer", messageId: 1)
+        book.markOurGroupMessage(before, in: chat)
+        XCTAssertEqual(before.autoDeleteExpires, 0)
+        XCTAssertNil(book.groupEndPacket(ofMessage: before, in: chat))
+
+        _ = book.setOwn(period: 6 * kOCTAutoDeleteHour, in: chat, byDefault: false)
+        let message = try ours("Salam", messageId: 0x1A2B3C4D)
+        book.markOurGroupMessage(message, in: chat)
+        let sentSeconds = Int64(floor(message.dateInterval))
+        XCTAssertEqual(message.autoDeleteExpires, (sentSeconds + 6 * kOCTAutoDeleteHour) * 1000)
+        XCTAssertEqual(message.autoDeleteSource, OCTAutoDeleteSource.author.rawValue)
+        let packet = try XCTUnwrap(book.groupEndPacket(ofMessage: message, in: chat))
+        let expected = try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: .text, anchor: OCTAutoDelete.textAnchor(groupMessageId: 0x1A2B3C4D),
+                                                                  author: try XCTUnwrap(OCTAutoDelete.anchor(hex: ourKey)),
+                                                                  sentSeconds: sentSeconds, period: 6 * kOCTAutoDeleteHour))
+        XCTAssertEqual(OCTAutoDelete.hex(packet), OCTAutoDelete.hex(expected))
+        XCTAssertNotNil(OCTAutoDelete.readGroupEnd(packet), "its readers take it")
+        XCTAssertEqual(before.autoDeleteExpires, 0, "messages sent before stay")
+    }
+
+    // MARK: - A member's end (section 6, rules 1, 3 and 4)
+
+    func testTheAuthorsEndIsFinalAndARelayedOneStandsUntilItComes() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let row = try theirs("Hello", messageId: 5, author: aminaKey)
+        let sentSeconds = Int64(floor(row.dateInterval)) - 10
+        let relayed = try endPacket(text: 5, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteWeek)
+
+        book.takeGroupEndPacket(relayed, in: chat, senderKey: yusufKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, 0, "a relayed end comes only to us alone")
+        book.takeGroupEndPacket(relayed, in: chat, senderKey: yusufKey, privately: true)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteWeek) * 1000)
+        XCTAssertEqual(row.autoDeleteSource, OCTAutoDeleteSource.relayed.rawValue)
+
+        book.takeGroupEndPacket(try endPacket(text: 5, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000, "the author's own replaces it")
+        XCTAssertEqual(row.autoDeleteSource, OCTAutoDeleteSource.author.rawValue)
+
+        book.takeGroupEndPacket(try endPacket(text: 5, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000, "and is final")
+    }
+
+    func testAnEndOfAnotherAuthorOrOfOursIsDropped() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let row = try theirs("Hello", messageId: 5, author: aminaKey)
+        let sentSeconds = Int64(floor(row.dateInterval))
+        // Yusuf says it is his own message: it is Amina's row, and his end names no row of his here: it waits.
+        book.takeGroupEndPacket(try endPacket(text: 5, author: yusufKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: yusufKey, privately: false)
+        XCTAssertEqual(row.autoDeleteExpires, 0)
+        let mine = try ours("Mine", messageId: 6)
+        book.takeGroupEndPacket(try endPacket(text: 6, author: ourKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: ourKey, privately: false)
+        XCTAssertEqual(mine.autoDeleteExpires, 0, "an end that names a message of ours is dropped")
+    }
+
+    func testAnEndBeforeItsMessageWaitsForIt() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let sentSeconds = clock / 1000 - 5
+        book.takeGroupEndPacket(try endPacket(text: 11, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text,
+                                                anchorHex: OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: 11))))
+        let row = try theirs("Later", messageId: 11, author: aminaKey)
+        book.judgeGroupMessage(row, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(row.autoDeleteExpires, (sentSeconds + kOCTAutoDeleteDay) * 1000)
+
+        // One that waits longer than 10 minutes is forgotten.
+        book.takeGroupEndPacket(try endPacket(text: 12, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        clock += kOCTAutoDeleteGroupPendingMs + 1
+        let late = try theirs("Much later", messageId: 12, author: aminaKey)
+        book.judgeGroupMessage(late, in: chat, authorKey: aminaKey)
+        XCTAssertEqual(late.autoDeleteExpires, 0)
+    }
+
+    func testAMessageThatCameAfterItsEndIsRefused() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        let sentSeconds = clock / 1000 - kOCTAutoDeleteHour - 60
+        book.takeGroupEndPacket(try endPacket(text: 21, author: aminaKey, sent: sentSeconds, period: kOCTAutoDeleteHour),
+                                in: chat, senderKey: yusufKey, privately: true)
+        let anchor = OCTAutoDelete.hex(OCTAutoDelete.textAnchor(groupMessageId: 21))
+        XCTAssertTrue(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor))
+        XCTAssertFalse(book.refusesGroupMessage(in: chat, authorKey: aminaKey, kind: .text, anchorHex: anchor),
+                       "its end is let go with it")
+    }
+
+    // MARK: - A member who joins, and the history (sections 6 rule 2 and 8)
+
+    func testTheEndsOfOurMessagesGoAgainToAMemberWhoJoins() throws {
+        let book = try XCTUnwrap(self.book)
+        let chat = try XCTUnwrap(self.chat)
+        _ = book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false)
+        var expected: [String] = []
+        for id in 1...3 {
+            let message = try ours("Ours \(id)", messageId: OCTToxMessageId(id))
+            book.markOurGroupMessage(message, in: chat)
+            expected.append(OCTAutoDelete.hex(try XCTUnwrap(book.groupEndPacket(ofMessage: message, in: chat))))
+        }
+        let theirsRow = try theirs("Theirs", messageId: 40, author: aminaKey)
+        book.takeGroupEndPacket(try endPacket(text: 40, author: aminaKey, sent: clock / 1000, period: kOCTAutoDeleteDay),
+                                in: chat, senderKey: aminaKey, privately: false)
+        XCTAssertGreaterThan(theirsRow.autoDeleteExpires, 0)
+        XCTAssertEqual(Set(book.groupEndPacketsToResend(in: chat).map { OCTAutoDelete.hex($0) }), Set(expected),
+                       "ours only, each with its end")
+        XCTAssertEqual(book.groupEndPacketsToResend(in: chat).count, 3)
+    }
+
+    func testAServeLeavesOutARowWithSixtySecondsOrLessLeft() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let ends: [Int64] = [0, now + 61_000, now + 60_000, now + 10_000, now - 1]
+        for (index, end) in ends.enumerated() {
+            let row = try theirs("Row \(index)", messageId: OCTToxMessageId(100 + index), author: aminaKey)
+            realmManager.update(row, with: { ($0 as AnyObject).setValue(end, forKey: "autoDeleteExpires") })
+        }
+        let served = realmManager.objects(with: try appClass("OCTMessageAbstract", as: AnyClass.self),
+                                          predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
+                                              NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier),
+                                              OCTAutoDeleteBook.servedPredicate(atMs: now)]))
+        XCTAssertEqual(served?.count, 2, "no timer, and 61 s left")
+    }
+
+    // MARK: - What the group shows
+
+    func testTheLinesOfOurTimerShowWithTheNoticesHidden() throws {
+        let book = try XCTUnwrap(self.book)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        _ = realmManager.addGroupSystemMessage(withText: "Amina joined the group", payload: nil, in: chat)
+        _ = book.setOwn(period: kOCTAutoDeleteDay, in: chat, byDefault: false)
+        let shown = realmManager.objects(with: try appClass("OCTMessageAbstract", as: AnyClass.self),
+                                         predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND (groupSystemMessage == NO OR \(AutoDeleteWords.lineFormat))",
+                                                                chat.uniqueIdentifier))
+        XCTAssertEqual(shown?.count, 1, "the line of our timer, not the member's notice")
+    }
+
+    // MARK: - Helpers
+
+    private func makeGroup() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("auto-delete-group-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.directory = directory
+        let realmManager = try XCTUnwrap(try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("group.realm"), encryptionKey: nil))
+        self.realmManager = realmManager
+        chat = realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: groupId, groupName: "Hiking club",
+                                                 privacyState: .public)
+        let book = try appClass("OCTAutoDeleteBook", as: OCTAutoDeleteBook.Type.self).init(realmManager: realmManager)
+        book.clock = { [weak self] in self?.clock ?? 0 }
+        book.ourGroupKey = { [ourKey] _ in ourKey }
+        book.sendGroupPacket = { [weak self] _, peer, packet in
+            self?.sent.append((peer, OCTAutoDelete.hex(packet)))
+            return true
+        }
+        self.book = book
+    }
+
+    private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        return try GroupTestBed.appClass(name, as: type)
+    }
+
+    /// A text of ours as objcTox stores one toxcore took (peer 0).
+    private func ours(_ text: String, messageId: OCTToxMessageId) throws -> OCTMessageAbstract {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        return try XCTUnwrap(realmManager.addGroupMessage(withText: text, type: .normal, chat: try XCTUnwrap(chat), peerId: 0,
+                                                          peerName: "", messageId: messageId))
+    }
+
+    /// A member's text with its author's key, as the history of the group stores it.
+    private func theirs(_ text: String, messageId: OCTToxMessageId, author: String, in group: OCTChat? = nil) throws -> OCTMessageAbstract {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        return try XCTUnwrap(realmManager.addGroupSyncedMessage(withText: text, type: .normal, chat: try XCTUnwrap(group ?? chat),
+                                                                peerId: 9, peerName: "Amina", senderPubkeyHex: author,
+                                                                messageId: messageId,
+                                                                dateInterval: Date().timeIntervalSince1970))
+    }
+
+    private func endPacket(text messageId: UInt32, author: String, sent: Int64, period: Int64) throws -> Data {
+        return try XCTUnwrap(OCTAutoDelete.groupEndPacket(kind: .text, anchor: OCTAutoDelete.textAnchor(groupMessageId: messageId),
+                                                          author: try XCTUnwrap(OCTAutoDelete.anchor(hex: author)),
+                                                          sentSeconds: sent, period: period))
+    }
+
+    /// The service lines of the group: their key and period.
+    private func lines() throws -> [String] {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let results = realmManager.objects(with: try appClass("OCTMessageAbstract", as: AnyClass.self),
+                                           predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == YES",
+                                                                  chat.uniqueIdentifier))
+            .sortedResults(using: try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+                .chatOrderSortDescriptors(ascending: true))
+        return (0..<results.count).compactMap { index in
+            let message = unsafeBitCast(results.object(at: index) as AnyObject, to: OCTMessageAbstract.self)
+            return OCTAutoDeleteBook.linePayload(of: message).map {
+                "\($0[kOCTAutoDeleteLinePayloadKey] as? String ?? "?") \(($0[kOCTAutoDeleteLinePeriodKey] as? NSNumber)?.int64Value ?? -1)"
+            }
+        }
+    }
+}

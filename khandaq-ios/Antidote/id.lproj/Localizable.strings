@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d bulan";
 
+"air_autodelete_restored" = "%d pesan sudah terhapus otomatis.";
+
 "air_autodelete_weeks" = "%d minggu";

@@ -44,11 +44,17 @@ final class GroupInfoController: AirScrollController {
     private let historyNote = AirKit.note("")
     private let historyFailure = AirKit.note("")
     private var privacyToken: RLMNotificationToken?
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 2.2 and 9.1): our own timer here, for every member who may write.
+    private let autoDelete: OCTAutoDeleteBook?
+    private var offersAutoDelete = false
+    let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title_own"))
 
-    init(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects? = nil) {
+    init(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects? = nil,
+         autoDelete: OCTAutoDeleteBook? = AutoDeleteSweeper.shared.book) {
         self.chat = chat
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
+        self.autoDelete = autoDelete
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
         title = String(localized: "air_group_settings")
@@ -145,6 +151,11 @@ final class GroupInfoController: AirScrollController {
         connected = submanagerGroups.isGroupConnected(for: chat)
         canChooseHistory = submanagerGroups.canChooseNewMemberHistory(in: chat)
         historyVisible = submanagerGroups.isNewMemberHistoryVisible(in: chat)
+        // KHANDAQ (task 31, section 2.2): every member who may write (an observer cannot), never Khandaq Community, not a
+        // group we left.
+        offersAutoDelete = autoDelete?.groupKey(of: chat) != nil
+            && OCTAutoDelete.offersTimer(person: false, saved: false, community: false, contact: false, blocked: false,
+                                         member: isLive, role: role == .observer ? "observer" : "member")
     }
 
     // MARK: Building
@@ -255,6 +266,34 @@ final class GroupInfoController: AirScrollController {
             history.addArrangedSubview(historyFailure)
             updateChoices()
         }
+
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): Auto-delete my messages, after History for new members.
+        if offersAutoDelete, let autoDelete = autoDelete {
+            autoDeleteRow.accessibilityIdentifier = "air.group.settings.autodelete"
+            autoDeleteRow.setValue(AutoDeleteWords.name(autoDelete.ownPeriod(in: chat)))
+            autoDeleteRow.removeTarget(self, action: nil, for: .touchUpInside)
+            autoDeleteRow.addTarget(self, action: #selector(autoDeleteTapped), for: .touchUpInside)
+            addSection(nil, rows: [autoDeleteRow])
+        }
+    }
+
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 2): the choices of our own timer here, with its notes.
+    @objc private func autoDeleteTapped() {
+        guard let autoDelete = autoDelete, !chat.isInvalidated else {
+            return
+        }
+        let choices = AutoDeleteChoicesController(title: String(localized: "air_autodelete_title_own"),
+                                                  held: autoDelete.ownPeriod(in: chat),
+                                                  notes: [String(localized: "air_autodelete_note_own"),
+                                                          String(localized: "air_autodelete_note_old")])
+        choices.onChoose = { [weak self] period in
+            guard let self = self, !self.chat.isInvalidated else {
+                return
+            }
+            _ = self.autoDelete?.setOwn(period: period, in: self.chat, byDefault: false)
+            self.autoDeleteRow.setValue(AutoDeleteWords.name(period))
+        }
+        choices.show(from: self)
     }
 
     /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6): Group password and Member limit right after Who can join, to

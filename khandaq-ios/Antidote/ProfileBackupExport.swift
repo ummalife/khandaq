@@ -35,6 +35,8 @@ enum ProfileBackupExport {
         var save = Data()
         var avatar: Data?
         var blocked: [String] = []
+        /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default timer of new chats, seconds; 0 is off.
+        var autoDeleteDefault: Int64 = 0
         /// The appearance section (KQExchange.fileBytes) as it goes: with the look's photo when it was ticked.
         var appearance: Data?
         var chatLooks = KQJSONObject()
@@ -153,7 +155,11 @@ enum ProfileBackupExport {
                                           counts: counts)
         try put(.meta, meta, needed: true)
         try put(.identity, snapshot.save, needed: true)
-        try put(.profile, ProfileBackup.jsonBytes(.object(KQJSONObject([("blocked", .array(snapshot.blocked.map { .string($0) }))]))),
+        var profileSection = KQJSONObject([("blocked", .array(snapshot.blocked.map { .string($0) }))])
+        if snapshot.autoDeleteDefault > 0 {
+            profileSection["autoDeleteDefault"] = ProfileBackup.integer(snapshot.autoDeleteDefault)
+        }
+        try put(.profile, ProfileBackup.jsonBytes(.object(profileSection)),
                 needed: false)
         if let avatar = snapshot.avatar, ProfileBackup.pictureKind(avatar) != nil, avatar.count <= ProfileBackup.avatarMaxBytes {
             try put(.avatar, avatar, needed: false)

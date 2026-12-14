@@ -18,10 +18,13 @@ final class AutoDeleteSweeper {
     static let eventUserInfoKey = "khq_ad"
 
     private var observers: [NSObjectProtocol] = []
+    /// The session's auto-delete, for the screens that have no chats submanager of their own (a group's settings).
+    private(set) weak var book: OCTAutoDeleteBook?
 
     /// From the start of a session to its end: the messages due go now, and again whenever the app comes to the front.
     func start(chats: OCTSubmanagerChats, center: NotificationCenter = .default) {
         stop()
+        book = chats.autoDelete
         observers.append(center.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil, queue: .main) { note in
             let keys = note.userInfo?[kOCTAutoDeleteRemovedEventKeysKey] as? [String] ?? []
             AutoDeleteSweeper.withdrawNotifications(ofEvents: keys)
@@ -38,6 +41,7 @@ final class AutoDeleteSweeper {
     func stop() {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers = []
+        book = nil
     }
 
     /// The delivered notifications of these events: the push previews (`khq_ev`) and the app's own (`khq_ad`).

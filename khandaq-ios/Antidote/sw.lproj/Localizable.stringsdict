@@ -66,6 +66,22 @@
 			<string>miezi %d</string>
 		</dict>
 	</dict>
+	<key>air_autodelete_restored</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ujumbe %d ulikuwa umeshafutwa kiotomatiki.</string>
+			<key>other</key>
+			<string>Jumbe %d zilikuwa zimeshafutwa kiotomatiki.</string>
+		</dict>
+	</dict>
 	<key>air_autodelete_weeks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

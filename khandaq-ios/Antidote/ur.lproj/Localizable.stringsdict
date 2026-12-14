@@ -66,6 +66,22 @@
 			<string>%d مہینے</string>
 		</dict>
 	</dict>
+	<key>air_autodelete_restored</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d پیغام پہلے ہی خودکار طور پر حذف ہو چکا تھا۔</string>
+			<key>other</key>
+			<string>%d پیغامات پہلے ہی خودکار طور پر حذف ہو چکے تھے۔</string>
+		</dict>
+	</dict>
 	<key>air_autodelete_weeks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

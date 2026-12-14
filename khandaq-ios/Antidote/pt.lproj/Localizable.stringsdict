@@ -74,6 +74,24 @@
 			<string>%d meses</string>
 		</dict>
 	</dict>
+	<key>air_autodelete_restored</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@messages@</string>
+		<key>messages</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>many</key>
+			<string>%d mensagens já tinham sido excluídas automaticamente.</string>
+			<key>one</key>
+			<string>%d mensagem já tinha sido excluída automaticamente.</string>
+			<key>other</key>
+			<string>%d mensagens já tinham sido excluídas automaticamente.</string>
+		</dict>
+	</dict>
 	<key>air_autodelete_weeks</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

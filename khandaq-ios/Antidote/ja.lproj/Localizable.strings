@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%dか月";
 
+"air_autodelete_restored" = "%d件のメッセージはすでに自動削除されていました。";
+
 "air_autodelete_weeks" = "%d週間";

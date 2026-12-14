@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d ወራት";
 
+"air_autodelete_restored" = "%d መልእክቶች በራስ-ሰር ተሰርዘው ነበር።";
+
 "air_autodelete_weeks" = "%d ሳምንታት";

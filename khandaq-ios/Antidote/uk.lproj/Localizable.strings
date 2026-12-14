@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d місяця";
 
+"air_autodelete_restored" = "%d повідомлення вже було видалено автовидаленням.";
+
 "air_autodelete_weeks" = "%d тижня";

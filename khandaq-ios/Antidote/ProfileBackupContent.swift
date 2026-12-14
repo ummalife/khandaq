@@ -211,7 +211,13 @@ extension ProfileBackup {
             }
             keys = items
         }
-        return KQJSONObject([("blocked", .array(keys))])
+        var made = KQJSONObject([("blocked", .array(keys))])
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default timer, left out when it does not hold.
+        let period = autoDeletePeriod(from: json.root["autoDeleteDefault"])
+        if period > 0 {
+            made["autoDeleteDefault"] = integer(period)
+        }
+        return made
     }
 
     static func readChatLooks(_ body: Data) throws -> KQJSONObject {
@@ -288,6 +294,13 @@ extension ProfileBackup {
                 throw Refusal(.damaged, "chat " + name)
             }
             made[name] = value
+        }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timers, left out when they do not hold.
+        if person, let key = root["key"]?.string, autoDeleteHeld(from: root["autoDelete"], friendKey: key) != nil {
+            made["autoDelete"] = root["autoDelete"]
+        }
+        if group, autoDeletePeriod(from: root["autoDeleteOwn"]) > 0 {
+            made["autoDeleteOwn"] = root["autoDeleteOwn"]
         }
         return (made, kind)
     }
@@ -402,6 +415,10 @@ extension ProfileBackup {
                 throw Refusal(.damaged, "message " + name)
             }
             made[name] = value
+        }
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): its end, never in Saved Messages, left out when it does not hold.
+        if chat != .saved, let expires = autoDeleteExpires(from: root["expires"]) {
+            made["expires"] = integer(expires)
         }
         return made
     }

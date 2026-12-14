@@ -3562,4 +3562,6 @@
 
 "air_autodelete_months" = "%d ай";
 
+"air_autodelete_restored" = "%d хабар бұрын автоматты түрде жойылған еді.";
+
 "air_autodelete_weeks" = "%d апта";

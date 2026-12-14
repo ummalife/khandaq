@@ -12718,6 +12718,20 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 {
     NSString *home = NSHomeDirectory();
     for (OCTMessageAbstract *message in messages) {
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a file still going stops at its
+        // end, as the desktop and Android stop it: one of ours, sent or waiting in the queue, is called off; one of a
+        // member that still comes stops coming here, as Cancel stops it. Nothing is sent to the group.
+        OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
+        NSString *msgIdHex = file.groupMsgIdHashHex;
+        if (msgIdHex.length > 0 && chat && ! chat.isInvalidated) {
+            [self setupFileTransferIfNeeded];
+            if ([message isOutgoing]) {
+                [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
+            }
+            else if (file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeLoading) {
+                [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:msgIdHex];
+            }
+        }
         NSString *path = message.isInvalidated ? nil : [message.messageFile filePath];
         if (path.length > 0 && [path hasPrefix:home]) {
             [[NSFileManager defaultManager] removeItemAtPath:path error:nil];

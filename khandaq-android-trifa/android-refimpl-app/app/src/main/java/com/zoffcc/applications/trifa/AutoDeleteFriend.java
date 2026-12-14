@@ -648,6 +648,24 @@ final class AutoDeleteFriend
         sendEnd(friendNumber, m.tox_friendpubkey, AutoDelete.KIND_FILE, fileIdHex, m.sent_timestamp / 1000L, m.id);
     }
 
+    /**
+     * The period of the end that goes before a text or an offer of ours (section 6, rule 2): its row's end as kept, the
+     * same at every resend and whatever the timer is when it goes (the audit of MSG-34, 2f); none for a row written
+     * under none or before the timer; the timer held now for a text written now (rowId -1).
+     */
+    static long periodBefore(final String pubkey, final long sentSeconds, final long rowId)
+    {
+        synchronized (LOCK)
+        {
+            if (rowId < 0)
+            {
+                return held(pubkey).timer.period;
+            }
+            final long[] held = store.end(AutoDeleteBook.personChat(pubkey), rowId);
+            return held == null ? 0L : (held[0] - sentSeconds * 1000L) / 1000L;
+        }
+    }
+
     private static void sendEnd(final long friendNumber, final String pubkey, final int kind, final String anchorHex,
                                 final long sentSeconds, final long rowId)
     {
@@ -657,25 +675,7 @@ final class AutoDeleteFriend
             {
                 return;
             }
-            long period;
-            synchronized (LOCK)
-            {
-                final long[] held = rowId >= 0 ? store.end(AutoDeleteBook.personChat(pubkey), rowId) : null;
-                if (held != null)
-                {
-                    // Its end as kept: the same period at every resend.
-                    period = (held[0] - sentSeconds * 1000L) / 1000L;
-                }
-                else if (rowId >= 0)
-                {
-                    // Written before the timer, or under none: no end.
-                    period = 0L;
-                }
-                else
-                {
-                    period = held(pubkey).timer.period;
-                }
-            }
+            final long period = periodBefore(pubkey, sentSeconds, rowId);
             if (!AutoDelete.validPeriod(period))
             {
                 return;

@@ -138,10 +138,10 @@ public class LongTextSourceTest
         final String service = read("TrifaToxService.java");
         assertTrue(bare(method(service, "static void resend_unsent_text_messages()")).contains(
                 bare("tox_friend_send_message_wrapper( m_unsent.tox_friendpubkey, 0, m_unsent.text,"
-                     + " (m_unsent.sent_timestamp / 1000));")));
+                     + " (m_unsent.sent_timestamp / 1000), true, null, m_unsent.id);")));
         assertTrue(bare(method(service, "static void resend_v2_messages(boolean at_relay)")).contains(
                 bare("tox_friend_send_message_wrapper( m_resend_v2.tox_friendpubkey, 0, m_resend_v2.text,"
-                     + " (m_resend_v2.sent_timestamp / 1000));")));
+                     + " (m_resend_v2.sent_timestamp / 1000), true, null, m_resend_v2.id);")));
         final String resend = bare(method(read("HelperGeneric.java"),
                                           "public static boolean tox_friend_resend_msgv3_wrapper(Message m)"));
         assertTrue(resend.contains(bare("MessageChunker.sendChunked(friendnum, m.text, hex_to_bytes(m.msg_idv3_hash),"
@@ -149,10 +149,10 @@ public class LongTextSourceTest
         assertTrue(resend.contains(bare("hash_bytes, (m.sent_timestamp / 1000));")));
         assertTrue(bare(method(read("MessageDeliveryWatchdog.java"), "private static void watch_undelivered_direct_messages()"))
                            .contains(bare("tox_friend_send_message_wrapper( m.tox_friendpubkey, 0, m.text,"
-                                          + " (m.sent_timestamp / 1000));")));
+                                          + " (m.sent_timestamp / 1000), true, null, m.id);")));
         assertTrue(bare(method(read("MessageDeliveryRetryHelper.java"), "static void retryDirectMessage("))
                            .contains(bare("tox_friend_send_message_wrapper( message.tox_friendpubkey, 0, message.text,"
-                                          + " (message.sent_timestamp / 1000));")));
+                                          + " (message.sent_timestamp / 1000), true, null, message.id);")));
 
         // A wake finds its row as DirectTextStampsTest models it: the earliest of the person's sent rows in a
         // window around the sent time.

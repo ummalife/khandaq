@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -95,11 +96,12 @@ public class AutoDeleteWiringTest
         // right before each: a resend, a first send in parts, a first send whole
         has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum, m.tox_friendpubkey, m.msg_idv3_hash,"
                                   + " m.sent_timestamp / 1000, m.id); long res; if (MessageChunker.needsChunks(m.text))");
+        // (the row a text waited in, -1 for a new one: a_text_that_waited_goes_with_the_end_of_its_row)
         has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
-                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, -1L);"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, row_id);"
                                   + " final boolean sent = MessageChunker.sendChunked(");
         has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
-                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, -1L);"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, row_id);"
                                   + " long res = MainActivity.tox_messagev3_friend_send_message(");
         before("HelperGeneric.java", "AutoDeleteFriend.beforeText(", "MainActivity.tox_messagev3_friend_send_message(",
                2);
@@ -161,6 +163,33 @@ public class AutoDeleteWiringTest
         has("MainActivity.java", "if (a_TOX_CONNECTION == TOX_CONNECTION_NONE.value"
                                  + " && f.TOX_CONNECTION_real != TOX_CONNECTION_NONE.value)"
                                  + " { AutoDeleteFriend.onFriendOffline(f.tox_public_key_string); }");
+    }
+
+    /**
+     * KHANDAQ (the audit of MSG-34, 2f; section 6, rule 2): a text that waited goes with the end of its row: every
+     * resend of a waiting row hands the wrapper its row, and the wrapper hands it to the end before the text, whole
+     * or in chunks (AutoDeleteFriend.periodBefore); none of them sends the timer held now any more.
+     */
+    @Test
+    public void a_text_that_waited_goes_with_the_end_of_its_row()
+    {
+        has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, row_id);"
+                                  + " final boolean sent = MessageChunker.sendChunked(");
+        has("HelperGeneric.java", "AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey,"
+                                  + " bytebuffer_to_hexstring(hash_bytes, true), timestamp_unixtime_seconds, row_id);"
+                                  + " long res = MainActivity.tox_messagev3_friend_send_message(");
+        assertFalse("no end of the timer held now", code("HelperGeneric.java").contains(
+                bare("timestamp_unixtime_seconds, -1L);")));
+        has("HelperGeneric.java", "return tox_friend_send_message_wrapper(friend_pubkey, a_TOX_MESSAGE_TYPE, message,"
+                                  + " timestamp_unixtime_seconds, may_wake, preset_msgv3_id, -1L);");
+        has("TrifaToxService.java", "(m_unsent.sent_timestamp / 1000), true, null, m_unsent.id);");
+        has("TrifaToxService.java", "(m_unsent.sent_timestamp / 1000), false, caption_id, m_unsent.id);");
+        has("TrifaToxService.java", "(m_resend_v2.sent_timestamp / 1000), true, null, m_resend_v2.id);");
+        has("MessageDeliveryWatchdog.java", "m.tox_friendpubkey, 0, m.text, (m.sent_timestamp / 1000), true, null,"
+                                            + " m.id);");
+        has("MessageDeliveryRetryHelper.java", "(message.sent_timestamp / 1000), true, null, message.id);");
+        has("AutoDeleteFriend.java", "final long period = periodBefore(pubkey, sentSeconds, rowId);");
     }
 
     @Test

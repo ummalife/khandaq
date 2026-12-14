@@ -3841,7 +3841,12 @@ public class HelperGeneric
      */
     // KHANDAQ (owner task 4): preset_msgv3_id, when 32 bytes of hex, is the message's msgV3 id instead of a new
     // one: an album's caption with its tag (MediaAlbum), now and at every resend.
-    public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake, final String preset_msgv3_id)
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2; the audit of MSG-34, 2f): row_id, the row that waited
+    // (resend_unsent_text_messages and the retries): the end that goes before it is its row's, as kept, never the
+    // timer held now; -1 for a new text, written now under the timer held now (the overload below).
+    public static MainActivity.send_message_result tox_friend_send_message_wrapper(
+            final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message,
+            long timestamp_unixtime_seconds, final boolean may_wake, final String preset_msgv3_id, final long row_id)
     {
         // Log.d(TAG, "tox_friend_send_message_wrapper:" + friend_pubkey);
         long friendnum_to_use = tox_friend_by_public_key__wrapper(friend_pubkey);
@@ -3943,7 +3948,7 @@ public class HelperGeneric
             new_msgv3_id(hash_bytes, preset_msgv3_id);
             // KHANDAQ (task 31): its end goes before its parts, as before a whole text.
             AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey, bytebuffer_to_hexstring(hash_bytes, true),
-                                        timestamp_unixtime_seconds, -1L);
+                                        timestamp_unixtime_seconds, row_id);
             final boolean sent = MessageChunker.sendChunked(friendnum_to_use, message,
                                                             bytebuffer_to_bytearray(hash_bytes),
                                                             timestamp_unixtime_seconds);
@@ -4009,7 +4014,7 @@ public class HelperGeneric
             // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end under the chat's timer goes right
             // before it, on the same connection.
             AutoDeleteFriend.beforeText(friendnum_to_use, friend_pubkey, bytebuffer_to_hexstring(hash_bytes, true),
-                                        timestamp_unixtime_seconds, -1L);
+                                        timestamp_unixtime_seconds, row_id);
             long res = MainActivity.tox_messagev3_friend_send_message(friendnum_to_use, a_TOX_MESSAGE_TYPE, message,
                                                                       hash_bytes, timestamp_unixtime_seconds);
 
@@ -4089,6 +4094,13 @@ public class HelperGeneric
                 return result;
             }
         }
+    }
+
+    /** As above, for a new text: no row of its own yet (task 31: its end is the timer held now). */
+    public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake, final String preset_msgv3_id)
+    {
+        return tox_friend_send_message_wrapper(friend_pubkey, a_TOX_MESSAGE_TYPE, message, timestamp_unixtime_seconds,
+                                               may_wake, preset_msgv3_id, -1L);
     }
 
     /** As above, with a new msgV3 id. */

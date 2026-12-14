@@ -2883,8 +2883,10 @@ public class TrifaToxService extends Service
                     {
                         // HelperGeneric.logI(TAG, "resend_msgV2_WITHOUT_hash:f=" +
                         //           get_friend_name_from_pubkey(m_resend_v2.tox_friendpubkey) + " m=" + m_resend_v2);
+                        // KHANDAQ (task 31): with its row, whose end goes before it (the audit of MSG-34, 2f).
                         MainActivity.send_message_result result = tox_friend_send_message_wrapper(
-                                m_resend_v2.tox_friendpubkey, 0, m_resend_v2.text, (m_resend_v2.sent_timestamp / 1000));
+                                m_resend_v2.tox_friendpubkey, 0, m_resend_v2.text, (m_resend_v2.sent_timestamp / 1000),
+                                true, null, m_resend_v2.id);
 
                         if (result != null)
                         {
@@ -3063,15 +3065,19 @@ public class TrifaToxService extends Service
                     final String caption_id = MediaAlbum.isTag(m_unsent.msg_idv3_hash, MediaAlbum.Where.TEXT)
                                               ? m_unsent.msg_idv3_hash : null;
                     MainActivity.send_message_result result;
+                    // KHANDAQ (task 31): with its row, whose end goes before it, never the timer held now: a text that
+                    // waited while the timer changed keeps the end it was written with (the audit of MSG-34, 2f).
                     if (caption_id == null)
                     {
                         result = tox_friend_send_message_wrapper(
-                                m_unsent.tox_friendpubkey, 0, m_unsent.text, (m_unsent.sent_timestamp / 1000));
+                                m_unsent.tox_friendpubkey, 0, m_unsent.text, (m_unsent.sent_timestamp / 1000), true,
+                                null, m_unsent.id);
                     }
                     else
                     {
                         result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text,
-                                                                 (m_unsent.sent_timestamp / 1000), false, caption_id);
+                                                                 (m_unsent.sent_timestamp / 1000), false, caption_id,
+                                                                 m_unsent.id);
                     }
 
                     if (result == null)

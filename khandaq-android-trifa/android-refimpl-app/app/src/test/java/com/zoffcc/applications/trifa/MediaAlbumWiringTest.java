@@ -82,7 +82,7 @@ public class MediaAlbumWiringTest
         // A caption that waited goes with its tag and wakes nobody; any other waiting text goes as before.
         assertTrue(java("TrifaToxService.java").contains(
                 "result=tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey,0,m_unsent.text,"
-                + "(m_unsent.sent_timestamp/1000),false,caption_id);"));
+                + "(m_unsent.sent_timestamp/1000),false,caption_id,m_unsent.id);"));
         // In a group: each item is a group file under its tagged id, the caption a text after the last.
         assertTrue(java("GroupMessageListActivity.java").contains(
                 "finalStringalbum_item_id=MediaAlbumSend.writingItemId();if(album_item_id!=null){"

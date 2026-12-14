@@ -472,6 +472,7 @@ private slots:
     void ourOldFileOfferedAgainMovesItsEntry();
     void aFileAnotherMemberRelayedNamesNobodyAfterARestartToo();
     void aPlaceFiveThousandBackIsFoundWithoutLoadingTheHistory();
+    void theFileOfAnEntryAtItsEndIsLetGoBeforeItGoes();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -1011,6 +1012,43 @@ void TestChatHistory::aQuoteFindsAMessageTheConversationHasNotLoaded()
     QVERIFY(ChatWidget::replyTargetIdx(*chatHistory, ChatWidget::Kind::Group, reply, head,
                                        idHandler.getSelfPublicKey(), groupSelf, &found));
     QCOMPARE(found, oldText);
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the file of an entry at its end, theirs or ours, is named
+ * with its path to what lets go of it before anything of it goes (Widget: the players of voice notes and circles);
+ * another file, a file not here and a text name nothing.
+ */
+void TestChatHistory::theFileOfAnEntryAtItsEndIsLetGoBeforeItGoes()
+{
+    const QByteArray theirs{"00112233445566778899aabbccddeeff"};
+    const QByteArray ours{"ffeeddccbbaa99887766554433221100"};
+    chatHistory->onFileUpdated(maryam, offeredFile(1, theirs, QStringLiteral("note.m4a"), ToxFile::RECEIVING));
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(),
+                               offeredFile(2, ours, QStringLiteral("circle.mp4"), ToxFile::SENDING));
+    QStringList named;
+    const auto letGo = [&named](const QString& path) { named.append(path); };
+
+    Air::AutoDelete::End end;
+    end.kind = Air::AutoDelete::kindFile;
+    end.anchor = theirs;
+    chatHistory->autoDeleteLetGo(end, letGo);
+    QCOMPARE(named, QStringList{QStringLiteral("/files/note.m4a")});
+
+    named.clear();
+    end.anchor = ours;
+    chatHistory->autoDeleteLetGo(end, letGo);
+    QCOMPARE(named, QStringList{QStringLiteral("/files/circle.mp4")});
+
+    named.clear();
+    end.anchor = QByteArray{"0000000000000000ffffffffffffffff"};
+    chatHistory->autoDeleteLetGo(end, letGo);
+    QVERIFY2(named.isEmpty(), "a file not here was named");
+
+    end.kind = Air::AutoDelete::kindText;
+    end.anchor = theirs;
+    chatHistory->autoDeleteLetGo(end, letGo);
+    QVERIFY2(named.isEmpty(), "a text was named");
 }
 
 /**

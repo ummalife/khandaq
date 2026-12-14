@@ -279,6 +279,13 @@ public:
     bool findFileEntry(const QByteArray& fileId, ToxFile::FileDirection direction,
                        ToxFile* found) const;
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the file of the entry at its end, ours or theirs, is
+     * named to letGo with its path before anything of it goes, so that the players let go of it (its voice note or
+     * audio file, its circle) and nothing plays after them; Windows removes no file that is open. Nothing for a text,
+     * an entry not loaded, or a file with no path here.
+     */
+    void autoDeleteLetGo(const Air::AutoDelete::End& end, const std::function<void(const QString&)>& letGo) const;
+    /**
      * KHANDAQ (0.2.57): whether a file of a person that came after this one of theirs goes to its
      * path too (History::laterFileGoesTo): what is there may be that one.
      */

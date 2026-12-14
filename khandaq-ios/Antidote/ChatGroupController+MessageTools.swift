@@ -129,7 +129,12 @@ extension ChatGroupController {
     /// into the group would quote private words to everyone, so a private entry is answered privately, to the other
     /// one of the two, while they are in the group and you may write to them.
     /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.2): not where we may only read, where startReply did nothing.
+    /// KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8): nor in a group we left, privately neither: the reply opened
+    /// with no field to write it in, and nothing could go.
     func canReply(to message: OCTMessageAbstract) -> Bool {
+        guard groupTakesOurMessages else {
+            return false
+        }
         guard message.groupPrivateMessage else {
             return groupComposeRight == .write && quoteText(for: message) != nil
         }
@@ -162,6 +167,10 @@ extension ChatGroupController {
 
     /// `quoting`: what the quote says instead of the message's words (an album's, ChatReplyController.startReply).
     func startReply(to message: OCTMessageAbstract, quoting: String? = nil) {
+        // KHANDAQ (GRP-19): nothing goes from a group we left, whichever way the reply was asked for.
+        guard groupTakesOurMessages else {
+            return
+        }
         if message.groupPrivateMessage {
             openPrivateAnswer(to: message)
             return
@@ -375,7 +384,7 @@ extension ChatGroupController {
         // history sync brings them again.
         var localOnly = [OCTMessageAbstract]()
         for message in toRemove {
-            if ChatGroupController.retractsForEveryone(message) {
+            if retractsForEveryoneHere(message) {
                 submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
             } else {
                 localOnly.append(message)
@@ -591,11 +600,18 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         // From below with its Cancel on a phone, at the message on an iPad (AirConfirm.place, TF 143033).
         AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
-        if ChatGroupController.retractsForEveryone(message) {
+        if retractsForEveryoneHere(message) {
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
                 guard let self = self, !message.isInvalidated else { return }
                 self.submanagerGroups.deleteGroupMessage(forBoth: message, in: self.chat)
             })
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_me"), style: .destructive) { [weak self] _ in
+                guard let self = self, !message.isInvalidated else { return }
+                self.submanagerGroups.removeGroupMessages([message], in: self.chat)
+            })
+        }
+        else if ChatGroupController.retractsForEveryone(message) {
+            // KHANDAQ (GRP-19): ours, in a group we left: Delete for me alone.
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_me"), style: .destructive) { [weak self] _ in
                 guard let self = self, !message.isInvalidated else { return }
                 self.submanagerGroups.removeGroupMessages([message], in: self.chat)
@@ -618,14 +634,21 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         return message.messageText != nil && message.groupSenderPeerId == 0 && !message.groupPrivateMessage
     }
 
+    /// Whether Delete takes `message` for everyone here. KHANDAQ (GRP-19): never in a group we left, where the
+    /// retraction goes nowhere: ours goes from this phone alone, as on Android and the desktop.
+    func retractsForEveryoneHere(_ message: OCTMessageAbstract) -> Bool {
+        return groupTakesOurMessages && ChatGroupController.retractsForEveryone(message)
+    }
+
     func chatMovableDateCellDeletePressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
         guard let message = drawnEntry(of: cell)?.message else {
             return
         }
 
-        // KHANDAQ (#193): own group TEXT retracts for everyone; the rest delete locally.
-        if ChatGroupController.retractsForEveryone(message) {
+        // KHANDAQ (#193): own group TEXT retracts for everyone; the rest delete locally. KHANDAQ (GRP-19): all of it in a
+        // group we left.
+        if retractsForEveryoneHere(message) {
             submanagerGroups.deleteGroupMessage(forBoth: message, in: chat)
         } else {
             // KHANDAQ (tester 21.11, 8256/8261): kept deleted when the history sync brings it again.
@@ -698,7 +721,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): `isCaption`, the message is the caption of a photo, a video, a file or an album, edited from the
     /// menu of its picture; saved empty, it goes.
     func presentGroupMessageEditor(for message: OCTMessageAbstract, isCaption: Bool = false) {
-        guard ChatMessageEditRules.canEditGroupMessage(message), let text = message.messageText?.text else {
+        // KHANDAQ (GRP-19): no edit goes to a group we left.
+        guard groupTakesOurMessages, ChatMessageEditRules.canEditGroupMessage(message), let text = message.messageText?.text else {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
@@ -709,7 +733,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
     /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
     func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
-        guard !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty, let caption = captionShown(under: message),
+        guard groupTakesOurMessages, !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty,
+              let caption = captionShown(under: message),
               ChatMessageEditRules.canEditGroupMessage(caption) else {
             return nil
         }
@@ -825,7 +850,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         facts.canReply = canReply(to: message)
         // KHANDAQ (ideas 1): Edit, on the terms of a chat with one person: the cell offers it for a text of
         // your own that went out with the group's message ID, not for a reply or a location (#208).
-        facts.canEdit = cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
+        // KHANDAQ (GRP-19): not in a group we left, where no edit goes.
+        facts.canEdit = groupTakesOurMessages && cell.isMenuActionSupportedByCell(#selector(ChatMovableDateCell.editMessageAction))
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album edits its caption.
         let caption = editableCaption(under: message, cell: cell)
         facts.canEdit = facts.canEdit || caption != nil

@@ -123,7 +123,14 @@ extension ChatGroupController {
         let rows = album.allRows
         let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         AirConfirm.place(alert, at: sourceView, rect: sourceView.bounds)
-        if album.anchor.isOutgoing() {
+        // KHANDAQ (GRP-19): in a group we left ours goes from this phone alone (Delete for me), as a text of ours does.
+        if album.anchor.isOutgoing() && !groupTakesOurMessages {
+            alert.addAction(UIAlertAction(title: String(localized: "delete_for_me"), style: .destructive) { [weak self] _ in
+                guard let self = self else { return }
+                self.submanagerGroups.removeGroupMessages(rows.filter { !$0.isInvalidated }, in: self.chat)
+            })
+        }
+        else if album.anchor.isOutgoing() {
             alert.addAction(UIAlertAction(title: String(localized: "delete_for_everyone"), style: .destructive) { [weak self] _ in
                 guard let self = self else { return }
                 for row in rows where !row.isInvalidated {

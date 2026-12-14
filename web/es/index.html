@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Descargar Khandaq</h2>
-          <p class="lead">Gratis en todas las plataformas. En el teléfono se instala desde Google Play o el App Store; en el escritorio se descarga de GitHub, con una firma que puedes comprobar.</p>
+          <p class="lead">Gratis en todas las plataformas. En el teléfono se instala desde Google Play o el App Store, y en los teléfonos Android sin Google Play, desde este sitio; en el escritorio se descarga de GitHub, con una firma que puedes comprobar.</p>
           <p class="small">Todos los archivos de escritorio están también en el <a href="/es/downloads/">espejo de khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Tu dispositivo</p>
                 <h3>Android</h3>
-                <p>Desde Google Play, que además la mantiene actualizada. Android 8+. Paquete <code>com.khandaq.messenger</code>.</p>
+                <p>Desde Google Play, que además la mantiene actualizada. ¿No tienes Google Play en el teléfono? El APK de este sitio es la misma app, firmada con la misma clave. Android 8+. Paquete <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Abrir Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Descargar .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instalar desde el App Store" data-note="iPhone y iPad con iOS 15 o posterior, desde el App Store. Las demás plataformas están más abajo.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Comprueba una descarga antes de ejecutarla</h3>
-            <p>Cada archivo de escritorio está firmado con una clave publicada en el repositorio de código fuente, un lugar distinto de este sitio web. Una suma de verificación por sí sola no sirve aquí: quien pudiera sustituir la descarga también podría sustituir la suma que hay a su lado. Una firma hecha con una clave que este servidor no tiene, sí sirve.</p>
+            <p>Cada archivo de escritorio y el APK de Android están firmados con una clave publicada en el repositorio de código fuente, un lugar distinto de este sitio web. Una suma de verificación por sí sola no sirve aquí: quien pudiera sustituir la descarga también podría sustituir la suma que hay a su lado. Una firma hecha con una clave que este servidor no tiene, sí sirve.</p>
             <ol>
               <li>Obtén la lista de firmantes del repositorio, no de esta página:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Abre <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq en Google Play</a>.</li>
                   <li>Toca Instalar. Las actualizaciones llegan a través de Google Play.</li>
                   <li>¿Vienes de una versión antigua instalada desde un APK o de una compilación de depuración? Exporta tu perfil, desinstala la app antigua, instala desde Google Play e importa el perfil. La clave de firma es distinta, así que la app nueva no puede actualizar la antigua sin más.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: el APK, para teléfonos sin Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Descarga <code>khandaq-android.apk</code> y su firma, <code>khandaq-android.apk.sig</code>, y compruébalos en un ordenador como se indica arriba.</li>
+                  <li>Abre el archivo en el teléfono. La primera vez, Android te pide que permitas las instalaciones desde el navegador o el gestor de archivos con el que lo abriste.</li>
+                  <li>Es la app que Google Play instala, firmada con la misma clave: se instala sobre una copia de Google Play y conserva tu perfil, y Google Play puede actualizarla. Sobre una compilación de prueba, Android indica que la app no se ha instalado: exporta tu perfil, quita la compilación de prueba, instala el APK e importa el perfil.</li>
+                  <li>Sin los servicios de Google, ningún push despierta a Khandaq: los mensajes llegan mientras la app sigue funcionando en segundo plano. La app te avisa cuando sale una versión nueva, y Actualizar abre esta página.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>¿Dónde descargo Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> la ficha oficial en <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, que además la mantiene actualizada. <strong>iPhone y iPad:</strong> el <a href="https://apps.apple.com/app/id6778094710">App Store</a>, que también la mantiene actualizada. <strong>Windows, macOS, Linux:</strong> la sección <a href="#download">Descargar</a> de arriba.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> la ficha oficial en <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, que además la mantiene actualizada, o, en un teléfono sin Google Play, el APK de la sección <a href="#dl-android">Descargar</a>. <strong>iPhone y iPad:</strong> el <a href="https://apps.apple.com/app/id6778094710">App Store</a>, que también la mantiene actualizada. <strong>Windows, macOS, Linux:</strong> la sección <a href="#download">Descargar</a> de arriba.</p></div>
             </details>
             <details class="qa">
               <summary>¿Cómo informo de un error?</summary>

@@ -740,7 +740,7 @@
    ]
   },
   {
-   "key": "Free on every platform. Phones install it from Google Play or the App Store; computers download it from GitHub, with a signature you can check.",
+   "key": "Free on every platform. Phones install it from Google Play or the App Store, and Android phones without Google Play from this site; computers download it from GitHub, with a signature you can check.",
    "where": [
     "index.html: div#start > p.lead"
    ]
@@ -770,7 +770,7 @@
    ]
   },
   {
-   "key": "From Google Play, which also keeps it up to date. Android 8+. Package <t1/>.",
+   "key": "From Google Play, which also keeps it up to date. No Google Play on the phone? The APK from this site is the same app, signed with the same key. Android 8+. Package <t1/>.",
    "where": [
     "index.html: li#dl-android > div.dl-info > p"
    ]
@@ -789,6 +789,14 @@
     "index.html: li#dl-android > div.dl-actions > a.btn",
     "link.html: data-en"
    ]
+  },
+  {
+   "key": "Download .apk",
+   "where": [
+    "index.html: li#dl-android > div.dl-actions > a.btn",
+    "link.html: data-en"
+   ],
+   "note": "A button in the Android row of the download section: it downloads the APK file of the app. Keep .apk as written, as in the buttons Download .zip and Download .deb."
   },
   {
    "key": "iPhone and iPad",
@@ -918,7 +926,7 @@
    ]
   },
   {
-   "key": "Every desktop file is signed with a key published in the source repository, a different place from this website. A checksum alone cannot help here: whoever could replace the download could replace the checksum beside it. A signature made with a key this server does not hold can.",
+   "key": "Every desktop file and the Android APK are signed with a key published in the source repository, a different place from this website. A checksum alone cannot help here: whoever could replace the download could replace the checksum beside it. A signature made with a key this server does not hold can.",
    "where": [
     "index.html: div#verify > p"
    ]
@@ -976,6 +984,38 @@
    "where": [
     "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
    ]
+  },
+  {
+   "key": "Android: the APK, for phones without Google Play",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > summary"
+   ]
+  },
+  {
+   "key": "Download <t1/> and its signature, <t2/>, and check them on a computer as shown above.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ],
+   "note": "<t1/> and <t2/> are the file names khandaq-android.apk and khandaq-android.apk.sig; 'as shown above' is the section Check a download before you run it."
+  },
+  {
+   "key": "Open the file on the phone. The first time, Android asks you to allow installs from the browser or the file manager you opened it with.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "It is the app Google Play installs, signed with the same key: it installs over a copy from Google Play and keeps your profile, and Google Play can update it. Over a test build Android says the app is not installed: export your profile, remove the test build, install the APK and import the profile.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ]
+  },
+  {
+   "key": "Without Google services no push wakes Khandaq: messages arrive while it keeps running in the background. The app tells you when a new version is out, and Update opens this page.",
+   "where": [
+    "index.html: section#download > div.wrap > div > div.notes > details.qa > div.qa-body > ol > li"
+   ],
+   "note": "Google services: Google Play services on the phone, which deliver the pushes that wake the app (the push wake service of the questions below). Update is the button of the app's window of a new version."
   },
   {
    "key": "Windows: the installer, the portable zip and the unknown publisher warning",
@@ -1285,7 +1325,7 @@
    ]
   },
   {
-   "key": "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated. <t3>iPhone and iPad:</t3> the <t4>App Store</t4>, which also keeps it updated. <t5>Windows, macOS, Linux:</t5> the <t6>Download</t6> section above.",
+   "key": "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.",
    "where": [
     "index.html: section#questions > div.wrap > div.faq-cols > div > details.qa > div.qa-body > p"
    ]
@@ -1700,11 +1740,10 @@
    ]
   },
   {
-   "key": "Last updated: 13 December 2026",
+   "key": "Last updated: 14 December 2026",
    "where": [
     "privacy.html: main#main > article.wrap > p.doc-date"
-   ],
-   "note": "The date of the privacy policy; write the date as your language writes dates."
+   ]
   },
   {
    "key": "Khandaq is a free, open-source, peer-to-peer messenger built on the <t1>Tox</t1> protocol. It is engineered so that <t2>we cannot read your messages even if we wanted to</t2>. This policy explains, in plain language, what that means.",
@@ -1872,7 +1911,7 @@
    ]
   },
   {
-   "key": "The app installs nothing on its own. It shows that a new version is available, and nothing more happens until you press Update. The desktop app then downloads that version from khandaq.org and, before the download is used, checks it against the description, which must carry the signature of the Khandaq release key. On iPhone and iPad, Update opens the App Store; on Android, Google Play installs the update while you keep using the app, or Khandaq’s page on Google Play opens.",
+   "key": "The app installs nothing on its own. It shows that a new version is available, and nothing more happens until you press Update. The desktop app then downloads that version from khandaq.org and, before the download is used, checks it against the description, which must carry the signature of the Khandaq release key. On iPhone and iPad, Update opens the App Store; on Android, Google Play installs the update while you keep using the app, or Khandaq’s page on Google Play opens. A copy installed from the APK of this website opens its download section instead, where your browser downloads the new APK.",
    "where": [
     "privacy.html: main#main > article.wrap > p"
    ]
@@ -2217,6 +2256,13 @@
    ]
   },
   {
+   "key": "<t1/>: Android, for phones without Google Play (<t2>signature</t2>)",
+   "where": [
+    "downloads/index.html: main#main > ul > li"
+   ],
+   "note": "A line of the download mirror, as the lines of the computer files: <t1/> is the file name khandaq-android.apk, <t2> the link to its signature file."
+  },
+  {
    "key": "<t1/>: Windows, installer (<t2>signature</t2>)",
    "where": [
     "downloads/index.html: main#main > ul > li"
@@ -2259,7 +2305,7 @@
    ]
   },
   {
-   "key": "Direct download mirror for Khandaq Messenger on khandaq.org: Windows, macOS and Linux builds, each with a signature to check before you run it.",
+   "key": "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.",
    "where": [
     "downloads/index.html: html > head > meta @content"
    ]
@@ -2349,7 +2395,7 @@
    ]
   },
   {
-   "key": "From Google Play, which also keeps it up to date. Android 8+. Package com.khandaq.messenger.",
+   "key": "From Google Play, which also keeps it up to date. No Google Play on the phone? The APK from this site is the same app, signed with the same key. Android 8+. Package com.khandaq.messenger.",
    "where": [
     "link.html: data-en"
    ]

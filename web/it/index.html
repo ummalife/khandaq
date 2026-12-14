@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Scarica Khandaq</h2>
-          <p class="lead">Gratis su ogni piattaforma. Sui telefoni si installa da Google Play o dall’App Store; sui computer si scarica da GitHub, con una firma che puoi verificare.</p>
+          <p class="lead">Gratis su ogni piattaforma. Sui telefoni si installa da Google Play o dall’App Store, e sui telefoni Android senza Google Play da questo sito; sui computer si scarica da GitHub, con una firma che puoi verificare.</p>
           <p class="small">Ogni file per desktop è disponibile anche sul <a href="/it/downloads/">mirror di khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Il tuo dispositivo</p>
                 <h3>Android</h3>
-                <p>Da Google Play, che si occupa anche degli aggiornamenti. Android 8+. Pacchetto <code>com.khandaq.messenger</code>.</p>
+                <p>Da Google Play, che si occupa anche degli aggiornamenti. Niente Google Play sul telefono? L’APK di questo sito è la stessa app, firmata con la stessa chiave. Android 8+. Pacchetto <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Apri Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Scarica .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Installa dall’App Store" data-note="iPhone e iPad con iOS 15 o successivo, dall’App Store. Le altre piattaforme sono qui sotto.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Verifica un download prima di eseguirlo</h3>
-            <p>Ogni file per desktop è firmato con una chiave pubblicata nel repository del codice sorgente, un posto diverso da questo sito. Un checksum da solo qui non basta: chi riuscisse a sostituire il download potrebbe sostituire anche il checksum accanto. Una firma fatta con una chiave che questo server non possiede, invece, può farlo.</p>
+            <p>Ogni file per desktop e l’APK per Android sono firmati con una chiave pubblicata nel repository del codice sorgente, un posto diverso da questo sito. Un checksum da solo qui non basta: chi riuscisse a sostituire il download potrebbe sostituire anche il checksum accanto. Una firma fatta con una chiave che questo server non possiede, invece, può farlo.</p>
             <ol>
               <li>Prendi l’elenco dei firmatari dal repository, non da questa pagina:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Apri <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq su Google Play</a>.</li>
                   <li>Tocca Installa. Gli aggiornamenti arrivano tramite Google Play.</li>
                   <li>Vieni da una vecchia build installata manualmente o di debug? Esporta il profilo, disinstalla la vecchia app, installa da Google Play e importa il profilo. La chiave di firma è diversa, quindi la nuova app non può aggiornare direttamente quella vecchia.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: l’APK, per i telefoni senza Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Scarica <code>khandaq-android.apk</code> e la sua firma, <code>khandaq-android.apk.sig</code>, e verificali su un computer come mostrato sopra.</li>
+                  <li>Apri il file sul telefono. La prima volta, Android ti chiede di consentire le installazioni dal browser o dal file manager con cui l’hai aperto.</li>
+                  <li>È l’app che Google Play installa, firmata con la stessa chiave: si installa sopra una copia da Google Play e mantiene il tuo profilo, e Google Play può aggiornarla. Sopra una build di test, Android segnala che l’app non è stata installata: esporta il profilo, rimuovi la build di test, installa l’APK e importa il profilo.</li>
+                  <li>Senza i servizi Google, nessun push risveglia Khandaq: i messaggi arrivano finché l’app resta in esecuzione in background. L’app ti avvisa quando esce una nuova versione, e Aggiorna apre questa pagina.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Dove scarico Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> la scheda ufficiale su <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, che si occupa anche degli aggiornamenti. <strong>iPhone e iPad:</strong> l’<a href="https://apps.apple.com/app/id6778094710">App Store</a>, che si occupa anche degli aggiornamenti. <strong>Windows, macOS, Linux:</strong> la sezione <a href="#download">Scarica</a> qui sopra.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> la scheda ufficiale su <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, che si occupa anche degli aggiornamenti, oppure, su un telefono senza Google Play, l’APK nella sezione <a href="#dl-android">Scarica</a>. <strong>iPhone e iPad:</strong> l’<a href="https://apps.apple.com/app/id6778094710">App Store</a>, che si occupa anche degli aggiornamenti. <strong>Windows, macOS, Linux:</strong> la sezione <a href="#download">Scarica</a> qui sopra.</p></div>
             </details>
             <details class="qa">
               <summary>Come segnalo un bug?</summary>

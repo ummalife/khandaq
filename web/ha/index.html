@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Sauke Khandaq</h2>
-          <p class="lead">Kyauta a kowane dandali. Wayoyi suna girka shi daga Google Play ko App Store; kwamfutoci kuma suna sauke shi daga GitHub, tare da sa hannu da kuke iya tantancewa.</p>
+          <p class="lead">Kyauta a kowane dandali. Wayoyi suna girka shi daga Google Play ko App Store, wayoyin Android da ba su da Google Play kuma suna girka shi daga wannan shafi; kwamfutoci kuma suna sauke shi daga GitHub, tare da sa hannu da kuke iya tantancewa.</p>
           <p class="small">Ana kuma samun kowane fayil na kwamfuta a <a href="/ha/downloads/">kwafin da ke khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Naʼurarku</p>
                 <h3>Android</h3>
-                <p>Daga Google Play, wanda kuma yake ci gaba da sabunta shi. Android 8+. Fakiti: <code>com.khandaq.messenger</code>.</p>
+                <p>Daga Google Play, wanda kuma yake ci gaba da sabunta shi. Babu Google Play a wayar? APK ɗin da ke wannan shafi manhaja ce iri ɗaya, wadda aka sa mata hannu da maɓalli iri ɗaya. Android 8+. Fakiti: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Buɗe Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Sauke .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Girka daga App Store" data-note="iPhone da iPad masu iOS 15 ko sama da haka, daga App Store. Sauran dandamali suna ƙasa.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Ku tantance abin da kuka sauke kafin ku kunna shi</h3>
-            <p>Kowane fayil na kwamfuta an sa masa hannu da maɓallin da aka wallafa a maʼajiyar lambar tushe, wuri dabam da wannan shafin intanet. Lambar tantancewa kaɗai ba za ta taimaka a nan ba: duk wanda zai iya canza fayil ɗin saukewa zai iya canza lambar tantancewar da ke kusa da shi. Amma sa hannun da aka yi da maɓallin da ba ya hannun wannan sabar zai iya taimakawa.</p>
+            <p>Kowane fayil na kwamfuta da APK na Android an sa musu hannu da maɓallin da aka wallafa a maʼajiyar lambar tushe, wuri dabam da wannan shafin intanet. Lambar tantancewa kaɗai ba za ta taimaka a nan ba: duk wanda zai iya canza fayil ɗin saukewa zai iya canza lambar tantancewar da ke kusa da shi. Amma sa hannun da aka yi da maɓallin da ba ya hannun wannan sabar zai iya taimakawa.</p>
             <ol>
               <li>Ku ɗauko jerin masu sa hannu daga maʼajiyar, ba daga wannan shafi ba:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Ku buɗe <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq a Google Play</a>.</li>
                   <li>Ku taɓa maɓallin girkawa. Sabuntawa suna zuwa ta Google Play.</li>
                   <li>Kuna amfani da tsohon gini da aka girka ba ta Google Play ba, ko ginin gwaji (debug)? Ku fitar da bayanan martabarku, ku cire tsohuwar manhajar, ku girka daga Google Play, sannan ku shigar da bayanan martabar. Maɓallin sa hannu ya bambanta, don haka sabuwar manhajar ba za ta iya sabunta tsohuwar a wurinta ba.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK, don wayoyin da ba su da Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Ku sauke <code>khandaq-android.apk</code> da sa hannunsa, <code>khandaq-android.apk.sig</code>, sannan ku tantance su a kwamfuta kamar yadda aka nuna a sama.</li>
+                  <li>Ku buɗe fayil ɗin a wayar. A karon farko, Android zai tambaye ku ku ba da izinin girkawa daga burauza ko manajan fayilolin da kuka yi amfani da shi wajen buɗe fayil ɗin.</li>
+                  <li>Ita ce manhajar da Google Play ke girkawa, wadda aka sa mata hannu da maɓalli iri ɗaya: ana girka ta a kan kwafin da aka samu daga Google Play, bayanan martabarku suna nan, kuma Google Play zai iya sabunta ta. Idan aka girka ta a kan ginin gwaji kuwa, Android zai ce ba a girka manhajar ba: ku fitar da bayanan martabarku, ku cire ginin gwajin, ku girka APK ɗin, sannan ku shigar da bayanan martabar.</li>
+                  <li>Ba tare da ayyukan Google ba, babu push da ke farkar da Khandaq: saƙonni suna isowa ne yayin da Khandaq yake ci gaba da aiki a bango. Manhajar tana sanar da ku idan sabuwar siga ta fito, kuma “Sabunta” yana buɗe wannan shafi.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>A ina zan sauke Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> shafin hukuma a <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, wanda kuma yake sabunta shi. <strong>iPhone da iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, wanda kuma yake sabunta shi. <strong>Windows, macOS, Linux:</strong> sashen <a href="#download">Saukewa</a> da ke sama.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> shafin hukuma a <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, wanda kuma yake sabunta shi, ko kuma, a wayar da ba ta da Google Play, APK ɗin da ke sashen <a href="#dl-android">Saukewa</a>. <strong>iPhone da iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, wanda kuma yake sabunta shi. <strong>Windows, macOS, Linux:</strong> sashen <a href="#download">Saukewa</a> da ke sama.</p></div>
             </details>
             <details class="qa">
               <summary>Ta yaya zan kai rahoton matsala?</summary>

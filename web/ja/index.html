@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaqをダウンロード</h2>
-          <p class="lead">すべてのプラットフォームで無料です。スマートフォンはGoogle PlayまたはApp Storeからインストールし、パソコンはGitHubからダウンロードします。パソコン用のファイルには、確認できる署名が付いています。</p>
+          <p class="lead">すべてのプラットフォームで無料です。スマートフォンはGoogle PlayまたはApp Storeから、Google PlayのないAndroidスマートフォンはこのサイトからインストールし、パソコンはGitHubからダウンロードします。パソコン用のファイルには、確認できる署名が付いています。</p>
           <p class="small">デスクトップ版のファイルは、すべて<a href="/ja/downloads/">khandaq.orgのミラー</a>にもあります。</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>Android</h3>
-                <p>Google Playから入手でき、アップデートもGoogle Playで行われます。Android 8以上。パッケージ：<code>com.khandaq.messenger</code>。</p>
+                <p>Google Playから入手でき、アップデートもGoogle Playで行われます。Google Playのないスマートフォンには、このサイトのAPKがあります。同じ鍵で署名された同じアプリです。Android 8以上。パッケージ：<code>com.khandaq.messenger</code>。</p>
                 <span class="meta">v0.2.111、GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Playを開く</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apkをダウンロード</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Storeからインストール" data-note="iOS 15以降のiPhoneとiPad向けに、App Storeから入手できます。その他のプラットフォームは下にあります。">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">実行前にダウンロードしたファイルを確認する</h3>
-            <p>デスクトップ版のファイルはすべて、このウェブサイトとは別の場所であるソースリポジトリで公開している鍵で署名しています。ここではチェックサムだけでは役に立ちません。ダウンロードファイルを差し替えられる人なら、隣にあるチェックサムも差し替えられるからです。このサーバーが持っていない鍵で作った署名であれば、確認に役立ちます。</p>
+            <p>デスクトップ版のファイルとAndroid版のAPKはすべて、このウェブサイトとは別の場所であるソースリポジトリで公開している鍵で署名しています。ここではチェックサムだけでは役に立ちません。ダウンロードファイルを差し替えられる人なら、隣にあるチェックサムも差し替えられるからです。このサーバーが持っていない鍵で作った署名であれば、確認に役立ちます。</p>
             <ol>
               <li>署名者リストは、このページではなくリポジトリから取得してください：
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google PlayのKhandaq</a>を開きます。</li>
                   <li>「インストール」をタップします。アップデートはGoogle Play経由で届きます。</li>
                   <li>ストア外からインストールした古いビルドやデバッグビルドを使っていた場合は、プロファイルをエクスポートし、古いアプリをアンインストールしてからGoogle Playでインストールし、プロファイルをインポートしてください。署名鍵が異なるため、新しいアプリで古いアプリをそのまま上書き更新することはできません。</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android：APK（Google Playのないスマートフォン向け）</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code>とその署名<code>khandaq-android.apk.sig</code>をダウンロードし、上記の手順どおりパソコンで確認します。</li>
+                  <li>スマートフォンでファイルを開きます。初回は、ファイルを開いたブラウザまたはファイルマネージャーからのインストールを許可するよう、Androidに求められます。</li>
+                  <li>Google Playがインストールするのと同じアプリで、同じ鍵で署名されています。Google Playから入れたアプリに上書きでインストールでき、プロファイルはそのまま残り、Google Playでアップデートすることもできます。テストビルドに上書きしようとすると、Androidは「アプリはインストールされていません」と表示します。プロファイルをエクスポートし、テストビルドを削除してからAPKをインストールし、プロファイルをインポートしてください。</li>
+                  <li>Googleのサービスがないと、Khandaqを起動するプッシュが届きません。メッセージが届くのは、Khandaqがバックグラウンドで動作し続けている間です。新しいバージョンが出るとアプリがお知らせし、「アップデート」でこのページが開きます。</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaqはどこでダウンロードできますか？</summary>
-              <div class="qa-body"><p><strong>Android：</strong>公式の<a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>ページから。アップデートもGoogle Playで行われます。<strong>iPhoneとiPad：</strong><a href="https://apps.apple.com/app/id6778094710">App Store</a>から。アップデートもApp Storeで行われます。<strong>Windows、macOS、Linux：</strong>上の<a href="#download">ダウンロード</a>セクションから。</p></div>
+              <div class="qa-body"><p><strong>Android：</strong>公式の<a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>ページから。アップデートもGoogle Playで行われます。または、Google Playのないスマートフォンでは<a href="#dl-android">ダウンロード</a>セクションのAPKから。<strong>iPhoneとiPad：</strong><a href="https://apps.apple.com/app/id6778094710">App Store</a>から。アップデートもApp Storeで行われます。<strong>Windows、macOS、Linux：</strong>上の<a href="#download">ダウンロード</a>セクションから。</p></div>
             </details>
             <details class="qa">
               <summary>不具合はどのように報告すればよいですか？</summary>

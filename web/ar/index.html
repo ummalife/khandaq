@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">تنزيل Khandaq</h2>
-          <p class="lead">مجاني على كل المنصات. على الهواتف يُثبَّت من Google Play أو App Store، وعلى الحواسيب يُنزَّل من GitHub مع توقيع يمكنك التحقق منه.</p>
+          <p class="lead">مجاني على كل المنصات. على الهواتف يُثبَّت من Google Play أو App Store، وعلى هواتف Android التي لا يتوفر فيها Google Play يُنزَّل من هذا الموقع؛ وعلى الحواسيب يُنزَّل من GitHub مع توقيع يمكنك التحقق منه.</p>
           <p class="small">كل ملفات الحاسوب متاحة أيضًا على <a href="/ar/downloads/">مرآة khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>جهازك</p>
                 <h3>Android</h3>
-                <p>من Google Play الذي يتولى تحديثه أيضًا. Android 8 أو أحدث. الحزمة <code>com.khandaq.messenger</code>.</p>
+                <p>من Google Play الذي يتولى تحديثه أيضًا. لا يتوفر Google Play على الهاتف؟ ملف APK من هذا الموقع هو التطبيق نفسه، موقَّع بالمفتاح نفسه. Android 8 أو أحدث. الحزمة <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111، GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>فتح Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">تنزيل ملف apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="التثبيت من App Store" data-note="iPhone و iPad بنظام iOS 15 أو أحدث، من App Store. المنصات الأخرى أدناه.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">تحقّق من الملف المنزَّل قبل تشغيله</h3>
-            <p>كل ملف من ملفات الحاسوب موقَّع بمفتاح منشور في مستودع الشيفرة المصدرية، وهو مكان مختلف عن هذا الموقع. المجموع التحققي وحده لا يكفي هنا: فمن يستطيع استبدال الملف المنزَّل يستطيع استبدال المجموع التحققي المجاور له. أما التوقيع بمفتاح لا يحتفظ به هذا الخادم فيكفي.</p>
+            <p>كل ملف من ملفات الحاسوب، وكذلك ملف APK لنظام Android، موقَّع بمفتاح منشور في مستودع الشيفرة المصدرية، وهو مكان مختلف عن هذا الموقع. المجموع التحققي وحده لا يكفي هنا: فمن يستطيع استبدال الملف المنزَّل يستطيع استبدال المجموع التحققي المجاور له. أما التوقيع بمفتاح لا يحتفظ به هذا الخادم فيكفي.</p>
             <ol>
               <li>نزّل قائمة الموقِّعين من المستودع، لا من هذه الصفحة:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>افتح <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">صفحة Khandaq على Google Play</a>.</li>
                   <li>اضغط «تثبيت». تصل التحديثات عبر Google Play.</li>
                   <li>هل تنتقل من نسخة قديمة مثبّتة يدويًا أو من نسخة تصحيح (debug)؟ صدّر ملفك الشخصي، واحذف التطبيق القديم، وثبّته من Google Play، ثم استورد الملف الشخصي. مفتاح التوقيع مختلف، لذا لا يستطيع التطبيق الجديد تحديث القديم في مكانه.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: ملف APK للهواتف التي لا يتوفر فيها Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>نزّل <code>khandaq-android.apk</code> وتوقيعه <code>khandaq-android.apk.sig</code>، وتحقّق منهما على حاسوب كما هو موضح أعلاه.</li>
+                  <li>افتح الملف على الهاتف. في المرة الأولى يطلب منك Android السماح بالتثبيت من المتصفح أو مدير الملفات الذي فتحته به.</li>
+                  <li>إنه التطبيق نفسه الذي يثبّته Google Play، موقَّع بالمفتاح نفسه: يُثبَّت فوق النسخة المثبّتة من Google Play ويحتفظ بملفك الشخصي، ويستطيع Google Play تحديثه. أما فوق نسخة تجريبية فيقول Android إن التطبيق لم يُثبَّت: صدّر ملفك الشخصي، واحذف النسخة التجريبية، وثبّت ملف APK، ثم استورد الملف الشخصي.</li>
+                  <li>بدون خدمات Google لا توقظ أي إشارة push تطبيق Khandaq: تصل الرسائل ما دام يعمل في الخلفية. يخبرك التطبيق عند صدور إصدار جديد، ويفتح زر «تحديث» هذه الصفحة.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>من أين أنزّل Khandaq؟</summary>
-              <div class="qa-body"><p><strong>Android:</strong> صفحته الرسمية على <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>، التي تتولى تحديثه أيضًا. <strong>iPhone و iPad:</strong> عبر <a href="https://apps.apple.com/app/id6778094710">App Store</a> الذي يتولى تحديثه أيضًا. <strong>Windows و macOS و Linux:</strong> قسم <a href="#download">التنزيل</a> أعلاه.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> صفحته الرسمية على <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>، التي تتولى تحديثه أيضًا، أو على الهاتف الذي لا يتوفر فيه Google Play ملف APK في قسم <a href="#dl-android">التنزيل</a>. <strong>iPhone و iPad:</strong> عبر <a href="https://apps.apple.com/app/id6778094710">App Store</a> الذي يتولى تحديثه أيضًا. <strong>Windows و macOS و Linux:</strong> قسم <a href="#download">التنزيل</a> أعلاه.</p></div>
             </details>
             <details class="qa">
               <summary>كيف أبلّغ عن خطأ؟</summary>

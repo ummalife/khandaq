@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq’ni yuklab olish</h2>
-          <p class="lead">Barcha platformalarda bepul. Telefonlarga Google Play yoki App Store orqali oʻrnatiladi; kompyuterlar uchun esa GitHub’dan, tekshirish mumkin boʻlgan imzo bilan yuklab olinadi.</p>
+          <p class="lead">Barcha platformalarda bepul. Telefonlarga Google Play yoki App Store orqali, Google Play boʻlmagan Android telefonlarga esa shu saytdan oʻrnatiladi; kompyuterlar uchun esa GitHub’dan, tekshirish mumkin boʻlgan imzo bilan yuklab olinadi.</p>
           <p class="small">Kompyuter uchun har bir fayl <a href="/uz/downloads/">khandaq.org koʻzgusida</a> ham bor.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Sizning qurilmangiz</p>
                 <h3>Android</h3>
-                <p>Google Play’dan, u ilovani yangilab ham turadi. Android 8+. Paket: <code>com.khandaq.messenger</code>.</p>
+                <p>Google Play’dan, u ilovani yangilab ham turadi. Telefonda Google Play yoʻqmi? Shu saytdagi APK aynan oʻsha ilova boʻlib, xuddi oʻsha kalit bilan imzolangan. Android 8+. Paket: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play’ni ochish</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Yuklab olish (.apk)</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store’dan oʻrnatish" data-note="iOS 15 yoki undan yangisi oʻrnatilgan iPhone va iPad, App Store’dan. Boshqa platformalar quyida.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Yuklab olingan faylni ishga tushirishdan oldin tekshiring</h3>
-            <p>Kompyuter uchun har bir fayl manba kodi repozitoriysida e’lon qilingan kalit bilan imzolangan; repozitoriy esa bu saytdan boshqa joyda. Bu yerda nazorat summasining oʻzi yordam bermaydi: yuklab olinadigan faylni almashtira olgan odam yonidagi nazorat summasini ham almashtira oladi. Bu serverda boʻlmagan kalit bilan qoʻyilgan imzo esa yordam bera oladi.</p>
+            <p>Kompyuter uchun har bir fayl va Android APK fayli manba kodi repozitoriysida e’lon qilingan kalit bilan imzolangan; repozitoriy esa bu saytdan boshqa joyda. Bu yerda nazorat summasining oʻzi yordam bermaydi: yuklab olinadigan faylni almashtira olgan odam yonidagi nazorat summasini ham almashtira oladi. Bu serverda boʻlmagan kalit bilan qoʻyilgan imzo esa yordam bera oladi.</p>
             <ol>
               <li>Imzolovchilar roʻyxatini shu sahifadan emas, repozitoriydan oling:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play’dagi Khandaq</a> sahifasini oching.</li>
                   <li>«Oʻrnatish» tugmasini bosing. Yangilanishlar Google Play orqali keladi.</li>
                   <li>Google Play’dan tashqari oʻrnatilgan eski yoki debug yigʻmadan oʻtyapsizmi? Profilingizni eksport qiling, eski ilovani oʻchiring, Google Play’dan oʻrnating va profilni import qiling. Imzolash kaliti boshqa, shuning uchun yangi ilova eskisini ustidan yangilay olmaydi.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: Google Play boʻlmagan telefonlar uchun APK</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> faylini va uning imzosini (<code>khandaq-android.apk.sig</code>) yuklab oling va ularni yuqorida koʻrsatilgandek kompyuterda tekshiring.</li>
+                  <li>Faylni telefonda oching. Birinchi marta Android faylni ochishda foydalangan brauzeringiz yoki fayl menejeringizdan oʻrnatishga ruxsat berishingizni soʻraydi.</li>
+                  <li>Bu Google Play oʻrnatadigan ilovaning aynan oʻzi, xuddi oʻsha kalit bilan imzolangan: u Google Play’dan oʻrnatilgan nusxa ustidan oʻrnatiladi va profilingizni saqlab qoladi, Google Play esa uni yangilay oladi. Sinov yigʻmasi ustidan oʻrnatishda Android ilova oʻrnatilmaganini aytadi: profilingizni eksport qiling, sinov yigʻmasini oʻchiring, APK faylini oʻrnating va profilni import qiling.</li>
+                  <li>Google xizmatlarisiz Khandaq’ni hech qanday push uygʻotmaydi: xabarlar ilova fonda ishlashda davom etayotgan paytda keladi. Yangi versiya chiqqanda ilova sizga xabar beradi, «Yangilash» tugmasi esa shu sahifani ochadi.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq’ni qayerdan yuklab olaman?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> rasmiy <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> sahifasi, u ilovani yangilab ham turadi. <strong>iPhone va iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, u ham ilovani yangilab turadi. <strong>Windows, macOS, Linux:</strong> yuqoridagi <a href="#download">Yuklab olish</a> boʻlimi.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> rasmiy <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> sahifasi, u ilovani yangilab ham turadi, yoki Google Play boʻlmagan telefonda <a href="#dl-android">Yuklab olish</a> boʻlimidagi APK. <strong>iPhone va iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, u ham ilovani yangilab turadi. <strong>Windows, macOS, Linux:</strong> yuqoridagi <a href="#download">Yuklab olish</a> boʻlimi.</p></div>
             </details>
             <details class="qa">
               <summary>Xato haqida qanday xabar beraman?</summary>

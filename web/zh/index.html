@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">下载 Khandaq</h2>
-          <p class="lead">所有平台均免费。手机通过 Google Play 或 App Store 安装；电脑从 GitHub 下载，并附有可供验证的签名。</p>
+          <p class="lead">所有平台均免费。手机通过 Google Play 或 App Store 安装，没有 Google Play 的 Android 手机从本网站下载；电脑从 GitHub 下载，并附有可供验证的签名。</p>
           <p class="small">每个桌面版文件也都放在 <a href="/zh/downloads/">khandaq.org 镜像</a>上。</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>你的设备</p>
                 <h3>Android</h3>
-                <p>通过 Google Play 安装，并由它保持更新。Android 8 及以上。软件包名 <code>com.khandaq.messenger</code>。</p>
+                <p>通过 Google Play 安装，并由它保持更新。手机上没有 Google Play？本网站的 APK 就是同一个应用，用同一把密钥签名。Android 8 及以上。软件包名 <code>com.khandaq.messenger</code>。</p>
                 <span class="meta">v0.2.111，GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>打开 Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">下载 .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="从 App Store 安装" data-note="iOS 15 或更高版本的 iPhone 和 iPad，通过 App Store 安装。其他平台见下方。">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">运行前先验证下载的文件</h3>
-            <p>每个桌面版文件都用一把密钥签名，该密钥公布在源代码仓库中，而不是本网站上。单靠校验和在这里帮不上忙：能替换下载文件的人，也能替换旁边的校验和。而用本服务器上没有的密钥所做的签名，就能起到作用。</p>
+            <p>每个桌面版文件和 Android 版 APK 都用一把密钥签名，该密钥公布在源代码仓库中，而不是本网站上。单靠校验和在这里帮不上忙：能替换下载文件的人，也能替换旁边的校验和。而用本服务器上没有的密钥所做的签名，就能起到作用。</p>
             <ol>
               <li>从仓库获取签名者列表，而不是从本页面获取：
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>打开 <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play 上的 Khandaq</a>。</li>
                   <li>点按“安装”。之后的更新由 Google Play 提供。</li>
                   <li>之前用的是侧载的旧版或调试版？请先导出档案，卸载旧应用，从 Google Play 安装后再导入档案。由于签名密钥不同，新应用无法直接覆盖更新旧应用。</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android：APK，适用于没有 Google Play 的手机</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>下载 <code>khandaq-android.apk</code> 及其签名 <code>khandaq-android.apk.sig</code>，并按上文所示在电脑上验证。</li>
+                  <li>在手机上打开该文件。第一次安装时，Android 会请你允许从打开它的浏览器或文件管理器安装应用。</li>
+                  <li>它就是 Google Play 安装的那个应用，用同一把密钥签名：可以直接覆盖从 Google Play 安装的版本并保留你的档案，Google Play 也可以更新它。如果装在测试版之上，Android 会提示应用未安装：请先导出档案，卸载测试版，安装 APK，再导入档案。</li>
+                  <li>没有 Google 服务时，不会有推送唤醒 Khandaq：只有在它于后台持续运行时，消息才会送达。有新版本时应用会告诉你，点“更新”会打开此页面。</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>在哪里下载 Khandaq？</summary>
-              <div class="qa-body"><p><strong>Android：</strong><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> 上的官方页面，并由它保持更新。<strong>iPhone 和 iPad：</strong>通过 <a href="https://apps.apple.com/app/id6778094710">App Store</a> 安装，并由它保持更新。<strong>Windows、macOS、Linux：</strong>见上方的<a href="#download">下载</a>部分。</p></div>
+              <div class="qa-body"><p><strong>Android：</strong><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> 上的官方页面，并由它保持更新；没有 Google Play 的手机可使用<a href="#dl-android">下载</a>部分中的 APK。<strong>iPhone 和 iPad：</strong>通过 <a href="https://apps.apple.com/app/id6778094710">App Store</a> 安装，并由它保持更新。<strong>Windows、macOS、Linux：</strong>见上方的<a href="#download">下载</a>部分。</p></div>
             </details>
             <details class="qa">
               <summary>如何报告错误？</summary>

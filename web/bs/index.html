@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Preuzmite Khandaq</h2>
-          <p class="lead">Besplatno na svim platformama. Na telefone se instalira preko Google Play ili App Storea, a na računare se preuzima s GitHuba, uz potpis koji možete provjeriti.</p>
+          <p class="lead">Besplatno na svim platformama. Na telefone se instalira preko Google Play ili App Storea, na Android telefone bez Google Play s ovog sajta, a na računare se preuzima s GitHuba, uz potpis koji možete provjeriti.</p>
           <p class="small">Sve datoteke za računare dostupne su i na <a href="/bs/downloads/">mirroru na khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Vaš uređaj</p>
                 <h3>Android</h3>
-                <p>Preko Google Play, koji se brine i o ažuriranjima. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
+                <p>Preko Google Play, koji se brine i o ažuriranjima. Nemate Google Play na telefonu? APK s ovog sajta je ista aplikacija, potpisana istim ključem. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Otvori Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Preuzmi .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instaliraj iz App Storea" data-note="iPhone i iPad sa sistemom iOS 15 ili novijim, preko App Storea. Ostale platforme su ispod.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Provjerite preuzetu datoteku prije pokretanja</h3>
-            <p>Svaka datoteka za računare potpisana je ključem koji je objavljen u repozitoriju izvornog koda, na drugom mjestu, odvojeno od ovog sajta. Sam kontrolni zbir tu ne pomaže: ko god bi mogao zamijeniti preuzetu datoteku, mogao bi zamijeniti i kontrolni zbir pored nje. Potpis napravljen ključem koji ovaj server nema može pomoći.</p>
+            <p>Svaka datoteka za računare i APK za Android potpisani su ključem koji je objavljen u repozitoriju izvornog koda, na drugom mjestu, odvojeno od ovog sajta. Sam kontrolni zbir tu ne pomaže: ko god bi mogao zamijeniti preuzetu datoteku, mogao bi zamijeniti i kontrolni zbir pored nje. Potpis napravljen ključem koji ovaj server nema može pomoći.</p>
             <ol>
               <li>Preuzmite spisak potpisnika iz repozitorija, a ne s ove stranice:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Otvorite <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq na Google Play</a>.</li>
                   <li>Dodirnite „Instaliraj“. Ažuriranja stižu preko Google Play.</li>
                   <li>Prelazite sa stare verzije instalirane ručno ili sa testne (debug) verzije? Izvezite profil, deinstalirajte staru aplikaciju, instalirajte Khandaq preko Google Play i uvezite profil. Ključ za potpisivanje je drugačiji, pa se nova aplikacija ne može instalirati preko stare kao ažuriranje.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK za telefone bez Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Preuzmite <code>khandaq-android.apk</code> i njegov potpis, <code>khandaq-android.apk.sig</code>, i provjerite ih na računaru kako je opisano iznad.</li>
+                  <li>Otvorite datoteku na telefonu. Prvi put Android traži da dozvolite instaliranje iz preglednika ili menadžera datoteka kojim ste je otvorili.</li>
+                  <li>To je aplikacija koju instalira Google Play, potpisana istim ključem: instalira se preko kopije iz Google Play i zadržava vaš profil, a Google Play je može ažurirati. Preko testne verzije Android javlja da aplikacija nije instalirana: izvezite profil, uklonite testnu verziju, instalirajte APK i uvezite profil.</li>
+                  <li>Bez Google servisa nijedan push ne budi Khandaq: poruke stižu dok aplikacija i dalje radi u pozadini. Aplikacija javlja kad izađe nova verzija, a „Ažuriraj“ otvara ovu stranicu.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Gdje mogu preuzeti Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> zvanična stranica aplikacije na <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, koji se brine i o ažuriranjima. <strong>iPhone i iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, koji se također brine o ažuriranjima. <strong>Windows, macOS, Linux:</strong> odjeljak <a href="#download">Preuzimanje</a> iznad.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> zvanična stranica aplikacije na <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, koji se brine i o ažuriranjima, ili, na telefonu bez Google Play, APK u odjeljku <a href="#dl-android">Preuzimanje</a>. <strong>iPhone i iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, koji se također brine o ažuriranjima. <strong>Windows, macOS, Linux:</strong> odjeljak <a href="#download">Preuzimanje</a> iznad.</p></div>
             </details>
             <details class="qa">
               <summary>Kako da prijavim grešku?</summary>

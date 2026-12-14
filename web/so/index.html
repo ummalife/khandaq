@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Soo deji Khandaq</h2>
-          <p class="lead">Bilaash ku ah madal kasta. Taleefannadu waxay ka rakibaan Google Play ama App Store-ka; kombiyuutarradu waxay ka soo dejiyaan GitHub, iyagoo wata saxiix aad hubin karto.</p>
+          <p class="lead">Bilaash ku ah madal kasta. Taleefannadu waxay ka rakibaan Google Play ama App Store-ka, halka taleefannada Android ee aan lahayn Google Play ay ka rakibaan mareegtan; kombiyuutarradu waxay ka soo dejiyaan GitHub, iyagoo wata saxiix aad hubin karto.</p>
           <p class="small">Fayl kasta oo kombiyuutarka ah waxa kale oo uu ku jiraa <a href="/so/downloads/">nuqulka khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Qalabkaaga</p>
                 <h3>Android</h3>
-                <p>Ka rakib Google Play, oo sidoo kale had iyo jeer cusboonaysiiya. Android 8+. Xirmada <code>com.khandaq.messenger</code>.</p>
+                <p>Ka rakib Google Play, oo sidoo kale had iyo jeer cusboonaysiiya. Taleefanku Google Play ma laha? APK-ga mareegtan waa isla app-ka, waxaana lagu saxiixay isla furaha. Android 8+. Xirmada <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Fur Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Soo deji .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Ka rakib App Store-ka" data-note="iPhone iyo iPad leh iOS 15 ama ka dambe, App Store-ka laga rakibo. Madallada kale hoos ayay ku yaalaan.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Hubi faylka aad soo dejisay ka hor intaadan socodsiin</h3>
-            <p>Fayl kasta oo kombiyuutarka ah waxaa lagu saxiixay fure lagu daabacay kaydka koodhka isha, oo ah meel ka duwan mareegtan. Wadarta hubinta (checksum) keligeed halkan wax kuma tarto: qofkii beddeli kara faylka la soo dejiyo wuxuu sidoo kale beddeli karaa wadarta hubinta ee ag taal. Saxiix lagu sameeyay fure aanu server-kani haysan ayaa wax tari kara.</p>
+            <p>Fayl kasta oo kombiyuutarka ah iyo APK-ga Android waxaa lagu saxiixay fure lagu daabacay kaydka koodhka isha, oo ah meel ka duwan mareegtan. Wadarta hubinta (checksum) keligeed halkan wax kuma tarto: qofkii beddeli kara faylka la soo dejiyo wuxuu sidoo kale beddeli karaa wadarta hubinta ee ag taal. Saxiix lagu sameeyay fure aanu server-kani haysan ayaa wax tari kara.</p>
             <ol>
               <li>Liiska saxiixayaasha ka soo qaado kaydka koodhka, ha ka qaadan boggan:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Fur <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq ee Google Play</a>.</li>
                   <li>Taabo “Install”. Cusboonaysiintu waxay ka timaadaa Google Play.</li>
                   <li>Ma ka timid dhisme hore oo si gacanta ah loo rakibay ama dhisme debug ah? Dhoofi profile-kaaga, ka saar app-kii hore, ka rakib Google Play, kadibna soo geli profile-ka. Furaha saxiixu waa ka duwan yahay, sidaa darteed app-ka cusubi ma cusboonaysiin karo kii hore isagoo meeshiisa jooga.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK-ga, loogu talagalay taleefannada aan lahayn Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Soo deji <code>khandaq-android.apk</code> iyo saxiixiisa, <code>khandaq-android.apk.sig</code>, kadibna ku hubi kombiyuutar sida kor ku xusan.</li>
+                  <li>Ku fur faylka taleefanka. Marka ugu horreysa, Android wuxuu kaa codsadaa inaad u oggolaato browser-ka ama maareeyaha faylasha aad ku furtay inuu wax rakibo.</li>
+                  <li>Waa isla app-ka uu Google Play rakibo, waxaana lagu saxiixay isla furaha: waxaa lagu rakibi karaa nuqulka Google Play dushiisa, profile-kaaguna wuu sii jiraa, Google Play-na wuu cusboonaysiin karaa. Haddii aad ku rakibto dhisme tijaabo ah dushiisa, Android wuxuu sheegaa in app-ka aan la rakibin: dhoofi profile-kaaga, ka saar dhismaha tijaabada, rakib APK-ga, kadibna soo geli profile-ka.</li>
+                  <li>Adeegyada Google la'aantood, ma jiro push toosiya Khandaq: fariimuhu waxay yimaadaan inta Khandaq gadaasha ka sii shaqaynayo. App-ku wuxuu kuu sheegaa marka nooc cusub soo baxo, markaas “Cusboonaysii” wuxuu furaa boggan.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Xaggee ka soo dejiyaa Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> bogga rasmiga ah ee <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, oo sidoo kale cusboonaysiiya. <strong>iPhone iyo iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store-ka</a>, oo sidoo kale cusboonaysiiya. <strong>Windows, macOS, Linux:</strong> qaybta <a href="#download">Soo dejin</a> ee kor ku taal.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> bogga rasmiga ah ee <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, oo sidoo kale cusboonaysiiya, ama, haddii taleefanku aanu lahayn Google Play, APK-ga ku jira qaybta <a href="#dl-android">Soo dejin</a>. <strong>iPhone iyo iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store-ka</a>, oo sidoo kale cusboonaysiiya. <strong>Windows, macOS, Linux:</strong> qaybta <a href="#download">Soo dejin</a> ee kor ku taal.</p></div>
             </details>
             <details class="qa">
               <summary>Sideen u soo sheegaa cillad?</summary>

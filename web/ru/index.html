@@ -479,7 +479,7 @@
       <div class="wrap dl">
         <div class="band-head">
           <h2 class="title" id="download-title">Скачать Khandaq</h2>
-          <p class="lead">Бесплатно на&nbsp;любой платформе. На&nbsp;телефон приложение ставится из&nbsp;Google Play или App Store, на&nbsp;компьютер скачивается с&nbsp;GitHub, с&nbsp;подписью, которую можно проверить.</p>
+          <p class="lead">Бесплатно на&nbsp;любой платформе. На&nbsp;телефон приложение ставится из&nbsp;Google Play или App Store (на&nbsp;Android без Google Play с&nbsp;этого сайта), на&nbsp;компьютер скачивается с&nbsp;GitHub, с&nbsp;подписью, которую можно проверить.</p>
           <p class="small">Все файлы для компьютера есть и&nbsp;на&nbsp;<a href="/downloads/">зеркале khandaq.org</a>.</p>
         </div>
         <div>
@@ -488,11 +488,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Ваше устройство</p>
                 <h3>Android</h3>
-                <p>Из&nbsp;Google Play, который и&nbsp;обновляет приложение. Android 8+. Пакет <code>com.khandaq.messenger</code>.</p>
+                <p>Из&nbsp;Google Play, который и&nbsp;обновляет приложение. На&nbsp;телефоне нет Google Play? APK с&nbsp;этого сайта: то&nbsp;же приложение, подписанное тем&nbsp;же ключом. Android 8+. Пакет <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Открыть Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Скачать .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Установить из&nbsp;App Store" data-note="iPhone и&nbsp;iPad с&nbsp;iOS&nbsp;15 или новее, из&nbsp;App Store. Другие платформы ниже.">
@@ -548,7 +549,7 @@
 
           <div class="verify" id="verify">
             <h3>Проверьте файл, прежде чем запускать</h3>
-            <p>Каждый файл для компьютера подписан ключом, который опубликован в&nbsp;репозитории с&nbsp;исходным кодом, то&nbsp;есть не&nbsp;на&nbsp;этом сайте. Одна контрольная сумма тут не&nbsp;поможет: кто смог бы подменить файл, подменил бы и&nbsp;сумму рядом с&nbsp;ним. А&nbsp;подпись ключом, которого нет на&nbsp;этом сервере, поможет.</p>
+            <p>Каждый файл для компьютера и&nbsp;APK для Android подписаны ключом, который опубликован в&nbsp;репозитории с&nbsp;исходным кодом, то&nbsp;есть не&nbsp;на&nbsp;этом сайте. Одна контрольная сумма тут не&nbsp;поможет: кто смог бы подменить файл, подменил бы и&nbsp;сумму рядом с&nbsp;ним. А&nbsp;подпись ключом, которого нет на&nbsp;этом сервере, поможет.</p>
             <ol>
               <li>Возьмите список подписантов из&nbsp;репозитория, а&nbsp;не&nbsp;с&nbsp;этой страницы:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -568,6 +569,17 @@
                   <li>Откройте <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq в&nbsp;Google Play</a>.</li>
                   <li>Нажмите «Установить». Обновления приходят через Google Play.</li>
                   <li>Стоит старая сборка, поставленная вручную, или отладочная? Экспортируйте профиль, удалите старое приложение, установите его из&nbsp;Google Play и&nbsp;импортируйте профиль. Ключ подписи другой, поэтому новое приложение не&nbsp;может обновить старое поверх.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK для телефона без Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Скачайте <code>khandaq-android.apk</code> и&nbsp;его подпись <code>khandaq-android.apk.sig</code> и&nbsp;проверьте их на&nbsp;компьютере, как показано выше.</li>
+                  <li>Откройте файл на&nbsp;телефоне. В&nbsp;первый раз Android попросит разрешить установку из&nbsp;браузера или файлового менеджера, в&nbsp;котором вы его открыли.</li>
+                  <li>Это то&nbsp;же приложение, что ставит Google Play, подписанное тем&nbsp;же ключом: оно встаёт поверх копии из&nbsp;Google Play и&nbsp;сохраняет ваш профиль, а&nbsp;Google Play может его обновлять. Поверх тестовой сборки Android скажет, что приложение не&nbsp;установлено: экспортируйте профиль, удалите тестовую сборку, установите APK и&nbsp;импортируйте профиль.</li>
+                  <li>Без сервисов Google push-уведомления не&nbsp;будят Khandaq: сообщения приходят, пока он продолжает работать в&nbsp;фоне. Приложение само сообщит о&nbsp;новой версии, а&nbsp;«Обновить» откроет эту страницу.</li>
                 </ol>
               </div>
             </details>
@@ -706,7 +718,7 @@
             </details>
             <details class="qa">
               <summary>Где скачать Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> официальная страница в&nbsp;<a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, она&nbsp;же обновляет приложение. <strong>iPhone и&nbsp;iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, он&nbsp;же обновляет приложение. <strong>Windows, macOS, Linux:</strong> раздел <a href="#download">«Скачать»</a> выше.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> официальная страница в&nbsp;<a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, она&nbsp;же обновляет приложение, а&nbsp;на&nbsp;телефоне без Google Play можно взять APK в&nbsp;разделе <a href="#dl-android">«Скачать»</a>. <strong>iPhone и&nbsp;iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, он&nbsp;же обновляет приложение. <strong>Windows, macOS, Linux:</strong> раздел <a href="#download">«Скачать»</a> выше.</p></div>
             </details>
             <details class="qa">
               <summary>Как сообщить об&nbsp;ошибке?</summary>

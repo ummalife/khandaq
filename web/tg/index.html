@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Боргирии Khandaq</h2>
-          <p class="lead">Дар ҳамаи платформаҳо ройгон. Дар телефон онро аз Google Play ё App Store насб мекунанд, дар компютер аз GitHub бо имзое боргирӣ мекунанд, ки санҷидани он мумкин аст.</p>
+          <p class="lead">Дар ҳамаи платформаҳо ройгон. Дар телефон онро аз Google Play ё App Store насб мекунанд, дар телефонҳои Android-и бе Google Play аз ҳамин сомона, дар компютер аз GitHub бо имзое боргирӣ мекунанд, ки санҷидани он мумкин аст.</p>
           <p class="small">Ҳар як файл барои компютер дар <a href="/tg/downloads/">оинаи khandaq.org</a> низ ҳаст.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Дастгоҳи шумо</p>
                 <h3>Android</h3>
-                <p>Аз Google Play, ки онро навсозӣ ҳам мекунад. Android 8+. Баста: <code>com.khandaq.messenger</code>.</p>
+                <p>Аз Google Play, ки онро навсозӣ ҳам мекунад. Дар телефон Google Play нест? APK-и ин сомона ҳамон барнома аст, ки бо ҳамон калид имзо шудааст. Android 8+. Баста: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Кушодани Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Боргирии .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Насб аз App Store" data-note="iPhone ва iPad бо iOS 15 ё навтар, аз App Store. Дигар платформаҳо дар поён.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Файлро пеш аз оғоз санҷед</h3>
-            <p>Ҳар як файл барои компютер бо калиде имзо шудааст, ки дар махзани коди манбаъ нашр шудааст, яъне на дар ин сомона. Танҳо суммаи назоратӣ дар ин ҷо ёрӣ намедиҳад: касе, ки файлро иваз карда метавонад, суммаи назоратии паҳлӯи онро ҳам иваз карда метавонад. Аммо имзое, ки бо калиде сохта шудааст, ки дар ин сервер нест, ёрӣ медиҳад.</p>
+            <p>Ҳар як файл барои компютер ва APK барои Android бо калиде имзо шудааст, ки дар махзани коди манбаъ нашр шудааст, яъне на дар ин сомона. Танҳо суммаи назоратӣ дар ин ҷо ёрӣ намедиҳад: касе, ки файлро иваз карда метавонад, суммаи назоратии паҳлӯи онро ҳам иваз карда метавонад. Аммо имзое, ки бо калиде сохта шудааст, ки дар ин сервер нест, ёрӣ медиҳад.</p>
             <ol>
               <li>Рӯйхати имзокунандагонро аз махзан гиред, на аз ин саҳифа:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq-ро дар Google Play</a> кушоед.</li>
                   <li>«Насб»-ро пахш кунед. Навсозиҳо тавассути Google Play меоянд.</li>
                   <li>Аз сохтаи кӯҳнае мегузаред, ки дастӣ насб шуда буд ё сохтаи санҷишӣ (debug) буд? Профили худро содир кунед, барномаи кӯҳнаро хориҷ кунед, аз Google Play насб кунед ва профилро ворид кунед. Калиди имзо дигар аст, бинобар ин барномаи нав наметавонад барномаи кӯҳнаро дар ҷояш навсозӣ кунад.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK барои телефонҳои бе Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Файли <code>khandaq-android.apk</code> ва имзои онро (<code>khandaq-android.apk.sig</code>) боргирӣ кунед ва онҳоро тавре ки дар боло нишон дода шудааст, дар компютер санҷед.</li>
+                  <li>Файлро дар телефон кушоед. Бори аввал Android аз шумо хоҳиш мекунад, ки ба браузер ё мудири файлҳое, ки файлро бо он кушодед, иҷозати насб диҳед.</li>
+                  <li>Ин ҳамон барномаест, ки Google Play насб мекунад ва бо ҳамон калид имзо шудааст: он болои нусхае, ки аз Google Play насб шудааст, насб мешавад ва профили шуморо нигоҳ медорад, Google Play ҳам онро навсозӣ карда метавонад. Ҳангоми насб болои сохтаи санҷишӣ Android мегӯяд, ки барнома насб нашудааст: профили худро содир кунед, сохтаи санҷиширо хориҷ кунед, APK-ро насб кунед ва профилро ворид кунед.</li>
+                  <li>Бе хидматҳои Google ҳеҷ push Khandaq-ро бедор намекунад: паёмҳо то вақте меоянд, ки барнома дар пасзамина корашро идома медиҳад. Вақте ки версияи нав мебарояд, барнома ба шумо хабар медиҳад ва тугмаи «Навсозӣ кардан» ҳамин саҳифаро мекушояд.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq-ро аз куҷо боргирӣ кунам?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> саҳифаи расмӣ дар <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ки онро навсозӣ ҳам мекунад. <strong>iPhone ва iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ки онро низ навсозӣ мекунад. <strong>Windows, macOS, Linux:</strong> бахши <a href="#download">Боргирӣ</a> дар боло.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> саҳифаи расмӣ дар <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ки онро навсозӣ ҳам мекунад, ё дар телефони бе Google Play, APK дар бахши <a href="#dl-android">Боргирӣ</a>. <strong>iPhone ва iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ки онро низ навсозӣ мекунад. <strong>Windows, macOS, Linux:</strong> бахши <a href="#download">Боргирӣ</a> дар боло.</p></div>
             </details>
             <details class="qa">
               <summary>Дар бораи хато чӣ тавр хабар диҳам?</summary>

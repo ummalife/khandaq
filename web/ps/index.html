@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq ډاونلوډ کړئ</h2>
-          <p class="lead">په هر پلاتفورم کې وړیا. تلیفونونه یې له Google Play یا App Store څخه نصبوي؛ کمپیوټرونه یې له GitHub څخه ډاونلوډ کوي، له داسې لاسلیک سره چې تاسو یې تاییدولی شئ.</p>
+          <p class="lead">په هر پلاتفورم کې وړیا. تلیفونونه یې له Google Play یا App Store څخه نصبوي، او هغه Android تلیفونونه چې Google Play نه لري، له دې سایټ څخه؛ کمپیوټرونه یې له GitHub څخه ډاونلوډ کوي، له داسې لاسلیک سره چې تاسو یې تاییدولی شئ.</p>
           <p class="small">د ډیسکټاپ هر فایل په khandaq.org کې هم شته: <a href="/ps/downloads/">بدیله سرچینه</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>ستاسو وسیله</p>
                 <h3>Android</h3>
-                <p>له Google Play څخه، چې تازه یې هم ساتي. Android 8+. پکېج: <code>com.khandaq.messenger</code>.</p>
+                <p>له Google Play څخه، چې تازه یې هم ساتي. ستاسو تلیفون Google Play نه لري؟ د دې سایټ APK همغه اپلیکېشن دی، په همغه کیلي لاسلیک شوی. Android 8+. پکېج: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111، GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play پرانیزئ</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk ډاونلوډ کړئ</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="له App Store څخه یې نصب کړئ" data-note="iPhone او iPad چې iOS 15 یا وروسته ولري، له App Store څخه. نور پلاتفورمونه لاندې دي.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">ډاونلوډ شوی فایل له چلولو مخکې تایید کړئ</h3>
-            <p>د ډیسکټاپ هر فایل په داسې کیلي لاسلیک شوی چې د سرچینې په ریپازیټوري کې خپره شوې، چې له دې وېبسایټ څخه جلا ځای دی. دلته یوازې چکسم مرسته نشي کولی: څوک چې ډاونلوډ بدلولی شي، د هغه تر څنګ چکسم هم بدلولی شي. خو هغه لاسلیک مرسته کولی شي چې په داسې کیلي شوی وي چې دا سرور یې نه لري.</p>
+            <p>د ډیسکټاپ هر فایل او د Android APK په داسې کیلي لاسلیک شوي چې د سرچینې په ریپازیټوري کې خپره شوې، چې له دې وېبسایټ څخه جلا ځای دی. دلته یوازې چکسم مرسته نشي کولی: څوک چې ډاونلوډ بدلولی شي، د هغه تر څنګ چکسم هم بدلولی شي. خو هغه لاسلیک مرسته کولی شي چې په داسې کیلي شوی وي چې دا سرور یې نه لري.</p>
             <ol>
               <li>د لاسلیک کوونکو لېست له ریپازیټوري څخه واخلئ، نه له دې پاڼې:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">په Google Play کې Khandaq</a> پرانیزئ.</li>
                   <li>د نصب تڼۍ کېکاږئ. تازه نسخې د Google Play له لارې راځي.</li>
                   <li>مخکې مو له Google Play بهر نصب شوې زړه نسخه یا د debug بیلډ کاروله؟ خپل پروفایل صادر کړئ، زوړ اپلیکېشن لرې کړئ، له Google Play څخه یې نصب کړئ او پروفایل وارد کړئ. د لاسلیک کیلي توپیر لري، نو نوی اپلیکېشن زوړ اپلیکېشن په خپل ځای نشي تازه کولی.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK، د هغو تلیفونونو لپاره چې Google Play نه لري</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> او د هغه لاسلیک، <code>khandaq-android.apk.sig</code>، ډاونلوډ کړئ او لکه څنګه چې پورته ښودل شوي، په کمپیوټر کې یې تایید کړئ.</li>
+                  <li>فایل په تلیفون کې پرانیزئ. په لومړي ځل، Android له تاسو غواړي چې هغه براوزر یا د فایلونو مدیر ته د نصب اجازه ورکړئ چې فایل مو پرې پرانیستی دی.</li>
+                  <li>دا همغه اپلیکېشن دی چې Google Play یې نصبوي، په همغه کیلي لاسلیک شوی: د هغې نسخې پر سر نصبېږي چې له Google Play څخه نصب شوې، او ستاسو پروفایل ساتي، او Google Play یې تازه کولی شي. که د ازموینې بیلډ پر سر یې نصب کړئ، Android وايي چې اپلیکېشن نصب نه شو: خپل پروفایل صادر کړئ، د ازموینې بیلډ لرې کړئ، APK نصب کړئ او پروفایل وارد کړئ.</li>
+                  <li>د Google له خدمتونو پرته Khandaq د push له لارې نه ویښېږي: پیغامونه یوازې هغه وخت راځي چې اپلیکېشن په شالید کې روان پاتې شي. کله چې نوې نسخه راووځي، اپلیکېشن تاسو خبروي، او «تازه کول» همدا پاڼه پرانیزي.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq له کومه ځایه ډاونلوډ کړم؟</summary>
-              <div class="qa-body"><p><strong>Android:</strong> په <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> کې رسمي پاڼه، چې تازه یې هم ساتي. <strong>iPhone او iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، چې تازه یې هم ساتي. <strong>Windows، macOS، Linux:</strong> پورته د <a href="#download">ډاونلوډ</a> برخه.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> په <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> کې رسمي پاڼه، چې تازه یې هم ساتي، یا په هغه تلیفون کې چې Google Play نه لري، د <a href="#dl-android">ډاونلوډ</a> په برخه کې APK. <strong>iPhone او iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، چې تازه یې هم ساتي. <strong>Windows، macOS، Linux:</strong> پورته د <a href="#download">ډاونلوډ</a> برخه.</p></div>
             </details>
             <details class="qa">
               <summary>د ستونزې راپور څنګه ورکړم؟</summary>

@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq ڈاؤن لوڈ کرو</h2>
-          <p class="lead">ہر پلیٹ فارم اُتے مفت۔ فون ایہنوں Google Play یا App Store توں انسٹال کردے نیں؛ کمپیوٹر ایہنوں GitHub توں ڈاؤن لوڈ کردے نیں، اک اجیہے دستخط نال جیہنوں تسیں جانچ سکدے او۔</p>
+          <p class="lead">ہر پلیٹ فارم اُتے مفت۔ فون ایہنوں Google Play یا App Store توں انسٹال کردے نیں، تے Google Play توں بغیر Android فون ایس سائٹ توں؛ کمپیوٹر ایہنوں GitHub توں ڈاؤن لوڈ کردے نیں، اک اجیہے دستخط نال جیہنوں تسیں جانچ سکدے او۔</p>
           <p class="small">ڈیسک ٹاپ دی ہر فائل <a href="/pnb/downloads/">khandaq.org دے مرر</a> اُتے وی اے۔</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>تہاڈی ڈیوائس</p>
                 <h3>Android</h3>
-                <p>Google Play توں، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ Android 8+۔ پیکیج <code>com.khandaq.messenger</code>۔</p>
+                <p>Google Play توں، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ فون وچ Google Play نہیں؟ ایس سائٹ والا APK اوہو ایپ اے، اوسے کنجی نال دستخط کیتی ہوئی۔ Android 8+۔ پیکیج <code>com.khandaq.messenger</code>۔</p>
                 <span class="meta">v0.2.111، GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play کھولو</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">apk ڈاؤن لوڈ کرو</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store توں انسٹال کرو" data-note="iOS 15 یا نویں والے iPhone تے iPad لئی، App Store توں۔ دوجے پلیٹ فارم تھلے نیں۔">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">چلاوݨ توں پہلاں ڈاؤن لوڈ دی جانچ کرو</h3>
-            <p>ڈیسک ٹاپ دی ہر فائل اُتے اک اجیہی کنجی نال دستخط کیتے جاندے نیں جیہڑی سورس ریپوزٹری وچ شائع کیتی گئی اے، یعنی ایس ویب سائٹ توں وکھری تھاں اُتے۔ ایتھے صرف چیک سم کم نہیں آوندا: جیہڑا ڈاؤن لوڈ بدل سکدا اے، اوہ اوہدے نال پیا چیک سم وی بدل سکدا اے۔ اجیہی کنجی نال کیتا دستخط کم آوندا اے جیہڑی ایس سرور کول نہیں ہوندی۔</p>
+            <p>ڈیسک ٹاپ دی ہر فائل تے Android دے APK اُتے اک اجیہی کنجی نال دستخط کیتے جاندے نیں جیہڑی سورس ریپوزٹری وچ شائع کیتی گئی اے، یعنی ایس ویب سائٹ توں وکھری تھاں اُتے۔ ایتھے صرف چیک سم کم نہیں آوندا: جیہڑا ڈاؤن لوڈ بدل سکدا اے، اوہ اوہدے نال پیا چیک سم وی بدل سکدا اے۔ اجیہی کنجی نال کیتا دستخط کم آوندا اے جیہڑی ایس سرور کول نہیں ہوندی۔</p>
             <ol>
               <li>دستخط کرن والیاں دی لسٹ ریپوزٹری توں لوو، ایس صفحے توں نہیں:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play اُتے Khandaq</a> کھولو۔</li>
                   <li>“Install” دباؤ۔ اپ ڈیٹاں Google Play راہیں آوندیاں نیں۔</li>
                   <li>پہلاں کوئی سائیڈ لوڈ کیتی ہوئی یا ڈیبگ بلڈ ورت رہے سی؟ اپݨا پروفائل ایکسپورٹ کرو، پراݨی ایپ ان انسٹال کرو، Google Play توں انسٹال کرو تے پروفائل امپورٹ کرو۔ دستخط دی کنجی وکھری اے، ایس لئی نویں ایپ پراݨی نوں اوہدی تھاں اُتے اپ ڈیٹ نہیں کر سکدی۔</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK، Google Play توں بغیر فوناں لئی</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> تے اوہدا دستخط، <code>khandaq-android.apk.sig</code>، ڈاؤن لوڈ کرو تے اُتے دسے طریقے نال کمپیوٹر اُتے دوہاں نوں جانچو۔</li>
+                  <li>فون اُتے فائل کھولو۔ پہلی واری Android تہانوں کہندا اے کہ جس براؤزر یا فائل مینیجر نال تسیں ایہنوں کھولیا اے، اوہدے توں انسٹال کرن دی اجازت دیو۔</li>
+                  <li>ایہہ اوہو ایپ اے جیہڑی Google Play انسٹال کردا اے، اوسے کنجی نال دستخط کیتی ہوئی: ایہہ Google Play توں انسٹال کیتی کاپی اُتے انسٹال ہو جاندی اے تے تہاڈا پروفائل برقرار رکھدی اے، تے Google Play ایہنوں اپ ڈیٹ کر سکدا اے۔ ٹیسٹ بلڈ اُتے انسٹال کرو تاں Android کہندا اے کہ ایپ انسٹال نہیں ہوئی: اپݨا پروفائل ایکسپورٹ کرو، ٹیسٹ بلڈ ہٹاؤ، APK انسٹال کرو تے پروفائل امپورٹ کرو۔</li>
+                  <li>Google دیاں سروساں توں بغیر Khandaq نوں push نال نہیں جگایا جاندا: سنیہے اوسے ویلے آوندے نیں جدوں ایہہ بیک گراؤنڈ وچ چلدا رہوے۔ نواں ورژن آوݨ اُتے ایپ تہانوں دس دیندی اے، تے “اپ ڈیٹ کرو” ایہہ صفحہ کھولدا اے۔</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq کتھوں ڈاؤن لوڈ کراں؟</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> اُتے آفیشل صفحہ، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ <strong>iPhone تے iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ <strong>Windows، macOS، Linux:</strong> اُتے <a href="#download">ڈاؤن لوڈ</a> والا حصہ۔</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> اُتے آفیشل صفحہ، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے، یا Google Play توں بغیر فون اُتے <a href="#dl-android">ڈاؤن لوڈ</a> والے حصے وچ APK۔ <strong>iPhone تے iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ <strong>Windows، macOS، Linux:</strong> اُتے <a href="#download">ڈاؤن لوڈ</a> والا حصہ۔</p></div>
             </details>
             <details class="qa">
               <summary>میں کسے بگ بارے کیویں دساں؟</summary>

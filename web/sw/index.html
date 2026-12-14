@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Pakua Khandaq</h2>
-          <p class="lead">Bure kwenye kila jukwaa. Kwenye simu, isakinishe kutoka Google Play au App Store; kwenye kompyuta, ipakue kutoka GitHub, pamoja na sahihi unayoweza kuikagua.</p>
+          <p class="lead">Bure kwenye kila jukwaa. Kwenye simu, isakinishe kutoka Google Play au App Store, na kwenye simu za Android zisizo na Google Play, kutoka tovuti hii; kwenye kompyuta, ipakue kutoka GitHub, pamoja na sahihi unayoweza kuikagua.</p>
           <p class="small">Kila faili ya kompyuta inapatikana pia kwenye <a href="/sw/downloads/">nakala iliyo khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Kifaa chako</p>
                 <h3>Android</h3>
-                <p>Kutoka Google Play, ambayo pia huisasisha. Android 8+. Kifurushi <code>com.khandaq.messenger</code>.</p>
+                <p>Kutoka Google Play, ambayo pia huisasisha. Hakuna Google Play kwenye simu? APK kutoka tovuti hii ni programu ileile, iliyotiwa sahihi kwa ufunguo uleule. Android 8+. Kifurushi <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Fungua Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Pakua .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Sakinisha kutoka App Store" data-note="iPhone na iPad zenye iOS 15 au mpya zaidi, kutoka App Store. Majukwaa mengine yako hapa chini.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Kagua faili uliyopakua kabla ya kuiendesha</h3>
-            <p>Kila faili ya kompyuta imetiwa sahihi kwa ufunguo uliochapishwa kwenye hazina ya msimbo chanzo, mahali tofauti na tovuti hii. Jumla ya ukaguzi pekee haiwezi kusaidia hapa: yeyote ambaye angeweza kubadilisha faili ya kupakua angeweza pia kubadilisha jumla ya ukaguzi iliyo kando yake. Sahihi iliyowekwa kwa ufunguo ambao seva hii haina inaweza kusaidia.</p>
+            <p>Kila faili ya kompyuta na APK ya Android zimetiwa sahihi kwa ufunguo uliochapishwa kwenye hazina ya msimbo chanzo, mahali tofauti na tovuti hii. Jumla ya ukaguzi pekee haiwezi kusaidia hapa: yeyote ambaye angeweza kubadilisha faili ya kupakua angeweza pia kubadilisha jumla ya ukaguzi iliyo kando yake. Sahihi iliyowekwa kwa ufunguo ambao seva hii haina inaweza kusaidia.</p>
             <ol>
               <li>Pata orodha ya watia sahihi kutoka kwenye hazina, si kutoka kwenye ukurasa huu:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Fungua <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq kwenye Google Play</a>.</li>
                   <li>Gusa Sakinisha. Masasisho huja kupitia Google Play.</li>
                   <li>Unatoka kwenye toleo la zamani ulilosakinisha nje ya Google Play au toleo la utatuzi (debug)? Hamisha wasifu wako, ondoa programu ya zamani, sakinisha kutoka Google Play kisha uulete wasifu. Ufunguo wa kutia sahihi ni tofauti, kwa hiyo programu mpya haiwezi kusasisha ile ya zamani pale ilipo.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK, kwa simu zisizo na Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Pakua <code>khandaq-android.apk</code> na sahihi yake, <code>khandaq-android.apk.sig</code>, kisha uzikague kwenye kompyuta kama inavyoonyeshwa hapo juu.</li>
+                  <li>Fungua faili kwenye simu. Mara ya kwanza, Android itakuomba uruhusu usakinishaji kutoka kwenye kivinjari au kidhibiti cha faili ulichotumia kuifungua.</li>
+                  <li>Ni programu ileile ambayo Google Play husakinisha, iliyotiwa sahihi kwa ufunguo uleule: inasakinishwa juu ya nakala kutoka Google Play huku wasifu wako ukibaki, na Google Play inaweza kuisasisha. Ukiisakinisha juu ya toleo la majaribio, Android husema programu haijasakinishwa: hamisha wasifu wako, ondoa toleo la majaribio, sakinisha APK kisha uulete wasifu.</li>
+                  <li>Bila huduma za Google, hakuna push inayoiamsha Khandaq: jumbe hufika maadamu inaendelea kufanya kazi chinichini. Programu hukujulisha toleo jipya linapotoka, na kitufe cha Sasisha hufungua ukurasa huu.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Ninapakua Khandaq wapi?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> ukurasa rasmi kwenye <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ambao pia huisasisha programu. <strong>iPhone na iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ambayo pia huisasisha programu. <strong>Windows, macOS, Linux:</strong> sehemu ya <a href="#download">Pakua</a> iliyo hapo juu.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> ukurasa rasmi kwenye <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ambao pia huisasisha programu, au, kwenye simu isiyo na Google Play, APK iliyo katika sehemu ya <a href="#dl-android">Pakua</a>. <strong>iPhone na iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ambayo pia huisasisha programu. <strong>Windows, macOS, Linux:</strong> sehemu ya <a href="#download">Pakua</a> iliyo hapo juu.</p></div>
             </details>
             <details class="qa">
               <summary>Ninaripotije hitilafu?</summary>

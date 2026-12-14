@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq-y ýükläp alyň</h2>
-          <p class="lead">Ähli platformalarda mugt. Telefonlara Google Play ýa-da App Store arkaly gurnalýar; kompýuterler üçin bolsa GitHub-dan barlap bolýan goly bilen ýüklenip alynýar.</p>
+          <p class="lead">Ähli platformalarda mugt. Telefonlara Google Play ýa-da App Store arkaly, Google Play bolmadyk Android telefonlaryna bolsa bu saýtdan gurnalýar; kompýuterler üçin bolsa GitHub-dan barlap bolýan goly bilen ýüklenip alynýar.</p>
           <p class="small">Kompýuter üçin her bir faýl <a href="/tk/downloads/">khandaq.org-daky göçürmede</a> hem bar.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Siziň enjamyňyz</p>
                 <h3>Android</h3>
-                <p>Google Play arkaly; ol programmany hemişe täzeläp durýar. Android 8+. Paket: <code>com.khandaq.messenger</code>.</p>
+                <p>Google Play arkaly; ol programmany hemişe täzeläp durýar. Telefonda Google Play ýokmy? Bu saýtdaky APK şol bir programma bolup, şol bir açar bilen gol çekilen. Android 8+. Paket: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play-de açyň</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk ýükläp alyň</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store-dan gurnaň" data-note="iOS 15 ýa-da has täzesi bolan iPhone we iPad, App Store arkaly. Beýleki platformalar aşakda.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Ýüklenen faýly işletmezden öň barlaň</h3>
-            <p>Kompýuter üçin her bir faýla bu saýtdan başga ýerde, çeşme kodunyň ammarynda ýerleşdirilen açar bilen gol çekilen. Diňe barlag jemi bu ýerde kömek edip bilmez: ýüklenýän faýly çalşyp bilen adam onuň ýanyndaky barlag jemini hem çalşyp biler. Bu serwerde saklanmaýan açar bilen çekilen gol bolsa kömek edip biler.</p>
+            <p>Kompýuter üçin her bir faýla we Android APK faýlyna bu saýtdan başga ýerde, çeşme kodunyň ammarynda ýerleşdirilen açar bilen gol çekilen. Diňe barlag jemi bu ýerde kömek edip bilmez: ýüklenýän faýly çalşyp bilen adam onuň ýanyndaky barlag jemini hem çalşyp biler. Bu serwerde saklanmaýan açar bilen çekilen gol bolsa kömek edip biler.</p>
             <ol>
               <li>Gol çekenleriň sanawyny bu sahypadan däl-de, kod ammaryndan alyň:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play-däki Khandaq</a> sahypasyny açyň.</li>
                   <li>“Gurnamak” düwmesine basyň. Täzelenmeler Google Play arkaly gelýär.</li>
                   <li>Köne, el bilen gurnalan ýa-da debug neşirinden geçýärsiňizmi? Profiliňizi eksport ediň, köne programmany aýryň, Google Play-den gurnaň we profili import ediň. Gol çekiş açary başga bolany üçin, täze programma köne programmany onuň ýerinde täzeläp bilmeýär.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: Google Play bolmadyk telefonlar üçin APK</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> faýlyny we onuň goly bolan <code>khandaq-android.apk.sig</code> faýlyny ýükläp alyň we olary ýokarda görkezilişi ýaly kompýuterde barlaň.</li>
+                  <li>Faýly telefonda açyň. Ilkinji gezek Android faýly açmak üçin ulanan brauzeriňizden ýa-da faýl dolandyryjyňyzdan gurnamaga rugsat bermegiňizi soraýar.</li>
+                  <li>Bu Google Play arkaly gurnalýan programmanyň hut özi bolup, şol bir açar bilen gol çekilen: ol Google Play-den gurnalan nusganyň üstünden gurnalýar we profiliňizi saklaýar, Google Play hem ony täzeläp bilýär. Synag neşiriniň üstünden gurnalanda Android programmanyň gurnalmandygyny aýdýar: profiliňizi eksport ediň, synag neşirini aýryň, APK faýlyny gurnaň we profili import ediň.</li>
+                  <li>Google hyzmatlary bolmasa, Khandaq-y hiç bir push oýarmaýar: habarlar programma fonda işlemegini dowam etdirýän wagty gelýär. Täze wersiýa çykanda programma size habar berýär, “Täzele” düwmesi bolsa bu sahypany açýar.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq-y nireden ýükläp almaly?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> resmi <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> sahypasy, ol programmany täzeläp hem durýar. <strong>iPhone we iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ol hem programmany täzeläp durýar. <strong>Windows, macOS, Linux:</strong> ýokardaky <a href="#download">Ýükläp almak</a> bölümi.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> resmi <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> sahypasy, ol programmany täzeläp hem durýar, ýa-da Google Play bolmadyk telefonda <a href="#dl-android">Ýükläp almak</a> bölümindäki APK. <strong>iPhone we iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ol hem programmany täzeläp durýar. <strong>Windows, macOS, Linux:</strong> ýokardaky <a href="#download">Ýükläp almak</a> bölümi.</p></div>
             </details>
             <details class="qa">
               <summary>Ýalňyşlyk barada nädip habar bermeli?</summary>

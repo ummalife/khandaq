@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Muat turun Khandaq</h2>
-          <p class="lead">Percuma di semua platform. Telefon memasangnya dari Google Play atau App Store; komputer memuat turunnya dari GitHub, beserta tandatangan yang boleh anda semak.</p>
+          <p class="lead">Percuma di semua platform. Telefon memasangnya dari Google Play atau App Store, dan telefon Android tanpa Google Play dari laman ini; komputer memuat turunnya dari GitHub, beserta tandatangan yang boleh anda semak.</p>
           <p class="small">Setiap fail desktop juga ada di <a href="/ms/downloads/">cermin khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Peranti anda</p>
                 <h3>Android</h3>
-                <p>Dari Google Play, yang turut memastikannya sentiasa dikemas kini. Android 8+. Pakej <code>com.khandaq.messenger</code>.</p>
+                <p>Dari Google Play, yang turut memastikannya sentiasa dikemas kini. Tiada Google Play pada telefon? APK dari laman ini ialah aplikasi yang sama, ditandatangani dengan kunci yang sama. Android 8+. Pakej <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Buka Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Muat turun .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Pasang dari App Store" data-note="iPhone dan iPad dengan iOS 15 atau lebih baharu, dari App Store. Platform lain ada di bawah.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Semak muat turun sebelum menjalankannya</h3>
-            <p>Setiap fail desktop ditandatangani dengan kunci yang diterbitkan dalam repositori sumber, tempat yang berlainan daripada laman web ini. Hasil tambah semak sahaja tidak membantu di sini: sesiapa yang boleh menggantikan fail muat turun juga boleh menggantikan hasil tambah semak di sebelahnya. Tandatangan yang dibuat dengan kunci yang tidak dipegang oleh pelayan ini pula boleh membantu.</p>
+            <p>Setiap fail desktop dan APK Android ditandatangani dengan kunci yang diterbitkan dalam repositori sumber, tempat yang berlainan daripada laman web ini. Hasil tambah semak sahaja tidak membantu di sini: sesiapa yang boleh menggantikan fail muat turun juga boleh menggantikan hasil tambah semak di sebelahnya. Tandatangan yang dibuat dengan kunci yang tidak dipegang oleh pelayan ini pula boleh membantu.</p>
             <ol>
               <li>Dapatkan senarai penandatangan dari repositori, bukan dari halaman ini:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Buka <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq di Google Play</a>.</li>
                   <li>Ketik Pasang. Kemas kini diterima melalui Google Play.</li>
                   <li>Sebelum ini menggunakan binaan lama yang dipasang di luar Google Play atau binaan nyahpepijat? Eksport profil anda, nyahpasang aplikasi lama, pasang dari Google Play dan import profil itu. Kunci tandatangannya berbeza, jadi aplikasi baharu tidak boleh mengemas kini aplikasi lama secara langsung.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK, untuk telefon tanpa Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Muat turun <code>khandaq-android.apk</code> dan tandatangannya, <code>khandaq-android.apk.sig</code>, kemudian semak kedua-duanya pada komputer seperti yang ditunjukkan di atas.</li>
+                  <li>Buka fail itu pada telefon. Kali pertama, Android meminta anda membenarkan pemasangan daripada pelayar atau pengurus fail yang anda gunakan untuk membukanya.</li>
+                  <li>Ini ialah aplikasi yang sama dengan yang dipasang oleh Google Play, ditandatangani dengan kunci yang sama: ia boleh dipasang di atas salinan daripada Google Play dengan profil anda kekal, dan Google Play boleh mengemas kininya. Jika dipasang di atas binaan ujian, Android menyatakan bahawa aplikasi tidak dipasang: eksport profil anda, buang binaan ujian itu, pasang APK dan import profil itu.</li>
+                  <li>Tanpa perkhidmatan Google, tiada push yang mengejutkan Khandaq: mesej tiba selagi ia terus berjalan di latar belakang. Aplikasi memberitahu anda apabila versi baharu telah keluar, dan butang Kemas kini membuka halaman ini.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Di mana saya boleh memuat turun Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> halaman rasmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang turut memastikannya sentiasa dikemas kini. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yang turut memastikannya sentiasa dikemas kini. <strong>Windows, macOS, Linux:</strong> bahagian <a href="#download">Muat turun</a> di atas.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> halaman rasmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang turut memastikannya sentiasa dikemas kini, atau, pada telefon tanpa Google Play, APK dalam bahagian <a href="#dl-android">Muat turun</a>. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yang turut memastikannya sentiasa dikemas kini. <strong>Windows, macOS, Linux:</strong> bahagian <a href="#download">Muat turun</a> di atas.</p></div>
             </details>
             <details class="qa">
               <summary>Bagaimana saya melaporkan pepijat?</summary>

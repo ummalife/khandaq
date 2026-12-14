@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Unduh Khandaq</h2>
-          <p class="lead">Gratis di semua platform. Di ponsel, instal dari Google Play atau App Store; di komputer, unduh dari GitHub, dengan tanda tangan yang bisa Anda periksa.</p>
+          <p class="lead">Gratis di semua platform. Di ponsel, instal dari Google Play atau App Store, dan di ponsel Android tanpa Google Play, dari situs ini; di komputer, unduh dari GitHub, dengan tanda tangan yang bisa Anda periksa.</p>
           <p class="small">Semua file desktop juga tersedia di <a href="/id/downloads/">mirror khandaq.org</a>.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Perangkat Anda</p>
                 <h3>Android</h3>
-                <p>Dari Google Play, yang juga menjaganya tetap terbaru. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
+                <p>Dari Google Play, yang juga menjaganya tetap terbaru. Tidak ada Google Play di ponsel? APK dari situs ini adalah aplikasi yang sama, ditandatangani dengan kunci yang sama. Android 8+. Paket <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Buka Google Play</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">Unduh .apk</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="Instal dari App Store" data-note="iPhone dan iPad dengan iOS 15 atau lebih baru, dari App Store. Platform lainnya ada di bawah.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Periksa unduhan sebelum menjalankannya</h3>
-            <p>Setiap file desktop ditandatangani dengan kunci yang dipublikasikan di repositori kode sumber, tempat yang berbeda dari situs web ini. Checksum saja tidak cukup di sini: siapa pun yang bisa mengganti file unduhan juga bisa mengganti checksum di sebelahnya. Yang bisa membantu adalah tanda tangan yang dibuat dengan kunci yang tidak dimiliki server ini.</p>
+            <p>Setiap file desktop dan APK Android ditandatangani dengan kunci yang dipublikasikan di repositori kode sumber, tempat yang berbeda dari situs web ini. Checksum saja tidak cukup di sini: siapa pun yang bisa mengganti file unduhan juga bisa mengganti checksum di sebelahnya. Yang bisa membantu adalah tanda tangan yang dibuat dengan kunci yang tidak dimiliki server ini.</p>
             <ol>
               <li>Ambil daftar penanda tangan dari repositori, bukan dari halaman ini:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li>Buka <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Khandaq di Google Play</a>.</li>
                   <li>Ketuk Instal. Pembaruan datang melalui Google Play.</li>
                   <li>Sebelumnya memakai build lama yang dipasang manual (sideload) atau build debug? Ekspor profil Anda, uninstal aplikasi lama, instal dari Google Play, lalu impor profilnya. Kunci penandatanganannya berbeda, jadi aplikasi baru tidak bisa memperbarui aplikasi lama secara langsung.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: APK, untuk ponsel tanpa Google Play</summary>
+              <div class="qa-body">
+                <ol>
+                  <li>Unduh <code>khandaq-android.apk</code> beserta tanda tangannya, <code>khandaq-android.apk.sig</code>, lalu periksa keduanya di komputer seperti dijelaskan di atas.</li>
+                  <li>Buka file tersebut di ponsel. Pada kali pertama, Android meminta Anda mengizinkan penginstalan dari browser atau pengelola file yang Anda gunakan untuk membukanya.</li>
+                  <li>Ini aplikasi yang sama dengan yang diinstal Google Play, ditandatangani dengan kunci yang sama: APK ini bisa diinstal menimpa salinan dari Google Play dan profil Anda tetap ada, serta Google Play bisa memperbaruinya. Jika diinstal menimpa build uji, Android menyatakan aplikasi tidak terinstal: ekspor profil Anda, hapus build uji tersebut, instal APK, lalu impor profilnya.</li>
+                  <li>Tanpa layanan Google, tidak ada push yang membangunkan Khandaq: pesan masuk selama aplikasi tetap berjalan di latar belakang. Aplikasi memberi tahu Anda saat versi baru dirilis, dan tombol Perbarui membuka halaman ini.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Di mana saya bisa mengunduh Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> halaman resmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang juga menjaganya tetap terbaru. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yang juga menjaganya tetap terbaru. <strong>Windows, macOS, Linux:</strong> bagian <a href="#download">Unduh</a> di atas.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> halaman resmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang juga menjaganya tetap terbaru, atau, di ponsel tanpa Google Play, APK di bagian <a href="#dl-android">Unduh</a>. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yang juga menjaganya tetap terbaru. <strong>Windows, macOS, Linux:</strong> bagian <a href="#download">Unduh</a> di atas.</p></div>
             </details>
             <details class="qa">
               <summary>Bagaimana cara melaporkan bug?</summary>

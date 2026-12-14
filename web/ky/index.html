@@ -480,7 +480,7 @@
       <div class="wrap dl">
         <div class="band-head" id="start">
           <h2 class="title" id="download-title">Khandaq колдонмосун жүктөп алыңыз</h2>
-          <p class="lead">Бардык платформаларда акысыз. Телефондорго Google Play же App Store аркылуу орнотулат; компьютерлерге GitHub’дан, текшерүүгө боло турган кол тамгасы менен жүктөлөт.</p>
+          <p class="lead">Бардык платформаларда акысыз. Телефондорго Google Play же App Store аркылуу, ал эми Google Play жок Android телефондоруна бул сайттан орнотулат; компьютерлерге GitHub’дан, текшерүүгө боло турган кол тамгасы менен жүктөлөт.</p>
           <p class="small">Компьютер үчүн ар бир файл <a href="/ky/downloads/">khandaq.org күзгүсүндө</a> да бар.</p>
         </div>
         <div>
@@ -489,11 +489,12 @@
               <div class="dl-info">
                 <p class="dl-yours" hidden>Сиздин түзмөк</p>
                 <h3>Android</h3>
-                <p>Google Play дүкөнүнөн, ал колдонмону жаңыртып да турат. Android 8+. Пакет: <code>com.khandaq.messenger</code>.</p>
+                <p>Google Play дүкөнүнөн, ал колдонмону жаңыртып да турат. Телефондо Google Play жокпу? Бул сайттагы APK ошол эле колдонмо, ошол эле ачкыч менен кол коюлган. Android 8+. Пакет: <code>com.khandaq.messenger</code>.</p>
                 <span class="meta">v0.2.111, GPL-3.0</span>
               </div>
               <div class="dl-actions">
                 <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary>Google Play’ди ачуу</a>
+                <a class="btn btn-plain" href="/downloads/khandaq-android.apk">.apk жүктөп алуу</a>
               </div>
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Store’дон орнотуу" data-note="iOS 15 же андан жаңысы орнотулган iPhone жана iPad, App Store’дон. Башка платформалар төмөндө.">
@@ -549,7 +550,7 @@
 
           <div class="verify" id="verify">
             <h3 id="sha-github">Жүктөлгөн файлды иштетүүдөн мурун текшериңиз</h3>
-            <p>Компьютер үчүн ар бир файлга баштапкы код репозиторийинде жарыяланган ачкыч менен кол коюлган, ал эми репозиторий бул сайттан башка жерде жайгашкан. Бул жерде текшерүү суммасы өзү эле жардам бере албайт: жүктөлүүчү файлды алмаштыра алган адам анын жанындагы текшерүү суммасын да алмаштыра алат. Ал эми бул серверде сакталбаган ачкыч менен коюлган кол тамга жардам бере алат.</p>
+            <p>Компьютер үчүн ар бир файлга жана Android APK файлына баштапкы код репозиторийинде жарыяланган ачкыч менен кол коюлган, ал эми репозиторий бул сайттан башка жерде жайгашкан. Бул жерде текшерүү суммасы өзү эле жардам бере албайт: жүктөлүүчү файлды алмаштыра алган адам анын жанындагы текшерүү суммасын да алмаштыра алат. Ал эми бул серверде сакталбаган ачкыч менен коюлган кол тамга жардам бере алат.</p>
             <ol>
               <li>Кол коюучулардын тизмесин бул барактан эмес, репозиторийден алыңыз:
                 <pre tabindex="0"><code>curl -O https://raw.githubusercontent.com/ummalife/khandaq/master/web/downloads/allowed_signers</code></pre></li>
@@ -569,6 +570,17 @@
                   <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play’деги Khandaq барагын</a> ачыңыз.</li>
                   <li>«Орнотуу» баскычын басыңыз. Жаңыртуулар Google Play аркылуу келет.</li>
                   <li>Мурун Google Play’ден тышкары орнотулган же тесттик (debug) жыйнакты колдонгонсузбу? Профилиңизди экспорттоп, эски колдонмону өчүрүңүз, Google Play’ден орнотуп, профилди импорттоңуз. Кол коюу ачкычы башка, ошондуктан жаңы колдонмо эскисин анын ордунда жаңырта албайт.</li>
+                </ol>
+              </div>
+            </details>
+            <details class="qa">
+              <summary>Android: Google Play жок телефондор үчүн APK</summary>
+              <div class="qa-body">
+                <ol>
+                  <li><code>khandaq-android.apk</code> файлын жана анын кол тамгасын (<code>khandaq-android.apk.sig</code>) жүктөп алып, аларды жогоруда көрсөтүлгөндөй компьютерде текшериңиз.</li>
+                  <li>Файлды телефондо ачыңыз. Биринчи жолу Android файлды ачууга колдонгон браузерден же файл менеджеринен орнотууга уруксат беришиңизди сурайт.</li>
+                  <li>Бул Google Play орното турган колдонмонун дал өзү, ошол эле ачкыч менен кол коюлган: ал Google Play’ден орнотулган нусканын үстүнө орнотулат жана профилиңизди сактап калат, Google Play аны жаңырта да алат. Тесттик жыйнактын үстүнө орнотууда Android колдонмо орнотулган жок деп айтат: профилиңизди экспорттоңуз, тесттик жыйнакты өчүрүңүз, APK файлын орнотуңуз жана профилди импорттоңуз.</li>
+                  <li>Google кызматтары болбосо, Khandaq’ты эч бир push ойготпойт: билдирүүлөр колдонмо фондо иштей берген учурда келет. Жаңы версия чыкканда колдонмо сизге билдирет, ал эми «Жаңыртуу» баскычы бул баракты ачат.</li>
                 </ol>
               </div>
             </details>
@@ -707,7 +719,7 @@
             </details>
             <details class="qa">
               <summary>Khandaq’ты кайдан жүктөп алсам болот?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкөнүндөгү расмий барак, ал колдонмону жаңыртып да турат. <strong>iPhone жана iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a> дүкөнү, ал да колдонмону жаңыртып турат. <strong>Windows, macOS, Linux:</strong> жогорудагы <a href="#download">Жүктөп алуу</a> бөлүмү.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкөнүндөгү расмий барак, ал колдонмону жаңыртып да турат, же Google Play жок телефондо <a href="#dl-android">Жүктөп алуу</a> бөлүмүндөгү APK. <strong>iPhone жана iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a> дүкөнү, ал да колдонмону жаңыртып турат. <strong>Windows, macOS, Linux:</strong> жогорудагы <a href="#download">Жүктөп алуу</a> бөлүмү.</p></div>
             </details>
             <details class="qa">
               <summary>Ката тууралуу кантип кабарлайм?</summary>

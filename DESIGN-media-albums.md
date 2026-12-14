@@ -218,7 +218,7 @@ singular noun, so the 21st item says "صورة" where the 11th said "صور".
 | 12 | 1 | index: `00` to count minus 1 for an item; `FF` for the caption (§2.3) |
 | 13 | 1 | count: `02` to `14` (2 to 20) |
 | 14 | 1 | videos: how many of the items are videos, `00` to count |
-| 15 | 1 | flags: bit 0, the album has a caption; bits 1 to 7 are 0 when sent and ignored when read |
+| 15 | 1 | flags: bit 0, the album has a caption; bit 1, the album is forwarded and its caption is its line (docs/DESIGN-forward-multi.md 5.1, 15.12.2026); bits 2 to 7 are 0 when sent and ignored when read |
 | 16 | 16 | random, made anew for each item and for the caption |
 
 **Reading.** 32 bytes are an album tag when bytes 0 to 3 are `4B 51 41 01`, the album id is not all

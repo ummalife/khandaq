@@ -53,16 +53,20 @@ constexpr uint32_t videoTicksPerPicture = 512;
 constexpr int keyintSeconds = 2;
 const QString partSuffix = QStringLiteral(".part");
 
-/** The parameters of x264 for a circle at kbps; false when x264 does not take them. */
-bool circleParams(int kbps, x264_param_t* param)
+/** The parameters of x264 for format; false when x264 does not take them. */
+bool trackParams(const Format& format, x264_param_t* param)
 {
+    if (format.width < 2 || format.height < 2 || format.width % 2 != 0 || format.height % 2 != 0
+        || format.kbps <= 0 || format.maxKbps < format.kbps) {
+        return false;
+    }
     // veryfast: a minute of 480 by 480 codes on any computer faster than it plays, on one thread.
     if (x264_param_default_preset(param, "veryfast", nullptr) < 0) {
         return false;
     }
     param->i_csp = X264_CSP_I420;
-    param->i_width = sidePx;
-    param->i_height = sidePx;
+    param->i_width = format.width;
+    param->i_height = format.height;
     param->i_fps_num = static_cast<uint32_t>(fps);
     param->i_fps_den = 1;
     param->i_timebase_num = 1;
@@ -75,10 +79,10 @@ bool circleParams(int kbps, x264_param_t* param)
     // No B pictures: the order of decoding is the order of showing, and the file needs no ctts.
     param->i_bframe = 0;
     param->rc.i_rc_method = X264_RC_ABR;
-    param->rc.i_bitrate = kbps;
-    param->rc.i_vbv_max_bitrate = kbps * videoMaxKbps / videoKbps;
-    param->rc.i_vbv_buffer_size = kbps * videoMaxKbps / videoKbps;
-    param->i_level_idc = 31;
+    param->rc.i_bitrate = format.kbps;
+    param->rc.i_vbv_max_bitrate = format.maxKbps;
+    param->rc.i_vbv_buffer_size = format.maxKbps;
+    param->i_level_idc = format.level;
     // Lengths before the units, for MP4; the parameter sets go into avcC, and x264's notice of
     // itself, which the headers carry, into no file.
     param->b_annexb = 0;
@@ -133,7 +137,7 @@ bool drainPictures(Decoding& decoding, VideoTrack* track)
             return false;
         }
         const AVFrame* const frame = decoding.frame;
-        const bool fits = frame->width == sidePx && frame->height == sidePx
+        const bool fits = frame->width == track->video().width && frame->height == track->video().height
                           && (frame->format == AV_PIX_FMT_YUV420P
                               || frame->format == AV_PIX_FMT_YUVJ420P);
         const bool added = fits
@@ -172,7 +176,8 @@ void writeVideoTrak(AirMp4::Boxes& out, const Video& video, const QByteArray& co
                     const std::vector<uint32_t>& chunkOffsets)
 {
     const auto pictures = static_cast<uint32_t>(video.samples.size());
-    const auto side = static_cast<uint32_t>(video.side);
+    const auto width = static_cast<uint32_t>(video.width);
+    const auto height = static_cast<uint32_t>(video.height);
     const uint32_t timescale = videoTicksPerPicture * static_cast<uint32_t>(video.fps);
     const uint64_t movieLength =
         static_cast<uint64_t>(pictures) * movieTimescale / static_cast<uint64_t>(video.fps);
@@ -190,8 +195,8 @@ void writeVideoTrak(AirMp4::Boxes& out, const Video& video, const QByteArray& co
     out.u16(0); // volume: none for pictures
     out.u16(0);
     out.matrix(); // upright: the turn is in the pixels
-    out.u32(side << 16);
-    out.u32(side << 16);
+    out.u32(width << 16);
+    out.u32(height << 16);
     out.close(tkhd);
 
     const int mdia = out.open("mdia");
@@ -230,8 +235,8 @@ void writeVideoTrak(AirMp4::Boxes& out, const Video& video, const QByteArray& co
     out.zeros(6);
     out.u16(1); // data reference
     out.zeros(16);
-    out.u16(side);
-    out.u16(side);
+    out.u16(static_cast<uint16_t>(width));
+    out.u16(static_cast<uint16_t>(height));
     out.u32(0x00480000); // 72 dpi
     out.u32(0x00480000);
     out.u32(0);
@@ -338,11 +343,27 @@ bool canEncode()
     return AirVoiceEncoder::canEncode() && avcodec_find_decoder(AV_CODEC_ID_H264) != nullptr;
 }
 
+Format Format::circle(int kbps)
+{
+    Format made;
+    made.width = sidePx;
+    made.height = sidePx;
+    made.kbps = kbps;
+    made.maxKbps = kbps * videoMaxKbps / videoKbps;
+    made.level = 31;
+    return made;
+}
+
 VideoSettings videoSettings(int kbps)
+{
+    return videoSettings(Format::circle(kbps));
+}
+
+VideoSettings videoSettings(const Format& format)
 {
     VideoSettings settings;
     x264_param_t param;
-    if (!circleParams(kbps, &param)) {
+    if (!trackParams(format, &param)) {
         return settings;
     }
     x264_t* const encoder = x264_encoder_open(&param);
@@ -412,12 +433,18 @@ struct VideoTrack::State
 };
 
 VideoTrack::VideoTrack(int kbps)
+    : VideoTrack(Format::circle(kbps))
+{
+}
+
+VideoTrack::VideoTrack(const Format& format)
     : state(new State)
 {
-    state->video.side = sidePx;
+    state->video.width = format.width;
+    state->video.height = format.height;
     state->video.fps = fps;
     x264_param_t param;
-    if (!circleParams(kbps, &param)) {
+    if (!trackParams(format, &param)) {
         return;
     }
     state->encoder = x264_encoder_open(&param);
@@ -459,8 +486,8 @@ bool VideoTrack::isOpen() const
 bool VideoTrack::add(const uint8_t* y, int yStride, const uint8_t* u, int uStride, const uint8_t* v,
                      int vStride)
 {
-    if (!isOpen() || !y || !u || !v || yStride < sidePx || uStride < sidePx / 2
-        || vStride < sidePx / 2) {
+    if (!isOpen() || !y || !u || !v || yStride < state->video.width || uStride < state->video.width / 2
+        || vStride < state->video.width / 2) {
         return false;
     }
     x264_picture_t in;
@@ -522,7 +549,8 @@ Video VideoTrack::take()
 {
     Video taken = std::move(state->video);
     state->video = Video();
-    state->video.side = sidePx;
+    state->video.width = taken.width;
+    state->video.height = taken.height;
     state->video.fps = fps;
     return taken;
 }
@@ -554,7 +582,7 @@ QByteArray mp4(const Video& video, const AirVoiceEncoder::Aac& sound, int sample
     const auto pictures = static_cast<uint32_t>(video.samples.size());
     const AirVoiceEncoder::AacSpan span = AirVoiceEncoder::spanOf(sound, soundSamples);
     if (config.isEmpty() || pictures == 0 || video.keys.size() != video.samples.size()
-        || !video.keys.front() || video.fps <= 0 || video.side <= 0 || sampleRate <= 0
+        || !video.keys.front() || video.fps <= 0 || video.width <= 0 || video.height <= 0 || sampleRate <= 0
         || span.shown == 0 || span.frames > sound.frames.size()) {
         return QByteArray();
     }
@@ -565,7 +593,8 @@ QByteArray mp4(const Video& video, const AirVoiceEncoder::Aac& sound, int sample
     for (uint32_t i = 0; i < span.frames; ++i) {
         data += static_cast<uint64_t>(sound.frames[i].size());
     }
-    // A circle is at most a minute and some megabytes.
+    // A circle is at most a minute and some megabytes, a video of the camera ten minutes and some
+    // hundred: one mdat of a 32-bit size holds either.
     if (data + 8 > std::numeric_limits<uint32_t>::max() / 2) {
         return QByteArray();
     }
@@ -660,7 +689,11 @@ bool recode(const Video& video, int kbps, Video* out)
     if (avcodec_open2(decoding.codec, decoder, nullptr) < 0) {
         return false;
     }
-    VideoTrack track(kbps);
+    // The pictures keep their size: a circle's square, or a video of the camera's.
+    Format format = Format::circle(kbps);
+    format.width = video.width;
+    format.height = video.height;
+    VideoTrack track(format);
     if (!track.isOpen()) {
         return false;
     }

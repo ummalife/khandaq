@@ -463,6 +463,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airsystemrow.h
   src/model/air/airtimestretch.cpp
   src/model/air/airtimestretch.h
+  src/model/air/aircamerashot.cpp
+  src/model/air/aircamerashot.h
   src/model/air/aircircleencoder.cpp
   src/model/air/aircircleencoder.h
   src/model/air/airmp4boxes.h
@@ -733,6 +735,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airvideocontrols.h
   src/widget/air/airvideoplayer.cpp
   src/widget/air/airvideoplayer.h
+  src/widget/air/aircameracapture.cpp
+  src/widget/air/aircameracapture.h
   src/widget/air/aircirclerecorder.cpp
   src/widget/air/aircirclerecorder.h
   src/widget/air/aircirclerecording.cpp

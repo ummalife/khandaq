@@ -7295,6 +7295,41 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>Знімок екрана</translation>
     </message>
     <message>
+        <source>Camera</source>
+        <comment>the paper clip&apos;s menu: takes a photo or records a video with the camera of calls; the title of its window too</comment>
+        <translation>Камера</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that takes a photo, and the shutter&apos;s words then</comment>
+        <translation>Фото</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that records a video, and the shutter&apos;s words then</comment>
+        <translation>Відео</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>the camera of the paper clip&apos;s menu: the shutter while a video records; it ends it and the video waits over the field</comment>
+        <translation>Зупинити</translation>
+    </message>
+    <message>
+        <source>Camera access is disabled. Allow camera access in Settings to use this feature.</source>
+        <comment>the system refuses the camera for Camera of the paper clip&apos;s menu; Open Settings follows</comment>
+        <translation>Доступ до камери вимкнено. Щоб скористатися цією функцією, дозвольте доступ до камери в «Параметрах».</translation>
+    </message>
+    <message>
+        <source>Microphone access is disabled. Allow microphone access in Settings to use this feature.</source>
+        <comment>the system refuses the microphone as a video of the paper clip&apos;s camera starts; Open Settings follows</comment>
+        <translation>Доступ до мікрофона вимкнено. Щоб скористатися цією функцією, дозвольте доступ до мікрофона в «Параметрах».</translation>
+    </message>
+    <message>
+        <source>Could not prepare video for sending.</source>
+        <comment>the camera of the paper clip&apos;s menu: the video could not be recorded or written</comment>
+        <translation>Не вдалося підготувати відео до надсилання.</translation>
+    </message>
+    <message>
         <source>Info</source>
         <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
         <translation>Інформація</translation>

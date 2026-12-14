@@ -7263,6 +7263,41 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <translation>Sawirka shaashadda</translation>
     </message>
     <message>
+        <source>Camera</source>
+        <comment>the paper clip&apos;s menu: takes a photo or records a video with the camera of calls; the title of its window too</comment>
+        <translation>Kamarad</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that takes a photo, and the shutter&apos;s words then</comment>
+        <translation>Sawir</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that records a video, and the shutter&apos;s words then</comment>
+        <translation>Fiidiyow</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>the camera of the paper clip&apos;s menu: the shutter while a video records; it ends it and the video waits over the field</comment>
+        <translation>Jooji</translation>
+    </message>
+    <message>
+        <source>Camera access is disabled. Allow camera access in Settings to use this feature.</source>
+        <comment>the system refuses the camera for Camera of the paper clip&apos;s menu; Open Settings follows</comment>
+        <translation>Oggolaanshaha kamarada waa la damiyay. Ka oggolow kamarada “Settings” si aad u isticmaasho sifadan.</translation>
+    </message>
+    <message>
+        <source>Microphone access is disabled. Allow microphone access in Settings to use this feature.</source>
+        <comment>the system refuses the microphone as a video of the paper clip&apos;s camera starts; Open Settings follows</comment>
+        <translation>Oggolaanshaha makarafoonka waa la damiyay. Ka oggolow makarafoonka “Settings” si aad u isticmaasho sifadan.</translation>
+    </message>
+    <message>
+        <source>Could not prepare video for sending.</source>
+        <comment>the camera of the paper clip&apos;s menu: the video could not be recorded or written</comment>
+        <translation>Fiidiyowga looma diyaarin karin dirista.</translation>
+    </message>
+    <message>
         <source>Info</source>
         <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
         <translation>Macluumaad</translation>

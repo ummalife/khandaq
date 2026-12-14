@@ -179,7 +179,7 @@ translations in every language offered.
 | # | Item | Where | What it does |
 |---|---|---|---|
 | 1 | Gallery | the phones | the photos and videos of the device, several at once (an album, up to 20) |
-| 2 | Camera | where the device has a camera the app can use | takes a photo or records a video |
+| 2 | Camera | where the device has a camera the app can use; on the desktop always, saying so when there is none (4.3) | takes a photo or records a video |
 | 3 | Video | Android only, right after Camera | records a video: Android's system camera is asked for one kind at a time (`ACTION_IMAGE_CAPTURE`, `ACTION_VIDEO_CAPTURE`), so its Camera takes a photo and Video a video |
 | 4 | File | everywhere | any file, an audio file too, several at once |
 | 5 | Location | where the client sends a location (the phones; the desktop after MED-08) | the place where the device is, once |
@@ -198,6 +198,33 @@ translations in every language offered.
 Gallery, Camera, Video, File, Location, Screenshot (nouns, as the phones say them). All but Screenshot are in the
 translation memory; Screenshot is the one new word, in every language offered. The desktop's "Send files" and "Send a
 screenshot" become File and Screenshot, iOS's "Photo Library" and "Share location" of a group Gallery and Location.
+
+### 4.3 The camera of a computer (MED-07, the desktop)
+
+Camera stands first on the desktop, before File and Screenshot (the `attach` case `a09` without Location), in a
+chat with a person, in a group and in Saved Messages. A computer's cameras come and go (a camera plugged in, another
+app holding one), so the item stays: chosen with no camera, it says "No camera is available on this device." Its
+window shows the camera of calls (the one of Settings, Switch camera turning to the next one, as a circle's does).
+
+- **What the person sees**: the camera's picture, mirrored as a person sees themself; Photo and Video to choose
+  between; one shutter that says what it does (Photo, Video, and Stop while a video records), the time of a video
+  and its most ("0:05 / 10:00"); Cancel, which closes the camera and keeps nothing.
+- **The system's question**: the camera is asked for as the window opens where the system has not asked yet; a
+  refusal says "Camera access is disabled. Allow camera access in Settings to use this feature." with Open
+  Settings. The microphone is asked for as a video starts, and its refusal says the same of the microphone.
+- **A photo**: the camera's latest picture as it gives it, not mirrored, written as a JPEG of quality 90 with
+  nothing but its pixels (no Exif, no XMP, no comment), named `photo_` and eight random hexadecimal digits
+  (MEDIA-METADATA.md section 7).
+- **A video**: the camera's pictures fitted into 1280 by 720 (720 by 1280 for a camera taller than wide) in their own
+  proportions, never larger than the camera's, each side even; H.264 Main at level 3.1, 30 pictures a second, no B
+  pictures, 2000 kbit/s held under 2400, coded by the x264 of calls and circles; the microphone's sound as AAC-LC of
+  one channel at 64 kbit/s; an MP4 of the app's own writer with no metadata box and its times 0, named `video_` and
+  eight random hexadecimal digits. The microphone is the clock, as a circle's: a picture for each 30th of a second of
+  sound, the latest one. A video stops at **10 minutes**, the length the phones' cameras record (iOS's
+  `UIImagePickerController` stops at 600 s; Android's system camera has none of its own), and ten minutes at its peak
+  stay under the 200 MiB every receiver takes (LARGE-FILES.md).
+- **Then**: the photo or the video waits over the field as a pasted picture or a screenshot does, the words of the
+  field its caption; Send sends both, its cross puts it away (and removes the file, which nothing else has).
 
 ## 5. The menu of a chat's row
 

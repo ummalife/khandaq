@@ -7263,6 +7263,41 @@ Opening it can run a program on your computer. Links in messages come from other
         <translation>स्क्रीनशॉट</translation>
     </message>
     <message>
+        <source>Camera</source>
+        <comment>the paper clip&apos;s menu: takes a photo or records a video with the camera of calls; the title of its window too</comment>
+        <translation>कैमरा</translation>
+    </message>
+    <message>
+        <source>Photo</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that takes a photo, and the shutter&apos;s words then</comment>
+        <translation>फ़ोटो</translation>
+    </message>
+    <message>
+        <source>Video</source>
+        <comment>the camera of the paper clip&apos;s menu: the choice that records a video, and the shutter&apos;s words then</comment>
+        <translation>वीडियो</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>the camera of the paper clip&apos;s menu: the shutter while a video records; it ends it and the video waits over the field</comment>
+        <translation>रोकें</translation>
+    </message>
+    <message>
+        <source>Camera access is disabled. Allow camera access in Settings to use this feature.</source>
+        <comment>the system refuses the camera for Camera of the paper clip&apos;s menu; Open Settings follows</comment>
+        <translation>कैमरे की अनुमति बंद है। यह फ़ीचर इस्तेमाल करने के लिए “सेटिंग्ज़” में कैमरे की अनुमति दें।</translation>
+    </message>
+    <message>
+        <source>Microphone access is disabled. Allow microphone access in Settings to use this feature.</source>
+        <comment>the system refuses the microphone as a video of the paper clip&apos;s camera starts; Open Settings follows</comment>
+        <translation>माइक्रोफ़ोन की अनुमति बंद है। यह फ़ीचर इस्तेमाल करने के लिए “सेटिंग्ज़” में माइक्रोफ़ोन की अनुमति दें।</translation>
+    </message>
+    <message>
+        <source>Could not prepare video for sending.</source>
+        <comment>the camera of the paper clip&apos;s menu: the video could not be recorded or written</comment>
+        <translation>वीडियो भेजने के लिए तैयार नहीं हो सका।</translation>
+    </message>
+    <message>
         <source>Info</source>
         <comment>the menu of a chat&apos;s row: opens the chat with its dossier</comment>
         <translation>जानकारी</translation>

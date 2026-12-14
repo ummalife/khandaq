@@ -45,6 +45,7 @@
 #include "src/persistence/spaces.h"
 #include "src/persistence/smileypack.h"
 #include "src/platform/mediaaccess.h"
+#include "src/widget/air/aircameracapture.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircircleplayer.h"
 #include "src/widget/air/aircirclerecording.h"
@@ -468,6 +469,8 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
         // MED-08). A group's limit, when the group form gave one, stands over them.
         Air::AttachFacts facts;
         facts.group = !attachLimit.isEmpty();
+        // KHANDAQ (parity MED-07): Camera too, first; with no camera it says so when chosen.
+        facts.camera = true;
         const Air::AttachMenu items = Air::attachItems(facts);
         QMenu attachMenu(this);
         if (items.groupLimit) {
@@ -476,6 +479,7 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
         }
         QAction* fileAction = nullptr;
         QAction* screenshotAction = nullptr;
+        QAction* cameraAction = nullptr;
         for (const Air::AttachItem item : items.items) {
             switch (item) {
             case Air::AttachItem::File:
@@ -487,15 +491,21 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
                     attachMenu.addAction(AirStrings::text(AirStrings::Text::AttachScreenshot));
                 screenshotAction->setEnabled(screenshotButton->isEnabled());
                 break;
-            case Air::AttachItem::Gallery:
             case Air::AttachItem::Camera:
+                cameraAction = attachMenu.addAction(AirStrings::text(AirStrings::Text::AttachCamera));
+                cameraAction->setObjectName(QStringLiteral("attachCamera"));
+                cameraAction->setEnabled(fileButton->isEnabled());
+                break;
+            case Air::AttachItem::Gallery:
             case Air::AttachItem::Video:
             case Air::AttachItem::Location:
                 break;
             }
         }
         QAction* const chosen = attachMenu.exec(globalPos);
-        if (chosen && chosen == fileAction) {
+        if (chosen && chosen == cameraAction) {
+            openCamera();
+        } else if (chosen && chosen == fileAction) {
             fileButton->click();
         } else if (chosen && chosen == screenshotAction) {
             screenshotButton->click();
@@ -1034,6 +1044,11 @@ void GenericChatForm::sendComposed()
 
 void GenericChatForm::previewImage(const QPixmap& pixmap)
 {
+    // A picture pasted puts away a file of the camera that waited: it is the app's own, removed.
+    if (!imagePreviewFile.isEmpty()) {
+        QFile::remove(imagePreviewFile);
+        imagePreviewFile.clear();
+    }
     imagePreviewSource = pixmap;
     imagePreview->setIconFromPixmap(pixmap);
     // KHANDAQ (28.11.2026, review): one pasted while an edit is open waits behind it, as one
@@ -1045,8 +1060,32 @@ void GenericChatForm::previewImage(const QPixmap& pixmap)
     imagePreview->show();
 }
 
+void GenericChatForm::openCamera()
+{
+    // KHANDAQ (task 18, D9): written in the second space's own folder there, as a screenshot is.
+    AirCameraShot::setMediaRoot(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+    const QPointer<GenericChatForm> self(this);
+    AirCameraShot::open(this, [self](const AirCameraShot::Shot& shot) {
+        if (GenericChatForm* const form = self.data()) {
+            form->previewShot(shot.path, shot.picture);
+        }
+    });
+}
+
+void GenericChatForm::previewShot(const QString& path, const QImage& picture)
+{
+    // One waits at a time: what waited is put away (previewImage).
+    previewImage(QPixmap::fromImage(picture.scaled(QSize(200, 200), Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+    imagePreviewFile = path;
+}
+
 void GenericChatForm::cancelImagePreview()
 {
+    // A file of the camera put away is removed: nothing else has it.
+    if (!imagePreviewFile.isEmpty()) {
+        QFile::remove(imagePreviewFile);
+        imagePreviewFile.clear();
+    }
     imagePreviewSource = QPixmap();
     pictureBehindEdit = false;
     imagePreview->hide();
@@ -1056,6 +1095,15 @@ void GenericChatForm::sendImageFromPreview()
 {
     // KHANDAQ (28.11.2026, review): Save of an edit saves the edit alone; the picture waits.
     if (editing || !imagePreview->isVisible()) {
+        return;
+    }
+
+    // KHANDAQ (parity MED-07): a file of the camera goes as it was written, a JPEG or an MP4 of the app's own.
+    if (!imagePreviewFile.isEmpty()) {
+        const QString shot = imagePreviewFile;
+        imagePreviewFile.clear();
+        cancelImagePreview();
+        sendPreparedFiles({shot});
         return;
     }
 

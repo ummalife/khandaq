@@ -19,6 +19,8 @@
 
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
+#include "src/core/corefile.h"
+#include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
@@ -120,6 +122,8 @@ private slots:
     void theTitleSaysTypingWhileTheyTypeAndAreOnline();
     void theTitleSaysTypingWhenTheChatOpensWhileTheyType();
     void theListSaysTypingOnlyWhileTheyAreLinkedToUs();
+    void theWordsOfAPictureWaitForItsOffer();
+    void theWordsOfAPictureWaitForItsEntry();
 
 private:
     /** What the form asked toxcore to send, in order: true for typing, false for stopped. */
@@ -165,6 +169,8 @@ void TestChatTyping::initTestCase()
         QSKIP("The settings would not stay in the test's home");
     }
     QVERIFY(QDir().mkpath(folder));
+    // As Nexus does: the core tells of a file's offer across threads.
+    qRegisterMetaType<ToxFile>("ToxFile");
     settings.reset(new Settings(messages));
     smileys.reset(new SmileyPack(*settings));
     documents.reset(new DocumentCache(*smileys, *settings));
@@ -514,6 +520,86 @@ int main(int argc, char* argv[])
     QApplication app(argc, argv);
     TestChatTyping test(home.isValid() ? home.path() : QString());
     return QTest::qExec(&test, argc, argv);
+}
+
+/**
+ * KHANDAQ (MED-07): the words of a Send that took the picture waiting over the field (of the camera, pasted, a
+ * screenshot) wait for its offer, so that they come after its entry and are its caption; here the core has no such
+ * friend, the offer fails, and the words go after it.
+ */
+void TestChatTyping::theWordsOfAPictureWaitForItsOffer()
+{
+    personComesOnline();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photo_0a1b2c3d.jpg"));
+    QImage picture(64, 48, QImage::Format_RGB32);
+    picture.fill(Qt::darkCyan);
+    QVERIFY(picture.save(path, "JPG"));
+    QVERIFY(QMetaObject::invokeMethod(form.get(), "previewShot", Q_ARG(QString, path), Q_ARG(QImage, picture)));
+    QStringList went;
+    const QMetaObject::Connection listening =
+        connect(dispatcher.get(), &IMessageDispatcher::messageSent, this,
+                [&went](DispatchedMessageId, const Message& message) { went.append(message.content); });
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    edit->setPlainText(QStringLiteral("Our garden"));
+    QTest::keyClick(edit, Qt::Key_Return);
+    QCOMPARE(edit->toPlainText(), QString());
+    // Held for the offer, told on the thread that sent it, after this Send.
+    QVERIFY(went.isEmpty());
+    QTRY_COMPARE(went, QStringList{QStringLiteral("Our garden")});
+    // Words of their own go at once.
+    edit->setPlainText(QStringLiteral("And the sea"));
+    QTest::keyClick(edit, Qt::Key_Return);
+    QCOMPARE(went, (QStringList{QStringLiteral("Our garden"), QStringLiteral("And the sea")}));
+    disconnect(listening);
+}
+
+/**
+ * KHANDAQ (MED-07): once the offer of the picture went, its words wait for its entry in the log, which the window puts
+ * in behind the reading of other offers (Widget::dispatchFile); the entry of another file lets them go no sooner.
+ */
+void TestChatTyping::theWordsOfAPictureWaitForItsEntry()
+{
+    personComesOnline();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photo_4e5f6a7b.jpg"));
+    QImage picture(64, 48, QImage::Format_RGB32);
+    picture.fill(Qt::darkCyan);
+    QVERIFY(picture.save(path, "JPG"));
+    QVERIFY(QMetaObject::invokeMethod(form.get(), "previewShot", Q_ARG(QString, path), Q_ARG(QImage, picture)));
+    QStringList went;
+    const QMetaObject::Connection listening =
+        connect(dispatcher.get(), &IMessageDispatcher::messageSent, this,
+                [&went](DispatchedMessageId, const Message& message) { went.append(message.content); });
+    ChatTextEdit* const edit = field();
+    QVERIFY(edit);
+    edit->setPlainText(QStringLiteral("Our garden"));
+    QTest::keyClick(edit, Qt::Key_Return);
+    // The core of the test knows no such friend and has told the form of a failed offer: that is put away, and the
+    // offer goes as it does with a person who is there.
+    QCoreApplication::removePostedEvents(form.get(), QEvent::MetaCall);
+    CoreFile* const coreFile = profile->getCore().getCoreFile();
+    ToxFile offered(0, personNumber, QFileInfo(path).fileName(), path, static_cast<uint64_t>(QFileInfo(path).size()),
+                    ToxFile::SENDING);
+    offered.resumeFileId = QByteArray(32, '\x4e');
+    emit coreFile->fileSendStarted(offered);
+    QTest::qWait(200);
+    QVERIFY(went.isEmpty());
+    // Another file's entry.
+    ToxFile other(1, personNumber, QStringLiteral("notes.txt"), dir.filePath(QStringLiteral("notes.txt")), 5,
+                  ToxFile::SENDING);
+    other.resumeFileId = QByteArray(32, '\x6f');
+    const ToxPk self = profile->getCore().getSelfPublicKey();
+    log->onFileUpdated(self, other);
+    QTest::qWait(200);
+    QVERIFY(went.isEmpty());
+    // Its own entry: the words go after it.
+    log->onFileUpdated(self, offered);
+    QTRY_COMPARE(went, QStringList{QStringLiteral("Our garden")});
+    disconnect(listening);
 }
 
 #include "chattyping_test.moc"

@@ -103,6 +103,11 @@ protected:
     /** KHANDAQ (G6): as sendPreparedFiles, an album as one (new ids), its caption after it. */
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     /**
+     * KHANDAQ (MED-07): the words come after the copy of the file they caption, as the caption of a chosen file
+     * does (saveFiles), so they stand after its entry and are its caption (Air::isCaption).
+     */
+    void sendWordsAfterFile(bool isAction, const QString& words, const QString& path) override;
+    /**
      * KHANDAQ (task 30, docs/VIDEO-MESSAGES.md sections 1 and 4): a circle recorded here is kept as a
      * saved file is (a copy in the folder of saved files, off the window's thread), its tag the id
      * the note keeps, so the log shows it round as one of ours; nothing is sent. The recording, in

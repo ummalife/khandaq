@@ -36,6 +36,7 @@
 #include <QDebug>
 #include <QFont>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFutureWatcher>
 #include <QHBoxLayout>
@@ -891,7 +892,11 @@ private:
     int count = 0;
 };
 
-/** A made-up microphone: a soft tone, 20 ms at a time, at 48 kHz. */
+/**
+ * A made-up microphone: a soft tone at 48 kHz, as much of it as the time that went by since it last spoke, as a
+ * device gives what it heard: a busy window that wakes it late loses no sound, and a video runs as long as it was
+ * recorded.
+ */
 class StandInMicrophone : public IAudioSource
 {
 public:
@@ -899,6 +904,7 @@ public:
     {
         ticker.setInterval(20);
         QObject::connect(&ticker, &QTimer::timeout, &ticker, [this] { say(); });
+        clock.start();
         ticker.start();
     }
     explicit operator bool() const override
@@ -910,15 +916,20 @@ private:
     void say()
     {
         constexpr uint32_t rate = 48000;
-        std::vector<int16_t> piece(rate / 50);
+        const auto due = static_cast<size_t>(clock.elapsed() * rate / 1000);
+        if (due <= said) {
+            return;
+        }
+        std::vector<int16_t> piece(due - said);
         for (size_t i = 0; i < piece.size(); ++i) {
             piece[i] = static_cast<int16_t>(4000.0 * std::sin(2.0 * 3.14159265358979 * 440.0 * (said + i) / rate));
         }
-        said += piece.size();
+        said = due;
         emit frameAvailable(piece.data(), piece.size(), 1, rate);
     }
 
     QTimer ticker;
+    QElapsedTimer clock;
     size_t said = 0;
 };
 } // namespace

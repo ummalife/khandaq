@@ -225,7 +225,10 @@ window shows the camera of calls (the one of Settings, Switch camera turning to 
   `UIImagePickerController` stops at 600 s; Android's system camera has none of its own), and ten minutes at its peak
   stay under the 200 MiB every receiver takes (LARGE-FILES.md).
 - **Then**: the photo or the video waits over the field as a pasted picture or a screenshot does, the words of the
-  field its caption; Send sends both, its cross puts it away (and removes the file, which nothing else has).
+  field its caption; Send sends both, its cross puts it away (and removes the file, which nothing else has). To a
+  person the words go once the file's entry stands in the chat, after its offer (into Saved Messages after its
+  copy), so they stand under it here and there; a file that fails before its offer leaves them a message of their
+  own, and they wait for its entry no more than 15 s.
 
 ## 5. The menu of a chat's row
 

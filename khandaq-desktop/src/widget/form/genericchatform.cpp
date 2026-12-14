@@ -1034,6 +1034,7 @@ void GenericChatForm::sendComposed()
     // clicked, and the words could not know which file they followed. An edit keeps the picture
     // waiting behind it (sendImageFromPreview) and saves the field alone.
     captionFile.clear();
+    captionPath.clear();
     // KHANDAQ (sounds, 29.11.2026): and one send, which says so once (personSent).
     sending = true;
     sendSaid = false;
@@ -1041,6 +1042,7 @@ void GenericChatForm::sendComposed()
     onSendTriggered();
     sending = false;
     captionFile.clear();
+    captionPath.clear();
 }
 
 void GenericChatForm::countFilesOffer(QWidget* dialog)
@@ -1114,6 +1116,7 @@ void GenericChatForm::sendImageFromPreview()
         const QString shot = imagePreviewFile;
         imagePreviewFile.clear();
         cancelImagePreview();
+        captionPath = shot;
         sendPreparedFiles({shot});
         return;
     }
@@ -1135,6 +1138,8 @@ void GenericChatForm::sendImageFromPreview()
         return;
     }
     cancelImagePreview();
+    // KHANDAQ (MED-07): the words of this Send are its caption, after its entry.
+    captionPath = filepath;
     // KHANDAQ (0.2.60): the same way as a chosen file, with its checks and their words (the picture
     // went past them before, straight to the core).
     sendPreparedFiles({filepath});
@@ -1948,12 +1953,21 @@ void GenericChatForm::onSendTriggered()
 
     // KHANDAQ (inbox #44, #47): the words of a Send whose picture goes later are its caption, and
     // wait for its offer.
-    if (captionFile.isEmpty()) {
-        messageDispatcher.sendMessage(isAction, msg);
-    } else {
+    if (!captionFile.isEmpty()) {
         messageDispatcher.sendCaption(isAction, msg, captionFile);
+    } else if (!captionPath.isEmpty()) {
+        // KHANDAQ (MED-07): to a person and into Saved Messages, after the picture's entry.
+        sendWordsAfterFile(isAction, msg, captionPath);
+    } else {
+        messageDispatcher.sendMessage(isAction, msg);
     }
     personSent();
+}
+
+void GenericChatForm::sendWordsAfterFile(bool isAction, const QString& words, const QString& path)
+{
+    std::ignore = path;
+    messageDispatcher.sendMessage(isAction, words);
 }
 
 

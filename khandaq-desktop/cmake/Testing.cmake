@@ -406,6 +406,8 @@ auto_test(model airvideoframe "test/model/fixtures/videos.qrc" "")
 auto_test(model aircircleencoder "" "")
 # KHANDAQ (parity MED-07): the size, rate and length of a video of the camera of the attach menu.
 auto_test(model aircamerashot "" "")
+# KHANDAQ (MED-07): the words of a Send to a person wait for the offer of the file they caption.
+auto_test(model airwordsafterfile "" "")
 auto_test(model airvideomessage "" "")
 # KHANDAQ (MED-04): the rules of the video viewer: a start, the bar let go, the volume, the keys.
 auto_test(model airvideoplayback "" "")

@@ -20,6 +20,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QLabel>
 #include <QLocale>
 #include <QMap>
@@ -32,6 +33,7 @@
 
 #include "genericchatform.h"
 #include "src/core/core.h"
+#include "src/model/air/airwordsafterfile.h"
 #include "src/model/ichatlog.h"
 #include "src/model/imessagedispatcher.h"
 #include "src/model/status.h"
@@ -270,6 +272,19 @@ protected:
     void sendEdit(ChatLogIdx idx, const QString& raw) override;
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+    /**
+     * KHANDAQ (MED-07, design/DESIGN.md "A caption"): the words go once the offer of the file at path went
+     * (CoreFile::fileSendStarted), so they come after its entry here and on the person's device, where a phone and
+     * the desktop take them for its caption (Air::isCaption); at once for a file that did not go, after a failed
+     * offer, or after wordsAfterFileMs at the most.
+     */
+    void sendWordsAfterFile(bool isAction, const QString& words, const QString& path) override;
+
+public:
+    /** The longest words wait for the offer of their file. */
+    static constexpr int wordsAfterFileMs = 15000;
+
+protected:
     QString voiceRefusal() const override;
     /** KHANDAQ (task 26): a circle goes as a Tox file whose id is its tag. */
     void sendCircle(const QString& path, const QByteArray& tag) override;
@@ -307,8 +322,17 @@ protected:
     void showEvent(QShowEvent* event) final;
 
 private:
+    /** Sends words that waited for their file (sendWordsAfterFile), in their order. */
+    void sendWaitedWords(const QVector<Air::WordsAfterFile::Words>& words);
+    /** The words of a file whose offer went go once its entry stands in the log. */
+    void sendWordsOfEnteredFiles();
+
     Core& core;
     Friend* f;
+    Air::WordsAfterFile wordsAfterFiles;
+    /** The files whose offer went, by their path, with their id: their entry is awaited in the log. */
+    QHash<QString, QByteArray> offeredNotEntered;
+    QTimer wordsAfterWait;
     AirCallBand* callBand;
     /** Wait and call was chosen: the call starts once the person is online. */
     bool waitingToCall = false;

@@ -592,6 +592,18 @@ protected:
      */
     QByteArray captionFile;
     /**
+     * KHANDAQ (MED-07, design/DESIGN.md "A caption"): the file a picture waiting over the field went as in this Send
+     * (sendImageFromPreview); the words of the Send are its caption and go after its entry (sendWordsAfterFile).
+     * Read and cleared within one Send (sendComposed).
+     */
+    QString captionPath;
+    /**
+     * The words of a Send that went after the file at path, which they caption: a phone and the desktop take the text
+     * of its author that comes 0 to 5 s after a photo or a video for its caption (Air::isCaption), so they go after
+     * its entry. By default at once.
+     */
+    virtual void sendWordsAfterFile(bool isAction, const QString& words, const QString& path);
+    /**
      * KHANDAQ (beta ideas 2026-11-20): files chosen with the paperclip, pasted or dropped go only
      * once Send is pressed in a dialog that lists them (Enter; Cancel and Esc keep them back); then
      * sendPreparedFiles takes them, with its checks. A picture pasted waits over the field instead.

@@ -87,6 +87,8 @@ public:
     void read(std::function<Finish()> work);
     /** Runs step here after every step asked before: at once when none waits. */
     void then(Finish step);
+    /** KHANDAQ (MED-07): no step runs or waits: what is asked now runs at once. */
+    bool idle() const;
 
 private:
     struct Step

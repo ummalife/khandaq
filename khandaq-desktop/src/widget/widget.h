@@ -297,6 +297,13 @@ public slots:
     void onFriendAliasChanged(const ToxPk& friendId, const QString& alias);
     void onFriendMessageReceived(uint32_t friendnumber, const QString& message, bool isAction,
                                  const QByteArray& msgV3Id, quint32 msgV3Time);
+    /**
+     * KHANDAQ (MED-07): a text of a person in its turn: behind the offers that came before it and still wait for what
+     * is on the disk of them (fileOffers), so that a caption that comes right after its photo stands after its entry
+     * and is its caption (Air::isCaption), as on the phones. waitedInQueue: it waited in their queue (sounds).
+     */
+    void takeFriendMessage(uint32_t friendnumber, const QString& message, bool isAction, const QByteArray& msgV3Id,
+                           bool waitedInQueue);
     void onReceiptReceived(int friendId, ReceiptNum receipt);
     void onExtendedMessageSupport(uint32_t friendNumber, bool supported);
     void onFriendExtMessageReceived(uint32_t friendNumber, const QString& message);

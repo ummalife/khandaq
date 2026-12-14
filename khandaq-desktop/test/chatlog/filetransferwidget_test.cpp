@@ -256,6 +256,7 @@ private slots:
     void anAlbumSaysItsProgressAndSendsAgainWhatFailed();
     void anAlbumIsLaidOutByShapesOnceEveryPictureIsHere();
     void anAudioFileThatIsHerePlaysUnderItsLine();
+    void aVoiceNoteSaysItsLengthBeforeItIsDrawn();
     void anAlbumCellNamesItsFileAsText();
     void aFileKeptUncleanedShowsItsNameCleaned();
     void aFileGrownOverTheLimitIsNotSentAgain();
@@ -1353,6 +1354,53 @@ void TestFileTransferWidget::anAlbumIsLaidOutByShapesOnceEveryPictureIsHere()
     QVERIFY(shaped.at(1).width() < shaped.at(2).width());
     QCOMPARE(grid.heightForWidth(width), height);
     QVERIFY(!grew.isEmpty());
+}
+
+/**
+ * KHANDAQ (MED-05, 14.12.2026): a voice note that is here says its length before its entry is
+ * ever drawn: the read of its MP4 header starts with the entry, not with its first paint. One
+ * above the view after a start said "--:--" to a screen reader. Of theirs once it came, and of
+ * ours waiting in a group's queue, its file on this computer.
+ */
+void TestFileTransferWidget::aVoiceNoteSaysItsLengthBeforeItIsDrawn()
+{
+    if (!AirVoiceEncoder::canEncode()) {
+        QSKIP("This FFmpeg cannot write a voice note");
+    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    constexpr double pi = 3.14159265358979323846;
+    std::vector<int16_t> tone(48000 * 3);
+    for (size_t index = 0; index < tone.size(); ++index) {
+        const double time = static_cast<double>(index) / 48000.0;
+        tone[index] = static_cast<int16_t>(6000.0 * std::sin(2.0 * pi * 220.0 * time));
+    }
+    const QString theirsName = QStringLiteral("voice_0A0B0C0D.file.m4a");
+    const QString oursName = QStringLiteral("voice_1A1B1C1D.file.m4a");
+    QVERIFY(AirVoiceEncoder::encode(tone, 48000, dir.filePath(theirsName)));
+    QVERIFY(QFile::copy(dir.filePath(theirsName), dir.filePath(oursName)));
+    const qint64 size = QFileInfo(dir.filePath(theirsName)).size();
+    ToxFile theirs(11, 0, theirsName, dir.filePath(theirsName), static_cast<uint64_t>(size),
+                   ToxFile::RECEIVING);
+    theirs.status = ToxFile::FINISHED;
+    ToxFile ours(12, 0, oursName, dir.filePath(oursName), static_cast<uint64_t>(size),
+                 ToxFile::SENDING);
+    ours.status = ToxFile::PAUSED;
+    const QString length = AirStrings::durationText(3);
+    for (const ToxFile& file : {theirs, ours}) {
+        const ChatMessage::Ptr line = entryOf(file);
+        FileTransferWidget* const card = cardOf(*line);
+        AirVoiceNote* const note = card ? card->findChild<AirVoiceNote*>() : nullptr;
+        if (!card || !note) {
+            QFAIL("The voice note has no entry with a player");
+        }
+        // Never drawn: in no view, and no grab, as one above the view of a transcript.
+        QTRY_VERIFY2_WITH_TIMEOUT(note->spokenText().contains(length),
+                                  qPrintable(note->spokenText()), 5000);
+        QVERIFY2(!note->spokenText().contains(QStringLiteral("--:--")),
+                 qPrintable(note->spokenText()));
+        QVERIFY2(card->accessibleName().contains(length), qPrintable(card->accessibleName()));
+    }
 }
 
 /**

@@ -2317,6 +2317,13 @@ void FileTransferWidget::askFileRead()
     if (readPending) {
         // Drawn again if it is on a screen, which starts the read.
         update();
+        // KHANDAQ (MED-05, 14.12.2026): the read of a voice note is its MP4 header alone
+        // (readLook, Air::mp4DurationMs): it starts at once, not when the entry is drawn, so that
+        // its length is known before it shows, to a screen reader and in the time of its line. One
+        // above the view after a start said "--:--".
+        if (showsOf(fileInfo) == Shows::VoiceNote) {
+            readFile();
+        }
     }
 }
 

@@ -178,6 +178,12 @@ public class InMemoryOrma extends OrmaDatabase
         public void execute()
         {
             groups.execute(mode, sql_where, bind_where_vars, sql_set, bind_set_vars);
+            // As the database does (GroupDB.execute): what HelperGroup reads of a group from memory (GroupStateCache,
+            // keyed by this count) is read again after a write.
+            if (mode != Mode.SELECT)
+            {
+                group_db_writes.incrementAndGet();
+            }
         }
     }
 
@@ -190,7 +196,9 @@ public class InMemoryOrma extends OrmaDatabase
     @Override
     public long insertIntoGroupDB(final GroupDB obj)
     {
-        return groups.insert(obj);
+        final long id = groups.insert(obj);
+        group_db_writes.incrementAndGet();
+        return id;
     }
 
     @Override

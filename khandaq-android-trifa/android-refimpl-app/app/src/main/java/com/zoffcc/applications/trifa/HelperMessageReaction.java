@@ -114,7 +114,8 @@ public class HelperMessageReaction
     }
 
     // toggles come from UI taps — keep DB + wire off the main thread, in tap order
-    private static final ExecutorService reaction_executor = Executors.newSingleThreadExecutor();
+    /** Package-private for GroupLeftChatTest, which waits for what it ran. */
+    static final ExecutorService reaction_executor = Executors.newSingleThreadExecutor();
 
     // =============================================================================================
     // reactions JSON model
@@ -795,6 +796,12 @@ public class HelperMessageReaction
         {
             return;
         }
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a chip under a message of a group we left changes
+        // nothing: the reaction would have waited to go (reactions_pending) and gone at a join again.
+        if (!HelperGroup.group_takes_our_messages(gm.group_identifier))
+        {
+            return;
+        }
         reaction_executor.execute(() -> {
             try
             {
@@ -1142,7 +1149,9 @@ public class HelperMessageReaction
                 {
                     return false;
                 }
-                return groupRowAddressable(rows.get(0));
+                // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): none in a group we left.
+                return groupRowAddressable(rows.get(0))
+                       && HelperGroup.group_takes_our_messages(rows.get(0).group_identifier);
             }
         }
         catch (Exception ignored)

@@ -154,6 +154,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private AirSettingRow wallpaperRow = null;
     @Nullable
     private View wallpaperSection = null;
+    /** KHANDAQ (GRP-19): the Notifications of the group, gone once we left it (its mute went with it). */
+    private View notificationsSection = null;
     private LinearLayout historyPlate;
     private int historySystemCount = -1;
     private View leaveSection;
@@ -523,11 +525,19 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             endInviteNote();
         }
         fillHistory(s.systemCount);
-        leaveSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
-        deleteSection.setVisibility(s.left ? View.VISIBLE : View.GONE);
+        // KHANDAQ (GRP-19, section 8, rule 2): Leave the group while we are a member, Delete once we left.
+        final GroupLeaveSteps.DossierEnd end = GroupLeaveSteps.dossierEnd(GroupLeaveSteps.State.listed(s.left));
+        leaveSection.setVisibility(end == GroupLeaveSteps.DossierEnd.LEAVE ? View.VISIBLE : View.GONE);
+        deleteSection.setVisibility(end == GroupLeaveSteps.DossierEnd.DELETE ? View.VISIBLE : View.GONE);
         if (wallpaperSection != null)
         {
             wallpaperSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
+        }
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rules 2 and 7): a group left with its history has no
+        // notifications any more, as its row's menu offers no Mute.
+        if (notificationsSection != null)
+        {
+            notificationsSection.setVisibility(s.left ? View.GONE : View.VISIBLE);
         }
         showMembers();
     }
@@ -619,8 +629,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }));
         muteNote = AirScreenKit.note(this, "");
         showMute();
-        AirScreenKit.addSection(column, getString(R.string.air_dossier_notifications_title), null,
-                                AirScreenKit.plateOf(this, mute), muteNote);
+        notificationsSection = AirScreenKit.addSection(column, getString(R.string.air_dossier_notifications_title), null,
+                                                       AirScreenKit.plateOf(this, mute), muteNote);
 
         // KHANDAQ (task 16, stage 3, part 2): the group's own wallpaper, a plate of its own under Notifications.
         final AirSettingRow wallpaper = new AirSettingRow(this, getString(R.string.air_wallpaper_chat), true);
@@ -732,8 +742,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             note = getString(R.string.air_group_nobody_found);
         }
-        else if (writes)
+        else if (writes && !s.left)
         {
+            // KHANDAQ (GRP-19): who gets a message now; nothing goes from a group we left, so no words of waiting.
             note = noteText(this, s.group);
         }
         else
@@ -1289,9 +1300,13 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             return;
         }
-        AirQuestion.ask(this, getString(R.string.air_group_delete_title_format, NameRules.isolate(s.group.title)),
-                        getString(R.string.air_group_delete_message), getString(R.string.layout___delete), true, () -> {
-                    GroupListHolder.delete_group_by_id(groupId);
+        final GroupLeaveSteps.Ask ask = GroupLeaveSteps.Ask.DELETE;
+        final GroupLeaveSteps.Step step = GroupLeaveSteps.step(GroupLeaveSteps.State.listed(s.left),
+                                                               GroupLeaveSteps.Event.DELETE, GroupLeaveSteps.Choice.DELETE);
+        AirQuestion.ask(this, getString(GroupLeaveSteps.title(ask), NameRules.isolate(s.group.title)),
+                        getString(GroupLeaveSteps.message(ask, false)),
+                        getString(GroupLeaveSteps.answer(ask, GroupLeaveSteps.Choice.DELETE)), true, () -> {
+                    GroupListHolder.take_leave_step(groupId, step);
                     AirRepository.requestRefresh();
                     finishWith(ACTION_LEFT);
                 });

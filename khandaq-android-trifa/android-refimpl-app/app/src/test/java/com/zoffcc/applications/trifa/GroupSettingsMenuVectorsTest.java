@@ -307,14 +307,27 @@ public class GroupSettingsMenuVectorsTest
         final String dossier = source("AirGroupDossierActivity.java");
         assertTrue(dossier.contains("GroupListHolder.ask_leave(this, groupId, s.group.title,"));
         assertTrue(dossier.contains("getString(R.string.air_group_leave_note), leave);"));
-        assertTrue(dossier.contains("deleteSection.setVisibility(s.left ? View.VISIBLE : View.GONE);"));
+        // KHANDAQ (GRP-19): the dossier's last action and its Delete go by the leave cases (GroupLeaveVectorsTest).
+        assertTrue(dossier.contains("final GroupLeaveSteps.DossierEnd end = GroupLeaveSteps.dossierEnd(GroupLeaveSteps.State.listed(s.left));"));
+        assertTrue(dossier.contains("deleteSection.setVisibility(end == GroupLeaveSteps.DossierEnd.DELETE ? View.VISIBLE : View.GONE);"));
+        assertTrue(dossier.contains("GroupListHolder.take_leave_step(groupId, step);"));
         assertTrue(dossier.contains("R.string.air_group_dossier_original_name_format"));
         final String holder = source("GroupListHolder.java");
         assertTrue(holder.contains("ask_leave(view.getContext(), f2.group_identifier, group_title_for_dialog(f2),"));
-        final int keep = holder.indexOf("sheet.verbThen(context.getString(R.string.air_group_leave_keep), true, () -> {");
-        final int delete = holder.indexOf("sheet.verbThen(context.getString(R.string.air_group_leave_delete), true, () -> {");
-        assertTrue(keep > 0 && delete > keep);
-        assertTrue(holder.indexOf("delete_group_by_id(group_identifier);", delete) > delete);
+        // The question's answers and what each does are the leave cases' (GroupLeaveSteps).
+        final int answers = holder.indexOf("for (final GroupLeaveSteps.Choice answer : GroupLeaveSteps.answers(ask))");
+        final int verb = holder.indexOf("sheet.verbThen(context.getString(GroupLeaveSteps.answer(ask, answer)), true, () -> {");
+        assertTrue(answers > 0 && verb > answers);
+        assertTrue(holder.indexOf("take_leave_step(group_identifier, step);", verb) > verb);
+        final int take = holder.indexOf("static void take_leave_step(");
+        assertTrue(take > 0 && holder.indexOf("if (step.leaves)\n        {\n            leave_group(group_identifier);", take) > take
+                   && holder.indexOf("if (step.deletes)\n        {\n            delete_group_by_id(group_identifier);", take) > take);
+        // A group left: no Notifications, no words of who gets a message, and it says so under its name (rule 2).
+        assertTrue(dossier.contains("notificationsSection.setVisibility(s.left ? View.GONE : View.VISIBLE);"));
+        assertTrue(dossier.contains("else if (writes && !s.left)"));
+        final String panel = source("AirGroupPanel.java");
+        assertTrue(panel.contains("if (s.left)\n        {\n            return context.getString(R.string.group_send_left_group);"));
+        assertTrue(panel.contains("final String header = s.left ? activity.getString(R.string.group_send_left_group)"));
     }
 
     private static String source(final String name) throws Exception

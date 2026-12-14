@@ -930,7 +930,10 @@ public class HelperMessageDelete
             for (final GroupMessage gm : chosen)
             {
                 ours = ours || ((gm != null) && (gm.direction == 1));
-                everyone = everyone && (ownGroupDeletePacket(gm, 0L) != null);
+                // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): nothing goes from a group we left, so
+                // its messages of ours are deleted for us alone.
+                everyone = everyone && (ownGroupDeletePacket(gm, 0L) != null)
+                           && HelperGroup.group_takes_our_messages(gm.group_identifier);
             }
         }
         if (everyone)

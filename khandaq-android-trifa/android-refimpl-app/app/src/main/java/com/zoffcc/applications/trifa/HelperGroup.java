@@ -1108,6 +1108,16 @@ public class HelperGroup
         }
     }
 
+    /**
+     * KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): whether what we do in the chat of a group goes to it.
+     * Nothing goes from a group we left with its history: no reply, edit, reaction or delete for everyone (the desktop
+     * sends none either); its menus offer none of them.
+     */
+    static boolean group_takes_our_messages(@Nullable final String group_identifier)
+    {
+        return group_identifier != null && !is_group_we_left(group_identifier);
+    }
+
     static boolean is_group_we_left(String group_identifier)
     {
         try

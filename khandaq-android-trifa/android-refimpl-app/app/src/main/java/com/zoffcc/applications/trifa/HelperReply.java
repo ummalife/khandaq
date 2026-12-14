@@ -555,6 +555,20 @@ final class HelperReply
         {
             return selected_messages.size() == 1;
         }
-        return !selected_group_messages.isEmpty() && selected_group_messages.size() == 1;
+        if (selected_group_messages.size() != 1)
+        {
+            return false;
+        }
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): never in a group we left (MESSAGE-MENU.md 2.2).
+        try
+        {
+            final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(selected_group_messages.iterator().next())
+                                                .toList();
+            return rows != null && !rows.isEmpty() && HelperGroup.group_takes_our_messages(rows.get(0).group_identifier);
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
     }
 }

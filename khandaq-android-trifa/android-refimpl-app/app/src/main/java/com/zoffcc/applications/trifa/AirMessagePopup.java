@@ -282,9 +282,10 @@ final class AirMessagePopup
         }
         // KHANDAQ (X-1, X-9): as in a chat with a person.
         final long now = System.currentTimeMillis();
-        held.facts.canEdit = (isText && HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWay(m, now)))
+        // KHANDAQ (GRP-19): none in a group we left (groupEditWayHere).
+        held.facts.canEdit = (isText && HelperMessageEdit.menuOffersEdit(HelperMessageEdit.groupEditWayHere(m, now)))
                              || ((held.captionGroup != null) && HelperMessageEdit.menuOffersEdit(
-                HelperMessageEdit.groupEditWay(held.captionGroup, now)));
+                HelperMessageEdit.groupEditWayHere(held.captionGroup, now)));
         held.facts.canReport = HelperMessageReport.canReportCurrentSelection();
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 4): the time it has left, ours and a member's.
         held.autoDeleteEnd = AutoDeleteGroup.expiresOf(m);

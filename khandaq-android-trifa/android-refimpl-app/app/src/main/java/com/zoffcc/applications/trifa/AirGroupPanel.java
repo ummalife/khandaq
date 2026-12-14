@@ -590,8 +590,10 @@ final class AirGroupPanel
         // so the counts of before stood there, "6 online" with no network.
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final boolean nodeOnline = AirConversationModel.nodeOnline(own);
-        final String header = nodeOnline ? headerText(activity, s.reach)
-                                         : activity.getString(AirNetworkActivity.titleOf(own));
+        // KHANDAQ (GRP-19): a group left says so under its name, as in its dossier (headerLine).
+        final String header = s.left ? activity.getString(R.string.group_send_left_group)
+                                     : nodeOnline ? headerText(activity, s.reach)
+                                                  : activity.getString(AirNetworkActivity.titleOf(own));
         setText(counts, header);
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
@@ -599,7 +601,7 @@ final class AirGroupPanel
         appendSentence(title, header);
         setDescription(infoTap, title.toString());
 
-        if (s.left)
+        if (GroupLeaveSteps.field(GroupLeaveSteps.State.listed(s.left)) == GroupLeaveSteps.Field.LEFT_BAR)
         {
             // KHANDAQ (X-3, section 8, rule 2): a group left with its history: nothing comes and nothing goes, the
             // field gives way to "You left this group.".
@@ -688,6 +690,11 @@ final class AirGroupPanel
      */
     static String headerLine(final Context context, final Snapshot s)
     {
+        // KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, rule 2): a group left says so, not that it is not connected.
+        if (s.left)
+        {
+            return context.getString(R.string.group_send_left_group);
+        }
         return AirConversationModel.nodeOnline(s.ownNode) ? headerText(context, s.reach)
                                                           : context.getString(AirNetworkActivity.titleOf(s.ownNode));
     }

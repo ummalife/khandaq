@@ -133,7 +133,8 @@ public class GroupUnsyncedViewTest
     {
         final String panel = read(TRIFA + "AirGroupPanel.java");
         assertTrue(panel.contains("snapshot.left = HelperGroup.is_group_we_left(groupId);"));
-        final int left = panel.indexOf("if (s.left)\n        {");
+        final int left = panel.indexOf(
+                "if (GroupLeaveSteps.field(GroupLeaveSteps.State.listed(s.left)) == GroupLeaveSteps.Field.LEFT_BAR)\n        {");
         assertTrue(left > 0 && left < panel.indexOf("else if (writes)"));
         assertTrue(panel.indexOf("setText(readOnlyText, activity.getString(R.string.group_send_left_group));", left) > left);
         final String page = read(TRIFA + "GroupPeerInfoActivity.java");

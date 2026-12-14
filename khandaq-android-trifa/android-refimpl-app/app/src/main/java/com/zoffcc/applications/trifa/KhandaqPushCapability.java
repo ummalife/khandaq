@@ -443,8 +443,23 @@ public final class KhandaqPushCapability
         return (own != null) ? own.javaProxy() : relayProxy(MainActivity.PREF__orbot_enabled);
     }
 
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 49): no request at all while this run of Tox holds its network, or while
+     * the user's own proxy is switched on with an address or a port that cannot be used: relayProxy() would give no
+     * proxy, which is a direct request past it.
+     */
+    static boolean relayHeld()
+    {
+        return NetworkHold.held() || MainActivity.PREF__own_proxy_fault != null;
+    }
+
     private static int postJson(final String url, final String body, final String[] out)
     {
+        if (relayHeld())
+        {
+            Log.i(TAG, "postJson: the network is held, nothing sent");
+            return -1;
+        }
         return postJson(url, body, out, relayProxy());
     }
 

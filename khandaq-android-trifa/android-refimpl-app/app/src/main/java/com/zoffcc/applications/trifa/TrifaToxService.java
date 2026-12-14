@@ -153,7 +153,6 @@ import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_topic;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_number_groups;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_privacy_state;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_is_connected;
-import static com.zoffcc.applications.trifa.MainActivity.tox_iterate;
 import static com.zoffcc.applications.trifa.MainActivity.tox_iteration_interval;
 import static com.zoffcc.applications.trifa.MainActivity.tox_self_capabilites;
 import static com.zoffcc.applications.trifa.MainActivity.tox_self_get_capabilities;
@@ -1401,7 +1400,7 @@ public class TrifaToxService extends Service
                 // KHANDAQ (audit #20): guard the startup iterate like the main-loop one (#202) — a native
                 // Error or a Throwable from a friend/group callback fired here would otherwise kill the tox
                 // thread and hit the global crash screen instead of surviving (tox offline until relaunch).
-                try { MainActivity.tox_iterate(); } catch (Throwable t) { t.printStackTrace(); }
+                try { tox_iterate_unless_held(); } catch (Throwable t) { t.printStackTrace(); }
 
                 // -------- add log friend --------
                 // -------- add log friend --------
@@ -1604,7 +1603,7 @@ public class TrifaToxService extends Service
                                 bootstrap_me(true);
                                 // KHANDAQ (audit #20): the battery-wake iterate sits in a try that only
                                 // catches Interrupted/Exception — a native Error escapes and kills the thread.
-                                try { tox_iterate(); } catch (Throwable t) { t.printStackTrace(); }
+                                try { tox_iterate_unless_held(); } catch (Throwable t) { t.printStackTrace(); }
                                 check_if_still_bootstrapping();
                             }
                             else
@@ -1633,7 +1632,7 @@ public class TrifaToxService extends Service
                     // screen. Catch it so the import survives and the real cause is logged, not fatal.
                     try
                     {
-                        MainActivity.tox_iterate();
+                        tox_iterate_unless_held();
                         HelperGroup.run_pending_group_leaves();
                         HelperGroup.maintain_all_groups();
                     }
@@ -2289,6 +2288,12 @@ public class TrifaToxService extends Service
      */
     private static void bootstrap_pass(final boolean fast_only_asked)
     {
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 48): held, no pass, whoever asks: the start, a network change, a
+        // wake, a group join, the offline re-bootstrap.
+        if (NetworkHold.held())
+        {
+            return;
+        }
         final long started_ms = SystemClock.elapsedRealtime();
         final RestrictedNetworkMode.Pace pace = RestrictedNetworkMode.MODE.pace(started_ms, Math.random());
         if (pace == RestrictedNetworkMode.Pace.WAIT)
@@ -2469,10 +2474,27 @@ public class TrifaToxService extends Service
         return NetworkConnectivityMonitor.ipv6Only() ? BootstrapPlanner.Ip.V6_ONLY : BootstrapPlanner.Ip.DUAL;
     }
 
-    /** Tox talks through a proxy: Orbot's, or the user's own (C7). */
+    /**
+     * Tox talks through a proxy: Orbot's, or the user's own (C7); or holds its network for an own proxy that cannot be
+     * used (NET-02), which counts as one: no UDP.
+     */
     static boolean bootstrap_through_proxy()
     {
-        return PREF__orbot_enabled || (MainActivity.PREF__own_proxy != null);
+        return PREF__orbot_enabled || (MainActivity.PREF__own_proxy != null) || NetworkHold.held();
+    }
+
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 48): toxcore's loop, unless this run of Tox holds its network: its first
+     * turn would connect to the relays the profile saved, past the proxy that cannot be used, and a group's turn to
+     * the relays of its saved members. Every tox_iterate of the app goes through here.
+     */
+    static void tox_iterate_unless_held()
+    {
+        if (NetworkHold.held())
+        {
+            return;
+        }
+        MainActivity.tox_iterate();
     }
 
     /**

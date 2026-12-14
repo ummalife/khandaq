@@ -508,6 +508,11 @@ public class MainActivity extends KqActivity
     static boolean PREF__orbot_enabled = false;
     /** KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy this run of Tox talks through, or null. */
     static SocksProxy PREF__own_proxy = null;
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 47): the user's own proxy is switched on, but its address or port as stored
+     * cannot be used: the next start of Tox holds its network (NetworkHold), never direct and never through Orbot.
+     */
+    static SocksProxy.Fault PREF__own_proxy_fault = null;
     static boolean PREF__local_discovery_enabled = true;
     static boolean PREF__ipv6_enabled = true;
     static boolean PREF__audiorec_asynctask = true;
@@ -1098,10 +1103,15 @@ public class MainActivity extends KqActivity
         // ------- access the clipboard -------
         // KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy. One proxy at a time: with it, Orbot is neither
         // waited for nor used, whatever its switch says.
-        PREF__own_proxy = SocksProxy.own(settings.getBoolean(SocksProxy.PREF_OWN_ENABLED, false),
-                                         settings.getString(SocksProxy.PREF_OWN_HOST, ""),
-                                         settings.getString(SocksProxy.PREF_OWN_PORT, SocksProxy.DEFAULT_OWN_PORT));
-        PREF__orbot_enabled = settings.getBoolean("orbot_enabled", false) && (PREF__own_proxy == null);
+        final boolean own_proxy_enabled = settings.getBoolean(SocksProxy.PREF_OWN_ENABLED, false);
+        final String own_proxy_host = settings.getString(SocksProxy.PREF_OWN_HOST, "");
+        final String own_proxy_port = settings.getString(SocksProxy.PREF_OWN_PORT, SocksProxy.DEFAULT_OWN_PORT);
+        PREF__own_proxy = SocksProxy.own(own_proxy_enabled, own_proxy_host, own_proxy_port);
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 48): switched on but unusable, it holds the network: Orbot is neither
+        // waited for nor used in its place.
+        PREF__own_proxy_fault = SocksProxy.fault(own_proxy_enabled, own_proxy_host, own_proxy_port);
+        PREF__orbot_enabled = settings.getBoolean("orbot_enabled", false) && (PREF__own_proxy == null)
+                              && (PREF__own_proxy_fault == null);
 
         if (PREF__orbot_enabled)
         {
@@ -3296,8 +3306,12 @@ public class MainActivity extends KqActivity
                                 PREF__force_udp_only_to_int = 1;
                             }
 
-                            init_tox_with_heal(PREF__udp_enabled, PREF__local_discovery_enabled_to_int,
-                                 PREF__orbot_enabled_to_int, proxy_host, proxy_port,
+                            // KHANDAQ (NET-02, docs/NETWORK.md rule 48): an own proxy that cannot be used holds the
+                            // network: no proxy, no UDP, no local network, and this run of Tox sends nothing.
+                            final NetworkHold.Start start = NetworkHold.begin(PREF__own_proxy_fault,
+                                 PREF__orbot_enabled_to_int, proxy_host, proxy_port, PREF__udp_enabled,
+                                 PREF__local_discovery_enabled_to_int);
+                            init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port,
                                  PREF__ipv6_enabled_to_int, PREF__force_udp_only_to_int, PREF__ngc_video_bitrate,
                                  PREF__ngc_video_max_quantizer,
                                  PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
@@ -3785,8 +3799,10 @@ public class MainActivity extends KqActivity
                     PREF__force_udp_only_to_int = 1;
                 }
 
-                init_tox_with_heal(PREF__udp_enabled, PREF__local_discovery_enabled_to_int,
-                     PREF__orbot_enabled_to_int, proxy_host, proxy_port, PREF__ipv6_enabled_to_int,
+                // KHANDAQ (NET-02, docs/NETWORK.md rule 48): as at the first start.
+                final NetworkHold.Start start = NetworkHold.begin(PREF__own_proxy_fault, PREF__orbot_enabled_to_int,
+                     proxy_host, proxy_port, PREF__udp_enabled, PREF__local_discovery_enabled_to_int);
+                init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port, PREF__ipv6_enabled_to_int,
                      PREF__force_udp_only_to_int, PREF__ngc_video_bitrate, PREF__ngc_video_max_quantizer,
                      PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
 

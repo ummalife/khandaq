@@ -237,6 +237,15 @@ final class NetworkDiagnosticsReport
         return kind + " answer=" + (answer == null ? "unknown" : answer.name().toLowerCase(Locale.ROOT));
     }
 
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 48): the own proxy this run of Tox holds its network for, as the desktop
+     * says it: "own held=address", "own held=port". Nothing is asked of it.
+     */
+    static String heldProxy(final SocksProxy.Fault fault)
+    {
+        return "own held=" + (fault == SocksProxy.Fault.PORT ? "port" : "address");
+    }
+
     static String format(final Snapshot s, final TimeZone zone)
     {
         final SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.ROOT);

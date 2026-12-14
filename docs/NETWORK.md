@@ -226,10 +226,18 @@ Network says the refusal under the proxy's fields as it is typed and as the page
 65535."); the state of the node is Connecting without Reconnect, and the line under it says the same
 words, or "Network settings take effect the next time you log in." once the fields are right (main,
 14.12.2026: no new words). "Copy diagnostics" says `proxy=socks5 held=address`. Before, the switch stored the
-type at once, and a restart before the address was typed went direct, UDP as set. **Android** gets no proxy from
-`SocksProxy.own()` and starts toxcore with Orbot when Orbot's switch is on, else direct; its settings refuse to
-switch the proxy on without an address and a port, but stored values that went bad still go direct; a task of
-its own.
+type at once, and a restart before the address was typed went direct, UDP as set. **Android** holds since 14 December
+2026: `SocksProxy.fault` is rule 47 on the phone (an IP literal a proxy can be at, a port from 1 to 65535); with
+it, Orbot is neither waited for nor used (`MainActivity`); both places that start Tox go through
+`NetworkHold.begin`, which gives create_tox no proxy, no UDP and no local network (hole punching follows UDP
+there); every tox_iterate goes through `TrifaToxService.tox_iterate_unless_held` and no `bootstrap_pass` runs;
+the push registration, the wakes and the node list of Maintenance send nothing (`KhandaqPushCapability.relayHeld`).
+Settings > Network says under the address or the port the words they give when such a value is typed, from the
+moment the screen opens; the network screen shows the row Proxy, "Your own SOCKS5 proxy", "Not usable", the same
+words under the state in place of its meaning, and no Connect again, as the desktop; "Copy diagnostics" says
+`proxy=own held=address`. Before, `SocksProxy.own()` gave no proxy for such settings, which the settings refuse
+to take but an older build or a restore could leave, and Tox started through Orbot when its switch was on, else
+direct, as the wakes and the registration went.
 
 ## Wave 2
 

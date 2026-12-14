@@ -4,12 +4,14 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.preference.PreferenceManager;
 import android.util.Log;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -65,6 +67,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     private View reconnectSection;
     @Nullable
     private AirModel.NetworkState shown;
+    /** KHANDAQ (NET-02): the line shown under the state while the network is held, 0 while it runs. */
+    private int shownHeldLine = 0;
     /** A copy of the diagnostics is being read: a second tap meanwhile does nothing. Main thread only. */
     private boolean copying = false;
     /** A probe of the proxy is out: the next one waits for it. Main thread only. */
@@ -111,7 +115,14 @@ public final class AirNetworkActivity extends AirScreenActivity
         linkRow.setClickable(false);
         proxyRow.setClickable(false);
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, internetRow, linkRow, proxyRow));
-        showProxy(SocksProxy.inUse(), null);
+        if (NetworkHold.held())
+        {
+            showHeldProxy();
+        }
+        else
+        {
+            showProxy(SocksProxy.inUse(), null);
+        }
 
         final TextView reconnect = AirScreenKit.button(this, getString(R.string.air_network_reconnect), false);
         reconnect.setOnClickListener(v -> {
@@ -151,6 +162,12 @@ public final class AirNetworkActivity extends AirScreenActivity
     /** C7: asks the proxy Tox talks through whether it takes us, off the main thread, one probe at a time. */
     private void probeProxy()
     {
+        // KHANDAQ (NET-02): held, there is no proxy to ask, and nothing is sent.
+        if (NetworkHold.held())
+        {
+            showHeldProxy();
+            return;
+        }
         final SocksProxy proxy = SocksProxy.inUse();
         if (proxy == null)
         {
@@ -184,6 +201,17 @@ public final class AirNetworkActivity extends AirScreenActivity
         }
         proxyRow.detail(getString(proxy.own ? R.string.air_network_proxy_own : R.string.air_network_proxy_tor));
         proxyRow.setValue(getString(answerText(answer)));
+    }
+
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 50): the own proxy this run of Tox holds its network for: the row of a proxy,
+     * as it shows one that is used, with its words for one that cannot be.
+     */
+    private void showHeldProxy()
+    {
+        proxyRow.setVisibility(View.VISIBLE);
+        proxyRow.detail(getString(R.string.air_network_proxy_own));
+        proxyRow.setValue(getString(R.string.air_network_proxy_unusable));
     }
 
     /** C7: the proxy's answer in a word or two, as the other rows put their values. */
@@ -276,6 +304,22 @@ public final class AirNetworkActivity extends AirScreenActivity
                                           RestrictedNetworkMode.MODE.restricted());
     }
 
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 50): while this run of Tox holds its network, the line under the state from
+     * the own proxy's fields as they are stored now (SocksProxy.heldLine); 0 while the network runs.
+     */
+    private int heldLineNow()
+    {
+        if (!NetworkHold.held())
+        {
+            return 0;
+        }
+        final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        return SocksProxy.heldLine(prefs.getBoolean(SocksProxy.PREF_OWN_ENABLED, false),
+                                   prefs.getString(SocksProxy.PREF_OWN_HOST, ""),
+                                   prefs.getString(SocksProxy.PREF_OWN_PORT, SocksProxy.DEFAULT_OWN_PORT));
+    }
+
     /** The value of the Link row: "Direct", "Via a relay", or "Not yet" while the node is not linked. */
     static int linkOf(final AirModel.NetworkState state)
     {
@@ -316,11 +360,13 @@ public final class AirNetworkActivity extends AirScreenActivity
     private void refresh(final boolean animated)
     {
         final AirModel.NetworkState next = stateNow();
-        if (next == shown)
+        final int heldLine = heldLineNow();
+        if (next == shown && heldLine == shownHeldLine)
         {
             return;
         }
         shown = next;
+        shownHeldLine = heldLine;
         final int titleRes = titleOf(next);
         final int linkRes = linkOf(next);
         final int meaningRes;
@@ -351,13 +397,16 @@ public final class AirNetworkActivity extends AirScreenActivity
         final Runnable apply = () -> {
             title.setText(titleRes);
             title.setTextColor(AirUi.color(this, alarm ? R.color.kq_danger : R.color.kq_ink));
-            meaning.setText(meaningRes);
+            // KHANDAQ (NET-02, docs/NETWORK.md rule 50): held, the line says what the proxy's fields lack, in their
+            // words, as the desktop's does, not that the app is looking for the network.
+            meaning.setText(heldLine != 0 ? heldLine : meaningRes);
             internetRow.setValue(getString(alarm ? R.string.air_network_internet_no : R.string.air_network_internet_yes));
             linkRow.setValue(getString(linkRes));
             // "Connect again" helps only while the phone has internet and the node has not found the network; on a
             // restricted one it also brings the passes back to full speed.
-            reconnectSection.setVisibility(next == AirModel.NetworkState.CONNECTING
-                                           || next == AirModel.NetworkState.RESTRICTED ? View.VISIBLE : View.GONE);
+            // Held (NET-02), it would do nothing: no pass runs.
+            reconnectSection.setVisibility(heldLine == 0 && (next == AirModel.NetworkState.CONNECTING
+                                           || next == AirModel.NetworkState.RESTRICTED) ? View.VISIBLE : View.GONE);
         };
         if (!animated || AirUi.reducedMotion())
         {

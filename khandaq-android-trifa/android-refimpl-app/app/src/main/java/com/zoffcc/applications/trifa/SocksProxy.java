@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import com.google.common.net.InetAddresses;
 
+import org.khandaq.messenger.R;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -74,6 +76,67 @@ final class SocksProxy
         this.host = host;
         this.port = port;
         this.own = own;
+    }
+
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 47): the field that makes the user's own proxy, switched on, unusable.
+     * Then the network is held (rule 48, NetworkHold): never a direct connection, and never Orbot in its place.
+     */
+    enum Fault
+    {
+        /** Not an IP literal a proxy can be at: empty, a name, the unspecified or a multicast address. */
+        ADDRESS,
+        /** Not a port from 1 to 65535. */
+        PORT
+    }
+
+    /** Rule 47 for the user's own proxy: null while it is off or can be used; the address first, as refusalToTurnOn. */
+    static Fault fault(final boolean enabled, final String host, final String port)
+    {
+        if (!enabled)
+        {
+            return null;
+        }
+        if (host(host) == null)
+        {
+            return Fault.ADDRESS;
+        }
+        return port(port) < 0 ? Fault.PORT : null;
+    }
+
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 50): the line under the address field: while the switch is on and the
+     * address stored cannot be used, the words the field gives when such a value is typed; else its own line.
+     */
+    static int hostLine(final boolean enabled, final String host)
+    {
+        if (!enabled || host(host) != null)
+        {
+            return R.string.air_pref_own_proxy_host_summary;
+        }
+        return (host == null || host.trim().isEmpty()) ? R.string.air_pref_own_proxy_needs_address
+                                                       : R.string.air_pref_own_proxy_bad_host;
+    }
+
+    /** NET-02, rule 50: the line under the port field, as hostLine. */
+    static int portLine(final boolean enabled, final String port)
+    {
+        return (enabled && port(port) < 0) ? R.string.air_pref_own_proxy_bad_port
+                                           : R.string.air_pref_own_proxy_port_summary;
+    }
+
+    /**
+     * NET-02, rule 50: the line under the state of a node that holds its network: what the fields lack now, the
+     * address first, or, once they are right (or the proxy is off), that the next start takes them.
+     */
+    static int heldLine(final boolean enabled, final String host, final String port)
+    {
+        final Fault now = fault(enabled, host, port);
+        if (now == Fault.ADDRESS)
+        {
+            return hostLine(true, host);
+        }
+        return now == Fault.PORT ? R.string.air_pref_own_proxy_bad_port : R.string.air_pref_network_next_start;
     }
 
     /** The user's own proxy as the settings give it, or null: switched off, or without a usable address and port. */

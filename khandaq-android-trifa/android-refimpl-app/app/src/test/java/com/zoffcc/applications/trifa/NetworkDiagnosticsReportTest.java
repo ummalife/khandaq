@@ -263,9 +263,11 @@ public class NetworkDiagnosticsReportTest
         assertTrue(pass, pass.contains("NetworkDiagnosticsReport.recordPass("));
         assertTrue(bare(AntispamOnRequestTest.code(source("MainActivity.java")))
                            .contains("NetworkDiagnosticsReport.wentOffline(System.currentTimeMillis());"));
-        // C7: the proxy in use, asked now; the collector runs off the main thread as the whole report.
+        // C7: the proxy in use, asked now; the collector runs off the main thread as the whole report. KHANDAQ (NET-02):
+        // held, the own proxy that cannot be used, never asked.
         assertTrue(bare(AntispamOnRequestTest.code(source("NetworkDiagnosticsCollector.java"))).contains(
-                "finalSocksProxyproxy=SocksProxy.inUse();s.proxy=NetworkDiagnosticsReport.proxy(proxy,"
+                "finalSocksProxyproxy=SocksProxy.inUse();finalSocksProxy.Faultheld=NetworkHold.fault();"
+                + "s.proxy=held!=null?NetworkDiagnosticsReport.heldProxy(held):NetworkDiagnosticsReport.proxy(proxy,"
                 + "proxy==null?null:proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));"));
     }
 

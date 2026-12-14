@@ -93,8 +93,10 @@ final class NetworkDiagnosticsCollector
         s.ipv6Only = NetworkConnectivityMonitor.ipv6Only();
         // C7: asked now, off the main thread as all of this report is.
         final SocksProxy proxy = SocksProxy.inUse();
-        s.proxy = NetworkDiagnosticsReport.proxy(proxy,
-                                                 proxy == null ? null : proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));
+        final SocksProxy.Fault held = NetworkHold.fault();
+        s.proxy = held != null ? NetworkDiagnosticsReport.heldProxy(held)
+                               : NetworkDiagnosticsReport.proxy(proxy, proxy == null ? null
+                                                                      : proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));
         s.restricted = RestrictedNetworkMode.MODE.summary(SystemClock.elapsedRealtime());
         s.reconnectAttempt = ReconnectBackoffCoordinator.get().getAttempt();
 

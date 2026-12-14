@@ -5053,8 +5053,9 @@ public class HelperGroup
             {
                 leave_pending_group_now(leave, "flushed");
             }
-            // toxcore deletes a group it left only in a tox_iterate, and saves it with the profile until then.
-            MainActivity.tox_iterate();
+            // toxcore deletes a group it left only in a tox_iterate, and saves it with the profile until then. Held
+            // (NET-02), it does not turn: the left groups stay in the persisted list, and the next start finishes them.
+            TrifaToxService.tox_iterate_unless_held();
             GroupPendingLeaves.dropLeft();
             // The stop interrupts this thread, and an interrupted thread skips the save (semaphore_tox_savedata).
             final boolean interrupted = Thread.interrupted();

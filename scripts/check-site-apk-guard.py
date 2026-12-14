@@ -19,9 +19,14 @@ claim about behaviour, so this tries it:
      signature dropped. And the script around it: the server no longer deletes khandaq-android.apk, the APK is staged
      before the checksum list is made, and the update manifest is told of it only when it was staged.
   4. verify-site-deploy.py, with the network stubbed: an offer on android/direct needs the APK served, as an APK.
+  5. The server's nginx (infra/nginx/khandaq-static-site.locations.conf, which deploy-site.sh installs): the APK has an
+     exact location of its own that serves it as application/vnd.android.package-archive (types { } and default_type,
+     no add_header Content-Type beside them), with the site's root and security headers; the prefix /downloads/
+     keeps the types of nginx for the other downloads. The mime.types of nginx has no apk: without that location the
+     0.2.111 deploy served the APK as application/octet-stream, and its verification failed on it (14.12.2026).
 
 Parts 2 and 3 need the Android SDK (build-tools with aapt2 and apksigner, a platform's android.jar) and keytool; without
-them they are skipped, and said so. Parts 1 and 4 always run.
+them they are skipped, and said so. Parts 1, 4 and 5 always run.
 
     scripts/check-site-apk-guard.py
 """
@@ -365,6 +370,44 @@ def check_verify() -> None:
     print("ok: verify-site-deploy.py holds an offer on android/direct to the APK served")
 
 
+# ---- 5. the server's nginx -----------------------------------------------------------------------
+
+NGINX_LOCATIONS = ROOT / "infra" / "nginx" / "khandaq-static-site.locations.conf"
+
+
+def location_body(text: str, head: str) -> str | None:
+    """The body of the location block that opens with head, comments left out, or None when there is none."""
+    code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+    at = code.find(head)
+    if at < 0:
+        return None
+    start = code.index("{", at)
+    depth = 0
+    for i in range(start, len(code)):
+        depth += {"{": 1, "}": -1}.get(code[i], 0)
+        if depth == 0:
+            return " ".join(code[start + 1:i].split())
+    return None
+
+
+def check_nginx() -> None:
+    text = NGINX_LOCATIONS.read_text(encoding="utf-8")
+    where = f"{NGINX_LOCATIONS.name}, location = /downloads/{site_apk.NAME}"
+    apk = location_body(text, f"location = /downloads/{site_apk.NAME} {{")
+    expect(apk is not None, f"{where}: there is none, so nginx serves the APK as application/octet-stream")
+    if apk is not None:
+        expect(re.search(r"(^| )types \{ ?\}", apk) is not None, f"{where}: no types {{ }}")
+        expect("default_type application/vnd.android.package-archive;" in apk,
+               f"{where}: not default_type application/vnd.android.package-archive")
+        expect("content-type" not in apk.lower(), f"{where}: an add_header Content-Type beside default_type")
+        expect("root /var/www/khandaq-site;" in apk, f"{where}: not the site's root")
+        expect("include /etc/nginx/snippets/khandaq-security-headers.conf;" in apk, f"{where}: no security headers")
+    downloads = location_body(text, "location ^~ /downloads/ {")
+    expect(downloads is not None and not re.search(r"(^| )(types|default_type) ", downloads),
+           f"{NGINX_LOCATIONS.name}: location ^~ /downloads/ changes the types of the other downloads")
+    print("ok: nginx serves the site's APK as an APK, in a location of its own")
+
+
 def main() -> int:
     script = (SCRIPTS / "deploy-site.sh").read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="khandaq-site-apk-guard-") as folder:
@@ -372,6 +415,7 @@ def main() -> int:
         check_build_script(work / "build")
         check_deploy_script(script)
         check_verify()
+        check_nginx()
         try:
             tools = site_apk.build_tools()
         except site_apk.GuardError as exc:

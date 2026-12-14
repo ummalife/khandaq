@@ -35,6 +35,7 @@ import argparse
 import datetime
 import importlib.util
 import json
+import secrets
 import sys
 from pathlib import Path
 
@@ -133,6 +134,15 @@ def ask_app_store() -> dict:
 
 
 APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=6778094710"
+
+
+def fresh_lookup_url(base: str = APP_STORE_LOOKUP) -> str:
+    """The lookup with a query parameter of its own (&t=), so the answer is Apple's now, never a CDN's copy.
+
+    KHANDAQ (iOS 1.4.41, 14-15.12.2026): the bare URL is served from Akamai's cache with max-age 74676 s. For hours
+    after 1.4.41 went on sale it gave 1.4.40 while App Store Connect said 1.4.41, so the appstore entry was left out
+    as a disagreement. The same helper is in scripts/generate-release-manifest.py."""
+    return f"{base}&t={secrets.token_hex(8)}"
 PBX = ROOT / "khandaq-ios" / "Antidote.xcodeproj" / "project.pbxproj"
 
 
@@ -165,7 +175,7 @@ def ask_app_store_public() -> tuple[dict | None, str | None]:
     """(the appstore state the public lookup supports, the version it says is on sale)."""
     import urllib.request
 
-    request = urllib.request.Request(APP_STORE_LOOKUP, headers={"User-Agent": "khandaq-store-state"})
+    request = urllib.request.Request(fresh_lookup_url(), headers={"User-Agent": "khandaq-store-state"})
     with urllib.request.urlopen(request, timeout=30) as response:
         answer = json.loads(response.read().decode("utf-8"))
     on_sale = ((answer.get("results") or [{}])[0]).get("version")
@@ -243,6 +253,11 @@ def self_test() -> int:
     other = {"results": [{"trackId": 1, "bundleId": "com.example", "version": "1.4.34"}]}
     if public_appstore_state(other, project) is not None or public_appstore_state({"results": []}, project) is not None:
         failures.append("public: an answer about another app, or none, was taken")
+    # Each ask is a query of its own, past the CDN's copy of the bare URL (1.4.41, 14-15.12.2026).
+    first, second = fresh_lookup_url(), fresh_lookup_url()
+    if first == second or not all(url.startswith(APP_STORE_LOOKUP + "&t=") and len(url) > len(APP_STORE_LOOKUP) + 3
+                                  for url in (first, second)):
+        failures.append(f"public: the lookup is not a query of its own each time: {first} {second}")
     for failure in failures:
         print(f"FAIL: {failure}", file=sys.stderr)
     if not failures:

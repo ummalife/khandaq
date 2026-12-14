@@ -33,6 +33,7 @@ A plain run keeps the App Store version the manifest already has.
 import json
 import os
 import re
+import secrets
 import sys
 
 ROOT = os.environ.get("KHANDAQ_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,6 +46,16 @@ MANIFEST = os.path.join(ROOT, "web", "release-manifest.json")
 APP_STORE_ID = "6778094710"
 APP_STORE_URL = "https://apps.apple.com/app/id" + APP_STORE_ID
 APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=" + APP_STORE_ID
+
+
+def fresh_lookup_url(base=APP_STORE_LOOKUP):
+    """The lookup with a query parameter of its own (&t=), so the answer is Apple's now, never a CDN's copy.
+
+    KHANDAQ (iOS 1.4.41, 14-15.12.2026): the bare URL is served from Akamai's cache with max-age 74676 s. For hours
+    after 1.4.41 went on sale it gave 1.4.40 (TCP_MEM_HIT) while every query with a parameter of its own gave 1.4.41,
+    so --app-store wrote the old version and --check-app-store took the old site for the current one. The same
+    helper is in scripts/update-store-state.py."""
+    return "%s&t=%s" % (base, secrets.token_hex(8))
 
 # API level -> the marketing "Android N+" a page is allowed to claim from it.
 API_TO_ANDROID = {21: "5", 22: "5", 23: "6", 24: "7", 25: "7", 26: "8", 27: "8",
@@ -151,7 +162,7 @@ def ask_app_store(bundle_id):
     """The version of Khandaq the App Store gives people now (Apple's public lookup, no key)."""
     import urllib.request
 
-    request = urllib.request.Request(APP_STORE_LOOKUP, headers={"User-Agent": "khandaq-release-manifest"})
+    request = urllib.request.Request(fresh_lookup_url(), headers={"User-Agent": "khandaq-release-manifest"})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             answer = json.loads(response.read().decode("utf-8"))

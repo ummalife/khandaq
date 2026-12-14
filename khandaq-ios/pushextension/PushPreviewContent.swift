@@ -1123,4 +1123,25 @@ enum PushPreviewPresenter {
         content.userInfo = info
         return true
     }
+
+    /// The sealed preview in `userInfo`, opened as `apply` opens it: from an allowed sender, with the main space's key
+    /// and then the second space's, and not old news. KHANDAQ (task 10, power P1): the app reads the group a wake is
+    /// for from it.
+    static func open(userInfo: [AnyHashable: Any],
+                     masterKey: Data? = PushPreviewStore.masterKey(),
+                     allowedSenders: Data? = PushPreviewStore.allowedSenders(),
+                     second: PushSpaceKeys? = PushPreviewStore.secondSpaceKeys(),
+                     now: Date = Date()) -> PushPreview? {
+        guard let sealed = userInfo["khq_pv"] as? String,
+              let sender = userInfo["sender_pubkey"] as? String else {
+            return nil
+        }
+        if let preview = open(sealed, sender: sender, masterKey: masterKey, allowedSenders: allowedSenders, now: now) {
+            return preview
+        }
+        guard let second = second else {
+            return nil
+        }
+        return open(sealed, sender: sender, masterKey: second.masterKey, allowedSenders: second.allowedSenders, now: now)
+    }
 }

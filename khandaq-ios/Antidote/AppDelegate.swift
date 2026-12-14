@@ -395,19 +395,23 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
     // KHANDAQ (push wake): reconnect first. After a long sleep the old connections are dead, and
     // toxcore notices only through timeouts far longer than this handler has, so waiting alone rarely
-    // got the message. The wait below then gives it the rest of the budget to arrive. In the foreground
-    // the reconnect watchdogs already look after the connection, unless a restricted network slowed them
-    // (RU wave 1, C5).
+    // got the message. In the foreground the reconnect watchdogs already look after the connection,
+    // unless a restricted network slowed them (RU wave 1, C5). KHANDAQ (task 10, power P1): only when our
+    // node is offline or slept more than 2 minutes (reconnectForWake).
     if application.applicationState != .active || RestrictedNetworkMode.shared.isSlow,
        !ToxOptionsRestartScheduler.isRestartInProgress,
-       let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
-       let toxManager = runcoord.activeSessionCoordinator?.toxManager {
+       let toxManager = activeToxManager {
         AppDelegate.reconnectForWake(toxManager.bootstrap, status: toxManager.user.connectionStatus)
     }
-    // HINT: we have 30 seconds here. use 25 of those 30 seconds to be on the safe side
-    DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
+    // KHANDAQ (task 10, power P1): the wake ends once the sender's message is in and all is quiet for 3 s, or after 25
+    // of the 30 s iOS gives, as before (PushWakeRule).
+    if !ToxOptionsRestartScheduler.isRestartInProgress, let toxManager = activeToxManager {
+        PushWakeWatch.begin(manager: toxManager, userInfo: userInfo, completion: completionHandler)
+        return
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + PushWakeRule.cap) {
         completionHandler(UIBackgroundFetchResult.newData)
-        os_log("AppDelegate:didReceiveRemoteNotification:start")
+        os_log("AppDelegate:didReceiveRemoteNotification:end")
     }
   }
 
@@ -415,20 +419,33 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
   /// use (debounced in objcTox), logged as a wake. KHANDAQ (RU wave 1, C5): on a restricted network the
   /// passes go at full speed again first, or the slow pace would skip this one. docs/NETWORK.md rule 13:
   /// with our node offline (`status`), the wake starts over: the backoff counts from nothing, and no relay
-  /// rests unless the rests were cleared less than 5 minutes ago.
+  /// rests unless the rests were cleared less than 5 minutes ago. KHANDAQ (task 10, power P1): online, the
+  /// wake reconnects only after a sleep of more than 2 minutes, which the iterate times tell
+  /// (PushWakeRule.reconnects); after a shorter one the connections still hold.
   static func reconnectForWake(_ bootstrap: OCTSubmanagerBootstrap,
                                status: OCTToxConnectionStatus,
                                restricted: RestrictedNetworkMode = .shared,
                                coordinator: ReconnectBackoffCoordinator = .shared) {
+    let offline = status == .none
     bootstrap.collectWakeDiagnostics { relays, iterate in
       NetworkDiagnosticsLog.log("push_wake", detail: AppDelegate.wakeDetail(status: status, relays: relays, iterate: iterate))
+      guard !offline else {
+        return
+      }
+      restricted.resume(.pushWake)
+      let slept = PushWakeRule.sleep(before: iterate)
+      guard PushWakeRule.reconnects(status: status, slept: slept) else {
+        NetworkDiagnosticsLog.log("push_wake_reconnect", detail: "skipped: online, slept less than 2 minutes")
+        return
+      }
+      ConnectionQualityMonitor.shared.onBootstrapStarted()
+      bootstrap.rebootstrapOnNetworkChange()
     }
-    ConnectionQualityMonitor.shared.onBootstrapStarted()
-    if coordinator.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap, restricted: restricted) {
+    guard offline else {
       return
     }
-    restricted.resume(.pushWake)
-    bootstrap.rebootstrapOnNetworkChange()
+    ConnectionQualityMonitor.shared.onBootstrapStarted()
+    coordinator.startOverIfOffline(.pushWake, status: status, bootstrap: bootstrap, restricted: restricted)
   }
 
   /// KHANDAQ (RU wave 1): how a wake found our node, no address: its status, which chose the wake's path, the relays

@@ -147,6 +147,77 @@ public class MessageTimeEditVectorsTest
         assertEquals(23, cases);
     }
 
+    /** KHANDAQ (14.12.2026, inbox #154, version 3 of the rule): a forwarded text is never edited, every case of it. */
+    @Test
+    public void every_forward_case_is_never_edited()
+    {
+        int cases = 0;
+        for (final JsonElement e : vectors.getAsJsonObject("cases").getAsJsonArray("forward"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final JsonObject facts = c.getAsJsonObject("facts");
+            assertTrue(c.get("name").getAsString(), facts.get("forwarded").getAsBoolean());
+            assertFalse(c.get("name").getAsString(), c.getAsJsonObject("expect").get("editable").getAsBoolean());
+            assertEquals(c.get("name").getAsString(), HelperMessageEdit.EditWay.NONE,
+                         HelperMessageEdit.editWay(editFacts(facts)));
+            cases++;
+        }
+        assertEquals(5, cases);
+    }
+
+    /**
+     * KHANDAQ (14.12.2026, inbox #154): a forwarded text is never edited, read off its words as the chat reads the line
+     * "Forwarded from" over them (AirForward.of): a forward kept in Saved Messages, our text forwarded to a person,
+     * delivered or never left, to a group; the In transit tray reads it alike. A text that only has the mark further on
+     * is no forward and keeps its Edit.
+     */
+    @Test
+    public void a_forwarded_text_is_never_edited()
+    {
+        final long now = System.currentTimeMillis();
+        final String hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        final String line = AirForward.MARK + "Forwarded from Amina\n";
+
+        final Message note = own(line + "Buy dates", "", false, -1L, now - 60_000L);
+        note.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(note, now));
+        final Message androidLine = own(AirForward.MARK + "Amina" + AirForward.DOT + "Lessons\nBuy dates", "", false,
+                                        -1L, now - 60_000L);
+        androidLine.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(androidLine, now));
+        final Message delivered = own(line + "Salam", hash, true, 5L, now - 60_000L);
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(delivered, now));
+        final Message queued = own(line + "Salam", "", false, -1L, now - 60_000L);
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.directEditWay(queued, now));
+        assertTrue(HelperMessageEdit.isForwarded(HelperMessageEdit.directEditBody(queued.text)));
+
+        final GroupMessage sent = ownGroup("0A0B0C0D", now - 60_000L);
+        sent.sync_confirmations = 1;
+        sent.text = line + "Salam all";
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.groupEditWay(sent, now));
+        final GroupMessage pending = ownGroup(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX, now - 60_000L);
+        pending.text = line + "Salam all";
+        assertEquals(HelperMessageEdit.EditWay.NONE, HelperMessageEdit.groupEditWay(pending, now));
+
+        final Message markFurtherOn = own("See " + line + "Buy dates", "", false, -1L, now - 60_000L);
+        markFurtherOn.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals(HelperMessageEdit.EditWay.LOCAL, HelperMessageEdit.directEditWay(markFurtherOn, now));
+        final Message lineAlone = own(line, "", false, -1L, now - 60_000L);
+        lineAlone.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        assertEquals("a header that no words follow is words", HelperMessageEdit.EditWay.LOCAL,
+                     HelperMessageEdit.directEditWay(lineAlone, now));
+    }
+
+    /** The In transit tray offers no Edit of a forward either: it asks what the menu asks of its words. */
+    @Test
+    public void the_tray_offers_no_edit_of_a_forward() throws Exception
+    {
+        final String tray = new String(Files.readAllBytes(
+                new File("src/main/java/com/zoffcc/applications/trifa/AirChatPanel.java").toPath()),
+                                       StandardCharsets.UTF_8).replaceAll("\\s+", "");
+        assertTrue(tray.contains("finalbooleaneditable=markup!=null&&location==null&&!HelperMessageEdit.isForwarded(body)"));
+    }
+
     /**
      * The facts of the rule as HelperMessageEdit reads them off a row: what the tray calls never left (no message id
      * and no hash), the receipt (read), the hash an edit names; a group's pending id and its message id.
@@ -241,6 +312,7 @@ public class MessageTimeEditVectorsTest
         facts.text = "text".equals(kind) || "caption".equals(kind);
         facts.groupPrivate = f.has("groupPrivate") && f.get("groupPrivate").getAsBoolean();
         facts.wordsApart = !f.has("wordsApart") || f.get("wordsApart").getAsBoolean();
+        facts.forwarded = f.has("forwarded") && f.get("forwarded").getAsBoolean();
         facts.chunked = f.has("chunked") && f.get("chunked").getAsBoolean();
         facts.queued = "queued".equals(state);
         facts.failed = "failed".equals(state);

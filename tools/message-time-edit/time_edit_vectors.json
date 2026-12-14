@@ -538,6 +538,82 @@
      "how": "local"
     }
    }
+  ],
+  "forward": [
+   {
+    "name": "f1 a forward kept in Saved Messages",
+    "facts": {
+     "chat": "saved",
+     "kind": "text",
+     "state": "saved",
+     "ageMs": 3600000,
+     "forwarded": true
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "f2 a text of ours forwarded to a person, delivered an hour ago",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "delivered",
+     "ageMs": 3600000,
+     "forwarded": true
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "f3 a text of ours forwarded to a person that never left",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "text",
+     "state": "queued",
+     "ageMs": 3600000,
+     "forwarded": true
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "f4 a text of ours forwarded to a group, with its message id",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "text",
+     "state": "sent",
+     "ageMs": 3600000,
+     "forwarded": true
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   },
+   {
+    "name": "f5 the caption of a photo of ours forwarded with it, delivered",
+    "facts": {
+     "chat": "person",
+     "ours": true,
+     "kind": "caption",
+     "state": "delivered",
+     "ageMs": 3600000,
+     "forwarded": true
+    },
+    "expect": {
+     "editable": false,
+     "how": null
+    }
+   }
   ]
  }
 }

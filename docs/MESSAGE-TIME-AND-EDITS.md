@@ -5,7 +5,8 @@ coordinator's decision of 10.12.2026: the time of a message is written by the sy
 its seconds, on every client; a text of ours may be edited by one rule (MSG-03). It follows docs/MESSAGE-MENU.md, whose
 section 9 found both. Nothing here changes what goes over the wire: an edit is still the packet 186 to a person and
 0x41 in a group (design/DESIGN.md, "Unknown markup" and "Edits"). Version 2, 12.12.2026 (B1, MSG-33): section 6, what
-the quote of a reply shows once the message it quotes was edited.
+the quote of a reply shows once the message it quotes was edited. Version 3, 14.12.2026 (inbox #154): a forwarded text
+is never edited, ours and a note of Saved Messages too (section 3.1, 1; the five `forward` cases).
 
 | File | What |
 |---|---|
@@ -85,8 +86,15 @@ The menu of a message offers Edit (docs/MESSAGE-MENU.md, 2.1) exactly when this 
 
 1. **Ours, and a text.** A text we wrote, or the caption of a photo, a video, a file or an album of ours (MSG-27).
    Never a location, a call line, a service line or a private message of a group, and never a text whose words this
-   client cannot tell from the markup before them (a reply's header and a mention block it does not know).
-2. **Saved Messages:** always, at any age and any length: the note changes on this device only (`local`).
+   client cannot tell from the markup before them (a reply's header and a mention block it does not know). Never a
+   **forwarded** text either: one whose words, after the markup of a reply and a mention block, open with the header
+   lines of a forward (design/DESIGN.md "Replies, forwards, reactions"; `parse` of tools/forwards finds a forward),
+   the line the chat shows as "Forwarded from" over the words. Its words are those of whom the line names, as they
+   came; our own text forwarded to people, a caption that went with a forwarded picture and a forward kept in Saved
+   Messages alike. A forward of our own text into Saved Messages goes without a header (tools/forwards, "writes") and
+   is a note like any other.
+2. **Saved Messages:** always, at any age and any length, but for a forward (1): the note changes on this device only
+   (`local`).
 3. **Not left yet** (it waits in the queue for the person or for the group, and was never handed to the network):
    always, at any age: its words change where it waits, and it goes with the new words later (`inPlace`). Nobody saw
    the old words, so the log shows no "edited" mark, and no edit packet goes. The limits of a new message hold, not
@@ -122,12 +130,19 @@ its row in one step, before the queue may send it.
 | iOS | every place of 2.3 by the system's clock (`H:mm` today in the bubble, the list, Attachments by the app's locale, the line under the menu `jmm` of the app's locale) | a text still waiting (`messageId == -1`, or 0 in a group) is changed in place; a text that left without a receipt has no Edit (today its stored hash makes it editable) |
 | Desktop | every place of 2.3 by the system's clock (`H:mm` today in the bubble and the list); the line under the menu and Attachments stop reading Timestamp format (no seconds) | a text still queued in the dispatcher, to a person or a group, is changed in place (today no Edit until the receipt); otherwise as today |
 
+Version 3 (inbox #154): every client offered Edit on a forwarded text by the rest of the rule: in Saved Messages on
+every forward kept there (a note is always ours to the rule), and on our own text forwarded to a person or a group
+within the 48 hours. Each client now reads `forwarded` off the words of the row with its own reader of the header
+lines, the one that draws the forwarded line (iOS `ForwardHeaders.parse`, Android `AirForward.of`, the desktop
+`Air::forwardHeaders`), wherever it asks the rule: the menu of the message and of a picture whose caption it is, the
+Select bar, the In transit tray and Save.
+
 docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
 
 ## 4. Cases
 
 `tools/message-time-edit/time_edit_vectors.json`, made by `tools/message-time-edit/build_time_edit_vectors.py`
-(4 cycle, 10 clock and 23 edit cases):
+(4 cycle, 10 clock, 23 edit and 5 forward cases):
 
 - `cycle`: the system's `setting` (`24`, `12` or `auto`) and the `regionDefault` (`h23` or `h12`); the clock, `h23` or
   `h12`. A client's test feeds its own reading of the setting (Android `is24HourFormat` with a stubbed setting, iOS a
@@ -138,7 +153,11 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
   is no third number, and for 12 hours that `am` and `pm` at the same numbers read differently.
 - `edit`: `chat` (person, group, saved), `ours`, `kind` (text, caption, location, call), `state` (person: queued,
   left, delivered, read, failed; group: queued, sent, failed; saved: saved), `groupPrivate`, `chunked`, `wordsApart`
-  (true when left out), `ageMs`; whether Edit is offered (`editable`) and `how` (`local`, `inPlace`, `packet`).
+  (true when left out), `forwarded` (its words open with the header lines of a forward; false when left out),
+  `ageMs`; whether Edit is offered (`editable`) and `how` (`local`, `inPlace`, `packet`).
+- `forward` (version 3): edit cases of a forwarded text, `forwarded` true, none editable, in a list of their own so
+  that a client reads them in the commit that gives it the rule. A client's test also reads `forwarded` off a row of
+  its own whose words open with a header line, and off one that only has the mark further on.
 
 ## 5. Choices made here that the coordinator's words do not settle
 
@@ -148,6 +167,10 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
    transit tray already does: no packet, no "edited" mark.
 3. **The clock is the system's, the pattern the app language's** ("3:32 PM" in Russian words on a phone set to 12
    hours); and it covers the chat list, the tray and Attachments too, so a screen never shows two clocks.
+4. **A forwarded text is never edited** (version 3, inbox #154; the coordinator, 14.12.2026), ours and in Saved
+   Messages too, at any state and age: the words under "Forwarded from" are another's as they came, and an edit would
+   put new words under that line, to people as the packet. A text that never left is no exception: it is a forward
+   all the same. To change the words, send them as a new message.
 
 ## 6. The quote of a reply after an edit
 

@@ -220,6 +220,11 @@ struct EditFacts
     bool chunked = false;
     /** Its words can be told from the markup before them. */
     bool wordsApart = true;
+    /**
+     * KHANDAQ (14.12.2026, inbox #154): its words open with the header lines of a forward
+     * (Air::forwardHeaders): they came from someone, and are never edited, a note neither.
+     */
+    bool forwarded = false;
     /** Since it was sent, by this device's clock. */
     qint64 ageMs = 0;
 };

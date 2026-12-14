@@ -29,6 +29,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airfilesteps.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
@@ -1666,7 +1667,10 @@ Air::EditFacts GenericChatForm::editFactsOf(ChatLogIdx idx) const
     Air::Location place;
     facts.kind = Air::messageLocation(raw, place) ? Air::EditFacts::Kind::Location
                                                   : Air::EditFacts::Kind::Text;
-    facts.wordsApart = !raw.mid(Air::editableWordsStart(raw)).trimmed().isEmpty();
+    const QString words = raw.mid(Air::editableWordsStart(raw));
+    facts.wordsApart = !words.trimmed().isEmpty();
+    // KHANDAQ (inbox #154): the words a forward carries under its line, as the log reads them.
+    facts.forwarded = !Air::forwardHeaders(words).said.isEmpty();
     facts.groupPrivate = !chatLog.privateEntry(idx).isNull();
     facts.ageMs = QDateTime::currentMSecsSinceEpoch() - item.getTimestamp().toMSecsSinceEpoch();
     return facts;

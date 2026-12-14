@@ -107,7 +107,9 @@ FileStop fileStopOnDelete(bool incoming, ToxFile::FileStatus status)
 
 EditWay editWay(const EditFacts& facts)
 {
-    if (facts.kind != EditFacts::Kind::Text || !facts.wordsApart) {
+    // KHANDAQ (inbox #154, MESSAGE-TIME-AND-EDITS.md 3.1, 1): a forwarded text never, ours and a
+    // note's too: its words are those of whom its line names.
+    if (facts.kind != EditFacts::Kind::Text || !facts.wordsApart || facts.forwarded) {
         return EditWay::None;
     }
     if (facts.chat == EditFacts::Chat::Saved) {

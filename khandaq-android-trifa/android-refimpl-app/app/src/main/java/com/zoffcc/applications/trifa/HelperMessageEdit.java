@@ -569,6 +569,11 @@ public class HelperMessageEdit
         boolean groupPrivate;
         /** Its words can be told from the markup before them (a reply's header, a mention block). */
         boolean wordsApart = true;
+        /**
+         * KHANDAQ (14.12.2026, inbox #154): its words open with the header lines of a forward ({@link AirForward#of}):
+         * they came from someone, and are never edited, a note of Saved Messages neither.
+         */
+        boolean forwarded;
         /** It waits in the queue and was never handed to the network. */
         boolean queued;
         /** A long text that went in pieces under one id (MessageChunker). */
@@ -595,6 +600,11 @@ public class HelperMessageEdit
         // A text whose words cannot be told from the markup before them is not edited, a note neither (the
         // reference of the vectors; before, a note took the words as its whole text).
         if (!f.wordsApart)
+        {
+            return EditWay.NONE;
+        }
+        // Nor a forwarded one: its words are those of whom its line names, ours and a note's too (inbox #154).
+        if (f.forwarded)
         {
             return EditWay.NONE;
         }
@@ -626,6 +636,7 @@ public class HelperMessageEdit
         f.text = (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value) && !isLocalCallLogRow(m)
                  && !isLocation(directEditBody(m.text));
         f.wordsApart = editedDirectText(m, "") != null;
+        f.forwarded = isForwarded(directEditBody(m.text));
         f.failed = MessageDeliveryRetryHelper.isDirectFailed(m);
         final boolean hashed = (m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= 64);
         // As the tray tells a text that never left (AirChatPanel.neverLeft): no message id and no hash yet.
@@ -646,6 +657,7 @@ public class HelperMessageEdit
                  && !isLocation(groupEditBody(gm.text));
         f.groupPrivate = gm.private_message != 0;
         f.wordsApart = editedGroupText(gm, "") != null;
+        f.forwarded = isForwarded(groupEditBody(gm.text));
         // Waiting for the group, never handed to it (HelperGroup.send_group_text_message_resilient).
         f.queued = HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX.equals(gm.message_id_tox);
         final boolean identified = !f.queued && (gm.message_id_tox != null) && (gm.message_id_tox.length() == 8);
@@ -835,7 +847,7 @@ public class HelperMessageEdit
     /** Why a text has no way of an edit now, in the words Android said for it before (3.2). */
     static int noWayReason(final EditFacts f)
     {
-        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.chunked)
+        if (!f.ours || !f.text || f.groupPrivate || !f.wordsApart || f.forwarded || f.chunked)
         {
             return R.string.chat_edit_failed;
         }
@@ -1159,6 +1171,16 @@ public class HelperMessageEdit
     {
         return HelperGeneric.normalize_chat_input_text(oldBody).equals(newBody)
                || HelperGeneric.normalize_chat_input_text(KhandaqEmojiRules.typed(oldBody)).equals(newBody);
+    }
+
+    /**
+     * KHANDAQ (14.12.2026, inbox #154, docs/MESSAGE-TIME-AND-EDITS.md 3.1, 1): whether the words of a text, after the
+     * markup of a reply and a mention block, open with the header lines of a forward, as the chat reads them for the
+     * line "Forwarded from" over the words (AirForward.of).
+     */
+    static boolean isForwarded(@Nullable final String body)
+    {
+        return AirForward.of(body) != null;
     }
 
     /** A place sent as a message is drawn as a map, not as words to correct. */

@@ -35,6 +35,7 @@
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmessagemarks.h"
@@ -473,6 +474,7 @@ private slots:
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
     void severalPinsTakeTurnsOnTheBar();
     void theMenuOfANoteRepliesAndReactsOnThisDevice();
+    void aForwardKeptInSavedMessagesIsNeverEdited();
     void everyReactionIsOneThePickerOffers();
     void theReactionsTakeThePicturesOfThePack();
     void theHeadNamesTheGroupAPersonNotLinkedIsOnlineIn();
@@ -485,6 +487,7 @@ private slots:
 
 private:
     QString text(ChatLogIdx idx) const;
+    QStringList menuRowsOf(ChatLogIdx entry);
 
     const QString home;
     QuietMessages messages;
@@ -585,6 +588,41 @@ void TestNotesForm::cleanupTestCase()
 QString TestNotesForm::text(ChatLogIdx idx) const
 {
     return log->at(idx).getContentAsMessage().message.content;
+}
+
+/** The rows of the menu a right click on the entry opens, which is closed again; none without one. */
+QStringList TestNotesForm::menuRowsOf(ChatLogIdx entry)
+{
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    if (!transcript) {
+        return {};
+    }
+    const QWidget* const viewport = transcript->viewport();
+    QPoint point(-1, -1);
+    for (int y = viewport->height() - 1; y >= 0 && point.y() < 0; y -= 4) {
+        for (int x = 0; x < viewport->width(); x += 16) {
+            ChatLogIdx at{0};
+            if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), at) && at == entry) {
+                point = QPoint(x, y);
+                break;
+            }
+        }
+    }
+    if (point.y() < 0) {
+        return {};
+    }
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+    QStringList rows;
+    if (menu) {
+        for (AirMessageMenuRow* const row : menu->actionRows()) {
+            rows.append(row->text());
+        }
+        menu->close();
+        QTest::qWait(50);
+    }
+    return rows;
 }
 
 /**
@@ -1578,6 +1616,32 @@ void TestNotesForm::theMenuOfANoteRepliesAndReactsOnThisDevice()
     QCOMPARE(bar->quoteText(), QStringLiteral("Pack the dates"));
     bar->clearQuote();
     form->setPinStore(nullptr, QString());
+}
+
+/**
+ * KHANDAQ (14.12.2026, inbox #154, MESSAGE-TIME-AND-EDITS.md 3.1, 1): a forward kept in Saved
+ * Messages is never edited: its menu has no Edit, though every note is ours to the rule. A note
+ * that only has the mark of a forward further on is no forward and keeps its Edit.
+ */
+void TestNotesForm::aForwardKeptInSavedMessagesIsNeverEdited()
+{
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(20);
+    const QString line = Air::forwardMark() + QStringLiteral("Forwarded from Amina\n");
+    std::ignore = dispatcher->sendMessage(false, line + QStringLiteral("Buy dates"));
+    const ChatLogIdx forward{log->getNextIdx().get() - 1};
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("See ") + line + QStringLiteral("the lesson"));
+    const ChatLogIdx note{log->getNextIdx().get() - 1};
+    QTest::qWait(200);
+    const QString edit = AirStrings::text(AirStrings::Text::MessageEdit);
+
+    const QStringList forwardRows = menuRowsOf(forward);
+    QVERIFY2(!forwardRows.isEmpty(), "the forward has no menu");
+    QVERIFY2(!forwardRows.contains(edit), qPrintable(forwardRows.join(QLatin1Char(','))));
+    QVERIFY(forwardRows.contains(AirStrings::text(AirStrings::Text::MessageForward)));
+
+    const QStringList noteRows = menuRowsOf(note);
+    QVERIFY2(noteRows.contains(edit), qPrintable(noteRows.join(QLatin1Char(','))));
 }
 
 /**

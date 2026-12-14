@@ -8,7 +8,10 @@ read.
 "cycle" cases take the system's 12 or 24 hour setting and the default of its region and say which clock the app writes
 in. "clock" cases take a time of day and the clock and say the hour, the minute and the half of the day the words
 write, never the seconds. "edit" cases take what a client knows of a message and say whether its menu offers Edit and
-how the edit goes: on this device only, in place before the text leaves, or as the edit packet.
+how the edit goes: on this device only, in place before the text leaves, or as the edit packet. "forward" cases
+(version 3, inbox #154) are edit cases of a forwarded text (its words open with the header lines of a forward, as
+tools/forwards reads them), which is never edited, in Saved Messages too: a list of their own, so that a client reads
+them once it has the rule.
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -28,7 +31,7 @@ KINDS = ("text", "caption", "location", "call")
 STATES = {"person": ("queued", "left", "delivered", "read", "failed"),
           "group": ("queued", "sent", "failed"),
           "saved": ("saved",)}
-EDIT_FACTS = {"chat", "ours", "kind", "state", "groupPrivate", "chunked", "wordsApart", "ageMs"}
+EDIT_FACTS = {"chat", "ours", "kind", "state", "groupPrivate", "chunked", "wordsApart", "forwarded", "ageMs"}
 HOWS = ("local", "inPlace", "packet")
 HOUR_MS = 60 * 60 * 1000
 WINDOW_MS = 48 * HOUR_MS
@@ -66,6 +69,9 @@ def edit(facts):
     if not ours or facts["kind"] in ("location", "call") or facts.get("groupPrivate", False):
         return no
     if not facts.get("wordsApart", True):
+        return no
+    # Nor a forwarded text: its words are another's as they came, a note of Saved Messages too (inbox #154).
+    if facts.get("forwarded", False):
         return no
     if chat == "saved":
         return {"editable": True, "how": "local"}
@@ -172,6 +178,23 @@ def edit_cases():
                chunked=True, ageMs=hour)
 
 
+def forward_cases():
+    """Version 3 (inbox #154): a forwarded text is never edited, whatever else would let it."""
+    def case(name, **facts):
+        return {"name": name, "facts": dict(facts, forwarded=True), "expect": {"editable": False, "how": None}}
+
+    hour = HOUR_MS
+    yield case("f1 a forward kept in Saved Messages", chat="saved", kind="text", state="saved", ageMs=hour)
+    yield case("f2 a text of ours forwarded to a person, delivered an hour ago", chat="person", ours=True, kind="text",
+               state="delivered", ageMs=hour)
+    yield case("f3 a text of ours forwarded to a person that never left", chat="person", ours=True, kind="text",
+               state="queued", ageMs=hour)
+    yield case("f4 a text of ours forwarded to a group, with its message id", chat="group", ours=True, kind="text",
+               state="sent", ageMs=hour)
+    yield case("f5 the caption of a photo of ours forwarded with it, delivered", chat="person", ours=True,
+               kind="caption", state="delivered", ageMs=hour)
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The check.
 
@@ -189,7 +212,7 @@ def wrong_cases(cases):
             yield "%s: unknown clock or time" % case["name"]
         if clock(facts) != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], json.dumps(clock(facts)))
-    for case in cases["edit"]:
+    for case in cases["edit"] + cases["forward"]:
         facts = case["facts"]
         if set(facts) - EDIT_FACTS or facts["chat"] not in CHATS or facts["kind"] not in KINDS:
             yield "%s: unknown fact, chat or kind" % case["name"]
@@ -198,7 +221,7 @@ def wrong_cases(cases):
         got = edit(facts)
         if got != case["expect"] or got["how"] not in HOWS + (None,):
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
-    for kind in ("cycle", "clock", "edit"):
+    for kind in ("cycle", "clock", "edit", "forward"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
@@ -208,7 +231,8 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("time_edit_vectors.json"))]
-    cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases())}
+    cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases()),
+             "forward": list(forward_cases())}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
@@ -228,7 +252,8 @@ def main(argv):
         else:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
-    print("%d cycle, %d clock, %d edit cases" % tuple(len(cases[k]) for k in ("cycle", "clock", "edit")))
+    print("%d cycle, %d clock, %d edit, %d forward cases" % tuple(len(cases[k])
+                                                               for k in ("cycle", "clock", "edit", "forward")))
     return 0
 
 

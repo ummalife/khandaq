@@ -956,8 +956,16 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
     if (items.isEmpty()) {
         return;
     }
-    selection->end();
+    // KHANDAQ (inbox #168, DESIGN-forward-multi.md 9): Select stays while the picker is open; Send
+    // ends it (forwardSent), Cancel and Esc give the choice back as it was.
     emit forwardRequested(items, withFiles, privateHere ? pinChatId : QString());
+}
+
+void GenericChatForm::forwardSent()
+{
+    if (selection->isActive()) {
+        selection->end();
+    }
 }
 
 void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)

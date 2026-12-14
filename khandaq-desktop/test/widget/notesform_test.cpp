@@ -461,6 +461,7 @@ private slots:
     void theMenuOfAnAlbumEditsItsCaption();
     void theMenuOfAPhotoEditsItsCaption();
     void aPhotoIsDeletedWithItsCaption();
+    void selectStaysWhileTheForwardIsChosen();
     void escCancelsAndGivesTheQuoteBack();
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
@@ -1048,6 +1049,64 @@ void TestNotesForm::aPhotoIsDeletedWithItsCaption()
         QVERIFY2(!dispatcher->hasNote(caption), fromSelect ? "the caption stayed after Select" : "the caption stayed");
     }
     dispatcher->setSavedFolder(QString());
+}
+
+/**
+ * KHANDAQ (14.12.2026, inbox #168, DESIGN-forward-multi.md 9): Forward of the Select bar leaves
+ * the choice as it is while the chats are chosen: the window's picker left by Cancel or Esc gives
+ * it back, and only Send ends it (forwardWent). Select ended as the picker opened.
+ */
+void TestNotesForm::selectStaysWhileTheForwardIsChosen()
+{
+    Translator::translate(QStringLiteral("en"));
+    QTest::qWait(20);
+    std::ignore = dispatcher->sendMessage(false, QStringLiteral("Forward me"));
+    const ChatLogIdx first{log->getNextIdx().get() - 1};
+    QTest::qWait(200);
+    // The menu of the note, then Select in it: the note is chosen.
+    ChatWidget* const transcript = form->findChild<ChatWidget*>();
+    QVERIFY(transcript);
+    const QWidget* const viewport = transcript->viewport();
+    QPoint point(-1, -1);
+    for (int y = viewport->height() - 1; y >= 0 && point.y() < 0; y -= 4) {
+        for (int x = 0; x < viewport->width(); x += 16) {
+            ChatLogIdx at{0};
+            if (transcript->entryAtGlobalPos(viewport->mapToGlobal(QPoint(x, y)), at) && at == first) {
+                point = QPoint(x, y);
+                break;
+            }
+        }
+    }
+    QVERIFY2(point.y() >= 0, "the note has no bubble on the screen");
+    QContextMenuEvent rightClick(QContextMenuEvent::Mouse, point, viewport->mapToGlobal(point));
+    QCoreApplication::sendEvent(transcript->viewport(), &rightClick);
+    QPointer<AirMessagePopup> menu = form->findChild<AirMessagePopup*>();
+    QVERIFY(menu);
+    for (AirMessageMenuRow* const row : menu->actionRows()) {
+        if (row->text() == AirStrings::text(AirStrings::Text::MessageSelect)) {
+            row->click();
+            break;
+        }
+    }
+    AirSelectionBar* const selectionBar = form->findChild<AirSelectionBar*>();
+    QVERIFY(selectionBar);
+    QTRY_VERIFY(selectionBar->isVisible());
+
+    QVector<int> asked;
+    const QMetaObject::Connection asking = QObject::connect(
+        form.get(), &GenericChatForm::forwardRequested, form.get(),
+        [&asked](const QVector<Air::ForwardItem>& items, bool, const QString&) { asked.append(items.size()); });
+    emit selectionBar->forwardRequested();
+    QCOMPARE(asked, QVector<int>{1});
+    QCoreApplication::processEvents();
+    QVERIFY2(selectionBar->isVisible(), "Select ended as the picker opened");
+    // Left without Send: the same choice goes again.
+    emit selectionBar->forwardRequested();
+    QCOMPARE(asked, (QVector<int>{1, 1}));
+    // Send went: Select ends.
+    form->forwardSent();
+    QTRY_VERIFY(!selectionBar->isVisible());
+    QObject::disconnect(asking);
 }
 
 /**

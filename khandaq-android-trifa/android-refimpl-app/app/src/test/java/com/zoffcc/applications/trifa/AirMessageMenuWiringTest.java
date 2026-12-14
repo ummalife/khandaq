@@ -201,7 +201,8 @@ public class AirMessageMenuWiringTest
      * KHANDAQ (inbox #122, DESIGN-forward-multi.md section 3): Forward takes every message chosen, files, voice notes
      * and albums too (G1), each as a message of its own (G2), to the chats chosen in the picker; a share from another
      * app chooses there too (G7). Before, the Select bar took the texts only, joined into one, and a share had a list
-     * of its own, with the groups left in it.
+     * of its own, with the groups left in it. KHANDAQ (inbox #168, section 9): the selection stays while the picker is
+     * open and ends after Send, so the bar hands its end to the picker instead of running it first.
      */
     @Test
     public void forward_takes_every_message_chosen_then_lets_the_person_choose_the_chats()
@@ -210,7 +211,8 @@ public class AirMessageMenuWiringTest
         assertInOrder(act, "caseR.id.action_forward:",
                       "forwarded=AirForwardSend.sourceOf(context,false,selected_messages);",
                       "forwarded=AirForwardSend.sourceOf(context,true,selected_group_messages);",
-                      "end.run();AirForwardPicker.forward(context,forwarded);break;");
+                      "AirForwardPicker.forward(context,forwarded,end);break;");
+        assertFalse(act.contains("end.run();AirForwardPicker.forward(context,forwarded"));
         assertFalse(act.contains("selected_messages_text_only,true"));
         // Offered in Saved Messages too (it goes to any chat), never in a conference.
         assertTrue(bare(body(read(JAVA + "ToolbarActionMode.java"), "public boolean onPrepareActionMode(")).contains(

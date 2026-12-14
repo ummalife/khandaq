@@ -9392,6 +9392,11 @@ void Widget::forwardMessages(GenericChatForm* from, const QVector<Air::ForwardIt
                                    sendForward(source.data(), items, shown->chosenIds(),
                                                shown->comment());
                                }
+                               // KHANDAQ (inbox #168): Send ends the choice of Select it came
+                               // from; Cancel and Esc leave it.
+                               if (source) {
+                                   source->forwardSent();
+                               }
                            });
     if (!dialog) {
         delete picker;

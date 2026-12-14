@@ -278,8 +278,10 @@ public class ToolbarActionMode implements ActionMode.Callback
                 {
                     forwarded = AirForwardSend.sourceOf(context, true, selected_group_messages);
                 }
-                end.run();
-                AirForwardPicker.forward(context, forwarded);
+                // KHANDAQ (inbox #168, docs/DESIGN-forward-multi.md 9): the selection stays while the picker is open:
+                // Cancel, Back and a tap outside bring it back as it was, and Send ends it. Files not here yet keep the
+                // picker shut, and the toast says why.
+                AirForwardPicker.forward(context, forwarded, end);
                 break;
             }
 

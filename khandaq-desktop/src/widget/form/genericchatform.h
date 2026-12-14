@@ -174,6 +174,12 @@ public:
      * transcript shows them from then on, the latest first (inbox #110).
      */
     void setPinStore(AirLocal* store, const QString& chatEntryId);
+    /**
+     * KHANDAQ (14.12.2026, inbox #168, docs/DESIGN-forward-multi.md 9): the forward asked of this
+     * conversation went (Send in the picker): the choice of Select it was asked from ends. Cancel
+     * and Esc leave it as it was.
+     */
+    void forwardSent();
     /** KHANDAQ (inbox #122): what a forward into this chat came to (takeForward). */
     struct ForwardTaken
     {

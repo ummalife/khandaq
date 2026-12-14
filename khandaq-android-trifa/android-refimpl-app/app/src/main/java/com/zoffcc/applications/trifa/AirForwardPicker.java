@@ -202,6 +202,16 @@ final class AirForwardPicker
      */
     static void forward(final Context context, @Nullable final AirForwardSend.Source source)
     {
+        forward(context, source, null);
+    }
+
+    /**
+     * KHANDAQ (14.12.2026, inbox #168): as {@link #forward(Context, AirForwardSend.Source)}, and {@code sent} runs once
+     * Send went: the selection the messages were chosen in ends then, and stays when the picker is left without Send.
+     */
+    static void forward(final Context context, @Nullable final AirForwardSend.Source source,
+                        @Nullable final Runnable sent)
+    {
         if ((context == null) || (source == null))
         {
             return;
@@ -211,7 +221,7 @@ final class AirForwardPicker
             display_toast(context.getString(R.string.air_forward_files_away), false, 300);
             return;
         }
-        open(context, source);
+        open(context, source, sent);
     }
 
     /**
@@ -220,12 +230,23 @@ final class AirForwardPicker
      */
     static void open(final Context context, final AirForwardSend.Source source)
     {
+        open(context, source, null);
+    }
+
+    /** As {@link #open(Context, AirForwardSend.Source)}; {@code sent} runs after Send (inbox #168). */
+    static void open(final Context context, final AirForwardSend.Source source, @Nullable final Runnable sent)
+    {
         if ((context == null) || (source == null) || source.isEmpty())
         {
             return;
         }
-        pick(context, context.getString(R.string.air_forward_title), source.privateOf,
-             (chats, comment) -> AirForwardSend.send(context, source, chats, comment), null);
+        pick(context, context.getString(R.string.air_forward_title), source.privateOf, (chats, comment) -> {
+            AirForwardSend.send(context, source, chats, comment);
+            if (sent != null)
+            {
+                sent.run();
+            }
+        }, null);
     }
 
     /**

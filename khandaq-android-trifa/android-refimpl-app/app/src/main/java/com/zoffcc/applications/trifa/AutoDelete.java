@@ -62,6 +62,11 @@ final class AutoDelete
     static final int KIND_PRIVATE = 3;
     /** An end of kind 3 names a private text of its author that came at most this long before it (rule 3a). */
     static final long PRIVATE_BIND_MS = 60_000L;
+    /**
+     * How long before or after a row of a serve was stored here the relayed end of that row may come from the member
+     * who served it (section 8, rule 1; version 2.1).
+     */
+    static final long RELAY_WINDOW_MS = 60_000L;
 
     private static final byte MAGIC_1 = 'K';
     private static final byte MAGIC_2 = 'Q';
@@ -390,6 +395,30 @@ final class AutoDelete
             }
         }
         return best;
+    }
+
+    /**
+     * Whether a device takes an end of a group from the member {@code senderKey} for a row of {@code authorKey}
+     * (section 8, rule 1; version 2.1): the author's own (first hand) always; a relayed one only privately, from the
+     * member whose serve stored that row here ({@code servedByKey}, null for a row that came otherwise), at most 60 s
+     * before or after {@code storedMs}.
+     */
+    static boolean takesGroupEnd(final String senderKey, final String authorKey, final boolean privately,
+                                 final long arrivedMs, final String servedByKey, final long storedMs)
+    {
+        if (senderKey == null || authorKey == null || senderKey.isEmpty() || authorKey.isEmpty())
+        {
+            return false;
+        }
+        if (senderKey.equalsIgnoreCase(authorKey))
+        {
+            return true;
+        }
+        if (!privately || servedByKey == null || servedByKey.isEmpty() || !servedByKey.equalsIgnoreCase(senderKey))
+        {
+            return false;
+        }
+        return Math.abs(arrivedMs - storedMs) <= RELAY_WINDOW_MS;
     }
 
     /** A group text is named by its message id, big-endian, then 28 zero bytes (docs/PUSH_PREVIEWS.md). */

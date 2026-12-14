@@ -652,6 +652,31 @@ public class AutoDeleteVectorsTest
     }
 
     @Test
+    public void a_relayed_end_is_taken_only_from_the_member_who_served_its_row()
+    {
+        assertEquals(constants.get("relayWindowMs").getAsLong(), AutoDelete.RELAY_WINDOW_MS);
+        int cases = 0;
+        int taken = 0;
+        for (final JsonElement e : family("relayed"))
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String name = c.get("name").getAsString();
+            final JsonObject end = c.getAsJsonObject("end");
+            final JsonObject row = c.getAsJsonObject("row");
+            final String servedBy = row.get("servedBy").isJsonNull() ? null : row.get("servedBy").getAsString();
+            final boolean got = AutoDelete.takesGroupEnd(end.get("from").getAsString(), end.get("author").getAsString(),
+                                                         end.get("privately").getAsBoolean(),
+                                                         end.get("arrived").getAsLong(), servedBy,
+                                                         row.get("stored").getAsLong());
+            assertEquals(name, c.get("expect").getAsBoolean(), got);
+            cases++;
+            taken += got ? 1 : 0;
+        }
+        assertEquals(10, cases);
+        assertEquals(4, taken);
+    }
+
+    @Test
     public void the_time_left_under_the_menu()
     {
         for (final JsonElement e : family("remaining"))

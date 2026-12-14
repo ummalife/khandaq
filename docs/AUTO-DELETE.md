@@ -4,14 +4,15 @@ Version 2, 13.12.2026, with the owner's answers to version 1 (written the same d
 owner's task 31): messages delete themselves after a time chosen beforehand (off, an hour, a day, a week, a month and
 other periods), by the principle of the reference behaviour of auto-delete timers in messengers today. In a chat with
 a person the timer is the chat's, for both of them; in a group each member has a timer of their own, for their own
-messages only. Nothing of it is in any client yet. Tox has no server that could delete a message for everyone, so
-every device deletes its own copy at the same moment, by the end each message carries.
+messages only. Android, iOS and the desktop have it (docs/PARITY.md MSG-34). Tox has no server that could delete a
+message for everyone, so every device deletes its own copy at the same moment, by the end each message carries. The
+wording of sections 2, 3, 6, 8 and 10 was set to what the three clients do on 14.12.2026 (section 15).
 
 | File | What |
 |---|---|
 | `docs/AUTO-DELETE.md` | this document |
 | `tools/auto-delete/build_auto_delete_vectors.py` | the reference (Python, standard library) and the cases; `python3 -I tools/auto-delete/build_auto_delete_vectors.py --check` checks the file below |
-| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 11 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats, 16 cases of the ends of private messages |
+| `tools/auto-delete/auto_delete_vectors.json` | the vectors the clients' tests read: 38 periods, 8 packets, 22 packets read or dropped, 12 rows of who may change a timer, 14 packets of a person, 9 changes made here, 8 runs of two devices, 23 expiries, 5 pairs of ends, 2 lists sent again, 10 lines of the time left, 7 serves and backups, 10 new chats, 16 cases of the ends of private messages |
 
 The words MUST / SHOULD are used as usual. Where this contract and the vectors disagree, the vectors win and the
 contract gets fixed. Paths: A = `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`,
@@ -50,8 +51,9 @@ D = `khandaq-desktop/src/`.
 
 ## 2. Who may change a timer
 
-1. **A chat with a person:** either side, while the person is a contact. Not a blocked contact, not a request that was
-   not answered.
+1. **A chat with a person:** either side, while the person is a contact: from the moment our request to them goes
+   (the chat begins then, section 10), or once theirs is accepted here. Not a blocked contact, not a request of theirs
+   that still waits in Requests.
 2. **A group:** every member who may write there changes **their own** timer: the founder, a moderator and a member
    alike. An observer cannot write (toxcore refuses their messages) and has none. Nothing has to go to the group for a
    change, so it may be made while the group is disconnected too. A group we left shows nothing of it.
@@ -63,9 +65,10 @@ D = `khandaq-desktop/src/`.
 ## 3. What it covers
 
 1. **Covered:** a text, a location, the caption of a photo, a video, a file or an album (MSG-27), every file (photo,
-   video, voice note, circle, audio, document, a file of any size), an album (its items and its caption carry the
-   album's sent time, so they go together), a call line of a chat with a person, and a private message of a group
-   (GRP-03), which goes by its author's timer in that group.
+   video, voice note, circle, audio, document, a file of any size), an album (each item and its caption count from
+   their own sending, as each is a message of its own on the wire; they leave within seconds, so they go within those
+   seconds), a call line of a chat with a person, and a private message of a group (GRP-03), which goes by its
+   author's timer in that group.
 2. **Not covered:** service lines (a member came or left, a name or a role changed, the timer's own lines: they stay
    until the person removes them, GRP-06), the notes of Saved Messages, drafts. A reaction goes with its message.
 3. **The time counts from sending**, never from reading. Sending is the moment the message was written and put on its
@@ -212,10 +215,11 @@ A member's own timer in a group has **no packet**: the others learn it from the 
 3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person,
    a message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand),
    or a row a server sends in its serve (relayed, section 8). An end that names a message of ours is dropped. An end
-   that comes before its message waits for it: to a person until the connection ends, at most 64 a contact; in a group
-   10 minutes, at most 256 a group (never one of kind 3, rule 3a). Its end here is `min(sent, arrived) + period`,
-   `arrived` when the message came here: counted from its sending, but never longer here than the period from its
-   arrival (a sender's clock ahead of ours does not keep it longer).
+   that comes before its message waits for it: to a person while the connection lasts (a client may keep them until
+   the contact next comes online and forget them then), at most 64 a contact; in a group 10 minutes, at most 256 a
+   group (never one of kind 3, rule 3a). Its end here is `min(sent, arrived) + period`, `arrived` when the message came
+   here: counted from its sending, but never longer here than the period from its arrival (a sender's clock ahead of
+   ours does not keep it longer).
 
    **3a. Their private message, with an end** (kind 3, rule 2). Taken only privately and first hand: from the
    author's own peer, to us alone; any other is dropped. When its anchor names a private text of the author here, it
@@ -225,7 +229,9 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    comes before it. An end of another kind never names a private text, nor an end of kind 3 a message of the group.
    The `bind` cases of `privateEnds`.
 4. **A message that comes after its end** is acknowledged as every message is (its receipt goes, so that its sender
-   stops sending it) and is never stored, shown, notified or counted.
+   stops sending it) and is never stored, shown, notified or counted. A file is taken as any other transfer (an offer
+   refused would be offered again): its entry is kept until the sweep takes it with the file at once, and it is never
+   shown, notified or counted.
 5. **In a group, without an end:** a message of a group goes only by the end its author gave it. One without (an older
    client, a member with no timer, a row of history whose end did not come) never goes by a timer.
 6. **With a person, without an end** (a message of an older client or another Tox app; a message whose sender did not
@@ -285,7 +291,8 @@ device deletes its own copy.
    `period` those of the end it holds. The receiver takes it as relayed (section 6, rule 1) for that row, named by its
    anchor and author, from that server, until the author's own end comes (section 6, rule 2). An old server sends
    rows without it; the author's ends sent again at the join (section 6, rule 2) still reach the member.
-2. **A row of history** that comes after its end is never stored (section 6, rule 4), whatever path brings it.
+2. **A row of history** that comes after its end is never stored, a file kept only until the sweep (section 6, rule
+   4), whatever path brings it.
 3. **The backup** (docs/PROFILE-BACKUP.md): a backup never holds a message that has ended when it is written.
    - The line of a message with an end gains `expires`, Unix ms.
    - The chat line of a person gains `autoDelete`: the kept changes, oldest first, each `{"period", "version", "at",
@@ -347,7 +354,7 @@ And the service lines of sections 5.1, rule 8 and 5.2, rule 3.
 1. **Settings > Privacy** gains "Auto-delete messages", after "Who sees that I'm online" where a client has it, else
    after "Show that I'm typing": the choices of section 9, rule 2, Off by default, and the note `defaultNote`. It is
    kept with the profile (and in its backup, section 8).
-2. It applies when a chat **begins**: a contact added (our request accepted, or theirs accepted here), as the chat's
+2. It applies when a chat **begins**: a contact added (our request sent, or theirs accepted here), as the chat's
    timer: the device makes a change of its own (version 1, `default` set) at once, shows `ourDefault`, and sends it as
    any change (the person gets it at their first connection and shows `theirDefault`; two defaults at once settle as
    any two changes, section 5.1 rule 3); and a group this device **creates or joins** (one it did not hold), as our
@@ -437,6 +444,16 @@ both at one moment, are used by hand before a client's commit is done (docs/PARI
 4. **The desktop's download folder:** a received file goes at its message's end only when untouched (the same path,
    size and time of its last change).
 5. **Khandaq Community:** no timer (main).
+
+**Main, 14.12.2026** (after the audit of MSG-34 on master `9d43683cc`: the words follow the three clients, which agree):
+
+1. **A chat with a person begins when our request goes** (section 2 rule 1, section 10 rule 2): the default makes its
+   change then, the row stands while the request waits, and the change goes with the first connection. Before, the
+   contract said "our request accepted" and "no row for a request not answered".
+2. **An album's items** count each from its own sending (section 3, rule 1), seconds apart.
+3. **A file that comes after its end** is taken as a transfer and its entry goes at once at the sweep, never shown,
+   notified or counted (section 6, rule 4; section 8, rule 2). A notification of one is an error of the client.
+4. **Ends that wait for a person's message** may be kept until the contact next comes online (section 6, rule 3).
 
 **Made here** (the owner's words do not settle them; main may overrule each):
 

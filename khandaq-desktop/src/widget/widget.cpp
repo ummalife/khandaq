@@ -8088,12 +8088,10 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
     const GroupId groupId(QByteArray::fromHex(end.chat.mid(2).toLatin1()));
     const auto chatLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
     // A file of theirs the app left in the download folder goes while it is still so.
-    if (end.kind == Air::AutoDelete::kindFile && !end.filePath.isEmpty() && end.fileBytes >= 0
-        && end.fileModifiedMs >= 0) {
-        const ToxFile::Stamp now = Air::fileStampAt(end.filePath);
-        if (now.bytes == end.fileBytes && now.modifiedMs == end.fileModifiedMs && !QFile::remove(end.filePath)) {
-            qWarning() << "Auto-delete: a file of an ended message of a group could not be removed";
-        }
+    if (end.kind == Air::AutoDelete::kindFile
+        && Air::fileUntouchedAt(end.filePath, end.fileBytes, end.fileModifiedMs)
+        && !QFile::remove(end.filePath)) {
+        qWarning() << "Auto-delete: a file of an ended message of a group could not be removed";
     }
     if (end.kind == Air::AutoDelete::kindFile) {
         // A transfer still going stops (section 7, rule 2): ours leaves the queue and never goes
@@ -8311,14 +8309,9 @@ void Widget::autoDeleteFile(const ToxPk& friendPk, const Air::AutoDelete::End& e
     // A file of theirs the app left in the download folder goes while it is still as the app left
     // it: the same place, the same length and the same last change (the owner, 13.12.2026). A file
     // the person moved, renamed or changed is theirs; one never recorded stays.
-    if (end.filePath.isEmpty() || end.fileBytes < 0 || end.fileModifiedMs < 0) {
-        return;
-    }
-    const ToxFile::Stamp now = Air::fileStampAt(end.filePath);
-    if (now.bytes == end.fileBytes && now.modifiedMs == end.fileModifiedMs) {
-        if (!QFile::remove(end.filePath)) {
-            qWarning() << "Auto-delete: a file of an ended message could not be removed";
-        }
+    if (Air::fileUntouchedAt(end.filePath, end.fileBytes, end.fileModifiedMs)
+        && !QFile::remove(end.filePath)) {
+        qWarning() << "Auto-delete: a file of an ended message could not be removed";
     }
 }
 

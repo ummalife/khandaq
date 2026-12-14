@@ -2200,7 +2200,9 @@ void FileTransferWidget::askWhereToSave(const QString& suggested)
         return;
     }
     probe.remove();
-    coreFile.acceptFileRecvRequest(fileInfo.friendId, fileInfo.fileNum, path);
+    // KHANDAQ (task 31, the audit of MSG-34, D3): the person chose the place: auto-delete never
+    // takes the file from there.
+    coreFile.acceptFileRecvRequest(fileInfo.friendId, fileInfo.fileNum, path, QByteArray(), true);
 }
 
 void FileTransferWidget::sendAgain()

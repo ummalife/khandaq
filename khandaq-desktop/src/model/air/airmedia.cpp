@@ -588,6 +588,22 @@ ToxFile::Stamp fileStampAt(const QString& path)
     return stamp;
 }
 
+bool fileUntouchedAt(const QString& path, qint64 bytes, qint64 modifiedMs)
+{
+    if (path.isEmpty() || bytes < 0 || modifiedMs < 0) {
+        return false;
+    }
+    const ToxFile::Stamp now = fileStampAt(path);
+    if (now.bytes != bytes || now.modifiedMs != modifiedMs) {
+        return false;
+    }
+    // A disk that ignores the case finds it under another case of its name: the names decide.
+    const QFileInfo info(path);
+    return QDir(info.absolutePath())
+        .entryList(QDir::Files | QDir::Hidden | QDir::System)
+        .contains(info.fileName());
+}
+
 bool isOwnPart(const ToxFile::Stamp& recorded, const ToxFile::Stamp& now)
 {
     if (now.bytes < 0 || recorded.bornMs != now.bornMs) {

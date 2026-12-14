@@ -127,6 +127,13 @@ struct ToxFile
      */
     bool cancelledThere = false;
     /**
+     * KHANDAQ (task 31, the audit of MSG-34, D3): of theirs, the person chose where it goes
+     * (Save as), so it is theirs wherever they put it: at the end of its message the app takes it
+     * from nowhere (the owner, 13.12.2026: only a file the app left as it left it goes). For this
+     * run of the app only.
+     */
+    bool placeChosen = false;
+    /**
      * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): of a member, read from the history as
      * interrupted: it was under way when the app was closed, and nothing of it was kept across the
      * start (ChatHistory::onFileUpdated marks a file of a group under way so in its row).

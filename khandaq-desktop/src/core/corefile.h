@@ -88,7 +88,7 @@ public:
      * the offer may have ended and another taken its number.
      */
     void acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString path,
-                               const QByteArray& offerId = QByteArray());
+                               const QByteArray& offerId = QByteArray(), bool placeChosen = false);
     /**
      * KHANDAQ (0.2.57): accepts an offer of a file partly here (Air::fileResume): toxcore seeks to
      * offset before the accept, and what comes is appended to path from there. path is the part

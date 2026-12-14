@@ -103,6 +103,7 @@ class TestAirMedia : public QObject
 {
     Q_OBJECT
 private slots:
+    void aFileIsUntouchedOnlyUnderItsVeryName();
     void aVoiceNoteIsKnownByItsWholeSuffixInAnyCase();
     void aVoiceNoteComesByItselfUpToItsSize();
     void theLimitInTheWordsFollowsTheCap();
@@ -1236,6 +1237,41 @@ void TestAirMedia::theRowOfAnAnsweredCallSaysWhoCalled()
     QVERIFY(Air::callEntryOf(callRow(SystemMessageType::outgoingCall, started), &entry));
     QCOMPARE(entry.outcome, Air::CallOutcome::Outgoing);
     QCOMPARE(entry.caller, Air::Caller::Us);
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, D3): the file the app left is still as it left it
+ * only under that very name, with that length and that last change: a rename that changes only the
+ * case of its letters is a rename (a disk that ignores the case still finds it by its old path),
+ * and nothing to compare by is no file of the app's.
+ */
+void TestAirMedia::aFileIsUntouchedOnlyUnderItsVeryName()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("Photo.jpg"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(file.write("photo"), qint64{5});
+    file.close();
+    const ToxFile::Stamp left = Air::fileStampAt(path);
+    QVERIFY(Air::fileUntouchedAt(path, left.bytes, left.modifiedMs));
+    QVERIFY(!Air::fileUntouchedAt(path, left.bytes + 1, left.modifiedMs));
+    QVERIFY(!Air::fileUntouchedAt(path, left.bytes, left.modifiedMs + 1));
+    QVERIFY(!Air::fileUntouchedAt(QString(), left.bytes, left.modifiedMs));
+    QVERIFY(!Air::fileUntouchedAt(path, -1, left.modifiedMs));
+    QVERIFY(!Air::fileUntouchedAt(path, left.bytes, -1));
+
+    const QString lower = dir.filePath(QStringLiteral("photo.jpg"));
+    QVERIFY(QDir().rename(path, lower));
+    QVERIFY(!Air::fileUntouchedAt(path, left.bytes, left.modifiedMs));
+    QVERIFY(QDir().rename(lower, path));
+    QVERIFY(Air::fileUntouchedAt(path, left.bytes, left.modifiedMs));
+
+    QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("moved")));
+    const QString moved = dir.filePath(QStringLiteral("moved/Photo.jpg"));
+    QVERIFY(QDir().rename(path, moved));
+    QVERIFY(!Air::fileUntouchedAt(path, left.bytes, left.modifiedMs));
 }
 
 QTEST_GUILESS_MAIN(TestAirMedia)

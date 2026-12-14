@@ -36,6 +36,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         providerDelegate.endIncomingCalls()
     }
 
+    /// The running session's manager, if a profile is open.
+    private var activeToxManager: OCTManager? {
+        guard let runcoord = coordinator?.activeCoordinator as? RunningCoordinator else {
+            return nil
+        }
+        return runcoord.activeSessionCoordinator?.toxManager
+    }
+
     func applicationWillEnterForeground(_ application: UIApplication) {
         os_log("AppDelegate:applicationWillEnterForeground")
         UIApplication.shared.endBackgroundTask(self.backgroundTask)
@@ -50,6 +58,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
            let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
            let session = runcoord.activeSessionCoordinator,
            let toxManager = session.toxManager {
+            // KHANDAQ (task 10, power P5): in front, tox_iterate goes at toxcore's own pace.
+            IdleIterationPolicy.apply(to: toxManager, inBackground: false)
             // KHANDAQ (#164): after a real suspension the DHT connections are dead but toxcore only
             // notices via slow timeouts (~2 min before the peer sees us online again). An urgent
             // re-bootstrap (debounced, same call the background-fetch path uses) reconnects in
@@ -249,6 +259,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             return
         }
 
+        // KHANDAQ (task 10, power P5): in the background, with no call and no file transfer, tox_iterate goes at the idle
+        // pace until the core reports an event.
+        if let toxManager = activeToxManager {
+            IdleIterationPolicy.apply(to: toxManager, inBackground: true)
+        }
+
         backgroundTask = UIApplication.shared.beginBackgroundTask (expirationHandler: { [weak self] in
             guard let self = self else { return }
             UIApplication.shared.endBackgroundTask(self.backgroundTask)
@@ -296,6 +312,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if let runcoord = coordinator?.activeCoordinator as? RunningCoordinator,
            let session = runcoord.activeSessionCoordinator {
             NetworkDiagnosticsLog.log("background_fetch", detail: "rebootstrap")
+            IdleIterationPolicy.apply(to: session.toxManager,
+                                      inBackground: IdleIterationPolicy.inBackground(application.applicationState))
             ConnectionQualityMonitor.shared.onBootstrapStarted()
             // KHANDAQ (RU wave 1, docs/NETWORK.md rule 13): offline, the fetch starts over at full speed.
             if !ReconnectBackoffCoordinator.shared.startOverIfOffline(.backgroundFetch,
@@ -369,6 +387,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     os_log("AppDelegate:didReceiveRemoteNotification:start")
+    // KHANDAQ (task 10, power P5): a wake in the background starts at the idle pace, unless a call or a file transfer
+    // is on; the first event of the core brings toxcore's own pace back.
+    if !ToxOptionsRestartScheduler.isRestartInProgress, let toxManager = activeToxManager {
+        IdleIterationPolicy.apply(to: toxManager,
+                                  inBackground: IdleIterationPolicy.inBackground(application.applicationState))
+    }
     // KHANDAQ (push wake): reconnect first. After a long sleep the old connections are dead, and
     // toxcore notices only through timeouts far longer than this handler has, so waiting alone rarely
     // got the message. The wait below then gives it the rest of the budget to arrive. In the foreground

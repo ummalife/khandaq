@@ -105,6 +105,13 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (BOOL)isManagerEncryptedWithPassword:(nonnull NSString *)password;
 
+/**
+ * KHANDAQ (task 10, power P5): whether tox_iterate may run at the idle pace (OCTTox idleIterationAllowed): YES in the
+ * background with no call and no file transfer. The app sets it as it goes to the background, wakes there and comes
+ * to the front.
+ */
+- (void)setIdleIterationAllowed:(BOOL)allowed NS_SWIFT_NAME(setIdleIteration(allowed:));
+
 @end
 
 NS_ASSUME_NONNULL_END

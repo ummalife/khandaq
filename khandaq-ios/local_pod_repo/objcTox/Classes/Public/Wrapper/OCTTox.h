@@ -144,6 +144,21 @@
 @property (copy, atomic, nullable) void (^offlineRebootstrapHandler)(void);
 
 /**
+ * KHANDAQ (task 10, power P5): YES while the app is in the background with no call and no file transfer; the app sets
+ * it whenever it goes to the background, wakes there or comes to the front. While YES, tox_iterate runs every
+ * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer) until the core reports its first event (any
+ * callback but the log), and at toxcore's pace again from then on. Setting it, to either value, forgets that event:
+ * every wake starts at the idle pace. NO (the default): always at toxcore's pace.
+ */
+@property (assign, atomic) BOOL idleIterationAllowed;
+
+/**
+ * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate now, in ms (OCTToxIterationIntervalMs). On the
+ * tox_iterate queue, or before start.
+ */
+- (uint32_t)iterationIntervalMs;
+
+/**
  * KHANDAQ (RU wave 1): toxcore's report of the TCP relays it has connected (tox_get_all_tcp_relays): "port=... ip=..."
  * lines, those of our own connections under "FRS:", those of group chats under "GRP:". Call it on the tox_iterate
  * queue (performBlockOnToxQueue:).
@@ -777,3 +792,16 @@
 - (BOOL)groupReconnectWithGroupNumber:(OCTToxGroupNumber)groupNumber error:(NSError **)error;
 
 @end
+
+/// KHANDAQ (task 10, power P5): the gap between two runs of tox_iterate while idle iteration is allowed, in ms. With
+/// the timer's leeway of a fifth it is 240 ms at most: while UDP is on, a client is a node of the DHT and of others'
+/// onion paths, every node of a path adds its gap to the trip, and toxcore gives a new path 4 s
+/// (ONION_PATH_FIRST_TIMEOUT), so no pace of the loop may sleep longer than 250 ms.
+FOUNDATION_EXPORT const uint32_t kOCTToxIdleIterationIntervalMs;
+
+/**
+ * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate, in ms. `coreIntervalMs` is toxcore's own
+ * (tox_iteration_interval); it stands unless idle iteration is allowed and the core reported no event since it was
+ * set, and then the gap is kOCTToxIdleIterationIntervalMs, or toxcore's own when that is longer.
+ */
+FOUNDATION_EXPORT uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL coreEventSeen);

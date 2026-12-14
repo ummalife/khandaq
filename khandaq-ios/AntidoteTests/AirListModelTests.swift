@@ -1102,3 +1102,98 @@ final class ChatTimeAfterDeletionTests: XCTestCase {
                                                      msgv3HashHex: nil, sentPush: false, tssent: 0, tsrcvd: 0))
     }
 }
+
+/**
+ KHANDAQ (14.12.2026, inbox #163, design/DESIGN.md "In transit"): the count of the In transit pill and of a row of the
+ list is of messages as the conversation shows them, not of rows: a photo or a video with the caption under it is one,
+ an album with its items and its caption is one. A tester saw "In transit 2" for one photo with its caption (143034).
+ */
+final class TransitEntriesTests: XCTestCase {
+    private let start: TimeInterval = 1_795_000_000
+
+    func testAPictureWithItsCaptionIsOneMessage() throws {
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0), try text("The sea this morning", at: 1)]), 1)
+        XCTAssertEqual(entries([try file("clip.mp4", at: 0), try text("Five seconds later", at: 5)]), 1)
+        XCTAssertEqual(entries([try text("The sea this morning", at: 0.4), try file("photo.jpg", at: 0)]), 1,
+                       "the order the rows come in")
+        let marked = try text("Marked as its caption as it went", at: 9)
+        marked.isCaption = true
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0), marked]), 1)
+        XCTAssertEqual(entries([try text("Salam", at: 0)]), 1)
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0)]), 1)
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0), try text("Later", at: 6)]), 2,
+                       "words 6 s after the picture are a message of their own")
+        XCTAssertEqual(entries([try file("report.pdf", at: 0), try text("The report", at: 0.3)]), 2,
+                       "a file of words draws no caption")
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0),
+                                try text(LocationMessage.payload(latitude: 41.0082, longitude: 28.9784), at: 0.3)]), 2,
+                       "a place is never a caption")
+        XCTAssertEqual(entries([try file("a.jpg", at: 0), try text("First", at: 0.3),
+                                try file("b.jpg", at: 60), try text("Second", at: 60.3)]), 2)
+    }
+
+    func testAnAlbumIsOneMessageWithItsCaption() throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        var rows: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            rows.append(try file("photo_\(index).jpg", at: TimeInterval(index), fileId: id))
+        }
+        rows.append(try text("The garden", at: 4, msgv3: plan.captionId))
+        XCTAssertEqual(entries(rows), 1)
+        XCTAssertEqual(entries(Array(rows.prefix(3))), 1, "the album without its caption")
+        let other = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        rows.append(try file("other_0.jpg", at: 90, fileId: other.itemIds[0]))
+        rows.append(try file("other_1.jpg", at: 91, fileId: other.itemIds[1]))
+        rows.append(try text("And a text", at: 120))
+        XCTAssertEqual(entries(rows), 3)
+
+        // In a group the items carry their tags in the group's file id; the caption is a text after the last.
+        let inGroup = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 1, hasCaption: true))
+        let groupRows = [try file("a.jpg", at: 0, groupId: inGroup.itemIds[0]),
+                         try file("b.mp4", at: 1, groupId: inGroup.itemIds[1]),
+                         try text("The album's caption", at: 2)]
+        XCTAssertEqual(AirListDataSource.transitEntries(groupRows, isGroup: true), 1)
+        XCTAssertEqual(AirListDataSource.transitEntries([try file("photo.jpg", at: 0), try text("Later", at: 7)],
+                                                        isGroup: true), 2)
+    }
+
+    // MARK: - Rows, as objcTox keeps ours (made from the app's classes: OwnCaptionOrderTests)
+
+    private func entries(_ rows: [OCTMessageAbstract]) -> Int {
+        return AirListDataSource.transitEntries(rows, isGroup: false)
+    }
+
+    private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+        return unsafeBitCast(cls, to: type)
+    }
+
+    private func message(at seconds: TimeInterval) throws -> OCTMessageAbstract {
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.dateInterval = start + seconds
+        message.sortTimestamp = message.dateInterval
+        return message
+    }
+
+    private func text(_ words: String, at seconds: TimeInterval, msgv3: String? = nil) throws -> OCTMessageAbstract {
+        let text = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.msgv3HashHex = msgv3
+        text.messageId = -1
+        let message = try message(at: seconds)
+        message.messageText = text
+        return message
+    }
+
+    private func file(_ name: String, at seconds: TimeInterval, fileId: String? = nil,
+                      groupId: String? = nil) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileIdHex = fileId
+        file.groupMsgIdHashHex = groupId
+        file.fileType = .waitingConfirmation
+        let message = try message(at: seconds)
+        message.messageFile = file
+        return message
+    }
+}

@@ -63,6 +63,11 @@
     <string name="air_pref_camera_fps_summary">カメラに1秒あたり15フレームを要求します。一部のスマートフォンでは、カメラの起動時にKhandaqが終了することがあります。</string>
     <string name="air_pref_direct_only_title">直接接続のみ</string>
     <string name="air_pref_direct_only_summary">Khandaqはリレーを経由せず、直接の経路だけで接続するため、直接の経路をブロックするネットワークにいる連絡先には届きません。次回Khandaqを起動したときに適用されます。</string>
+    <string name="air_pref_udp_title">UDPを使用</string>
+    <string name="air_pref_ipv6_title">IPv6を使用</string>
+    <string name="air_pref_lan_title">ローカルネットワークで連絡先を探す</string>
+    <string name="air_pref_network_next_start">次回Khandaqを起動したときに適用されます。</string>
+    <string name="air_pref_udp_proxy">プロキシの設定中はオフになります。プロキシが運ぶのはTCPだけです。</string>
     <string name="air_pref_tor_title">Tor経由で接続</string>
     <string name="air_pref_tor_summary">通信はTorネットワークを通るため、連絡先にあなたのインターネットアドレスはわかりません。Orbotアプリが必要で、速度は遅くなります。次回Khandaqを起動したときに適用されます。</string>
     <string name="air_pref_own_proxy_title">独自のプロキシ経由で接続</string>

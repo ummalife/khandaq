@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Mandhari</string>
     <string name="pref_description_dark_mode">Chaguomsingi la mfumo, meusi au meupe. Hutumika baada ya kutoka kwenye Mipangilio.</string>
-    <string name="pref_title_udp_enabled">washa UDP</string>
-    <string name="pref_description_udp_enabled">kwa vifaa vingi vya mkononi UDP itasababisha matumizi makubwa zaidi ya intaneti.\nMabadiliko yanahitaji KUANZISHA UPYA!\nMpangilio chaguomsingi ni IMEZIMWA</string>
     <string name="pref_title_compact_friendlist">Orodha finyu ya waasiliani</string>
     <string name="pref_description_compact_friendlist">Fanya orodha ya waasiliani iwe finyu zaidi, ikiwa una waasiliani wengi</string>
     <string name="pref_title_notification_show_content">Onyesha maudhui ya arifa</string>
     <string name="pref_description_notification_show_content">Onyesha maandishi ya ujumbe na mtumaji kwenye arifa</string>
     <string name="pref_title_custom_bootstrap_nodes">Tumia vituo vyako vya kuanzishia</string>
-    <string name="pref_title_local_discovery_enabled">Ugunduzi kwenye LAN</string>
-    <string name="pref_description_local_discovery_enabled">tumia vituo vya LAN ya ndani kuanzisha muunganisho</string>
     <string name="pref_title_U_keep_nospam">bakiza NoSpam</string>
     <string name="pref_description_U_keep_nospam">bakiza thamani ya NoSpam. Hii si salama, iwashe tu ikiwa unajua unachofanya!</string>
     <string name="pref_title_speakerphone_tweak">Marekebisho ya spika kwa simu</string>

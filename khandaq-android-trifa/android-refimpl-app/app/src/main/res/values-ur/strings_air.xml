@@ -312,7 +312,7 @@
     <string name="air_settings_connection">کنکشن</string>
     <string name="air_settings_restore_network">ڈیفالٹ نیٹ ورک ترتیبات بحال کریں</string>
     <string name="air_settings_restore_network_question">ڈیفالٹ نیٹ ورک ترتیبات بحال کریں؟</string>
-    <string name="air_settings_restore_network_note">Tor، آپ کی اپنی پراکسی اور “صرف براہ راست کنکشنز” نئے پروفائل کی قدروں پر واپس جاتے ہیں۔ یہ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتے ہیں۔</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، مقامی نیٹ ورک، Tor، آپ کی اپنی پراکسی اور “صرف براہ راست کنکشنز” نئے پروفائل کی قدروں پر واپس جاتے ہیں۔ یہ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتے ہیں۔</string>
     <string name="air_settings_restore_network_verb">بحال کریں</string>
     <string name="air_settings_network_restored">نیٹ ورک کی ترتیبات بحال ہو گئیں</string>
     <string name="air_settings_about">ایپ کے بارے میں</string>

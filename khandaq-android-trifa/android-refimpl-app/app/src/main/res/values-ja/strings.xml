@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">テーマ</string>
     <string name="pref_description_dark_mode">システムに合わせる、ダーク、ライトから選べます。設定を閉じると適用されます。</string>
-    <string name="pref_title_udp_enabled">UDPを有効にする</string>
-    <string name="pref_description_udp_enabled">ほとんどのモバイル端末では、UDPを使うとインターネットの通信量が大幅に増えます。\n変更には再起動が必要です！\nデフォルトはオフです</string>
     <string name="pref_title_compact_friendlist">コンパクトな友だちリスト</string>
     <string name="pref_description_compact_friendlist">友だちが多い場合に、友だちリストをコンパクトに表示します</string>
     <string name="pref_title_notification_show_content">通知の内容を表示</string>
     <string name="pref_description_notification_show_content">通知にメッセージの本文と送信者を表示</string>
     <string name="pref_title_custom_bootstrap_nodes">カスタムのブートストラップノードを使用</string>
-    <string name="pref_title_local_discovery_enabled">LAN探索</string>
-    <string name="pref_description_local_discovery_enabled">ローカルLAN上のノードでブートストラップ</string>
     <string name="pref_title_U_keep_nospam">NoSpamを維持</string>
     <string name="pref_description_U_keep_nospam">NoSpamの値を維持します。安全ではないため、内容を理解している場合にのみ有効にしてください！</string>
     <string name="pref_title_speakerphone_tweak">通話時のスピーカー修正</string>

@@ -4,14 +4,8 @@
     <string name="pref_title_X_zoom_incoming_video">Μεγέθυνση του Παραθύρου τηλεοπτικής κλήσης</string>
     <string name="pref_description_U_keep_nospam">κρατήστε την τιμή NoSpam. Αυτό δεν είναι ασφαλές, ενεργοποιήστε το μόνο αν ξέρετε τι κάνετε!</string>
     <string name="pref_title_U_keep_nospam">NoSpam</string>
-    <string name="pref_description_local_discovery_enabled">χρήση κόμβων στο τοπικό LAN για εκκίνηση</string>
-    <string name="pref_title_local_discovery_enabled">Ανακάλυψη LAN δικτύου</string>
     <string name="pref_description_compact_friendlist">Κάντε τη λίστα φίλων πιο συμπαγή, αν έχετε μεγάλη λίστα φίλων</string>
     <string name="pref_title_compact_friendlist">Συμπαγής λίστα φίλων</string>
-    <string name="pref_description_udp_enabled">για τις περισσότερες κινητές συσκευές το UDP θα προκαλέσει πολύ μεγαλύτερη κίνηση στο διαδίκτυο.
-\nΗ αλλαγή χρειάζεται RESTART!
-\nΗ προεπιλεγμένη ρύθμιση είναι OFF</string>
-    <string name="pref_title_udp_enabled">ενεργοποίηση UDP</string>
     <string name="pref_header_general">Γενικά</string>
     <string name="title_activity_maintenance">Συντήρηση</string>
     <string name="title_activity_share">άνοιγμα με το TRIfA</string>

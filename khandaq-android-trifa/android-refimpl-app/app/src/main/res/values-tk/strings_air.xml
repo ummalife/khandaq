@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Baglanyşyk</string>
     <string name="air_settings_restore_network">Deslapky tor sazlamalaryny dikelt</string>
     <string name="air_settings_restore_network_question">Deslapky tor sazlamalary dikeldilsinmi?</string>
-    <string name="air_settings_restore_network_note">Tor ulgamy, öz proksiňiz we “Diňe göni baglanyşyklar” sazlamalary täze profiliňkä gaýdyp gelýär. Olar Khandaq indiki gezek açylanda güýje girýär.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, ýerli tor, Tor ulgamy, öz proksiňiz we “Diňe göni baglanyşyklar” sazlamalary täze profiliňkä gaýdyp gelýär. Olar Khandaq indiki gezek açylanda güýje girýär.</string>
     <string name="air_settings_restore_network_verb">Dikelt</string>
     <string name="air_settings_network_restored">Tor sazlamalary dikeldildi</string>
     <string name="air_settings_about">Programma barada</string>

@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Ulgam boýunça, garaňky ýa-da ýagty. “Sazlamalar” bölüminden çykandan soň güýje girýär.</string>
-    <string name="pref_title_udp_enabled">UDP açmak</string>
-    <string name="pref_description_udp_enabled">Mobil enjamlaryň köpüsinde UDP has köp internet trafigine sebäp bolýar.\nÜýtgetmek üçin TÄZEDEN BAŞLATMAK gerek!\nDeslapky ýagdaýda ÖÇÜK</string>
     <string name="pref_title_compact_friendlist">Ykjam kontakt sanawy</string>
     <string name="pref_description_compact_friendlist">Kontaktlaryňyz köp bolsa, kontakt sanawyny has ykjam etmek</string>
     <string name="pref_title_notification_show_content">Bildirişiň mazmunyny görkezmek</string>
     <string name="pref_description_notification_show_content">Bildirişlerde habaryň tekstini we iberijini görkezmek</string>
     <string name="pref_title_custom_bootstrap_nodes">Öz başlangyç düwünleriňizi ulanmak</string>
-    <string name="pref_title_local_discovery_enabled">Ýerli torda gözleg</string>
-    <string name="pref_description_local_discovery_enabled">başlangyç baglanyşyk üçin ýerli tordaky düwünleri ulanmak</string>
     <string name="pref_title_U_keep_nospam">NoSpam saklamak</string>
     <string name="pref_description_U_keep_nospam">NoSpam bahasyny saklamak. Bu howpsuz däl, diňe näme edýändigiňizi bilýän bolsaňyz açyň!</string>
     <string name="pref_title_speakerphone_tweak">Jaňlar üçin dinamik düzedişi</string>

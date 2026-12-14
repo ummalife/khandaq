@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">کیمرے توں 15 فریم فی سیکنڈ منگدا اے۔ کجھ فوناں اُتے فیر کیمرہ چالو ہوݨ ویلے Khandaq بند ہو سکدا اے۔</string>
     <string name="air_pref_direct_only_title">صرف سدھے کنکشن</string>
     <string name="air_pref_direct_only_summary">Khandaq صرف سدھا جڑدا اے، کدے ریلے راہیں نہیں، ایس لئی سدھے رستے بند کرن والے نیٹ ورکاں اُتے رابطیاں تک نہیں اپڑیا جا سکدا۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
+    <string name="air_pref_udp_title">UDP ورتو</string>
+    <string name="air_pref_ipv6_title">IPv6 ورتو</string>
+    <string name="air_pref_lan_title">لوکل نیٹ ورک اُتے رابطے لبھو</string>
+    <string name="air_pref_network_next_start">اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
+    <string name="air_pref_udp_proxy">پراکسی لگی ہووے تاں بند: پراکسی صرف TCP لے جاندی اے۔</string>
     <string name="air_pref_tor_title">Tor راہیں جڑو</string>
     <string name="air_pref_tor_summary">تہاڈی ٹریفک Tor نیٹ ورک راہیں جاندی اے، ایس لئی رابطے تہاڈا انٹرنیٹ پتہ نہیں ویکھدے۔ ایہدے لئی Orbot ایپ لوڑیندی اے، ایہہ ہولی اے، تے اگلی واری Khandaq چالو ہوݨ اُتے لاگو ہوندا اے۔</string>
     <string name="air_pref_own_proxy_title">اپݨی پراکسی راہیں جڑو</string>

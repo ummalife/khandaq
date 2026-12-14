@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">I kërkon kamerës 15 kuadro në sekondë. Në disa telefona, Khandaq mund të mbyllet atëherë kur niset kamera.</string>
     <string name="air_pref_direct_only_title">Vetëm lidhje të drejtpërdrejta</string>
     <string name="air_pref_direct_only_summary">Khandaq lidhet vetëm drejtpërdrejt, kurrë përmes një releje, ndaj kontaktet në rrjete që i bllokojnë rrugët e drejtpërdrejta nuk mund të arrihen. Vlen herën tjetër që niset Khandaq.</string>
+    <string name="air_pref_udp_title">Përdor UDP</string>
+    <string name="air_pref_ipv6_title">Përdor IPv6</string>
+    <string name="air_pref_lan_title">Gjej kontakte në rrjetin lokal</string>
+    <string name="air_pref_network_next_start">Vlen herën tjetër që niset Khandaq.</string>
+    <string name="air_pref_udp_proxy">Joaktiv sa kohë është vendosur një proxy: proxy-i mbart vetëm TCP.</string>
     <string name="air_pref_tor_title">Lidhu përmes Tor</string>
     <string name="air_pref_tor_summary">Trafiku juaj kalon përmes rrjetit Tor, ndaj kontaktet nuk e shohin adresën tuaj të internetit. Kërkon aplikacionin Orbot, është më i ngadaltë dhe vlen herën tjetër që niset Khandaq.</string>
     <string name="air_pref_own_proxy_title">Lidhu përmes proxy-t tuaj</string>

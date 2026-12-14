@@ -65,6 +65,11 @@
     <string name="air_pref_camera_fps_summary">Traži od kamere 15 sličica u sekundi. Na nekim telefonima Khandaq se tada može zatvoriti kad se kamera pokrene.</string>
     <string name="air_pref_direct_only_title">Samo direktne veze</string>
     <string name="air_pref_direct_only_summary">Khandaq se povezuje samo direktno, nikad preko releja, pa kontakti na mrežama koje blokiraju direktne puteve nisu dostupni. Važi od sljedećeg pokretanja Khandaqa.</string>
+    <string name="air_pref_udp_title">Koristi UDP</string>
+    <string name="air_pref_ipv6_title">Koristi IPv6</string>
+    <string name="air_pref_lan_title">Pronalazi kontakte u lokalnoj mreži</string>
+    <string name="air_pref_network_next_start">Važi od sljedećeg pokretanja Khandaqa.</string>
+    <string name="air_pref_udp_proxy">Isključeno dok je postavljen proksi: proksi prenosi samo TCP.</string>
     <string name="air_pref_tor_title">Poveži se preko Tora</string>
     <string name="air_pref_tor_summary">Vaš saobraćaj ide preko mreže Tor, pa kontakti ne vide vašu internet adresu. Potrebna je aplikacija Orbot, sporije je i važi od sljedećeg pokretanja Khandaqa.</string>
     <string name="air_pref_own_proxy_title">Poveži se preko vlastitog proksija</string>

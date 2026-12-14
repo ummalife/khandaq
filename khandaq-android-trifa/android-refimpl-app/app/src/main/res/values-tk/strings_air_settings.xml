@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Kameradan sekuntda 15 kadr soraýar. Käbir telefonlarda kamera açylanda Khandaq ýapylyp biler.</string>
     <string name="air_pref_direct_only_title">Diňe göni baglanyşyklar</string>
     <string name="air_pref_direct_only_summary">Khandaq aralykçy arkaly däl-de, diňe göni birikýär, şonuň üçin göni ýollary ýapýan torlardaky kontaktlara ýetip bolmaýar. Khandaq indiki gezek açylanda güýje girýär.</string>
+    <string name="air_pref_udp_title">UDP ulanmak</string>
+    <string name="air_pref_ipv6_title">IPv6 ulanmak</string>
+    <string name="air_pref_lan_title">Ýerli torda kontaktlary gözlemek</string>
+    <string name="air_pref_network_next_start">Khandaq indiki gezek açylanda güýje girýär.</string>
+    <string name="air_pref_udp_proxy">Proksi goýlan wagty öçük: proksi diňe TCP geçirýär.</string>
     <string name="air_pref_tor_title">Tor ulgamy arkaly birikmek</string>
     <string name="air_pref_tor_summary">Trafigiňiz Tor ulgamy arkaly geçýär, şonuň üçin kontaktlar internet salgyňyzy görmeýär. Munuň üçin Orbot programmasy gerek, ol has haýal we Khandaq indiki gezek açylanda güýje girýär.</string>
     <string name="air_pref_own_proxy_title">Öz proksiňiz arkaly birikmek</string>

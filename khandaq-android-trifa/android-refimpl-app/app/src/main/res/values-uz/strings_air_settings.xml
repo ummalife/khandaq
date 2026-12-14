@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Kameradan soniyasiga 15 kadr soʻraydi. Ba’zi telefonlarda kamera ishga tushganda Khandaq yopilib qolishi mumkin.</string>
     <string name="air_pref_direct_only_title">Faqat toʻgʻridan-toʻgʻri ulanishlar</string>
     <string name="air_pref_direct_only_summary">Khandaq faqat toʻgʻridan-toʻgʻri ulanadi, hech qachon vositachi orqali emas, shuning uchun toʻgʻridan-toʻgʻri yoʻllarni bloklaydigan tarmoqlardagi kontaktlar bilan bogʻlanib boʻlmaydi. Khandaq keyingi safar ishga tushganda qoʻllanadi.</string>
+    <string name="air_pref_udp_title">UDP’dan foydalanish</string>
+    <string name="air_pref_ipv6_title">IPv6’dan foydalanish</string>
+    <string name="air_pref_lan_title">Mahalliy tarmoqda kontaktlarni topish</string>
+    <string name="air_pref_network_next_start">Khandaq keyingi safar ishga tushganda qoʻllanadi.</string>
+    <string name="air_pref_udp_proxy">Proksi oʻrnatilganda oʻchiq: proksi faqat TCP’ni oʻtkazadi.</string>
     <string name="air_pref_tor_title">Tor orqali ulanish</string>
     <string name="air_pref_tor_summary">Trafigingiz Tor tarmogʻi orqali oʻtadi, shuning uchun kontaktlar internet manzilingizni koʻrmaydi. Buning uchun Orbot ilovasi kerak, u sekinroq ishlaydi va Khandaq keyingi safar ishga tushganda qoʻllanadi.</string>
     <string name="air_pref_own_proxy_title">Oʻz proksingiz orqali ulanish</string>

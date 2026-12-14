@@ -199,12 +199,6 @@
     <string name="voice_recording_locked">Запись закреплена: нажмите кнопку, чтобы отправить</string>
     <string name="settings_import_tox_profile_failed">Не удалось импортировать выбранный файл профиля.</string>
     <string name="layout___first_launch_import_profile_hint">Восстановить существующий профиль Khandaq/Tox из файла .tox. Импортируются только Tox ID и контакты; история чатов не переносится.</string>
-    <string name="pref_title_udp_enabled">включить UDP</string>
-    <string name="pref_description_udp_enabled">на большинстве мобильных устройств UDP потребляет больше интернет-трафика.
-\nТребуется перезапуск!
-\nПо умолчанию выключено</string>
-    <string name="pref_title_local_discovery_enabled">Обнаружение в локальной сети</string>
-    <string name="pref_description_local_discovery_enabled">использовать начальные узлы из локальной сети</string>
     <string name="pref_title_U_keep_nospam">сохранить NoSpam</string>
     <string name="pref_description_U_keep_nospam">сохранить значение NoSpam. Это небезопасно! Активируйте только если вы знаете, что делаете!</string>
     <string name="pref_title_X_zoom_incoming_video">Масштаб окна видеозвонка</string>

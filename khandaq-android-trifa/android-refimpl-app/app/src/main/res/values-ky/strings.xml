@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Тема</string>
     <string name="pref_description_dark_mode">Системадагыдай, караңгы же ачык. Жөндөөлөрдөн чыккандан кийин колдонулат.</string>
-    <string name="pref_title_udp_enabled">UDP’ни күйгүзүү</string>
-    <string name="pref_description_udp_enabled">көпчүлүк мобилдик түзмөктөрдө UDP интернет трафигин бир топ көбөйтөт.\nӨзгөртүү үчүн КАЙРА ИШТЕТҮҮ керек!\nДемейки боюнча ӨЧҮК</string>
     <string name="pref_title_compact_friendlist">Достордун тыгыз тизмеси</string>
     <string name="pref_description_compact_friendlist">Достор көп болсо, достордун тизмесин тыгызыраак кылуу</string>
     <string name="pref_title_notification_show_content">Эскертменин мазмунун көрсөтүү</string>
     <string name="pref_description_notification_show_content">Эскертмелерде билдирүүнүн текстин жана жөнөтүүчүнү көрсөтүү</string>
     <string name="pref_title_custom_bootstrap_nodes">Өз баштапкы түйүндөрүңүздү колдонуу</string>
-    <string name="pref_title_local_discovery_enabled">Жергиликтүү тармакта издөө</string>
-    <string name="pref_description_local_discovery_enabled">баштапкы туташуу үчүн жергиликтүү тармактагы түйүндөрдү колдонуу</string>
     <string name="pref_title_U_keep_nospam">NoSpam’ды сактоо</string>
     <string name="pref_description_U_keep_nospam">NoSpam маанисин сактоо. Бул коопсуз эмес, эмне кылып жатканыңызды билсеңиз гана күйгүзүңүз!</string>
     <string name="pref_title_speakerphone_tweak">Чалуулар үчүн динамикти оңдоо</string>

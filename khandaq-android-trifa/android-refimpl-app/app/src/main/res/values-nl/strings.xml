@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Thema</string>
     <string name="pref_description_dark_mode">Systeem volgen, donker of licht. Geldt na het verlaten van Instellingen.</string>
-    <string name="pref_title_udp_enabled">UDP inschakelen</string>
-    <string name="pref_description_udp_enabled">voor de meeste mobiele apparaten zorgt UDP voor veel meer internetverkeer.\nWijziging vereist een HERSTART!\nStandaard staat dit UIT</string>
     <string name="pref_title_compact_friendlist">Compacte contactenlijst</string>
     <string name="pref_description_compact_friendlist">Maak de contactenlijst compacter als je veel contacten hebt</string>
     <string name="pref_title_notification_show_content">Inhoud van meldingen tonen</string>
     <string name="pref_description_notification_show_content">Berichttekst en afzender in meldingen tonen</string>
     <string name="pref_title_custom_bootstrap_nodes">Eigen bootstrapknooppunten gebruiken</string>
-    <string name="pref_title_local_discovery_enabled">LAN-detectie</string>
-    <string name="pref_description_local_discovery_enabled">knooppunten in het lokale netwerk gebruiken voor bootstrap</string>
     <string name="pref_title_U_keep_nospam">NoSpam behouden</string>
     <string name="pref_description_U_keep_nospam">NoSpam-waarde behouden. Dit is niet veilig, zet het alleen aan als je weet wat je doet!</string>
     <string name="pref_title_speakerphone_tweak">Luidsprekerfix voor gesprekken</string>

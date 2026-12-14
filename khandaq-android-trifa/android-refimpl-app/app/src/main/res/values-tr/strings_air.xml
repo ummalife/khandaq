@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Bağlantı</string>
     <string name="air_settings_restore_network">Varsayılan ağ ayarlarını geri yükle</string>
     <string name="air_settings_restore_network_question">Varsayılan ağ ayarları geri yüklensin mi?</string>
-    <string name="air_settings_restore_network_note">“Tor üzerinden bağlan”, “Kendi proxy’nizle bağlan” ve “Yalnızca doğrudan bağlantılar” ayarları yeni bir profilin değerlerine döner. Değişiklikler Khandaq’ın bir sonraki açılışında geçerli olur.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, yerel ağ, “Tor üzerinden bağlan”, “Kendi proxy’nizle bağlan” ve “Yalnızca doğrudan bağlantılar” ayarları yeni bir profilin değerlerine döner. Değişiklikler Khandaq’ın bir sonraki açılışında geçerli olur.</string>
     <string name="air_settings_restore_network_verb">Geri yükle</string>
     <string name="air_settings_network_restored">Ağ ayarları sıfırlandı</string>
     <string name="air_settings_about">Hakkında</string>

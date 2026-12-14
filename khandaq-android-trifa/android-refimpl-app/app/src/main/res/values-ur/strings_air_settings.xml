@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">کیمرے سے 15 فریمز فی سیکنڈ مانگتا ہے۔ کچھ فونز پر کیمرہ شروع ہوتے ہی Khandaq بند ہو سکتا ہے۔</string>
     <string name="air_pref_direct_only_title">صرف براہ راست کنکشنز</string>
     <string name="air_pref_direct_only_summary">Khandaq صرف براہ راست کنیکٹ ہوتا ہے، کبھی ریلے کے ذریعے نہیں، اس لیے براہ راست راستے بند کرنے والے نیٹ ورکس پر موجود رابطوں تک رسائی نہیں ہو سکتی۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
+    <string name="air_pref_udp_title">UDP استعمال کریں</string>
+    <string name="air_pref_ipv6_title">IPv6 استعمال کریں</string>
+    <string name="air_pref_lan_title">مقامی نیٹ ورک پر رابطے تلاش کریں</string>
+    <string name="air_pref_network_next_start">Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
+    <string name="air_pref_udp_proxy">پراکسی سیٹ ہونے پر بند: پراکسی صرف TCP لے جاتی ہے۔</string>
     <string name="air_pref_tor_title">Tor کے ذریعے کنیکٹ کریں</string>
     <string name="air_pref_tor_summary">آپ کا ٹریفک Tor نیٹ ورک سے گزرتا ہے، اس لیے رابطے آپ کا انٹرنیٹ ایڈریس نہیں دیکھتے۔ اس کے لیے Orbot ایپ درکار ہے، یہ سست ہے، اور Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
     <string name="air_pref_own_proxy_title">اپنی پراکسی کے ذریعے کنیکٹ کریں</string>

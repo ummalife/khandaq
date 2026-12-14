@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Xiriirka</string>
     <string name="air_settings_restore_network">Ku celi dejinta shabakadda ee asalka</string>
     <string name="air_settings_restore_network_question">Ma ku celisaa dejinta shabakadda ee asalka?</string>
-    <string name="air_settings_restore_network_note">Tor, proxy-gaaga iyo xiriirrada tooska ah oo keliya waxay ku noqonayaan qiimayaasha profile cusub. Waxay dhaqan gelayaan marka xigta ee Khandaq kaco.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, shabakadda gudaha, Tor, proxy-gaaga iyo xiriirrada tooska ah oo keliya waxay ku noqonayaan qiimayaasha profile cusub. Waxay dhaqan gelayaan marka xigta ee Khandaq kaco.</string>
     <string name="air_settings_restore_network_verb">Ku celi</string>
     <string name="air_settings_network_restored">Dejinta shabakadda waa la celiyay</string>
     <string name="air_settings_about">Ku saabsan</string>

@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Ikuti sistem, gelap, atau terang. Berlaku setelah keluar dari Pengaturan.</string>
-    <string name="pref_title_udp_enabled">aktifkan UDP</string>
-    <string name="pref_description_udp_enabled">di sebagian besar perangkat seluler, UDP akan memakai lebih banyak lalu lintas internet.\nPerubahan memerlukan MULAI ULANG!\nPengaturan default adalah NONAKTIF</string>
     <string name="pref_title_compact_friendlist">Daftar teman ringkas</string>
     <string name="pref_description_compact_friendlist">Buat daftar teman lebih ringkas, jika Anda punya banyak teman</string>
     <string name="pref_title_notification_show_content">Tampilkan isi notifikasi</string>
     <string name="pref_description_notification_show_content">Tampilkan teks pesan dan pengirim di notifikasi</string>
     <string name="pref_title_custom_bootstrap_nodes">Gunakan node bootstrap kustom</string>
-    <string name="pref_title_local_discovery_enabled">Penemuan LAN</string>
-    <string name="pref_description_local_discovery_enabled">gunakan node di LAN lokal untuk bootstrap</string>
     <string name="pref_title_U_keep_nospam">pertahankan NoSpam</string>
     <string name="pref_description_U_keep_nospam">pertahankan nilai NoSpam. Ini tidak aman, aktifkan hanya jika Anda tahu apa yang Anda lakukan!</string>
     <string name="pref_title_speakerphone_tweak">Perbaikan speaker untuk panggilan</string>

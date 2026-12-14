@@ -312,7 +312,7 @@
     <string name="air_settings_connection">সংযোগ</string>
     <string name="air_settings_restore_network">ডিফল্ট নেটওয়ার্ক সেটিংস ফিরিয়ে আনুন</string>
     <string name="air_settings_restore_network_question">ডিফল্ট নেটওয়ার্ক সেটিংস ফিরিয়ে আনবেন?</string>
-    <string name="air_settings_restore_network_note">Tor, আপনার নিজের প্রক্সি ও “শুধু সরাসরি সংযোগ” নতুন প্রোফাইলের মানে ফিরে যাবে। Khandaq পরের বার চালু হলে এগুলো কার্যকর হবে।</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, লোকাল নেটওয়ার্ক, Tor, আপনার নিজের প্রক্সি ও “শুধু সরাসরি সংযোগ” নতুন প্রোফাইলের মানে ফিরে যাবে। Khandaq পরের বার চালু হলে এগুলো কার্যকর হবে।</string>
     <string name="air_settings_restore_network_verb">ফিরিয়ে আনুন</string>
     <string name="air_settings_network_restored">নেটওয়ার্ক সেটিংস ফিরিয়ে আনা হয়েছে</string>
     <string name="air_settings_about">অ্যাপ সম্পর্কে</string>

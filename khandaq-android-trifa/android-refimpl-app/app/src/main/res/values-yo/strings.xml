@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Àkòrí</string>
     <string name="pref_description_dark_mode">Tẹ̀lé ẹ̀rọ, òkùnkùn, tàbí ìmọ́lẹ̀. Yóò bẹ̀rẹ̀ lẹ́yìn tí ẹ bá kúrò nínú Ètò.</string>
-    <string name="pref_title_udp_enabled">tan UDP</string>
-    <string name="pref_description_udp_enabled">fún ọ̀pọ̀lọpọ̀ ẹ̀rọ alágbèérìn, UDP yóò lo dátà íńtánẹ́ẹ̀tì púpọ̀ sí i.\nÀyípadà nílò ÀTÚNBẸ̀RẸ̀!\nÈtò àtilẹ̀wá jẹ́ PÍPA</string>
     <string name="pref_title_compact_friendlist">Àkójọ ọ̀rẹ́ pẹ́kípẹ́kí</string>
     <string name="pref_description_compact_friendlist">Ó ń mú àkójọ ọ̀rẹ́ wà ní pẹ́kípẹ́kí, tí ẹ bá ní ọ̀rẹ́ púpọ̀</string>
     <string name="pref_title_notification_show_content">Fi àkóónú ìfitónilétí hàn</string>
     <string name="pref_description_notification_show_content">Ó ń fi ọ̀rọ̀ ìfiránṣẹ́ àti olùfiránṣẹ́ hàn nínú ìfitónilétí</string>
     <string name="pref_title_custom_bootstrap_nodes">Lo àwọn ẹ̀rọ bootstrap àdáni</string>
-    <string name="pref_title_local_discovery_enabled">Wíwá nínú LAN</string>
-    <string name="pref_description_local_discovery_enabled">lo àwọn ẹ̀rọ inú LAN àdúgbò fún bootstrap</string>
     <string name="pref_title_U_keep_nospam">tọ́jú NoSpam</string>
     <string name="pref_description_U_keep_nospam">tọ́jú iye NoSpam. Èyí kò láàbò, ẹ tàn án kìkì tí ẹ bá mọ ohun tí ẹ ń ṣe!</string>
     <string name="pref_title_speakerphone_tweak">Àtúnṣe agbóhùnsókè fún ìpè</string>

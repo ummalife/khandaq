@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">ক্যামেরার কাছে প্রতি সেকেন্ডে 15টি ফ্রেম চায়। কিছু ফোনে তখন ক্যামেরা চালু হলে Khandaq বন্ধ হয়ে যেতে পারে।</string>
     <string name="air_pref_direct_only_title">শুধু সরাসরি সংযোগ</string>
     <string name="air_pref_direct_only_summary">Khandaq শুধু সরাসরি সংযোগ করে, কখনো রিলের মাধ্যমে নয়, তাই যে নেটওয়ার্ক সরাসরি পথ আটকায় সেখানকার কন্টাক্টদের কাছে পৌঁছানো যায় না। Khandaq পরের বার চালু হলে কার্যকর হবে।</string>
+    <string name="air_pref_udp_title">UDP ব্যবহার করুন</string>
+    <string name="air_pref_ipv6_title">IPv6 ব্যবহার করুন</string>
+    <string name="air_pref_lan_title">লোকাল নেটওয়ার্কে কন্টাক্ট খুঁজুন</string>
+    <string name="air_pref_network_next_start">Khandaq পরের বার চালু হলে কার্যকর হবে।</string>
+    <string name="air_pref_udp_proxy">প্রক্সি সেট থাকলে বন্ধ: প্রক্সি শুধু TCP বহন করে।</string>
     <string name="air_pref_tor_title">Tor-এর মাধ্যমে সংযোগ করুন</string>
     <string name="air_pref_tor_summary">আপনার ট্রাফিক Tor নেটওয়ার্কের মধ্য দিয়ে যায়, তাই কন্টাক্টরা আপনার ইন্টারনেট ঠিকানা দেখতে পান না। এর জন্য Orbot অ্যাপ লাগে, এটি ধীর, আর Khandaq পরের বার চালু হলে কার্যকর হবে।</string>
     <string name="air_pref_own_proxy_title">নিজের প্রক্সির মাধ্যমে সংযোগ করুন</string>

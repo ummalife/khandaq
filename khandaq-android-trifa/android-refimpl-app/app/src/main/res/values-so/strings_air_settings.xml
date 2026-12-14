@@ -64,6 +64,11 @@
     <string name="air_pref_camera_fps_summary">Wuxuu kamarada ka codsadaa 15 sawir ilbiriqsigii. Taleefannada qaarkood Khandaq waxaa laga yaabaa inuu markaas xirmo marka kamaradu bilaabato.</string>
     <string name="air_pref_direct_only_title">Xiriirrada tooska ah oo keliya</string>
     <string name="air_pref_direct_only_summary">Khandaq wuxuu ku xirmaa si toos ah oo keliya, weligiis gudbiye ma maro, sidaa darteed xiriirrada ku jira shabakadaha xannibaya jidadka tooska ah lama gaari karo. Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.</string>
+    <string name="air_pref_udp_title">Isticmaal UDP</string>
+    <string name="air_pref_ipv6_title">Isticmaal IPv6</string>
+    <string name="air_pref_lan_title">Ka raadi xiriirrada shabakadda gudaha</string>
+    <string name="air_pref_network_next_start">Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.</string>
+    <string name="air_pref_udp_proxy">Waa dansan yahay marka proxy la dejiyo: proxy-gu wuxuu qaadaa TCP oo keliya.</string>
     <string name="air_pref_tor_title">Ku xirmo Tor</string>
     <string name="air_pref_tor_summary">Xogtaadu waxay martaa shabakadda Tor, sidaa darteed xiriirradu ma arkaan cinwaankaaga internetka. Waxay u baahan tahay app-ka Orbot, way ka gaabisaa, waxayna dhaqan gelaysaa marka xigta ee Khandaq kaco.</string>
     <string name="air_pref_own_proxy_title">Ku xirmo proxy-gaaga</string>

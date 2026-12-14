@@ -19,11 +19,8 @@
     <string name="title_activity_maintenance">Техническо обслужване</string>
     <string name="settings_toolbar_title">Настройки</string>
     <string name="pref_header_general">Общи настройки</string>
-    <string name="pref_title_udp_enabled">Включване на UDP</string>
     <string name="pref_title_compact_friendlist">Компактен списък на контактите</string>
     <string name="pref_description_compact_friendlist">Прави списъка с контакти компактен. Удобно, ако имате много контакти.</string>
-    <string name="pref_title_local_discovery_enabled">Откриване в местната мрежа</string>
-    <string name="pref_description_local_discovery_enabled">Използване на възли от местната мрежа при първоначално зареждане</string>
     <string name="pref_description_U_keep_nospam">Предпазване на стойността на полето АнтиСпам. Опасно, отметнете само ако знаете какво правите!</string>
     <string name="pref_title_speakerphone_tweak">Поправка на високоговорителя при разговори</string>
     <string name="pref_description_speakerphone_tweak">Ако приложението не превключва на високоговорител по време на обаждане, пробвайте като включите тази настройка.</string>
@@ -107,7 +104,6 @@
     <string name="title_activity_wrong_credentials">Грешни данни за удостоверяване</string>
     <string name="pref_description_X_misc_button_enabled">!!! Експериментална възможност !!!\nДобавяне на бутон на екрана за обаждане, който изпраща определено съобщение</string>
     <string name="pref_title_ringtone">Мелодия на звънене</string>
-    <string name="pref_description_udp_enabled">За повечето мобилни устройства UDP ще предизвика много по-голям мрежов трафик.\nПромяната изисква РЕСТАРТ!\nНастройката по подразбиране е ИЗКЛЮЧЕНО</string>
     <string name="pref_title_U_keep_nospam">Предпазване на полето АнтиСпам</string>
     <string name="pref_title_X_audio_recording_frame_size">Размер на кадъра при звукозапис</string>
     <string name="pref_description_X_audio_recording_frame_size">Подразбираната стойност е 40 мс</string>

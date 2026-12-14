@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Ulanish</string>
     <string name="air_settings_restore_network">Standart tarmoq sozlamalarini tiklash</string>
     <string name="air_settings_restore_network_question">Standart tarmoq sozlamalari tiklansinmi?</string>
-    <string name="air_settings_restore_network_note">Faqat Tor, oʻz proksingiz va toʻgʻridan-toʻgʻri ulanishlar yangi profil qiymatlariga qaytadi. Ular Khandaq keyingi safar ishga tushganda kuchga kiradi.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, mahalliy tarmoq, Tor, oʻz proksingiz va toʻgʻridan-toʻgʻri ulanishlar yangi profil qiymatlariga qaytadi. Ular Khandaq keyingi safar ishga tushganda kuchga kiradi.</string>
     <string name="air_settings_restore_network_verb">Tiklash</string>
     <string name="air_settings_network_restored">Tarmoq sozlamalari tiklandi</string>
     <string name="air_settings_about">Dastur haqida</string>

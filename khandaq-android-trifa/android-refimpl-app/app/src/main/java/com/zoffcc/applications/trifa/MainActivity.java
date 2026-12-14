@@ -503,12 +503,12 @@ public class MainActivity extends KqActivity
     static int PREF__higher_audio_quality = 2;
     static int PREF__video_call_quality = 2;
     static int PREF__X_audio_play_buffer_custom = 0;
-    static int PREF__udp_enabled = 0; // 0 -> Tox TCP mode, 1 -> Tox UDP mode
+    static int PREF__udp_enabled = 1; // 0 -> Tox TCP mode, 1 -> Tox UDP mode (NET-03: Use UDP, on by default)
     static int PREF__audiosource = 2; // 1 -> VOICE_COMMUNICATION, 2 -> VOICE_RECOGNITION
     static boolean PREF__orbot_enabled = false;
     /** KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy this run of Tox talks through, or null. */
     static SocksProxy PREF__own_proxy = null;
-    static boolean PREF__local_discovery_enabled = false;
+    static boolean PREF__local_discovery_enabled = true;
     static boolean PREF__ipv6_enabled = true;
     static boolean PREF__audiorec_asynctask = true;
     static boolean PREF__cam_recording_hint = false; // careful with this paramter!! it can break camerapreview buffer size!!
@@ -1013,7 +1013,13 @@ public class MainActivity extends KqActivity
         PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
         PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
         PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
-        PREF__local_discovery_enabled = settings.getBoolean("local_discovery_enabled", true);
+        // KHANDAQ (NET-03, NET-04, batch 0.2.112): Use UDP, Use IPv6 and Find contacts on the local network, read by
+        // create_tox (jni-c-toxcore.c) as the core starts. Until this batch the library ran with UDP and the local
+        // network whenever no proxy was on, whatever the switches said; NetworkDefaults.takeSwitchesOnce puts both on
+        // once, as Khandaq ran (the migration khandaq_ngc_udp_tcp_v3 had written UDP off), before they are read.
+        NetworkDefaults.takeSwitchesOnce(settings);
+        PREF__local_discovery_enabled = settings.getBoolean(NetworkDefaults.LAN, true);
+        PREF__ipv6_enabled = settings.getBoolean(NetworkDefaults.IPV6, true);
         PREF__force_udp_only = settings.getBoolean("force_udp_only", false);
         PREF__use_incognito_keyboard = settings.getBoolean("use_incognito_keyboard", true);
         PREF__speakerphone_tweak = settings.getBoolean("speakerphone_tweak", false);
@@ -1041,33 +1047,12 @@ public class MainActivity extends KqActivity
             PREF__X_battery_saving_timeout = 15;
         }
 
-        // NOTE (Khandaq): this migration sets PREF__udp_enabled=false ("TCP mode"), but it is
-        // currently a NO-OP at the transport level: the native layer in create_tox()
-        // (jni-c-toxcore.c, "options.udp_enabled = true;") unconditionally re-enables UDP, ignoring
-        // this flag. So the shipped libjni-c-toxcore.so ALWAYS runs UDP-enabled regardless of what we
-        // set here. That is actually acceptable today: NGC public-group discovery (the onion DHT
-        // announce-lookup a chat-id join depends on) needs UDP, and pure-TCP discovery is an unsolved
-        // toxcore-level gap. The real consequence is for joiners on UDP-blocked networks (mobile
-        // carriers / some regions): their chat-id join cannot complete (see HelperGroup
-        // .maybe_hint_udp_blocked) — the working bypass is a friend-assisted invite. The pref is kept
-        // so a future rebuilt .so that honors it can flip transport without another migration.
-        // Do NOT trust this flag to mean "TCP-only" until jni-c-toxcore.c:699 is rebuilt and shipped.
-        if (!settings.getBoolean("khandaq_ngc_udp_tcp_v3", false))
-        {
-            settings.edit().putBoolean("udp_enabled", false).
-                    putBoolean("khandaq_ngc_udp_tcp_v3", true).apply();
-        }
-
-        boolean tmp1 = settings.getBoolean("udp_enabled", false);
-
-        if (tmp1)
-        {
-            PREF__udp_enabled = 1;
-        }
-        else
-        {
-            PREF__udp_enabled = 0;
-        }
+        // KHANDAQ (NET-03, batch 0.2.112): the library takes Use UDP as set (never through a proxy). NGC public-group
+        // discovery (the onion DHT announce-lookup a join by chat ID depends on) needs UDP, and pure-TCP discovery is an
+        // unsolved toxcore-level gap: with UDP off, or on a network that blocks it (HelperGroup.maybe_hint_udp_blocked),
+        // a join by ID cannot complete and an invitation from a contact is the way in. The migration
+        // khandaq_ngc_udp_tcp_v3 that wrote it off, when nothing read it, is taken back once (NetworkDefaults).
+        PREF__udp_enabled = settings.getBoolean(NetworkDefaults.UDP, true) ? 1 : 0;
 
         try
         {
@@ -3353,6 +3338,11 @@ public class MainActivity extends KqActivity
                                        int ngc_video_max_quantizer, int ngc_audio_bitrate,
                                        int ngc_audio_samplerate, int ngc_audio_channels)
     {
+        // KHANDAQ (NET-03, NET-04): the switches as create_tox takes them; never the proxy's address.
+        final boolean udp_in_effect = NetworkDefaults.udp(udp == 1, orbot == 1);
+        HelperGeneric.logI(TAG, "init_tox_with_heal:udp=" + udp_in_effect + " ipv6=" + (ipv6 == 1) + " lan="
+                                + NetworkDefaults.lan(localdisc == 1, udp_in_effect) + " proxy=" + (orbot == 1)
+                                + " direct_only=" + NetworkDefaults.directOnly(force_udp == 1, udp_in_effect));
         final java.io.File sd = new java.io.File(app_files_directory, "savedata.tox");
         final java.io.File broken = new java.io.File(app_files_directory, "savedata.tox.broken");
         android.content.SharedPreferences prefs = null;
@@ -3959,7 +3949,13 @@ public class MainActivity extends KqActivity
         PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
         PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
         PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
-        PREF__local_discovery_enabled = settings.getBoolean("local_discovery_enabled", true);
+        // KHANDAQ (NET-03, NET-04, batch 0.2.112): Use UDP, Use IPv6 and Find contacts on the local network, read by
+        // create_tox (jni-c-toxcore.c) as the core starts. Until this batch the library ran with UDP and the local
+        // network whenever no proxy was on, whatever the switches said; NetworkDefaults.takeSwitchesOnce puts both on
+        // once, as Khandaq ran (the migration khandaq_ngc_udp_tcp_v3 had written UDP off), before they are read.
+        NetworkDefaults.takeSwitchesOnce(settings);
+        PREF__local_discovery_enabled = settings.getBoolean(NetworkDefaults.LAN, true);
+        PREF__ipv6_enabled = settings.getBoolean(NetworkDefaults.IPV6, true);
         PREF__force_udp_only = settings.getBoolean("force_udp_only", false);
         PREF__use_incognito_keyboard = settings.getBoolean("use_incognito_keyboard", true);
         PREF__speakerphone_tweak = settings.getBoolean("speakerphone_tweak", false);
@@ -4177,33 +4173,12 @@ public class MainActivity extends KqActivity
         }
 
 
-        // NOTE (Khandaq): this migration sets PREF__udp_enabled=false ("TCP mode"), but it is
-        // currently a NO-OP at the transport level: the native layer in create_tox()
-        // (jni-c-toxcore.c, "options.udp_enabled = true;") unconditionally re-enables UDP, ignoring
-        // this flag. So the shipped libjni-c-toxcore.so ALWAYS runs UDP-enabled regardless of what we
-        // set here. That is actually acceptable today: NGC public-group discovery (the onion DHT
-        // announce-lookup a chat-id join depends on) needs UDP, and pure-TCP discovery is an unsolved
-        // toxcore-level gap. The real consequence is for joiners on UDP-blocked networks (mobile
-        // carriers / some regions): their chat-id join cannot complete (see HelperGroup
-        // .maybe_hint_udp_blocked) — the working bypass is a friend-assisted invite. The pref is kept
-        // so a future rebuilt .so that honors it can flip transport without another migration.
-        // Do NOT trust this flag to mean "TCP-only" until jni-c-toxcore.c:699 is rebuilt and shipped.
-        if (!settings.getBoolean("khandaq_ngc_udp_tcp_v3", false))
-        {
-            settings.edit().putBoolean("udp_enabled", false).
-                    putBoolean("khandaq_ngc_udp_tcp_v3", true).apply();
-        }
-
-        boolean tmp1 = settings.getBoolean("udp_enabled", false);
-
-        if (tmp1)
-        {
-            PREF__udp_enabled = 1;
-        }
-        else
-        {
-            PREF__udp_enabled = 0;
-        }
+        // KHANDAQ (NET-03, batch 0.2.112): the library takes Use UDP as set (never through a proxy). NGC public-group
+        // discovery (the onion DHT announce-lookup a join by chat ID depends on) needs UDP, and pure-TCP discovery is an
+        // unsolved toxcore-level gap: with UDP off, or on a network that blocks it (HelperGroup.maybe_hint_udp_blocked),
+        // a join by ID cannot complete and an invitation from a contact is the way in. The migration
+        // khandaq_ngc_udp_tcp_v3 that wrote it off, when nothing read it, is taken back once (NetworkDefaults).
+        PREF__udp_enabled = settings.getBoolean(NetworkDefaults.UDP, true) ? 1 : 0;
 
         try
         {

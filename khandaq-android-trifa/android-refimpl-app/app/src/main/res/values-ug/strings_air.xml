@@ -312,7 +312,7 @@
     <string name="air_settings_connection">ئۇلىنىش</string>
     <string name="air_settings_restore_network">تور تەڭشەكلىرىنى ئەسلىگە قايتۇرۇش</string>
     <string name="air_settings_restore_network_question">تور تەڭشەكلىرىنى ئەسلىگە قايتۇرامسىز؟</string>
-    <string name="air_settings_restore_network_note">Tor، ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ۋە «پەقەت بىۋاسىتە ئۇلىنىش» تەڭشىكىلا يېڭى ئارخىپنىڭ قىممەتلىرىگە قايتىدۇ. ئۇلار Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، يەرلىك تور، Tor، ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ۋە «پەقەت بىۋاسىتە ئۇلىنىش» تەڭشىكىلا يېڭى ئارخىپنىڭ قىممەتلىرىگە قايتىدۇ. ئۇلار Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_settings_restore_network_verb">ئەسلىگە قايتۇرۇش</string>
     <string name="air_settings_network_restored">تور تەڭشەكلىرى ئەسلىگە قايتۇرۇلدى</string>
     <string name="air_settings_about">ھەققىدە</string>

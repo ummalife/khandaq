@@ -313,8 +313,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {"video_cam_resolution", "video_uv_reversed", "camera_get_preview_format", "use_H264_hw_encoding",
                  "h264_encoder_use_intra_refresh", "fps_half", "set_fps"},
                 // KHANDAQ (parity X-2, docs/PARITY-settings.md, Network): the own proxy's switch, its type, address
-                // and port, the three shown while it is on (PROXY_ROWS).
-                {"udp_enabled", "force_udp_only", "local_discovery_enabled", "orbot_enabled",
+                // and port, the three shown while it is on (PROXY_ROWS). NET-03, NET-04: Use UDP, Use IPv6 and Find
+                // contacts on the local network first, in the desktop's order, then Direct connections only and Tor.
+                {NetworkDefaults.UDP, NetworkDefaults.IPV6, NetworkDefaults.LAN, "force_udp_only", "orbot_enabled",
                  SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_TYPE, SocksProxy.PREF_OWN_HOST,
                  SocksProxy.PREF_OWN_PORT, "network_diagnostics"},
                 {"start_on_boot", BACKGROUND_WORK_KEY}};
@@ -352,8 +353,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 // drove (top_imageview2) went with the old header, and since QA live F16 the antispam changes
                 // only when the user asks (HelperFriend.add_friend_to_system).
                 "U_keep_nospam",
-                // create_tox (jni-c-toxcore.c) sets UDP and LAN discovery from the Tor choice alone.
-                "udp_enabled", "local_discovery_enabled",
                 // MainActivity.onResume sets PREF__message_paging_num_msgs_per_page to 0 right after reading it:
                 // every chat shows its whole history (task 19C).
                 "message_paging_num_msgs_per_page"};
@@ -442,6 +441,13 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         /** The pick, edit or gain dialog on screen, closed with the view. */
         @Nullable
         private AlertDialog airDialog;
+        /** Use UDP and the two proxies it cannot go through (followProxy). */
+        @Nullable
+        private TwoStatePreference udpSwitch;
+        @Nullable
+        private TwoStatePreference torSwitch;
+        @Nullable
+        private TwoStatePreference ownProxySwitch;
 
         @Override
         public void onCreate(Bundle savedInstanceState)
@@ -547,6 +553,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             final TwoStatePreference prefOwnProxy = (TwoStatePreference) findPreference(SocksProxy.PREF_OWN_ENABLED);
             final TwoStatePreference prefTor = (TwoStatePreference) findPreference("orbot_enabled");
             final TwoStatePreference prefDirectOnly = (TwoStatePreference) findPreference("force_udp_only");
+            udpSwitch = (TwoStatePreference) findPreference(NetworkDefaults.UDP);
+            torSwitch = prefTor;
+            ownProxySwitch = prefOwnProxy;
+            followProxy();
             final EditTextPreference prefOwnProxyHost = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_HOST);
             final EditTextPreference prefOwnProxyPort = (EditTextPreference) findPreference(SocksProxy.PREF_OWN_PORT);
             if (prefOwnProxy != null && prefTor != null && prefDirectOnly != null && prefOwnProxyHost != null
@@ -558,7 +568,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         return true;
                     }
                     final SocksProxy.Refusal refusal = SocksProxy.refusalToTurnOn(prefTor.isChecked(),
-                                                                                  prefDirectOnly.isChecked(),
+                                                                                  inEffect(prefDirectOnly),
                                                                                   prefOwnProxyHost.getText(),
                                                                                   prefOwnProxyPort.getText());
                     if (refusal == null)
@@ -592,7 +602,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         refuseProxySetting(preference, R.string.air_pref_tor_own_proxy_on);
                         return false;
                     }
-                    if (Boolean.TRUE.equals(newValue) && prefDirectOnly.isChecked())
+                    if (Boolean.TRUE.equals(newValue) && inEffect(prefDirectOnly))
                     {
                         refuseProxySetting(preference, R.string.air_pref_proxy_direct_only_on);
                         return false;
@@ -1106,7 +1116,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private View switchRow(final Context context, final TwoStatePreference preference, final boolean unsafe)
         {
             final AirSettingRow row = newRow(context, preference, false, unsafe);
-            final SwitchCompat toggle = row.withSwitch(preference.isChecked(), null);
+            final SwitchCompat toggle = row.withSwitch(shownOn(preference), null);
             row.setOnClickListener(v -> {
                 if (!takesTaps(preference))
                 {
@@ -1122,9 +1132,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             });
             airRows.add(() -> {
                 // Only a change moves the knob: setting the same state again would still start its animator.
-                if (toggle.isChecked() != preference.isChecked())
+                if (toggle.isChecked() != shownOn(preference))
                 {
-                    toggle.setChecked(preference.isChecked());
+                    toggle.setChecked(shownOn(preference));
                 }
                 row.detail(switchSummary(preference));
                 showEnabled(row, preference.isEnabled());
@@ -1394,6 +1404,44 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             return Math.max(MIC_GAIN_MIN, Math.min(MIC_GAIN_MAX, value));
         }
 
+        /**
+         * KHANDAQ (NET-03, as the desktop's Network page): Use UDP takes no taps while Tor or the own proxy is on, a
+         * proxy carrying TCP alone, and its line says so; the rows that need UDP follow it (android:dependency).
+         */
+        private void followProxy()
+        {
+            final TwoStatePreference udp = udpSwitch;
+            if (udp == null)
+            {
+                return;
+            }
+            final boolean proxy = (torSwitch != null && torSwitch.isChecked())
+                                  || (ownProxySwitch != null && ownProxySwitch.isChecked());
+            udp.setEnabled(!proxy);
+            udp.setSummary(proxy ? R.string.air_pref_udp_proxy : R.string.air_pref_network_next_start);
+        }
+
+        /**
+         * The state a switch shows: its own, but Use UDP and the rows that need it show off while what they need is
+         * off (the row takes no taps then), as the desktop's do; the choice stays for when it is back.
+         */
+        static boolean shownOn(final TwoStatePreference preference)
+        {
+            return preference.isChecked() && (preference.isEnabled() || !showsOffWhileOff(preference.getKey()));
+        }
+
+        static boolean showsOffWhileOff(@Nullable final String key)
+        {
+            return NetworkDefaults.UDP.equals(key) || NetworkDefaults.LAN.equals(key)
+                   || NetworkDefaults.DIRECT_ONLY.equals(key);
+        }
+
+        /** Direct connections only as it acts: on, with Use UDP on (its row takes taps then). */
+        private static boolean inEffect(final TwoStatePreference directOnly)
+        {
+            return directOnly.isChecked() && directOnly.isEnabled();
+        }
+
         /** As Preference.performClick: an off or unselectable preference takes no taps. */
         private static boolean takesTaps(final Preference preference)
         {
@@ -1419,7 +1467,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             if (refusal == SocksProxy.Refusal.NO_ADDRESS || refusal == SocksProxy.Refusal.NO_PORT)
             {
                 edit(refusal == SocksProxy.Refusal.NO_ADDRESS ? host : port, () -> {
-                    final SocksProxy.Refusal now = SocksProxy.refusalToTurnOn(tor.isChecked(), directOnly.isChecked(),
+                    final SocksProxy.Refusal now = SocksProxy.refusalToTurnOn(tor.isChecked(), inEffect(directOnly),
                                                                               host.getText(), port.getText());
                     if (now == null)
                     {
@@ -1571,6 +1619,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
 
         private void refreshAirRows()
         {
+            followProxy();
             if (airColumn == null)
             {
                 return;

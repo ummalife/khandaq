@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">ٿيم</string>
     <string name="pref_description_dark_mode">سسٽم مطابق، اونداهي، يا روشن. سيٽنگن مان نڪرڻ کان پوءِ لاڳو ٿيندو.</string>
-    <string name="pref_title_udp_enabled">UDP چالو ڪريو</string>
-    <string name="pref_description_udp_enabled">اڪثر موبائل ڊيوائسن تي UDP سان انٽرنيٽ ٽريفڪ گھڻو وڌي ويندي.\nتبديلي لاءِ ٻيهر شروع ڪرڻ ضروري آهي!\nشروعاتي سيٽنگ: بند</string>
     <string name="pref_title_compact_friendlist">سوڙهي رابطن جي لسٽ</string>
     <string name="pref_description_compact_friendlist">جيڪڏهن اوهان جي رابطن جي لسٽ وڏي آهي، ته ان کي وڌيڪ سوڙهو ڪريو</string>
     <string name="pref_title_notification_show_content">نوٽيفڪيشن جو مواد ڏيکاريو</string>
     <string name="pref_description_notification_show_content">نوٽيفڪيشن ۾ پيغام جي لکت ۽ موڪليندڙ ڏيکاريو</string>
     <string name="pref_title_custom_bootstrap_nodes">پنهنجا شروعاتي نوڊ استعمال ڪريو</string>
-    <string name="pref_title_local_discovery_enabled">LAN ۾ ڳولا</string>
-    <string name="pref_description_local_discovery_enabled">شروعاتي ڪنيڪشن لاءِ مقامي LAN جا نوڊ استعمال ڪريو</string>
     <string name="pref_title_U_keep_nospam">اسپام کان بچاءُ برقرار رکو</string>
     <string name="pref_description_U_keep_nospam">اسپام کان بچاءُ جي قدر برقرار رکو. هي محفوظ ناهي، صرف تڏهن چالو ڪريو جڏهن اوهان کي خبر هجي ته ڇا ڪري رهيا آهيو!</string>
     <string name="pref_title_speakerphone_tweak">ڪالن لاءِ اسپيڪر جو حل</string>

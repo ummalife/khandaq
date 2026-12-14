@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Verbindung</string>
     <string name="air_settings_restore_network">Netzwerkeinstellungen zurücksetzen</string>
     <string name="air_settings_restore_network_question">Netzwerkeinstellungen zurücksetzen?</string>
-    <string name="air_settings_restore_network_note">Tor, Ihr eigener Proxy und „Nur direkte Verbindungen“ kehren zu den Werten eines neuen Profils zurück. Die Änderungen gelten ab dem nächsten Start von Khandaq.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, das lokale Netzwerk, Tor, Ihr eigener Proxy und „Nur direkte Verbindungen“ kehren zu den Werten eines neuen Profils zurück. Die Änderungen gelten ab dem nächsten Start von Khandaq.</string>
     <string name="air_settings_restore_network_verb">Zurücksetzen</string>
     <string name="air_settings_network_restored">Netzwerkeinstellungen wiederhergestellt</string>
     <string name="air_settings_about">Über</string>

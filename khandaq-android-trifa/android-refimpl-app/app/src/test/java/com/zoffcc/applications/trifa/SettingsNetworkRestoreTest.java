@@ -22,8 +22,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 19C, NET-06): Settings > Network > Restore default network settings, as on iOS and the desktop: a
- * row in the danger style under the switches asks first, then Tor, the own proxy with its address and Direct
- * connections only go back to the values of a new profile, which the switches show at once.
+ * row in the danger style under the switches asks first, then Use UDP, Use IPv6, Find contacts on the local network
+ * (NET-03, NET-04), Tor, the own proxy with its address and Direct connections only go back to the values of a new
+ * profile, which the switches show at once.
  */
 public class SettingsNetworkRestoreTest
 {
@@ -50,13 +51,13 @@ public class SettingsNetworkRestoreTest
         final RecordingEditor editor = new RecordingEditor();
         NetworkDefaults.restore(editor);
         final String preferences = read("src/main/res/xml/pref_general.xml");
-        for (final String key : new String[]{"orbot_enabled", "force_udp_only", "own_proxy_enabled", "own_proxy_host",
-                                             "own_proxy_port"})
+        for (final String key : new String[]{"udp_enabled", "ipv6_enabled", "local_discovery_enabled", "orbot_enabled",
+                                             "force_udp_only", "own_proxy_enabled", "own_proxy_host", "own_proxy_port"})
         {
             assertTrue(key, editor.values.containsKey(key));
             assertEquals(key, defaultOf(preferences, key), String.valueOf(editor.values.get(key)));
         }
-        assertEquals(5, editor.values.size());
+        assertEquals(8, editor.values.size());
     }
 
     @Test

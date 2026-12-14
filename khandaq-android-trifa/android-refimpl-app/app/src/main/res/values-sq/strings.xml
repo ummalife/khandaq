@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Si sistemi, e errët ose e çelët. Zbatohet pasi të dilni nga Cilësimet.</string>
-    <string name="pref_title_udp_enabled">Aktivizo UDP</string>
-    <string name="pref_description_udp_enabled">Në shumicën e pajisjeve celulare, UDP shkakton shumë më tepër trafik interneti.\nNdryshimi kërkon RINISJE!\nParazgjedhja është JOAKTIV</string>
     <string name="pref_title_compact_friendlist">Listë kompakte e kontakteve</string>
     <string name="pref_description_compact_friendlist">E bën listën e kontakteve më kompakte, nëse keni shumë kontakte</string>
     <string name="pref_title_notification_show_content">Shfaq përmbajtjen e njoftimeve</string>
     <string name="pref_description_notification_show_content">Shfaq tekstin e mesazhit dhe dërguesin në njoftime</string>
     <string name="pref_title_custom_bootstrap_nodes">Përdor nyje bootstrap të personalizuara</string>
-    <string name="pref_title_local_discovery_enabled">Zbulimi në LAN</string>
-    <string name="pref_description_local_discovery_enabled">Përdor nyjet në LAN-in lokal për bootstrap</string>
     <string name="pref_title_U_keep_nospam">Ruaj antispamin</string>
     <string name="pref_description_U_keep_nospam">Ruan vlerën e antispamit. Kjo nuk është e sigurt, aktivizojeni vetëm nëse e dini çfarë po bëni!</string>
     <string name="pref_title_speakerphone_tweak">Rregullim i altoparlantit për thirrjet</string>

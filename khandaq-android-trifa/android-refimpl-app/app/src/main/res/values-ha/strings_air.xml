@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Haɗi</string>
     <string name="air_settings_restore_network">Maido da saitunan hanyar sadarwa na asali</string>
     <string name="air_settings_restore_network_question">A maido da saitunan hanyar sadarwa na asali?</string>
-    <string name="air_settings_restore_network_note">Tor, proxy ɗinku da “Haɗi kai tsaye kawai” za su koma ƙimomin sababbin bayanan martaba. Za su fara aiki lokacin da Khandaq ya sake farawa.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, hanyar sadarwa ta gida, Tor, proxy ɗinku da “Haɗi kai tsaye kawai” za su koma ƙimomin sababbin bayanan martaba. Za su fara aiki lokacin da Khandaq ya sake farawa.</string>
     <string name="air_settings_restore_network_verb">Maido</string>
     <string name="air_settings_network_restored">An maido da saitunan hanyar sadarwa</string>
     <string name="air_settings_about">Game da manhaja</string>

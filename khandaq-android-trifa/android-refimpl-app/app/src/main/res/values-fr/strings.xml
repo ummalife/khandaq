@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Thème</string>
     <string name="pref_description_dark_mode">Comme le système, sombre ou clair. S’applique après avoir quitté les paramètres.</string>
-    <string name="pref_title_udp_enabled">Activer UDP</string>
-    <string name="pref_description_udp_enabled">Sur la plupart des appareils mobiles, UDP génère beaucoup plus de trafic Internet.\nLa modification nécessite un REDÉMARRAGE !\nDésactivé par défaut</string>
     <string name="pref_title_compact_friendlist">Liste de contacts compacte</string>
     <string name="pref_description_compact_friendlist">Rendre la liste de contacts plus compacte si vous avez beaucoup de contacts</string>
     <string name="pref_title_notification_show_content">Afficher le contenu des notifications</string>
     <string name="pref_description_notification_show_content">Afficher le texte du message et l’expéditeur dans les notifications</string>
     <string name="pref_title_custom_bootstrap_nodes">Utiliser des nœuds d’amorçage personnalisés</string>
-    <string name="pref_title_local_discovery_enabled">Découverte sur le réseau local</string>
-    <string name="pref_description_local_discovery_enabled">Utiliser des nœuds du réseau local pour l’amorçage</string>
     <string name="pref_title_U_keep_nospam">Conserver le NoSpam</string>
     <string name="pref_description_U_keep_nospam">Conserver la valeur NoSpam. Ce n’est pas sûr : activez-le uniquement si vous savez ce que vous faites !</string>
     <string name="pref_title_speakerphone_tweak">Correctif du haut-parleur pour les appels</string>

@@ -302,7 +302,7 @@
     <string name="air_settings_connection">Sambungan</string>
     <string name="air_settings_restore_network">Pulihkan tetapan rangkaian lalai</string>
     <string name="air_settings_restore_network_question">Pulihkan tetapan rangkaian lalai?</string>
-    <string name="air_settings_restore_network_note">Tor, proksi anda sendiri dan “Sambungan terus sahaja” dikembalikan kepada nilai profil baharu. Perubahan berkuat kuasa apabila Khandaq dimulakan seterusnya.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, rangkaian setempat, Tor, proksi anda sendiri dan “Sambungan terus sahaja” dikembalikan kepada nilai profil baharu. Perubahan berkuat kuasa apabila Khandaq dimulakan seterusnya.</string>
     <string name="air_settings_restore_network_verb">Pulihkan</string>
     <string name="air_settings_network_restored">Tetapan rangkaian dipulihkan</string>
     <string name="air_settings_about">Perihal</string>

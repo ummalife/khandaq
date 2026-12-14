@@ -312,7 +312,7 @@
     <string name="air_settings_connection">اتصال</string>
     <string name="air_settings_restore_network">بازگرداندن تنظیمات پیش‌فرض شبکه</string>
     <string name="air_settings_restore_network_question">تنظیمات پیش‌فرض شبکه بازگردانده شود؟</string>
-    <string name="air_settings_restore_network_note">Tor، پروکسی خودتان و «فقط اتصال مستقیم» به مقادیر یک پروفایل جدید برمی‌گردند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شوند.</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، شبکهٔ محلی، Tor، پروکسی خودتان و «فقط اتصال مستقیم» به مقادیر یک پروفایل جدید برمی‌گردند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شوند.</string>
     <string name="air_settings_restore_network_verb">بازگرداندن</string>
     <string name="air_settings_network_restored">تنظیمات شبکه بازگردانده شد</string>
     <string name="air_settings_about">درباره</string>

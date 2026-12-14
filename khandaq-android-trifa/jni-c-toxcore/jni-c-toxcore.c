@@ -705,32 +705,17 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
         options.proxy_type = TOX_PROXY_TYPE_NONE;
     }
 
-    if(udp_enabled == 1)
-    {
-        options.udp_enabled = true;
-    }
-    else
-    {
-        options.udp_enabled = false; // set TCP as default mode for android !!
-    }
-
-    // KHANDAQ (audit #9): NGC public groups want UDP for DHT announce, BUT UDP cannot traverse the SOCKS5
-    // proxy, so force-enabling it under Orbot leaked the user's real IP via direct DHT packets from the
-    // real interface — full deanonymization of someone who explicitly chose Tor. When Orbot is on, stay
-    // TCP-relay-only even though NGC public-group announce degrades; anonymity must win over reachability.
-    // (Native change — needs a jni-c-toxcore.so CI rebuild to take effect.)
-    if (orbot_enabled == 1)
-    {
-        options.udp_enabled = false;
-        options.local_discovery_enabled = false;
-        options.hole_punching_enabled = false;
-    }
-    else
-    {
-        options.udp_enabled = true;
-        options.local_discovery_enabled = true;
-        options.hole_punching_enabled = true;
-    }
+    // KHANDAQ (NET-03, NET-04, docs/PARITY-settings.md, batch 0.2.112): Use UDP and Find contacts on the local
+    // network of Settings > Network, read as the core starts, as the desktop reads them (toxoptions.cpp): UDP as set,
+    // and never through a proxy (Orbot or the person's own), which carries TCP alone: UDP beside it would leave from
+    // the real interface and give the real address away (audit #9); LAN discovery only with UDP, a limit of toxcore.
+    // Until this build UDP and LAN discovery were on whenever no proxy was, whatever the switches said.
+    const bool udp_on = (udp_enabled == 1) && (orbot_enabled != 1);
+    options.udp_enabled = udp_on;
+    options.local_discovery_enabled = udp_on && (local_discovery_enabled_ == 1);
+    options.hole_punching_enabled = udp_on;
+    dbg(2, "create_tox:udp=%d ipv6=%d local_discovery=%d proxy=%d", (int)options.udp_enabled,
+        (int)options.ipv6_enabled, (int)options.local_discovery_enabled, (int)(orbot_enabled == 1));
     options.dht_announcements_enabled = true;
     // options.tcp_port = tcp_port;
     options.tcp_port = 0; // TCP relay is disabled !!
@@ -1933,8 +1918,9 @@ typedef struct
 } JavaUtf8Bytes;
 
 /*
- * Get standard UTF-8 bytes from a Java String.
- * GetStringUTFChars uses modified UTF-8 and corrupts emoji / supplementary characters on Android.
+ * Get standard UTF-8 bytes from a Java String, by String.getBytes("UTF-8"). GetStringUTFChars promises only modified
+ * UTF-8 by the JNI contract (a character outside the BMP as 6 bytes of CESU-8); Android 13's runtime gave the standard
+ * 4 bytes of an emoji all the same (13.12.2026), other versions were not checked.
  * Returns 0 on success, -1 on failure.
  */
 static int jni_get_java_utf8_bytes(JNIEnv *env, jstring jstr, JavaUtf8Bytes *out)
@@ -2004,9 +1990,10 @@ static void jni_release_java_utf8_bytes(JNIEnv *env, JavaUtf8Bytes *in)
 
 /*
  * KHANDAQ (batch 0.2.111): the bytes of a byte[] that Java made with getBytes(UTF_8), for the text of a group
- * (a password, a message), so that toxcore gets standard UTF-8 and no modified UTF-8 of GetStringUTFChars: an emoji
- * went out as 6 bytes of CESU, and a password with one never matched the one the desktop or iOS set. A null array
- * gives no bytes. The copy is wiped and freed by jni_release_java_bytes.
+ * (a password, a message), so that toxcore gets standard UTF-8 whatever the runtime. The bridges read a String with
+ * GetStringUTFChars, which the JNI contract makes modified UTF-8 (a character outside the BMP as 6 bytes of CESU-8);
+ * Android 13's runtime gave the standard 4 bytes of an emoji there all the same (13.12.2026), other versions were not
+ * checked. A null array gives no bytes. The copy is wiped and freed by jni_release_java_bytes.
  * Returns 0 on success, -1 on failure.
  */
 typedef struct
@@ -3246,10 +3233,10 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
     // tox_set_filetransfer_resumable(false);
     // -------- resumable FTs: not working fully yet, so turn it off --------
 
-    if (force_udp_mode == 1)
-    {
-        tox_set_force_udp_only_mode(true);
-    }
+    // KHANDAQ (NET-03, batch 0.2.112): Direct connections only needs UDP, which a proxy or Use UDP off leaves out
+    // (create_tox): with neither UDP nor relays Tox would reach nothing. Set either way, so a start after it was
+    // turned off in the same process does not keep it.
+    tox_set_force_udp_only_mode((force_udp_mode == 1) && (udp_enabled == 1) && (orbot_enabled != 1));
 
     // ----------- create Tox instance -----------
     const char *proxy_host_str = (*env)->GetStringUTFChars(env, proxy_host, NULL);
@@ -7729,9 +7716,9 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1join(JNIEnv *env, jo
     Tox_Err_Group_Join error;
     uint32_t res = 0;
 
-    // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it.
-    // GetStringUTFChars gives modified UTF-8: a character outside the BMP became 6 bytes of CESU that
-    // every peer decodes as two U+FFFD, and the 128-byte limit was checked on those wrong bytes.
+    // KHANDAQ (docs/NAMES.md §3.4): the name goes out as standard UTF-8, as tox_self_set_name sends it, and the
+    // 128-byte limit is checked on those bytes. GetStringUTFChars promises only modified UTF-8 (a character outside
+    // the BMP as 6 bytes of CESU-8, two U+FFFD to every peer); Android 13's runtime gave the standard bytes.
     JavaUtf8Bytes my_peer_name_utf8 = {0};
     if (jni_get_java_utf8_bytes(env, (jstring)my_peer_name, &my_peer_name_utf8) != 0)
     {
@@ -8067,8 +8054,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1set_1topic(JNIEnv *e
     Tox_Err_Group_Topic_Set error;
     bool res = false;
 
-    // Always use standard UTF-8 bytes. GetStringUTFChars uses modified UTF-8 and
-    // corrupts emoji / supplementary characters on Android (crash or wrong topic).
+    // Always standard UTF-8 bytes, from String.getBytes: GetStringUTFChars promises only modified UTF-8
+    // (a character outside the BMP as 6 bytes of CESU-8).
     const jclass stringClass = (*env)->GetObjectClass(env, topic);
     if (stringClass == NULL)
     {
@@ -9332,7 +9319,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1new(JNIEnv *env, job
     Tox_Err_Group_New error;
 
     // KHANDAQ (docs/NAMES.md §3.4): the group name and the own name go out as standard UTF-8, as
-    // tox_self_set_name sends a name; GetStringUTFChars gave modified UTF-8 (an emoji as 6 bytes of CESU).
+    // tox_self_set_name sends a name; GetStringUTFChars promises only modified UTF-8 (a character outside the BMP as
+    // 6 bytes of CESU-8).
     JavaUtf8Bytes group_name_utf8 = {0};
     if (jni_get_java_utf8_bytes(env, (jstring)group_name, &group_name_utf8) != 0)
     {
@@ -9462,8 +9450,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1message(JNIEnv
     bool res;
     Tox_Err_Group_Send_Message error;
 
-    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
-    // modified UTF-8, an emoji as 6 bytes of CESU.
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes), not a String read by
+    // GetStringUTFChars, which promises only modified UTF-8.
     JavaBytes message_bytes;
     if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
     {
@@ -9526,8 +9514,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
     bool res;
     Tox_Err_Group_Send_Private_Message error;
 
-    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
-    // modified UTF-8, an emoji as 6 bytes of CESU.
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes), not a String read by
+    // GetStringUTFChars, which promises only modified UTF-8.
     JavaBytes message_bytes;
     if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
     {
@@ -9637,8 +9625,8 @@ Java_com_zoffcc_applications_trifa_MainActivity_tox_1group_1send_1private_1messa
         free(peer_public_key_string2);
     }
 
-    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes): it went out as
-    // modified UTF-8, an emoji as 6 bytes of CESU.
+    // KHANDAQ (batch 0.2.111): the message as the UTF-8 bytes Java made (jni_get_java_bytes), not a String read by
+    // GetStringUTFChars, which promises only modified UTF-8.
     JavaBytes message_bytes;
     if (jni_get_java_bytes(env, (jbyteArray)message, &message_bytes) != 0)
     {

@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">تھیم</string>
     <string name="pref_description_dark_mode">سسٹم دے مطابق، گوڑھی، یا ہلکی۔ سیٹنگاں توں باہر آوݨ مگروں لاگو ہوندا اے۔</string>
-    <string name="pref_title_udp_enabled">UDP چالو کرو</string>
-    <string name="pref_description_udp_enabled">بہتیاں موبائل ڈیوائساں لئی UDP نال انٹرنیٹ ٹریفک بہت ودھ جاندی اے۔\nبدلݨ مگروں ری سٹارٹ ضروری اے!\nاصل سیٹنگ بند اے</string>
     <string name="pref_title_compact_friendlist">رابطیاں دی سنگھݨی لسٹ</string>
     <string name="pref_description_compact_friendlist">جے تہاڈے بہت سارے رابطے نیں، تاں رابطیاں دی لسٹ نوں سنگھݨا کرو</string>
     <string name="pref_title_notification_show_content">اطلاع دا مواد وکھاؤ</string>
     <string name="pref_description_notification_show_content">اطلاعاں وچ سنیہے دی لکھت تے گھلݨ والا وکھاؤ</string>
     <string name="pref_title_custom_bootstrap_nodes">اپݨے بوٹ سٹریپ نوڈ ورتو</string>
-    <string name="pref_title_local_discovery_enabled">LAN وچ لبھݨا</string>
-    <string name="pref_description_local_discovery_enabled">بوٹ سٹریپ لئی لوکل LAN دے نوڈ ورتو</string>
     <string name="pref_title_U_keep_nospam">NoSpam رکھو</string>
     <string name="pref_description_U_keep_nospam">NoSpam دی ویلیو رکھو۔ ایہہ محفوظ نہیں، صرف تاں چالو کرو جے تہانوں پتہ اے کہ تسیں کی کر رہے او!</string>
     <string name="pref_title_speakerphone_tweak">کالاں لئی سپیکر دا حل</string>

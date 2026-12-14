@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">تېما</string>
     <string name="pref_description_dark_mode">سىستېمىغا ماس، قاراڭغۇ ياكى يورۇق. تەڭشەكلەردىن چىققاندىن كېيىن كۈچكە ئىگە بولىدۇ.</string>
-    <string name="pref_title_udp_enabled">UDP نى قوزغىتىش</string>
-    <string name="pref_description_udp_enabled">كۆپ قىسىم كۆچمە ئۈسكۈنىلەردە UDP تېخىمۇ كۆپ ئىنتېرنېت ئېقىمى سەرپ قىلىدۇ.\nئۆزگەرتىش ئۈچۈن قايتا قوزغىتىش كېرەك!\nكۆڭۈلدىكى ھالىتى: تاقاق</string>
     <string name="pref_title_compact_friendlist">ئىخچام ئالاقىداشلار تىزىملىكى</string>
     <string name="pref_description_compact_friendlist">ئالاقىداشلىرىڭىز كۆپ بولسا، ئالاقىداشلار تىزىملىكىنى ئىخچاملاش</string>
     <string name="pref_title_notification_show_content">ئۇقتۇرۇش مەزمۇنىنى كۆرسىتىش</string>
     <string name="pref_description_notification_show_content">ئۇقتۇرۇشلاردا ئۇچۇر تېكىستى ۋە يوللىغۇچىنى كۆرسىتىش</string>
     <string name="pref_title_custom_bootstrap_nodes">ئۆزى بەلگىلىگەن باشلانغۇچ تۈگۈنلەرنى ئىشلىتىش</string>
-    <string name="pref_title_local_discovery_enabled">يەرلىك توردىن تېپىش</string>
-    <string name="pref_description_local_discovery_enabled">LAN يەرلىك تورىدىكى تۈگۈنلەرنى باشلانغۇچ تۈگۈن قىلىپ ئىشلىتىش</string>
     <string name="pref_title_U_keep_nospam">ئەخلەت توسقۇچنى ساقلاپ قېلىش</string>
     <string name="pref_description_U_keep_nospam">ئەخلەت توسقۇچنىڭ قىممىتىنى ساقلاپ قېلىش. بۇ بىخەتەر ئەمەس، پەقەت نېمە قىلىۋاتقانلىقىڭىزنى بىلسىڭىزلا قوزغىتىڭ!</string>
     <string name="pref_title_speakerphone_tweak">چاقىرىقتا ياڭراتقۇ ئۈچۈن تۈزىتىش</string>

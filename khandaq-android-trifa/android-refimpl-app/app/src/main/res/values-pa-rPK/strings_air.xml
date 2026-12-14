@@ -312,7 +312,7 @@
     <string name="air_settings_connection">کنکشن</string>
     <string name="air_settings_restore_network">اصل نیٹ ورک سیٹنگاں بحال کرو</string>
     <string name="air_settings_restore_network_question">اصل نیٹ ورک سیٹنگاں بحال کرو؟</string>
-    <string name="air_settings_restore_network_note">Tor، تہاڈی اپݨی پراکسی تے “صرف سدھے کنکشن” نویں پروفائل والیاں سیٹنگاں اُتے واپس آ جاندے نیں۔ ایہہ اگلی واری Khandaq چالو ہوݨ اُتے لاگو ہوݨ گے۔</string>
+    <string name="air_settings_restore_network_note">UDP، IPv6، لوکل نیٹ ورک، Tor، تہاڈی اپݨی پراکسی تے “صرف سدھے کنکشن” نویں پروفائل والیاں سیٹنگاں اُتے واپس آ جاندے نیں۔ ایہہ اگلی واری Khandaq چالو ہوݨ اُتے لاگو ہوݨ گے۔</string>
     <string name="air_settings_restore_network_verb">بحال کرو</string>
     <string name="air_settings_network_restored">نیٹ ورک سیٹنگاں بحال ہو گئیاں</string>
     <string name="air_settings_about">بارے</string>

@@ -34,16 +34,12 @@
 
 
 
-    <string name="pref_title_udp_enabled">engedélyezze az UDP-t</string>
-    <string name="pref_description_udp_enabled">a legtöbb mobil eszköznél az UDP sokkal több internetes forgalmat fog okozni. \nMódosításhoz RESTART kell! \nA alapértelmezett beállítás KI van kapcsolva</string>
 
 
 
 
 
 
-    <string name="pref_title_local_discovery_enabled">LAN felfedezés</string>
-    <string name="pref_description_local_discovery_enabled">használja a helyi LAN csomópontjait a rendszerindításhoz</string>
 
     <string name="pref_title_U_keep_nospam">tartsa a NoSpam-ot</string>
     <string name="pref_description_U_keep_nospam">tartsa a NoSpam értéket. Ez nem biztonságos, csak akkor aktiválja, ha tudja, mit csinál!</string>

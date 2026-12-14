@@ -331,7 +331,7 @@
     <!-- KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, as on iOS and the desktop. -->
     <string name="air_settings_restore_network">Restore default network settings</string>
     <string name="air_settings_restore_network_question">Restore default network settings?</string>
-    <string name="air_settings_restore_network_note">Tor, your own proxy and Direct connections only go back to the values of a new profile. They take effect the next time Khandaq starts.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, the local network, Tor, your own proxy and Direct connections only go back to the values of a new profile. They take effect the next time Khandaq starts.</string>
     <string name="air_settings_restore_network_verb">Restore</string>
     <string name="air_settings_network_restored">Network settings restored</string>
     <string name="air_settings_about">About</string>

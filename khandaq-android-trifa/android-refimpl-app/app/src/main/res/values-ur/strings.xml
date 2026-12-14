@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">تھیم</string>
     <string name="pref_description_dark_mode">سسٹم کے مطابق، ڈارک یا لائٹ۔ “ترتیبات” سے نکلنے کے بعد لاگو ہوتا ہے۔</string>
-    <string name="pref_title_udp_enabled">UDP فعال کریں</string>
-    <string name="pref_description_udp_enabled">زیادہ تر موبائل ڈیوائسز پر UDP سے انٹرنیٹ ٹریفک بہت بڑھ جاتا ہے۔\nتبدیلی کے لیے ری اسٹارٹ ضروری ہے!\nڈیفالٹ ترتیب بند ہے</string>
     <string name="pref_title_compact_friendlist">کمپیکٹ رابطہ فہرست</string>
     <string name="pref_description_compact_friendlist">اگر آپ کی رابطہ فہرست بڑی ہے تو اسے زیادہ کمپیکٹ بنائیں</string>
     <string name="pref_title_notification_show_content">نوٹیفکیشن کا مواد دکھائیں</string>
     <string name="pref_description_notification_show_content">نوٹیفکیشنز میں پیغام کا متن اور بھیجنے والا دکھائیں</string>
     <string name="pref_title_custom_bootstrap_nodes">اپنی مرضی کے بوٹ اسٹریپ نوڈز استعمال کریں</string>
-    <string name="pref_title_local_discovery_enabled">LAN میں تلاش</string>
-    <string name="pref_description_local_discovery_enabled">بوٹ اسٹریپ کے لیے مقامی LAN کے نوڈز استعمال کریں</string>
     <string name="pref_title_U_keep_nospam">NoSpam برقرار رکھیں</string>
     <string name="pref_description_U_keep_nospam">NoSpam کی قدر برقرار رکھیں۔ یہ محفوظ نہیں، اسے صرف تب فعال کریں جب آپ جانتے ہوں کہ آپ کیا کر رہے ہیں!</string>
     <string name="pref_title_speakerphone_tweak">کالز کے لیے اسپیکر کی درستی</string>

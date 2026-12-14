@@ -312,7 +312,7 @@
     <string name="air_settings_connection">Байланыс</string>
     <string name="air_settings_restore_network">Әдепкі желі баптауларын қалпына келтіру</string>
     <string name="air_settings_restore_network_question">Әдепкі желі баптаулары қалпына келтірілсін бе?</string>
-    <string name="air_settings_restore_network_note">Tor, өз проксиңіз және «Тек тікелей қосылымдар» жаңа профильдің мәндеріне қайтады. Олар Khandaq келесі рет іске қосылғанда күшіне енеді.</string>
+    <string name="air_settings_restore_network_note">UDP, IPv6, жергілікті желі, Tor, өз проксиңіз және «Тек тікелей қосылымдар» жаңа профильдің мәндеріне қайтады. Олар Khandaq келесі рет іске қосылғанда күшіне енеді.</string>
     <string name="air_settings_restore_network_verb">Қалпына келтіру</string>
     <string name="air_settings_network_restored">Желі баптаулары қалпына келтірілді</string>
     <string name="air_settings_about">Қолданба туралы</string>

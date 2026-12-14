@@ -160,15 +160,11 @@
     </string-array>
     <string name="pref_title_dark_mode">Tema</string>
     <string name="pref_description_dark_mode">Wek pergalê, tarî an ronî. Piştî derketina ji Mîhengan derbasdar dibe.</string>
-    <string name="pref_title_udp_enabled">UDP çalak bikin</string>
-    <string name="pref_description_udp_enabled">li ser piraniya amûrên mobîl UDP dê gelek trafîka înternetê zêdetir çêbike.\nGuhertin pêdivî bi DESTPÊKIRINA JI NÛ VE heye!\nMîhenga jixweber GIRTÎ ye</string>
     <string name="pref_title_compact_friendlist">Lîsteya têkiliyan a teng</string>
     <string name="pref_description_compact_friendlist">Heke lîsteyeke we ya mezin a têkiliyan hebe, wê tengtir bikin</string>
     <string name="pref_title_notification_show_content">Naveroka agahdariyan nîşan bidin</string>
     <string name="pref_description_notification_show_content">Nivîsa peyamê û şanderê di agahdariyan de nîşan bidin</string>
     <string name="pref_title_custom_bootstrap_nodes">Girêkên bootstrap ên taybet bi kar bînin</string>
-    <string name="pref_title_local_discovery_enabled">Dîtina LAN</string>
-    <string name="pref_description_local_discovery_enabled">ji bo bootstrapê girêkên LAN a herêmî bi kar bînin</string>
     <string name="pref_title_U_keep_nospam">Dijspamê biparêzin</string>
     <string name="pref_description_U_keep_nospam">nirxa Dijspamê biparêzin. Ev ne ewle ye, tenê heke hûn dizanin çi dikin çalak bikin!</string>
     <string name="pref_title_speakerphone_tweak">Sererastkirina bilindgoyê ji bo bangan</string>

@@ -10,8 +10,23 @@ import XCTest
 /// names, the three packets byte by byte and the ones a reader drops, who has a timer, the timer of a chat with a person
 /// (a packet that comes, a change made here, two devices run through changes and deliveries), our own timer in a group,
 /// the end of a message, which of two ends is kept, the ends sent again to a member who joins, the time left, serves and
-/// backups, and the default timer of a chat that begins (OCTAutoDelete).
+/// backups, the default timer of a chat that begins, and which relayed end of a group is taken (version 2.1)
+/// (OCTAutoDelete). Every family is counted: a case the file gains or loses shows here.
 final class AutoDeleteVectorsTests: XCTestCase {
+    /// The cases of each family, as tools/auto-delete/build_auto_delete_vectors.py prints them.
+    private static let familyCounts: [String: Int] = [
+        "periods": 38, "packets": 8, "drops": 22, "may": 12, "person": 14, "set": 9, "scenarios": 8, "expiry": 23,
+        "ends": 5, "resend": 2, "remaining": 10, "serve": 7, "newChat": 10, "privateEnds": 16, "relayed": 10,
+    ]
+
+    func testEveryFamilyHasItsNumberOfCases() throws {
+        let all = try XCTUnwrap(try vectors()["cases"] as? [String: Any])
+        XCTAssertEqual(Set(all.keys), Set(Self.familyCounts.keys), "a family the tests do not know, or one gone")
+        for (family, count) in Self.familyCounts {
+            XCTAssertEqual((all[family] as? [Any])?.count, count, family)
+        }
+    }
+
     func testTheConstantsAreTheContracts() throws {
         let c = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
         XCTAssertEqual(int(c["minPeriod"]), kOCTAutoDeleteMinPeriod)
@@ -31,6 +46,7 @@ final class AutoDeleteVectorsTests: XCTestCase {
         XCTAssertEqual(int(c["personSettingId"]), Int64(kOCTAutoDeleteTimerPacketId))
         XCTAssertEqual(int(c["personTagId"]), Int64(kOCTAutoDeleteEndPacketId))
         XCTAssertEqual(int(c["groupTagId"]), Int64(kOCTAutoDeleteGroupEndPacketId))
+        XCTAssertEqual(int(c["relayWindowMs"]), kOCTAutoDeleteRelayWindowMs)
         XCTAssertEqual(c["lines"] as? [String], [kOCTAutoDeleteLineOurSet, kOCTAutoDeleteLineOurOff, kOCTAutoDeleteLineOurDefault,
                                                  kOCTAutoDeleteLineTheirSet, kOCTAutoDeleteLineTheirOff,
                                                  kOCTAutoDeleteLineTheirDefault, kOCTAutoDeleteLineOwnSet,
@@ -394,6 +410,29 @@ final class AutoDeleteVectorsTests: XCTestCase {
             }
         }
         XCTAssertEqual(counts, ["packet": 5, "bind": 10, "resend": 1])
+    }
+
+    /// Section 8, rule 1 (version 2.1): a relayed end of a group only privately from the member whose serve stored that
+    /// very row here, within 60 s of its storing; the author's own whatever brought the row.
+    func testARelayedEndIsTakenOnlyFromTheMemberWhoServedItsRow() throws {
+        var taken = 0
+        let list = try cases("relayed")
+        for item in list {
+            let name = item["name"] as? String ?? ""
+            let end = try XCTUnwrap(item["end"] as? [String: Any], name)
+            let row = try XCTUnwrap(item["row"] as? [String: Any], name)
+            let expect = try XCTUnwrap(item["expect"] as? Bool, name)
+            let got = OCTAutoDelete.takesGroupEnd(from: try XCTUnwrap(end["from"] as? String, name),
+                                                  author: try XCTUnwrap(end["author"] as? String, name),
+                                                  privately: end["privately"] as? Bool ?? false,
+                                                  arrivedMs: int(end["arrived"]),
+                                                  servedBy: row["servedBy"] as? String,
+                                                  storedMs: int(row["stored"]))
+            XCTAssertEqual(got, expect, name)
+            taken += got ? 1 : 0
+        }
+        XCTAssertEqual(list.count, 10)
+        XCTAssertEqual(taken, 4)
     }
 
     func testTheTimeLeftUnderTheMenu() throws {

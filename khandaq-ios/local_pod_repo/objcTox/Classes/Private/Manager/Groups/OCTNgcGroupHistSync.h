@@ -131,6 +131,15 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
  */
 @property (nonatomic, copy, nullable) void (^authorRelayedFileBlock)(OCTChat *chat, OCTMessageAbstract *message);
 
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): a row of a serve is about to be stored, right
+ * before its insert block: the member `serverPeerId` served it, a text by its message id (`fileIdHex` nil) or a file by
+ * its id. Only that member's relayed end may name the row, within a minute. Nil: nothing is kept of where a row came from.
+ */
+@property (nonatomic, copy, nullable) void (^servedRowBlock)(OCTChat *chat, uint32_t groupNumber, uint32_t serverPeerId,
+                                                              NSString *authorPubkeyHex, uint32_t messageId,
+                                                              NSString *_Nullable fileIdHex);
+
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not, for the name of a file the group's history brings (OCTFileTools createNewGroupFilePathInDirectory:...).
 @property (nonatomic, copy, nullable) NSSet<NSString *> *(^incomingFileNamesInUseBlock)(uint32_t groupNumber);

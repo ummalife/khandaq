@@ -3685,7 +3685,7 @@ bool Widget::albumAlertWords(const GroupId& groupId, const ToxPk& authorPk, QStr
 
 bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
                                   const QString& message_, bool notify, bool backlog,
-                                  bool mentioned, bool file)
+                                  bool mentioned, bool file, const QString& entry)
 {
     // KHANDAQ (30.11.2026): the item of an album whose entry was just made alerts for its album,
     // or not at all (albumFileShown).
@@ -3734,15 +3734,19 @@ bool Widget::newGroupMessageAlert(const GroupId& groupId, const ToxPk& authorPk,
     // A message that only counts (no mention while Only when someone mentions you is on) makes no
     // notification either, as it makes no sound.
     if (shows) {
+        // KHANDAQ (task 31): what spoke of the entry, to take back when it goes (groupEntryGone).
         if (QWidget* const front = bandWindow(this, notificationsOn() && !isLocked())) {
             showGroupBand(front, *g, authorPk, message,
                           file ? Air::Notify::Event::GroupFile : Air::Notify::Event::GroupMessage);
+            alertedBand = AirBanner::current(front);
+            bandEntry = entry;
         } else {
             auto notificationData =
                 notificationGenerator->groupMessageNotification(g, authorPk, message, file);
             showSystemNotification(notificationData, [this, groupId] {
                 openAirEntry(AirSource::groupEntryId(groupId));
             });
+            notifiedEntry = entry;
         }
     }
 
@@ -6823,9 +6827,12 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
                 return;
             }
         }
+        // KHANDAQ (task 31): the entry the alert speaks of, as the auto-delete names it.
         const bool alerted =
             newGroupMessageAlert(groupId, author, AirStrings::messageWords(message.content),
-                                 attention.notifies, synced, isTargeted);
+                                 attention.notifies, synced, isTargeted, false,
+                                 Air::textEntryKey(groupId.toString(), author.toString(),
+                                                   message.timestamp.toMSecsSinceEpoch()));
         // The row carries an @ until the group is opened (GroupChatroom::resetEventFlags).
         if (alerted && isTargeted) {
             if (Group* group = groupList->findGroup(groupId)) {
@@ -8089,18 +8096,18 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
 void Widget::groupEntryGone(const GroupId& groupId, const ChatHistory& chatLog, ChatLogIdx idx,
                             const QString& entry)
 {
-    std::ignore = entry;
-    if (!airSource) {
-        return;
-    }
-    const QString entryId = AirSource::groupEntryId(groupId);
-    const int unread = airSource->unreadCount(entryId);
-    if (unread > 0 && chatLog.countedUnread(idx, unread)) {
-        airSource->dropUnread(entryId, 1);
-        if (!airSource->anyUnread()) {
-            resetIcon();
+    if (airSource) {
+        const QString entryId = AirSource::groupEntryId(groupId);
+        const int unread = airSource->unreadCount(entryId);
+        if (unread > 0 && chatLog.countedUnread(idx, unread)) {
+            airSource->dropUnread(entryId, 1);
+            if (!airSource->anyUnread()) {
+                resetIcon();
+            }
         }
     }
+    // KHANDAQ (task 31): the band or the notification that spoke of it, as for a person.
+    entryAlertGone(entry);
 }
 
 void Widget::friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QString& entry)
@@ -8121,6 +8128,11 @@ void Widget::friendEntryGone(const ToxPk& friendPk, ChatLogIdx idx, const QStrin
             }
         }
     }
+    entryAlertGone(entry);
+}
+
+void Widget::entryAlertGone(const QString& entry)
+{
     if (entry.isEmpty()) {
         return;
     }

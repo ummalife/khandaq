@@ -7658,6 +7658,7 @@ int Core::createGroup(const QString& groupName, Tox_Group_Privacy_State privacyS
     emit saveRequest();
     reconnectGroupIfDisconnected(static_cast<uint32_t>(groupId));
     emit emptyGroupCreated(groupId, getGroupPersistentId(groupId), groupName);
+    emit groupCreatedHere(static_cast<int>(groupId));
     return static_cast<int>(groupId);
 }
 

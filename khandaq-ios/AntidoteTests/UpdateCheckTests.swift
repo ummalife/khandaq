@@ -33,6 +33,9 @@ final class UpdateCheckTests: XCTestCase {
     private var clock = UpdateCheckTests.now
     private var online = true
     private var inFront = true
+    /// KHANDAQ (NET-02): the way the requests go, as the settings would give it; and the last session the check made.
+    private var route: UpdateFetch.Route = .direct
+    private var lastConfiguration: URLSessionConfiguration?
     /// The checks scheduled and not cancelled, in the order they were.
     private var tasks: [(id: Int, delay: TimeInterval, run: () -> Void)] = []
     private var nextTask = 0
@@ -79,8 +82,13 @@ final class UpdateCheckTests: XCTestCase {
         setup.running = "143030"
         setup.os = "18.0.0"
         setup.timeout = 2
-        setup.configuration = {
-            return UpdateCheckTests.stubConfiguration(timeout: 2)
+        setup.configuration = { [unowned self] in
+            let configuration = UpdateCheckTests.stubConfiguration(timeout: 2)
+            self.lastConfiguration = configuration
+            return configuration
+        }
+        setup.route = { [unowned self] in
+            return self.route
         }
         setup.clock = { [unowned self] in
             return self.clock
@@ -413,6 +421,59 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(state().lastCheck())
         XCTAssertNil(state().failedAt(), "no wait of a failure")
         XCTAssertEqual(state().retryAfter(), 0)
+    }
+
+    /// KHANDAQ (NET-02, docs/NETWORK.md rule 49): a proxy switched on that cannot be used holds the network. A check,
+    /// automatic or by hand, sends nothing at all, never around the proxy, and keeps no wait of a failure, as nothing was
+    /// sent; About says it failed, as on the desktop and Android. The fetch itself sends nothing by that route either.
+    func testAProxyThatCannotBeUsedSendsNothingAndKeepsNoWait() {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        route = .held
+        let check = self.check()
+        check.foreground()
+        XCTAssertEqual(pending.count, 1)
+        runScheduled()
+        XCTAssertTrue(UpdateStub.seen().isEmpty, "an automatic check went around the proxy")
+        check.checkNow()
+        XCTAssertTrue(UpdateStub.seen().isEmpty, "Check for updates went around the proxy")
+        XCTAssertEqual(check.status, .failed)
+        XCTAssertFalse(check.isChecking)
+        XCTAssertNil(lastConfiguration, "a session was made")
+        XCTAssertNil(state().lastCheck())
+        XCTAssertNil(state().failedAt(), "no wait of a failure: nothing was sent")
+        XCTAssertTrue(check.due(), "still due once the proxy can be used")
+
+        let fetched = UpdateFetch.fetch(manifestURL: UpdateCheckTests.manifestURL, signatureURL: UpdateCheckTests.signatureURL,
+                                        cachedSerial: 0, configuration: UpdateCheckTests.stubConfiguration(timeout: 2),
+                                        timeout: 2, route: .held)
+        XCTAssertEqual(fetched.kind, .failed)
+        XCTAssertTrue(UpdateStub.seen().isEmpty, "the fetch went around the proxy")
+
+        // The proxy fixed, the next check goes.
+        route = .direct
+        check.checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+        XCTAssertEqual(check.status, .available)
+    }
+
+    /// KHANDAQ (NET-02): the requests of a check go through the own proxy, of the type set: the session the check makes
+    /// carries it (UpdateProxyRouteTests shows the proxy then gets the name of the host).
+    func testTheRequestsOfACheckGoThroughTheProxy() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial))
+        route = .proxy(OwnProxy(host: "127.0.0.1", port: 9050, kind: .socks5))
+        let check = self.check()
+        check.checkNow()
+        XCTAssertEqual(UpdateStub.seen().count, 2)
+        let socks = try XCTUnwrap(lastConfiguration?.connectionProxyDictionary, "the session goes around the proxy")
+        XCTAssertEqual(socks[kCFStreamPropertySOCKSProxyHost as String] as? String, "127.0.0.1")
+        XCTAssertEqual(socks[kCFStreamPropertySOCKSProxyPort as String] as? Int, 9050)
+
+        route = .proxy(OwnProxy(host: "::1", port: 8080, kind: .http))
+        check.checkNow()
+        let http = try XCTUnwrap(lastConfiguration?.connectionProxyDictionary, "the session goes around the proxy")
+        XCTAssertEqual(http["HTTPSProxy"] as? String, "::1")
+        XCTAssertEqual(http["HTTPSPort"] as? Int, 8080)
+        XCTAssertNil(http[kCFStreamPropertySOCKSProxyHost as String])
     }
 
     func testACopyWithoutAChannelNeverChecks() {
@@ -1043,5 +1104,307 @@ final class UpdateStub: URLProtocol {
     }
 
     override func stopLoading() {
+    }
+}
+
+/**
+ KHANDAQ (NET-02, docs/NETWORK.md rule 49): the update check goes the way the core goes. Through the own proxy of Settings
+ > Network, SOCKS5 or HTTP as the person set it, with the name of the host handed to the proxy, never looked up on the
+ device; without one, the usual way; with one switched on that cannot be used, nowhere (UpdateCheckTests). Until
+ 14.12.2026 it went direct whatever the proxy.
+
+ The proxies are the test's own, on 127.0.0.1: each notes what a client asks for and refuses it, so nothing leaves this
+ computer. The requests name a host under .invalid, which no resolver answers: a request that went around its proxy could
+ reach nobody either. A loopback host would not do: a session goes to 127.0.0.1 past any proxy.
+ */
+final class UpdateProxyRouteTests: XCTestCase {
+    private static let manifestURL = URL(string: "https://updates.khandaq.invalid/khandaq-update.json")!
+    private static let signatureURL = URL(string: "https://updates.khandaq.invalid/khandaq-update.json.sig")!
+    private static let keys = ["user-info/own-proxy-enabled", "user-info/own-proxy-host", "user-info/own-proxy-port",
+                               "user-info/own-proxy-type"]
+    private var saved: [Any?] = []
+    private var stubs: [ProxyStub] = []
+
+    override func setUp() {
+        super.setUp()
+        saved = UpdateProxyRouteTests.keys.map { UserDefaults.standard.object(forKey: $0) }
+        for key in UpdateProxyRouteTests.keys {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    override func tearDown() {
+        stubs.forEach { $0.stop() }
+        stubs = []
+        for (key, value) in zip(UpdateProxyRouteTests.keys, saved) {
+            UserDefaults.standard.set(value, forKey: key)
+        }
+        super.tearDown()
+    }
+
+    /// The route is the proxy the settings hold when a check starts, in the app's check as well: off, the usual way; on
+    /// and usable, through it, of its type; on with an address or a port that cannot work, held.
+    func testTheRouteIsTheProxyOfTheSettingsAsTheyAreNow() {
+        let defaults = UserDefaultsManager()
+        func route() -> UpdateFetch.Route {
+            let app = UpdateFlow.appSetup().route()
+            XCTAssertEqual(app, UpdateFetch.Route.of(defaults), "the app's check takes another route")
+            return app
+        }
+        XCTAssertEqual(route(), .direct)
+
+        defaults.ownProxyHost = "127.0.0.1"
+        defaults.ownProxyPort = "9050"
+        XCTAssertEqual(route(), .direct, "a proxy switched off")
+        defaults.ownProxyEnabled = true
+        XCTAssertEqual(route(), .proxy(OwnProxy(host: "127.0.0.1", port: 9050, kind: .socks5)))
+        defaults.ownProxyKind = .http
+        XCTAssertEqual(route(), .proxy(OwnProxy(host: "127.0.0.1", port: 9050, kind: .http)))
+
+        for (host, port) in [("", "9050"), ("0.0.0.0", "9050"), ("proxy.example", "9050"), ("127.0.0.1", "0"),
+                             ("127.0.0.1", "")] {
+            defaults.ownProxyHost = host
+            defaults.ownProxyPort = port
+            XCTAssertEqual(route(), .held, "\(host.isEmpty ? "no address" : host) \(port.isEmpty ? "no port" : port)")
+        }
+        defaults.ownProxyEnabled = false
+        XCTAssertEqual(route(), .direct)
+    }
+
+    /// Through a SOCKS5 proxy the proxy gets the name of the host (SOCKS5 with the domain name, ATYP 3), so it looks
+    /// khandaq.org up, never this device; refused there, the check fails and nothing else goes.
+    func testThroughASocks5ProxyTheProxyLooksTheNameUp() throws {
+        let stub = try proxyStub(.socks5)
+        let outcome = fetch(through: OwnProxy(host: "127.0.0.1", port: stub.port, kind: .socks5))
+        XCTAssertEqual(outcome.kind, .failed)
+        XCTAssertFalse(stub.seen().isEmpty, "the check never came to the proxy: \(outcome.why ?? "")")
+        XCTAssertEqual(Set(stub.seen()), ["socks5 name updates.khandaq.invalid 443"],
+                       "the name went to the proxy, unresolved, as SOCKS5 asks")
+        XCTAssertFalse(wentDirect(outcome), "the device looked the name up itself: \(outcome.why ?? "")")
+    }
+
+    /// Through an HTTP proxy the request is a CONNECT to the name of the host, which the proxy looks up.
+    func testThroughAnHTTPProxyTheNameGoesInItsConnect() throws {
+        let stub = try proxyStub(.http)
+        let outcome = fetch(through: OwnProxy(host: "127.0.0.1", port: stub.port, kind: .http))
+        XCTAssertEqual(outcome.kind, .failed)
+        XCTAssertFalse(stub.seen().isEmpty, "the check never came to the proxy: \(outcome.why ?? "")")
+        XCTAssertEqual(Set(stub.seen()), ["CONNECT updates.khandaq.invalid:443 HTTP/1.1"])
+        XCTAssertFalse(wentDirect(outcome), "the device looked the name up itself: \(outcome.why ?? "")")
+    }
+
+    /// A proxy that cannot carry the check (nobody listens on its port): the check fails, and no direct request goes in
+    /// its place (one to a name under .invalid would end "cannot find host" after a lookup on the device).
+    func testAProxyThatCannotCarryTheCheckIsNoDirectRequest() throws {
+        for kind in OwnProxy.Kind.allCases {
+            let dead = try proxyStub(.socks5)
+            let port = dead.port
+            dead.stop()
+            let outcome = fetch(through: OwnProxy(host: "127.0.0.1", port: port, kind: kind))
+            XCTAssertEqual(outcome.kind, .failed, kind.name)
+            XCTAssertFalse(wentDirect(outcome), "\(kind.name): it went direct, \(outcome.why ?? "")")
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func proxyStub(_ kind: ProxyStub.Kind) throws -> ProxyStub {
+        let stub = try ProxyStub(kind)
+        stubs.append(stub)
+        return stub
+    }
+
+    /// The failure of a request that looked its host up on the device: NSURLErrorCannotFindHost (-1003) or
+    /// NSURLErrorDNSLookupFailed (-1006), as UpdateFetch writes them ("NSURLErrorDomain -1003").
+    private func wentDirect(_ outcome: UpdateFetch.Outcome) -> Bool {
+        let why = outcome.why ?? ""
+        return why.hasSuffix(" \(NSURLErrorCannotFindHost)") || why.hasSuffix(" \(NSURLErrorDNSLookupFailed)")
+    }
+
+    private func fetch(through proxy: OwnProxy) -> UpdateFetch.Outcome {
+        return UpdateFetch.fetch(manifestURL: UpdateProxyRouteTests.manifestURL,
+                                 signatureURL: UpdateProxyRouteTests.signatureURL, cachedSerial: 0,
+                                 configuration: UpdateFetch.configuration(timeout: 10), timeout: 10, route: .proxy(proxy))
+    }
+
+    /// A proxy of the test on 127.0.0.1: it notes the target each client asks for and refuses it.
+    final class ProxyStub {
+        enum Kind {
+            case socks5
+            case http
+        }
+
+        let kind: Kind
+        private(set) var port: UInt16 = 0
+        private let listener: Int32
+        private let lock = NSLock()
+        private var noted: [String] = []
+        private var stopped = false
+        private let done = DispatchSemaphore(value: 0)
+
+        init(_ kind: Kind) throws {
+            self.kind = kind
+            listener = socket(AF_INET, SOCK_STREAM, 0)
+            guard listener >= 0 else {
+                throw XCTSkip("no socket")
+            }
+            var address = sockaddr_in()
+            address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            address.sin_family = sa_family_t(AF_INET)
+            address.sin_addr.s_addr = inet_addr("127.0.0.1")
+            address.sin_port = 0
+            let bound = withUnsafePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
+                }
+            }
+            guard bound == 0, listen(listener, 8) == 0 else {
+                close(listener)
+                throw XCTSkip("no listening socket on 127.0.0.1")
+            }
+            var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+            _ = withUnsafeMutablePointer(to: &address) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(listener, $0, &length) }
+            }
+            port = UInt16(bigEndian: address.sin_port)
+            Thread.detachNewThread { [self] in
+                serve()
+            }
+        }
+
+        /// What the clients asked for, in their order.
+        func seen() -> [String] {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return noted
+        }
+
+        func stop() {
+            lock.lock()
+            let wasStopped = stopped
+            stopped = true
+            lock.unlock()
+            if !wasStopped {
+                done.wait()
+                close(listener)
+            }
+        }
+
+        private var isStopped: Bool {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return stopped
+        }
+
+        private func note(_ text: String) {
+            lock.lock()
+            noted.append(text)
+            lock.unlock()
+        }
+
+        /// Takes the clients one at a time until stopped, looking every 100 ms.
+        private func serve() {
+            defer {
+                done.signal()
+            }
+            while !isStopped {
+                var poller = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
+                guard poll(&poller, 1, 100) > 0 else {
+                    continue
+                }
+                let client = accept(listener, nil, nil)
+                guard client >= 0 else {
+                    continue
+                }
+                var wait = timeval(tv_sec: 5, tv_usec: 0)
+                setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
+                var noSignal: Int32 = 1
+                setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &noSignal, socklen_t(MemoryLayout<Int32>.size))
+                switch kind {
+                    case .socks5:
+                        socks5(client)
+                    case .http:
+                        http(client)
+                }
+                close(client)
+            }
+        }
+
+        private func read(_ client: Int32, _ count: Int) -> [UInt8]? {
+            var bytes = [UInt8](repeating: 0, count: count)
+            var at = 0
+            while at < count {
+                let got = bytes.withUnsafeMutableBytes { recv(client, $0.baseAddress! + at, count - at, 0) }
+                guard got > 0 else {
+                    return nil
+                }
+                at += got
+            }
+            return bytes
+        }
+
+        private func write(_ client: Int32, _ bytes: [UInt8]) {
+            _ = bytes.withUnsafeBytes { send(client, $0.baseAddress!, bytes.count, 0) }
+        }
+
+        /// RFC 1928: no authentication, then the CONNECT, refused (5, connection refused).
+        private func socks5(_ client: Int32) {
+            guard let greeting = read(client, 2), greeting[0] == 5, read(client, Int(greeting[1])) != nil else {
+                note("not SOCKS5")
+                return
+            }
+            write(client, [5, 0])
+            guard let head = read(client, 4), head[0] == 5, head[1] == 1 else {
+                note("no CONNECT")
+                return
+            }
+            var target = ""
+            switch head[3] {
+                case 1:
+                    guard let address = read(client, 4) else {
+                        return
+                    }
+                    target = "socks5 address " + address.map(String.init).joined(separator: ".")
+                case 3:
+                    guard let length = read(client, 1), let name = read(client, Int(length[0])) else {
+                        return
+                    }
+                    target = "socks5 name " + (String(bytes: name, encoding: .utf8) ?? "?")
+                case 4:
+                    guard read(client, 16) != nil else {
+                        return
+                    }
+                    target = "socks5 address IPv6"
+                default:
+                    note("socks5 address type \(head[3])")
+                    return
+            }
+            guard let port = read(client, 2) else {
+                return
+            }
+            note(target + " " + String(Int(port[0]) << 8 | Int(port[1])))
+            write(client, [5, 5, 0, 1, 0, 0, 0, 0, 0, 0])
+        }
+
+        /// The first line of what the client sends, then 403.
+        private func http(_ client: Int32) {
+            var received: [UInt8] = []
+            while !received.ends(with: Array("\r\n\r\n".utf8)), received.count < 8_192, let byte = read(client, 1) {
+                received += byte
+            }
+            let text = String(decoding: received, as: UTF8.self)
+            note(text.components(separatedBy: "\r\n").first ?? "")
+            write(client, Array("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".utf8))
+        }
+    }
+}
+
+private extension Array where Element == UInt8 {
+    func ends(with tail: [UInt8]) -> Bool {
+        return count >= tail.count && Array(suffix(tail.count)) == tail
     }
 }

@@ -218,7 +218,9 @@ under the fields of Settings > Network; `network_held` in the connection log); i
 A group left while it holds keeps its chat id among the leaves that wait (`OCTSubmanagerGroupsImpl`,
 `kqpendingleaves` of the profile), through a flush and a start that is held too, and the first start whose network
 runs leaves it (`GroupPendingLeaveTests`); before, iOS saved the leave with the group still in it and forgot it,
-so that start brought the group back. **The desktop** holds since 14 December 2026: `ToxOptions::proxyFault`
+so that start brought the group back. The update check goes through the proxy, the name looked up by the
+proxy (`UpdateFetch.Route`, `URLSessionConfiguration.connectionProxyDictionary`), and not at all while the
+network holds; it went direct before. **The desktop** holds since 14 December 2026: `ToxOptions::proxyFault`
 is rule 47 for toxcore, for every request of the app (`UpdateNetwork::route`: the wakes, the map, the update
 check and its download) and for `-P` on the command line, which refuses to start with such a proxy (a port
 out of range was said and taken). Held, `ToxOptions::makeToxOptions` gives toxcore no proxy, no UDP, no LAN

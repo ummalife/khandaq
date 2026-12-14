@@ -130,11 +130,14 @@ void TestAirShare::nothingThereIsNoShare()
 
 void TestAirShare::manyFilesGoInParts()
 {
-    // Names long enough that the files of one share need several events.
+    // Names long enough that the files of one share need several events, and short enough for
+    // every file system a person shares from: Linux takes a name of 255 bytes at most, and each of
+    // these letters is 2 bytes in UTF-8 (150 of them made 306 bytes, which macOS took and Linux
+    // refused, so the test failed there).
     QStringList files;
     for (int i = 0; i < 40; ++i) {
         const QString path =
-            QDir::cleanPath(dir->filePath(QString::number(i) + QStringLiteral(" ") + QString(150, QChar(0x0639))
+            QDir::cleanPath(dir->filePath(QString::number(i) + QStringLiteral(" ") + QString(120, QChar(0x0639))
                                           + QStringLiteral(".txt")));
         QVERIFY(write(path));
         files.append(path);

@@ -102,11 +102,13 @@ void TestShareIpc::filesOfASecondStartReachTheInstanceThatRuns()
     // As Nexus registers it, from its start: the start window is up, no profile is open.
     ipc.registerEventHandler(Air::Share::eventKey, &Air::Share::Inbox::takeEvent, &inbox);
 
-    // Enough files with long names that they need several events.
+    // Enough files with long names that they need several events, each name within the 255 bytes
+    // Linux takes (the letters are 2 bytes in UTF-8: 120 of them made the names of the files 10 to
+    // 29 256 bytes long, refused on Linux).
     QStringList files;
     for (int i = 0; i < 30; ++i) {
         const QString path = QDir::cleanPath(dir.filePath(QStringLiteral("Фото %1 ").arg(i)
-                                                          + QString(120, QChar(0x0645))
+                                                          + QString(110, QChar(0x0645))
                                                           + QStringLiteral(".jpg")));
         QVERIFY(write(path));
         files.append(path);

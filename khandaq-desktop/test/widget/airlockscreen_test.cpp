@@ -298,11 +298,16 @@ void TestAirLockScreen::aWrongPinSaysTheSameWordsAndClears()
     AirLockScreen screen(window.get(), *lockSession, AirLockScreen::PasswordCheck());
     screen.open();
     QSignalSpy wrong(lockSession, &LockSession::wrong);
+    // From before the last key, as theRightPinOpensTheMainSpaceNoSoonerThan600ms counts: a clock
+    // started after the click undercounts by the click's own time, more than the 20 ms allowed in a
+    // loaded, emulated Linux image.
+    QTest::keyClicks(&screen, QStringLiteral("73026"));
     QElapsedTimer sinceLastKey;
-    QTest::keyClicks(&screen, QStringLiteral("730264"));
     sinceLastKey.start();
+    QTest::keyClicks(&screen, QStringLiteral("4"));
     QVERIFY(waitFor(wrong));
-    QVERIFY(sinceLastKey.elapsed() >= LockSession::minimumAnswerMs - 20);
+    QVERIFY2(sinceLastKey.elapsed() >= LockSession::minimumAnswerMs - 20,
+             qPrintable(QString::number(sinceLastKey.elapsed())));
     const QString first = screen.statusText();
     QVERIFY(!first.isEmpty());
     QCOMPARE(screen.typedCount(), 0);

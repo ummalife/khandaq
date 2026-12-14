@@ -5255,6 +5255,19 @@ QString ChatWidget::captionWords(ChatLogIdx idx) const
     return AirStrings::quotedWords(chatLog.at(caption).getContentAsMessage().message.content);
 }
 
+QString ChatWidget::captionWordsByRule(ChatLogIdx idx) const
+{
+    if (albums->gridOf(idx)) {
+        return captionWords(idx);
+    }
+    const ChatLogIdx next(idx.get() + 1);
+    if (idx < chatLog.getFirstIdx() || next >= chatLog.getNextIdx() || !chatLog.isShown(next)
+        || !isCaptionOf(idx, next)) {
+        return QString();
+    }
+    return AirStrings::quotedWords(chatLog.at(next).getContentAsMessage().message.content);
+}
+
 bool ChatWidget::captionOf(ChatLogIdx idx, ChatLogIdx* caption) const
 {
     ChatLogIdx found{0};

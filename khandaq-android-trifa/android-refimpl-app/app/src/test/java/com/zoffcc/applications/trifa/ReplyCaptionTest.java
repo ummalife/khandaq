@@ -99,11 +99,26 @@ public class ReplyCaptionTest
     @Test
     public void every_case_of_the_vectors() throws Exception
     {
+        everyCase("cases");
+    }
+
+    /**
+     * KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture is never its
+     * caption; the plain caption a forward of a picture sends after it is.
+     */
+    @Test
+    public void every_case_of_the_forwards() throws Exception
+    {
+        everyCase("forwards");
+    }
+
+    private void everyCase(final String list) throws Exception
+    {
         final File file = new File(VECTORS);
         assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
         final JsonArray cases = JsonParser.parseString(new String(Files.readAllBytes(file.toPath()),
                                                                   StandardCharsets.UTF_8))
-                                          .getAsJsonObject().getAsJsonArray("cases");
+                                          .getAsJsonObject().getAsJsonArray(list);
         assertTrue(cases.size() > 0);
         for (final JsonElement e : cases)
         {
@@ -155,6 +170,29 @@ public class ReplyCaptionTest
                              (before < 0) ? -1L : shownBy.get(before));
             }
         }
+    }
+
+    /**
+     * KHANDAQ (inbox #153, design/DESIGN.md "Pinned messages"): the plate of a pinned photo says the caption the log
+     * shows under it, as its bubble does, in a group and with a person; a photo without one says what it is, as before.
+     * It named the file of the photo.
+     */
+    @Test
+    public void the_plate_of_a_pinned_picture_says_its_caption()
+    {
+        final GroupMessage photo = groupFile(2, A, 0, "photo.jpg");
+        final GroupMessage caption = groupText(3, A, 300, SEA);
+        final GroupMessage alone = groupFile(4, A, 60_000, "dune.jpg");
+        final GroupMessagelistAdapter group = showGroup(photo, caption, alone);
+        assertEquals(SEA, GroupMessageListFragment.pinned_caption(context, group, photo));
+        assertNull(GroupMessageListFragment.pinned_caption(context, group, alone));
+        assertNull(GroupMessageListFragment.pinned_caption(context, null, photo));
+
+        final Message ours = directFile(7, "me", 0, "photo.jpg");
+        final Message words = directText(8, "me", 300, SEA);
+        final MessagelistAdapter direct = showDirect(ours, words);
+        assertEquals(SEA, MessageListFragment.pinned_caption(context, direct, ours));
+        assertNull(MessageListFragment.pinned_caption(context, direct, directFile(9, "me", 60_000, "dune.jpg")));
     }
 
     // ---- what a reply says of a picture ----

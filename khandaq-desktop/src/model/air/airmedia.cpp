@@ -18,6 +18,7 @@
 */
 
 #include "airmedia.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airlocation.h"
 #include "src/model/air/airvideomessage.h"
@@ -261,7 +262,13 @@ bool isCaption(const RunKey& file, const QString& fileName, const RunKey& text, 
         return false;
     }
     Location place;
-    return !messageLocation(raw, place) && !plainMessageBody(raw).trimmed().isEmpty();
+    if (messageLocation(raw, place)) {
+        return false;
+    }
+    const QString words = plainMessageBody(raw);
+    // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a
+    // picture stands under its own line "Forwarded from", never as the picture's caption.
+    return !words.trimmed().isEmpty() && forwardHeaders(words).said.isEmpty();
 }
 
 QString voiceNoteFolder(const QString& appDataDir)

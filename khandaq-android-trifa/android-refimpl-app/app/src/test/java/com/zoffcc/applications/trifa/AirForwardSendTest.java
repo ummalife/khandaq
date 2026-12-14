@@ -154,6 +154,82 @@ public class AirForwardSendTest
         assertEquals(3, first.itemIds.size());
     }
 
+    /**
+     * KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a photo goes on with the caption the chat on screen
+     * shows under it, chosen alone or with its caption, which never goes apart; a later text chosen with it goes as a
+     * message of its own. Each chat is handed the file with its caption, which its send path sends right after the
+     * file, as the Send of a picture with a caption does; a file without one, a circle and a file sent as a file take
+     * none.
+     */
+    @Test
+    public void a_picture_goes_with_its_caption() throws Exception
+    {
+        final File kept = File.createTempFile("kq-winter", ".jpg");
+        kept.deleteOnExit();
+        try (FileOutputStream out = new FileOutputStream(kept))
+        {
+            out.write(new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0});
+        }
+        final String winter = "How is your winter going?";
+        final long at = 1_795_000_000_000L;
+        final Message photo = direct("", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
+        photo.direction = 1;
+        photo.filedb_id = -1;
+        photo.filename_fullpath = kept.getAbsolutePath();
+        photo.sent_timestamp = at;
+        photo.id = db.insertIntoMessage(photo);
+        final Message caption = direct(winter, TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value);
+        caption.direction = 1;
+        caption.sent_timestamp = at + 300L;
+        caption.id = db.insertIntoMessage(caption);
+        final Message later = direct("Salam", TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value);
+        later.direction = 1;
+        later.sent_timestamp = at + 60_000L;
+        later.id = db.insertIntoMessage(later);
+        final MessageListFragment shown = MainActivity.message_list_fragment;
+        final MessageListFragment chat = new MessageListFragment();
+        chat.adapter = new MessagelistAdapter(context, new ArrayList<>(Arrays.asList(photo, caption, later)));
+        MainActivity.message_list_fragment = chat;
+        try
+        {
+            for (final List<Long> chosen : Arrays.asList(Collections.singletonList(photo.id),
+                                                        Arrays.asList(caption.id, photo.id)))
+            {
+                final AirForwardSend.Source source = AirForwardSend.sourceOf(context, false, chosen);
+                assertEquals(chosen.toString(), 1, source.picks.size());
+                assertEquals(chosen.toString(), winter, source.picks.get(0).caption);
+            }
+            final AirForwardSend.Source two = AirForwardSend.sourceOf(context, false,
+                                                                      Arrays.asList(later.id, photo.id));
+            assertEquals(2, two.picks.size());
+            assertEquals(winter, two.picks.get(0).caption);
+            assertNull(two.picks.get(1).caption);
+
+            final AirForwardSend.Ready ready = AirForwardSend.readyOf(context, two.picks.get(0), false);
+            assertEquals(AirForwardTargets.Fact.Kind.FILE, ready.kind);
+            assertEquals(winter, ready.caption);
+            final Recorder sink = new Recorder();
+            send(Arrays.asList(person(), group(), saved()), Collections.singletonList(ready), "", sink);
+            final String handed = " [FILE " + winter + " [" + kept.getName() + "]]";
+            assertEquals(Arrays.asList(AMINA + handed, LESSONS + handed, AirRepository.SAVED_ID + handed), sink.calls);
+
+            // The send path takes the caption of a picture, and of nothing else.
+            final AirForwardSend.Piece picture = new AirForwardSend.Piece(
+                    AirForwardSend.Piece.Kind.FILE, winter, Collections.singletonList(kept),
+                    Collections.singletonList(kept.getName()), Collections.singletonList(false));
+            assertEquals(winter, AirForwardSend.captionOf(picture));
+            picture.asFile = true;
+            assertNull(AirForwardSend.captionOf(picture));
+            assertNull(AirForwardSend.captionOf(new AirForwardSend.Piece(
+                    AirForwardSend.Piece.Kind.FILE, "", Collections.singletonList(kept),
+                    Collections.singletonList(kept.getName()), Collections.singletonList(false))));
+        }
+        finally
+        {
+            MainActivity.message_list_fragment = shown;
+        }
+    }
+
     // ---- what Forward takes from the chat (G1) ----
 
     @Test

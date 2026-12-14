@@ -420,7 +420,8 @@ struct ForwardItem
 {
     /**
      * KHANDAQ (02.12.2026, inbox #113): what the forward needs to know of a text: whose it is and
-     * its words, as a quote of it carries them (writeForward); its text is empty for a file.
+     * its words, as a quote of it carries them (writeForward); for a file its text is the caption
+     * the transcript shows under it (inbox #153), empty for none.
      */
     ForwardRow row;
     /** The file on this device; empty for a text. */
@@ -465,6 +466,11 @@ struct PinnedFound
     bool file = false;
     /** The words of the message as they came, or the name of the file. */
     QString content;
+    /**
+     * KHANDAQ (inbox #153): the caption the transcript shows under a photo or a video, or under
+     * its album, which the bar says in place of what kind of file it is; empty for none.
+     */
+    QString caption;
 };
 
 /**

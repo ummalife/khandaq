@@ -90,9 +90,11 @@ The menu of a message offers Edit (docs/MESSAGE-MENU.md, 2.1) exactly when this 
    **forwarded** text either: one whose words, after the markup of a reply and a mention block, open with the header
    lines of a forward (design/DESIGN.md "Replies, forwards, reactions"; `parse` of tools/forwards finds a forward),
    the line the chat shows as "Forwarded from" over the words. Its words are those of whom the line names, as they
-   came; our own text forwarded to people, a caption that went with a forwarded picture and a forward kept in Saved
-   Messages alike. A forward of our own text into Saved Messages goes without a header (tools/forwards, "writes") and
-   is a note like any other.
+   came; our own text forwarded to people, a caption under that line (as an older iOS kept the caption of an album
+   in Saved Messages) and a forward kept in Saved Messages alike. A forward of our own text into Saved Messages goes
+   without a header (tools/forwards, "writes") and is a note like any other; so does the caption of a picture
+   forwarded with it (docs/DESIGN-forward-multi.md section 5, inbox #153), which is the caption of the copy, as the
+   picture forwarded names nobody.
 2. **Saved Messages:** always, at any age and any length, but for a forward (1): the note changes on this device only
    (`local`).
 3. **Not left yet** (it waits in the queue for the person or for the group, and was never handed to the network):

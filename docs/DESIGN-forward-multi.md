@@ -5,7 +5,9 @@ chats it can go to must be seen, as in Telegram, the person chooses where it goe
 one Send for all of them.
 
 **Status:** contract for every client, ready to build; its choices were decided on 04.12.2026 (§10). The owner may
-change any of them later, so each lives in one place of each client. **Clients:** Android (`khandaq-android-trifa`),
+change any of them later, so each lives in one place of each client. Amended 14.12.2026 (inbox #153): a picture
+goes with its caption, and a forwarded text is never a caption (section 5, G8); the choice of Select goes the oldest
+first on iOS too (G9). **Clients:** Android (`khandaq-android-trifa`),
 iOS (`khandaq-ios`), the desktop (`khandaq-desktop`: macOS, Windows, Linux). **PARITY:** a new row MSG-24, and MSG-05
 corrected (§9).
 
@@ -43,6 +45,8 @@ The header a forward writes over a text is one contract already (`tools/forwards
 | G5 | An album arrives as separate files and a text | desktop |
 | G6 | Saved Messages takes no file | desktop |
 | G7 | The share picker lists groups that were left | Android |
+| G8 | A photo or a video goes without its caption; a text forwarded right after a picture becomes its caption (inbox #153, 14.12.2026) | every client |
+| G9 | The choice of Select goes the newest first (inbox #153) | iOS |
 
 So MSG-05 ("Forward, Saved Messages") says `yes` where every client has a part of it (§9).
 
@@ -121,17 +125,31 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
 - **Send** goes through the chosen chats in the order they were marked, and in each:
   1. the comment, if one was written, as a text of the composer of that chat (a long one in parts ended between
      words, as the composer cuts it);
-  2. the messages, in the order they stand in the log, oldest first, **each as a message of its own** (G2):
+  2. the messages, in the order they stand in the log, oldest first, **each as a message of its own** (G2; iOS sent
+     the choice of Select the newest first, G9):
      - a text with one forward header by `tools/forwards` (`to`: `saved` for Saved Messages, `people` for a person
        and for a group), cut into parts as the composer cuts a long text when the header makes it longer than a
        message;
      - a photo, a video, a file or a voice note as a new transfer of the same bytes under the same name, without a
        header (as iOS and the desktop do today; G1), or into Saved Messages as a copy kept on this device (G6);
+     - a photo or a video with a caption (the one the chat shows under it, design/DESIGN.md "Pictures, files, voice,
+       calls, places") as one message, as the Send of that chat sends a picture with a caption: the new transfer,
+       then its caption right after it as a text of its own, without a header, so that the chat at the other end
+       takes it for the caption (the same author, 0 to 5 seconds after its picture); into Saved Messages the copy and
+       then its caption as a note (G8, inbox #153). The caption is never chosen apart from its picture: Select takes
+       the picture, a reply and the menu name it with its caption, and the caption goes with it;
      - an album as one album with a new album id and its caption, by DESIGN-media-albums.md (G5); into Saved
        Messages as an album too;
      - a location as its text.
 - Each chat goes on its own: one that fails does not stop the others. A file is read from the disk once and sent to
   every chat from that copy (iOS copies it per send today).
+- **A forwarded text is no caption** (G8, inbox #153). A text whose words open with the header lines of a forward
+  (`parse` of `tools/forwards`) is never the caption of a picture, on any client and in any chat: forwarded right
+  after a picture (a photo and a later text chosen in Select go in that order), it stands as a message of its own
+  under its line "Forwarded from". Before, it stood under the photo as its caption, and the photo's own caption,
+  which no client forwarded, was lost: "Как у вас зима проходит?)" gave way to Abdu-Rauf's words. The rule is the
+  caption rule of each client (Android `ChatCaptionHelper`, iOS `isCaption(_:forFile:)`, the desktop
+  `Air::isCaption`) and `fits` of `tools/replies`, whose cases are its list "forwards".
 - Every message that goes is the same as one sent from that chat: the tray of messages in transit, the marks, the
   push wake, the drafts untouched.
 

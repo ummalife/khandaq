@@ -146,7 +146,8 @@ constexpr qint64 captionWindowMs = 5000;
  * KHANDAQ (inbox #44): whether the text right after a file in the transcript is that file's
  * caption, by the rule of both phones: the file is a photo or a video (fileKindOf), the text has
  * the same author (RunKey::author) and came 0 to captionWindowMs after it, and it has words of
- * its own (plainMessageBody) that are no shared place (messageLocation). A phone draws a caption
+ * its own (plainMessageBody) that are no shared place (messageLocation) and do not open with the
+ * line of a forward (forwardHeaders, inbox #153). A phone draws a caption
  * inside the photo's bubble; the transcript keeps it an entry of its own, for a reply, an edit and
  * a copy, in the run of its photo: the author is not named again over it.
  * @param raw The text as it came, with any reply header and block of mentions

@@ -218,6 +218,9 @@ docs/**
 # KHANDAQ (GRP-20, 14.12.2026): Khandaq Community explains itself, a card and a section on every client, with
 # tools/community-hint/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/COMMUNITY-HINT.md
+# KHANDAQ (SEC-08, GRP-21, 14.12.2026): a member of a group is a contact only once the contact confirms it, with
+# tools/group-contacts/ (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/DESIGN-group-member-proof.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

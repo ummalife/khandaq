@@ -1,0 +1,1881 @@
+{
+ "rule": "docs/DESIGN-group-member-proof.md",
+ "prefixHex": "4B51206D656D6265722070726F6F662031",
+ "packetSize": 37,
+ "quietMs": 86400000,
+ "answerWindowMs": 60000,
+ "answerLimit": 30,
+ "hashes": [
+  {
+   "name": "chat 11, member 22",
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+  },
+  {
+   "name": "chat 11, member 33",
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "3333333333333333333333333333333333333333333333333333333333333333",
+   "subject": "FABB9DBD1649357289A81881BED65076F74285709E5AB53E241F6F427F634FC9"
+  },
+  {
+   "name": "chat 44, member 22",
+   "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "E763FFA557D680ABA80B0CC4481F70AD11D974E5B732E88B3CDF13CE9312984D"
+  },
+  {
+   "name": "counting bytes",
+   "chatId": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F",
+   "memberKey": "202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F",
+   "subject": "18594E636710E2554CE04D2861AD813CEB48EB8D59BA54B3FE0BFC215AAA8D96"
+  }
+ ],
+ "packets": {
+  "valid": [
+   {
+    "name": "question",
+    "why": 3,
+    "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+    "hex": "A24B51010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "yes",
+    "why": 4,
+    "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+    "hex": "A24B51010484186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "no",
+    "why": 5,
+    "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+    "hex": "A24B51010584186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   }
+  ],
+  "invalid": [
+   {
+    "name": "36 bytes",
+    "hex": "A24B51010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D38"
+   },
+   {
+    "name": "38 bytes",
+    "hex": "A24B51010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D381800"
+   },
+   {
+    "name": "another id",
+    "hex": "A14B51010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "another magic",
+    "hex": "A24B52010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "version 02",
+    "hex": "A24B51020384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "why 00",
+    "hex": "A24B51010084186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "why 01 of 37 bytes",
+    "hex": "A24B51010184186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "why 02 of 37 bytes",
+    "hex": "A24B51010284186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "why 06",
+    "hex": "A24B51010684186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818"
+   },
+   {
+    "name": "why 03 of 69 bytes",
+    "hex": "A24B51010384186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D38182222222222222222222222222222222222222222222222222222222222222222"
+   },
+   {
+    "name": "empty",
+    "hex": ""
+   }
+  ],
+  "kept": [
+   {
+    "name": "why 01 of 69 bytes",
+    "hex": "A24B51010111111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222"
+   }
+  ]
+ },
+ "answers": [
+  {
+   "name": "our key now",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    },
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+   "expect": "yes"
+  },
+  {
+   "name": "a key we had in the group before",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    },
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "2323232323232323232323232323232323232323232323232323232323232323",
+   "subject": "A2FF2E7DA8DFD793985162AEFC908088BDB5CB3313A499E5ED75F6661A1C89DF",
+   "expect": "yes"
+  },
+  {
+   "name": "our key in the other group",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    },
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+   "memberKey": "5555555555555555555555555555555555555555555555555555555555555555",
+   "subject": "C1AB7115DDE558AF6F63712E2B6E5F581E1DE3643FFDEB9B22E30988CC846D09",
+   "expect": "yes"
+  },
+  {
+   "name": "our key of one group with the chat id of another",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    },
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "E763FFA557D680ABA80B0CC4481F70AD11D974E5B732E88B3CDF13CE9312984D",
+   "expect": "no"
+  },
+  {
+   "name": "a key of another member",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    },
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "6666666666666666666666666666666666666666666666666666666666666666",
+   "subject": "ADE7AA8F6AC6DF5C6899CA879192E8A33B5907BC5B899D9DBC4B58E612B8A7E9",
+   "expect": "no"
+  },
+  {
+   "name": "a group we are not in",
+   "groups": [
+    {
+     "chatId": "4444444444444444444444444444444444444444444444444444444444444444",
+     "selfKey": "5555555555555555555555555555555555555555555555555555555555555555",
+     "formerKeys": []
+    }
+   ],
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+   "expect": "no"
+  },
+  {
+   "name": "no groups",
+   "groups": [],
+   "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+   "memberKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "subject": "84186D334C65258539424C2FD3ABF5C36039407FD11FE5646A8A2D42352D3818",
+   "expect": "no"
+  },
+  {
+   "name": "the subject with the chat id and the key swapped",
+   "groups": [
+    {
+     "chatId": "1111111111111111111111111111111111111111111111111111111111111111",
+     "selfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+     "formerKeys": [
+      "2323232323232323232323232323232323232323232323232323232323232323"
+     ]
+    }
+   ],
+   "chatId": "2222222222222222222222222222222222222222222222222222222222222222",
+   "memberKey": "1111111111111111111111111111111111111111111111111111111111111111",
+   "subject": "94C966FCCB97104343919ECEC3D97A987925EE1FAFF0CEFEE11A5DE8510A2ECB",
+   "expect": "no"
+  }
+ ],
+ "claims": [
+  {
+   "name": "an offer naming a key that is no contact: the request card",
+   "event": "offer",
+   "contact": false,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": true,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an offer naming a contact already linked to that member: the accept at once",
+   "event": "offer",
+   "contact": true,
+   "linked": true,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": true,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": true,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an offer naming a contact: a claim, the question, the accept waits",
+   "event": "offer",
+   "contact": true,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": true,
+    "acceptWaits": true,
+    "madeByExchange": false,
+    "ask": true,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "Accept on the card of a key that is no contact",
+   "event": "cardAccept",
+   "contact": false,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": true,
+    "request": true,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": true,
+    "acceptWaits": false,
+    "madeByExchange": true,
+    "ask": true,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "Accept on the card of a key added as a contact meanwhile",
+   "event": "cardAccept",
+   "contact": true,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": true,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": true,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": true,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "Accept on a card of a member linked to that contact meanwhile",
+   "event": "cardAccept",
+   "contact": true,
+   "linked": true,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": true,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": true,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an accept with no offer of ours",
+   "event": "accept",
+   "contact": true,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an accept with no offer of ours, after their request made a claim without the ID",
+   "event": "accept",
+   "contact": true,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": true,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": false,
+    "fillId": true
+   }
+  },
+  {
+   "name": "an accept to our offer naming a key that is no contact: nothing is added",
+   "event": "accept",
+   "contact": false,
+   "linked": false,
+   "offerMatches": true,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an accept to our offer naming a contact linked to that member",
+   "event": "accept",
+   "contact": true,
+   "linked": true,
+   "offerMatches": true,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": true,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": true,
+    "fillId": false
+   }
+  },
+  {
+   "name": "an accept to our offer naming a contact",
+   "event": "accept",
+   "contact": true,
+   "linked": false,
+   "offerMatches": true,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": true,
+    "claim": true,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": true,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "a request with the nonce of our offer",
+   "event": "request",
+   "contact": false,
+   "linked": false,
+   "offerMatches": true,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": false,
+    "acceptNow": false,
+    "request": false,
+    "addContact": true,
+    "takeOffer": true,
+    "claim": true,
+    "acceptWaits": false,
+    "madeByExchange": true,
+    "ask": true,
+    "keepId": false,
+    "fillId": false
+   }
+  },
+  {
+   "name": "a request with a nonce of no offer of ours",
+   "event": "request",
+   "contact": false,
+   "linked": false,
+   "offerMatches": false,
+   "claimWithoutId": false,
+   "expect": {
+    "card": false,
+    "plainRequest": true,
+    "acceptNow": false,
+    "request": false,
+    "addContact": false,
+    "takeOffer": false,
+    "claim": false,
+    "acceptWaits": false,
+    "madeByExchange": false,
+    "ask": false,
+    "keepId": false,
+    "fillId": false
+   }
+  }
+ ],
+ "answered": [
+  {
+   "name": "yes, the accept does not wait, a contact the person made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the person made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the person made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the person made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the exchange made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the exchange made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept does not wait, a contact the exchange made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the person made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the person made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the person made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the person made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the exchange made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the exchange made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is away, a contact the exchange made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": false,
+    "acceptStillWaits": true,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the person made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the person made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the person made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the person made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the exchange made, behind no other link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the exchange made, behind another link, their ID not known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": true,
+    "keepId": false,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "yes, the accept waits and the member is online, a contact the exchange made, behind another link, their ID known",
+   "answer": "yes",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": true,
+    "keepId": true,
+    "acceptNow": true,
+    "acceptStillWaits": false,
+    "drop": false,
+    "removeContact": false,
+    "quiet": false
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the person made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the person made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the person made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the person made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the exchange made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the exchange made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept does not wait, a contact the exchange made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": false,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the person made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the person made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the person made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the person made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the exchange made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the exchange made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is away, a contact the exchange made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": false,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the person made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the person made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the person made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the person made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": false,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the exchange made, behind no other link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the exchange made, behind no other link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": false,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": true,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the exchange made, behind another link, their ID not known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": false,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  },
+  {
+   "name": "no, the accept waits and the member is online, a contact the exchange made, behind another link, their ID known",
+   "answer": "no",
+   "acceptWaits": true,
+   "memberOnline": true,
+   "madeByExchange": true,
+   "otherLinks": true,
+   "idKnown": true,
+   "expect": {
+    "link": false,
+    "keepId": false,
+    "acceptNow": false,
+    "acceptStillWaits": false,
+    "drop": true,
+    "removeContact": false,
+    "quiet": true
+   }
+  }
+ ],
+ "asking": [
+  {
+   "name": "offline, not asked in this connection, a claim",
+   "online": false,
+   "askedThisConnection": false,
+   "linked": false,
+   "expect": false
+  },
+  {
+   "name": "offline, not asked in this connection, a link",
+   "online": false,
+   "askedThisConnection": false,
+   "linked": true,
+   "expect": false
+  },
+  {
+   "name": "offline, asked in this connection, a claim",
+   "online": false,
+   "askedThisConnection": true,
+   "linked": false,
+   "expect": false
+  },
+  {
+   "name": "offline, asked in this connection, a link",
+   "online": false,
+   "askedThisConnection": true,
+   "linked": true,
+   "expect": false
+  },
+  {
+   "name": "online, not asked in this connection, a claim",
+   "online": true,
+   "askedThisConnection": false,
+   "linked": false,
+   "expect": true
+  },
+  {
+   "name": "online, not asked in this connection, a link",
+   "online": true,
+   "askedThisConnection": false,
+   "linked": true,
+   "expect": false
+  },
+  {
+   "name": "online, asked in this connection, a claim",
+   "online": true,
+   "askedThisConnection": true,
+   "linked": false,
+   "expect": false
+  },
+  {
+   "name": "online, asked in this connection, a link",
+   "online": true,
+   "askedThisConnection": true,
+   "linked": true,
+   "expect": false
+  }
+ ],
+ "arrival": [
+  {
+   "name": "never denied",
+   "deniedMsAgo": null,
+   "expect": true
+  },
+  {
+   "name": "denied a second ago",
+   "deniedMsAgo": 1000,
+   "expect": false
+  },
+  {
+   "name": "denied an hour ago",
+   "deniedMsAgo": 3600000,
+   "expect": false
+  },
+  {
+   "name": "denied a day less a millisecond ago",
+   "deniedMsAgo": 86399999,
+   "expect": false
+  },
+  {
+   "name": "denied a day ago",
+   "deniedMsAgo": 86400000,
+   "expect": true
+  },
+  {
+   "name": "denied two days ago",
+   "deniedMsAgo": 172800000,
+   "expect": true
+  }
+ ],
+ "reoffers": [
+  {
+   "name": "a link, our key the same",
+   "linked": true,
+   "contact": true,
+   "keptSelfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "selfKeyNow": "2222222222222222222222222222222222222222222222222222222222222222",
+   "expect": {
+    "reoffer": false,
+    "keptSelfKeyAfter": "2222222222222222222222222222222222222222222222222222222222222222"
+   }
+  },
+  {
+   "name": "a link, our key changed",
+   "linked": true,
+   "contact": true,
+   "keptSelfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "selfKeyNow": "2323232323232323232323232323232323232323232323232323232323232323",
+   "expect": {
+    "reoffer": true,
+    "keptSelfKeyAfter": "2323232323232323232323232323232323232323232323232323232323232323"
+   }
+  },
+  {
+   "name": "a link kept without our key",
+   "linked": true,
+   "contact": true,
+   "keptSelfKey": "",
+   "selfKeyNow": "2323232323232323232323232323232323232323232323232323232323232323",
+   "expect": {
+    "reoffer": false,
+    "keptSelfKeyAfter": "2323232323232323232323232323232323232323232323232323232323232323"
+   }
+  },
+  {
+   "name": "a claim, our key changed",
+   "linked": false,
+   "contact": true,
+   "keptSelfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "selfKeyNow": "2323232323232323232323232323232323232323232323232323232323232323",
+   "expect": {
+    "reoffer": false,
+    "keptSelfKeyAfter": "2222222222222222222222222222222222222222222222222222222222222222"
+   }
+  },
+  {
+   "name": "a link whose contact was removed",
+   "linked": true,
+   "contact": false,
+   "keptSelfKey": "2222222222222222222222222222222222222222222222222222222222222222",
+   "selfKeyNow": "2323232323232323232323232323232323232323232323232323232323232323",
+   "expect": {
+    "reoffer": false,
+    "keptSelfKeyAfter": "2222222222222222222222222222222222222222222222222222222222222222"
+   }
+  }
+ ],
+ "answering": [
+  {
+   "name": "thirty in a second, then one more",
+   "times": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false
+   ]
+  },
+  {
+   "name": "thirty in a second, then one a minute after the first",
+   "times": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    60000
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "name": "one a second for a minute and a half",
+   "times": [
+    0,
+    1000,
+    2000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    8000,
+    9000,
+    10000,
+    11000,
+    12000,
+    13000,
+    14000,
+    15000,
+    16000,
+    17000,
+    18000,
+    19000,
+    20000,
+    21000,
+    22000,
+    23000,
+    24000,
+    25000,
+    26000,
+    27000,
+    28000,
+    29000,
+    30000,
+    31000,
+    32000,
+    33000,
+    34000,
+    35000,
+    36000,
+    37000,
+    38000,
+    39000,
+    40000,
+    41000,
+    42000,
+    43000,
+    44000,
+    45000,
+    46000,
+    47000,
+    48000,
+    49000,
+    50000,
+    51000,
+    52000,
+    53000,
+    54000,
+    55000,
+    56000,
+    57000,
+    58000,
+    59000,
+    60000,
+    61000,
+    62000,
+    63000,
+    64000,
+    65000,
+    66000,
+    67000,
+    68000,
+    69000,
+    70000,
+    71000,
+    72000,
+    73000,
+    74000,
+    75000,
+    76000,
+    77000,
+    78000,
+    79000,
+    80000,
+    81000,
+    82000,
+    83000,
+    84000,
+    85000,
+    86000,
+    87000,
+    88000,
+    89000
+   ],
+   "expect": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  }
+ ]
+}

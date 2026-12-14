@@ -207,7 +207,8 @@ A member's own timer in a group has **no packet**: the others learn it from the 
    above): that member was not its receiver, and its receiver could not bind an end that comes without its text.
    The id names the message for its end alone: a private message of a group is never deleted for everyone (the
    delete of a group, `0x42`, goes to every member and would name it to them all), only on the device that deletes it,
-   which keeps no tombstone of it and sends nothing again at a join.
+   which keeps no tombstone of it and sends nothing again at a join. A `0x42` that names a private message (from a
+   client before this rule) takes nothing and leaves no tombstone.
 3. **Their messages, with an end.** A device takes an end only for a message of the sender of the packet: to a person,
    a message the contact sent us; in a group, a message whose `author` is the peer that sent the packet (first hand),
    or a row a server sends in its serve (relayed, section 8). An end that names a message of ours is dropped. An end

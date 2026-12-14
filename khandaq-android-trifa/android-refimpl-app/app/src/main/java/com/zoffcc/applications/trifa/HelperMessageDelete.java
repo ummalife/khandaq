@@ -652,6 +652,18 @@ public class HelperMessageDelete
         }
     }
 
+    /**
+     * Whether a delete for everyone from {@code senderPubkey} takes {@code gm}, the row its anchor found: a member's
+     * message of the group by that member, never a private message. A private message has no delete for everyone
+     * (docs/AUTO-DELETE.md section 6, rule 2): a 0x42 that names one, from an Android build of 14.12.2026 before this
+     * rule or from another client, is dropped and leaves no tombstone.
+     */
+    static boolean takesGroupDelete(final GroupMessage gm, final String senderPubkey)
+    {
+        return gm != null && gm.direction == 0 && gm.private_message == 0
+               && isSamePeerPubkey(gm.tox_group_peer_pubkey, senderPubkey);
+    }
+
     /** Incoming NGC delete — called from the group custom packet dispatcher AFTER the magic check. */
     static void handleIncomingGroupDelete(final long group_number, final long peer_id, final byte[] data,
                                           final int length)
@@ -749,8 +761,8 @@ public class HelperMessageDelete
             }
             // KHANDAQ (audit): single authorship gate for BOTH anchors — you can only retract what you
             // wrote. The text branch already filters in SQL; re-asserting here is free and keeps the two
-            // branches from drifting apart again.
-            if (!isSamePeerPubkey(gm.tox_group_peer_pubkey, senderPubkey))
+            // branches from drifting apart again. And never a private message (takesGroupDelete): no tombstone either.
+            if (!takesGroupDelete(gm, senderPubkey))
             {
                 return;
             }

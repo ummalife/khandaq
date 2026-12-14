@@ -475,9 +475,12 @@ private extension GroupPeerPrivateController {
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): a member who is not a contact shows their key
         // in this group here, with what it is not, and Add to contacts.
         let isContact = contact != nil
+        // KHANDAQ (14.12.2026): who sees these messages is named whole, as the header, the desktop's private
+        // conversation and Android's note name them: the first word alone ("AD31" for "AD31 Alpha") named two members
+        // who share it as one (docs/NAMES.md 5.5).
         intro.configure(String(localized: "air_group_private_note_format",
                                NameDisplay.isolate(groupName.isEmpty ? String(localized: "group_chat_default_title") : groupName),
-                               NameDisplay.isolate(AirTranscript.shortName(name))),
+                               NameDisplay.isolate(name)),
                         memberKey: isContact ? nil : (peerKey.isEmpty ? nil : peerKey))
         intro.memberKeyView.onCopy = { [weak self] in
             guard let self = self else {

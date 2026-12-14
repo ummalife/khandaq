@@ -80,6 +80,17 @@ final class GroupPrivateMenuTests: XCTestCase {
         XCTAssertFalse(items.contains(.pin))
     }
 
+    /// KHANDAQ (14.12.2026): the line over the thread names the member whole ("only you and AD31 see them" said
+    /// the first word of "AD31 Alpha").
+    func testTheLineOverTheThreadNamesTheMemberWhole() throws {
+        let (screen, _) = try thread(with: "Salam", ours: false, member: "Bilal Safin")
+        let intro = try XCTUnwrap(firstView(UIView.self, in: screen.view) { $0.accessibilityIdentifier == "air.group.private.intro" },
+                                  "the thread has no line over it")
+        let words = try XCTUnwrap(firstView(UILabel.self, in: intro) { $0.text?.contains("Book club") == true }?.text,
+                                  "the line over the thread says nothing")
+        XCTAssertTrue(words.contains(NameDisplay.isolate("Bilal Safin")), words)
+    }
+
     func testSelectStaysWhereAScreenChoosesSeveral() {
         XCTAssertEqual(ChatMessageMenu.items(for: ChatMessageMenuFacts()).last, .select)
     }
@@ -100,7 +111,8 @@ final class GroupPrivateMenuTests: XCTestCase {
     }
 
     /// The private chat with Bilal in «Book club», in a window, with one text in it.
-    private func thread(with words: String, ours: Bool) throws -> (GroupPeerPrivateController, OCTMessageAbstract) {
+    private func thread(with words: String, ours: Bool,
+                        member: String = "Bilal") throws -> (GroupPeerPrivateController, OCTMessageAbstract) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("group-private-menu-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -116,13 +128,13 @@ final class GroupPrivateMenuTests: XCTestCase {
         peer.uniqueIdentifier = "\(chat.uniqueIdentifier):4"
         peer.chatUniqueIdentifier = chat.uniqueIdentifier
         peer.peerId = 4
-        peer.peerName = "Bilal"
+        peer.peerName = member
         peer.peerPublicKeyHex = bilalKey.lowercased()
         realm.beginWriteTransaction()
         realm.add(peer)
         try realm.commitWriteTransaction()
         let message = try XCTUnwrap(realmManager.addGroupPrivateMessage(withText: words, type: .normal, chat: chat,
-                                                                        peerId: ours ? 0 : 4, peerName: ours ? "" : "Bilal",
+                                                                        peerId: ours ? 0 : 4, peerName: ours ? "" : member,
                                                                         counterpartyId: 4, counterpartyPubkey: bilalKey,
                                                                         messageId: 0, isOutgoing: ours))
         let groups = OCTSubmanagerGroupsMock()
@@ -158,9 +170,12 @@ final class GroupPrivateMenuTests: XCTestCase {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
     }
 
-    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView, where isIt: (T) -> Bool = { _ in true }) -> T? {
         for subview in view.subviews {
-            if let match = subview as? T ?? firstView(type, in: subview) {
+            if let match = subview as? T, isIt(match) {
+                return match
+            }
+            if let match = firstView(type, in: subview, where: isIt) {
                 return match
             }
         }

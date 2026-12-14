@@ -38,4 +38,6 @@
     <string name="restore_verb">Восстановить</string>
     <string name="restore_open">Открыть</string>
 
+    <string name="air_restored_groups_left_title">Группы после восстановления</string>
+    <string name="air_restored_groups_left_message">Восстановление резервной копии в прошлой версии вывело вас из этих групп. Восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу: нажмите на группу, чтобы открыть её чат и сведения.</string>
 </resources>

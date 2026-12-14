@@ -35,4 +35,6 @@
         <item quantity="few">Izostavljene su %d poruke novije vrste.</item>
         <item quantity="other">Izostavljeno je %d poruka novije vrste.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Grupe nakon vraćanja</string>
+    <string name="air_restored_groups_left_message">Vraćanje sigurnosne kopije u prethodnoj verziji izvelo vas je iz ovih grupa. Vratite istu datoteku ponovo ili se ponovo pridružite otvorenoj grupi njenim ključem: dodirnite grupu da otvorite njen razgovor i detalje.</string>
 </resources>

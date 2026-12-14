@@ -32,4 +32,6 @@
         <item quantity="one">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
         <item quantity="other">Yangiroq turdagi %d ta xabar tushirib qoldirildi.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Tiklashdan keyingi guruhlar</string>
+    <string name="air_restored_groups_left_message">Oldingi versiyada zaxira nusxani tiklash sizni bu guruhlardan chiqarib yubordi. O\'sha faylni qayta tiklang yoki ochiq guruhga uning kaliti bilan qayta qo\'shiling: suhbati va tafsilotlarini ochish uchun guruhga bosing.</string>
 </resources>

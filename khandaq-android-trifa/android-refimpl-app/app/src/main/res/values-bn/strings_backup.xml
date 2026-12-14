@@ -32,4 +32,6 @@
         <item quantity="one">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
         <item quantity="other">নতুন ধরনের %dটি মেসেজ বাদ পড়েছে।</item>
     </plurals>
+    <string name="air_restored_groups_left_title">পুনরুদ্ধারের পরের গ্রুপগুলো</string>
+    <string name="air_restored_groups_left_message">আগের সংস্করণে ব্যাকআপ পুনরুদ্ধার আপনাকে এই গ্রুপগুলো থেকে বের করে দিয়েছে। একই ফাইল আবার পুনরুদ্ধার করুন, অথবা একটি খোলা গ্রুপে তার কী দিয়ে আবার যোগ দিন: গ্রুপের চ্যাট ও বিবরণ খুলতে সেটিতে ট্যাপ করুন।</string>
 </resources>

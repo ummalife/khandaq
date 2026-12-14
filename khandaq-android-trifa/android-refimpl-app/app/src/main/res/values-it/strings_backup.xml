@@ -35,4 +35,6 @@
         <item quantity="many">%d messaggi di un tipo più recente sono stati tralasciati.</item>
         <item quantity="other">%d messaggi di un tipo più recente sono stati tralasciati.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Gruppi dopo il ripristino</string>
+    <string name="air_restored_groups_left_message">Il ripristino di un backup nella versione precedente ti ha fatto uscire da questi gruppi. Ripristina di nuovo lo stesso file, oppure rientra in un gruppo aperto con la sua chiave: tocca un gruppo per aprirne la chat e i dettagli.</string>
 </resources>

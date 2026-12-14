@@ -29,4 +29,6 @@
     <plurals name="restore_skipped">
         <item quantity="other">%d паёми навъи навтар партофта шуд.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Гурӯҳҳо пас аз барқарорсозӣ</string>
+    <string name="air_restored_groups_left_message">Барқарорсозии нусхаи эҳтиётӣ дар версияи пешина шуморо аз ин гурӯҳҳо берун кард. Ҳамон файлро дубора барқарор кунед ё ба гурӯҳи кушода бо калиди он дубора ҳамроҳ шавед: барои кушодани чат ва тафсилоти гурӯҳ онро пахш кунед.</string>
 </resources>

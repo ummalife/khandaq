@@ -183,9 +183,52 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         {
             return false;
         }
+        // KHANDAQ (PRF-02, 14.12.2026): the groups that restore's first start left, read first: the repair takes away
+        // the mark of the restore (RestoredGroupsHint says them once).
+        final List<String> left = groupsLeftByRestore();
+        if (!left.isEmpty())
+        {
+            HelperGeneric.set_g_opts(RestoredGroupsHint.KEY, String.join(",", left));
+        }
         orma.run_multi_sql(READ_REPAIR_SQL);
         HelperGeneric.set_g_opts(READ_REPAIR_KEY, "1");
         return true;
+    }
+
+    /**
+     * KHANDAQ (PRF-02, 14.12.2026): the groups the first start of a profile restored on 0.2.109 or 0.2.110 left: that
+     * restore wrote every group inactive, and HelperGroup.prune_stale_tox_groups left each its save held. The profile
+     * is one such restore when a text of a person carries its marks (read, which only it wrote on a text of theirs, and
+     * NEVER_RESENT); the groups are the rows it wrote that toxcore never held (number, own peer and count -1, no
+     * inviter) and that are marked left. A group a backup made on Android had already left looks the same: the hint
+     * names the groups and the person decides.
+     */
+    static List<String> groupsLeftByRestore()
+    {
+        final boolean restoredHere = orma.selectFromMessage().directionEq(0).readEq(true)
+                                         .TRIFA_MESSAGE_TYPEEq(TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
+                                         .resend_countEq(NEVER_RESENT).count() > 0;
+        return leftByRestore(restoredHere, orma.selectFromGroupDB().group_we_leftEq(true).toList());
+    }
+
+    /** {@link #groupsLeftByRestore} on what it read: the ids of the rows of the restore marked left. */
+    static List<String> leftByRestore(final boolean restoredHere, final List<GroupDB> leftRows)
+    {
+        final List<String> out = new ArrayList<>();
+        if (!restoredHere || leftRows == null)
+        {
+            return out;
+        }
+        for (final GroupDB g : leftRows)
+        {
+            if (g != null && g.group_identifier != null && g.group_we_left && !g.group_active
+                && g.tox_group_number == -1 && g.own_peer_number == -1 && g.peer_count == -1
+                && "".equals(g.who_invited__tox_public_key_string))
+            {
+                out.add(g.group_identifier);
+            }
+        }
+        return out;
     }
 
     // ---- the sections ----

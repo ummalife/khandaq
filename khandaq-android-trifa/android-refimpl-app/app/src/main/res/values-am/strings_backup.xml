@@ -32,4 +32,6 @@
         <item quantity="one">የአዲስ ዓይነት %d መልእክት ቀርቷል።</item>
         <item quantity="other">የአዲስ ዓይነት %d መልእክቶች ቀርተዋል።</item>
     </plurals>
+    <string name="air_restored_groups_left_title">ከመመለስ በኋላ ያሉ ቡድኖች</string>
+    <string name="air_restored_groups_left_message">በቀደመው ስሪት የምትኬ መመለስ ከእነዚህ ቡድኖች አስወጣዎት። ያንኑ ፋይል እንደገና ይመልሱ፣ ወይም ክፍት ቡድንን በቁልፉ እንደገና ይቀላቀሉ፦ ውይይቱን እና ዝርዝሮቹን ለመክፈት ቡድኑን ይንኩ።</string>
 </resources>

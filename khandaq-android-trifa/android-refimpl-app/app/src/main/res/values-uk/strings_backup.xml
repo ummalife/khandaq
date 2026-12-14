@@ -38,4 +38,6 @@
         <item quantity="many">Пропущено %d повідомлень новішого типу.</item>
         <item quantity="other">Пропущено %d повідомлення новішого типу.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Групи після відновлення</string>
+    <string name="air_restored_groups_left_message">Відновлення резервної копії в попередній версії вивело вас із цих груп. Відновіть той самий файл ще раз або знову приєднайтеся до відкритої групи за її ключем: торкніться групи, щоб відкрити її чат і відомості.</string>
 </resources>

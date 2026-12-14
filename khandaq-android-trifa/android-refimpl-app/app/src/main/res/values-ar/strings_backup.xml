@@ -44,4 +44,6 @@
     <string name="restore_verb">استعادة</string>
     <string name="restore_open">فتح</string>
 
+    <string name="air_restored_groups_left_title">المجموعات بعد الاستعادة</string>
+    <string name="air_restored_groups_left_message">أخرجتك استعادة النسخة الاحتياطية في الإصدار السابق من هذه المجموعات. استعد الملف نفسه مرة أخرى، أو انضم مجددًا إلى مجموعة مفتوحة بمفتاحها: اضغط على مجموعة لفتح محادثتها وتفاصيلها.</string>
 </resources>

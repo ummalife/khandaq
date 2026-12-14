@@ -32,4 +32,6 @@
         <item quantity="one">%d peyama cureyekî nûtir hate hiştin.</item>
         <item quantity="other">%d peyamên cureyekî nûtir hatin hiştin.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Kom piştî vegerandinê</string>
+    <string name="air_restored_groups_left_message">Vegerandina paşkeftinekê di guhertoya berê de hûn ji van koman derxistin. Heman pelî dîsa vegerînin, an bi mifteya wê dîsa tevlî komeke vekirî bibin: li komekê bitikînin da ku sohbet û hûrgiliyên wê vebin.</string>
 </resources>

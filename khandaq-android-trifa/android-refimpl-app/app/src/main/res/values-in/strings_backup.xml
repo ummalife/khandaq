@@ -29,4 +29,6 @@
     <plurals name="restore_skipped">
         <item quantity="other">%d pesan jenis yang lebih baru dilewati.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Grup setelah pemulihan</string>
+    <string name="air_restored_groups_left_message">Memulihkan cadangan di versi sebelumnya mengeluarkan Anda dari grup-grup ini. Pulihkan lagi berkas yang sama, atau bergabung kembali ke grup terbuka dengan kuncinya: ketuk grup untuk membuka obrolan dan detailnya.</string>
 </resources>

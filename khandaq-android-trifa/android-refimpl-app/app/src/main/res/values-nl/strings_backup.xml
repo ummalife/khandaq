@@ -32,4 +32,6 @@
         <item quantity="one">%d bericht van een nieuwer soort is weggelaten.</item>
         <item quantity="other">%d berichten van een nieuwer soort zijn weggelaten.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Groepen na het herstel</string>
+    <string name="air_restored_groups_left_message">Het herstellen van een back-up in de vorige versie heeft je uit deze groepen gehaald. Herstel hetzelfde bestand opnieuw, of word weer lid van een open groep met de sleutel: tik op een groep om de chat en de details te openen.</string>
 </resources>

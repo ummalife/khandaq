@@ -32,4 +32,6 @@
         <item quantity="one">نئين قسم جو %d پيغام ڇڏيو ويو.</item>
         <item quantity="other">نئين قسم جا %d پيغام ڇڏيا ويا.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">بحالي کان پوءِ گروپ</string>
+    <string name="air_restored_groups_left_message">پوئين ورزن ۾ بيڪ اپ جي بحالي توهان کي انهن گروپن مان ڪڍي ڇڏيو. ساڳي فائل ٻيهر بحال ڪريو، يا ڪنهن کليل گروپ ۾ ان جي ڪنجي سان ٻيهر شامل ٿيو: گروپ جي چيٽ ۽ تفصيل کولڻ لاءِ ان تي ٽيپ ڪريو.</string>
 </resources>

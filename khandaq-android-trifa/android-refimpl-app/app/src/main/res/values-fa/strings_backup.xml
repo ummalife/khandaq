@@ -32,4 +32,6 @@
         <item quantity="one">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
         <item quantity="other">%d پیام از نوعی جدیدتر کنار گذاشته شد.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">گروه‌ها پس از بازیابی</string>
+    <string name="air_restored_groups_left_message">بازیابی پشتیبان در نسخهٔ قبلی شما را از این گروه‌ها بیرون برد. همان فایل را دوباره بازیابی کنید، یا با کلید یک گروه باز دوباره به آن بپیوندید: روی گروه بزنید تا گفتگو و جزئیاتش باز شود.</string>
 </resources>

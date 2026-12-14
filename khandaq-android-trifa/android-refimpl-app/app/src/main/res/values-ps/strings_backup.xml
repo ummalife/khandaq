@@ -32,4 +32,6 @@
         <item quantity="one">د نوي ډول %d پیغام پرېښودل شو.</item>
         <item quantity="other">د نوي ډول %d پیغامونه پرېښودل شول.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">له بیا راګرځولو وروسته ډلې</string>
+    <string name="air_restored_groups_left_message">په تېره نسخه کې د بیک اپ بیا راګرځولو تاسو له دې ډلو وویستئ. همدا دوتنه بیا راوګرځوئ، یا یوې پرانیستې ډلې ته د هغې په کیلي بیا ورګډ شئ: پر ډله ټک وکړئ چې د هغې خبرې اترې او جزییات پرانیستل شي.</string>
 </resources>

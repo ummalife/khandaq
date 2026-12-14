@@ -32,4 +32,6 @@
         <item quantity="one">نویں قسم دا %d میسج چھڈ دتا گیا۔</item>
         <item quantity="other">نویں قسم دے %d میسج چھڈ دتے گئے۔</item>
     </plurals>
+    <string name="air_restored_groups_left_title">بحالی توں بعد دے گروپ</string>
+    <string name="air_restored_groups_left_message">پچھلے ورژن وچ بیک اپ دی بحالی نے تہانوں انہاں گروپاں وچوں کڈھ دتا۔ اوہی فائل فیر بحال کرو، یا کسے کھلے گروپ وچ اوہدی کنجی نال فیر شامل ہووو: گروپ دی گل بات تے تفصیلاں کھولن لئی اوہدے تے ٹیپ کرو۔</string>
 </resources>

@@ -32,4 +32,6 @@
         <item quantity="one">Ujumbe %d wa aina mpya zaidi umeachwa.</item>
         <item quantity="other">Jumbe %d za aina mpya zaidi zimeachwa.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Vikundi baada ya kurejesha</string>
+    <string name="air_restored_groups_left_message">Kurejesha nakala rudufu katika toleo lililopita kulikutoa katika vikundi hivi. Rejesha faili lile lile tena, au jiunge tena na kikundi kilicho wazi kwa ufunguo wake: gusa kikundi ili kufungua gumzo lake na maelezo yake.</string>
 </resources>

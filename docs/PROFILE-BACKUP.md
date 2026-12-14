@@ -585,7 +585,7 @@ call log keeps one, a text of theirs as one that came, a text not sent as failed
 two faults of every restore of version 2, fixed then: a text of theirs came back as read (`read` is the receipt of
 ours), and the list drew it in the holder it never fills, "..." in place of its words; a group we are in came back
 inactive, and the first start of the restored profile left every group its save holds
-(`HelperGroup.prune_stale_tox_groups`).
+(`HelperGroup.prune_stale_tox_groups`). The first start of the fixed version names the groups such a restore left, once (`RestoredGroupsHint`): toxcore dropped them from the save, so the person restores the same file again or joins an open group again by its key.
 
 ### 10.2 The desktop
 

@@ -35,4 +35,6 @@
         <item quantity="many">%d messages d’un type plus récent ont été ignorés.</item>
         <item quantity="other">%d messages d’un type plus récent ont été ignorés.</item>
     </plurals>
+    <string name="air_restored_groups_left_title">Groupes après la restauration</string>
+    <string name="air_restored_groups_left_message">La restauration d\'une sauvegarde dans la version précédente vous a fait quitter ces groupes. Restaurez de nouveau le même fichier, ou rejoignez un groupe ouvert avec sa clé : touchez un groupe pour ouvrir sa discussion et ses détails.</string>
 </resources>

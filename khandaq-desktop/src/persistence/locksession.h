@@ -89,11 +89,20 @@ signals:
     void wrong(int remaining, qint64 wait);
     /** An attempt during a wait, refused unread: the wait that is left. */
     void refused(qint64 wait);
+    /**
+     * KHANDAQ (DESIGN-spaces.md 5.5): the binding gave no answer (Windows: DPAPI did not give the pepper back, or it
+     * is not there), so nothing was checked: the try is not counted. The recovery key still opens the lock.
+     */
+    void unbound();
     /** The tenth wrong try in a row with erasing on: every space, the vault and the keys are to go. */
     void eraseDue();
 
 private:
     void readVault();
+    /** Whether the binding of the vault answers: its pepper read, again if it did not answer before. */
+    bool bindingAnswers();
+    /** The answer to an attempt the binding could not check, after the same time as any other. */
+    void answerUnbound();
     /** check says the slot that opened, or -1; discard wipes what it holds when it does not run. */
     void run(std::function<int(LockVault::Opened&)> check, bool recovery, std::function<void()> discard);
     void answer(int slot, bool recovery, const std::shared_ptr<LockVault::Opened>& found);

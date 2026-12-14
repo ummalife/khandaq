@@ -450,6 +450,13 @@ AirLockScreen::AirLockScreen(QWidget* window, LockSession& session_, PasswordChe
         clearInput();
         startWait(wait);
     });
+    // KHANDAQ (DESIGN-spaces.md 5.5): the binding gave no answer: not a wrong PIN, nothing counted; Forgot PIN, below,
+    // takes the recovery key, which needs no binding.
+    connect(&session, &LockSession::unbound, this, [this] {
+        clearInput();
+        setTakesInput(true);
+        say(words(Text::LockUnbound), true);
+    });
     connect(&session, &LockSession::eraseDue, this, &AirLockScreen::eraseDue);
 }
 

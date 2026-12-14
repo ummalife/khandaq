@@ -1097,6 +1097,7 @@ enum class Text
     LockEnterPassword,
     LockWrongPin,
     LockWrongPassword,
+    LockUnbound,
     LockWait,
     LockRemaining,
     LockEntered,

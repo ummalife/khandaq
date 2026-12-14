@@ -7890,6 +7890,11 @@ Njeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama 
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>Dalje</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>Windows nije otvorio ključ ove brave na ovom računaru. Pokušajte ponovo ili je otključajte svojim ključem za oporavak.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

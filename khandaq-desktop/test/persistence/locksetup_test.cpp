@@ -20,11 +20,16 @@
 #include "src/persistence/locklevel.h"
 #include "src/persistence/locksession.h"
 #include "src/persistence/locksetup.h"
+#include "src/persistence/lockstore.h"
 #include "src/persistence/lockvault.h"
 #include "src/persistence/spaces.h"
+#include "test/widget/lockvaultkit.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest/QtTest>
 
@@ -127,6 +132,9 @@ private slots:
     void aNewFormatOrNoLockErasesTheSecondSpace();
     void aLockOpenedWithoutThePinKeepsTheOtherSpace();
     void aSlotOfTheWrongKindChangesNothing();
+    void aKeyWindowsDoesNotGiveChecksNothingAndCountsNothing();
+    void aLockMadeAnewTakesANewKeyWhenTheOldOneDoesNotOpen();
+    void aWaitInForceIsSaidBeforeTheBindingsSilence();
 
 private:
     std::unique_ptr<QTemporaryDir> folder;
@@ -577,6 +585,131 @@ void TestLockSetup::aSlotOfTheWrongKindChangesNothing()
     QCOMPARE(LockSetup::changePinOf(path, space, secondPin), LockSetup::Change::Failed);
     QVERIFY(!LockSetup::newRecoveryKey(path, space).written);
     QCOMPARE(vaultIn(path), before);
+}
+
+/**
+ * KHANDAQ (DESIGN-spaces.md 5.5): a vault bound by Windows whose pepper is not there, or is there but does not open
+ * (DPAPI on another computer, another account, after a password reset; here a file of bytes no DPAPI gave): nothing
+ * was checked, so no wrong PIN and no try counted; no pepper is made beside the vault; the recovery key still opens.
+ */
+void TestLockSetup::aKeyWindowsDoesNotGiveChecksNothingAndCountsNothing()
+{
+    const QByteArray pepper = randomBytes(32);
+    const QByteArray recovery = LockVaultKit::makeVault(path, firstPin, Format::Six, Binding::Windows, pepper);
+    const QString pepperPath = QDir(path).filePath(LockSession::pepperFile);
+    const LockStore store(path, LockStore::Place(), false);
+    for (const bool garbage : {false, true}) {
+        const QByteArray notAPepper = randomBytes(262);
+        if (garbage) {
+            QFile file(pepperPath);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(notAPepper);
+        }
+        LockSession session(path, store);
+        QSignalSpy unbound(&session, &LockSession::unbound);
+        QSignalSpy wrong(&session, &LockSession::wrong);
+        QSignalSpy opened(&session, &LockSession::opened);
+        QElapsedTimer asked;
+        asked.start();
+        session.attemptPin(firstPin);
+        QVERIFY(session.busy());
+        QVERIFY(unbound.wait(5000));
+        // As long as any answer, so the time says nothing either.
+        QVERIFY(asked.elapsed() >= LockSession::minimumAnswerMs - 20);
+        QVERIFY(!session.busy());
+        QCOMPARE(wrong.count(), 0);
+        QCOMPARE(opened.count(), 0);
+        session.attemptPin(secondPin);
+        QVERIFY(unbound.wait(5000));
+        QCOMPARE(wrong.count(), 0);
+        QCOMPARE(session.store().load().tries.n, 0);
+        // No pepper is made beside a vault there is, and one there is not written over.
+        QCOMPARE(QFileInfo::exists(pepperPath), garbage);
+        if (garbage) {
+            QFile file(pepperPath);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), notAPepper);
+        }
+        QVERIFY(session.attemptRecovery(recoveryText(recovery)));
+        QVERIFY(opened.wait(5000));
+        QCOMPARE(opened.first().at(1).toBool(), true);
+    }
+}
+
+/**
+ * KHANDAQ (DESIGN-spaces.md 5.5, 11): Windows: a lock whose pepper DPAPI does not give back opens with the recovery
+ * key, and the PIN set then (a vault made anew) takes a new pepper, which opens it; on the other systems a vault
+ * made here has no binding.
+ */
+void TestLockSetup::aLockMadeAnewTakesANewKeyWhenTheOldOneDoesNotOpen()
+{
+#ifndef Q_OS_WIN
+    QVERIFY(LockSetup::make(path, firstPin, Format::Six).written);
+    QVERIFY(!QFileInfo::exists(QDir(path).filePath(LockSession::pepperFile)));
+    QSKIP("Only Windows binds a vault, with DPAPI");
+#else
+    const LockSetup::Result made = LockSetup::make(path, firstPin, Format::Six);
+    QVERIFY(made.written);
+    const QString pepperPath = QDir(path).filePath(LockSession::pepperFile);
+    QVERIFY(QFileInfo::exists(pepperPath));
+    const QByteArray notAPepper = randomBytes(262);
+    {
+        QFile file(pepperPath);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(notAPepper);
+    }
+    const LockStore store(path, LockStore::Place(), false);
+    {
+        LockSession session(path, store);
+        QSignalSpy unbound(&session, &LockSession::unbound);
+        session.attemptPin(firstPin);
+        QVERIFY(unbound.wait(5000));
+        QSignalSpy opened(&session, &LockSession::opened);
+        QVERIFY(session.attemptRecovery(recoveryText(made.recoveryKey)));
+        QVERIFY(opened.wait(5000));
+        Opened byKey;
+        QVERIFY(session.takeOpened(byKey));
+        // The PIN set after the recovery key: the lock made anew (renew, without a second space), with a new pepper.
+        QVERIFY(LockSetup::renew(path, secondPin, 0, byKey.contents).written);
+    }
+    QFile file(pepperPath);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QVERIFY(file.readAll() != notAPepper);
+    LockSession session(path, store);
+    QSignalSpy opened(&session, &LockSession::opened);
+    session.attemptPin(secondPin);
+    QVERIFY(opened.wait(5000));
+    QCOMPARE(opened.first().at(0).toInt(), 0);
+#endif
+}
+
+/**
+ * KHANDAQ (DESIGN-spaces.md 5.5, 6): a wait the lock is in is said first, as for any try, and the binding's silence
+ * after it; neither counts. Five wrong PINs under a vault that binds nothing start the wait; the vault then bound by
+ * Windows, its pepper not there.
+ */
+void TestLockSetup::aWaitInForceIsSaidBeforeTheBindingsSilence()
+{
+    LockVaultKit::makeVault(path, firstPin, Format::Six);
+    const LockStore store(path, LockStore::Place(), false);
+    {
+        LockSession session(path, store);
+        QSignalSpy wrong(&session, &LockSession::wrong);
+        for (int i = 0; i < 5; ++i) {
+            session.attemptPin(QStringLiteral("73026%1").arg(i));
+            QVERIFY(wrong.wait(5000));
+        }
+        QVERIFY(wrong.last().at(1).toLongLong() > 0);
+    }
+    LockVaultKit::makeVault(path, firstPin, Format::Six, Binding::Windows, randomBytes(32));
+    LockSession session(path, store);
+    QSignalSpy refused(&session, &LockSession::refused);
+    QSignalSpy unbound(&session, &LockSession::unbound);
+    session.attemptPin(firstPin);
+    QVERIFY(refused.wait(5000));
+    QVERIFY(refused.first().at(0).toLongLong() > 0);
+    QCOMPARE(unbound.count(), 0);
+    QCOMPARE(session.store().load().tries.n, 5);
 }
 
 QTEST_GUILESS_MAIN(TestLockSetup)

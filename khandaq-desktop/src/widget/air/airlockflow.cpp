@@ -260,6 +260,12 @@ void askCurrent(QWidget* anchor, const AirLockFlow::Place& place, const QString&
             failed(over, AirLockScreen::waitWords(wait));
             done(false);
         });
+        // KHANDAQ (DESIGN-spaces.md 5.5): the binding gave no answer: not a wrong PIN, nothing counted.
+        QObject::connect(session, &LockSession::unbound, session, [session, over, done] {
+            session->deleteLater();
+            failed(over, words(Text::LockUnbound));
+            done(false);
+        });
         QObject::connect(session, &LockSession::eraseDue, session, [session, place, done] {
             session->deleteLater();
             done(false);

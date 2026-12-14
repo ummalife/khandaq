@@ -32,8 +32,14 @@
  * (t = 1, 1 MiB) so that an attempt takes milliseconds.
  */
 namespace LockVaultKit {
-/** A vault in folder: the main space behind pin (format 6, or a password), and its recovery key. */
-inline QByteArray makeVault(const QString& folder, const QString& pin, LockVault::Format format)
+/**
+ * A vault in folder: the main space behind pin (format 6, or a password), and its recovery key. KHANDAQ
+ * (DESIGN-spaces.md 5.5): binding Windows binds it to pepper, which no file holds: a test's stand-in for a pepper
+ * DPAPI does not give back.
+ */
+inline QByteArray makeVault(const QString& folder, const QString& pin, LockVault::Format format,
+                            LockVault::Binding binding = LockVault::Binding::None,
+                            const QByteArray& pepper = QByteArray())
 {
     using namespace LockVault;
     Header header;
@@ -41,6 +47,7 @@ inline QByteArray makeVault(const QString& folder, const QString& pin, LockVault
     header.memoryKib = 1024;
     header.salt = randomBytes(saltSize);
     header.format = format;
+    header.binding = binding;
     const QByteArray head = headerBytes(header);
 
     QByteArray input;
@@ -48,7 +55,7 @@ inline QByteArray makeVault(const QString& folder, const QString& pin, LockVault
     SecretKey x;
     argon2id(input, header.salt, header.passes, header.memoryKib, x);
     SecretKey y;
-    bind(x, Binding::None, QByteArray(), y);
+    bind(x, binding, pepper, y);
 
     SlotContents contents;
     contents.kind = 1;

@@ -7808,6 +7808,11 @@ Açmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlant�
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>İleri</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>Windows bu bilgisayarda bu kilidin anahtarını açmadı. Yeniden deneyin ya da kilidi kurtarma anahtarınızla açın.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

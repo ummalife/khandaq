@@ -68,9 +68,36 @@ void LockSession::readVault()
         vault = file.readAll();
         headerRead = LockVault::readHeader(vault, header);
     }
+    // KHANDAQ (DESIGN-spaces.md 5.5): read only; one that is not there or does not open is never made here
+    // (bindingAnswers says so at the attempt).
     if (headerRead && header.binding == LockVault::Binding::Windows) {
         LockVault::windowsPepper(QDir(folder).filePath(pepperFile), pepper);
     }
+}
+
+bool LockSession::bindingAnswers()
+{
+    if (header.binding != LockVault::Binding::Windows) {
+        return true;
+    }
+    // Asked again at each try: DPAPI may answer now what it did not when the lock came up.
+    return !pepper.isEmpty() || LockVault::windowsPepper(QDir(folder).filePath(pepperFile), pepper);
+}
+
+void LockSession::answerUnbound()
+{
+    sinceAsked.start();
+    // A wait in force is said first, as for any try; nothing is counted either way.
+    const qint64 left = waitLeft();
+    running = true;
+    QTimer::singleShot(minimumAnswerMs, this, [this, left] {
+        running = false;
+        if (left > 0) {
+            emit refused(left);
+        } else {
+            emit unbound();
+        }
+    });
 }
 
 bool LockSession::available() const
@@ -137,6 +164,11 @@ void LockSession::attemptPin(QString typed)
 {
     if (!headerRead || running) {
         wipe(typed);
+        return;
+    }
+    if (!bindingAnswers()) {
+        wipe(typed);
+        answerUnbound();
         return;
     }
     const QByteArray vaultBytes = vault;

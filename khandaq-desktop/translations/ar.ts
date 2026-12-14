@@ -8013,6 +8013,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>التالي</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>لم يفتح Windows مفتاح هذا القفل على هذا الكمبيوتر. حاول مرة أخرى أو افتحه بمفتاح الاسترداد الخاص بك.</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

@@ -7808,6 +7808,11 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the button of the window that chooses the chat shared files go to: the chat opens with its list of files and Send</comment>
         <translation>下一步</translation>
     </message>
+    <message>
+        <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
+        <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
+        <translation>Windows 未能在这台电脑上打开此应用锁的密钥。请重试，或用你的恢复密钥解锁。</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

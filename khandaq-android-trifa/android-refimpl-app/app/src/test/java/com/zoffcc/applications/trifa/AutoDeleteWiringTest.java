@@ -192,6 +192,23 @@ public class AutoDeleteWiringTest
         has("AutoDeleteFriend.java", "final long period = periodBefore(pubkey, sentSeconds, rowId);");
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2m; section 6 rule 4, section 8 rule 2): a text that was not stored, one that came
+     * after its end among them, tells of nothing on the paths that notified it all the same: msgV2 from the person or
+     * through a relay (its receipt still goes, as on the msgV3 path) and a group's row from the history sync.
+     */
+    @Test
+    public void a_text_that_was_not_stored_tells_of_nothing_on_every_path()
+    {
+        has("HelperGeneric.java", "HelperFriend.send_friend_msg_receipt_v2_wrapper(friend_number, msg_type,"
+                                  + " msg_id_buffer, (pin_timestamp / 1000)); if (db_result == -1) { return; }");
+        has("HelperGeneric.java", "HelperFriend.send_friend_msg_receipt_v2_wrapper(friend_number_real_sender, msg_type,"
+                                  + " msg_id_buffer, (pin_timestamp / 1000)); if (db_result == -1) { return; }");
+        has("HelperGroup.java", "new_msg_id = insert_into_group_message_db(m, false); } if (new_msg_id == -1)"
+                                + " { return false; }");
+        has("HelperMessage.java", "if (AutoDeleteFriend.refuses(m)) { return -1; }");
+    }
+
     @Test
     public void the_person_sees_the_timer_its_choices_and_the_time_left()
     {

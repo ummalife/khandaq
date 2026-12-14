@@ -38,6 +38,9 @@
 
 #pragma mark - Description
 
+/// KHANDAQ (14.12.2026): what a log may say of the options (OCTTox logs them as toxcore loads): the switches and the type
+/// of a proxy, never its address or port, which may be the person's own server; as the desktop's log names the kind of
+/// its proxy alone.
 - (NSString *)description
 {
     return [NSString stringWithFormat:@"OCTToxOptions:\n"
@@ -45,8 +48,6 @@
             @"udpEnabled %d\n"
             @"localDiscoveryEnabled %d\n"
             @"proxyType %lu\n"
-            @"proxyHost %@\n"
-            @"proxyPort %d\n"
             @"startPort %d\n"
             @"endPort %d\n"
             @"tcpPort %d\n"
@@ -55,8 +56,6 @@
             self.udpEnabled,
             self.localDiscoveryEnabled,
             self.proxyType,
-            self.proxyHost,
-            self.proxyPort,
             self.startPort,
             self.endPort,
             self.tcpPort,

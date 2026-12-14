@@ -157,6 +157,21 @@ class NetworkSwitchesTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (14.12.2026): the description of the options, which objcTox logs as toxcore loads (OCTTox), names the type
+    /// of a proxy and never its address or port.
+    func testTheOptionsTellNoProxyAddress() throws {
+        let defaults = UserDefaultsManager()
+        defaults.ownProxyEnabled = true
+        defaults.ownProxyHost = "10.9.8.7"
+        defaults.ownProxyPort = "9050"
+        let options = try startOptions()
+        XCTAssertEqual(options.proxyHost, "10.9.8.7")
+        XCTAssertEqual(options.proxyPort, 9050)
+        let text = options.description
+        XCTAssertTrue(text.contains("proxyType 1"), text)
+        XCTAssertFalse(text.contains("10.9.8.7") || text.contains("9050"), text)
+    }
+
     /// What the logs say of the options as the core starts: the switches and the proxy's type, never its address.
     func testTheLogLineNamesTheSwitchesAndNeverTheProxyAddress() throws {
         let defaults = UserDefaultsManager()

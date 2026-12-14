@@ -19,6 +19,7 @@
 
 #include "airforwardtargets.h"
 
+#include <QFileInfo>
 #include <QSet>
 
 #include <algorithm>
@@ -221,7 +222,16 @@ QVector<ForwardFacts> forwardFactsOf(const QVector<ForwardItem>& items,
 
 bool ForwardPiece::operator==(const ForwardPiece& other) const
 {
-    return kind == other.kind && text == other.text && paths == other.paths;
+    return kind == other.kind && text == other.text && paths == other.paths && names == other.names;
+}
+
+QString forwardFileName(const QString& name, const QString& path)
+{
+    if (name.isEmpty() || name == QStringLiteral(".") || name.contains(QLatin1Char('/'))
+        || name.contains(QLatin1Char('\\')) || name.contains(QStringLiteral(".."))) {
+        return QFileInfo(path).fileName();
+    }
+    return name;
 }
 
 QVector<ForwardPiece> forwardPieces(const ForwardChatPlan& chat, const QVector<ForwardItem>& items,
@@ -251,6 +261,9 @@ QVector<ForwardPiece> forwardPieces(const ForwardChatPlan& chat, const QVector<F
         case ForwardSend::Kind::File:
             piece.kind = ForwardPiece::Kind::File;
             piece.paths = QStringList{item.filePath};
+            if (!item.fileName.isEmpty()) {
+                piece.names = QStringList{item.fileName};
+            }
             // KHANDAQ (inbox #153): the caption of a photo or a video, which goes right after it.
             piece.text = item.row.text;
             break;

@@ -28,6 +28,7 @@
 #include "src/model/ichatlog.h"
 #include "src/widget/searchtypes.h"
 
+#include <QHash>
 #include <QMenu>
 #include <QPixmap>
 #include <QPointer>
@@ -578,6 +579,12 @@ protected:
     /** Sends files of this computer into the chat, saying every refusal; nothing by default. */
     virtual void sendPreparedFiles(const QStringList& paths);
     /**
+     * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): the name the file at path goes out
+     * under: the one it came with when a forward hands it here (takeForward, Air::forwardFileName),
+     * else the name of the path.
+     */
+    QString sendNameOf(const QString& path) const;
+    /**
      * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 3): sends the circle at path as any file
      * goes from here, with tag, the circle's tag, as its file id; says why when it cannot go.
      * Nothing by default.
@@ -881,6 +888,11 @@ private:
     bool forwarding = false;
     bool forwardWent = false;
     QStringList forwardRefusals;
+    /**
+     * KHANDAQ (15.12.2026): the names the files forwarded here came with, by their path on this
+     * device (sendNameOf); kept after the forward, for a send of this chat that asks first.
+     */
+    QHash<QString, QString> forwardNames;
     /** KHANDAQ (task 16, stage 3, part 2): Back of the Wallpaper page: the page goes, then wallpaperBack. */
     void closeWallpaper();
     /** The person or the group shown, whose name titles its Wallpaper page; null for Saved Messages. */

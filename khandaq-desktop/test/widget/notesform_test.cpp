@@ -38,6 +38,7 @@
 #include "src/model/air/airforward.h"
 #include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airsounds.h"
 #include "src/model/group.h"
@@ -473,6 +474,7 @@ private slots:
     void aPictureOverTheFieldIsSavedBeforeItsCaption();
     void aSendSaysOnceThatItWent();
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
+    void aForwardedFileIsKeptUnderTheNameItCameWith();
     void aSavedNoteJustHeardIsDeletedWithItsFile();
     void aLongSavedNoteIsDeletedAtOnceWhileItIsRead();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
@@ -1486,6 +1488,45 @@ void TestNotesForm::aPictureOverTheFieldIsSavedBeforeItsCaption()
  * each a note once whole, an album as one under new ids with its caption after it; the files chosen
  * stay as they were. A file over the cap is refused at once, and nothing of it is kept.
  */
+/**
+ * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): a file forwarded here is kept under the
+ * name it came with, never the one the chat it came from keeps it under on this computer: a group's
+ * voice note whose name was taken is kept there as "voice_1A2B3C4D.file (1).m4a" and stays a voice
+ * note here. A name that could step out of a folder gives the name on the disk.
+ */
+void TestNotesForm::aForwardedFileIsKeptUnderTheNameItCameWith()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    const QString kept = dir.filePath(QStringLiteral("voice_1A2B3C4D.file (1).m4a"));
+    {
+        QFile out(kept);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(QByteArray(4000, 'v')), qint64{4000});
+    }
+    const ChatLogIdx start = log->getNextIdx();
+    Air::ForwardPiece voice;
+    voice.kind = Air::ForwardPiece::Kind::File;
+    voice.paths = QStringList{kept};
+    voice.names = QStringList{QStringLiteral("voice_1A2B3C4D.file.m4a")};
+    QVERIFY(form->takeForward({voice}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 1));
+    const ToxFile& file = log->at(start).getContentAsFile().file;
+    QCOMPARE(file.fileName, QStringLiteral("voice_1A2B3C4D.file.m4a"));
+    QVERIFY(Air::isVoiceNote(file.fileName));
+
+    Air::ForwardPiece unsafe = voice;
+    unsafe.names = QStringList{QStringLiteral("../voice_1A2B3C4D.file.m4a")};
+    const QString other = dir.filePath(QStringLiteral("voice_00A1B2C3.file (1).m4a"));
+    QVERIFY(QFile::copy(kept, other));
+    unsafe.paths = QStringList{other};
+    QVERIFY(form->takeForward({unsafe}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 2));
+    QCOMPARE(log->at(ChatLogIdx(start.get() + 1)).getContentAsFile().file.fileName,
+             QStringLiteral("voice_00A1B2C3.file (1).m4a"));
+}
+
 void TestNotesForm::filesForwardedIntoSavedMessagesAreKeptAsCopies()
 {
     QTemporaryDir dir;

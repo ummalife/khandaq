@@ -427,6 +427,14 @@ struct ForwardItem
     /** The file on this device; empty for a text. */
     QString filePath;
     /**
+     * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): the name the file came with or went
+     * out under (ToxFile::fileName), which the forward sends it under (forwardFileName); never the
+     * name this device keeps it under, as a group's file whose name was taken is kept as
+     * "voice_1A2B3C4D.file (1).m4a". Empty for a text, an album, and when not known; a photo or a
+     * video goes on as the copy cleaned for it, under the name of that copy (MediaClean).
+     */
+    QString fileName;
+    /**
      * KHANDAQ (inbox #122): the files of an album on this device, in the order of its items, which
      * goes on as one album with a new id (DESIGN-media-albums.md); its caption is row.text. Empty
      * for any other message.

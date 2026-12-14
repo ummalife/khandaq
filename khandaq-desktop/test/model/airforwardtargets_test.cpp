@@ -22,10 +22,12 @@
 // window does round them: every chat chosen gets its pieces once, a chat that fails is named.
 
 #include "src/model/air/airforwardtargets.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -249,6 +251,7 @@ private slots:
     void aForwardGoesToEveryChatChosenEachOnce();
     void aChatThatFailsIsNamedAndTheOthersGetTheirs();
     void anAlbumGoesAsOneAlbumWithItsCaption();
+    void aFileGoesUnderTheNameItCameWith();
     void theWordsOfTheForwardAreTranslated();
     void aPersonalSendGoesToOnePersonAFriendNotBlocked();
 
@@ -459,6 +462,47 @@ void TestAirForwardTargets::aChatThatFailsIsNamedAndTheOthersGetTheirs()
     QCOMPARE(AirStrings::forwardToastText(forwardResult(outcomes, 0).lines).split(QLatin1Char('\n')).last(),
              QStringLiteral("Not sent to ") + Names::isolate(QStringLiteral("100%2"))
                  + QStringLiteral(": Read only"));
+}
+
+/**
+ * KHANDAQ (15.12.2026, DESIGN-forward-multi.md section 3): a forwarded file goes under the name it
+ * came with, never the one this device keeps it under: a group's voice note whose name was taken
+ * is kept as "voice_1A2B3C4D.file (1).m4a", which is no voice note's name. A name that could step
+ * out of a folder gives the name on the disk.
+ */
+void TestAirForwardTargets::aFileGoesUnderTheNameItCameWith()
+{
+    const QString kept = QStringLiteral("/home/a/Downloads/voice_1A2B3C4D.file (1).m4a");
+    const QString name = QStringLiteral("voice_1A2B3C4D.file.m4a");
+    QCOMPARE(forwardFileName(name, kept), name);
+    QVERIFY(Air::isVoiceNote(forwardFileName(name, kept)));
+    QVERIFY(!Air::isVoiceNote(QFileInfo(kept).fileName()));
+    const QString onDisk = QStringLiteral("voice_1A2B3C4D.file (1).m4a");
+    const QStringList unsafe{QString(),
+                             QStringLiteral("."),
+                             QStringLiteral("../voice.file.m4a"),
+                             QStringLiteral("a/voice.file.m4a"),
+                             QStringLiteral("a\\voice.file.m4a"),
+                             QStringLiteral("voice..file.m4a")};
+    for (const QString& bad : unsafe) {
+        QCOMPARE(forwardFileName(bad, kept), onDisk);
+    }
+
+    ForwardItem file;
+    file.filePath = kept;
+    file.fileName = name;
+    ForwardItem unnamed;
+    unnamed.filePath = QStringLiteral("/home/a/Downloads/plan.pdf");
+    const QVector<ForwardItem> items{file, unnamed};
+    const ForwardPlan plan =
+        forwardPlan({QStringLiteral("c:0C")}, forwardFactsOf(items, nullptr), QString());
+    const QVector<ForwardPiece> pieces =
+        forwardPieces(plan.chats.first(), items, englishForwardWords());
+    QCOMPARE(pieces.size(), 2);
+    QCOMPARE(pieces.at(0).paths, QStringList{kept});
+    QCOMPARE(pieces.at(0).names, QStringList{name});
+    // A file whose name is not known goes under the name of its path.
+    QVERIFY(pieces.at(1).names.isEmpty());
 }
 
 void TestAirForwardTargets::anAlbumGoesAsOneAlbumWithItsCaption()

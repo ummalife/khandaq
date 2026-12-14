@@ -1369,7 +1369,7 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
     QVector<Going> going;
     for (const QString& path : paths) {
         QFile file(path);
-        const QString fileName = QFileInfo(path).fileName();
+        const QString fileName = sendNameOf(path);
         if (!file.exists() || !file.open(QIODevice::ReadOnly) || file.isSequential()) {
             refusals.append(AirStrings::text(AirText::FileUnreadable).arg(Names::isolate(fileName)));
             continue;

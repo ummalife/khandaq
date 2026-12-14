@@ -209,6 +209,15 @@ public class AutoDeleteGroupTest
         return m;
     }
 
+    /** A row as the history sync stores it: brought by the serve of {@code server}, stored now. */
+    private static GroupMessage served(final GroupMessage m, final String server)
+    {
+        m.was_synced = true;
+        m.tox_group_peer_pubkey_syncer_01 = server;
+        m.rcvd_timestamp = System.currentTimeMillis();
+        return m;
+    }
+
     private static String chat()
     {
         return AutoDeleteBook.groupChat(GROUP);
@@ -530,7 +539,7 @@ public class AutoDeleteGroupTest
     @Test
     public void a_relayed_end_stands_until_the_authors_comes()
     {
-        final GroupMessage m = text(0, AUTHOR, "0a0b0c0d", now);
+        final GroupMessage m = served(text(0, AUTHOR, "0a0b0c0d", now), SERVER);
         insert(m);
         AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.HOUR), false, now);
         assertNull("relayed over the group: dropped", book.end(chat(), m.id));
@@ -541,6 +550,95 @@ public class AutoDeleteGroupTest
         AutoDeleteGroup.beforeServe(GROUP, JOINER, m);
         assertEquals("served on with the sent time and the period it carried",
                      Arrays.asList(JOINER + " " + packet(AUTHOR, "0a0b0c0d", now / 1000L, AutoDelete.DAY)), toMember);
+    }
+
+    // ---- a relayed end (section 8, rule 1; version 2.1) ----
+
+    @Test
+    public void a_relayed_end_of_a_member_who_did_not_serve_the_row_is_ignored()
+    {
+        final GroupMessage servedRow = served(text(0, AUTHOR, "0b0b0b0b", now), SERVER);
+        insert(servedRow);
+        AutoDeleteGroup.take(GROUP, JOINER, US, end(AUTHOR, "0b0b0b0b", now / 1000L, AutoDelete.HOUR), true, now);
+        assertNull("the joiner did not serve it", book.end(chat(), servedRow.id));
+
+        final GroupMessage live = text(0, AUTHOR, "0c0c0c0c", now);
+        insert(live);
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0c0c0c0c", now / 1000L, AutoDelete.HOUR), true, now);
+        assertNull("it came live: no relayed end names it", book.end(chat(), live.id));
+
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0b0b0b0b", now / 1000L, AutoDelete.HOUR), true, now);
+        assertArrayEquals("the member whose serve stored it",
+                          new long[]{(now / 1000L) * 1000L + AutoDelete.HOUR * 1000L, 0},
+                          book.end(chat(), servedRow.id));
+    }
+
+    @Test
+    public void a_relayed_end_out_of_the_window_is_ignored()
+    {
+        final GroupMessage m = served(text(0, AUTHOR, "0d0d0d0d", now), SERVER);
+        insert(m);
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0d0d0d0d", now / 1000L, AutoDelete.HOUR), true,
+                             now + AutoDelete.RELAY_WINDOW_MS + 1);
+        assertNull("61 s after its serve stored it", book.end(chat(), m.id));
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "0d0d0d0d", now / 1000L, AutoDelete.DAY), false,
+                             now + AutoDelete.HOUR * 1000L);
+        assertArrayEquals("the author's own, whenever", new long[]{(now / 1000L) * 1000L + AutoDelete.DAY * 1000L, 1},
+                          book.end(chat(), m.id));
+    }
+
+    @Test
+    public void a_relayed_end_that_waits_goes_only_to_the_row_its_sender_serves()
+    {
+        final long sent = now / 1000L - 5;
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0e0e0e01", sent, AutoDelete.DAY), true, now);
+        final GroupMessage fromServer = served(text(0, AUTHOR, "0e0e0e01", now), SERVER);
+        insert(fromServer);
+        assertArrayEquals(new long[]{sent * 1000L + AutoDelete.DAY * 1000L, 0}, book.end(chat(), fromServer.id));
+
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0e0e0e02", sent, AutoDelete.DAY), true, now);
+        final GroupMessage fromJoiner = served(text(0, AUTHOR, "0e0e0e02", now), JOINER);
+        insert(fromJoiner);
+        assertNull("another member's serve brought it", book.end(chat(), fromJoiner.id));
+
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0e0e0e03", sent, AutoDelete.DAY), true, now);
+        final GroupMessage live = text(0, AUTHOR, "0e0e0e03", now);
+        insert(live);
+        assertNull("it came live from its author", book.end(chat(), live.id));
+
+        AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, "0e0e0e04", sent, AutoDelete.DAY), true,
+                             now - AutoDelete.RELAY_WINDOW_MS - 1);
+        final GroupMessage late = served(text(0, AUTHOR, "0e0e0e04", now), SERVER);
+        insert(late);
+        assertNull("a relayed end waits a minute, not ten", book.end(chat(), late.id));
+    }
+
+    @Test
+    public void relayed_ends_that_wait_are_forgotten_after_a_minute()
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            AutoDeleteGroup.take(GROUP, SERVER, US, end(AUTHOR, String.format(Locale.ROOT, "%08x", 0x60 + i),
+                                                        now / 1000L, AutoDelete.DAY), true, now);
+        }
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "00000070", now / 1000L, AutoDelete.DAY), false, now);
+        assertEquals(6, AutoDeleteGroup.waiting(GROUP));
+        AutoDeleteGroup.take(GROUP, AUTHOR, US, end(AUTHOR, "00000071", now / 1000L, AutoDelete.DAY), false,
+                             now + AutoDelete.RELAY_WINDOW_MS + 1);
+        assertEquals("the relayed ones held no place after a minute; the author's wait 10", 2,
+                     AutoDeleteGroup.waiting(GROUP));
+    }
+
+    @Test
+    public void a_relayed_end_refuses_only_the_row_its_sender_serves()
+    {
+        AutoDeleteGroup.take(GROUP, JOINER, US, end(AUTHOR, "0f0f0f0f", now / 1000L - 7200, AutoDelete.HOUR), true,
+                             now);
+        assertFalse("the joiner's end refuses no row of the server's serve",
+                    AutoDeleteGroup.refuses(served(text(0, AUTHOR, "0f0f0f0f", now), SERVER)));
+        assertFalse("nor one that came live", AutoDeleteGroup.refuses(text(0, AUTHOR, "0f0f0f0f", now)));
+        assertTrue("the row the joiner's own serve brings",
+                   AutoDeleteGroup.refuses(served(text(0, AUTHOR, "0f0f0f0f", now), JOINER)));
     }
 
     @Test

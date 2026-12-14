@@ -247,12 +247,21 @@ final class AutoDeleteGroup
         final AutoDelete.EndPacket end;
         final boolean firstHand;
         final long heldAtMs;
+        /** The member that sent it: for a relayed end, the only one whose serve of the row may take it (2.1). */
+        final String senderKey;
 
-        Waiting(final AutoDelete.EndPacket end, final boolean firstHand, final long heldAtMs)
+        Waiting(final AutoDelete.EndPacket end, final boolean firstHand, final long heldAtMs, final String senderKey)
         {
             this.end = end;
             this.firstHand = firstHand;
             this.heldAtMs = heldAtMs;
+            this.senderKey = senderKey;
+        }
+
+        /** The author's waits 10 minutes; a relayed one only for the row its sender serves now (version 2.1). */
+        boolean stale(final long nowMs)
+        {
+            return nowMs - heldAtMs > (firstHand ? PENDING_MS : AutoDelete.RELAY_WINDOW_MS);
         }
     }
 
@@ -635,8 +644,35 @@ final class AutoDeleteGroup
             }
             final String key = waitKey(m.tox_group_peer_pubkey, kindOf(m), AutoDelete.hex(anchor));
             final Waiting w = remove ? map.remove(key) : map.get(key);
-            return w == null || nowMs - w.heldAtMs > PENDING_MS ? null : w;
+            return w == null || w.stale(nowMs) ? null : w;
         }
+    }
+
+    /**
+     * Whether a relayed end that waited may go to the member's row {@code m}, stored at {@code storedMs}: only when the
+     * serve of its sender brought that row (its syncer), within a minute (section 8, rule 1; version 2.1). The author's
+     * own always. Logs, naming nothing, what it refuses.
+     */
+    private static boolean waitedFor(final Waiting w, final GroupMessage m, final long storedMs)
+    {
+        if (w.firstHand)
+        {
+            return true;
+        }
+        return relayedTaken(w.senderKey, m, w.heldAtMs, storedMs);
+    }
+
+    /** A relayed end from {@code senderKey} that came at {@code arrivedMs} for the row {@code m} (version 2.1). */
+    private static boolean relayedTaken(final String senderKey, final GroupMessage m, final long arrivedMs,
+                                        final long storedMs)
+    {
+        final String servedBy = m.was_synced ? m.tox_group_peer_pubkey_syncer_01 : null;
+        if (AutoDelete.takesGroupEnd(senderKey, m.tox_group_peer_pubkey, true, arrivedMs, servedBy, storedMs))
+        {
+            return true;
+        }
+        Log.i(TAG, "a relayed end of a group from a member whose serve did not store its row, ignored");
+        return false;
     }
 
     /**
@@ -655,7 +691,9 @@ final class AutoDeleteGroup
             }
             final long now = System.currentTimeMillis();
             final Waiting w = pendingFor(m, false, now);
-            if (w != null && !AutoDelete.keeps(AutoDelete.groupEnd(false, arrived(m), w.end), now))
+            // A relayed end refuses only the row its sender's serve brings now (version 2.1).
+            if (w != null && !AutoDelete.keeps(AutoDelete.groupEnd(false, arrived(m), w.end), now)
+                && waitedFor(w, m, now))
             {
                 pendingFor(m, true, now);
                 return true;
@@ -714,8 +752,10 @@ final class AutoDeleteGroup
                 }
                 return;
             }
-            final Waiting w = pendingFor(m, true, System.currentTimeMillis());
-            if (w == null)
+            final long now = System.currentTimeMillis();
+            final Waiting w = pendingFor(m, true, now);
+            // A relayed end that waited goes to this row only when its sender's serve stored it (version 2.1).
+            if (w == null || !waitedFor(w, m, m.rcvd_timestamp > 0 ? m.rcvd_timestamp : now))
             {
                 return;
             }
@@ -766,8 +806,10 @@ final class AutoDeleteGroup
     }
 
     /**
-     * An end that came from senderKey: first hand when the sender is the author; relayed only privately, by a member
-     * serving the history. An end of a message of ours is dropped. One whose message is not here waits for it.
+     * An end that came from senderKey: first hand when the sender is the author; relayed only privately, from the
+     * member whose serve stored that row here, within a minute (section 8, rule 1; version 2.1). An end of a message of
+     * ours is dropped. One whose message is not here waits for it: a relayed one a minute, for the row its sender
+     * serves.
      */
     static void take(@Nullable final String groupId, @Nullable final String senderKey, @Nullable final String ourKey,
                      final AutoDelete.EndPacket end, final boolean privately, final long nowMs)
@@ -784,6 +826,7 @@ final class AutoDeleteGroup
         final boolean firstHand = author.equalsIgnoreCase(senderKey);
         if (!firstHand && !privately)
         {
+            Log.i(TAG, "a relayed end of a group sent to the group, ignored");
             return;
         }
         GroupMessage row;
@@ -809,7 +852,12 @@ final class AutoDeleteGroup
             row = rows.theirs(groupId, author, end.kind, end.anchorHex());
             if (row == null)
             {
-                hold(groupId, end, firstHand, nowMs);
+                hold(groupId, end, firstHand, senderKey, nowMs);
+                return;
+            }
+            // A row already here takes a relayed end only from the member whose serve stored it, within the window.
+            if (!firstHand && !relayedTaken(senderKey, row, nowMs, row.rcvd_timestamp))
+            {
                 return;
             }
         }
@@ -862,7 +910,7 @@ final class AutoDeleteGroup
     }
 
     private static void hold(final String groupId, final AutoDelete.EndPacket end, final boolean firstHand,
-                             final long nowMs)
+                             final String senderKey, final long nowMs)
     {
         synchronized (AutoDeleteFriend.LOCK)
         {
@@ -881,12 +929,12 @@ final class AutoDeleteGroup
                 return;
             }
             map.remove(key);
-            map.put(key, new Waiting(end, firstHand, nowMs));
+            map.put(key, new Waiting(end, firstHand, nowMs, senderKey));
             final Iterator<Waiting> oldest = map.values().iterator();
             while (oldest.hasNext())
             {
                 final Waiting w = oldest.next();
-                if (map.size() > PENDING_MOST || nowMs - w.heldAtMs > PENDING_MS)
+                if (map.size() > PENDING_MOST || w.stale(nowMs))
                 {
                     oldest.remove();
                 }

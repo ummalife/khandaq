@@ -199,6 +199,7 @@
 		KQPOWER00000000000000004 /* IdleIterationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000003 /* IdleIterationTests.swift */; };
 		KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000007 /* PushWakeRuleTests.swift */; };
 		KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER00000000000000009 /* BackgroundTimersTests.swift */; };
+		KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */; };
 		KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */; };
 		KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */; };
 		ED9F6C71EC2B0AF851CB8693 /* PushRouteIdsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07EF5DE0FD9285F9F3D23FE4 /* PushRouteIdsTests.swift */; };
@@ -1030,6 +1031,7 @@
 		KQPOWER00000000000000003 /* IdleIterationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IdleIterationTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000007 /* PushWakeRuleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeRuleTests.swift; sourceTree = "<group>"; };
 		KQPOWER00000000000000009 /* BackgroundTimersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BackgroundTimersTests.swift; sourceTree = "<group>"; };
+		KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BootstrapPassBackoffTests.swift; sourceTree = "<group>"; };
 		KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsReportTests.swift; sourceTree = "<group>"; };
 		KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushWakeTransportTests.swift; sourceTree = "<group>"; };
 		07EF5DE0FD9285F9F3D23FE4 /* PushRouteIdsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushRouteIdsTests.swift; sourceTree = "<group>"; };
@@ -2044,6 +2046,7 @@
 				KQPOWER00000000000000003 /* IdleIterationTests.swift */,
 				KQPOWER00000000000000007 /* PushWakeRuleTests.swift */,
 				KQPOWER00000000000000009 /* BackgroundTimersTests.swift */,
+				KQPOWER0000000000000000B /* BootstrapPassBackoffTests.swift */,
 				KQNETDIAG000000000000002 /* NetworkDiagnosticsReportTests.swift */,
 				KQPUSHWAKE00000000000002 /* PushWakeTransportTests.swift */,
 				07EF5DE0FD9285F9F3D23FE4 /* PushRouteIdsTests.swift */,
@@ -3549,6 +3552,7 @@
 				KQPOWER00000000000000004 /* IdleIterationTests.swift in Sources */,
 				KQPOWER00000000000000008 /* PushWakeRuleTests.swift in Sources */,
 				KQPOWER0000000000000000A /* BackgroundTimersTests.swift in Sources */,
+				KQPOWER0000000000000000C /* BootstrapPassBackoffTests.swift in Sources */,
 				KQNETDIAG000000000000001 /* NetworkDiagnosticsReportTests.swift in Sources */,
 				KQPUSHWAKE00000000000001 /* PushWakeTransportTests.swift in Sources */,
 				ED9F6C71EC2B0AF851CB8693 /* PushRouteIdsTests.swift in Sources */,

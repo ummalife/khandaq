@@ -154,6 +154,28 @@ dns.google and whois.cymru.com), review the node set it prints, then run
 `python3 scripts/sync-all-bootstrap-nodes.py`, `python3 scripts/check-bootstrap-nodes.py` and the
 tests.
 
+## Offline pass backoff
+
+Added 01.12.2026 (task 10, power P8). **Only iOS does this today**: `BootstrapPassBackoff` in
+`khandaq-ios/Antidote/ReconnectBackoffCoordinator.swift`, which `OCTSubmanagerBootstrapImpl` asks through
+`passPace` before every pass. Android and the desktop still run their passes on their own timers; bringing
+the rule to them is a separate task, decided on the iOS power measurements.
+
+41. While the node's own connection status is none, every bootstrap pass, whatever asks for it (the core
+    loop, an offline timer, a watchdog, a reconnect retry), first asks one backoff of the profile. Online
+    the passes go as before.
+42. The first pass of an outage runs at once. The gaps after it are 3, 6 and 12 s (doubling), then 30 s,
+    then 60 s, the cap, for as long as the outage lasts.
+43. Every gap gets its own ±30 % jitter (rule 4).
+44. With no usable network, as the system reports it, there is no pass at all.
+45. The backoff starts over, so that the next pass runs at once and the gaps count from 3 s again, when the
+    network comes back or changes, on the user's "Reconnect", when the app comes to the foreground, on a
+    push wake or a background fetch, and when the node connects or drops. Starting over resets the backoff
+    only; the rests and failure counts are cleared as rule 13 says.
+46. A pass the backoff holds back is no pass: it adds, rests and judges no relay (rules 5 and 12) and drops
+    none (rule 16). The restricted-network mode (rule 14) paces only the passes the backoff lets through,
+    and a pass it holds back does not count as a gap of the backoff.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

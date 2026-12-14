@@ -264,8 +264,12 @@ class ActiveSessionCoordinator: NSObject {
         offlineWatchdog = watchdog
         // KHANDAQ (RU wave 1, C5): the watchdog feeds the restricted-network mode, every bootstrap pass asks it how it
         // goes (on the tox queue), and the line under the name and the Network screen say when it comes and goes.
+        // KHANDAQ (task 10, power P8): offline, the one backoff of the passes lets them through first.
+        BootstrapPassBackoff.shared.noteOnline(toxManager.user.connectionStatus != .none)
         toxManager.bootstrap.passPace = { connectedRelays in
-            return RestrictedNetworkMode.bootstrapPace(RestrictedNetworkMode.shared.pace(connectedRelays: connectedRelays))
+            return BootstrapPassBackoff.shared.pace {
+                RestrictedNetworkMode.shared.pace(connectedRelays: connectedRelays)
+            }
         }
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(ActiveSessionCoordinator.restrictedNetworkModeChanged),
@@ -355,6 +359,7 @@ class ActiveSessionCoordinator: NSObject {
             if online && !self.didReportConnectedPill {
                 self.didReportConnectedPill = true
                 SelfConnectionTracker.update(isOnline: true)
+                BootstrapPassBackoff.shared.noteOnline(true)
                 self.notificationCoordinator.setConnectionState(.connected, animated: true)
                 self.updatePhoneNetworkState()
                 // The connection the delegate did not tell of is a connection for the Community too.
@@ -368,6 +373,8 @@ class ActiveSessionCoordinator: NSObject {
     }
 
     fileprivate func handleNetworkPathChange() {
+        // KHANDAQ (task 10, power P8): another network, the passes start over.
+        BootstrapPassBackoff.shared.restart()
         updatePhoneNetworkState()
         NetworkDiagnosticsLog.log("network_path_change", detail: "reachability")
         ConnectionQualityMonitor.shared.onBootstrapStarted()
@@ -382,6 +389,8 @@ class ActiveSessionCoordinator: NSObject {
         // KHANDAQ (0.2.57): the band of no network hears the system's network both ways (SPEC-network part 2).
         networkReachabilityMonitor.start(onReachabilityChange: { [weak self] usable in
             AirNetworkNotice.shared.networkChanged(available: usable)
+            // KHANDAQ (task 10, power P8): with no network there is no pass; its return starts the passes over.
+            BootstrapPassBackoff.shared.noteNetwork(usable)
             // KHANDAQ (task 10, power P3): the offline watchdog looks when the network comes or goes.
             self?.offlineWatchdog?.poke()
         }) { [weak self] in
@@ -977,6 +986,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 extension ActiveSessionCoordinator: OCTSubmanagerUserDelegate {
     func submanagerUser(_ submanager: OCTSubmanagerUser, connectionStatusUpdate connectionStatus: OCTToxConnectionStatus) {
         SelfConnectionTracker.update(isOnline: connectionStatus != .none)
+        // KHANDAQ (task 10, power P8): connecting or dropping starts the passes' backoff over.
+        BootstrapPassBackoff.shared.noteOnline(connectionStatus != .none)
         updateUserStatusView()
 
         if connectionStatus == .none {

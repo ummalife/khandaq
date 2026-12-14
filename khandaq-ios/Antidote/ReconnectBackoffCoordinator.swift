@@ -62,10 +62,13 @@ final class ReconnectBackoffCoordinator {
     func startOverIfOffline(_ why: RestrictedNetworkMode.Resume,
                             status: OCTToxConnectionStatus,
                             bootstrap: OCTSubmanagerBootstrap,
-                            restricted: RestrictedNetworkMode = .shared) -> Bool {
+                            restricted: RestrictedNetworkMode = .shared,
+                            passBackoff: BootstrapPassBackoff = .shared) -> Bool {
         guard status == .none else {
             return false
         }
+        // KHANDAQ (task 10, power P8): the pass that starts over runs at once.
+        passBackoff.restart()
         let now = clock()
         let clear = relaysClearedAt.map { now - $0 >= Self.relayClearInterval } ?? true
         NetworkDiagnosticsLog.log("start_over",
@@ -522,6 +525,102 @@ final class RestrictedNetworkMode {
     }
 }
 
+/// KHANDAQ (task 10, power P8; docs/NETWORK.md, "Offline pass backoff", rules 41 to 46): one backoff for every
+/// bootstrap pass while our node is offline. The objcTox loop (every 3 s), its offline timer (8 s), the offline
+/// watchdog (15 s) and the reconnect retries each ran passes of their own; each pass now asks this backoff first
+/// (OCTSubmanagerBootstrap passPace, on the tox queue), and runs 3, 6, 12, 30 s after the one before, then every 60 s,
+/// each with ±30 % jitter (docs/NETWORK.md rule 4). With no network at all there is no pass: the network's return is a
+/// path change, and that starts over. Starting over (another network, the app in front, a push wake, a background
+/// fetch, "Connect again", our node connecting or dropping) lets the next pass run at once and the backoff count from
+/// its start (rule 13). Online the passes go as before. The restricted-network mode still paces what the backoff lets
+/// through. Thread safe.
+final class BootstrapPassBackoff {
+    /// The gaps after each pass of an outage; the last one repeats.
+    static let intervals: [TimeInterval] = [3, 6, 12, 30, 60]
+
+    static let shared = BootstrapPassBackoff()
+
+    /// The gap after `passes` passes since the backoff started over, before jitter.
+    static func interval(afterPasses passes: Int) -> TimeInterval {
+        return intervals[min(max(passes, 0), intervals.count - 1)]
+    }
+
+    private let clock: () -> TimeInterval
+    private let random: () -> Double
+    private let lock = NSLock()
+    private var online = false
+    /// What the system says; a usable network until it says otherwise.
+    private var network = true
+    private var passes = 0
+    private var nextPassAt = -TimeInterval.infinity
+
+    /// `clock`: seconds on a clock that only goes forward; `random`: in [0, 1], where in the ±30 % a gap falls.
+    init(clock: @escaping () -> TimeInterval = RestrictedNetworkMode.monotonicClock,
+         random: @escaping () -> Double = { Double.random(in: 0...1) }) {
+        self.clock = clock
+        self.random = random
+    }
+
+    /// Passes since the backoff started over (tests, diagnostics).
+    var passCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return passes
+    }
+
+    /// Starts over: the next pass runs at once, and the gaps count from 3 s again.
+    func restart() {
+        lock.lock()
+        passes = 0
+        nextPassAt = -TimeInterval.infinity
+        lock.unlock()
+    }
+
+    /// Our node connected or dropped. Either way the backoff starts over: a new outage begins with quick passes.
+    func noteOnline(_ isOnline: Bool) {
+        lock.lock()
+        let changed = online != isOnline
+        online = isOnline
+        lock.unlock()
+        if changed {
+            restart()
+        }
+    }
+
+    /// The system reports a usable network or none. Its return starts over.
+    func noteNetwork(_ usable: Bool) {
+        lock.lock()
+        let back = usable && !network
+        network = usable
+        lock.unlock()
+        if back {
+            restart()
+        }
+    }
+
+    /// For a pass about to run: how it goes. `restricted` is the restricted-network mode's pace, asked only for a pass
+    /// the backoff lets through; a pass it holds back does not count.
+    func pace(restricted: () -> RestrictedNetworkMode.Pace) -> OCTBootstrapPace {
+        lock.lock()
+        defer { lock.unlock() }
+        if online {
+            return RestrictedNetworkMode.bootstrapPace(restricted())
+        }
+        let now = clock()
+        guard network, now >= nextPassAt else {
+            return .skip
+        }
+        let pace = restricted()
+        guard pace != .wait else {
+            return .skip
+        }
+        nextPassAt = now + ReconnectBackoffCoordinator.jittered(BootstrapPassBackoff.interval(afterPasses: passes),
+                                                                 unit: random())
+        passes += 1
+        return RestrictedNetworkMode.bootstrapPace(pace)
+    }
+}
+
 extension Notification.Name {
     static let khandaqManualReconnectRequested = Notification.Name("KhandaqManualReconnectRequested")
 }
@@ -548,6 +647,8 @@ extension ActiveSessionCoordinator {
         let reason = notification.object as? ReconnectBackoffCoordinator.Reason
         let attempt = notification.userInfo?[ReconnectBackoffCoordinator.attemptKey] as? Int
         if attempt == 0 && (reason == .networkChange || reason == .manual) {
+            // KHANDAQ (task 10, power P8): and the pass that starts over runs at once.
+            BootstrapPassBackoff.shared.restart()
             ReconnectBackoffCoordinator.shared.startRelaysOver(toxManager.bootstrap, newNetwork: reason == .networkChange)
             // C5: and the passes go at full speed again; another network gets 3 minutes of its own.
             RestrictedNetworkMode.shared.resume(reason == .networkChange ? .networkChange : .manual)

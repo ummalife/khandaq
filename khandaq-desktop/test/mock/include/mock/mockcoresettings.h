@@ -97,6 +97,8 @@ public:
 
 private:
     QString addr;
-    ProxyType type;
-    quint16 port;
+    // KHANDAQ (NET-02): no proxy unless a test sets one. Left uninitialized, a test that set none read whatever the
+    // memory held: a type other than none with no address, which toxcore went direct with and now holds the network.
+    ProxyType type = ProxyType::ptNone;
+    quint16 port = 0;
 };

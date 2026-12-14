@@ -4527,6 +4527,16 @@
         <translation>Los ajustes de red se aplican la próxima vez que inicies sesión.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Primero escribe la dirección del proxy: una dirección IP, como 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Escribe un puerto del 1 al 65535.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>Descarga de adjuntos</translation>

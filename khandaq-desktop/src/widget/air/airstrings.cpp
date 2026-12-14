@@ -1243,6 +1243,9 @@ const Source sources[] = {
     {Text::SettingsProxyAddress, QT_TRANSLATE_NOOP3("Air", "Proxy address", "Settings, Network: field")},
     {Text::SettingsProxyPort, QT_TRANSLATE_NOOP3("Air", "Proxy port", "Settings, Network: number field")},
     {Text::SettingsNetworkRestart, QT_TRANSLATE_NOOP3("Air", "Network settings take effect the next time you log in.", "Settings, Network: under the proxy")},
+    // KHANDAQ (NET-02, docs/NETWORK.md rule 50): the phones' words for a proxy that cannot be used.
+    {Text::SettingsProxyNeedsAddress, QT_TRANSLATE_NOOP3("Air", "Enter the address of the proxy first: an IP address, such as 127.0.0.1.", "Settings, Network: under the proxy's fields, and under the state of the node while it waits for them")},
+    {Text::SettingsProxyBadPort, QT_TRANSLATE_NOOP3("Air", "Enter a port from 1 to 65535.", "Settings, Network: under the proxy's fields, and under the state of the node while it waits for them")},
     {Text::SettingsAttachments, QT_TRANSLATE_NOOP3("Air", "Download attachments", "Settings, Network: row of Always, Small files and Never")},
     {Text::SettingsAttachmentsAlways, QT_TRANSLATE_NOOP3("Air", "Always", "Settings, Network: download attachments choice")},
     {Text::SettingsAttachmentsSmall, QT_TRANSLATE_NOOP3("Air", "Small files", "Settings, Network: download attachments choice, files up to the size limit")},

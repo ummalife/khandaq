@@ -4527,6 +4527,16 @@
         <translation>Saitunan hanyar sadarwa suna fara aiki lokacin da kuka sake shiga.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Ku fara shigar da adireshin proxy: adireshin IP, kamar 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Ku shigar da port daga 1 zuwa 65535.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>Saukar da fayiloli</translation>

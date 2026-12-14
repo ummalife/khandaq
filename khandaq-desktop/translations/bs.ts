@@ -4553,6 +4553,16 @@
         <translation>Mrežne postavke primjenjuju se pri sljedećoj prijavi.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Prvo unesite adresu proksija: IP adresu, npr. 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Unesite port od 1 do 65535.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>Preuzimanje priloga</translation>

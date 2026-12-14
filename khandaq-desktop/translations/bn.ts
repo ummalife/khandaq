@@ -4527,6 +4527,16 @@
         <translation>পরের বার লগ ইন করলে নেটওয়ার্ক সেটিংস কার্যকর হবে।</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>আগে প্রক্সির ঠিকানা দিন: একটি IP ঠিকানা, যেমন 127.0.0.1।</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>1 থেকে 65535-এর মধ্যে একটি পোর্ট দিন।</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>অ্যাটাচমেন্ট ডাউনলোড</translation>

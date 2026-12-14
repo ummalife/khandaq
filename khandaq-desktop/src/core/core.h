@@ -36,6 +36,7 @@
 #include "src/core/bootstraphosts.h"
 #include "src/core/bootstrapplanner.h"
 #include "src/core/restrictednetworkmode.h"
+#include "src/core/toxoptions.h"
 #include "src/model/air/aircontactid.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupcontact.h"
@@ -808,6 +809,13 @@ public slots:
      * passes. Whether the computer has internet is the caller's to fill in.
      */
     NetworkDiagnostics::Diagnostics networkDiagnostics() const;
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rules 47 and 48): the field of the proxy switched on that could not be used
+     * when this core was made, None while the network is not held. Held, the core sends nothing: toxcore has no
+     * UDP, no LAN discovery and no proxy, its loop does not run and no bootstrap pass is made, until the profile
+     * opens again with what is then stored (rule 52). Set before start(), read from any thread.
+     */
+    ToxOptions::ProxyFault networkHeldFor() const;
 
 signals:
     void connected();
@@ -1707,6 +1715,8 @@ private:
     /** KHANDAQ (28.11.2026, C10): toxcore runs with UDP, and the proxy it goes through. */
     bool toxUdp = true;
     QString toxProxy = QStringLiteral("none");
+    /** KHANDAQ (NET-02): networkHeldFor. */
+    ToxOptions::ProxyFault networkHeld = ToxOptions::ProxyFault::None;
     /** The node list of the last pass, with its names resolved: the tiers of the relays. */
     QList<DhtServer> passNodes;
     /** Wall clock: since when our node is online, or offline; -1 before the first look. */

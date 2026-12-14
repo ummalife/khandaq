@@ -29,6 +29,7 @@
 #include "src/widget/tool/imessageboxmanager.h"
 
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QDir>
 #include <QFile>
 #include <QFont>
@@ -112,6 +113,7 @@ private slots:
     void onlyWhenSomeoneMentionsYouIsEachProfiles();
     void theMembersHiddenBeforeStayHidden();
     void theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt();
+    void aProxyOnTheCommandLineThatCannotBeUsedIsRefused();
 
 private:
     QString iniPath() const;
@@ -1263,6 +1265,40 @@ void TestSettings::theMembersHiddenBeforeStayHidden()
 }
 
 /** KHANDAQ (NOT-03, docs/WAKE.md section 2): the address of a contact's phone. */
+/**
+ * KHANDAQ (NET-02, docs/NETWORK.md rule 47): -P with a port out of range was said and taken anyway, and a port 0
+ * kept that way sent Tox past the proxy. Now Khandaq refuses to start with it, as with an address no proxy can be at.
+ */
+void TestSettings::aProxyOnTheCommandLineThatCannotBeUsedIsRefused()
+{
+    const auto verified = [](const QString& proxy) {
+        QCommandLineParser parser;
+        parser.addOption(QCommandLineOption(QStringList() << QStringLiteral("I") << QStringLiteral("IPv6"),
+                                            QString(), QStringLiteral("on/off")));
+        parser.addOption(QCommandLineOption(QStringList() << QStringLiteral("U") << QStringLiteral("UDP"),
+                                            QString(), QStringLiteral("on/off")));
+        parser.addOption(QCommandLineOption(QStringList() << QStringLiteral("L") << QStringLiteral("LAN"),
+                                            QString(), QStringLiteral("on/off")));
+        parser.addOption(QCommandLineOption(QStringList() << QStringLiteral("P") << QStringLiteral("proxy"),
+                                            QString(), QStringLiteral("proxy")));
+        if (!parser.parse({QStringLiteral("khandaq"), QStringLiteral("-P"), proxy})) {
+            return false;
+        }
+        return Settings::verifyProxySettings(parser);
+    };
+    QVERIFY(verified(QStringLiteral("socks5:127.0.0.1:9050")));
+    QVERIFY(verified(QStringLiteral("http:proxy.example:3128")));
+    QVERIFY(verified(QStringLiteral("none")));
+    QVERIFY(!verified(QStringLiteral("socks5:127.0.0.1:0")));
+    QVERIFY(!verified(QStringLiteral("socks5:127.0.0.1:65536")));
+    // Out of range by more than one turn of 16 bits: as a port, 70000 would wrap to 4464.
+    QVERIFY(!verified(QStringLiteral("socks5:127.0.0.1:70000")));
+    QVERIFY(!verified(QStringLiteral("http:proxy.example:port")));
+    QVERIFY(!verified(QStringLiteral("socks5::9050")));
+    QVERIFY(!verified(QStringLiteral("socks5:0.0.0.0:9050")));
+    QVERIFY(!verified(QStringLiteral("socks5:224.0.0.1:9050")));
+}
+
 void TestSettings::theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt()
 {
     const ToxPk bilal(QString(64, QLatin1Char('B')));

@@ -49,9 +49,9 @@ namespace UpdateNetwork {
 QNetworkRequest request(const QUrl& url);
 
 /**
- * The route through the proxy of the profile, as Tox takes it. A proxy without an address or a port
- * cannot be used, and then nothing is sent at all (false): the request never falls back to a direct
- * connection that would bypass it.
+ * The route through the proxy of the profile, as Tox takes it. A proxy that cannot be used (docs/NETWORK.md rule 47,
+ * ToxOptions::proxyFault: no address, the unspecified or a multicast one, one too long, port 0) holds every request:
+ * nothing is sent at all (false), never a direct connection that would bypass it (rule 49).
  */
 bool route(const QNetworkProxy& configured, QNetworkProxy& out);
 

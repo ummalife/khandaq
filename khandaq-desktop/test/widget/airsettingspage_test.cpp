@@ -28,6 +28,7 @@
 #include "audio/iaudiosink.h"
 #include "audio/iaudiosource.h"
 #include "src/core/toxid.h"
+#include "src/core/toxoptions.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airderive.h"
@@ -50,6 +51,7 @@
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/aircolourspage.h"
 #include "src/widget/air/airlocal.h"
+#include "src/widget/air/airnewcontact.h"
 #include "src/widget/air/airoverlay.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtextpreview.h"
@@ -92,6 +94,7 @@
 #include <QStandardPaths>
 #include <QSysInfo>
 #include <QTemporaryDir>
+#include <QTextEdit>
 #include <QTimer>
 #include <QTranslator>
 #include <QUrl>
@@ -323,6 +326,8 @@ private slots:
     void theInterfaceSizeIsMToXlAndAnExactSize();
     void theDownloadChoicesGoFromLeastToMost();
     void theProxyIsASwitchWithItsType();
+    void aProxySwitchedOnBeforeItsAddressHoldsTheNetworkAndSaysWhy();
+    void theStateOfAHeldNodeSaysWhatTheProxyLacks();
     void aboutIsInThePhonesOrder();
     void theWordsAreTheContractsInEveryLanguage();
     void notificationsAreInTheOrderOfX7();
@@ -1146,6 +1151,89 @@ void TestAirSettingsPage::theProxyIsASwitchWithItsType()
     // The group of the log: Log for support.
     QVERIFY(wordsIn(QStringLiteral("network")).contains(QStringLiteral("Log for support")));
     QVERIFY(!wordsIn(QStringLiteral("network")).contains(QStringLiteral("Technical log")));
+}
+
+/**
+ * KHANDAQ (NET-02, docs/NETWORK.md rules 47, 48 and 50): the switch stores the type of the proxy at once, before an
+ * address is typed: the next login then holds the network (it went direct), and the fields say why, as the page opens
+ * and as they are typed, in the phones' words.
+ */
+void TestAirSettingsPage::aProxySwitchedOnBeforeItsAddressHoldsTheNetworkAndSaysWhy()
+{
+    QWidget* const network = pane(QStringLiteral("network"));
+    QVERIFY(network);
+    settings->setProxyType(Settings::ProxyType::ptNone);
+    settings->setProxyAddr(QString());
+    settings->setProxyPort(1080);
+    page->refresh();
+    auto* const proxy = network->findChild<AirSwitch*>(QStringLiteral("settingsProxy"));
+    auto* const refusal = network->findChild<QLabel*>(QStringLiteral("settingsProxyRefusal"));
+    auto* const address = network->findChild<AirTextField*>(QStringLiteral("settingsProxyAddress"));
+    auto* const port = network->findChild<QSpinBox*>(QStringLiteral("settingsProxyPort"));
+    QVERIFY(proxy && refusal && address && port);
+    QTextEdit* const field = address->edit();
+    QVERIFY(field);
+    QVERIFY(refusal->isHidden());
+
+    proxy->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptSOCKS5);
+    QCOMPARE(settings->getProxyAddr(), QString());
+    QVERIFY(!refusal->isHidden());
+    QCOMPARE(refusal->text(),
+             QStringLiteral("Enter the address of the proxy first: an IP address, such as 127.0.0.1."));
+    // What the next login makes of these settings: no proxy, no UDP, no local network, and the core holds.
+    {
+        const std::unique_ptr<ToxOptions> options = ToxOptions::makeToxOptions(QByteArray(), *settings);
+        QVERIFY(options);
+        QCOMPARE(options->heldFor(), ToxOptions::ProxyFault::Address);
+        QCOMPARE(tox_options_get_proxy_type(*options), TOX_PROXY_TYPE_NONE);
+        QVERIFY(!tox_options_get_udp_enabled(*options));
+        QVERIFY(!tox_options_get_local_discovery_enabled(*options));
+    }
+
+    field->setFocus();
+    QTest::keyClicks(field, QStringLiteral("127.0.0.1"));
+    QCOMPARE(settings->getProxyAddr(), QStringLiteral("127.0.0.1"));
+    QVERIFY(refusal->isHidden());
+    {
+        const std::unique_ptr<ToxOptions> options = ToxOptions::makeToxOptions(QByteArray(), *settings);
+        QVERIFY(options);
+        QCOMPARE(options->heldFor(), ToxOptions::ProxyFault::None);
+        QCOMPARE(tox_options_get_proxy_type(*options), TOX_PROXY_TYPE_SOCKS5);
+    }
+
+    port->setValue(0);
+    emit port->editingFinished();
+    QCOMPARE(settings->getProxyPort(), static_cast<quint16>(0));
+    QVERIFY(!refusal->isHidden());
+    QCOMPARE(refusal->text(), QStringLiteral("Enter a port from 1 to 65535."));
+
+    // As the page opens with them stored.
+    page->refresh();
+    QVERIFY(!refusal->isHidden());
+    QCOMPARE(refusal->text(), QStringLiteral("Enter a port from 1 to 65535."));
+    // Off, nothing to say.
+    proxy->click();
+    QVERIFY(settings->getProxyType() == Settings::ProxyType::ptNone);
+    QVERIFY(refusal->isHidden());
+    settings->setProxyAddr(QString());
+    settings->setProxyPort(0);
+    page->refresh();
+}
+
+/**
+ * KHANDAQ (NET-02, docs/NETWORK.md rule 50): held, the state of the node says what the proxy's fields lack, in the
+ * same words, and that the next login takes them once they are right; else what the state means.
+ */
+void TestAirSettingsPage::theStateOfAHeldNodeSaysWhatTheProxyLacks()
+{
+    const QString lacks = QStringLiteral("Enter a port from 1 to 65535.");
+    QCOMPARE(AirSettingsPage::nodeLine(Air::NetworkState::Connecting, true, lacks), lacks);
+    QCOMPARE(AirSettingsPage::nodeLine(Air::NetworkState::Offline, true, lacks), lacks);
+    QCOMPARE(AirSettingsPage::nodeLine(Air::NetworkState::Connecting, true, QString()),
+             QStringLiteral("Network settings take effect the next time you log in."));
+    QCOMPARE(AirSettingsPage::nodeLine(Air::NetworkState::Connecting, false, lacks),
+             AirStrings::networkMeaning(Air::NetworkState::Connecting));
 }
 
 /**

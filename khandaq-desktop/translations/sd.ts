@@ -4527,6 +4527,16 @@
         <translation>نيٽ ورڪ سيٽنگون ايندڙ لاگ ان تي لاڳو ٿينديون.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>پهريان پراڪسي جي ايڊريس لکو: IP ايڊريس، جھڙوڪ 127.0.0.1.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>1 کان 65535 تائين پورٽ لکو.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>منسلڪ فائلن جو ڊائونلوڊ</translation>

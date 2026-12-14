@@ -4527,6 +4527,16 @@
         <translation>Желі баптаулары келесі рет кіргенде күшіне енеді.</translation>
     </message>
     <message>
+        <source>Enter the address of the proxy first: an IP address, such as 127.0.0.1.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>Алдымен прокси мекенжайын енгізіңіз: 127.0.0.1 сияқты IP мекенжайы.</translation>
+    </message>
+    <message>
+        <source>Enter a port from 1 to 65535.</source>
+        <comment>Settings, Network: under the proxy&apos;s fields, and under the state of the node while it waits for them</comment>
+        <translation>1-ден 65535-ке дейінгі порт енгізіңіз.</translation>
+    </message>
+    <message>
         <source>Download attachments</source>
         <comment>Settings, Network: row of Always, Small files and Never</comment>
         <translation>Тіркемелерді жүктеп алу</translation>

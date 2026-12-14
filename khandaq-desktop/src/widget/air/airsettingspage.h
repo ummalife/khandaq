@@ -122,6 +122,12 @@ public:
     /** Reads every setting on the page again. */
     void refresh();
     /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 50): the line under the state of the node: what the state means; held,
+     * the words of the proxy's field at fault (refusal), or, once its fields are right, that the next login takes
+     * them. Reconnect is not offered while it holds: it would do nothing.
+     */
+    static QString nodeLine(Air::NetworkState state, bool held, const QString& refusal);
+    /**
      * The node whose state Network shows, and how to ask it to connect again. The section follows
      * the node while it is on screen.
      */
@@ -245,6 +251,11 @@ private:
     QWidget* segmentRow(QVBoxLayout* rows, const Words& title, const std::vector<Words>& choices,
                         const std::function<int()>& read, const std::function<void(int)>& write);
     QLabel* note(QVBoxLayout* rows, const Words& words);
+    /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rules 47 and 50): the words of the field that makes the proxy switched on
+     * unusable, as the phones say them; empty while it is off or can be used.
+     */
+    QString proxyRefusal() const;
     /** A whole number in a field, with the words of pattern ("%1 MB") round it when it has one;
      * special is said in place of the smallest number ("Never" for 0). */
     QWidget* numberRow(QVBoxLayout* rows, const Words& title, const Words& pattern,

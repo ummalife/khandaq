@@ -131,6 +131,11 @@ public:
     QVector<Air::MessageHit> search(const QString& query) const;
     Air::NetworkState networkState() const;
     /**
+     * KHANDAQ (NET-02, docs/NETWORK.md rule 48): the proxy switched on could not be used when the core was made, so
+     * the node holds its network until the profile opens again (Core::networkHeldFor).
+     */
+    bool networkHeld() const;
+    /**
      * KHANDAQ (0.2.57): whether this computer has a network, asked of the system now rather than
      * within 5 s: the band of no network goes by it. A change found is told as networkChanged, so
      * the line under the name follows at the same moment.

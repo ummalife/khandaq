@@ -546,7 +546,15 @@ bool Settings::verifyProxySettings(const QCommandLineParser& parser)
 
         int portNumber = proxySettingStrings[2].toInt();
         if (!(portNumber > 0 && portNumber < 65536)) {
+            // KHANDAQ (NET-02): it was said and taken anyway, and a port 0 stored this way sent Tox past the proxy.
             qCritical() << "Invalid port number range.";
+            return false;
+        }
+        // KHANDAQ (NET-02, docs/NETWORK.md rule 47): an address no proxy can be at is refused here too.
+        if (ToxOptions::proxyFault(proxySettingStrings[1], static_cast<quint16>(portNumber))
+            != ToxOptions::ProxyFault::None) {
+            qCritical() << "Invalid proxy address.";
+            return false;
         }
     }
     return true;

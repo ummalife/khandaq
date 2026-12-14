@@ -235,6 +235,29 @@ public class AutoDeleteFriendTest
         assertEquals(0L, got[0]);
     }
 
+    /**
+     * KHANDAQ (the audit of MSG-34, 2f; section 6, rule 2): a text of ours that waited goes with the end its row was
+     * written with, never with the timer held when it goes; a row written under none goes with none; a text written now
+     * takes the timer held now. The resends hand the wrapper their row (TrifaToxService, the watchdog, the retry).
+     */
+    @Test
+    public void a_text_that_waited_goes_with_the_end_it_was_written_with()
+    {
+        final long now = System.currentTimeMillis();
+        final Message before = theirs(now - 60_000L, 0);
+        before.direction = 1;
+        AutoDeleteFriend.inserted(before, 6);
+        AutoDeleteFriend.change(THEM, AutoDelete.DAY, false);
+        final Message waited = theirs(now + 60_000L, 0);
+        waited.direction = 1;
+        AutoDeleteFriend.inserted(waited, 7);
+        AutoDeleteFriend.change(THEM, AutoDelete.WEEK, false);
+        final long seconds = waited.sent_timestamp / 1000L;
+        assertEquals("the end it was written with", AutoDelete.DAY, AutoDeleteFriend.periodBefore(THEM, seconds, 7));
+        assertEquals("written under none", 0L, AutoDeleteFriend.periodBefore(THEM, before.sent_timestamp / 1000L, 6));
+        assertEquals("a text written now", AutoDelete.WEEK, AutoDeleteFriend.periodBefore(THEM, now / 1000L, -1L));
+    }
+
     @Test
     public void a_message_of_theirs_that_came_after_its_end_is_not_stored()
     {

@@ -229,7 +229,8 @@ public class OwnNodePersonSendTest
         assertTrue(unsent.indexOf("if (!own_node_online\n                    || is_friend_online_real(") > own);
 
         final String generic = code("HelperGeneric.java");
-        final String send = between(generic, "public static MainActivity.send_message_result tox_friend_send_message_wrapper(final String friend_pubkey, int a_TOX_MESSAGE_TYPE, @NonNull String message, long timestamp_unixtime_seconds, final boolean may_wake, final String preset_msgv3_id)",
+        // KHANDAQ (task 31, the audit of MSG-34, 2f): the wrapper that sends, which takes the row a text waited in.
+        final String send = between(generic, "final boolean may_wake, final String preset_msgv3_id, final long row_id)",
                                     "if (peer_supports_msgv2(f) && !peer_supports_msgv3(f))");
         // Saved Messages stay on the device: they go before our node is asked.
         assertTrue(send.indexOf("if (!HelperGroup.own_node_online_now())")

@@ -108,8 +108,10 @@ public final class MessageDeliveryRetryHelper
             }
             else if (get_friend_msgv3_capability(message.tox_friendpubkey) != 1)
             {
+                // KHANDAQ (task 31): with its row, whose end goes before it (the audit of MSG-34, 2f).
                 final MainActivity.send_message_result result = tox_friend_send_message_wrapper(
-                        message.tox_friendpubkey, 0, message.text, (message.sent_timestamp / 1000));
+                        message.tox_friendpubkey, 0, message.text, (message.sent_timestamp / 1000), true, null,
+                        message.id);
                 if (result != null && HelperFriend.is_dm_message_send_success(result.msg_num))
                 {
                     message.message_id = result.msg_num;

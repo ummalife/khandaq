@@ -8388,6 +8388,153 @@
       "said": null
      }
     ]
+   },
+   {
+    "says": "In a group, messages that came here by the history of the group an hour after they were sent: the head of a reply to each carries the time it was sent, as its record says, never the time it came here (inbox #162). One whose author nobody confirmed names nobody, at that time too.",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?",
+      "arrived": 3600000
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "C",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Thank you",
+      "arrived": 3600000
+     },
+     {
+      "row": 3,
+      "kind": "text",
+      "author": "A",
+      "confirmed": false,
+      "ms": 120000,
+      "words": "Bring your books",
+      "arrived": 3600000
+     },
+     {
+      "row": 4,
+      "kind": "text",
+      "author": "B",
+      "confirmed": true,
+      "ms": 3600000,
+      "words": "Yes"
+     }
+    ],
+    "writes": [
+     {
+      "row": 1,
+      "author": "A",
+      "name": "Amina",
+      "over": "name",
+      "ms": 0
+     },
+     {
+      "row": 2,
+      "author": "C",
+      "name": "",
+      "over": "message",
+      "ms": 60000
+     },
+     {
+      "row": 3,
+      "author": null,
+      "name": "",
+      "over": "message",
+      "ms": 120000
+     },
+     {
+      "row": 4,
+      "author": "B",
+      "name": "Bilal",
+      "over": "name",
+      "ms": 3600000
+     }
+    ],
+    "reads": []
+   },
+   {
+    "says": "On the device of its author: a head that names nobody finds the message by the time it was sent and its words, and says You; a head that carried the time the message came by the history, an hour later, found nothing there and said Author not confirmed (inbox #162).",
+    "group": true,
+    "known": {
+     "me": {
+      "name": "Yusuf"
+     },
+     "A": {
+      "name": "Amina"
+     },
+     "B": {
+      "name": "Bilal"
+     },
+     "C": {
+      "name": ""
+     }
+    },
+    "log": [
+     {
+      "row": 1,
+      "kind": "text",
+      "author": "me",
+      "confirmed": true,
+      "ms": 0,
+      "words": "Is the lesson at nine?"
+     },
+     {
+      "row": 2,
+      "kind": "text",
+      "author": "A",
+      "confirmed": true,
+      "ms": 60000,
+      "words": "Thank you"
+     }
+    ],
+    "writes": [],
+    "reads": [
+     {
+      "id": 0,
+      "ms": 0,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "you",
+      "of": "me",
+      "said": null
+     },
+     {
+      "id": 0,
+      "ms": 3600000,
+      "author": null,
+      "name": "",
+      "words": "Is the lesson at nine?",
+      "reply": null,
+      "shows": "unconfirmed",
+      "of": null,
+      "said": null
+     }
+    ]
    }
   ],
   "drafts": [
@@ -10093,7 +10240,7 @@
   },
   {
    "letter": "heads",
-   "says": "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a chat that shows all of its messages and in one whose message is not among those it shows.",
+   "says": "Every case of the heads: a reply begun (its key, its name and, where a case says it, its time), what stands over the field, and what the quote shows, in a chat that shows all of its messages and in one whose message is not among those it shows.",
    "tests": {
     "android": [
      "every_case_of_the_heads"

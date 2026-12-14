@@ -223,7 +223,7 @@ final class ReplyHeads
                 final String name = ((m.file_name != null) && !m.file_name.isEmpty())
                                     ? m.file_name : HelperFiletransfer.display_name_from_message_text(m.text);
                 near.picture = Picture.of(MediaAlbum.readTag(m.msg_id_hash, MediaAlbum.Where.FILE), name,
-                                          GroupMessageLayoutHelper.effectiveSortTimestampMs(m));
+                                          HelperReply.replyDate(m));
             }
             return near;
         }

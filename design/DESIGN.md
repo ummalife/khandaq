@@ -493,7 +493,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   "Author not confirmed", and one of nobody known here the name that came with it, or "Unknown" without one,
   all three in meta. Over the field a reply says
   "In reply to yourself", "In reply to" and the name it carries, or "Reply to a message" when it carries none
-  (01.12.2026, inbox #115; the cases are the "heads" of the same file).
+  (01.12.2026, inbox #115; the cases are the "heads" of the same file). The head carries the time its message was
+  sent, by which the device of its author finds it: for a message that came by the history of a group, the time of its
+  record, never when it came here (14.12.2026, inbox #162).
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line.
   (02.12.2026, inbox #113; the cases are `tools/forwards/forward_vectors.json`.) A forward writes one header

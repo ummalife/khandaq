@@ -300,6 +300,48 @@ public class ReplyHeadsTest
         db.insertIntoGroupPeerDB(row);
     }
 
+    /**
+     * KHANDAQ (inbox #162): a reply begun to a message that came by the history of the group an hour after it was sent
+     * carries the time it was sent, by which the device of its author finds the message; deleted here, the message
+     * keeps the mark a reply of ours to it reads, at that time too ("Deleted message", inbox #10).
+     */
+    @Test
+    public void a_reply_to_a_row_of_the_history_carries_the_time_it_was_sent()
+    {
+        inGroup(true);
+        final InMemoryOrma db = (InMemoryOrma) TrifaToxService.orma;
+        final GroupMessage relayed = groupText(1L, "A", false, 0L, LESSON);
+        relayed.rcvd_timestamp = T0 + 3_600_000L;
+        relayed.was_synced = true;
+        assertEquals(1L, db.insertIntoGroupMessage(relayed));
+        showGroup(relayed);
+        ChatReplyPreviewController.startReplyToGroupMessage(context, relayed);
+        final MessageReplyHelper.ReplyMeta begun = ChatReplyPreviewController.peekPending();
+        assertNotNull(begun);
+        final String raw = MessageReplyHelper.encode(begun, "Yes");
+        assertEquals(T0, MessageReplyHelper.headTimeMs(raw));
+        // Our own row is dated when we sent it; a member's that came live, when it came.
+        final GroupMessage ours = groupText(2L, "me", true, 60_000L, "At ten");
+        ours.rcvd_timestamp = 0L;
+        final GroupMessage live = groupText(3L, "B", true, 120_000L, "Thank you");
+        live.sent_timestamp = 0L;
+        for (final GroupMessage row : new GroupMessage[]{ours, live})
+        {
+            ChatReplyPreviewController.clear();
+            ChatReplyPreviewController.startReplyToGroupMessage(context, row);
+            assertEquals(T0 + 60_000L * (row.id - 1L), ChatReplyPreviewController.peekPending().sortTimestampMs);
+        }
+
+        final GroupMessage answer = groupText(4L, "me", true, 3_660_000L, raw);
+        final MessageReplyHelper.ReplyMeta reply = MessageReplyHelper.parse(raw).reply;
+        HelperReply.markDeletedTarget(reply, answer);
+        assertFalse(reply.targetDeleted);
+        HelperReply.rememberDeletedReplyTarget(relayed);
+        db.deleteFromGroupMessage().idEq(relayed.id).execute();
+        HelperReply.markDeletedTarget(reply, answer);
+        assertTrue(reply.targetDeleted);
+    }
+
     @Test
     public void a_line_of_the_group_itself_is_nobodys()
     {
@@ -698,6 +740,12 @@ public class ReplyHeadsTest
             assertNotNull(says, begun);
             assertGoesOut(says, ask, begun);
             assertEquals(says, over(ask), ChatReplyPreviewController.barTitle(context, begun));
+            if (ask.has("ms"))
+            {
+                // KHANDAQ (inbox #162): the time it carries, when it was sent, never when it came here.
+                assertEquals(says, T0 + number(ask, "ms"),
+                             MessageReplyHelper.parse(MessageReplyHelper.encode(begun, "Thank you")).reply.sortTimestampMs);
+            }
         }
 
         /** A head over a quote: whom the line over it names. */
@@ -762,6 +810,13 @@ public class ReplyHeadsTest
                 m.msg_id_hash = row.has("album") ? tagOf(row) : null;
             }
             m.private_message = (row.has("private") && row.get("private").getAsBoolean()) ? 1 : 0;
+            if (row.has("arrived"))
+            {
+                // KHANDAQ (inbox #162): a row of the history of the group, kept as HelperGroup keeps one: the time of
+                // its record, and the moment it came here.
+                m.rcvd_timestamp = T0 + number(row, "arrived");
+                m.was_synced = true;
+            }
             return m;
         }
 
@@ -769,6 +824,11 @@ public class ReplyHeadsTest
         {
             final Message m = directText(number(row, "row"), row.get("author").getAsString(), number(row, "ms"),
                                          words(row));
+            if (row.has("arrived"))
+            {
+                // A text that came here after its author sent it: the time its msgV3 trailer says, and when it came.
+                m.rcvd_timestamp = T0 + number(row, "arrived");
+            }
             if (!isText(row))
             {
                 m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;

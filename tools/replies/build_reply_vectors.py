@@ -7,8 +7,9 @@ implementation, the cases, and reply_vectors.json, which the tests of the client
 
 A case is a "log", its messages in the order it shows them, and what is asked of it; "group" tells the log of a group
 from that of two people. A message has its "row", its "kind" (text, photo, video or file), its "author" ("A", "B", or
-"me" for ours), whether that author is "confirmed", its date "ms" from the start of the case, the "words" of a text,
-"private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
+"me" for ours), whether that author is "confirmed", its date "ms" from the start of the case (the time its author sent
+it), "arrived" when it came here later than that (a message that came by the history of a group, inbox #162), the
+"words" of a text, "private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
 of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
 it has a caption. Every file is here and shows its picture; the "name" of one is told where a case asks for it.
 
@@ -25,8 +26,9 @@ in place of the name of whoever uses it. "fileLabels" are the words a client quo
 "files" the labels of any file, "albums" those of an album, with any number in them, and "words" are no labels. A case
 there has a "log" as above and what this device knows of the people by their key, "known": the "name" they gave
 themselves and the "alias" they have here; "X" is somebody it does not know. "writes" are replies begun to a row: the
-"author" whose key the tail of the head is of (null for none), the "name" in it, and what stands "over" the field:
-"you", the "name", or "message" for no name. "reads" are heads over a quote: the "id" in them, "ms", the "author" of the
+"author" whose key the tail of the head is of (null for none), the "name" in it, the time "ms" it carries where a case
+says it (the date of the row, never later than it came here), and what stands "over" the field: "you", the "name", or
+"message" for no name. "reads" are heads over a quote: the "id" in them, "ms", the "author" of the
 tail, "name", "words", the "reply" that has the head when it is a row of the log, and what the quote "shows": "you", the
 "name" ("said") or the "label" of the key "of" somebody known, the "header" for the name that came ("said"),
 "unconfirmed" or "unknown". The name has the tone of the author it is "of", and none for the last three. An id is of a
@@ -65,6 +67,7 @@ import name_vectors_check as rules  # noqa: E402
 
 SECOND = 1_000
 MINUTE = 60 * SECOND
+HOUR = 60 * MINUTE
 DAY = 24 * 60 * MINUTE
 CAPTION_MS = 5 * SECOND
 SAME_TIME_MS = 5 * SECOND
@@ -291,6 +294,13 @@ def head_of(one, row):
     return (row["author"], own_name(one, row["author"])) if row["confirmed"] else (None, "")
 
 
+def head_ms(row):
+    """The time the head of a reply to a row carries: the date of the row, when its author sent it, never later than it
+    came here. A message that came by the history of a group came here after it was sent, and the device of its author
+    finds it by the time it was sent alone (inbox #162)."""
+    return min(row["ms"], row.get("arrived", row["ms"]))
+
+
 def over_field(one, row):
     if row["confirmed"] and row["author"] == "me":
         return "you"
@@ -441,6 +451,11 @@ def text(row, author, ms, words, confirmed=True):
     return {"row": row, "kind": "text", "author": author, "confirmed": confirmed, "ms": ms, "words": words}
 
 
+def came(row, arrived):
+    """A row that came here at arrived, after its date: by the history of a group."""
+    return dict(row, arrived=arrived)
+
+
 def private(row, author, ms, words):
     return dict(text(row, author, ms, words), private=True)
 
@@ -479,8 +494,9 @@ def head_case(says_, known, log, writes=(), reads=(), group=True):
     return {"says": says_, "group": group, "known": known, "log": log, "writes": list(writes), "reads": list(reads)}
 
 
-def write(row, author, name, over):
-    return {"row": row, "author": author, "name": name, "over": over}
+def write(row, author, name, over, ms=None):
+    ask = {"row": row, "author": author, "name": name, "over": over}
+    return ask if ms is None else dict(ask, ms=ms)
 
 
 def read(ms, author, name, words, shows, of=None, said=None, row_id=0, reply=None):
@@ -856,6 +872,18 @@ def head_cases():
                     writes=[write(1, "A", "", "message"), write(2, "me", "", "you")],
                     reads=[read(0, "A", "", LESSON, "label", "A"), read(0, "A", OTHER, LESSON, "label", "A"),
                            read(MINUTE, "me", "", TEN, "you", "me")], group=False)
+    yield head_case("In a group, messages that came here by the history of the group an hour after they were sent: the "
+                    "head of a reply to each carries the time it was sent, as its record says, never the time it came "
+                    "here (inbox #162). One whose author nobody confirmed names nobody, at that time too.", PEOPLE,
+                    [came(text(1, "A", 0, LESSON), HOUR), came(text(2, "C", MINUTE, THANKS), HOUR),
+                     came(text(3, "A", 2 * MINUTE, BOOKS, confirmed=False), HOUR), text(4, "B", HOUR, YES)],
+                    writes=[write(1, "A", "Amina", "name", ms=0), write(2, "C", "", "message", ms=MINUTE),
+                            write(3, None, "", "message", ms=2 * MINUTE), write(4, "B", "Bilal", "name", ms=HOUR)])
+    yield head_case("On the device of its author: a head that names nobody finds the message by the time it was sent "
+                    "and its words, and says You; a head that carried the time the message came by the history, an "
+                    "hour later, found nothing there and said Author not confirmed (inbox #162).", PEOPLE,
+                    [text(1, "me", 0, LESSON), text(2, "A", MINUTE, THANKS)],
+                    reads=[read(0, None, "", LESSON, "you", "me"), read(HOUR, None, "", LESSON, "unconfirmed")])
 
 
 def drafts():
@@ -1041,8 +1069,9 @@ def glues():
                android=["the_tap_lights_the_bubble_that_shows_the_message"], desktop=["theWholeBubbleIsLit"],
                ios=["testTheWholeBubbleIsLit"])
     yield glue("heads",
-               "Every case of the heads: a reply begun, what stands over the field, and what the quote shows, in a "
-               "chat that shows all of its messages and in one whose message is not among those it shows.",
+               "Every case of the heads: a reply begun (its key, its name and, where a case says it, its time), what "
+               "stands over the field, and what the quote shows, in a chat that shows all of its messages and in one "
+               "whose message is not among those it shows.",
                android=["every_case_of_the_heads"], desktop=["everyCaseOfTheHeads"], ios=["testEveryCaseOfTheHeads"])
     yield glue("drafts", "Every draft of a reply, those of older versions with them.",
                android=["every_draft_of_the_heads"], desktop=["whomADraftNamesWhenItGoesOut"],
@@ -1100,6 +1129,9 @@ def wrong_heads(all_cases, all_drafts):
             says_ = head_of(one, rows[ask["row"]]) + (over_field(one, rows[ask["row"]]),)
             if says_ != (ask["author"], ask["name"], ask["over"]):
                 yield "%s\n  a reply to %s: the reference says %s" % (one["says"], ask["row"], says_)
+            if "ms" in ask and ask["ms"] != head_ms(rows[ask["row"]]):
+                yield "%s\n  a reply to %s carries %s: the reference says %s" % (one["says"], ask["row"], ask["ms"],
+                                                                                head_ms(rows[ask["row"]]))
         for head in one["reads"]:
             says_ = over_quote(one, head)
             if says_ != (head["shows"], head["of"], head["said"]):

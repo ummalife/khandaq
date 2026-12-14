@@ -379,7 +379,8 @@ final class ChatReplyPreviewController
 
         final MessageReplyHelper.ReplyMeta meta = new MessageReplyHelper.ReplyMeta();
         meta.localMessageId = message.id;
-        meta.sortTimestampMs = GroupMessageLayoutHelper.effectiveSortTimestampMs(message);
+        // KHANDAQ (inbox #162): when it was sent, a row of the history too, never when it came here.
+        meta.sortTimestampMs = HelperReply.replyDate(message);
         meta.senderPubkeyTail = MessageReplyHelper.pubkeyTail(message.tox_group_peer_pubkey);
         if (message.direction == 1)
         {

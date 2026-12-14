@@ -43,6 +43,25 @@ final class HelperReply
     }
 
     /**
+     * KHANDAQ (inbox #162): the date a reply to a message of a group names it by, and a delete of it here is kept by:
+     * ours when we sent it; a member's when it was sent, which a row that came by the history of the group has from its
+     * record, never later than it came here. The later of the two (GroupMessageLayoutHelper.effectiveSortTimestampMs)
+     * was when a row of the history came, often long after it was sent: the device of its author, which looks for the
+     * message within 5 seconds of the date (tools/replies, sameTimeMs), found none there and said "Author not
+     * confirmed" over the quote.
+     */
+    static long replyDate(final GroupMessage m)
+    {
+        final long sent = Math.max(0L, m.sent_timestamp);
+        final long came = Math.max(0L, m.rcvd_timestamp);
+        if ((m.direction == 1) || (sent == 0L) || (came == 0L))
+        {
+            return (sent > 0L) ? sent : came;
+        }
+        return Math.min(sent, came);
+    }
+
+    /**
      * A message of a chat with one person, or of Saved Messages, is deleted here: to be called while its row is still
      * there, and before the list lets it go, so that a reply to it says it was deleted.
      */
@@ -71,8 +90,7 @@ final class HelperReply
         }
         try
         {
-            REPLY_TARGETS.record(ReplyTargetTombstones.group(m.group_identifier), m.id,
-                                 GroupMessageLayoutHelper.effectiveSortTimestampMs(m));
+            REPLY_TARGETS.record(ReplyTargetTombstones.group(m.group_identifier), m.id, replyDate(m));
         }
         catch (Exception e)
         {
@@ -455,8 +473,8 @@ final class HelperReply
     }
 
     /**
-     * The messages of the group dated near dateMs (GroupMessageLayoutHelper.effectiveSortTimestampMs, the later of
-     * its two dates): each has one of them in the window when that one does.
+     * The messages of the group dated near dateMs, each by the date a reply names it by (replyDate): each has one of its
+     * two dates in the window when that one does.
      */
     @Nullable
     private static List<long[]> nearGroup(@Nullable final String groupIdentifier, final long dateMs)
@@ -473,12 +491,12 @@ final class HelperReply
             for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(groupIdentifier)
                                               .sent_timestampBetween(from, to).toList())
             {
-                near.put(row.id, new long[]{row.id, GroupMessageLayoutHelper.effectiveSortTimestampMs(row)});
+                near.put(row.id, new long[]{row.id, replyDate(row)});
             }
             for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(groupIdentifier)
                                               .rcvd_timestampBetween(from, to).toList())
             {
-                near.put(row.id, new long[]{row.id, GroupMessageLayoutHelper.effectiveSortTimestampMs(row)});
+                near.put(row.id, new long[]{row.id, replyDate(row)});
             }
             return new ArrayList<>(near.values());
         }

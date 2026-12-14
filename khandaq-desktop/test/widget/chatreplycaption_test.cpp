@@ -713,6 +713,8 @@ void TestChatReplyCaption::putRow(CaseLog& into, int place, const QJsonObject& r
                                   const QString& sender, const QString& head)
 {
     const ToxPk author = authorOf(textIn(row, QStringLiteral("author")));
+    // KHANDAQ (inbox #162): a row that came by the history of a group ("arrived") is kept by the
+    // time of its record, as ChatHistory::onMessageSynced keeps it (Air::syncedTextTimeMs).
     const qint64 timeMs = start + numberIn(row, QStringLiteral("ms"));
     const QString kind = textIn(row, QStringLiteral("kind"));
     // KHANDAQ (02.12.2026, inbox #115): a file of the heads has a name of its own.
@@ -1527,6 +1529,11 @@ void TestChatReplyCaption::writeHeads(const QJsonObject& one)
         QCOMPARE(meta.authorKey,
                  author.isNull() ? QString() : keyIn(author.toString(), group).toString());
         QCOMPARE(meta.authorName, textIn(write, QStringLiteral("name")));
+        // KHANDAQ (inbox #162): the time it carries is when the message was sent, as its entry is
+        // dated: a row of the history of a group by the time of its record (putRow).
+        if (write.contains(QStringLiteral("ms"))) {
+            QCOMPARE(meta.timeMs, start + numberIn(write, QStringLiteral("ms")));
+        }
         const QString over = bar->repliesToSelf()               ? QStringLiteral("you")
                              : bar->replyAuthorName().isEmpty() ? QStringLiteral("message")
                                                                 : QStringLiteral("name");

@@ -3,21 +3,37 @@
   "platforms": {
     "android": {
       "channels": {
-        "play": {
-          "build": 10930,
+        "direct": {
+          "build": 10940,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "دُمجت مفاتيح التنزيل التلقائي الثلاثة القديمة في الإعدادات المتقدمة في «تنزيل المرفقات»؛ وإذا كنت قد أوقفت «قبول كل الملفات تلقائيًا» فسيُضبط «تنزيل المرفقات» على «أبدًا». يظهر المعرّف غير الصالح قبل الإرسال. تُظهر كلمة مرور المجموعة ما إذا كانت مضبوطة. رفض ملف أو إلغاؤه لم يعد يسأل. تظهر صور HEIC كصور منذ Android 9. الجديد منذ 0.2.101: 37 لغة، وسمات وخلفيات، وقفل جديد؛ ويبقى رمز PIN كما هو.",
-            "en": "The three older automatic download switches in Advanced settings are merged into Download attachments; if you had turned off \"Accept all files automatically\", Download attachments is set to Never. An ID that cannot work is called not valid before you send. A group's password shows whether it is set. Declining or cancelling a file asks nothing. HEIC photos show as photos from Android 9. New since 0.2.101: 37 languages, themes and wallpapers, a new lock; your PIN stays.",
-            "ru": "Три старых переключателя автозагрузки в «Расширенных настройках» объединены с «Загрузкой вложений»; если вы отключали «Автоприём всех файлов», «Загрузка вложений» стоит на «Никогда». Неверный ID виден до отправки запроса. Пароль группы показывает, задан ли он. Отклонение и отмена файла больше ни о чём не спрашивают. Фото HEIC видны как фото с Android 9. Новое после 0.2.101: 37 языков, темы и обои, новая блокировка; PIN-код сохраняется.",
-            "zh-Hans": "高级设置中的三个旧的自动下载开关已合并到“下载附件”；如果你曾关闭“自动接收所有文件”，“下载附件”会设为“从不”。无效的 ID 在发送前就会提示。群组密码会显示是否已设置。拒绝或取消文件不再询问。从 Android 9 起 HEIC 照片显示为照片。自 0.2.101 以来的新功能：37 种语言、主题和壁纸、新的锁定；现有 PIN 码保持不变。"
+            "ar": "عادت استعادة النسخة الاحتياطية المشفرة تعمل كما ينبغي. في الإصدارين 0.2.109 و0.2.110 كان الملف الشخصي المستعاد يعرض رسائل جهات اتصالك على شكل \"...\" ويغادر مجموعاتك عند أول تشغيل له. يعرض هذا الإصدار تلك الرسائل من جديد، وإذا أخرجتك الاستعادة من مجموعات فسيعرض قائمتها مرة واحدة: استعد الملف نفسه مرة أخرى، أو انضم مجددًا إلى مجموعة مفتوحة بمفتاحها. جديد: الحذف التلقائي للرسائل. إذا تعذّر استخدام الوكيل يبقى Khandaq غير متصل. والمجموعة التي انضممت إليها بمعرّفها تعمل بعد إعادة التشغيل.",
+            "en": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. New: auto-delete of messages. A proxy that cannot be used keeps Khandaq offline. A group joined by its ID keeps working after a restart.",
+            "ru": "Восстановление зашифрованной резервной копии снова работает как надо. В 0.2.109 и 0.2.110 восстановленный профиль показывал сообщения собеседников как «...» и при первом запуске выходил из ваших групп. Эта версия снова показывает эти сообщения, а если восстановление вывело вас из групп, один раз покажет их список: восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу. Новое: автоудаление сообщений. Если прокси нельзя использовать, Khandaq остаётся не в сети.",
+            "zh-Hans": "恢复加密备份又能正常使用了。在 0.2.109 和 0.2.110 中，恢复的个人资料会把联系人的消息显示为“...”，并在首次启动时退出你的群组。此版本会重新显示这些消息；如果恢复使你退出了群组，会显示一次群组列表：请再次恢复同一个文件，或用公开群组的密钥重新加入。新功能：自动删除消息。代理无法使用时，Khandaq 保持离线。通过 ID 加入的群组在重启后也能正常使用。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
+          "remindHours": 72,
+          "rollout": 100,
+          "version": "0.2.111"
+        },
+        "play": {
+          "build": 10940,
+          "kind": "regular",
+          "minOs": 26,
+          "notes": {
+            "ar": "عادت استعادة النسخة الاحتياطية المشفرة تعمل كما ينبغي. في الإصدارين 0.2.109 و0.2.110 كان الملف الشخصي المستعاد يعرض رسائل جهات اتصالك على شكل \"...\" ويغادر مجموعاتك عند أول تشغيل له. يعرض هذا الإصدار تلك الرسائل من جديد، وإذا أخرجتك الاستعادة من مجموعات فسيعرض قائمتها مرة واحدة: استعد الملف نفسه مرة أخرى، أو انضم مجددًا إلى مجموعة مفتوحة بمفتاحها. جديد: الحذف التلقائي للرسائل. إذا تعذّر استخدام الوكيل يبقى Khandaq غير متصل. والمجموعة التي انضممت إليها بمعرّفها تعمل بعد إعادة التشغيل.",
+            "en": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. New: auto-delete of messages. A proxy that cannot be used keeps Khandaq offline. A group joined by its ID keeps working after a restart.",
+            "ru": "Восстановление зашифрованной резервной копии снова работает как надо. В 0.2.109 и 0.2.110 восстановленный профиль показывал сообщения собеседников как «...» и при первом запуске выходил из ваших групп. Эта версия снова показывает эти сообщения, а если восстановление вывело вас из групп, один раз покажет их список: восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу. Новое: автоудаление сообщений. Если прокси нельзя использовать, Khandaq остаётся не в сети.",
+            "zh-Hans": "恢复加密备份又能正常使用了。在 0.2.109 和 0.2.110 中，恢复的个人资料会把联系人的消息显示为“...”，并在首次启动时退出你的群组。此版本会重新显示这些消息；如果恢复使你退出了群组，会显示一次群组列表：请再次恢复同一个文件，或用公开群组的密钥重新加入。新功能：自动删除消息。代理无法使用时，Khandaq 保持离线。通过 ID 加入的群组在重启后也能正常使用。"
+          },
+          "notesUrl": "https://khandaq.org/changelog",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.110"
+          "version": "0.2.111"
         }
       },
       "enabled": true
@@ -57,29 +73,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- An ID that cannot work is called not valid before you send\n- HEIC photos as photos where the device draws them\n- Groups: test bots out of member lists\n- A file without a name says File\n- Desktop: Leave keeps or deletes the history\n- Desktop: the member menu and a member's page\n- Windows: H.265 videos play in the app\n- Desktop: text formatting by the one rule\n- Desktop: a group file in transit goes after a restart\n- Desktop: the macOS lock in the system's look; fixes"
+            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "86956125c261048cb76fec2f5ec61b579baba225276532cb4ef1831954a4a0f6",
-          "size": 42990756,
-          "version": "0.2.110"
+          "sha256": "a659affd4303e3c5cdadde8459d32d9d6cc520d962f69f0854c33f6e71ec7185",
+          "size": 43397982,
+          "version": "0.2.111"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- An ID that cannot work is called not valid before you send\n- HEIC photos as photos where the device draws them\n- Groups: test bots out of member lists\n- A file without a name says File\n- Desktop: Leave keeps or deletes the history\n- Desktop: the member menu and a member's page\n- Windows: H.265 videos play in the app\n- Desktop: text formatting by the one rule\n- Desktop: a group file in transit goes after a restart\n- Desktop: the macOS lock in the system's look; fixes"
+            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "45ca30bcd38e7a2d0435a52f4589ed84370cb61a5759041d043420cebd014d22",
-          "size": 54140431,
-          "version": "0.2.110"
+          "sha256": "19d965997679c6ad19524973fb4d31397af63907f9517396601c7c231637c832",
+          "size": 54537334,
+          "version": "0.2.111"
         }
       },
       "enabled": true
@@ -90,15 +106,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- An ID that cannot work is called not valid before you send\n- HEIC photos as photos where the device draws them\n- Groups: test bots out of member lists\n- A file without a name says File\n- Desktop: Leave keeps or deletes the history\n- Desktop: the member menu and a member's page\n- Windows: H.265 videos play in the app\n- Desktop: text formatting by the one rule\n- Desktop: a group file in transit goes after a restart\n- Desktop: the macOS lock in the system's look; fixes"
+            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "a753f62e5279378642fcd07e0dcbed2f3d7b6d3ee517253488595221138a7a75",
-          "size": 35024933,
-          "version": "0.2.110"
+          "sha256": "f71c919f0c2a13199a5cc021b5af5bd3fbfcb1f28dc6aec4d49250f1e67b4b19",
+          "size": 35354126,
+          "version": "0.2.111"
         }
       },
       "enabled": true
@@ -109,34 +125,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- An ID that cannot work is called not valid before you send\n- HEIC photos as photos where the device draws them\n- Groups: test bots out of member lists\n- A file without a name says File\n- Desktop: Leave keeps or deletes the history\n- Desktop: the member menu and a member's page\n- Windows: H.265 videos play in the app\n- Desktop: text formatting by the one rule\n- Desktop: a group file in transit goes after a restart\n- Desktop: the macOS lock in the system's look; fixes"
+            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "159d950723c0863f0a18a572bdb65c73a5bba1568a9728d44bc5e50b990e0c0a",
-          "size": 21356866,
-          "version": "0.2.110"
+          "sha256": "a992af51e794ccdfa09bd45f322d0d7ed9442cd630551bb04c2d4b165fd38b1e",
+          "size": 21734227,
+          "version": "0.2.111"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- An ID that cannot work is called not valid before you send\n- HEIC photos as photos where the device draws them\n- Groups: test bots out of member lists\n- A file without a name says File\n- Desktop: Leave keeps or deletes the history\n- Desktop: the member menu and a member's page\n- Windows: H.265 videos play in the app\n- Desktop: text formatting by the one rule\n- Desktop: a group file in transit goes after a restart\n- Desktop: the macOS lock in the system's look; fixes"
+            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-13",
+          "released": "2026-12-14",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "0c29dc63e0c03903361514245d9fa04aabbcbc59b2515e6eddf075ea35f54c60",
-          "size": 29973489,
-          "version": "0.2.110"
+          "sha256": "24e903e151e9e9c5d4b8a6318c7972965e3f1ef6ec4e5221fbd380aa0d7f3189",
+          "size": 30319683,
+          "version": "0.2.111"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797225154
+  "serial": 1797276907
 }

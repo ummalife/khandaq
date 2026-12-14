@@ -28,7 +28,7 @@ The two phones agree on the address and the request, and differ on when.
 | `sender` | Our own public key | Our own public key, or a `from=` found in the address |
 | 429 | Backoff per address: 1 min, doubling, at most 2 h; other refusals use up the slot | Not read; the loop goes on |
 | Gate | Its own push switch (`PREF__use_push_service`) | None |
-| Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Direct (only the system's proxy or VPN) |
+| Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Since 14.12.2026 the profile's own proxy, SOCKS5 or HTTP, the relay's name looked up by the proxy, its registrations too; nothing while the network is held (rule 5.6); it went direct before |
 | TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
 
 The relay coalesces wakes of one token to one in 45 s, keeps 120 requests a minute per address, and checks the
@@ -36,7 +36,7 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 (`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
 2027-02-19).
 
-**Next, a task of its own: iOS to this contract.** iOS sends its wakes past the user's proxy (rule 5.6), does not read
+**Next, a task of its own: iOS to this contract.** iOS does not read
 429 (W7), wakes 9 times 21 s apart and does not stop for files and calls (W4, W6), takes a `from=` of the address as
 the sender (A7) and wakes `tox.zoff.xyz` (A2). Android's differences, also for later: one wake per waiting text where
 the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than 429 not told
@@ -179,8 +179,9 @@ A wake goes through the proxy of the profile, as Tox and the update check do (`U
 HTTP, the relay's name looked up by the proxy. A proxy without an address or port means no wake at all, never a
 direct request (an unusable proxy, [NETWORK.md](NETWORK.md#a-proxy-that-cannot-be-used) rules 47 to 52, holds
 every request of the app). A person who sends Tox through a proxy or Tor does so to hide the computer's address; a direct wake
-would give that address and the moment of writing to our relay and to the local network. Android does the same;
-iOS goes direct (section 1, next). With this rule there is no switch for the wakes (D3).
+would give that address and the moment of writing to our relay and to the local network. Android does the same, and
+iOS since 14.12.2026 (section 9), its registrations of a capability too. With this rule there is no switch for the
+wakes (D3).
 
 ### 5.7 Lock and spaces
 
@@ -251,3 +252,16 @@ can (the address alive and the proxy usable), as the phones say it: the tray of 
 calling someone offline and the call band while it waits. A Debug build may wake a relay of its own on the computer
 (`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, and `KHANDAQ_QA_WAKE_ANCHORS`, a PEM file); a Release build never
 reads them.
+
+## 9. iOS
+
+The way of every call to the relay (14 December 2026): `KhandaqRelayRoute` (objcTox, `OCTSubmanagerChats.h`) is the
+way of the profile's core, made from the configuration its manager started with: through the proxy of the profile
+(`connectionProxyDictionary` of the session: SOCKS5 with the relay's name handed to the proxy, or an HTTP proxy's
+`CONNECT`), never directly past it; nowhere while the network is held (NETWORK.md rule 49); direct without a proxy.
+`KhandaqPushWakeTransport` takes it for every wake (`OCTSubmanagerChatsImpl relayRoute`, its own device's wake too) and
+`KhandaqPush.postJSON` for the registrations (challenge, confirm, revoke). A Debug build may send them to a relay of its
+own (`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, each call keeping its path, and `KHANDAQ_QA_WAKE_ANCHORS`, a PEM
+file of its CA in place of the relay's anchors), as the desktop does; a Release build never reads them
+(`scripts/check-ios-qa-hooks.py`, in the security checks). The update check of iOS goes the same way since #1548
+(`UpdateFetch.Route`).

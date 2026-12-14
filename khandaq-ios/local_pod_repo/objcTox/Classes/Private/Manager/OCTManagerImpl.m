@@ -156,6 +156,11 @@
     return self.tox;
 }
 
+- (OCTManagerConfiguration *)managerGetConfiguration
+{
+    return self.currentConfiguration;
+}
+
 - (BOOL)managerIsToxConnected
 {
     return (self.user.connectionStatus != OCTToxConnectionStatusNone);

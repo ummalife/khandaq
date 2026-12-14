@@ -4,6 +4,7 @@
 
 #import <Foundation/Foundation.h>
 
+@class OCTManagerConfiguration;
 @class OCTTox;
 @class OCTRealmManager;
 @protocol OCTFileStorageProtocol;
@@ -58,5 +59,10 @@ static NSString *const kOCTSelfConnectionBecameOnlineNotification = @"kOCTSelfCo
 - (id<OCTSubmanagerChats>)managerGetChats;
 - (id<OCTSubmanagerFriends>)managerGetFriends;
 - (id<OCTSubmanagerFiles>)managerGetFiles;
+
+@optional
+/// KHANDAQ (NET-02; docs/WAKE.md 5.6): the configuration the manager started its core with, for the way of the calls
+/// to the push relay (KhandaqRelayRoute). A data source without it holds them.
+- (OCTManagerConfiguration *)managerGetConfiguration;
 
 @end

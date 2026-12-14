@@ -719,6 +719,10 @@ jobs:
       # like a device that has not registered.
       - name: iOS push capabilities must stay in the Keychain
         run: python3 scripts/check-ios-capability-storage.py
+      # KHANDAQ (NOT-03, NET-02; docs/WAKE.md 5.6): a Debug build may send the calls to the push relay to a relay of a
+      # walk and trust its CA (KHANDAQ_QA_WAKE_RELAY, KHANDAQ_QA_WAKE_ANCHORS); a release build must never read them.
+      - name: The QA hooks of the iOS app are read in Debug builds only
+        run: python3 scripts/check-ios-qa-hooks.py
       # KHANDAQ (internal audit 2026-08-22): the share extension writes to an App Group that no
       # entitlements file declares, so it fails on every device, silently. The gap is owner-blocked
       # (the group must exist in the portal first) and recorded with an expiry; a NEW one fails here.

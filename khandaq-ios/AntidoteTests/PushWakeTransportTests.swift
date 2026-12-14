@@ -74,12 +74,13 @@ final class PushWakeTransportTests: XCTestCase {
         request.httpBody = Data("{\"token\":\"0123456789\"}".utf8)
         var sessions: [URLSession] = []
         for _ in 0..<3 {
-            sessions.append(KhandaqPushWakeTransport.send(request, configuration: configuration, delegate: recorder) { _, response, _ in
+            sessions.append(try XCTUnwrap(KhandaqPushWakeTransport.send(request, route: .direct(), configuration: configuration,
+                                                                        delegate: recorder) { _, response, _ in
                 lock.lock()
                 statuses.append((response as? HTTPURLResponse)?.statusCode ?? 0)
                 lock.unlock()
                 answered.fulfill()
-            })
+            }))
         }
 
         wait(for: [answered, letGo], timeout: 15)
@@ -105,7 +106,7 @@ final class PushWakeTransportTests: XCTestCase {
 
         var sessions: [URLSession] = []
         for path in ["/register/challenge", "/register/confirm", "/register/revoke"] {
-            let session = KhandaqPush.postJSON(KhandaqPush.relayBase + path, ["token": "0123456789"],
+            let session = KhandaqPush.postJSON(KhandaqPush.relayBase + path, ["token": "0123456789"], route: .direct(),
                                                configuration: configuration, delegate: recorder) { response in
                 lock.lock()
                 answers += (response != nil) ? 1 : 0

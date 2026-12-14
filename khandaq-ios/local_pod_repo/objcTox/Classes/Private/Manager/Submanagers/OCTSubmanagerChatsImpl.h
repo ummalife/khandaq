@@ -22,6 +22,18 @@ FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageI
 - (NSMutableDictionary<NSString *, id> *)pushPreviewFieldsWithKind:(NSString *)kind;
 
 /**
+ * KHANDAQ (NET-02; docs/WAKE.md 5.6): the way this profile's calls to the push relay go, its core's (its manager's
+ * configuration, KhandaqRelayRoute); held when the data source cannot tell, so that nothing ever goes past a proxy.
+ */
+- (KhandaqRelayRoute *)relayRoute;
+
+/**
+ * One call of a wake to the relay, by relayRoute, with the anchors of the relay (KhandaqPushWakeTransport).
+ */
+- (void)sendWakeRequest:(NSURLRequest *)request
+             completion:(void (^)(NSData *_Nullable data, NSURLResponse *_Nullable response, NSError *_Nullable error))completion;
+
+/**
  * One wake, without retries, to a friend who is offline, carrying a sealed preview. Nothing when the
  * friend is online, has no usable wake URL, or has not sent a preview key (an older client, which would
  * show a reaction wake as a message that is not there).

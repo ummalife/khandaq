@@ -579,6 +579,14 @@ public:
      * setMessageText with empty words does, whatever they say: a message at its end goes (section 7).
      */
     void eraseTextAt(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
+    /**
+     * KHANDAQ (task 31, the audit of MSG-34, 2i): whether the chat still keeps, not erased, the
+     * text of the author at that time, or the file of that id with its name: what an end erases
+     * from the history alone (ChatHistory::autoDeleteKept) asks it first, so that the unread
+     * count of the row loses an entry once.
+     */
+    bool keepsTextAt(const ChatId& chatId, const ToxPk& author, const QDateTime& time);
+    bool keepsFile(const ChatId& chatId, const QByteArray& fileId);
     /** KHANDAQ (beta feedback 2026-11-22): a text of the history as it is kept. */
     struct KeptText
     {

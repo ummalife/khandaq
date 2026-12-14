@@ -1440,6 +1440,20 @@ bool LocalStore::setUnread(const QString& publicKey, int count, const QDateTime&
     return true;
 }
 
+bool LocalStore::dropUnreadAt(const QString& publicKey, qint64 messageMs, qint64 slackMs)
+{
+    const int count = unreadCount(publicKey);
+    if (count <= 0) {
+        return false;
+    }
+    // One that came before the first unread one was read already.
+    const QDateTime since = unreadSince(publicKey);
+    if (since.isValid() && messageMs < since.toMSecsSinceEpoch() - slackMs) {
+        return false;
+    }
+    return setUnread(publicKey, count - 1, since);
+}
+
 bool LocalStore::setVerified(const QDateTime& at, const QString& publicKey)
 {
     const QString key = hashedKey(publicKey);

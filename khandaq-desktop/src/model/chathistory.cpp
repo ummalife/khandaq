@@ -2165,7 +2165,8 @@ QVector<Air::AutoDelete::Message> ChatHistory::autoDeleteSince(qint64 fromMs) co
     return found;
 }
 
-bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone, Message* removed)
+bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* gone, Message* removed,
+                                  bool* keptGone)
 {
     const bool file = end.kind == Air::AutoDelete::kindFile;
     const ToxPk author(end.author);
@@ -2197,22 +2198,29 @@ bool ChatHistory::autoDeleteEntry(const Air::AutoDelete::End& end, ChatLogIdx* g
     }
     // Not loaded in this run: from the history alone.
     if (canUseHistory()) {
-        autoDeleteKept(*history, chat.getPersistentId(), end);
+        const bool kept = autoDeleteKept(*history, chat.getPersistentId(), end);
+        if (keptGone) {
+            *keptGone = kept;
+        }
     }
     return false;
 }
 
-void ChatHistory::autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end)
+bool ChatHistory::autoDeleteKept(History& history, const ChatId& chatId, const Air::AutoDelete::End& end)
 {
     const ToxPk author(end.author);
     const QDateTime time = QDateTime::fromMSecsSinceEpoch(end.timeMs);
+    bool kept = false;
     if (end.kind == Air::AutoDelete::kindFile) {
+        kept = history.keepsFile(chatId, end.anchor);
         history.eraseFileEntry(chatId, end.anchor);
     } else {
+        kept = history.keepsTextAt(chatId, author, time);
         history.eraseTextAt(chatId, author, time);
     }
     // A reply that quotes it says "Deleted message" (section 7, rule 5).
     history.addDeletedTarget(chatId, author, time);
+    return kept;
 }
 
 bool ChatHistory::hasIncomingText(const ToxPk& sender, const QByteArray& msgV3Id) const

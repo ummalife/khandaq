@@ -1826,6 +1826,46 @@ void History::eraseTextAt(const ChatId& chatId, const ToxPk& author, const QDate
     db->execLater(queries);
 }
 
+bool History::keepsTextAt(const ChatId& chatId, const ToxPk& author, const QDateTime& time)
+{
+    if (historyAccessBlocked()) {
+        return false;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString = QStringLiteral("SELECT COUNT(*) FROM history "
+                                         "JOIN text_messages ON text_messages.id = history.id "
+                                         "JOIN aliases ON text_messages.sender_alias = aliases.id "
+                                         "WHERE length(text_messages.message) > 0 "
+                                         "AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" AND aliases.owner = ");
+    addAuthorIdSubQuery(queryString, boundParams, author);
+    queryString += QStringLiteral(" AND history.timestamp = %1;").arg(time.toMSecsSinceEpoch());
+    qint64 count = 0;
+    db->execNow({queryString, boundParams,
+                 [&count](const QVector<QVariant>& row) { count = row[0].toLongLong(); }});
+    return count > 0;
+}
+
+bool History::keepsFile(const ChatId& chatId, const QByteArray& fileId)
+{
+    if (historyAccessBlocked() || fileId.isEmpty()) {
+        return false;
+    }
+    QVector<QByteArray> boundParams{fileId};
+    QString queryString = QStringLiteral("SELECT COUNT(*) FROM history "
+                                         "JOIN file_transfers ON file_transfers.id = history.id "
+                                         "WHERE file_transfers.file_restart_id = ? "
+                                         "AND length(file_transfers.file_name) > 0 "
+                                         "AND history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(";");
+    qint64 count = 0;
+    db->execNow({queryString, boundParams,
+                 [&count](const QVector<QVariant>& row) { count = row[0].toLongLong(); }});
+    return count > 0;
+}
+
 constexpr qint64 History::deletionKeepMs;
 
 void History::addDeletion(const ChatId& chatId, const ToxPk& author,

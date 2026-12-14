@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airabsence.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
@@ -85,6 +86,7 @@ private slots:
     void groupIdsKeepTheNewestAndGoWithTheirConversation();
     void readReceiptsStayUntilTheContactGoes();
     void unreadCountsStayAcrossLaunchesUntilRead();
+    void anUnreadMessageThatWentLeavesTheKeptCount();
     void everyPluralTextAgreesWithItsNumberInEveryLanguage();
     void sizesCountInThousandsAsThePhonesDo();
     void aSizeThatRoundsUpTakesTheNextUnit();
@@ -952,6 +954,43 @@ void TestAirConversation::unreadCountsStayAcrossLaunchesUntilRead()
     QCOMPARE(odd.unreadCount(aminaKey), 0);
     QVERIFY(!odd.unreadSince(aminaKey).isValid());
     QVERIFY(odd.isMuted(aminaKey));
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, 2i): a message of theirs whose end passed while
+ * the app was closed goes at the start, before the rows come: the count the profile keeps loses it
+ * when it came after the first unread one (within the slack), once, and the time of the first goes
+ * with the last.
+ */
+void TestAirConversation::anUnreadMessageThatWentLeavesTheKeptCount()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime since = now.addSecs(-90);
+    const qint64 first = since.toMSecsSinceEpoch();
+    Air::LocalStore store;
+    store.load(QByteArray(), now);
+    QVERIFY(!store.dropUnreadAt(aminaKey, now.toMSecsSinceEpoch(), Air::absenceSlackMs));
+    QVERIFY(store.setUnread(aminaKey, 2, since));
+    // One that came before the first unread one was read: it counts no more.
+    QVERIFY(!store.dropUnreadAt(aminaKey, first - Air::absenceSlackMs - 1, Air::absenceSlackMs));
+    QCOMPARE(store.unreadCount(aminaKey), 2);
+    // Within the slack before it, and after it: each once.
+    QVERIFY(store.dropUnreadAt(aminaKey, first - Air::absenceSlackMs, Air::absenceSlackMs));
+    QCOMPARE(store.unreadCount(aminaKey), 1);
+    QCOMPARE(store.unreadSince(aminaKey).toMSecsSinceEpoch(), first);
+    QVERIFY(store.dropUnreadAt(aminaKey, now.toMSecsSinceEpoch(), Air::absenceSlackMs));
+    QCOMPARE(store.unreadCount(aminaKey), 0);
+    QVERIFY(!store.unreadSince(aminaKey).isValid());
+    QVERIFY(!store.dropUnreadAt(aminaKey, now.toMSecsSinceEpoch(), Air::absenceSlackMs));
+    // A count whose start is not known loses any of them.
+    QVERIFY(store.setUnread(yusufKey, 1, QDateTime()));
+    QVERIFY(store.dropUnreadAt(yusufKey, 0, Air::absenceSlackMs));
+    QCOMPARE(store.unreadCount(yusufKey), 0);
+    // Kept so over a restart.
+    Air::LocalStore again;
+    again.load(store.save(), now);
+    QCOMPARE(again.unreadCount(aminaKey), 0);
+    QCOMPARE(again.unreadCount(yusufKey), 0);
 }
 
 void TestAirConversation::removingAContactKeepsItsKeyBlocked()

@@ -21,7 +21,9 @@
 #include "src/core/groupid.h"
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
+#include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/chathistory.h"
 #include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/settings.h"
@@ -161,6 +163,7 @@ private slots:
     void aDeletedMessageIsKeptForItsRepliesAfterARestart();
     void aChatKeepsItsNewestDeletedMessagesHoweverOld();
     void aFileNotLoadedIsErasedForItsSenderOnly();
+    void anEndTellsWhatTheHistoryStillKeptOnce();
     void theTextsOfAnAuthorThatHaveWordsComeNewestFirst();
     void theLedgerFindsWhatWeSentByItsGroupAndId();
     void theLedgerKeepsTheNewestTextsOfAGroup();
@@ -1020,6 +1023,52 @@ void TestHistory::aFileNotLoadedIsErasedForItsSenderOnly()
     restart();
     QVERIFY(storedFile().fileName.isEmpty());
     QVERIFY(storedFile().filePath.isEmpty());
+}
+
+/**
+ * @brief KHANDAQ (task 31, the audit of MSG-34, 2i): an end that erases what the chat's log had
+ * not loaded (ChatHistory::autoDeleteKept) tells whether the history still kept it: the text of its
+ * author at its time, the file by its id with its name, in that chat; once erased, never again, so
+ * that the unread count of the row loses the entry once.
+ */
+void TestHistory::anEndTellsWhatTheHistoryStillKeptOnce()
+{
+    const QDateTime sent = QDateTime::fromMSecsSinceEpoch(1700000000000);
+    history->addNewMessage(family, QStringLiteral("hello"), maryam, sent, true, ExtensionSet(),
+                           QStringLiteral("Maryam"));
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, maryam,
+                               sent.addSecs(1), QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    letRowsIn();
+    const GroupId elsewhere{QByteArray(GroupId::size, 'e')};
+    QVERIFY(history->keepsTextAt(family, maryam, sent));
+    QVERIFY(!history->keepsTextAt(family, maryam, sent.addMSecs(1)));
+    QVERIFY(!history->keepsTextAt(family, self, sent));
+    QVERIFY(!history->keepsTextAt(elsewhere, maryam, sent));
+    QVERIFY(history->keepsFile(family, fileId));
+    QVERIFY(!history->keepsFile(elsewhere, fileId));
+    QVERIFY(!history->keepsFile(family, QByteArray()));
+
+    Air::AutoDelete::End textEnd;
+    textEnd.kind = Air::AutoDelete::kindText;
+    textEnd.author = maryam.toString();
+    textEnd.timeMs = sent.toMSecsSinceEpoch();
+    QVERIFY(ChatHistory::autoDeleteKept(*history, family, textEnd));
+    QVERIFY(!history->keepsTextAt(family, maryam, sent));
+    QVERIFY(!ChatHistory::autoDeleteKept(*history, family, textEnd));
+    // The file is still there: an end names one entry.
+    QVERIFY(history->keepsFile(family, fileId));
+
+    Air::AutoDelete::End fileEnd;
+    fileEnd.kind = Air::AutoDelete::kindFile;
+    fileEnd.author = maryam.toString();
+    fileEnd.timeMs = sent.addSecs(1).toMSecsSinceEpoch();
+    fileEnd.anchor = fileId;
+    QVERIFY(ChatHistory::autoDeleteKept(*history, family, fileEnd));
+    QVERIFY(!history->keepsFile(family, fileId));
+    QVERIFY(!ChatHistory::autoDeleteKept(*history, family, fileEnd));
+    restart();
+    QVERIFY(!history->keepsTextAt(family, maryam, sent));
+    QVERIFY(!history->keepsFile(family, fileId));
 }
 
 /**

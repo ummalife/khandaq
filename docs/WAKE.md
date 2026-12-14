@@ -36,9 +36,62 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 (`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
 2027-02-19).
 
-iOS follows this contract since 14 December 2026 (section 9). Android's differences, for later: one wake per waiting
-text where the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than 429
-not told apart (W7).
+iOS follows this contract since 14 December 2026 (section 9). **Next for Android**, a task of its own: one wake per
+waiting text where the slots of W4 apply only to a text sent without its receipt, third-party hosts, refusals other than
+429 not told apart (W7), case by case below.
+
+Android against the vectors (`WakeVectorsTest`, 14 December 2026, a JVM test that is green while the cases that
+differ are exactly these; its adapter models Android's two loops of wakes from their code, which it does not run).
+Each line a case of `tools/wake/wake_vectors.json`, then what Android does:
+
+- Addresses (17 of 51 differ; Android takes each of these, the contract refuses it):
+  - one byte over the packet: kept (no limit of length; toxcore's limit of a packet stops it on the wire);
+  - the legacy relay of others: `tox.zoff.xyz` woken, in the old form with the token in the URL;
+  - a letter outside ASCII: kept;
+  - a pair without =: kept, the pair ignored;
+  - an empty name: kept;
+  - an empty pair: kept;
+  - cap twice: kept, the first one sent;
+  - a token address with r: kept as a token;
+  - a plus in a token: kept, the `+` read as a space;
+  - a broken escape: woken in the old form, the token in the URL;
+  - an escape that is not hex: the same;
+  - an escape of a line feed: kept, the line feed sent in the token;
+  - an empty capability: kept, no capability sent;
+  - a capability of 15: kept and sent;
+  - a capability of 257: kept and sent;
+  - a capability with base64 padding: kept and sent;
+  - a capability with a plus: kept, the `+` sent as a space.
+- Requests: none differ (4 of 4 byte for byte, the signature too).
+- Answers (5 of 16 differ): 400, 404 and 410 use the slot and keep the address alive (no dead address); 401 and 403
+  use the slot (no backoff of the profile).
+- Schedules (25 of 27 differ; the same: no address, and a restart with a text of 3 days):
+  - a message waits: one wake as it is written, no slots for a text that could not go (contract: the slots to 6 h);
+  - they come online at 3 min: one wake (contract: 0, 45 s, 2 min);
+  - delivered or cancelled at 3 min: one wake;
+  - a new message 10 s after a wake: a wake for each text as written, 0 s and 10 s (contract: 0 s, 55 s, 130 s);
+  - a new message 20 min later: one wake for each text;
+  - our node offline, back at 3 min: one wake then, no slots after;
+  - back after 20 min and refused (500): one wake;
+  - an address that came at 1 min: one wake;
+  - an address older than 180 days: woken (an address has no age);
+  - 404: the slot used, the address stays alive;
+  - 410 and 400 too: the same;
+  - a dead address lives again with a new packet 181: one wake (nothing was dead);
+  - 429: one wake, then nothing (a text that could not go wakes once);
+  - 429 of one contact does not hold another: one wake each;
+  - 401: the slot used, no backoff of the profile;
+  - 403 as 401: the same;
+  - 500: one wake;
+  - no answer: one more wake at once (the loop of texts that could not go), then none (contract: again in 60 s);
+  - Wait and call: once as it starts (contract: the slots while it waits);
+  - Wait and call while a message already waits: one wake each;
+  - online contacts are not woken: a text that went with its id and has no receipt wakes an online contact's phone at
+    its slots from 10 s;
+  - they go offline with a message of 5 min without its receipt: its 5 min slot while they are still online;
+  - a restart with a message of 20 min: one wake;
+  - the contact removed: one wake;
+  - two contacts keep their own slots: one wake each.
 
 ## 2. The address
 
@@ -230,7 +283,8 @@ keeps addresses in a plain file, as it keeps its history.
 - `answers`: what each status means (W7);
 - `schedules`: profiles in time, their events and answers, and the wakes they give.
 
-The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector.
+The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector; Android runs them against what it does
+today (`WakeVectorsTest`, section 1).
 
 ## 7. Decisions (the lead, 14 December 2026)
 

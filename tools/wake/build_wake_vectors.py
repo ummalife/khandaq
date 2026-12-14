@@ -58,6 +58,7 @@ CAP = "Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0"
 TEST_FILES = {
     "desktop": "khandaq-desktop/test/model/airwake_test.cpp",
     "ios": "khandaq-ios/AntidoteTests/WakeVectorsTests.swift",
+    "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/WakeVectorsTest.java",
 }
 
 

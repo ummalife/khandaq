@@ -1390,6 +1390,10 @@ private:
     bool groupTextEnded(const GroupId& groupId, const ToxPk& author, uint32_t messageId, qint64 timeMs);
     /** KHANDAQ (task 31): a message of a group at its end, with its file and its unread count. */
     void autoDeleteGroupEntry(const Air::AutoDelete::End& end);
+    /** KHANDAQ (task 31, version 2.1): the member serverHex serves the row of author (a text by its
+     * message id, a file by its id): only that member's relayed end may name it. */
+    void noteServedRow(int groupnumber, const QByteArray& author, uint32_t messageId,
+                       const QByteArray& fileId, const QString& serverHex);
     void groupEntryGone(const GroupId& groupId, const ChatHistory& chatLog, ChatLogIdx idx,
                         const QString& entry);
     /**

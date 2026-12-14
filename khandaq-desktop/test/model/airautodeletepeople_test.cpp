@@ -166,6 +166,8 @@ private slots:
     void inAGroupOnlyTheAuthorsEndCounts();
     void theEndsOfAGroupGoAgainAndWithTheHistory();
     void aPrivateTextOfAGroupTakesItsEndByItsAuthorsId();
+    void aRelayedEndComesOnlyFromTheMemberWhoServedItsRow();
+    void relayedEndsThatWaitAreForgottenAfterAMinute();
 };
 
 void TestAirAutoDeletePeople::initTestCase()
@@ -551,6 +553,8 @@ void TestAirAutoDeletePeople::inAGroupOnlyTheAuthorsEndCounts()
     a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(22), authorB, t0 / 1000, AD::day), false, keyA);
     a.engine->takeGroupEnd(groupId, memberC, AD::groupEndPacket(AD::kindText, AD::textAnchor(23), authorB, t0 / 1000, AD::day), true, keyA);
     a.now = t0 + 1000;
+    // C's serve brings 23 (version 2.1: only the member who served a row relays its end).
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(23), memberC);
     a.keep(groupMessage(keyB, false, 21, t0 + 1000, QStringLiteral("b21")));
     a.keep(groupMessage(keyB, false, 22, t0 + 1000, QStringLiteral("b22")));
     a.keep(groupMessage(keyB, false, 23, t0 + 1000, QStringLiteral("b23")));
@@ -590,6 +594,84 @@ void TestAirAutoDeletePeople::inAGroupOnlyTheAuthorsEndCounts()
     QVERIFY(a.gone.contains(QStringLiteral("b21")));
     QVERIFY(!a.gone.contains(QStringLiteral("b23")));
     QVERIFY(a.sent.isEmpty());
+}
+
+/**
+ * Section 8, rule 1 (version 2.1): a relayed end names only a row the serve of its sender stored
+ * here, within a minute of it; waits a minute for such a row; refuses no other row.
+ */
+void TestAirAutoDeletePeople::aRelayedEndComesOnlyFromTheMemberWhoServedItsRow()
+{
+    Device a(keyA);
+    const QString memberD =
+        QStringLiteral("4444444444444444444444444444444444444444444444444444444444444444");
+    const QByteArray authorB = QByteArray::fromHex(keyB.toLatin1());
+    const auto end = [&](quint32 id, qint64 sentMs, qint64 period) {
+        return AD::groupEndPacket(AD::kindText, AD::textAnchor(id), authorB, sentMs / 1000, period);
+    };
+    // A row C's serve stored: D's end names nothing of it, C's does.
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(50), memberC);
+    a.keep(groupMessage(keyB, false, 50, t0, QStringLiteral("b50")));
+    a.engine->takeGroupEnd(groupId, memberD, end(50, t0, AD::hour), true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b50")), qint64{0});
+    a.engine->takeGroupEnd(groupId, memberC, end(50, t0, AD::hour), true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b50")), t0 + AD::hour * 1000);
+    // A row that came live: no relayed end names it.
+    a.keep(groupMessage(keyB, false, 51, t0, QStringLiteral("b51")));
+    a.engine->takeGroupEnd(groupId, memberC, end(51, t0, AD::hour), true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b51")), qint64{0});
+    // Out of the window: 61 s after the serve stored it.
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(52), memberC);
+    a.keep(groupMessage(keyB, false, 52, t0, QStringLiteral("b52")));
+    a.now = t0 + AD::relayWindowMs + 1000;
+    a.engine->takeGroupEnd(groupId, memberC, end(52, t0, AD::hour), true, keyA);
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b52")), qint64{0});
+    // An end that waits goes only to the row its sender's serve stores, within a minute.
+    const qint64 t1 = a.now;
+    a.engine->takeGroupEnd(groupId, memberC, end(53, t1, AD::day), true, keyA);
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(53), memberD);
+    a.keep(groupMessage(keyB, false, 53, t1, QStringLiteral("b53")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b53")), qint64{0});
+    a.engine->takeGroupEnd(groupId, memberC, end(54, t1, AD::day), true, keyA);
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(54), memberC);
+    a.keep(groupMessage(keyB, false, 54, t1, QStringLiteral("b54")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b54")), t1 + AD::day * 1000);
+    a.engine->takeGroupEnd(groupId, memberC, end(55, t1, AD::day), true, keyA);
+    a.now = t1 + AD::relayWindowMs + 1000;
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(55), memberC);
+    a.keep(groupMessage(keyB, false, 55, a.now, QStringLiteral("b55")));
+    QCOMPARE(a.engine->expiresOf(QStringLiteral("b55")), qint64{0});
+    // A relayed end that says the row ended refuses only the row its sender serves.
+    const qint64 t2 = a.now;
+    a.engine->takeGroupEnd(groupId, memberD, end(56, t2 - AD::day * 1000, AD::hour), true, keyA);
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(56), memberC);
+    QVERIFY(!a.engine->refuses(groupMessage(keyB, false, 56, t2, QStringLiteral("b56"))));
+    a.engine->noteServedRow(groupId, keyB, AD::kindText, AD::textAnchor(56), memberD);
+    QVERIFY(a.engine->refuses(groupMessage(keyB, false, 56, t2, QStringLiteral("b56"))));
+}
+
+/** Version 2.1: a relayed end that waits holds its place a minute, the author's 10 minutes. */
+void TestAirAutoDeletePeople::relayedEndsThatWaitAreForgottenAfterAMinute()
+{
+    Device a(keyA);
+    const QByteArray authorB = QByteArray::fromHex(keyB.toLatin1());
+    for (quint32 id = 60; id < 65; ++id) {
+        a.engine->takeGroupEnd(groupId, memberC,
+                               AD::groupEndPacket(AD::kindText, AD::textAnchor(id), authorB,
+                                                  t0 / 1000, AD::day),
+                               true, keyA);
+    }
+    a.engine->takeGroupEnd(groupId, keyB,
+                           AD::groupEndPacket(AD::kindText, AD::textAnchor(70), authorB, t0 / 1000,
+                                              AD::day),
+                           false, keyA);
+    QCOMPARE(a.engine->waitingInGroup(groupId), 6);
+    a.now = t0 + AD::relayWindowMs + 1;
+    a.engine->takeGroupEnd(groupId, keyB,
+                           AD::groupEndPacket(AD::kindText, AD::textAnchor(71), authorB, t0 / 1000,
+                                              AD::day),
+                           false, keyA);
+    QCOMPARE(a.engine->waitingInGroup(groupId), 2);
 }
 
 /**

@@ -885,6 +885,13 @@ signals:
      */
     void groupAutoDeleteReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet,
                                  bool privately);
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): a row of the history
+     * the member server serves us comes next (right before its own signal): a text by its message
+     * id (fileId empty) or a file by its id. Only that member's relayed end may name it.
+     */
+    void groupServedRow(int groupnumber, const ToxPk& author, uint32_t messageId,
+                        const QByteArray& fileId, const ToxPk& server);
 
     void friendStatusChanged(uint32_t friendId, Status::Status status);
     void friendStatusMessageChanged(uint32_t friendId, const QString& message);

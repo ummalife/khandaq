@@ -810,6 +810,7 @@ void NewMemberHistoryService::onPreview(Attempt& attempt, int group, const NMH::
     }
     // Marked first, so that the row it makes is known as a preview when it shows (rule 31).
     store.markNewMemberHistoryPreview(attempt.chatId, preview.msgId);
+    emit servedRow(group, preview.author, preview.msgId, attempt.session->serverHex);
     if (net.deliverHistoryFile(group, ToxPk(preview.author), preview.filename, preview.jpeg,
                                QDateTime::fromSecsSinceEpoch(preview.ts), preview.msgId, true)) {
         // KHANDAQ (05.12.2026): a row stored from the serve, as its texts and files (rule 19).
@@ -848,6 +849,7 @@ void NewMemberHistoryService::onPart(Attempt& attempt, int group, const NMH::Par
         const NMH::Voice head = attempt.voice.head;
         const QByteArray whole = attempt.voice.bytes;
         attempt.voice = NMH::VoiceAssembly();
+        emit servedRow(group, head.author, head.msgId, attempt.session->serverHex);
         if (net.deliverHistoryFile(group, ToxPk(head.author), head.filename, whole,
                                    QDateTime::fromSecsSinceEpoch(head.ts), head.msgId, false)) {
             // KHANDAQ (05.12.2026): a row stored from the serve, as its texts and files (rule 19).

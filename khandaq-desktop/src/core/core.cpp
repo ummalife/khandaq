@@ -5006,6 +5006,8 @@ void Core::handleSyncedGroupText(uint32_t groupId, const ToxPk& relayer, const u
     // next to it, the only trace when the two disagree. The name in the packet is never read.
     qDebug() << "NGC sync text received: group" << groupId << "author" << author.toString().left(8)
              << "via peer" << relayer.toString().left(8) << synced.text.size() << "characters";
+    // KHANDAQ (task 31, version 2.1): the member whose serve brings this row, before the row.
+    emit groupServedRow(static_cast<int>(groupId), author, synced.messageId, QByteArray(), relayer);
     emit groupSyncedMessageReceived(static_cast<int>(groupId), author, synced.text,
                                     synced.messageId,
                                     QDateTime::fromMSecsSinceEpoch(Air::syncedTextTimeMs(synced)),
@@ -5969,6 +5971,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // a text does; another member's copy shows under "Author not confirmed".
         const bool authorProved =
             Air::relayProvesAuthor(relayer.getByteArray(), origSender.getByteArray());
+        // KHANDAQ (task 31, version 2.1): the member whose serve brings this file, before it.
+        emit groupServedRow(static_cast<int>(groupId), origSender, 0, msgId, relayer);
         // KHANDAQ (MED-17, X-5): one the downloads rule leaves to a tap keeps nothing; its entry
         // waits for the tap at the time on its row.
         if (wholeGroupFileWaitsTap(groupId, fileName, fileData.size(), msgId)) {

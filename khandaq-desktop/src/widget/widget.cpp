@@ -1643,6 +1643,12 @@ void Widget::onCoreChanged(Core& core_)
                 &NewMemberHistoryService::onPacket);
         connect(core, &Core::groupHistoryAsked, newMemberHistory,
                 &NewMemberHistoryService::onHistoryAsked);
+        // KHANDAQ (task 31, version 2.1): a file of a new member's serve, before it is stored.
+        connect(newMemberHistory, &NewMemberHistoryService::servedRow, this,
+                [this](int group, const QByteArray& author, const QByteArray& fileId,
+                       const QString& serverHex) {
+                    noteServedRow(group, author, 0, fileId, serverHex);
+                });
         connect(core, &Core::historySessionRowTaken, newMemberHistory,
                 &NewMemberHistoryService::onSessionRowTaken);
     }
@@ -7949,6 +7955,14 @@ void Widget::setupGroupAutoDelete()
                 autoDelete->takeGroupEnd(groupId.toString(), sender.toString(), packet, privately,
                                          core->getGroupSelfPublicKey(groupnumber).toString());
             });
+    // Where a row of the history came from (section 8, rule 1; version 2.1): only the member whose
+    // serve brings it may name it in a relayed end.
+    connect(core, &Core::groupServedRow, this,
+            [this](int groupnumber, const ToxPk& author, uint32_t messageId,
+                   const QByteArray& fileId, const ToxPk& server) {
+                noteServedRow(groupnumber, author.getByteArray(), messageId, fileId,
+                              server.toString());
+            });
     // The ends of our own messages go again to a member who joins, 5 + random(0..6) s later
     // (section 6, rule 2), privately.
     connect(core, &Core::groupPeerJoined, this, [this](int groupnumber, uint32_t, const ToxPk& peerPk) {
@@ -8017,6 +8031,19 @@ void Widget::setupGroupAutoDelete()
     connect(core, &Core::groupJoinedAsNewMember, this, [begins](int groupnumber, const QByteArray&) {
         begins(groupnumber, Air::AutoDelete::Begins::GroupJoined);
     }, Qt::QueuedConnection);
+}
+
+void Widget::noteServedRow(int groupnumber, const QByteArray& author, uint32_t messageId,
+                           const QByteArray& fileId, const QString& serverHex)
+{
+    const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+    if (!autoDelete || groupId.isEmpty() || Air::Community::isCommunity(groupId.getByteArray())) {
+        return;
+    }
+    const bool file = !fileId.isEmpty();
+    autoDelete->noteServedRow(groupId.toString(), QString::fromLatin1(author.toHex().toUpper()),
+                              file ? Air::AutoDelete::kindFile : Air::AutoDelete::kindText,
+                              file ? fileId : Air::AutoDelete::textAnchor(messageId), serverHex);
 }
 
 void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)

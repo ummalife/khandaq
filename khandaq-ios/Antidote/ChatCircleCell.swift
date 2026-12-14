@@ -203,8 +203,11 @@ final class ChatCircleCell: ChatGenericFileCell {
     }
 
     /// The table measures the row again, the size of the circle animated unless the system asks for reduced motion.
+    /// KHANDAQ (the audit of MSG-34, 2l): not while the source has another count of rows than the table was told, as when
+    /// a circle shrinks in the moment a row of the chat went or came and the table hears of it on a later turn of the
+    /// loop: UIKit throws on an update that leaves them out, and the change that tells the table measures the rows then.
     private func relayRow() {
-        guard let table = table, table.window != nil else {
+        guard let table = table, table.window != nil, table.holdsTheRowsOfItsSource else {
             setNeedsLayout()
             return
         }

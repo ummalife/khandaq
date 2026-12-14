@@ -320,6 +320,28 @@ final class PlayNextChainTests: XCTestCase {
         XCTAssertTrue(circles.playsWithSound(id: world.id(20)), "it plays on")
     }
 
+    /// KHANDAQ (the audit of MSG-34, 2l): a text of the chat goes (a delete of the other side, the sweep of auto-delete)
+    /// while a circle plays with sound, and in that moment, before the table hears of it, a voice note is tapped: the
+    /// circle stops and shrinks back. Its row is measured again once the table is told; an empty update of the table
+    /// before that made UIKit throw on the count of its rows ("Invalid batch updates"), which stops the app.
+    func testACircleThatShrinksBeforeTheTableHearsOfARowThatWentThrowsNothing() throws {
+        let world = try open([.circle(ours: false, here: true, seconds: 2), .voice(ours: false, here: true, seconds: 1),
+                              .text(ours: false)])
+        let circles = VideoCirclePlayer.shared, voice = ChatVoiceMessagePlayer.shared
+        let circle = world.id(0)
+        let note = try XCTUnwrap(try world.cell(of: 1) as? ChatGenericFileCell)
+        try world.tapCircle(0)
+        try waitFor("the circle plays with sound") { circles.playsWithSound(id: circle) }
+        let cell = try XCTUnwrap(try world.cell(of: 0) as? ChatCircleCell)
+        XCTAssertEqual(cell.picture?.size.width, ChatCircleCell.grownSide, "grown, as a tap plays it")
+
+        try world.remove([2])
+        note.voicePlayTogglePressed()
+        XCTAssertFalse(circles.playsWithSound(id: circle), "the circle plays on beside the voice note")
+        XCTAssertTrue(voice.isPlaying)
+        try waitFor("the table hears of the text that went") { world.table?.numberOfRows(inSection: 0) == 2 }
+    }
+
     // MARK: - Helpers
 
     private func open(_ rows: [PlayNextWorld.Row], group: Bool = false) throws -> PlayNextWorld {
@@ -519,6 +541,16 @@ final class PlayNextWorld {
         realm.beginWriteTransaction()
         message.messageFile?.internalSetFilePath(url.path)
         message.messageFile?.fileType = .ready
+        try realm.commitWriteTransaction()
+    }
+
+    /// The rows at `indexes` go from the profile on this thread, as a delete writes them: the messages of the log lose
+    /// them at once, and the table hears of it on a later turn of the loop.
+    func remove(_ indexes: [Int]) throws {
+        realm.beginWriteTransaction()
+        for index in indexes {
+            realm.delete(rows[index])
+        }
         try realm.commitWriteTransaction()
     }
 

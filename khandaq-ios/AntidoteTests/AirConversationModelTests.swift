@@ -7974,3 +7974,154 @@ final class CaptionDeleteTests: XCTestCase, GroupScreenTesting {
         return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
     }
 }
+
+/**
+ KHANDAQ (14.12.2026, inbox #168, docs/DESIGN-forward-multi.md 9): Forward of the Select bar leaves Select as it is
+ while the chats are chosen: Cancel and a swipe down give the choice back, and only Send ends it. Select ended as the
+ picker opened, and the choice was lost (a tester, iOS 143034). The picker needs the app's session, so a stand-in takes
+ its place (presentsForwardPicker) and says Send went when the test says so.
+ */
+final class SelectForwardTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var personScreen: ChatPrivateController?
+
+    override func tearDown() {
+        personScreen = nil
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAGroupKeepsSelectUntilSend() throws {
+        let (chat, realmManager) = try group()
+        try store("Bring the books", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 41)
+        try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.4)
+        let table = try XCTUnwrap(screen.tableView)
+        // Select with one message chosen, as a tap on its row in Select chooses it: the group's Forward takes the rows
+        // the table marks.
+        screen.toggleTableViewEditing(true, animated: false)
+        let indexPath = IndexPath(row: 1, section: 0)
+        table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+        table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        var picked: [[MessageForwarder.Picked]] = []
+        var sent: (() -> Void)?
+        screen.presentsForwardPicker = { chosen, _, went in
+            picked.append(chosen)
+            sent = went
+            return true
+        }
+
+        screen.editMessagesForwardButtonPressed()
+        XCTAssertEqual(picked.count, 1)
+        XCTAssertEqual(picked.first?.count, 1)
+        XCTAssertTrue(table.isEditing, "Select ended as the picker opened")
+        // Cancel: the same choice goes again.
+        screen.editMessagesForwardButtonPressed()
+        XCTAssertEqual(picked.count, 2)
+        XCTAssertEqual(picked.last?.count, 1, "the choice was lost")
+        XCTAssertTrue(table.isEditing)
+        // Send went: Select ends.
+        try XCTUnwrap(sent)()
+        XCTAssertFalse(table.isEditing, "Select stayed after Send")
+    }
+
+    func testAPersonsChatKeepsSelectUntilSend() throws {
+        let screen = try personChat(words: ["Salam", "The lesson is at nine"])
+        let table = try logTable(of: screen)
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0)) as? ChatMovableDateCell)
+        screen.chatMovableDateCellMorePressed(cell)
+        settle(for: 0.2)
+        let before = screen.pickedMessageIds
+        XCTAssertEqual(before.count, 1)
+        var opened = 0
+        var sent: (() -> Void)?
+        screen.presentsForwardPicker = { _, _, went in
+            opened += 1
+            sent = went
+            return true
+        }
+
+        screen.editMessagesForwardButtonPressed(UIBarButtonItem())
+        XCTAssertEqual(opened, 1)
+        XCTAssertTrue(table.isEditing, "Select ended as the picker opened")
+        XCTAssertEqual(screen.pickedMessageIds, before, "the choice was lost")
+        try XCTUnwrap(sent)()
+        XCTAssertFalse(table.isEditing, "Select stayed after Send")
+        XCTAssertEqual(screen.pickedMessageIds, [])
+
+        // Files not here yet keep the picker shut: Select stays as it was.
+        screen.chatMovableDateCellMorePressed(cell)
+        settle(for: 0.2)
+        screen.presentsForwardPicker = { _, _, _ in false }
+        screen.editMessagesForwardButtonPressed(UIBarButtonItem())
+        XCTAssertTrue(table.isEditing)
+    }
+
+    /// The log of a chat with a person: its table, found in its view (the screen's own property is not reachable here).
+    private func logTable(of screen: UIViewController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    /// A chat with Amina on a screen in a window, with texts of ours, the oldest first.
+    private func personChat(words: [String]) throws -> ChatPrivateController {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("select-forward-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        for (index, said) in words.enumerated() {
+            let text = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = said
+            text.isDelivered = true
+            text.messageId = OCTToxMessageId(40 + index)
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = lastRead - 100 + TimeInterval(index * 10)
+            message.sortTimestamp = message.dateInterval
+            message.messageText = text
+            realmManager.add(message)
+        }
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        personScreen = screen
+        settle(for: 0.4)
+        return screen
+    }
+}

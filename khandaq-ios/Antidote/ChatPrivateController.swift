@@ -1038,10 +1038,11 @@ extension ChatPrivateController {
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album picked goes whole, as a new album.
         let ordered = picked(entries)
-        let source: UIView = editMessagesToolbar ?? view
-        // KHANDAQ (inbox #122): Select ends once the picker opens; files not here yet keep it, and the toast says why.
-        if MessageForwarder.presentForwardPicker(forPicked: ordered, from: self, sourceView: source) {
-            toggleTableViewEditing(false, animated: true)
+        // KHANDAQ (inbox #168, DESIGN-forward-multi.md 9): Select stays while the picker is open: Cancel and a swipe down
+        // bring the choice back as it was, and Send ends it. Files not here yet keep the picker shut, and the toast says
+        // why.
+        _ = presentsForwardPicker(ordered, self) { [weak self] in
+            self?.toggleTableViewEditing(false, animated: true)
         }
     }
 

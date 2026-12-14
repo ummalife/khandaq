@@ -980,10 +980,11 @@ extension MessageForwarder {
     }
 
     /// Forward from a chat: the picker over `controller` for `picked`, oldest first; Send goes to every chat chosen.
-    /// Files not on this device yet keep it shut and say so. `ended` runs once it closed, sent or not. False when it
-    /// did not open.
+    /// Files not on this device yet keep it shut and say so. `ended` runs once it closed, sent or not; `sent` once Send
+    /// went (KHANDAQ, inbox #168: Select ends then, and stays after Cancel). False when it did not open.
     @discardableResult
-    static func present(_ picked: [Picked], from controller: UIViewController, ended: (() -> Void)? = nil) -> Bool {
+    static func present(_ picked: [Picked], from controller: UIViewController, ended: (() -> Void)? = nil,
+                        sent: (() -> Void)? = nil) -> Bool {
         guard let manager = toxManager else {
             return false
         }
@@ -1012,6 +1013,7 @@ extension MessageForwarder {
                                                          manager: manager, late: toldLate)
                                        let opened = result.open.flatMap { byId[$0] }.flatMap { resolve($0, manager: manager) }
                                        told(result, opening: opened, in: host)
+                                       sent?()
                                        ended?()
                                    },
                                    left: ended)

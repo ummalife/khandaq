@@ -415,9 +415,11 @@ extension ChatGroupController {
         guard let selectedRows = tableView.indexPathsForSelectedRows, !selectedRows.isEmpty else {
             return
         }
-        // Select ends once the picker opens; files not here yet keep it, and the toast says why.
-        if MessageForwarder.present(pickedForForward(at: selectedRows), from: self) {
-            toggleTableViewEditing(false, animated: true)
+        // KHANDAQ (inbox #168, DESIGN-forward-multi.md 9): Select stays while the picker is open: Cancel and a swipe down
+        // bring the choice back as it was, and Send ends it. Files not here yet keep the picker shut, and the toast says
+        // why.
+        _ = presentsForwardPicker(pickedForForward(at: selectedRows), self) { [weak self] in
+            self?.toggleTableViewEditing(false, animated: true)
         }
     }
 

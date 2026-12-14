@@ -1630,18 +1630,24 @@ extension ChatPrivateController: UITableViewDelegate {
         guard messageSearchQuery.isEmpty, row >= 0, row < displayableRowCount() else {
             return nil
         }
-        let calendar = Calendar.current
         let message = messageEntry(atDisplayIndex: row).message
-        let day = calendar.startOfDay(for: message.date())
         let nextRow = row + 1
-        if nextRow < displayableRowCount() {
-            let older = messageEntry(atDisplayIndex: nextRow).message
-            if calendar.startOfDay(for: older.date()) == day {
-                return nil
-            }
+        let older = nextRow < displayableRowCount() ? messageEntry(atDisplayIndex: nextRow).message : nil
+        return Self.dayMark(of: message, after: older)
+    }
+
+    /// KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the mark of the day `message` begins in the log, after
+    /// the message before it (`older`, nil for the oldest): the day of the moment its bubble says (shownDate), a text of
+    /// the person that came late by the day it was written; nil when `older` is of that day too. It went by when the
+    /// message came, and said "Today" over a bubble of 23:46 written yesterday. KHANDAQ (redesign stage 2): "Today",
+    /// "Yesterday" or the date, as the transcript marks a day.
+    static func dayMark(of message: OCTMessageAbstract, after older: OCTMessageAbstract?, now: Date = Date(),
+                        calendar: Calendar = Calendar.current) -> String? {
+        let shown = message.shownDate()
+        if let older = older, calendar.isDate(older.shownDate(), inSameDayAs: shown) {
+            return nil
         }
-        // KHANDAQ (redesign stage 2): "Today", "Yesterday" or the date, as the transcript marks a day.
-        return AirDayMark.text(for: message.date(), locale: AppLanguage.locale, calendar: calendar)
+        return AirDayMark.text(for: shown, now: now, locale: AppLanguage.locale, calendar: calendar)
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {

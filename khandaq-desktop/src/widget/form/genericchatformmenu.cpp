@@ -176,7 +176,7 @@ void GenericChatForm::setUpMessageMenu()
     transcriptRow->setSpacing(0);
     transcriptRow->addWidget(selectionGutter);
     transcriptRow->addWidget(chatWidget, 1);
-    auto* const transcriptColumn = new QVBoxLayout();
+    transcriptColumn = new QVBoxLayout();
     transcriptColumn->setContentsMargins(0, 0, 0, 0);
     transcriptColumn->setSpacing(0);
     transcriptColumn->addWidget(pinnedBar);

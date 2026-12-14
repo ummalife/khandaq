@@ -471,6 +471,28 @@ bool Snapshot::hasPhotos() const
     return !lookPhotoPath.isEmpty() || !chatPhotoPaths.isEmpty();
 }
 
+QJsonObject profileSection(const QByteArray& localStore, qint64 autoDeleteDefault)
+{
+    Air::LocalStore store;
+    store.load(localStore, QDateTime::currentDateTime());
+    QJsonArray blocked;
+    for (const QString& key : store.blockedKeys()) {
+        if (blocked.size() < blockedMax) {
+            blocked.append(key.toUpper());
+        }
+    }
+    QJsonObject section{{QStringLiteral("blocked"), blocked}};
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer.
+    if (autoDeleteDefault > 0) {
+        section.insert(QStringLiteral("autoDeleteDefault"), static_cast<double>(autoDeleteDefault));
+    }
+    // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community.
+    if (store.communityHintSeen()) {
+        section.insert(QStringLiteral("communityHintSeen"), true);
+    }
+    return section;
+}
+
 Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localStore, const QString& app)
 {
     Snapshot snapshot;
@@ -487,18 +509,7 @@ Snapshot gather(Profile& profile, Settings& settings, const QByteArray& localSto
     }
     Air::LocalStore store;
     store.load(localStore, QDateTime::currentDateTime());
-    QJsonArray blocked;
-    for (const QString& key : store.blockedKeys()) {
-        if (blocked.size() < blockedMax) {
-            blocked.append(key.toUpper());
-        }
-    }
-    snapshot.profile = QJsonObject{{QStringLiteral("blocked"), blocked}};
-    // KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 3): the default timer.
-    if (settings.getAutoDeleteDefault() > 0) {
-        snapshot.profile.insert(QStringLiteral("autoDeleteDefault"),
-                                static_cast<double>(settings.getAutoDeleteDefault()));
-    }
+    snapshot.profile = profileSection(localStore, settings.getAutoDeleteDefault());
 
     // The appearance: the look, and the wallpaper of each chat; their photos when here.
     snapshot.document = settings.getAppearanceForExport();

@@ -43,6 +43,7 @@
 namespace Ui {
 class MainWindow;
 }
+class AirCommunityCard;
 class AirDialog;
 class AirGroupDossier;
 namespace Air {
@@ -413,6 +414,11 @@ private:
      */
     void refreshLeft();
     /**
+     * KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community at the top
+     * of the chat while the profile is in the group and never pressed Got it (Air::Community::hintOf).
+     */
+    void showCommunityHint();
+    /**
      * KHANDAQ (task 19A, 03.12.2026): the tick: refreshMembers once Core::getGroupPresenceStamp
      * changed, or fullRefreshTicks went by.
      */
@@ -499,6 +505,7 @@ private:
     Style& style;
     FriendList& friendList;
     QPointer<AirLocal> airLocal;
+    AirCommunityCard* communityCard = nullptr;
     QPointer<AirSource> airSource;
     AirGroupDossier* dossier = nullptr;
     AirPrivateThread* privateThread = nullptr;

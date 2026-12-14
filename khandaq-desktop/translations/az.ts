@@ -7879,6 +7879,26 @@ Onu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər ba
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>Onun telefonuna mətnsiz siqnal göndərildi. O, onlayn olan kimi zəng özü başlayacaq.</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>Bu hansı qrupdur?</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 Khandaq istifadəçilərinin görüş yeridir: tətbiqin xəbərləri, suallar və kömək. Hər yeni profil ona özü qoşulur. Onu qrupun məlumatlarında səssiz edə və ya tərk edə bilərsiniz: yuxarıdakı adına klikləyin. Dəvət və ya onun linki sizi geri qaytarır.</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 Khandaq istifadəçilərinin görüş yeridir: tətbiqin xəbərləri, suallar və kömək. Hər yeni profil ona özü qoşulur. Onu burada səssiz edə və ya tərk edə bilərsiniz. Dəvət və ya onun linki sizi geri qaytarır.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>Başa düşdüm</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

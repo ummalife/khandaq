@@ -137,6 +137,15 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     top->addWidget(renameButton, 0, Qt::AlignTop);
     sections->addLayout(top);
 
+    // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): Khandaq Community says what it is, why the
+    // person is in it and what they can do, under its name and across both columns.
+    QVBoxLayout* const about = section(sections, &communityTitle);
+    communityWords = makeLabel(TextRole::Body, Color::Ink2, pageWidget);
+    communityWords->setObjectName(QStringLiteral("groupCommunityHint"));
+    about->addWidget(communityWords);
+    communityTitle->hide();
+    communityWords->hide();
+
     columns = new QBoxLayout(QBoxLayout::LeftToRight);
     columns->setSpacing(Space::s32);
     auto* const left = new QVBoxLayout();
@@ -513,6 +522,11 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
         countsLabel->setText(Air::nodeOnline(info.network) ? AirStrings::groupHeaderText(info.reach)
                                                            : AirStrings::networkTitle(info.network));
     }
+    // KHANDAQ (task 32): while we are in it, whether the card of its chat was dismissed or not.
+    const bool community =
+        Air::Community::hintOf(Air::Community::explainsItself(chatId), !left, true).section;
+    communityTitle->setVisible(community);
+    communityWords->setVisible(community);
     for (QWidget* const part :
          {static_cast<QWidget*>(selfNameTitle), static_cast<QWidget*>(selfNameField),
           static_cast<QWidget*>(selfNameNote), static_cast<QWidget*>(roleTitle),
@@ -591,6 +605,9 @@ void AirGroupDossier::retranslate()
     selfNameNote->setText(selfNameError.isEmpty() ? AirStrings::text(Text::GroupSelfNameNote)
                                                   : selfNameError);
     roleTitle->setText(AirStrings::text(Text::GroupYourRole));
+    communityTitle->setText(AirStrings::text(Text::CommunityHintTitle));
+    communityWords->setText(
+        AirStrings::text(Text::CommunityHintInfo).arg(Names::isolate(QString::fromLatin1(Air::Community::name))));
     search->setPlaceholder(AirStrings::text(Text::GroupSearchMembers));
     search->edit()->setAccessibleName(AirStrings::text(Text::GroupSearchMembers));
     keyTitle->setText(AirStrings::text(Text::GroupKey));
@@ -644,6 +661,8 @@ void AirGroupDossier::restyle()
         {selfNameNote, TextRole::Caption, Color::Ink2},
         {roleTitle, TextRole::Label, Color::Ink3},
         {roleText, TextRole::Body, Color::Ink2},
+        {communityTitle, TextRole::Label, Color::Ink3},
+        {communityWords, TextRole::Body, Color::Ink2},
         {membersTitle, TextRole::Label, Color::Ink3},
         {membersNote, TextRole::Caption, Color::Ink2},
         {oldTitle, TextRole::Label, Color::Ink3},

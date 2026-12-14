@@ -19,11 +19,13 @@
 
 #include "src/core/toxencrypt.h"
 #include "src/model/air/airautodeletepeople.h"
+#include "src/model/air/airlocalstore.h"
 #include "src/persistence/appearancedocument.h"
 #include "src/persistence/autodeletebook.h"
 #include "src/persistence/db/rawdatabase.h"
 #include "src/persistence/profilebackupexport.h"
 #include "src/persistence/profilebackuprestore.h"
+#include "src/persistence/settingsserializer.h"
 
 #include <QBuffer>
 #include <QCryptographicHash>
@@ -358,6 +360,7 @@ private slots:
     void theNameOfABackupIsItsDate();
     void aBackupForTheOtherClients();
     void autoDeleteComesBackAndWhatEndedDoesNot();
+    void gotItOnTheCommunityCardGoesWithTheBackup();
 };
 
 void TestProfileBackupExport::aBackupHoldsTheProfileAndEachFileOnce()
@@ -623,6 +626,53 @@ void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
                                    [&others](const QVector<QVariant>& row) { others = row[0].toInt(); }));
     QCOMPARE(gone, 0);
     QCOMPARE(others, 1);
+}
+
+/**
+ * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9 and section 6): the profile section carries communityHintSeen when
+ * Got it was pressed on the card of Khandaq Community, and nothing when it was not; a restore of it sets the mark beside
+ * the marks every restored profile gets (autoJoinDone, soundRestored), and the card never comes back.
+ */
+void TestProfileBackupExport::gotItOnTheCommunityCardGoesWithTheBackup()
+{
+    Air::LocalStore seen;
+    seen.setCommunityHintSeen();
+    QCOMPARE(profileSection(seen.save(), 0).value(QStringLiteral("communityHintSeen")), QJsonValue(true));
+    QCOMPARE(profileSection(seen.save(), 0).keys(),
+             (QStringList{QStringLiteral("blocked"), QStringLiteral("communityHintSeen")}));
+    QVERIFY(!profileSection(Air::LocalStore().save(), 0).contains(QStringLiteral("communityHintSeen")));
+    QVERIFY(!profileSection(QByteArray(), 86400).contains(QStringLiteral("communityHintSeen")));
+
+    Fixture fixture;
+    fixture.snapshot.profile = profileSection(seen.save(), 0);
+    QBuffer out;
+    QVERIFY(!fixture.write(&out, Choice()).refusal.refused());
+    QTemporaryDir computer;
+    const QString backup = computer.path() + QStringLiteral("/backup.kbk");
+    writeBytes(backup, out.data());
+    Place place;
+    place.profilesDir = computer.path() + QStringLiteral("/profiles/");
+    place.photosRoot = computer.path() + QStringLiteral("/wallpapers");
+    place.filesFolder = computer.path() + QStringLiteral("/Downloads");
+    place.screenLongest = 1920;
+    QDir().mkpath(place.profilesDir);
+    Request request;
+    request.path = backup;
+    request.backupPassword = password;
+    request.profileName = QStringLiteral("Amina");
+    const Outcome outcome = ProfileBackup::restore(place, request, nullptr);
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    SettingsSerializer ps(place.profilesDir + QStringLiteral("Amina.ini"), nullptr);
+    ps.load();
+    ps.beginGroup(QStringLiteral("GUI"));
+    const QByteArray stored = ps.value(QStringLiteral("airLocalStore")).toString().toUtf8();
+    ps.endGroup();
+    Air::LocalStore restored;
+    restored.load(stored, QDateTime::currentDateTime());
+    QVERIFY(restored.communityHintSeen());
+    QVERIFY(restored.communityAutoJoinDone());
+    QVERIFY(restored.communitySoundRestored());
+    QVERIFY(!restored.communityLeft());
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackupExport)

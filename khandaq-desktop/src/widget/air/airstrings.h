@@ -418,6 +418,11 @@ enum class Text
     GroupUnmutedNote,
     GroupLeave,
     GroupLeaveNote,
+    // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 4): Khandaq Community explains itself.
+    CommunityHintTitle,
+    CommunityHintCard,
+    CommunityHintInfo,
+    CommunityHintGotIt,
     GroupLeaveTitle,
     GroupLeaveMessage,
     GroupLeavePrivateMessage,

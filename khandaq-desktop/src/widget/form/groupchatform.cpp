@@ -33,6 +33,7 @@
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airautodeletepeople.h"
+#include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
@@ -45,6 +46,7 @@
 #include "src/model/groupmessagedispatcher.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airautodeletemenu.h"
+#include "src/widget/air/aircommunitycard.h"
 #include "src/widget/air/aircomposer.h"
 #include "src/widget/air/airgroupdossier.h"
 #include "src/widget/air/airgroupviews.h"
@@ -89,6 +91,7 @@
 #include <QToolButton>
 #include <QPushButton>
 #include <QUrl>
+#include <QVBoxLayout>
 
 #include <algorithm>
 #include <tuple>
@@ -231,6 +234,19 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
                 messageBoxes->confirmExecutableOpen(QFileInfo(path));
             });
     privateThread = new AirPrivateThread(this);
+    // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, under the
+    // pinned bar and over the messages; showCommunityHint decides when it stands.
+    communityCard = new AirCommunityCard(chatWidget->parentWidget());
+    communityCard->hide();
+    // The column holds the pinned bar, then the transcript (setUpMessageMenu).
+    transcriptColumn->insertWidget(1, communityCard);
+    connect(communityCard, &AirCommunityCard::dismissed, this, [this] {
+        if (airLocal) {
+            airLocal->dismissCommunityHint();
+        }
+        showCommunityHint();
+    });
+    connect(group, &Group::leftChanged, this, &GroupChatForm::showCommunityHint);
     connect(headWidget, &ChatFormHeader::dossierToggled, this, &GroupChatForm::toggleDossier);
     connect(dossier, &AirGroupDossier::openChanged, headWidget, &ChatFormHeader::setDossierOpen);
     connect(dossier, &AirGroupDossier::renameRequested, headWidget, &ChatFormHeader::beginRename);
@@ -548,10 +564,19 @@ qint64 GroupChatForm::menuExpires(ChatLogIdx idx) const
     return 0;
 }
 
+void GroupChatForm::showCommunityHint()
+{
+    const bool explains = Air::Community::explainsItself(group->getPersistentId().getByteArray());
+    const Air::Community::Hint hint =
+        Air::Community::hintOf(explains, !group->isLeft(), !airLocal || airLocal->communityHintSeen());
+    communityCard->setVisible(hint.card);
+}
+
 void GroupChatForm::setAir(AirLocal* local, AirSource* source)
 {
     airLocal = local;
     airSource = source;
+    showCommunityHint();
     // KHANDAQ (inbox #137, 04.12.2026): the pictures of the group kept as previews say so.
     const QByteArray chatId = group->getPersistentId().getByteArray();
     chatWidget->setPreviewFiles([local, chatId](const QByteArray& fileId) {

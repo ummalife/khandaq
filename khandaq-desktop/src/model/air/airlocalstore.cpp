@@ -109,6 +109,8 @@ const QString communityField = QStringLiteral("community");
 const QString autoJoinDoneField = QStringLiteral("autoJoinDone");
 const QString leftField = QStringLiteral("left");
 const QString soundRestoredField = QStringLiteral("soundRestored");
+// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 7): Got it on the card of the Community.
+const QString hintSeenField = QStringLiteral("hintSeen");
 // KHANDAQ (0.2.57, review): relayed files, optional too: the hash of each group, then its entries.
 const QString relayedField = QStringLiteral("relayed");
 // KHANDAQ (inbox #106): the files of ours cancelled while they went into a group, as relayed.
@@ -573,6 +575,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     communityJoined = false;
     communityGone = false;
     communitySoundOn = false;
+    communityHintDone = false;
     leftGroups.clear();
     if (data.isEmpty()) {
         return;
@@ -585,6 +588,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     communityJoined = community.value(autoJoinDoneField).toBool();
     communityGone = community.value(leftField).toBool();
     communitySoundOn = community.value(soundRestoredField).toBool();
+    communityHintDone = community.value(hintSeenField).toBool();
     const QJsonObject stored = root.value(contactsField).toObject();
     for (auto it = stored.constBegin(); it != stored.constEnd(); ++it) {
         const QJsonObject fields = it.value().toObject();
@@ -1333,12 +1337,15 @@ QByteArray LocalStore::save() const
         }
         root.insert(resumeField, places);
     }
-    if (communityJoined || communityGone || communitySoundOn) {
+    if (communityJoined || communityGone || communitySoundOn || communityHintDone) {
         QJsonObject community;
         community.insert(autoJoinDoneField, communityJoined);
         community.insert(leftField, communityGone);
         if (communitySoundOn) {
             community.insert(soundRestoredField, true);
+        }
+        if (communityHintDone) {
+            community.insert(hintSeenField, true);
         }
         root.insert(communityField, community);
     }
@@ -3018,6 +3025,18 @@ bool LocalStore::setCommunitySoundRestored()
 {
     const bool changed = !communitySoundOn;
     communitySoundOn = true;
+    return changed;
+}
+
+bool LocalStore::communityHintSeen() const
+{
+    return communityHintDone;
+}
+
+bool LocalStore::setCommunityHintSeen()
+{
+    const bool changed = !communityHintDone;
+    communityHintDone = true;
     return changed;
 }
 

@@ -158,6 +158,43 @@ bool qaSkipsAutoJoin(bool debugBuild, const QByteArray& value);
 bool qaSkipsAutoJoinHere();
 
 /**
+ * KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 10): the environment variable that names, in a Debug
+ * build, a group of a test (the QA Community) that the card at the top of a chat and the section of
+ * the dossier take for Khandaq Community, and nothing else does: its name, its pin, its files, the
+ * auto-join and the marks stay those of any group. Its value is the group's chat id.
+ */
+constexpr char qaCommunityVariable[] = "KHANDAQ_QA_COMMUNITY";
+
+/**
+ * The chat id (32 bytes) value names in a build of this kind: only a Debug build (debugBuild), only 64
+ * hexadecimal digits in either case, white space around them allowed. Empty for anything else.
+ */
+QByteArray qaCommunity(bool debugBuild, const QByteArray& value);
+
+/** qaCommunity for this build (a Debug build is one without NDEBUG) and the environment of this process. */
+QByteArray qaCommunityHere();
+
+/**
+ * Whether a group (its chat id, 32 bytes) explains itself with the card and the section of the
+ * dossier: Khandaq Community, or the group qa names (qaCommunity; empty for none).
+ */
+bool explainsItself(const QByteArray& groupChatId, const QByteArray& qa);
+/** explainsItself for the group qaCommunityHere names. */
+bool explainsItself(const QByteArray& groupChatId);
+
+/**
+ * What a group's chat and dossier show of the explanation (docs/COMMUNITY-HINT.md sections 1 and 2):
+ * the section while the profile is a member of a group that explains itself (not left), and the card
+ * as well until Got it set the mark (seen).
+ */
+struct Hint
+{
+    bool card = false;
+    bool section = false;
+};
+Hint hintOf(bool explains, bool member, bool seen);
+
+/**
  * Joins it through join when shouldAutoJoin says so, with the marks store keeps. join says whether
  * the group now exists here, toxcore having taken the join. Only then is the join marked done in
  * store; a join that failed leaves store as it was, so the next start or connection tries again.

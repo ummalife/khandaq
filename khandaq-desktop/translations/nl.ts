@@ -7879,6 +7879,26 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>Er is een signaal zonder tekst naar de telefoon van de ander gegaan. Het gesprek begint vanzelf zodra die online is.</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>Wat is dit voor groep?</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 is waar de mensen van Khandaq elkaar treffen: nieuws over de app, vragen en hulp. Elk nieuw profiel wordt er vanzelf lid van. Je kunt hem dempen of verlaten in de info van de groep: klik bovenaan op de naam. Met een uitnodiging of de link kom je terug.</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 is waar de mensen van Khandaq elkaar treffen: nieuws over de app, vragen en hulp. Elk nieuw profiel wordt er vanzelf lid van. Je kunt hem hier dempen of verlaten. Met een uitnodiging of de link kom je terug.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>Begrepen</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

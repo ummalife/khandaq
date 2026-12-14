@@ -659,6 +659,11 @@ protected:
     virtual QString voiceRefusal() const;
 
     QVBoxLayout* contentLayout;
+    /**
+     * KHANDAQ (task 32): the column of the transcript, the pinned bar over it (setUpMessageMenu); a
+     * form puts what stands over the messages and does not scroll with them under the pinned bar.
+     */
+    QVBoxLayout* transcriptColumn = nullptr;
     /** The field with the paperclip and "Send", and the line about the next message. */
     AirComposer* composer;
     QPixmap imagePreviewSource;

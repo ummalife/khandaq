@@ -7879,6 +7879,26 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>তাঁর ফোনে লেখা ছাড়া একটি সংকেত গেছে। তিনি অনলাইনে এলেই কল নিজে থেকে শুরু হবে।</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>এটি কোন গ্রুপ?</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 হলো Khandaq-এর মানুষদের মিলনস্থল: অ্যাপের খবর, প্রশ্ন ও সাহায্য। প্রতিটি নতুন প্রোফাইল নিজে থেকেই এতে যোগ দেয়। গ্রুপের তথ্যে গিয়ে এটি মিউট করতে বা ছেড়ে দিতে পারেন: ওপরে এর নামে ক্লিক করুন। আমন্ত্রণ বা এর লিংক দিয়ে আবার ফিরে আসতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 হলো Khandaq-এর মানুষদের মিলনস্থল: অ্যাপের খবর, প্রশ্ন ও সাহায্য। প্রতিটি নতুন প্রোফাইল নিজে থেকেই এতে যোগ দেয়। এখানে এটি মিউট করতে বা ছেড়ে দিতে পারেন। আমন্ত্রণ বা এর লিংক দিয়ে আবার ফিরে আসতে পারবেন।</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>বুঝেছি</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

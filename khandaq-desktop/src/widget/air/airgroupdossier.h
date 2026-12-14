@@ -321,6 +321,9 @@ private:
 
     QLabel* roleTitle = nullptr;
     QLabel* roleText = nullptr;
+    /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): what Khandaq Community is, while we are in it. */
+    QLabel* communityTitle = nullptr;
+    QLabel* communityWords = nullptr;
 
     QLabel* membersTitle = nullptr;
     QLabel* membersNote = nullptr;

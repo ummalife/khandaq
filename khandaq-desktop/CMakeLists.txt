@@ -716,6 +716,8 @@ set(${PROJECT_NAME}_SOURCES
   src/widget/air/airchatparts.h
   src/widget/air/airchatpicker.cpp
   src/widget/air/airchatpicker.h
+  src/widget/air/aircommunitycard.cpp
+  src/widget/air/aircommunitycard.h
   src/widget/air/aircomposer.cpp
   src/widget/air/aircomposer.h
   src/widget/air/aircontroller.cpp

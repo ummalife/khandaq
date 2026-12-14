@@ -350,6 +350,12 @@ bool readProfile(const QByteArray& body, QJsonObject* out, Refusal* refusal)
     if (autoDeleteDefaultOk(json, autoDelete)) {
         out->insert(QStringLiteral("autoDeleteDefault"), json.value(autoDelete));
     }
+    // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, kept
+    // only as the JSON value true; any other value is left out, never refused.
+    const int hintSeen = json.member(json.root, "communityHintSeen");
+    if (json.isTrue(hintSeen)) {
+        out->insert(QStringLiteral("communityHintSeen"), true);
+    }
     return true;
 }
 

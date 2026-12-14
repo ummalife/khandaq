@@ -90,6 +90,12 @@ struct Snapshot
 };
 
 /**
+ * The profile section (docs/PROFILE-BACKUP.md 4.3) of the profile whose local store (Air::LocalStore) is
+ * localStore: the keys it blocks, the default timer of auto-delete when it is on, and communityHintSeen
+ * when Got it was pressed on the card of Khandaq Community (task 32).
+ */
+QJsonObject profileSection(const QByteArray& localStore, qint64 autoDeleteDefault);
+/**
  * Takes what goes into a backup of profile, now. localStore: what the local store holds (AirLocal), which the
  * settings of the profile may not hold yet. Main thread.
  */

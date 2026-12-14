@@ -7838,6 +7838,26 @@ Opening it can run a program on your computer. Links in messages come from other
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
         <translation>سیگنالی بدون متن به گوشی او رفت. تماس به‌محض آنلاین شدنش خودبه‌خود شروع می‌شود.</translation>
     </message>
+    <message>
+        <source>What is this group?</source>
+        <comment>Khandaq Community: the title of the card at the top of its chat, and the heading of the section of its dossier that says the same (docs/COMMUNITY-HINT.md)</comment>
+        <translation>این چه گروهی است؟</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
+        <translation>%1 جای گردهمایی کاربران Khandaq است: خبرهای برنامه، پرسش‌ها و راهنمایی. هر پروفایل تازه خودبه‌خود به آن می‌پیوندد. می‌توانید آن را در اطلاعات گروه بی‌صدا کنید یا ترکش کنید: روی نامش در بالا کلیک کنید. با دعوت‌نامه یا لینکش برمی‌گردید.</translation>
+    </message>
+    <message>
+        <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
+        <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
+        <translation>%1 جای گردهمایی کاربران Khandaq است: خبرهای برنامه، پرسش‌ها و راهنمایی. هر پروفایل تازه خودبه‌خود به آن می‌پیوندد. می‌توانید آن را همین‌جا بی‌صدا کنید یا ترکش کنید. با دعوت‌نامه یا لینکش برمی‌گردید.</translation>
+    </message>
+    <message>
+        <source>Got it</source>
+        <comment>Khandaq Community: the button of the card at the top of its chat, which takes the card away for good</comment>
+        <translation>متوجه شدم</translation>
+    </message>
 </context>
 <context>
     <name>AppManager</name>

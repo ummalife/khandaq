@@ -160,6 +160,7 @@ private slots:
     void anEndWaitsForItsMessageUntilTheConnectionEnds();
     void noTimerOutsideAChatWithAPerson();
     void aFileOfTheirsKeepsWhereItCame();
+    void aFileThatCameAfterItsEndIsNeverNotified();
     void aFileOfOursCarriesOneEndAtEveryOffer();
     void theNoticeWaitsThenSaysUnsupported();
     void theBookKeepsWhatTheEngineHolds();
@@ -386,6 +387,35 @@ void TestAirAutoDeletePeople::noTimerOutsideAChatWithAPerson()
     QVERIFY(a.sent.isEmpty());
     a.engine->takeTimer(keyA, AD::timerPacket(AD::week, 1, t0, false, false));
     QCOMPARE(a.engine->held(keyA).timer.version, qint64{0});
+}
+
+/**
+ * @brief KHANDAQ (task 31, section 6, rule 4; main 14.12.2026, 3c): a file of a person whose end
+ * passed before its offer came is told, so that it is not notified or counted; asking takes nothing,
+ * and the file kept with its transfer takes that end and goes at the sweep. A file whose end is
+ * ahead, one without an end under no timer, a text and ours are not told.
+ */
+void TestAirAutoDeletePeople::aFileThatCameAfterItsEndIsNeverNotified()
+{
+    Device b(keyB);
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindFile, QByteArray(32, 'f'), t0 / 1000, AD::hour));
+    b.now = t0 + 2 * AD::hour * 1000;
+    const AD::Message late = b.message(keyA, QStringLiteral("late file"), false, b.now, 'f', AD::kindFile);
+    QVERIFY(b.engine->fileCameAfterItsEnd(late));
+    QVERIFY(b.engine->fileCameAfterItsEnd(late));
+    b.keep(late);
+    b.engine->sweep();
+    QCOMPARE(b.gone, QStringList{QStringLiteral("late file")});
+
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindFile, QByteArray(32, 'g'), b.now / 1000, AD::hour));
+    QVERIFY(!b.engine->fileCameAfterItsEnd(
+        b.message(keyA, QStringLiteral("fresh"), false, b.now, 'g', AD::kindFile)));
+    QVERIFY(!b.engine->fileCameAfterItsEnd(
+        b.message(keyA, QStringLiteral("plain"), false, b.now, 'p', AD::kindFile)));
+    b.engine->takeEnd(keyA, AD::endPacket(AD::kindText, QByteArray(32, 't'), t0 / 1000, AD::hour));
+    QVERIFY(!b.engine->fileCameAfterItsEnd(b.message(keyA, QStringLiteral("text"), false, b.now, 't')));
+    QVERIFY(!b.engine->fileCameAfterItsEnd(
+        b.message(keyA, QStringLiteral("ours"), true, b.now, 'f', AD::kindFile)));
 }
 
 void TestAirAutoDeletePeople::aFileOfTheirsKeepsWhereItCame()

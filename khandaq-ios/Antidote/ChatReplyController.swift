@@ -223,7 +223,10 @@ final class ChatReplyController {
               let caption = captionOf?(message), !caption.isInvalidated else {
             return nil
         }
-        return MessageReplyHelper.previewText(for: caption)
+        // KHANDAQ (15.12.2026, inbox #171): of the line of a forwarded picture or album, the words under it.
+        return MessageReplyHelper.previewText(for: caption).map {
+            ForwardHeaders.lineWords($0).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
     }
 
     /// The reply to `message`: the header it puts before the text, and how the bar names the author.

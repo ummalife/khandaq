@@ -166,10 +166,12 @@ final class ForwardPickerTests: XCTestCase {
     }
 
     /// KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a photo forwarded with the caption the chat shows
-    /// under it goes as one message: to a person the file, then its caption, marked as one; to a group the caption once the
-    /// file's offer went, and a text forwarded after them only after that caption, so that nothing comes between a
-    /// picture and its caption; into Saved Messages the copy, then the caption as a note. Neither goes under a line
-    /// "Forwarded from"; the text does.
+    /// under it goes as one message: to a person the file, then its caption; to a group the caption once the file's offer
+    /// went, and a text forwarded after them only after that caption, so that nothing comes between a picture and its
+    /// caption; into Saved Messages the copy, then the caption as a note. KHANDAQ (15.12.2026, section 5.1, inbox #171):
+    /// the caption is the words of the line of the file, "Forwarded from" and the name over them, tied to the file by the
+    /// forward tag of one forward id: to a person the tag of the line is the msgV3 id of its text, in a group the line is
+    /// the first text after the file's offer, in Saved Messages the copy keeps the tag of the file.
     func testAPictureGoesWithItsCaption() throws {
         let bed = try PickerBed(test: self)
         let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
@@ -195,22 +197,100 @@ final class ForwardPickerTests: XCTestCase {
                                            late: { title, reason in late.append(title + ": " + reason) })
         XCTAssertTrue(result.sound)
 
+        let line = "\u{21AA} Forwarded from Amina\nHow is your winter going?"
         XCTAssertEqual(bed.files.sentFilePaths.count, 1)
-        XCTAssertEqual(bed.chats.sent, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
-        XCTAssertEqual(bed.objects.captions, 1)
+        let fileTag = ForwardLine.readTag(hex: try XCTUnwrap(bed.files.sentFileIds.first?.fileIdHex, "the file went with no id"))
+        XCTAssertEqual(fileTag.kind, .forward)
+        XCTAssertEqual(fileTag.index, ForwardLine.fileIndex)
+        XCTAssertEqual(bed.chats.sentAlbumCaptions.map { $0.text }, [line])
+        XCTAssertTrue(ForwardLine.isLineOfPersonFile(fileHex: bed.files.sentFileIds.first?.fileIdHex,
+                                                     textHex: bed.chats.sentAlbumCaptions.first?.messageIdHex),
+                      "the line is not tied to its file")
+        XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertEqual(bed.objects.captions, 0, "a line is no caption marked so")
         let deadline = Date().addingTimeInterval(10)
         while bed.groups.sent.count < 2 && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
         XCTAssertEqual(bed.groups.sentFilePaths.count, 1)
-        XCTAssertEqual(bed.groups.sent, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertTrue(ForwardLine.saysALineFollows(bed.groups.sentFileMsgIds.first ?? nil), "the group's file says no line follows")
+        XCTAssertEqual(bed.groups.sent, [line, "\u{21AA} Forwarded from Amina\nSalam"])
 
         let written = expectation(description: "Saved Messages wrote the forward")
         SavedMessagesQueue.shared.afterAll { written.fulfill() }
         wait(for: [written], timeout: 10)
         XCTAssertEqual(bed.objects.savedFiles, 1)
-        XCTAssertEqual(bed.objects.saved, ["How is your winter going?", "\u{21AA} Forwarded from Amina\nSalam"])
+        XCTAssertTrue(ForwardLine.saysALineFollows(bed.objects.savedFileIds.first ?? nil), "the copy says no line follows")
+        XCTAssertEqual(bed.objects.saved, [line, "\u{21AA} Forwarded from Amina\nSalam"])
         XCTAssertTrue(late.isEmpty, late.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file of ours goes to people under our name
+    /// and into Saved Messages as it is, with no line; a file that came with a line, picked with it, goes under the name
+    /// of the one it came from, whatever its line says, and a forward of ours goes on with the line it went with.
+    func testAFileGoesWithTheLineItsRowWrites() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let theirLine = try bed.text("\u{21AA} Forwarded from Bilal\nThe sea", in: aminaChat, from: amina,
+                                     id: try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex)))
+        let mine = try bed.photo(in: aminaChat, from: nil, test: self)
+        let ours = try bed.photo(in: aminaChat, from: nil, test: self)
+        let ourLine = try bed.text("\u{21AA} Forwarded from Bilal\nThe dune", in: aminaChat, from: nil)
+        guard case .lined = MessageForwarder.picked(photo, caption: nil, line: theirLine) else {
+            return XCTFail("a file with its line is picked with it")
+        }
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let chosen = ["Amina", "Saved Messages"].compactMap { title in targets.first { $0.chat.title == title }?.chat }
+        XCTAssertEqual(chosen.count, 2)
+        let result = MessageForwarder.send([.message(mine),
+                                            MessageForwarder.picked(photo, caption: nil, line: theirLine),
+                                            MessageForwarder.picked(ours, caption: nil, line: ourLine)],
+                                           to: chosen, comment: "", targets: byId, manager: bed.manager, late: { _, _ in })
+        XCTAssertTrue(result.sound)
+        XCTAssertEqual(bed.chats.sentAlbumCaptions.map { $0.text },
+                       ["\u{21AA} Forwarded from Yusuf", "\u{21AA} Forwarded from Amina\nThe sea",
+                        "\u{21AA} Forwarded from Bilal\nThe dune"])
+        let ids = bed.files.sentFileIds.map { $0.fileIdHex }
+        XCTAssertEqual(ids.count, 3)
+        for (file, line) in zip(ids, bed.chats.sentAlbumCaptions.map { $0.messageIdHex }) {
+            XCTAssertTrue(ForwardLine.isLineOfPersonFile(fileHex: file, textHex: line), "a line is not tied to its file")
+        }
+        XCTAssertEqual(Set(ids.compactMap { ForwardLine.readTag(hex: $0).forwardId }).count, 3, "two files share a forward id")
+
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
+        XCTAssertEqual(bed.objects.savedFiles, 3)
+        XCTAssertEqual(bed.objects.savedFileIds.map { ForwardLine.saysALineFollows($0) }, [false, true, true],
+                       "only a file with a line is kept with the tag that says so")
+        XCTAssertEqual(bed.objects.saved, ["\u{21AA} Forwarded from Amina\nThe sea", "\u{21AA} Forwarded from Bilal\nThe dune"])
+    }
+
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): an album forwarded with its line goes under
+    /// the tags of a new album that say so (flags bit 1), its caption its line, tied to it by the album's caption tag.
+    func testAnAlbumGoesWithItsLineUnderTagsThatSaySo() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let first = try bed.photo(in: aminaChat, from: amina, test: self)
+        let second = try bed.photo(in: aminaChat, from: amina, test: self)
+        let line = "\u{21AA} Forwarded from Amina\nThe garden"
+        XCTAssertTrue(MessageForwarder.forwardAlbum([first, second], caption: line, isLine: true, to: aminaChat,
+                                                    manager: bed.manager))
+        let ids = bed.files.sentFileIds.map { $0.fileIdHex }
+        XCTAssertEqual(ids.count, 2)
+        for id in ids {
+            XCTAssertNotNil(MediaAlbum.readTag(id, at: .file), "an item went with no album tag")
+            XCTAssertTrue(ForwardLine.readTag(hex: id).forwarded, "an item does not say it was forwarded")
+        }
+        XCTAssertEqual(bed.chats.sentAlbumCaptions.map { $0.text }, [line])
+        let caption = try XCTUnwrap(bed.chats.sentAlbumCaptions.first?.messageIdHex)
+        XCTAssertTrue(ForwardLine.readTag(hex: caption).forwarded, "the caption does not say it is the album's line")
+        XCTAssertEqual(MediaAlbum.readTag(caption, at: .text)?.album, MediaAlbum.readTag(ids.first ?? nil, at: .file)?.album)
     }
 
     /// KHANDAQ (inbox #153, G9): the choice of Select goes in the order of the log, the oldest first: the newest message
@@ -397,17 +477,17 @@ private final class PickerBed {
         return chat
     }
 
-    /// KHANDAQ (inbox #153): a photo of `friend` in `chat`, here: a small picture in the folder of the test.
-    func photo(in chat: OCTChat, from friend: OCTFriend, test: ForwardPickerTests) throws -> OCTMessageAbstract {
+    /// KHANDAQ (inbox #153): a photo of `friend` in `chat`, here: a small picture in the folder of the test; ours for nil.
+    func photo(in chat: OCTChat, from friend: OCTFriend?, test: ForwardPickerTests) throws -> OCTMessageAbstract {
         let size = CGSize(width: 8, height: 8)
         let image = UIGraphicsImageRenderer(size: size).image { context in
             UIColor.gray.setFill()
             context.fill(CGRect(origin: .zero, size: size))
         }
-        let url = try test.temporaryDirectory().appendingPathComponent("winter.png")
+        let url = try test.temporaryDirectory().appendingPathComponent(friend == nil ? "dune.png" : "winter.png")
         try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)
         let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
-        file.fileName = "winter.png"
+        file.fileName = url.lastPathComponent
         file.internalSetFilePath(url.path)
         file.fileSize = Int64((try? Data(contentsOf: url))?.count ?? 0)
         file.fileType = .ready
@@ -416,22 +496,23 @@ private final class PickerBed {
         message.dateInterval = Date().timeIntervalSince1970
         message.sortTimestamp = message.dateInterval
         message.messageFile = file
-        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        message.senderUniqueIdentifier = friend?.uniqueIdentifier
         realmManager.add(message)
         return message
     }
 
-    /// A text of `friend` in `chat`.
-    func text(_ words: String, in chat: OCTChat, from friend: OCTFriend) throws -> OCTMessageAbstract {
+    /// A text of `friend` in `chat`, ours for nil; `id`, its msgV3 id.
+    func text(_ words: String, in chat: OCTChat, from friend: OCTFriend?, id: String? = nil) throws -> OCTMessageAbstract {
         let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
         text.text = words
+        text.msgv3HashHex = id
         text.isDelivered = true
         let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = Date().timeIntervalSince1970
         message.sortTimestamp = message.dateInterval
         message.messageText = text
-        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        message.senderUniqueIdentifier = friend?.uniqueIdentifier
         realmManager.add(message)
         return message
     }
@@ -531,6 +612,8 @@ private final class PickerObjects: OCTSubmanagerObjectsMock {
     /// KHANDAQ (inbox #153): the files kept, and the texts marked as the caption of a file.
     private(set) var savedFiles = 0
     private(set) var captions = 0
+    /// KHANDAQ (inbox #171): the id each file was kept with, in order; nil for none.
+    private(set) var savedFileIds: [String?] = []
 
     override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append(text ?? "")
@@ -540,6 +623,14 @@ private final class PickerObjects: OCTSubmanagerObjectsMock {
     override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize,
                                       fileUTI: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
         savedFiles += 1
+        savedFileIds.append(nil)
+        return nil
+    }
+
+    override func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize,
+                                      fileUTI: String?, fileIdHex: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        savedFiles += 1
+        savedFileIds.append(fileIdHex)
         return nil
     }
 

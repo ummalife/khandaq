@@ -8176,3 +8176,358 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         return screen
     }
 }
+
+/**
+ KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file says whom it came from, as a
+ forwarded text does, from its line: a text right after it in a group, a text tied to it by its tag to a person wherever
+ it stands, a note right after its copy in Saved Messages. The line has no row of its own: its file draws it, "Forwarded
+ from" and the name over itself, the words of a photo's or a video's line under it as its caption, on the side of whom
+ sent it, ours too; a file kept in Saved Messages stands at the side of whom its line names. Delete and Forward take the
+ line with its file, and a quote of the line leads to its file.
+ */
+final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var personScreen: ChatPrivateController?
+
+    override func tearDown() {
+        window?.rootViewController?.dismiss(animated: false, completion: nil)
+        personScreen = nil
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    // MARK: - A group
+
+    func testAForwardedPhotoOfAGroupSaysWhomItCameFromAndGoesWithItsLine() throws {
+        let (chat, realmManager) = try group()
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let photo = try storePicture(of: amina, at: lastRead - 100, in: chat, realmManager, id: fileTag)
+        // Another member's text between them: the line is the first text of the photo's author after it.
+        let between = try storeWords("Hello", of: bilal, at: lastRead - 99.8, in: chat, realmManager, peer: 8)
+        let line = try storeWords("\u{21AA} Forwarded from Bilal\nThe sea", of: amina, at: lastRead - 99.6, in: chat, realmManager)
+        let after = try storeWords("Salam", of: amina, at: lastRead - 99.3, in: chat, realmManager)
+        let voiceForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let voice = try storePicture(of: amina, at: lastRead - 80, in: chat, realmManager,
+                                     id: try XCTUnwrap(ForwardLine.tagHex(forwardId: voiceForward, index: ForwardLine.fileIndex)))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        voice.messageFile?.fileName = "voice_1A2B3C4D.file.m4a"
+        try realm.commitWriteTransaction()
+        let voiceLine = try storeWords("\u{21AA} Forwarded from Bilal", of: amina, at: lastRead - 79.7, in: chat, realmManager)
+        let groups = CaptionGroups()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+
+        let table = try XCTUnwrap(screen.tableView)
+        let (lineDisplay, lineStorage) = try row(of: line, in: screen)
+        let (photoDisplay, photoStorage) = try row(of: photo, in: screen)
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: lineStorage), "the line has a row of its own")
+        XCTAssertEqual(screen.tableView(table, heightForRowAt: IndexPath(row: lineDisplay, section: 0)), 0)
+        XCTAssertEqual(screen.captionMessage(forFileAtStorageIndex: photoStorage)?.uniqueIdentifier, line.uniqueIdentifier)
+        XCTAssertEqual(screen.copiedContent(of: photo, storageIndex: photoStorage), .text("The sea"))
+        let shown = try shownWords(of: photo, in: screen)
+        XCTAssertTrue(shown.contains(forwardedFrom("Bilal")), "the photo does not say whom it came from: \(shown)")
+        XCTAssertTrue(shown.contains { $0.contains("The sea") }, "the words of the line are not under the photo: \(shown)")
+        XCTAssertFalse(shown.contains { $0.contains("\u{21AA}") }, "the mark of the wire is drawn: \(shown)")
+        for words in [between, after] {
+            XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try row(of: words, in: screen).storage),
+                           "\(words.messageText?.text ?? "") is taken too")
+        }
+        XCTAssertEqual(screen.replyTargetRow(forStorageIndex: lineStorage), photoDisplay, "a quote of the line leads elsewhere")
+        XCTAssertEqual(ReplyTargetMatcher.pictureRow(photo, authors: .group(ownTail: nil), captionOf: { screen.captionShown(under: $0) }).words,
+                       "The sea", "a quote names the photo by more than the words of its line")
+        // A voice note shows no words: its line, the header alone, is no caption, and still goes with it.
+        let voiceStorage = try row(of: voice, in: screen).storage
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try row(of: voiceLine, in: screen).storage))
+        XCTAssertNil(screen.captionMessage(forFileAtStorageIndex: voiceStorage))
+        XCTAssertTrue(try shownWords(of: voice, in: screen).contains(forwardedFrom("Bilal")))
+        XCTAssertEqual(screen.captionDeleted(with: (message: voice, storageIndex: voiceStorage))?.uniqueIdentifier,
+                       voiceLine.uniqueIdentifier, "the line of the voice note stays after it")
+
+        let picked = screen.pickedForForward(at: [IndexPath(row: photoDisplay, section: 0)])
+        guard picked.count == 1, case .lined(let file, let taken) = picked[0] else {
+            return XCTFail("Forward does not take the photo with its line: \(picked)")
+        }
+        XCTAssertEqual(file.uniqueIdentifier, photo.uniqueIdentifier)
+        XCTAssertEqual(taken.uniqueIdentifier, line.uniqueIdentifier)
+        XCTAssertNil(screen.pictureCaption(of: photo), "the line goes as a caption too")
+
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: photoDisplay, section: 0)) as? ChatMovableDateCell)
+        screen.chatMovableDateCellDeletePressed(cell)
+        XCTAssertEqual(Set(groups.deletedHere), [photo.uniqueIdentifier, line.uniqueIdentifier], "the line stayed")
+    }
+
+    /// A text of another member, one more than 5 s after the file, and one with no header are no line: each stands as a
+    /// message of its own, and the file says nothing of whom it came from. A file that says a line follows takes no
+    /// other caption either.
+    func testInAGroupOnlyTheFirstTextOfItsAuthorWithin5sIsTheLine() throws {
+        let (chat, realmManager) = try group()
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let photo = try storePicture(of: amina, at: lastRead - 100, in: chat, realmManager, id: fileTag)
+        let plain = try storeWords("From the trip", of: amina, at: lastRead - 99.5, in: chat, realmManager)
+        let other = try storeWords("\u{21AA} Forwarded from Omar", of: bilal, at: lastRead - 99.2, in: chat, realmManager, peer: 8)
+        let late = try storeWords("\u{21AA} Forwarded from Omar", of: amina, at: lastRead - 94.9, in: chat, realmManager)
+        let screen = try open(chat, realmManager, groups: CaptionGroups())
+        settle(for: 0.4)
+
+        for words in [other, plain, late] {
+            XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try row(of: words, in: screen).storage),
+                           "\(words.messageText?.text ?? "") is taken as the line")
+        }
+        XCTAssertNil(screen.captionMessage(forFileAtStorageIndex: try row(of: photo, in: screen).storage))
+        XCTAssertFalse(try shownWords(of: photo, in: screen).contains(forwardedFrom("Omar")))
+    }
+
+    /// An album says it was forwarded in its tags (flags bit 1): its caption is its line, "Forwarded from" and the name
+    /// over its grid, the words under it; its caption's words, which a quote and Copy caption take, are those alone.
+    func testAForwardedAlbumDrawsItsLineOverItsGrid() throws {
+        let (chat, realmManager) = try group()
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        for (index, id) in plan.itemIds.enumerated() {
+            let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo_\(index).jpg"
+            file.groupMsgIdHashHex = ForwardLine.forwardedAlbum(id)
+            file.fileType = .loading
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = lastRead - 20 + TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            message.groupSenderPeerId = 7
+            message.messageFile = file
+            realmManager.add(message)
+        }
+        try store("\u{21AA} Forwarded from Bilal\nThe garden", at: lastRead - 18, in: chat, realmManager, peer: 7, messageId: 41)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) is ChatAlbumCell
+        }, "the feed has no album")
+        let album = try XCTUnwrap(screen.albumLog.album(anchoredAt: screen.messageEntry(atDisplayIndex: row).message))
+        XCTAssertTrue(album.isForwarded)
+        XCTAssertEqual(album.captionText, "The garden")
+        XCTAssertEqual(MediaAlbumActions.quote(of: album), "The garden")
+        let cell = try XCTUnwrap(screen.tableView(table, cellForRowAt: IndexPath(row: row, section: 0)))
+        func words(_ view: UIView) -> [String] {
+            return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 } + view.subviews.flatMap(words)
+        }
+        let shown = words(cell)
+        XCTAssertTrue(shown.contains(forwardedFrom("Bilal")), "the album does not say whom it came from: \(shown)")
+        XCTAssertTrue(shown.contains { $0.contains("The garden") }, "\(shown)")
+        XCTAssertFalse(shown.contains { $0.contains("\u{21AA}") }, "the mark of the wire is drawn: \(shown)")
+    }
+
+    // MARK: - A person
+
+    /// To a person the line is tied by its tag wherever it stands: a voice note whose line came a minute before it, and
+    /// a photo whose line came after another text; ours says it as theirs does.
+    func testAPersonsForwardedFilesFindTheirLinesByTheirTags() throws {
+        let voiceForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let photoForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let ourForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let (screen, rows) = try conversation(savedMessages: false, [
+            .text("\u{21AA} Forwarded from Bilal", ours: false, id: tag(voiceForward, ForwardLine.lineIndex)),
+            .text("Salam", ours: false, id: nil),
+            .file("voice_1A2B3C4D.file.m4a", ours: false, id: tag(voiceForward, ForwardLine.fileIndex)),
+            .file("sea.jpg", ours: false, id: tag(photoForward, ForwardLine.fileIndex)),
+            .text("Wa alaykum salam", ours: false, id: nil),
+            .text("\u{21AA} Forwarded from Bilal\nThe sea", ours: false, id: tag(photoForward, ForwardLine.lineIndex)),
+            .file("dune.jpg", ours: true, id: tag(ourForward, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Amina\nThe dune", ours: true, id: tag(ourForward, ForwardLine.lineIndex)),
+        ])
+        let (voiceLine, voice, photo, photoLine, ours, ourLine) = (rows[0], rows[2], rows[3], rows[5], rows[6], rows[7])
+        for line in [voiceLine, photoLine, ourLine] {
+            XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try storage(of: line, in: screen)),
+                          "\(line.messageText?.text ?? "") has a row of its own")
+        }
+        for words in [rows[1], rows[4]] {
+            XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try storage(of: words, in: screen)))
+        }
+        XCTAssertNil(screen.captionMessage(forFileAtStorageIndex: try storage(of: voice, in: screen)), "a voice note has a caption")
+        XCTAssertEqual(screen.captionMessage(forFileAtStorageIndex: try storage(of: photo, in: screen))?.uniqueIdentifier,
+                       photoLine.uniqueIdentifier)
+        XCTAssertTrue(try words(of: voice, in: screen).contains(forwardedFrom("Bilal")))
+        let photoWords = try words(of: photo, in: screen)
+        XCTAssertTrue(photoWords.contains(forwardedFrom("Bilal")), "\(photoWords)")
+        XCTAssertTrue(photoWords.contains { $0.contains("The sea") }, "\(photoWords)")
+        let ourWords = try words(of: ours, in: screen)
+        XCTAssertTrue(ourWords.contains(forwardedFrom("Amina")), "our own forward says nothing: \(ourWords)")
+        XCTAssertEqual(try side(of: ours, in: screen), .own)
+        XCTAssertEqual(try side(of: photo, in: screen), .other)
+
+        let deleted = screen.rowsDeleted(with: [(message: voice, storageIndex: try storage(of: voice, in: screen))])
+        XCTAssertEqual(Set(deleted.compactMap { $0.uniqueIdentifier }), [voice.uniqueIdentifier, voiceLine.uniqueIdentifier],
+                       "the line of the voice note stayed")
+        let picked = screen.pickedForForward([(message: photo, storageIndex: try storage(of: photo, in: screen)),
+                                              (message: photoLine, storageIndex: try storage(of: photoLine, in: screen))])
+        guard picked.count == 1, case .lined(let file, let line) = picked[0] else {
+            return XCTFail("Forward does not take the photo with its line: \(picked)")
+        }
+        XCTAssertEqual(file.uniqueIdentifier, photo.uniqueIdentifier)
+        XCTAssertEqual(line.uniqueIdentifier, photoLine.uniqueIdentifier)
+    }
+
+    // MARK: - Saved Messages
+
+    /// A copy kept with its line stands at the side of whom the line names, the words under it; a copy without the tag
+    /// that says a line follows takes no line, and the note after it stands as a forwarded text of its own.
+    func testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames() throws {
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let other = try XCTUnwrap(ForwardLine.newForwardId())
+        let (screen, rows) = try conversation(savedMessages: true, [
+            .file("sea.jpg", ours: true, id: tag(forward, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Amina\nThe sea", ours: true, id: nil),
+            .file("dune.jpg", ours: true, id: nil),
+            .text("\u{21AA} Forwarded from Bilal\nThe dune", ours: true, id: nil),
+            .file("lake.jpg", ours: true, id: tag(other, ForwardLine.fileIndex)),
+            .text("At the lake", ours: true, id: nil),
+        ], apart: 0.3)
+        let (sea, seaLine, dune, duneNote, lake, plain) = (rows[0], rows[1], rows[2], rows[3], rows[4], rows[5])
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try storage(of: seaLine, in: screen)))
+        XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try storage(of: duneNote, in: screen)))
+        XCTAssertFalse(screen.isMergedCaptionRow(storageIndex: try storage(of: plain, in: screen)),
+                       "a note with no header is the caption of a copy that says a line follows")
+        XCTAssertNil(screen.captionMessage(forFileAtStorageIndex: try storage(of: lake, in: screen)))
+        XCTAssertEqual(try side(of: sea, in: screen), .other, "the copy stands as ours")
+        XCTAssertEqual(try side(of: dune, in: screen), .own)
+        let seaWords = try words(of: sea, in: screen)
+        XCTAssertTrue(seaWords.contains(forwardedFrom("Amina")), "\(seaWords)")
+        XCTAssertTrue(seaWords.contains { $0.contains("The sea") }, "\(seaWords)")
+    }
+
+    // MARK: - Helpers
+
+    private enum Row {
+        case file(String, ours: Bool, id: String?)
+        case text(String, ours: Bool, id: String?)
+    }
+
+    private func tag(_ forward: [UInt8], _ index: Int) -> String? {
+        return ForwardLine.tagHex(forwardId: forward, index: index)
+    }
+
+    /// "Forwarded from" and the name, as this device draws it over a forward.
+    private func forwardedFrom(_ name: String) -> String {
+        return String(localized: "chat_forwarded_from_format", NameDisplay.isolate(name) as NSString)
+    }
+
+    /// A conversation with Amina, or Saved Messages, of `rows` `apart` seconds apart, oldest first, read past the last
+    /// of them, on a screen in a window; the rows as stored.
+    private func conversation(savedMessages: Bool, _ rows: [Row],
+                              apart: TimeInterval = 60) throws -> (ChatPrivateController, [OCTMessageAbstract]) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("forward-line-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "3C7C", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(savedMessages ? realmManager.getOrCreateSavedMessagesChat() : realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        let start = lastRead - 600
+        var stored: [OCTMessageAbstract] = []
+        realm.beginWriteTransaction()
+        for (index, row) in rows.enumerated() {
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = start + apart * TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            switch row {
+                case let .file(name, ours, id):
+                    let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+                    file.fileName = name
+                    file.internalFilePath = "Documents/forward-line-tests/" + name
+                    file.fileType = .ready
+                    file.fileIdHex = id
+                    message.messageFile = file
+                    message.senderUniqueIdentifier = ours ? nil : friend.uniqueIdentifier
+                case let .text(words, ours, id):
+                    let text = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+                    text.text = words
+                    text.msgv3HashHex = id
+                    text.isDelivered = true
+                    text.messageId = OCTToxMessageId(40 + index)
+                    message.messageText = text
+                    message.senderUniqueIdentifier = ours ? nil : friend.uniqueIdentifier
+            }
+            realm.add(message)
+            stored.append(message)
+        }
+        chat.lastReadDateInterval = lastRead
+        try realm.commitWriteTransaction()
+
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        personScreen = screen
+        settle(for: 0.4)
+        return (screen, stored)
+    }
+
+    /// The table of a conversation, found in its view.
+    private func table(of screen: ChatPrivateController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    private func display(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> Int {
+        let table = try table(of: screen)
+        return try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+        }, "the chat has no row of \(message.messageText?.text ?? message.messageFile?.fileName ?? "")")
+    }
+
+    private func storage(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> Int {
+        return screen.messageEntry(atDisplayIndex: try display(of: message, in: screen)).storageIndex
+    }
+
+    private func cell(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> ChatMovableDateCell {
+        let table = try table(of: screen)
+        let indexPath = IndexPath(row: try display(of: message, in: screen), section: 0)
+        return try XCTUnwrap(screen.tableView(table, cellForRowAt: indexPath) as? ChatMovableDateCell)
+    }
+
+    /// The words of the labels the entry of `message` is drawn with.
+    private func words(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> [String] {
+        func words(_ view: UIView) -> [String] {
+            return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 } + view.subviews.flatMap(words)
+        }
+        return words(try cell(of: message, in: screen))
+    }
+
+    private func side(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> AirBubbleSide {
+        return try XCTUnwrap(try cell(of: message, in: screen).bubble, "the entry has no bubble").side
+    }
+}

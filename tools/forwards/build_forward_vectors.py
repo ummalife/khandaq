@@ -828,15 +828,18 @@ def glues():
                      ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
         replies.glue("tag", "Every case of the tags: the forward tag of a file and of its line, an album and a circle "
                      "forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1).",
-                     android=["every_case_of_the_tags"], desktop=["everyCaseOfTheTags"]),
+                     android=["every_case_of_the_tags"], desktop=["everyCaseOfTheTags"],
+                     ios=["testEveryCaseOfTheTags"]),
         replies.glue("line", "Every case of the lines: a forward of a file writes the header a forward of a text of "
                      "its row writes, then the caption of a picture or an album, or the header alone.",
-                     android=["every_case_of_the_lines"], desktop=["everyCaseOfTheLines"]),
+                     android=["every_case_of_the_lines"], desktop=["everyCaseOfTheLines"],
+                     ios=["testEveryCaseOfTheLines"]),
         replies.glue("file", "Every case of the files: the line of a file found by its tag to a person and by its "
                      "tag and the first text of its author within 5 s in a group, on both sides, ours too; what the "
                      "file shows.",
                      android=["every_case_of_the_files", "the_search_of_a_chat_finds_what_the_rule_says_of_each_file"],
-                     desktop=["everyCaseOfTheFiles", "theSearchOfAChatFindsWhatTheRuleSaysOfEachFile"]),
+                     desktop=["everyCaseOfTheFiles", "theSearchOfAChatFindsWhatTheRuleSaysOfEachFile"],
+                     ios=["testEveryCaseOfTheFiles", "testTheSearchOfAChatFindsWhatTheRuleSaysOfEachFile"]),
         replies.glue("tied", "A forward of a file sends it with the forward tag of a new forward id and its line right "
                      "after it with the tag of the line; a circle with a new circle tag that says so; an album with "
                      "the tags of a new album that say so, its caption its line; a file without a line as before.",

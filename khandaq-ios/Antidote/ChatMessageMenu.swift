@@ -304,8 +304,9 @@ enum ChatMessageCopy: Equatable {
         guard let file = message.messageFile else {
             return .nothing
         }
+        // KHANDAQ (15.12.2026, inbox #171): of the line of a forwarded picture, the words under it.
         if let caption = caption, caption.messageText != nil,
-           let words = MessageReplyHelper.plainBody(for: caption).map(EmojiRules.typed)?
+           let words = MessageReplyHelper.plainBody(for: caption).map({ ForwardHeaders.lineWords($0) }).map(EmojiRules.typed)?
                .trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty {
             return .text(words)
         }

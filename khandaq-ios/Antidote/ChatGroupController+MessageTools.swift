@@ -277,6 +277,12 @@ extension ChatGroupController {
             let anchor = messages.indexOfObject(album.anchor)
             return anchor >= 0 ? displayIndex(forStorageIndex: anchor) : nil
         }
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file leads to its file, wherever the line stands.
+        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+           let file = lineLog.file(ofLine: messages[storageIndex]) {
+            let at = messages.indexOfObject(file)
+            return at >= 0 ? displayIndex(forStorageIndex: at) : nil
+        }
         let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
         return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
     }
@@ -432,11 +438,15 @@ extension ChatGroupController {
             if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
                 return .album(album)
             }
-            return MessageForwarder.picked(message, caption: pictureCaption(of: message))
+            return MessageForwarder.picked(message, caption: pictureCaption(of: message), line: lineLog.line(of: message))
         }
         var captions = Set<String>()
         for case .picture(_, let caption) in forward {
             captions.insert(caption.uniqueIdentifier ?? "")
+        }
+        // KHANDAQ (15.12.2026, inbox #171): nor the line of a file, which goes with it.
+        for case .lined(_, let line) in forward {
+            captions.insert(line.uniqueIdentifier ?? "")
         }
         return forward.filter { entry in
             guard case .message(let message) = entry else {
@@ -454,7 +464,9 @@ extension ChatGroupController {
     /// KHANDAQ (inbox #153): the caption the log shows under the photo or the video `message`, which goes with it; nil for
     /// none and for an item of an album, whose caption is the album's.
     func pictureCaption(of message: OCTMessageAbstract) -> OCTMessageAbstract? {
-        guard !message.isInvalidated, messageSearchQuery.isEmpty, albumLog.album(containing: message) == nil else {
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded file goes with its line instead (lineLog).
+        guard !message.isInvalidated, messageSearchQuery.isEmpty, albumLog.album(containing: message) == nil,
+              lineLog.line(of: message) == nil else {
             return nil
         }
         return captionShown(under: message)
@@ -501,7 +513,8 @@ extension ChatGroupController {
 
         alert.addAction(UIAlertAction(title: String(localized: "chat_forward_action"), style: .default) { [weak self] _ in
             guard let self = self else { return }
-            MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message), from: self,
+            MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message),
+                                                  line: self.lineLog.line(of: message), from: self,
                                                   sourceView: sourceView)
         })
 
@@ -636,13 +649,15 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
 
     /// KHANDAQ (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): the caption the feed draws under the photo or the
     /// video of `entry`, which a Delete of it takes too; nil for any other entry, an album (its rows hold its caption)
-    /// and while a search shows the entries one by one.
+    /// and while a search shows the entries one by one. KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file,
+    /// which its row draws, whatever the file is.
     func captionDeleted(with entry: (message: OCTMessageAbstract, storageIndex: Int)) -> OCTMessageAbstract? {
         guard messageSearchQuery.isEmpty, !entry.message.isInvalidated, entry.message.messageFile != nil,
               albumLog.album(containing: entry.message) == nil,
               entry.storageIndex >= 0, entry.storageIndex < messages.count,
               messages[entry.storageIndex].uniqueIdentifier == entry.message.uniqueIdentifier,
-              let caption = captionMessage(forFileAtStorageIndex: entry.storageIndex), !caption.isInvalidated else {
+              let caption = lineLog.line(of: entry.message) ?? captionMessage(forFileAtStorageIndex: entry.storageIndex),
+              !caption.isInvalidated else {
             return nil
         }
         return caption
@@ -750,7 +765,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         // KHANDAQ (inbox #153): a photo or a video goes with the caption under it.
-        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message), from: self, sourceView: cell)
+        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message),
+                                              line: lineLog.line(of: message), from: self, sourceView: cell)
     }
 
     // KHANDAQ (#192): quick reaction bar for group messages (broadcasts KQ NGC packet 0x43).
@@ -798,8 +814,10 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
     /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
     func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        // KHANDAQ (15.12.2026, inbox #171): never the line of a forwarded file or album, which no edit changes.
         guard groupTakesOurMessages, !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty,
-              let caption = captionShown(under: message),
+              let caption = captionShown(under: message), lineLog.file(ofLine: caption) == nil,
+              albumLog.album(containing: message)?.isForwarded != true,
               ChatMessageEditRules.canEditGroupMessage(caption) else {
             return nil
         }
@@ -986,6 +1004,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                         return
                     }
                     MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message),
+                                                          line: self.lineLog.line(of: message),
                                                           from: self, sourceView: source)
                 case .delete:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView

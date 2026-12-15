@@ -566,6 +566,203 @@ final class ForwardVectorsTests: XCTestCase {
         return ForwardHeaders.mark + said + (group.map { ForwardHeaders.dot + NameDisplay.isolate($0) } ?? "")
     }
 
+    // MARK: - The line of a forwarded file (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171)
+
+    /// Every tag of the contract reads as it says, and a tag this client makes reads back as one.
+    func testEveryCaseOfTheTags() throws {
+        let tags = try XCTUnwrap(try Self.vectors()["tags"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(tags.count, 11)
+        var wrong: [String] = []
+        for one in tags {
+            let reads = one["reads"] as? [String: Any] ?? [:]
+            let tag = ForwardLine.readTag(hex: one["hex"] as? String)
+            let index = (reads["index"] as? NSNumber).map { String($0.intValue) } ?? "nil"
+            let want = "\(reads["kind"] as? String ?? "?") \(reads["forwardId"] as? String ?? "nil") \(index) "
+                + "\(reads["forwarded"] as? Bool ?? false)"
+            let got = "\(tag.kind.rawValue) \(tag.forwardId ?? "nil") \(tag.index.map { String($0) } ?? "nil") \(tag.forwarded)"
+            if got != want {
+                wrong.append("\(one["what"] as? String ?? ""): \(got), not \(want)")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+        let id = try XCTUnwrap(ForwardLine.newForwardId())
+        let file = ForwardLine.readTag(hex: ForwardLine.tagHex(forwardId: id, index: ForwardLine.fileIndex))
+        let line = ForwardLine.readTag(hex: ForwardLine.tagHex(forwardId: id, index: ForwardLine.lineIndex))
+        XCTAssertEqual(file.kind, .forward)
+        XCTAssertEqual(file.index, ForwardLine.fileIndex)
+        XCTAssertEqual(line.index, ForwardLine.lineIndex)
+        XCTAssertEqual(file.forwardId, line.forwardId)
+        XCTAssertNil(ForwardLine.tagHex(forwardId: [UInt8](repeating: 0, count: 8), index: ForwardLine.fileIndex))
+    }
+
+    /// Every line a forward of a file writes: the header a forward of a text of its row writes, from the line it has,
+    /// and the caption of a picture or an album, read back with this client's own reader.
+    func testEveryCaseOfTheLines() throws {
+        let vectors = try Self.vectors()
+        let keys = try XCTUnwrap(vectors["keys"] as? [String: String])
+        let lines = try XCTUnwrap(vectors["lines"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(lines.count, 12)
+        var wrong: [String] = []
+        for one in lines {
+            let from = one["from"] as? String ?? "?"
+            let author = one["author"] as? String ?? "?"
+            let key = keys[author] ?? ""
+            let kind = one["kind"] as? String ?? ""
+            let picture = ["photo", "video", "album"].contains(kind)
+            let goes = ForwardHeaders.lineGoes(line: one["line"] as? String,
+                                               words: picture ? one["caption"] as? String ?? "" : "",
+                                               ours: author == "me",
+                                               authorName: one["name"] as? String,
+                                               confirmed: one["confirmed"] as? Bool ?? true,
+                                               group: from == "group" ? one["group"] as? String : nil,
+                                               toSaved: one["to"] as? String == "saved")
+            let label = KhandaqNames.fallbackLabel(publicKey: key, role: from == "group" ? .member : .contact,
+                                                   language: NameDisplay.language)
+            let got: String
+            if let goes = goes, let text = ForwardHeaders.lineText(goes, label: label, language: "en") {
+                got = Self.describeLine(text)
+            }
+            else {
+                got = goes.map { "no header, words \($0.words.debugDescription)" } ?? "nothing"
+            }
+            let expected = one["goes"] as? [String: Any]
+            let want = expected?["header"] is NSNull && (expected?["words"] as? String ?? "").isEmpty
+                ? "nothing" : Self.describe(expected, key: key)
+            if got != want {
+                wrong.append("\(one["what"] as? String ?? ""): \(got), not \(want)")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) of \(lines.count) lines differ:\n" + wrong.joined(separator: "\n"))
+    }
+
+    /// Which text is the line of which file, on both sides, and what the file shows: its side, the line over it and the
+    /// caption under a picture or an album.
+    func testEveryCaseOfTheFiles() throws {
+        let files = try XCTUnwrap(try Self.vectors()["files"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(files.count, 13)
+        var wrong: [String] = []
+        for one in files {
+            let what = one["what"] as? String ?? ""
+            let isGroup = one["where"] as? String == "group"
+            let (rows, numbers, kinds) = Self.fileRows(one)
+            let lineOf = one["lineOf"] as? [String: Any] ?? [:]
+            let shows = one["shows"] as? [String: Any] ?? [:]
+            for (key, value) in lineOf {
+                guard let number = Int(key), let at = numbers.firstIndex(of: number) else {
+                    wrong.append("\(what): no row \(key)")
+                    continue
+                }
+                let found = ForwardLine.lineOf(rows, at: at, isGroup: isGroup)
+                let expected = (value as? NSNumber).flatMap { numbers.firstIndex(of: $0.intValue) }
+                if found != expected {
+                    wrong.append("\(what): \(String(describing: found)), not \(String(describing: expected))")
+                    continue
+                }
+                let show = shows[key] as? [String: Any] ?? [:]
+                let ours = rows[at]?.author == "me"
+                if show["side"] as? String != (ours ? "end" : "start") {
+                    wrong.append("\(what): the side")
+                }
+                guard let said = show["line"] as? [String: Any] else {
+                    if found != nil {
+                        wrong.append("\(what): a line where none is")
+                    }
+                    continue
+                }
+                guard let line = found.flatMap({ rows[$0]?.text }) else {
+                    wrong.append("\(what): no line")
+                    continue
+                }
+                let side = ForwardHeaders.lineSide(text: line, inSavedMessages: false, outgoing: ours)
+                if side.line != .said(name: said["name"] as? String ?? "", group: nil) {
+                    wrong.append("\(what): the line \(String(describing: side.line))")
+                }
+                let picture = ["photo", "video", "album"].contains(kinds[at])
+                let caption = picture && !side.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? side.words : nil
+                if caption != show["caption"] as? String {
+                    wrong.append("\(what): the caption \(String(describing: caption))")
+                }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+    }
+
+    /// The search of a whole chat at once (ForwardLine.linesOf, what the chat runs) finds for each file what the rule
+    /// says of it: in every case of the files, and in chats made at random.
+    func testTheSearchOfAChatFindsWhatTheRuleSaysOfEachFile() throws {
+        let files = try XCTUnwrap(try Self.vectors()["files"] as? [[String: Any]])
+        var wrong: [String] = []
+        for one in files {
+            let isGroup = one["where"] as? String == "group"
+            let rows = Self.fileRows(one).rows
+            if let row = Self.differs(rows, isGroup: isGroup) {
+                wrong.append("\(one["what"] as? String ?? ""): row \(row)")
+            }
+        }
+        var random = SystemRandomNumberGenerator()
+        let authors = ["me", "A", "B"]
+        let texts = [ForwardHeaders.mark + "Forwarded from Amina\nThe sea", ForwardHeaders.mark + "Amina", "Salam",
+                     ForwardHeaders.mark + "\nx"]
+        let forwards: [[UInt8]] = [[1, 2, 3, 4, 5, 6, 7, 8], [8, 7, 6, 5, 4, 3, 2, 1], [9, 9, 9, 9, 9, 9, 9, 9]]
+        let ordinary = String(repeating: "0A", count: 32)
+        for round in 0..<2_000 {
+            var rows: [ForwardLine.Row?] = []
+            var ms: Int64 = 0
+            for _ in 0...Int.random(in: 0..<24, using: &random) {
+                ms += Int64.random(in: 0..<3_000, using: &random)
+                let isFile = Bool.random(using: &random)
+                let kind = Int.random(in: 0..<4, using: &random)
+                let id = kind == 0 ? nil : kind == 1 ? ordinary
+                    : ForwardLine.tagHex(forwardId: forwards[Int.random(in: 0..<3, using: &random)],
+                                         index: isFile ? ForwardLine.fileIndex : ForwardLine.lineIndex)
+                rows.append(Int.random(in: 0..<20, using: &random) == 0 ? nil
+                    : ForwardLine.Row(isFile: isFile, author: authors[Int.random(in: 0..<3, using: &random)], ms: ms, id: id,
+                                      text: isFile ? nil : texts[Int.random(in: 0..<4, using: &random)],
+                                      aside: Int.random(in: 0..<6, using: &random) == 0))
+            }
+            for isGroup in [false, true] {
+                if let row = Self.differs(rows, isGroup: isGroup) {
+                    wrong.append("round \(round), \(isGroup ? "a group" : "a person"): row \(row)")
+                }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.prefix(20).joined(separator: "\n"))
+    }
+
+    /// The rows of a case of the files, their numbers and their kinds.
+    private static func fileRows(_ one: [String: Any]) -> (rows: [ForwardLine.Row?], numbers: [Int], kinds: [String]) {
+        var rows: [ForwardLine.Row?] = []
+        var numbers: [Int] = []
+        var kinds: [String] = []
+        for row in one["rows"] as? [[String: Any]] ?? [] {
+            let kind = row["kind"] as? String ?? ""
+            rows.append(ForwardLine.Row(isFile: kind != "text",
+                                        author: row["author"] as? String ?? "",
+                                        ms: (row["ms"] as? NSNumber)?.int64Value ?? 0,
+                                        id: row["id"] as? String,
+                                        text: row["text"] as? String,
+                                        aside: row["private"] as? Bool == true || row["place"] as? Bool == true))
+            numbers.append((row["row"] as? NSNumber)?.intValue ?? -1)
+            kinds.append(kind)
+        }
+        return (rows, numbers, kinds)
+    }
+
+    /// The first row whose line the one-pass search and the rule tell apart; nil when they agree on every row.
+    private static func differs(_ rows: [ForwardLine.Row?], isGroup: Bool) -> Int? {
+        let all = ForwardLine.linesOf(rows, isGroup: isGroup)
+        return rows.indices.first { all[$0] != ForwardLine.lineOf(rows, at: $0, isGroup: isGroup) }
+    }
+
+    /// A line as this client reads it back: whom its header names and its words.
+    private static func describeLine(_ text: String) -> String {
+        guard let read = ForwardHeaders.parseLine(text), read.names.count == 1 else {
+            return "a line that is not read back: \(text.debugDescription)"
+        }
+        return "header \(read.names[0].name.debugDescription) in \(String(describing: read.names[0].group)), "
+            + "words \(read.words.debugDescription)"
+    }
+
     /// What a forward sends, read back by the rule of every client.
     private static func describe(_ goes: (header: String?, words: String)?) -> String {
         guard let goes = goes else {

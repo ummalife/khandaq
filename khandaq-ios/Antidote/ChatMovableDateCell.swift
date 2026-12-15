@@ -704,8 +704,9 @@ enum MessageForwarder {
     /// anchor of the old action sheet; the picker is a sheet of its own. KHANDAQ (inbox #153): `caption`, the caption
     /// the chat shows under a photo or a video, goes with it.
     static func presentForwardPicker(for message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil,
+                                     line: OCTMessageAbstract? = nil,
                                      from controller: UIViewController, sourceView: UIView) {
-        present([picked(message, caption: caption)], from: controller)
+        present([picked(message, caption: caption, line: line)], from: controller)
     }
 
     /// One entry of a forward, in the order of the log: a message, or an album, which goes whole
@@ -715,6 +716,9 @@ enum MessageForwarder {
         case message(OCTMessageAbstract)
         case album(MediaAlbumLog.Album)
         case picture(OCTMessageAbstract, caption: OCTMessageAbstract)
+        /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file with the line it came with, which
+        /// the header of the forward is written from and which never goes apart from it.
+        case lined(OCTMessageAbstract, line: OCTMessageAbstract)
 
         /// The rows it stands for.
         var rows: [OCTMessageAbstract] {
@@ -725,13 +729,20 @@ enum MessageForwarder {
                     return album.allRows
                 case .picture(let message, let caption):
                     return [message, caption]
+                case .lined(let message, let line):
+                    return [message, line]
             }
         }
     }
 
     /// KHANDAQ (inbox #153): `message` as a forward takes it: with the caption the chat shows under it (nil for none),
-    /// which is never forwarded apart from its picture.
-    static func picked(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?) -> Picked {
+    /// which is never forwarded apart from its picture. KHANDAQ (inbox #171): with `line`, the line it came with (nil for
+    /// none), which holds the caption of a forwarded picture.
+    static func picked(_ message: OCTMessageAbstract, caption: OCTMessageAbstract?,
+                       line: OCTMessageAbstract? = nil) -> Picked {
+        if let line = line, !line.isInvalidated, message.messageFile != nil {
+            return .lined(message, line: line)
+        }
         guard let caption = caption, !caption.isInvalidated, message.messageFile != nil else {
             return .message(message)
         }
@@ -1045,6 +1056,155 @@ enum MessageForwarder {
         return true
     }
 
+    // MARK: - The line of a forwarded file (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171)
+
+    /// The line a forward of the file `file` sends with it, in the words of this device: the header a forward of a text
+    /// of its row writes (ForwardHeaders.lineGoes), from `lineText`, the text of the line it came with here (nil for
+    /// none), then `words`, the caption of a picture or an album (nil for none). Nil for no line: a file of ours goes into
+    /// Saved Messages with its caption alone, as before.
+    static func forwardedLine(of file: OCTMessageAbstract, lineText kept: String?, words: String?, toSaved: Bool,
+                              manager: OCTManager, language: String = AppLanguage.current) -> String? {
+        let source = forwardSource(of: file, manager: manager)
+        guard let goes = ForwardHeaders.lineGoes(line: kept, words: words ?? "", ours: source.ours,
+                                                 authorName: source.authorName, confirmed: source.confirmed,
+                                                 group: source.isGroup ? source.groupTitle : nil, toSaved: toSaved) else {
+            return nil
+        }
+        return ForwardHeaders.lineText(goes, label: source.authorLabel, language: language)
+    }
+
+    /// The text of the line `line`, without the markup of a reply or a mention; nil for none.
+    static func lineText(of line: OCTMessageAbstract?) -> String? {
+        return line.flatMap { $0.isInvalidated ? nil : (MessageReplyHelper.plainBody(for: $0) ?? $0.messageText?.text) }
+    }
+
+    /// The words of the caption a forward of the picture `file` takes: those of its line, or of the caption under it;
+    /// nil for none, and for a file that is no photo or video, a circle too.
+    static func pictureWords(of file: OCTMessageAbstract, line: OCTMessageAbstract?, caption: OCTMessageAbstract?) -> String? {
+        guard let name = file.messageFile?.fileName, VideoMessage.circleTag(of: file) == nil,
+              [.photo, .video].contains(VideoMessage.kindOfName(name)) else {
+            return nil
+        }
+        if let line = line, !line.isInvalidated,
+           let words = ForwardHeaders.parseLine(MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text ?? "")?.words {
+            let typed = EmojiRules.typed(words)
+            return EmojiRules.isBlank(typed) ? nil : typed
+        }
+        return caption.flatMap { captionWords(of: $0) }
+    }
+
+    /// Forwards the file `file` with its line, tied to it by its id: the forward tag of a new forward id, a circle's new
+    /// tag that says so, and the line after it, to a person with the tag of the line as its msgV3 id, in a group as the
+    /// first text of ours after the file's offer (GroupMediaBatch), into Saved Messages as the note after its copy.
+    /// `line`: the line it came with here; `caption`: the caption the chat shows under a picture; nil for none. Without a
+    /// line to write (ours into Saved Messages), as before. True when the file went; `then` as `forward(_:caption:)`.
+    @discardableResult
+    static func forwardWithLine(_ file: OCTMessageAbstract, line: OCTMessageAbstract?, caption: OCTMessageAbstract?,
+                                to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)? = nil,
+                                unprepared: ((OCTMessageAbstract) -> Void)? = nil, then: (() -> Void)? = nil) -> Bool {
+        var thenOnce = then
+        let done = {
+            let next = thenOnce
+            thenOnce = nil
+            next?()
+        }
+        let words = pictureWords(of: file, line: line, caption: caption)
+        guard file.messageFile != nil, !chat.isSavedMessages,
+              let text = forwardedLine(of: file, lineText: lineText(of: line), words: words, toSaved: false, manager: manager),
+              let forwardId = ForwardLine.newForwardId(),
+              let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) else {
+            if let caption = caption, line == nil {
+                return forward(file, caption: caption, to: chat, manager: manager, failed: failed, unprepared: unprepared,
+                               then: then)
+            }
+            defer { done() }
+            return forward(file, to: chat, manager: manager, failed: failed, unprepared: unprepared)
+        }
+        if let source = manager.objects.object(withUniqueIdentifier: file.chatUniqueIdentifier, for: .chat) as? OCTChat,
+           KhandaqCommunity.fileHold(of: file, in: source) != .none {
+            done()
+            return false
+        }
+        guard let prepared = preparedFile(of: file, unprepared: unprepared),
+              let fileTag = prepared.circleTag.map({ ForwardLine.forwardedCircle($0, forwardId: forwardId) })
+                ?? ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.fileIndex) else {
+            done()
+            return false
+        }
+        guard chat.isGroup else {
+            defer { done() }
+            manager.files.sendFile(atPath: prepared.url.path, moveToUploads: true, replyHeader: nil, fileIdHex: fileTag,
+                                   to: chat) { _ in
+                failed?(String(localized: "group_file_send_failed"))
+            }
+            if MediaAlbum.captionFits(text) {
+                manager.chats.sendAlbumCaption(to: chat, text: text, messageIdHex: lineTag, successBlock: { _ in },
+                                               failureBlock: { _ in })
+            }
+            else {
+                // Longer than one message: its parts, the line no longer tied to the file.
+                sendPlainCaption(text, to: chat, manager: manager)
+            }
+            return true
+        }
+        let steps = GroupMediaBatch.Steps(stage: { _, _, staged, settled in
+            var settledOnce = false
+            let settle = {
+                DispatchQueue.main.async {
+                    guard !settledOnce else {
+                        return
+                    }
+                    settledOnce = true
+                    settled()
+                }
+            }
+            var refused = false
+            manager.groups.sendFile(atPath: prepared.url.path, to: chat, moveToUploads: true, replyHeader: nil, msgIdHex: fileTag,
+                                    offeredBlock: { _ in settle() },
+                                    successBlock: { _ in settle() },
+                                    failureBlock: { _ in
+                                        refused = true
+                                        failed?(String(localized: "group_file_send_failed"))
+                                        settle()
+                                    })
+            staged(refused ? .stopped : .staged)
+            if refused {
+                DispatchQueue.main.async(execute: done)
+            }
+        }, holdCaption: { words in
+            manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(words), to: chat)
+        }, releaseCaption: { identifiers in
+            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+            done()
+        }, sendCaption: { words in
+            sendPlainCaption(words, to: chat, manager: manager)
+            done()
+        }, playSent: {})
+        GroupMediaBatch(count: 1, caption: text, replyHeader: nil, steps: steps).start()
+        return true
+    }
+
+    /// The steps that keep the file `file` in Saved Messages with its line, the note after its copy, under the forward
+    /// tag of a new forward id (a circle's new tag that says so); as savedSteps without a line to write (ours).
+    static func savedStepsWithLine(of file: OCTMessageAbstract, line: OCTMessageAbstract?, caption: OCTMessageAbstract?,
+                                   to chat: OCTChat, manager: OCTManager) -> [SavedMessagesQueue.Step]? {
+        let words = pictureWords(of: file, line: line, caption: caption)
+        guard let text = forwardedLine(of: file, lineText: lineText(of: line), words: words, toSaved: true, manager: manager),
+              let forwardId = ForwardLine.newForwardId(),
+              var steps = savedSteps(of: file, to: chat, manager: manager, forwardId: forwardId) else {
+            if let caption = caption, line == nil {
+                return savedSteps(of: file, caption: caption, to: chat, manager: manager)
+            }
+            return savedSteps(of: file, to: chat, manager: manager)
+        }
+        steps.append(.text {
+            if !chat.isInvalidated {
+                manager.objects.addSavedTextMessage(text, to: chat)
+            }
+        })
+        return steps
+    }
+
     /// KHANDAQ (inbox #153): the words of a caption as a forward sends it: as the chat shows them, without the markup of
     /// a reply and the removed emoji (task 27); nil when nothing is left.
     static func captionWords(of caption: OCTMessageAbstract) -> String? {
@@ -1101,7 +1261,7 @@ enum MessageForwarder {
     /// it can be kept. KHANDAQ (02.12.2026, inbox #113): a row of somebody else keeps whose it is, by the header of a
     /// forward, and the group of a member's; one of ours goes without one and stays ours.
     static func savedSteps(of message: OCTMessageAbstract, to chat: OCTChat,
-                           manager: OCTManager) -> [SavedMessagesQueue.Step]? {
+                           manager: OCTManager, forwardId: [UInt8]? = nil) -> [SavedMessagesQueue.Step]? {
         if let raw = message.messageText?.text, !raw.isEmpty {
             guard let text = forwardedText(message, source: forwardSource(of: message, manager: manager), toSaved: true) else {
                 return nil
@@ -1123,7 +1283,12 @@ enum MessageForwarder {
         let uti = file.fileUTI
         // KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 6): a circle forwarded into Saved Messages is a new circle
         // there, a new tag of its length and side, as a forward to anyone else.
-        let circleTag = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
+        let newCircle = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
+        // KHANDAQ (15.12.2026, inbox #171): kept with its line, under the tag of its forward (savedStepsWithLine).
+        let circleTag = forwardId.map { id in
+            newCircle.map { ForwardLine.forwardedCircle($0, forwardId: id) }
+                ?? ForwardLine.tagHex(forwardId: id, index: ForwardLine.fileIndex)
+        } ?? newCircle
         return [.file(.path(path, move: false), named: name) { copy in
             guard let copy = copy, !chat.isInvalidated else {
                 return

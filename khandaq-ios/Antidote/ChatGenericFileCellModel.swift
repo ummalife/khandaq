@@ -36,6 +36,10 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var previewOnlyNote: String?
     /// KHANDAQ (28.11.2026): the message a file sent as a reply answers, quoted over the attachment (ChatReplyQuoting).
     var replyMeta: MessageReplyHelper.ReplyMeta?
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): whom a forwarded file, album or circle came
+    /// from, "Forwarded from" and the name over it, from its line (ForwardLineLog, ForwardHeaders.shownLine); nil for
+    /// none.
+    var forwardedLine: String?
     var onReplyQuoteTap: (() -> Void)?
     /// KHANDAQ (#192, 0.2.61): the reactions under the file, photo or voice note, as chips; none for none.
     var reactionChips: [AirReactionChip] = []

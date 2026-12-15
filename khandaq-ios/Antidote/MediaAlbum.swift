@@ -626,7 +626,8 @@ enum MediaAlbum {
         }
     }
 
-    private static func randomBytes(_ count: Int) -> [UInt8]? {
+    /// KHANDAQ (15.12.2026, inbox #171): also the random bytes of a forward tag (ForwardLine).
+    static func randomBytes(_ count: Int) -> [UInt8]? {
         var bytes = [UInt8](repeating: 0, count: count)
         guard SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess else {
             return nil

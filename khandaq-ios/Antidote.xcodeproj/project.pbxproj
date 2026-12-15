@@ -718,6 +718,8 @@
 		KQT19B041200000000000001 /* ChatBadges.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000002 /* ChatBadges.swift */; };
 		KQRSPL011012000000000001 /* ResumePlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRSPL011012000000000002 /* ResumePlace.swift */; };
 		KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000004 /* ForwardHeaders.swift */; };
+		KQFLINE15120000000000001 /* ForwardLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFLINE15120000000000002 /* ForwardLine.swift */; };
+		KQFLINE15120000000000003 /* ForwardLineLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFLINE15120000000000004 /* ForwardLineLog.swift */; };
 		KQHEADS02120000000000005 /* ReplyHeadsVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */; };
 		KQHEADS02120000000000007 /* ForwardVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000008 /* ForwardVectorsTests.swift */; };
 		E27STS020612000000000027 /* EmojiSurfacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27STS010612000000000027 /* EmojiSurfacesTests.swift */; };
@@ -1535,6 +1537,8 @@
 		KQT19B041200000000000002 /* ChatBadges.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadges.swift; sourceTree = "<group>"; };
 		KQRSPL011012000000000002 /* ResumePlace.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ResumePlace.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000004 /* ForwardHeaders.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardHeaders.swift; sourceTree = "<group>"; };
+		KQFLINE15120000000000002 /* ForwardLine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardLine.swift; sourceTree = "<group>"; };
+		KQFLINE15120000000000004 /* ForwardLineLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ForwardLineLog.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000006 /* ReplyHeadsVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyHeadsVectorsTests.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000008 /* ForwardVectorsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ForwardVectorsTests.swift; sourceTree = "<group>"; };
 		E27STS010612000000000027 /* EmojiSurfacesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSurfacesTests.swift; sourceTree = "<group>"; };
@@ -2474,6 +2478,8 @@
 				KQT19B041200000000000002 /* ChatBadges.swift */,
 				KQRSPL011012000000000002 /* ResumePlace.swift */,
 				KQHEADS02120000000000004 /* ForwardHeaders.swift */,
+				KQFLINE15120000000000002 /* ForwardLine.swift */,
+				KQFLINE15120000000000004 /* ForwardLineLog.swift */,
 				KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */,
 				11B0A0131C45229500DCE001 /* ChatGroupInputViewManager.swift */,
 				11B0A0141C45229500DCE002 /* GroupImagePreparer.swift */,
@@ -3462,6 +3468,8 @@
 				KQT19B041200000000000001 /* ChatBadges.swift in Sources */,
 				KQRSPL011012000000000001 /* ResumePlace.swift in Sources */,
 				KQHEADS02120000000000003 /* ForwardHeaders.swift in Sources */,
+				KQFLINE15120000000000001 /* ForwardLine.swift in Sources */,
+				KQFLINE15120000000000003 /* ForwardLineLog.swift in Sources */,
 				KHNDQNETLOG007A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */,
 				KHSHRINBOX003A1B2C3D4E5F6 /* ShareInboxStorage.swift in Sources */,
 				KHGRPSEL003A1B2C3D4E5F6 /* GroupSelectController.swift in Sources */,

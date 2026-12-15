@@ -1950,17 +1950,23 @@ extension AirListDataSource {
     /// KHANDAQ (14.12.2026, inbox #163, design/DESIGN.md "In transit"): how many messages `rows`, ours in transit in one
     /// chat, are as its conversation shows them: a photo or a video with the caption under it is one, an album is one
     /// with its items and its caption, any other row is one. A caption is its own text right after the picture, marked
-    /// as a caption when it went or dated 0 to 5 s after it (ChatPrivateController.isCaption).
+    /// as a caption when it went or dated 0 to 5 s after it (ChatPrivateController.isCaption). KHANDAQ (15.12.2026, inbox
+    /// #171): a forwarded file is one with its line (ForwardLine), however late the line goes to a person.
     static func transitEntries(_ rows: [OCTMessageAbstract], isGroup: Bool) -> Int {
         let ordered = rows.filter { !$0.isInvalidated }.sorted {
             ($0.dateInterval, $0.sortTimestamp) < ($1.dateInterval, $1.sortTimestamp)
         }
+        let rows = ordered.map { ForwardLineLog.row(of: $0, isGroup: isGroup, withheld: { _ in false }) }
+        let lines = Set(ForwardLine.linesOf(rows, isGroup: isGroup).compactMap { $0 })
         var albums = Set<String>()
         var count = 0
         var previous: OCTMessageAbstract?
-        for message in ordered {
+        for (index, message) in ordered.enumerated() {
             defer {
                 previous = message
+            }
+            if lines.contains(index) {
+                continue
             }
             if let file = message.messageFile {
                 if let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file) {
@@ -1994,6 +2000,12 @@ extension AirListDataSource {
         let uti = ChatFileMediaLoader.inferredUTI(for: messageFile)
         guard ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: messageFile.fileName)
                 || ChatFileMediaLoader.isVideoFile(uti: uti, fileName: messageFile.fileName) else {
+            return false
+        }
+        // KHANDAQ (15.12.2026, inbox #171): a file that says a line follows takes no other caption (its line is counted
+        // with it, transitEntries), and the line of a forwarded file is no other picture's caption.
+        if ForwardLine.saysALineFollows(isGroup ? messageFile.groupMsgIdHashHex : messageFile.fileIdHex)
+            || ForwardLine.isLineTag(caption.messageText?.msgv3HashHex) {
             return false
         }
         if caption.isCaption {

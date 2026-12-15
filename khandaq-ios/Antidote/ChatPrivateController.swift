@@ -116,6 +116,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate let mediaPixelSizeCache = NSCache<NSString, NSValue>()
     /// KHANDAQ (media albums): the albums of the log (refreshAlbumLog), and the check of the moment one turns quiet.
     fileprivate var albumLog = MediaAlbumLog.empty
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the lines of the forwarded files of the log.
+    fileprivate var lineLog = ForwardLineLog.empty
     fileprivate var albumQuietTimer: Timer?
     fileprivate var voicePlayerObserver: NSObjectProtocol?
     /// KHANDAQ (task 29, docs/PLAY-NEXT.md): voice notes and circles of this log play one after another.
@@ -1177,8 +1179,12 @@ extension ChatPrivateController {
     fileprivate func refreshAlbumLog() -> Bool {
         let fresh = MediaAlbumLog.build(messages: messages, isGroup: false, nowMs: MediaAlbumMotion.shared.now(),
                                         withheld: { _ in false })
-        let changed = fresh.signature != albumLog.signature
+        // KHANDAQ (15.12.2026, inbox #171): and the lines of the forwarded files, read with them.
+        let lines = ForwardLineLog.build(messages: messages, isGroup: false, byTime: chat.isSavedMessages,
+                                         withheld: { _ in false })
+        let changed = fresh.signature != albumLog.signature || lines.signature != lineLog.signature
         albumLog = fresh
+        lineLog = lines
         albumQuietTimer?.invalidate()
         albumQuietTimer = nil
         if let quietAtMs = fresh.quietAtMs {
@@ -1219,6 +1225,12 @@ extension ChatPrivateController {
         model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
         model.count = album.grid.shape.count
         model.caption = album.captionText
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded album's caption is its line: its words under it, the line over it.
+        if let line = lineOver(anchor) {
+            let shown = shownLine(line, of: anchor)
+            model.caption = shown.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : shown.words
+            model.forwardedLine = shown.line
+        }
         // KHANDAQ (task 24): an edited caption says so.
         model.captionEdited = album.caption?.edited ?? false
         model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON })
@@ -1353,7 +1365,8 @@ extension ChatPrivateController {
 
     /// KHANDAQ (14.12.2026, inbox #146, docs/MESSAGE-MENU.md 2.2): the rows a Delete of `entries` takes: an album whole
     /// (DESIGN-media-albums.md 5.3), a photo or a video with the caption the log draws under it, each row once. A caption
-    /// that stands as an entry of its own goes alone, as one picked.
+    /// that stands as an entry of its own goes alone, as one picked. KHANDAQ (15.12.2026, inbox #171): a forwarded file
+    /// goes with its line, which its row draws, whatever the file is.
     func rowsDeleted(with entries: [(message: OCTMessageAbstract, storageIndex: Int)]) -> [OCTMessageAbstract] {
         var seen = Set<String>()
         var rows: [OCTMessageAbstract] = []
@@ -1363,7 +1376,7 @@ extension ChatPrivateController {
                let entry = entries.first(where: { $0.message.uniqueIdentifier == message.uniqueIdentifier }),
                entry.storageIndex >= 0, entry.storageIndex < messages.count,
                messages[entry.storageIndex].uniqueIdentifier == message.uniqueIdentifier,
-               let caption = captionMessage(forFileAtStorageIndex: entry.storageIndex) {
+               let caption = lineLog.line(of: message) ?? captionMessage(forFileAtStorageIndex: entry.storageIndex) {
                 taken.append(caption)
             }
             for row in taken where !row.isInvalidated {
@@ -1390,11 +1403,16 @@ extension ChatPrivateController {
             if let album = album(anchoredAt: entry.message) {
                 return .album(album)
             }
-            return MessageForwarder.picked(entry.message, caption: pictureCaption(of: entry.message))
+            return MessageForwarder.picked(entry.message, caption: pictureCaption(of: entry.message),
+                                           line: lineLog.line(of: entry.message))
         }
         var captions = Set<String>()
         for case .picture(_, let caption) in forward {
             captions.insert(caption.uniqueIdentifier ?? "")
+        }
+        // KHANDAQ (15.12.2026, inbox #171): nor the line of a file, which goes with it.
+        for case .lined(_, let line) in forward {
+            captions.insert(line.uniqueIdentifier ?? "")
         }
         return forward.filter { entry in
             guard case .message(let message) = entry else {
@@ -1407,7 +1425,8 @@ extension ChatPrivateController {
     /// KHANDAQ (inbox #153): the caption the log shows under the photo or the video `message`, which goes with it; nil for
     /// none and for an item of an album, whose caption is the album's.
     func pictureCaption(of message: OCTMessageAbstract) -> OCTMessageAbstract? {
-        guard !message.isInvalidated, albumLog.album(containing: message) == nil else {
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded file goes with its line instead (lineLog).
+        guard !message.isInvalidated, albumLog.album(containing: message) == nil, lineLog.line(of: message) == nil else {
             return nil
         }
         return captionShown(under: message)
@@ -1752,6 +1771,14 @@ extension ChatPrivateController: UITableViewDelegate {
     /// within 5s, that is not a system or shared-location message. (Same chat is implicit: both rows
     /// come from this chat's `messages`.)
     func isCaption(_ caption: OCTMessageAbstract, forFile file: OCTMessageAbstract) -> Bool {
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file forwarded with its line takes its
+        // caption from the line, never from the text after it, and the line of a file is no other picture's caption.
+        if ForwardLine.saysALineFollows(file.messageFile?.fileIdHex) {
+            return lineLog.line(of: file)?.uniqueIdentifier == caption.uniqueIdentifier && isPictureLine(caption)
+        }
+        if ForwardLine.isLineTag(caption.messageText?.msgv3HashHex) {
+            return false
+        }
         if caption.isCaption {
             return true
         }
@@ -1798,6 +1825,10 @@ extension ChatPrivateController: UITableViewDelegate {
         // KHANDAQ (media albums): the caption of an album is the album's (MediaAlbumLog), at its anchor.
         if let album = albumLog.album(containing: file) {
             return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
+        }
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded photo or video, the words of its line, wherever it stands.
+        if let line = lineLog.line(of: file) {
+            return isPictureLine(line) ? line : nil
         }
         // KHANDAQ (task 26): a circle has no caption; the text after it is a message of its own.
         guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: false), isFileDisplayedInline(file) else {
@@ -1851,7 +1882,8 @@ extension ChatPrivateController: UITableViewDelegate {
         }
         let message = messages[storageIndex]
         // KHANDAQ (media albums): the rows an album draws in its entry have none of their own.
-        if albumLog.hides(message) {
+        // KHANDAQ (15.12.2026, inbox #171): nor does the line of a forwarded file, which its file draws.
+        if albumLog.hides(message) || lineLog.hides(message) {
             return true
         }
         guard message.messageText?.text?.isEmpty == false else {
@@ -1873,6 +1905,45 @@ extension ChatPrivateController: UITableViewDelegate {
         // KHANDAQ (#122): merge the caption ONLY if its file is actually shown inline. If the photo
         // failed to download / renders as a generic file, show the caption as a normal message instead.
         return file.messageFile != nil && isCaption(message, forFile: file) && isFileDisplayedInline(file)
+    }
+
+    /// KHANDAQ (15.12.2026, inbox #171): whether `line` is the line of a forwarded photo or video with words, which
+    /// stand under it as its caption.
+    func isPictureLine(_ line: OCTMessageAbstract) -> Bool {
+        guard let file = lineLog.file(ofLine: line), let name = file.messageFile?.fileName,
+              !VideoMessage.isCircle(file, isGroup: false),
+              [.photo, .video].contains(VideoMessage.kindOfName(name)),
+              let text = MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text,
+              let words = ForwardHeaders.parseLine(text)?.words else {
+            return false
+        }
+        return !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// KHANDAQ (15.12.2026, inbox #171): how this chat shows the line `line` of the file `file`: the line over the file,
+    /// its side and the words of its caption (ForwardHeaders.shownLine).
+    func shownLine(_ line: OCTMessageAbstract,
+                   of file: OCTMessageAbstract) -> (line: String?, side: ForwardHeaders.Side, words: String) {
+        let text = MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text ?? ""
+        let person = friend.flatMap { $0.isInvalidated ? nil : $0 }
+        let name = person.map { NameDisplay.contactCleanName(nickname: nil, name: $0.name, publicKey: $0.publicKey) }
+        let label = person.map {
+            KhandaqNames.shownFallbackLabel(publicKey: $0.publicKey, role: .contact, language: NameDisplay.language)
+        } ?? ""
+        return ForwardHeaders.shownLine(text, inSavedMessages: chat.isSavedMessages, outgoing: file.isOutgoing(),
+                                        authorName: name, authorLabel: label)
+    }
+
+    /// KHANDAQ (inbox #171): the line of the file `file`, or of the album it draws (its caption is its line); nil for
+    /// none.
+    func lineOver(_ file: OCTMessageAbstract) -> OCTMessageAbstract? {
+        if let line = lineLog.line(of: file) {
+            return line
+        }
+        guard let album = albumLog.album(anchoredAt: file), let caption = album.caption, album.isForwarded else {
+            return nil
+        }
+        return caption
     }
 
     func inferredFileUTI(for messageFile: OCTMessageFile) -> String? {
@@ -2147,7 +2218,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             return
         }
         // KHANDAQ (inbox #153): a photo or a video goes with the caption under it.
-        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message), from: self, sourceView: cell)
+        MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message),
+                                              line: lineLog.line(of: message), from: self, sourceView: cell)
     }
 
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
@@ -2218,8 +2290,9 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     /// "Pinned messages"): a photo or a video with a caption, the start of its caption, as its bubble shows it; it named
     /// the file of the photo.
     static func pinnedPreview(for message: OCTMessageAbstract, caption: OCTMessageAbstract? = nil) -> String {
+        // KHANDAQ (15.12.2026, inbox #171): of the line of a forwarded picture, the words under it.
         if let caption = caption, !caption.isInvalidated, message.messageFile != nil,
-           let words = MessageReplyHelper.plainBody(for: caption), !words.isEmpty {
+           let words = MessageReplyHelper.plainBody(for: caption).map({ ForwardHeaders.lineWords($0) }), !words.isEmpty {
             return EmojiShown.line(words)
         }
         if let text = message.messageText?.text, !text.isEmpty {
@@ -2316,7 +2389,9 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
     /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
     func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
+        // KHANDAQ (15.12.2026, inbox #171): never the line of a forwarded file or album, which no edit changes.
         guard !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty, let caption = captionShown(under: message),
+              lineLog.file(ofLine: caption) == nil, albumLog.album(containing: message)?.isForwarded != true,
               ChatMessageEditRules.canEdit(caption, inSavedMessages: chat.isSavedMessages) else {
             return nil
         }
@@ -3651,7 +3726,10 @@ private extension ChatPrivateController {
             let idx = messages.indexOfObject(message)
             let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
             // KHANDAQ (#52): strip reply/mention wire markup from a media caption (parity with groups).
-            model.caption = captionMsg.flatMap { MessageReplyHelper.plainBody(for: $0) }
+            // KHANDAQ (15.12.2026, inbox #171): the line's words, without its header, which stands over the file.
+            model.caption = captionMsg.flatMap { caption in
+                lineLog.hides(caption) ? shownLine(caption, of: message).words : MessageReplyHelper.plainBody(for: caption)
+            }
             model.captionEdited = captionMsg?.edited ?? false
         }
         else {
@@ -3669,6 +3747,8 @@ private extension ChatPrivateController {
             in: replyHeadsChat(for: message),
             ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message)
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): whom a forwarded file came from.
+        model.forwardedLine = lineLog.line(of: message).flatMap { shownLine($0, of: message).line }
 
         // KHANDAQ (#15): render 1:1 voice notes as a player (parity with groups).
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: message.messageFile?.fileName,
@@ -4247,6 +4327,12 @@ extension ChatPrivateController: UISearchResultsUpdating {
             let anchor = messages.indexOfObject(album.anchor)
             return anchor >= 0 ? displayIndex(forStorageIndex: anchor) : nil
         }
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file leads to its file, wherever the line stands.
+        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+           let file = lineLog.file(ofLine: messages[storageIndex]) {
+            let at = messages.indexOfObject(file)
+            return at >= 0 ? displayIndex(forStorageIndex: at) : nil
+        }
         let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
         return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
     }
@@ -4650,6 +4736,11 @@ extension ChatPrivateController {
     /// shownForward draws the line by: every row of Saved Messages is yours, but a text kept there under a line that
     /// names somebody else is of whom it names, at the start edge in their fill. Elsewhere the rule is whoever sent it.
     fileprivate func rowSide(of message: OCTMessageAbstract) -> AirBubbleSide {
+        // KHANDAQ (15.12.2026, inbox #171): a file kept in Saved Messages with its line stands at the side of whom it
+        // names, as a text kept there does.
+        if chat.isSavedMessages, message.messageFile != nil, let line = lineOver(message) {
+            return shownLine(line, of: message).side == .own ? .own : .other
+        }
         return ChatPrivateController.rowSide(of: message, inSavedMessages: chat.isSavedMessages)
     }
 

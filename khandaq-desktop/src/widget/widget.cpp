@@ -1693,7 +1693,7 @@ void Widget::onCoreChanged(Core& core_)
         };
         source.sender = [this] { return core ? core->getSelfPublicKey().toString() : QString(); };
         source.nowMs = [] { return QDateTime::currentMSecsSinceEpoch(); };
-        source.preview = [this](const QString& key) { return wakePreviewOfText(ToxPk(key)); };
+        source.preview = [this](const QString& key) { return wakePreviewOfNewest(ToxPk(key)); };
         std::unique_ptr<WakeRelay> relay(
             new WakeRelay(WakeRelay::Setup::forThisCopy([this] { return settings.getProxy(); })));
         wakeService = new WakeService(std::move(source), std::move(relay), this);
@@ -2013,25 +2013,38 @@ void Widget::onFriendPushPreviewPacket(const ToxPk& friendPk, const QByteArray& 
     }
 }
 
-Air::Wake::Preview Widget::wakePreviewOfText(const ToxPk& friendPk)
+Air::Wake::Preview Widget::wakePreviewOfNewest(const ToxPk& friendPk)
 {
     const auto chatLog = friendChatLogs.value(friendPk);
-    if (!chatLog) {
-        return Air::Wake::Preview();
-    }
     ChatHistory::QueuedMessage newest;
     bool found = false;
-    for (const ChatHistory::QueuedMessage& queued : chatLog->queuedMessages()) {
-        if (!queued.failed && (!found || queued.timestamp >= newest.timestamp)) {
-            newest = queued;
-            found = true;
+    if (chatLog) {
+        for (const ChatHistory::QueuedMessage& queued : chatLog->queuedMessages()) {
+            if (!queued.failed && (!found || queued.timestamp >= newest.timestamp)) {
+                newest = queued;
+                found = true;
+            }
         }
     }
     const ChatForm* const form = chatForms.value(friendPk);
     const qint64 callMs = form ? form->callWaitSinceMs() : 0;
-    // A text's wake shows it; Wait and call begun after it shows nothing, as on the phones.
-    if (!found || (callMs > 0 && callMs > newest.timestamp.toMSecsSinceEpoch())) {
+    // The newest thing that waits shows, as on the phones: a text, or Wait and call's call (WAKE.md W10), one event
+    // id for all the wakes of that wait.
+    switch (Air::PushPreview::newestShows(found ? newest.timestamp.toMSecsSinceEpoch() : 0, callMs)) {
+    case Air::PushPreview::Shows::Nothing:
         return Air::Wake::Preview();
+    case Air::PushPreview::Shows::Call: {
+        Air::Wake::Preview call =
+            sealWakePreview(friendPk,
+                            Air::PushPreview::Payload::call(Names::sanitizeIncomingName(core->getUsername()),
+                                                            QDateTime::currentSecsSinceEpoch()),
+                            QStringLiteral("call ") + QString::number(callMs));
+        // An hour for the push services, with a preview or without one (WAKE.md section 4).
+        call.ttl = Air::Wake::callTtlSeconds;
+        return call;
+    }
+    case Air::PushPreview::Shows::Text:
+        break;
     }
     const QString hash = newest.msgV3Id.size() == 32 ? QString::fromLatin1(newest.msgV3Id.toHex()) : QString();
     return sealWakePreview(friendPk,
@@ -2039,6 +2052,24 @@ Air::Wake::Preview Widget::wakePreviewOfText(const ToxPk& friendPk)
                                                            Names::sanitizeIncomingName(core->getUsername()),
                                                            newest.timestamp.toSecsSinceEpoch()),
                            QStringLiteral("text ") + QString::number(newest.timestamp.toMSecsSinceEpoch()));
+}
+
+void Widget::wakeForCall(const ToxPk& friendPk)
+{
+    if (!wakeService) {
+        return;
+    }
+    // A call of its own: its own event id, which no wait shares.
+    const QString call = QUuid::createUuid().toString();
+    const QString name = Names::sanitizeIncomingName(core->getUsername());
+    wakeService->wakeForCall(friendPk.toString(), [this, friendPk, call, name] {
+        Air::Wake::Preview made = sealWakePreview(
+            friendPk, Air::PushPreview::Payload::call(name, QDateTime::currentSecsSinceEpoch()),
+            QStringLiteral("ring ") + call);
+        // An hour for the push services, with a preview or without one (WAKE.md section 4).
+        made.ttl = Air::Wake::callTtlSeconds;
+        return made;
+    });
 }
 
 bool Widget::wakeContactAway(const ToxPk& friendPk) const
@@ -3259,6 +3290,7 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         connect(friendForm, &ChatForm::reactionAdded, this,
                 [this, friendPk](const QByteArray& anchor, const QString& emoji, const QString& kind,
                                  const QString& words) { wakeForReaction(friendPk, anchor, emoji, kind, words); });
+        connect(friendForm, &ChatForm::callPlaced, this, [this, friendPk] { wakeForCall(friendPk); });
     }
     friendForm->setCanWakePhone([this, friendPk] { return canWakePhone(friendPk); });
     friendChatLogs[friendPk] = chatHistory;
@@ -10246,7 +10278,7 @@ void Widget::showStatusMenu(const QPoint& globalPos)
  * hold <object name> down|up | frameprobe <path> <ms> <runs> |
  * network offline|online|report <path>|diagnostics <path> |
  * waitband <words>|<ms> | band hold|leave|open | minimize | restore | link <address> | clear |
- * callcamera <picture>[|<picture>...] | callmic <path> | waitcall <phase>|<ms> | trayhide |
+ * callcamera <picture>[|<picture>...] | callmic <path> | waitcall <phase>|<ms> | wakecall <title> | trayhide |
  * quote <text> | spoken list|log | grab <file.png> | grabpopup <file.png> |
  * frames <count> <ms> <path prefix> | audit <label> | idle <ms> <label> |
  * least <name> <depth> <label> | lock | quit
@@ -10336,6 +10368,14 @@ void Widget::runShotScript(const QString& path)
                     autoDelete->setOwn(entryId.mid(2), seconds, false);
                 } else {
                     qWarning() << "No chat with a person for auto-delete:" << rest;
+                }
+            } else if (command == QStringLiteral("wakecall")) {
+                // wakecall <title>: the wake of a call to the contact (Widget::wakeForCall, WAKE.md W10), with no
+                // call at all: a walk wakes a test phone so and never opens this computer's microphone. Only in a
+                // build with this hook, which no release has.
+                const QString entryId = entryByTitle(rest.trimmed());
+                if (entryId.startsWith(QStringLiteral("f:"))) {
+                    wakeForCall(ToxPk(entryId.mid(2)));
                 }
             } else if (command == QStringLiteral("send")) {
                 // send <title>|<text>: titles may hold spaces.

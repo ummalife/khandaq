@@ -75,6 +75,11 @@ public:
      * node offline, no usable address, a backoff or a wait after no answer: W2, W3, W7) or the contact is online.
      */
     void wakeOnce(const QString& key, std::function<Air::Wake::Preview()> preview);
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W10): the one wake of a call that starts to the contact while they are online:
+     * as wakeOnce, but their being online does not drop it, since their phone may sleep while its link lasts.
+     */
+    void wakeForCall(const QString& key, std::function<Air::Wake::Preview()> preview);
 
     /** When the next check is armed (ms since 1970), -1 for none: for the tests. */
     qint64 armedForMs() const;
@@ -90,6 +95,8 @@ private:
     {
         QString key;
         std::function<Air::Wake::Preview()> preview;
+        /** A call's (W10): goes to someone online too. Set by each constructor (an aggregate, as C++11 wants). */
+        bool evenOnline;
     };
 
     void check();

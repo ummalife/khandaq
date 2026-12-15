@@ -307,6 +307,23 @@ Payload Payload::text(const QString& text, const QString& msgV3Hash, const QStri
     return p;
 }
 
+Payload Payload::call(const QString& senderName, qint64 ts)
+{
+    Payload p;
+    p.kind = QStringLiteral("call");
+    p.senderName = nonEmpty(firstCharacters(senderName, nameCharacters));
+    p.ts = ts;
+    return p;
+}
+
+Shows newestShows(qint64 textMs, qint64 callMs)
+{
+    if (callMs > 0 && callMs > textMs) {
+        return Shows::Call;
+    }
+    return textMs > 0 ? Shows::Text : Shows::Nothing;
+}
+
 Payload Payload::file(const QString& fileName, const QString& fileId, const QString& senderName, qint64 ts)
 {
     Payload p;

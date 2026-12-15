@@ -112,8 +112,12 @@ QJsonArray runSchedule(const QJsonObject& schedule)
     qint64 now = startMs;
     int at = 0;
     while (true) {
+        QStringList rings;
         while (at < events.size() && number(events.at(at).value(QStringLiteral("t"))) == now) {
             const QJsonObject event = events.at(at++);
+            if (event.value(QStringLiteral("ring")).toBool()) {
+                rings.append(event.value(QStringLiteral("contact")).toString());
+            }
             if (event.contains(QStringLiteral("restart"))) {
                 plan = Plan();
                 plan.setNodeOnline(false);
@@ -154,6 +158,26 @@ QJsonArray runSchedule(const QJsonObject& schedule)
             if (answers.isEmpty()) {
                 return QJsonArray{QStringLiteral("out of answers")};
             }
+            const Meaning meaning = meaningOf(answers.takeAt(0).toInt());
+            wakes.append(QJsonArray{static_cast<double>(now), key, meaningCode(meaning)});
+            if (meaning == Meaning::Dead) {
+                contacts[key].dead = true;
+            }
+            plan.answered(key, meaning, now);
+        }
+        // W10: a call that started wakes once, outside the plan, after the plan's wakes of the moment, as
+        // WakeService::wakeForCall does; one that cannot go then is dropped.
+        for (const QString& key : rings) {
+            const QVector<Plan::Facts> facts = factsOf(contacts, now);
+            const auto fact = std::find_if(facts.cbegin(), facts.cend(),
+                                           [&key](const Plan::Facts& f) { return f.key == key; });
+            if (fact == facts.cend() || !plan.mayWakeOutsideThePlan(*fact, now)) {
+                continue;
+            }
+            if (answers.isEmpty()) {
+                return QJsonArray{QStringLiteral("out of answers")};
+            }
+            plan.beginWakeOutsideThePlan(key);
             const Meaning meaning = meaningOf(answers.takeAt(0).toInt());
             wakes.append(QJsonArray{static_cast<double>(now), key, meaningCode(meaning)});
             if (meaning == Meaning::Dead) {
@@ -218,6 +242,7 @@ void TestAirWake::theConstantsAreThoseOfTheContract()
     QCOMPARE(number(all.value(QStringLiteral("backoffFirstMs"))), backoffFirstMs);
     QCOMPARE(number(all.value(QStringLiteral("backoffMaxMs"))), backoffMaxMs);
     QCOMPARE(number(all.value(QStringLiteral("addressDays"))), addressDays);
+    QCOMPARE(number(all.value(QStringLiteral("callTtlS"))), qint64{callTtlSeconds});
 }
 
 void TestAirWake::eachAddressIsReadOrRefusedAsTheVectorsSay()
@@ -257,7 +282,12 @@ void TestAirWake::eachRequestIsTheBodyAndTheSignatureOfTheVectors()
         Address address;
         QVERIFY(read(entry.value(QStringLiteral("text")).toString().toUtf8(), &address));
         const QString sender = entry.value(QStringLiteral("sender")).toString();
-        QCOMPARE(QString::fromUtf8(body(address, sender)), entry.value(QStringLiteral("body")).toString());
+        // A call's wake carries its preview and its lifetime (W10, section 4).
+        Preview extra;
+        extra.sealed = entry.value(QStringLiteral("preview")).toString();
+        extra.pid = entry.value(QStringLiteral("pid")).toString();
+        extra.ttl = entry.value(QStringLiteral("ttl")).toInt();
+        QCOMPARE(QString::fromUtf8(body(address, sender, extra)), entry.value(QStringLiteral("body")).toString());
         const qint64 ts = number(entry.value(QStringLiteral("ts")));
         QCOMPARE(QStringLiteral("Bearer ") + QString::fromLatin1(signature(secret, address, sender, ts)),
                  entry.value(QStringLiteral("authorization")).toString());

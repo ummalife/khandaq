@@ -505,6 +505,7 @@ private slots:
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat();
     void aForwardedFileSaysWhomItCameFromOnBothSides();
     void inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s();
+    void inAGroupTheWordsOfAPicturesLineThatCameAfterItAreItsCaption();
     void aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames();
 
 private:
@@ -2972,6 +2973,43 @@ void TestChatReplyCaption::inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s()
     QCOMPARE(forwardLineOver(*drawn.at(2)), QString());
     QCOMPARE(forwardLineOver(*drawn.at(3)), QString());
     QCOMPARE(forwardLineOver(*drawn.at(4)), forwardedFrom(QStringLiteral("Omar")));
+}
+
+/**
+ * KHANDAQ (inbox #171, the pass by hand of 15.12.2026): in a group the words of a picture's line
+ * that come while the picture is still on its way are its caption in its bubble once it is here,
+ * under the line "Forwarded from" over it, as a member's file and its line come.
+ */
+void TestChatReplyCaption::inAGroupTheWordsOfAPicturesLineThatCameAfterItAreItsCaption()
+{
+    const QByteArray sea = QByteArray::fromHex("0102030405060708");
+    makeLog(0);
+    open(Kind::Group);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    // The photo comes as a member's file does: its offer first, its bytes after its line.
+    const QString path = photo(QStringLiteral("sea.png"));
+    ToxFile file(100, 0, QStringLiteral("sea.png"), QString(),
+                 static_cast<uint64_t>(QFileInfo(path).size()), ToxFile::RECEIVING);
+    file.status = ToxFile::INITIALIZING;
+    file.resumeFileId = Air::FileLine::makeTag(sea, Air::FileLine::fileIndex);
+    log->onFileUpdated(maryam, file);
+    Message line;
+    line.isAction = false;
+    line.content = headerOf(QStringLiteral("Omar")) + QStringLiteral("The sea");
+    line.timestamp = QDateTime::fromMSecsSinceEpoch(QDateTime::currentMSecsSinceEpoch() + 400);
+    log->onMessageReceived(maryam, line);
+    file.status = ToxFile::FINISHED;
+    file.filePath = path;
+    log->onFileUpdated(maryam, file);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    ChatLogIdx caption{0};
+    QTRY_VERIFY_WITH_TIMEOUT(view->captionOf(ChatLogIdx(size_t{0}), &caption), 5000);
+    QCOMPARE(caption, ChatLogIdx(size_t{1}));
+    QCOMPARE(view->captionWords(ChatLogIdx(size_t{0})), QStringLiteral("The sea"));
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(forwardLineOver(*drawn.at(0)), forwardedFrom(QStringLiteral("Omar")));
 }
 
 /**

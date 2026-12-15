@@ -35,6 +35,7 @@ private slots:
     void aFailedOfferLetsTheWordsGo();
     void wordsThatWaitedLongEnoughGo();
     void aNewSendForgetsTheFilesOfTheLast();
+    void theLineOfAForwardedFileWaitsWithItsIds();
 };
 
 namespace {
@@ -119,6 +120,33 @@ void TestAirWordsAfterFile::aNewSendForgetsTheFilesOfTheLast()
     QVERIFY(!words.hold(QStringLiteral("/m/a.jpg"), false, QStringLiteral("Later")));
     QVERIFY(words.waiting());
     QCOMPARE(texts(words.started(QStringLiteral("/m/a.jpg"))), QStringList{QStringLiteral("A")});
+}
+
+/**
+ * KHANDAQ (inbox #171): the line of a forwarded file waits for its file's offer as words do, and goes with the tag of
+ * the line and the id of its file it was held with.
+ */
+void TestAirWordsAfterFile::theLineOfAForwardedFileWaitsWithItsIds()
+{
+    Air::WordsAfterFile words;
+    words.newSend();
+    words.offered(QStringLiteral("/m/sea.jpg"));
+    Air::WordsAfterFile::Words line;
+    line.text = QStringLiteral("The sea at dawn");
+    line.wireId = QByteArray(32, '\x0f');
+    line.fileId = QByteArray(32, '\x0a');
+    QVERIFY(words.hold(QStringLiteral("/m/sea.jpg"), line));
+    QVERIFY(words.waiting());
+    const QVector<Air::WordsAfterFile::Words> going = words.started(QStringLiteral("/m/sea.jpg"));
+    QCOMPARE(going.size(), 1);
+    QCOMPARE(going.first().text, line.text);
+    QCOMPARE(going.first().wireId, line.wireId);
+    QCOMPARE(going.first().fileId, line.fileId);
+    QVERIFY(!going.first().isAction);
+    // Words of a Send carry none.
+    words.offered(QStringLiteral("/m/b.jpg"));
+    QVERIFY(words.hold(QStringLiteral("/m/b.jpg"), false, QStringLiteral("B")));
+    QVERIFY(words.all().first().wireId.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestAirWordsAfterFile)

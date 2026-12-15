@@ -17,6 +17,7 @@
     along with qTox.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airforward.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/message.h"
 
@@ -45,6 +46,7 @@ public:
 private slots:
     void testSelfMention();
     void testReplyIsNoMention();
+    void testTheHeaderOfAForwardIsNoMention();
     void testOutgoingMessage();
     void testOutgoingReplyKeepsItsHeadInTheFirstPart();
     void testIncomingMessage();
@@ -177,6 +179,33 @@ void TestMessageProcessor::testReplyIsNoMention()
     const QString mention = QStringLiteral("[KQ|m|ABCDEF12:") % name % QStringLiteral("][KQ/m]@")
                             % name % QStringLiteral(", ключ от зала у тебя?");
     QVERIFY(messageHasSelfMention(messageProcessor.processIncomingCoreMessage(false, mention)));
+}
+
+/**
+ * @brief KHANDAQ (15.12.2026, inbox #171): the header lines of a forward name whom it came from, not
+ * whom the author speaks to: a forwarded text, or the line of a forwarded file, that names me there
+ * mentions me only by the words after them.
+ */
+void TestMessageProcessor::testTheHeaderOfAForwardIsNoMention()
+{
+    MessageProcessor::SharedParams sharedParams(tox_max_message_length(), 10 * 1024 * 1024);
+    const QString name = QStringLiteral("K2 Bilal");
+    sharedParams.onUserNameSet(name);
+    sharedParams.setPublicKey(
+        QStringLiteral("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"));
+    auto messageProcessor = MessageProcessor(sharedParams);
+    messageProcessor.enableMentions();
+
+    const QString header = Air::forwardMark() % QStringLiteral("Forwarded from ") % name;
+    // The line of a forwarded photo with its caption, and one of a voice note: the header alone.
+    QVERIFY(!messageHasSelfMention(messageProcessor.processIncomingCoreMessage(
+        false, header % QStringLiteral("\nThe sea at dawn"))));
+    QVERIFY(!messageHasSelfMention(messageProcessor.processIncomingCoreMessage(false, header)));
+    // Words after the header that name me mention me, at the place of those words.
+    const QString named = header % QStringLiteral("\n") % name % QStringLiteral(", look");
+    const Message processed = messageProcessor.processIncomingCoreMessage(false, named);
+    QVERIFY(messageHasSelfMention(processed));
+    QCOMPARE(processed.metadata.front().start, static_cast<size_t>(named.lastIndexOf(name)));
 }
 
 /**

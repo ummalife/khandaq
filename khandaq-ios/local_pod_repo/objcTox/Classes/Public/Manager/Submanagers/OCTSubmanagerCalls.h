@@ -154,4 +154,12 @@
  */
 - (NSUInteger)receivedVideoFrameCount;
 
+#if DEBUG
+/**
+ * KHANDAQ (CALL-04): a walk's drawn camera stops and starts again as a camera the system interrupts (QA call media).
+ * Absent from Release builds.
+ */
+- (void)qaPauseCamera:(BOOL)paused;
+#endif
+
 @end

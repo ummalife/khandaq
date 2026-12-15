@@ -25,6 +25,13 @@
 @property (atomic, assign) NSUInteger receivedFrameCount;
 
 /**
+ * KHANDAQ (CALL-04): told on the main queue when the camera stops giving pictures while it sends (its session is
+ * interrupted: the app left the screen without picture in picture, the phone locked, another app took the camera)
+ * and when it gives them again. Not told as sending starts or stops.
+ */
+@property (copy, nonatomic) void (^cameraPausedHandler)(BOOL paused);
+
+/**
  * This must be called prior to using the video session.
  * @param error Pointer to error object.
  * @return YES if successful, otherwise NO.
@@ -99,6 +106,12 @@
  * drawn camera of this engine, and silence from OCTAudioEngine, which plays nothing. Absent from Release builds.
  */
 + (BOOL)qaCallMediaOn;
+
+/**
+ * KHANDAQ (CALL-04): the drawn camera stops and starts again as a camera the system interrupts, and
+ * cameraPausedHandler is told as for one. Nothing while the drawn camera does not send. Absent from Release builds.
+ */
+- (void)qaPauseCamera:(BOOL)paused;
 #endif
 @end
 

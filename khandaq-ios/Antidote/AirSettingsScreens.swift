@@ -709,6 +709,17 @@ final class AirCallsController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_calls")
         view.accessibilityIdentifier = "settings.calls.screen"
+        // KHANDAQ (CALL-04, docs/CALL-ON-TOP.md section 8.4): at the head of the page, on a device with picture in
+        // picture (every one that runs iOS 15 has it).
+        if AirCallOnTop.systemCan {
+            let onTop = AirSettingRow.toggle(title: String(localized: "settings_call_on_top"),
+                                             detail: String(localized: "settings_call_on_top_detail"),
+                                             isOn: AirCallOnTop.enabled(defaults),
+                                             identifier: "settings.call-on-top") { [weak self] on in
+                self?.defaults.set(on, forKey: AirCallOnTop.enabledKey)
+            }
+            addSection(nil, rows: [onTop])
+        }
         qualityRows = AirCallsController.audioQualities.map { quality in
             let row = AirChoiceRow(title: String(localized: quality.key))
             row.accessibilityIdentifier = "settings.call-quality.\(quality.name)"

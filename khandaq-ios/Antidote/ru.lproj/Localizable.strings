@@ -202,6 +202,8 @@
 "settings_group_system_messages" = "Системные сообщения групп";
 /* Settings screen menu */
 "settings_udp_enabled" = "Использовать UDP";
+"settings_call_on_top" = "Звонок поверх других окон";
+"settings_call_on_top_detail" = "Видеозвонок остаётся на экране в режиме «Картинка в картинке», пока вы в других приложениях.";
 "settings_call_audio_vpio" = "Подавление эха и шума";
 "settings_call_audio_vpio_detail" = "Голосовая обработка Apple убирает из микрофона звук динамика и ровный шум. Действует со следующего звонка.";
 "settings_call_agc" = "Автоуровень микрофона";

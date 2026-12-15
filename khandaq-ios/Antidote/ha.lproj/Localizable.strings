@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Yi amfani da UDP";
 
+"settings_call_on_top" = "Ajiye kiran a saman sauran tagogi";
+
+"settings_call_on_top_detail" = "Kiran bidiyo yana kasancewa a allo a matsayin hoto cikin hoto yayin da kake amfani da wasu manhajoji.";
+
 "settings_call_audio_vpio" = "Rage amsa-kuwwa da hayaniya";
 
 "settings_call_audio_vpio_detail" = "Sarrafa murya na Apple yana cire sautin lasifika da hayaniya mai ɗorewa daga makirufonku. Yana fara aiki daga kira na gaba.";

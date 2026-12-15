@@ -856,6 +856,17 @@ extension CallCoordinator {
             + " friend_sends_video=\(call.friendSendingVideo ? 1 : 0) frames_in=\(framesIn)"
             + " feed=\(stage?.videoFeed != nil ? 1 : 0) preview=\(stage?.videoPreviewLayer != nil ? 1 : 0)"
             + " screen=\(screen.map { String(describing: type(of: $0)) } ?? "none")"
+            + " picture=\(stage?.pictureShown == true ? 1 : 0)"
+    }
+
+    /// KHANDAQ (CALL-04): the drawn camera interrupted as the system interrupts a camera, or back: false without a
+    /// call.
+    func qaCameraPause(_ paused: Bool) -> Bool {
+        guard activeCall != nil, let calls = submanagerCalls else {
+            return false
+        }
+        calls.qaPauseCamera(paused)
+        return true
     }
 
     /// The camera button of the call screen, pressed to `on`: false when no call screen stands.

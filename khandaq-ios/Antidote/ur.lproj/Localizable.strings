@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP استعمال کریں";
 
+"settings_call_on_top" = "کال کو سب سے اوپر رکھیں";
+
+"settings_call_on_top_detail" = "جب آپ دوسری ایپس استعمال کرتے ہیں تو ویڈیو کال تصویر میں تصویر کی صورت میں اسکرین پر رہتی ہے۔";
+
 "settings_call_audio_vpio" = "گونج اور شور میں کمی";
 
 "settings_call_audio_vpio_detail" = "Apple کی وائس پروسیسنگ آپ کے مائیکروفون سے اسپیکر کی آواز اور مسلسل شور نکال دیتی ہے۔ اگلی کال سے لاگو ہوگا۔";

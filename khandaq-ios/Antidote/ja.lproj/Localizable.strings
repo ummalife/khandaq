@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDPを使用";
 
+"settings_call_on_top" = "通話を最前面に表示";
+
+"settings_call_on_top_detail" = "ほかのアプリを使っている間、ビデオ通話はピクチャ・イン・ピクチャで画面に表示されたままになります。";
+
 "settings_call_audio_vpio" = "エコーとノイズの低減";
 
 "settings_call_audio_vpio_detail" = "Appleの音声処理により、スピーカーの音と一定のノイズをマイクの音声から取り除きます。次の通話から適用されます。";

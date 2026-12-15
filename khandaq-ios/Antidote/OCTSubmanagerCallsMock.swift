@@ -47,6 +47,10 @@ class OCTSubmanagerCallsMock: NSObject, OCTSubmanagerCalls {
         return 0
     }
 
+    #if DEBUG
+    func qaPauseCamera(_ paused: Bool) {}
+    #endif
+
     func getVideoCallPreview(_ completionBlock: @escaping (CALayer?) -> Void) {
         // nop
     }

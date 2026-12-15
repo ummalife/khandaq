@@ -139,6 +139,7 @@
   "A small window of the call stays over other programs while Khandaq's window is minimised or behind them.": "Khandaqのウインドウが最小化されているか他のプログラムの後ろにある間、通話の小さなウインドウが他のプログラムの上に表示されます。",
   "A sound when you send or receive a message in an open chat": "開いているチャットでメッセージを送受信したときに鳴るサウンド",
   "A username cannot contain spaces.": "ユーザー名にスペースは使えません。",
+  "A video call stays on the screen in picture in picture while you use other apps.": "ほかのアプリを使っている間、ビデオ通話はピクチャ・イン・ピクチャで画面に表示されたままになります。",
   "A voice message lasts up to 5 minutes: this one was sent": "ボイスメッセージは最長5分です：このメッセージは送信されました",
   "A window for each chat": "チャットごとにウィンドウを開く",
   "AEC delay": "AECの遅延",

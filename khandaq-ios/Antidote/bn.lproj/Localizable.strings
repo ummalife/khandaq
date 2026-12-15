@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP ব্যবহার করুন";
 
+"settings_call_on_top" = "কলকে সবার উপরে রাখুন";
+
+"settings_call_on_top_detail" = "আপনি অন্য অ্যাপ ব্যবহার করার সময় ভিডিও কল পিকচার-ইন-পিকচারে স্ক্রিনে থাকে।";
+
 "settings_call_audio_vpio" = "ইকো ও নয়েজ কমানো";
 
 "settings_call_audio_vpio_detail" = "Apple-এর ভয়েস প্রসেসিং আপনার মাইক্রোফোন থেকে স্পিকারের শব্দ ও একটানা নয়েজ সরিয়ে দেয়। পরের কল থেকে কার্যকর হবে।";

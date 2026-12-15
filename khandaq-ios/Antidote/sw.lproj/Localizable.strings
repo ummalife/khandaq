@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Tumia UDP";
 
+"settings_call_on_top" = "Weka simu juu ya madirisha mengine";
+
+"settings_call_on_top_detail" = "Simu ya video hubaki kwenye skrini kama picha ndani ya picha unapotumia programu nyingine.";
+
 "settings_call_audio_vpio" = "Kupunguza mwangwi na kelele";
 
 "settings_call_audio_vpio_detail" = "Uchakataji wa sauti wa Apple huondoa sauti ya spika na kelele ya kudumu kutoka kwenye maikrofoni yako. Hutumika kuanzia simu inayofuata.";

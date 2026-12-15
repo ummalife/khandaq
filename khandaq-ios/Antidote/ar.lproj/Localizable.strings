@@ -358,6 +358,8 @@
 "settings_longer_bg_mode_description" = "تحصل الرسائل على وقت أطول للإرسال بعد مغادرة التطبيق، لكن خادم الإشعارات يعرف الشبكة التي يتصل بها هذا الجهاز.";
 "settings_import_profile_invalid_file" = "الملف المحدد ليس ملف Tox شخصيا صالحا (.tox).";
 "settings_group_system_messages" = "رسائل النظام في المجموعات";
+"settings_call_on_top" = "إبقاء المكالمة فوق النوافذ";
+"settings_call_on_top_detail" = "تبقى مكالمة الفيديو على الشاشة في وضع صورة داخل صورة أثناء استخدامك تطبيقات أخرى.";
 "settings_call_audio_vpio" = "إلغاء الصدى والضوضاء";
 "settings_call_audio_vpio_detail" = "تزيل معالجة الصوت من Apple صوت السماعة والضجيج الثابت من الميكروفون. يسري من المكالمة التالية.";
 "settings_call_agc" = "المستوى التلقائي للميكروفون";

@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP verwenden";
 
+"settings_call_on_top" = "Anruf im Vordergrund halten";
+
+"settings_call_on_top_detail" = "Ein Videoanruf bleibt als Bild-in-Bild auf dem Bildschirm, während Sie andere Apps verwenden.";
+
 "settings_call_audio_vpio" = "Echo- und Rauschunterdrückung";
 
 "settings_call_audio_vpio_detail" = "Die Sprachverarbeitung von Apple entfernt den Ton des Lautsprechers und gleichmäßige Geräusche aus Ihrem Mikrofon. Gilt ab dem nächsten Anruf.";

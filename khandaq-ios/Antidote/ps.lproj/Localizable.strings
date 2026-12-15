@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "د UDP کارول";
 
+"settings_call_on_top" = "زنګ له نورو کړکیو پورته ساتل";
+
+"settings_call_on_top_detail" = "کله چې تاسو نور اپلیکیشنونه کاروئ، ویډیو زنګ د انځور په انځور کې پر پرده پاتې کېږي.";
+
 "settings_call_audio_vpio" = "د انګازې او شور کمول";
 
 "settings_call_audio_vpio_detail" = "د Apple د غږ پروسس ستاسو له مایکروفون څخه د سپیکر غږ او دوامداره شور لرې کوي. له راتلونکي زنګ څخه پلي کېږي.";

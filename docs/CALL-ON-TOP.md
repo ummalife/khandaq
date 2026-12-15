@@ -4,23 +4,22 @@ A call with a person stays in sight while the person works in another program: o
 picture in picture; on a computer a small window of the call stays over the other programs. This document is the
 contract of that small window on the desktop, and what each system allows.
 
-**Status:** contract, 13.12.2026; the desktop builds it. **Clients:** the desktop (`khandaq-desktop`: macOS, Windows,
-Linux). Android has it already (below); iOS is wave 3 of [PARITY.md](PARITY.md). **PARITY:** CALL-04. Nothing travels:
-no packet, no file; one setting of this computer.
+**Status:** contract, 13.12.2026; the desktop builds it, iOS since 15.12.2026 (section 8). **Clients:** the desktop
+(`khandaq-desktop`: macOS, Windows, Linux) and iOS. Android has it already (below). **PARITY:** CALL-04. Nothing
+travels: no packet, no file; one setting of this computer or phone.
 
 Paths are short: the desktop under `khandaq-desktop/src/`, Android under
 `khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`. Line numbers are those
 of master `a971c8a5f`.
 
-The rule of section 2 has cases, but one client draws a window of its own for it, so they are a table here and in the
-desktop's test, not vectors in `tools/`. A second client that takes the rule takes the table into `tools/` first.
+The rule of section 2 has cases. iOS took the rule second, so they are vectors: `tools/call-on-top/call_on_top_vectors.json`, written by `build_call_on_top_vectors.py` with the rule of each client as a reference: the scene of the desktop and its small window, the scene of iOS and its picture in picture. iOS's test reads them; the desktop's test still holds the table in its own code (PARITY CALL-04: next).
 
 ## 0. What the clients do today
 
 | | Android | iOS | Desktop |
 |---|---|---|---|
 | Leaving the call | picture in picture when the person leaves the call screen during a call (`CallingActivity.onUserLeaveHint`, `enterPipIfPossible`, 9:16), the controls of the screen hidden in it; a tap brings the call screen back (the system) | the call screen goes with the app; CallKit keeps the call in the system's bar | the call stays in its conversation, in the band under the name (`widget/air/airmediaparts.h` `AirCallBand`) and, for video, the stage (`video/netcamview.h`); nothing of it shows once the window is minimised, hidden or behind another program |
-| A window over other programs | the system's picture in picture | none | none: no `Qt::WindowStaysOnTopHint` anywhere |
+| A window over other programs | the system's picture in picture | none until 15.12.2026; now the system's picture in picture of a video call (section 8) | none: no `Qt::WindowStaysOnTopHint` anywhere |
 | The camera in a call | a switch on the call screen | Camera on the call screen | none: a call that is on takes no change of its video (`widget/form/chatform.cpp:1341`) |
 
 ## 1. The small window of a call (desktop)
@@ -122,6 +121,8 @@ while Khandaq's window is minimised or behind them." It takes effect at once, in
 keep a window on top (section 5) the switch is off and cannot be turned, and its line says why: "Wayland does not let
 a program keep its window over others." It is kept in `khandaq.ini` (the computer's), like the other rows of Calls.
 
+iOS keeps the setting on the phone, and shows it only where the device has picture in picture (8.4).
+
 ## 4. The camera in a video call (desktop)
 
 The small window offers Camera in a video call, so the stage gets it too (the row of the stage in the window: Camera,
@@ -141,7 +142,7 @@ word "Camera" under its circle:
 | System | Kept on top | How | Limits |
 |---|---|---|---|
 | Android | yes | the system's picture in picture | as the system draws it: its own buttons, no controls of ours |
-| iOS | no | wave 3 (PARITY CALL-04) | |
+| iOS | yes, for a video call | the system's picture in picture (`AVPictureInPictureVideoCallViewController`, iOS 15), started by itself as Khandaq leaves the screen (section 8); an audio call in the background is the system's call bar (CallKit), not a window of ours | its own buttons, no controls of ours; our camera goes on in it on iOS 18 and later, not on iOS 15 to 17 (section 8.3) |
 | macOS | yes | a floating panel (`Qt::Tool`, `Qt::WindowStaysOnTopHint`, shown while Khandaq is not active: `Qt::WA_MacAlwaysShowToolWindow`); a panel that does not make Khandaq the active program when its controls are pressed, on every desktop (Space) and over a program in full screen (`NSWindowCollectionBehaviorCanJoinAllSpaces`, `FullScreenAuxiliary`) | |
 | Windows | yes | a topmost tool window without a taskbar button (`WS_EX_TOPMOST`, `WS_EX_TOOLWINDOW` through Qt) that a click does not activate (`WS_EX_NOACTIVATE`, set by Khandaq: Qt's `Qt::WindowDoesNotAcceptFocus` does not set it) | a program in exclusive full screen (some games) covers it |
 | Linux, X11 (also XWayland, where Qt 5 runs as an X11 program, as under GNOME) | yes | `_NET_WM_STATE_ABOVE` and a utility window through Qt | the window manager decides: one that ignores the hint leaves it in the stack as any window |
@@ -171,3 +172,73 @@ word "Camera" under its circle:
   checked there is said), on Linux in X in a container.
 - Not checkable here: how it looks over a person's own programs on a screen someone looks at, Wayland on a real
   desktop, a program in exclusive full screen on Windows.
+
+## 8. iOS: picture in picture of a video call
+
+Since 15.12.2026 (`khandaq-ios/Antidote/AirCallOnTop.swift`).
+
+### 8.1 When it shows
+
+The rule of section 2 with the scene of a phone (`AirCallOnTop.pictureInPicture`, the vectors' `ios`): a call that is
+on or ours that rings; a video call (their video comes or our camera is on; for ours that rings, it started with
+video); Khandaq out of the screen; the lock not up (its screen does not show; during a call the lock waits for the
+call's end, DESIGN-spaces.md 13.1); Keep the call on top on (8.4); the device has picture in picture
+(`AVPictureInPictureController.isPictureInPictureSupported`). The phone takes the cases of section 2 so:
+
+- 3 and 5, a call with sound alone in the background: no picture. Apple's picture in picture of a call is for a video
+  call (`AVPictureInPictureController_VideoCallSupport.h`); the system's call bar (CallKit: the green bar, the Dynamic
+  Island) carries a call with sound alone. Today it carries the calls that came to us: ours do not go through CallKit
+  yet (PARITY CALL-04: next, in a change of its own for the ringback of SOUNDS.md rules 5 and 6 and the audio session).
+- 6 does not occur: a phone shows one window of Khandaq.
+- 7, ours that rings: the picture with "Calling", and no End in it (8.2).
+- 12: a device without picture in picture. Every one that runs iOS 15 has it; the simulator has none.
+
+It starts by itself as Khandaq leaves the screen (`canStartPictureInPictureAutomaticallyFromInline`, set from the rule
+whenever the call screen changes and again as Khandaq is about to leave); a person who turned off Start Automatically
+in the system's settings (General > Picture in Picture) keeps it from starting, which Khandaq cannot see. It goes as
+soon as the rule stops holding (the setting turned off, the lock up), when the call ends (with its content: the content
+of a video call only while the call is on), and as Khandaq comes back to the screen (the system); a tap on it brings the
+call screen back.
+
+### 8.2 What it shows
+
+`AirCallPictureContent`, an `AVPictureInPictureVideoCallViewController`: their video fills it (the call screen's feed,
+lent while the picture shows and given back after; a feed that comes or goes meanwhile goes to the picture). Until their
+first picture, and while they send none, their tile at 64 pt (their photo, else their initials in their tone) on
+`lock-top`, their name under it in the body size and, while ours rings, "Calling" in the caption size, `fixed-white`.
+It takes no touches: the system draws its own buttons over it (back to Khandaq, close); the microphone, the camera and
+End stay on the call screen and in the system's call bar, as Android's picture in picture has no controls of ours.
+
+### 8.3 Our camera
+
+- iOS 18 and later: our camera keeps sending while the picture shows. `AVCaptureSession.multitaskingCameraAccessEnabled`
+  is open to a voip app linked on iOS 18 or later without an entitlement (AVCaptureSession.h,
+  `multitaskingCameraAccessSupported`); objcTox sets it before the session runs (`OCTVideoEngine
+  allowCameraWhileMultitasking`). Not while the phone is locked or the picture is moved off the screen (AVKit).
+- iOS 15 to 17: only with the entitlement `com.apple.developer.avfoundation.multitasking-camera-access`, given by Apple
+  on request (developer.apple.com/contact/request/multitasking-camera-access), which only the owner of the account can
+  make; not requested (decided 15.12.2026). There our video stops in the background, and the call goes on with sound.
+- While the camera gives no pictures in the middle of a video call (its session interrupted: the background without
+  picture in picture, iOS 15 to 17, the phone locked, another app took the camera), our video goes at a rate of 0,
+  which toxav tells the other side as a state without our video, so they show our photo and not our last picture; when
+  it gives pictures again, the call's rate again (`OCTSubmanagerCallsImpl cameraPaused:`). The call screen's Camera
+  stays as it was.
+
+### 8.4 The setting
+
+Settings > Calls, at the head of the page: Keep the call on top (the desktop's words), on by default, a setting of the
+phone (`UserDefaults`, `KhandaqKeepCallOnTop`), with its line: "A video call stays on the screen in picture in picture
+while you use other apps." A device without picture in picture has no such row.
+
+### 8.5 How it is checked
+
+- The rule: the vectors (`AirCallOnTopTests`), each clause red on a mutant of its own.
+- The life of the picture with a made-up controller in place of the system's (`AirCallPictureLifeTests`): built with
+  the call screen where the device has picture in picture; started by itself only as the rule says; none while the
+  lock is up or the setting is off, and the one that shows goes; the end of the call takes it and its content; their
+  video lent and given back. A mutant on each. What it shows: `AirCallPictureTests`.
+- The camera's pause: a walk on the simulator with the drawn camera (the QA link `camera_pause`) against a toxcore peer
+  of the walk: the peer told there is no video, then video again.
+- Not checked here: the system's window and its start by itself (the simulator has no picture in picture:
+  `isPictureInPictureSupported` is false there), our real camera in it, iOS 15 to 17, the system's call bar. The owner
+  checks them on a phone, in TestFlight.

@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Usa UDP";
 
+"settings_call_on_top" = "Tieni la chiamata in primo piano";
+
+"settings_call_on_top_detail" = "Una videochiamata resta sullo schermo in Picture in Picture mentre usi altre app.";
+
 "settings_call_audio_vpio" = "Riduzione di eco e rumore";
 
 "settings_call_audio_vpio_detail" = "L’elaborazione vocale di Apple elimina dal microfono il suono dell’altoparlante e il rumore costante. Si applica dalla prossima chiamata.";

@@ -89,6 +89,10 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
         self.audioEngine.toxav = self.toxAV;
         self.videoEngine = [OCTVideoEngine new];
         self.videoEngine.toxav = self.toxAV;
+        __weak OCTSubmanagerCallsImpl *weakSelf = self;
+        self.videoEngine.cameraPausedHandler = ^(BOOL paused) {
+            [weakSelf cameraPaused:paused];
+        };
 
         status = [self.videoEngine setupAndReturnError:error];
     });
@@ -252,6 +256,13 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 {
     return [self.videoEngine videoFeed];
 }
+
+#if DEBUG
+- (void)qaPauseCamera:(BOOL)paused
+{
+    [self.videoEngine qaPauseCamera:paused];
+}
+#endif
 
 - (NSUInteger)receivedVideoFrameCount
 {
@@ -537,6 +548,30 @@ static NSString *const kOCTCallAudioBitRateKey = @"KhandaqCallAudioBitRate";
 }
 
 #pragma mark Video bit rate
+
+/**
+ * KHANDAQ (CALL-04): while the camera gives no pictures in the middle of a video call of ours, our video goes at a
+ * rate of 0, which toxav tells the other side as a state without our video, so they show our photo and not our last
+ * picture; when it gives pictures again, the call's rate again. The call's camera switch stays as it is.
+ */
+- (void)cameraPaused:(BOOL)paused
+{
+    OCTCall *call = [self getCurrentCallForFriendNumber:self.videoEngine.friendNumber];
+    if (! call || call.status != OCTCallStatusActive || ! call.videoIsEnabled || [call isPaused]) {
+        return;
+    }
+    if (paused) {
+        [self stopVideoBitRateAdaptation];
+        NSError *error;
+        if (! [self setVideoBitrate:kOCTToxAVVideoBitRateDisable forCall:call error:&error]) {
+            OCTLogInfo(@"video rate 0 for a camera that gives no pictures not set: %@", error);
+        }
+    }
+    else {
+        OCTFriend *friend = [call.chat.friends firstObject];
+        [self startVideoBitRateAdaptationForFriend:friend.friendNumber];
+    }
+}
 
 /// The clock of the video bit rate: monotonic, in seconds.
 - (NSTimeInterval)videoBitRateClock

@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "استفاده از UDP";
 
+"settings_call_on_top" = "نگه داشتن تماس روی پنجره‌های دیگر";
+
+"settings_call_on_top_detail" = "وقتی از برنامه‌های دیگر استفاده می‌کنید، تماس تصویری به‌صورت تصویر در تصویر روی صفحه می‌ماند.";
+
 "settings_call_audio_vpio" = "کاهش پژواک و نویز";
 
 "settings_call_audio_vpio_detail" = "پردازش صدای Apple صدای بلندگو و نویز ثابت را از میکروفون شما حذف می‌کند. از تماس بعدی اعمال می‌شود.";

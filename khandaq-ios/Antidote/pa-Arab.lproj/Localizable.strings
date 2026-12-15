@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP ورتو";
 
+"settings_call_on_top" = "کال نوں سب توں اُتے رکھو";
+
+"settings_call_on_top_detail" = "جدوں تسیں دوجیاں ایپاں ورتدے او، ویڈیو کال تصویر وچ تصویر بن کے سکرین اُتے رہندی اے۔";
+
 "settings_call_audio_vpio" = "گونج تے شور گھٹاؤ";
 
 "settings_call_audio_vpio_detail" = "Apple دی آواز پروسیسنگ سپیکر دی آواز تے لگاتار شور تہاڈے مائیکروفون وچوں کڈھ دیندی اے۔ اگلی کال توں لاگو۔";

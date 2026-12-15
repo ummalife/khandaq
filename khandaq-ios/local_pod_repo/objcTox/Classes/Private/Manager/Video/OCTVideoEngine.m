@@ -43,6 +43,8 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 // read by isSendingVideo from any thread, and the number of the next picture (processing queue).
 @property (atomic, strong) dispatch_source_t qaFrameTimer;
 @property (nonatomic, assign) NSUInteger qaFrameNumber;
+// KHANDAQ (CALL-04): the drawn camera stands paused as an interrupted camera (qaPauseCamera:); processing queue.
+@property (nonatomic, assign) BOOL qaCameraPaused;
 #endif
 
 @end
@@ -65,6 +67,16 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 #if ! TARGET_OS_SIMULATOR
     _captureSession = [AVCaptureSession new];
     [self applyCapturePresetForPosition:AVCaptureDevicePositionFront];
+    // KHANDAQ (CALL-04): the camera stops giving pictures while the system interrupts its session; the call is told.
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center addObserver:self
+               selector:@selector(captureSessionWasInterrupted:)
+                   name:AVCaptureSessionWasInterruptedNotification
+                 object:_captureSession];
+    [center addObserver:self
+               selector:@selector(captureSessionInterruptionEnded:)
+                   name:AVCaptureSessionInterruptionEndedNotification
+                 object:_captureSession];
 #endif
 
     _dataOutput = [AVCaptureVideoDataOutput new];
@@ -274,6 +286,7 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     dispatch_async(self.processingQueue, ^{
 #if DEBUG
         if ([OCTVideoEngine qaCallMediaOn]) {
+            self.qaCameraPaused = NO;
             [self qaStartFrames];
             return;
         }
@@ -281,6 +294,7 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
         if ([self isSendingVideo]) {
             return;
         }
+        [self allowCameraWhileMultitasking];
         [self.captureSession startRunning];
     });
 }
@@ -292,6 +306,7 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 
     dispatch_async(self.processingQueue, ^{
 #if DEBUG
+        self.qaCameraPaused = NO;
         [self qaStopFrames];
 #endif
 
@@ -300,6 +315,46 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
         }
 
         [self.captureSession stopRunning];
+    });
+}
+
+/**
+ * KHANDAQ (CALL-04): the camera keeps giving pictures while the app is in picture in picture (iOS 16 and later; a
+ * voip app linked on iOS 18 or later needs no entitlement for it, AVCaptureSession.h). Set before the session runs;
+ * on the processing queue. Before iOS 18 an iPhone still stops the camera in the background.
+ */
+- (void)allowCameraWhileMultitasking
+{
+#if TARGET_OS_IPHONE
+    if (@available(iOS 16.0, *)) {
+        AVCaptureSession *session = self.captureSession;
+        if (session.isMultitaskingCameraAccessSupported && ! session.isMultitaskingCameraAccessEnabled) {
+            session.multitaskingCameraAccessEnabled = YES;
+            OCTLogInfo(@"the camera keeps giving pictures while multitasking");
+        }
+    }
+#endif
+}
+
+- (void)captureSessionWasInterrupted:(NSNotification *)notification
+{
+    OCTLogInfo(@"the camera is interrupted: %@", notification.userInfo[AVCaptureSessionInterruptionReasonKey]);
+    [self tellCameraPaused:YES];
+}
+
+- (void)captureSessionInterruptionEnded:(NSNotification *)notification
+{
+    OCTLogInfo(@"the camera gives pictures again");
+    [self tellCameraPaused:NO];
+}
+
+- (void)tellCameraPaused:(BOOL)paused
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        void (^handler)(BOOL) = self.cameraPausedHandler;
+        if (handler) {
+            handler(paused);
+        }
     });
 }
 
@@ -662,6 +717,28 @@ static const int64_t kOCTQAFramesPerSecond = 30;
     self.qaFrameTimer = timer;
     dispatch_resume(timer);
     OCTLogInfo(@"QA call media: the drawn camera starts");
+}
+
+- (void)qaPauseCamera:(BOOL)paused
+{
+    dispatch_async(self.processingQueue, ^{
+        if (paused) {
+            if (! self.qaFrameTimer) {
+                return;
+            }
+            [self qaStopFrames];
+            self.qaCameraPaused = YES;
+        }
+        else {
+            if (! self.qaCameraPaused) {
+                return;
+            }
+            self.qaCameraPaused = NO;
+            [self qaStartFrames];
+        }
+        OCTLogInfo(@"QA call media: the drawn camera is %@", paused ? @"interrupted" : @"back");
+        [self tellCameraPaused:paused];
+    });
 }
 
 /// On the processing queue: the drawn camera stops, if it runs.

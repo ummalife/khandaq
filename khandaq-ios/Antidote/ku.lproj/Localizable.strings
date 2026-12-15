@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP bi kar bînin";
 
+"settings_call_on_top" = "Bangê li ser pencereyên din bihêlin";
+
+"settings_call_on_top_detail" = "Dema ku hûn sepanên din bi kar tînin, banga vîdyoyî wekî wêne di nav wêneyê de li ser ekranê dimîne.";
+
 "settings_call_audio_vpio" = "Kêmkirina olan û xişxişê";
 
 "settings_call_audio_vpio_detail" = "Pêvajoya dengî ya Apple dengê bilindgoyê û xişxişa domdar ji mîkrofona we radike. Ji banga din ve derbasdar e.";

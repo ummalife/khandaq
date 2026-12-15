@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Utiliser UDP";
 
+"settings_call_on_top" = "Garder l’appel au premier plan";
+
+"settings_call_on_top_detail" = "Un appel vidéo reste à l’écran en image dans l’image pendant que vous utilisez d’autres apps.";
+
 "settings_call_audio_vpio" = "Réduction de l’écho et du bruit";
 
 "settings_call_audio_vpio_detail" = "Le traitement de la voix d’Apple retire de votre micro le son du haut-parleur et les bruits constants. S’applique à partir du prochain appel.";

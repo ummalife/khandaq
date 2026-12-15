@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP kullan";
 
+"settings_call_on_top" = "Aramayı üstte tut";
+
+"settings_call_on_top_detail" = "Diğer uygulamaları kullanırken görüntülü arama, resim içinde resim olarak ekranda kalır.";
+
 "settings_call_audio_vpio" = "Yankı ve gürültü azaltma";
 
 "settings_call_audio_vpio_detail" = "Apple’ın ses işleme özelliği, hoparlörün sesini ve sürekli gürültüyü mikrofonunuzdan temizler. Bir sonraki aramadan itibaren geçerli olur.";

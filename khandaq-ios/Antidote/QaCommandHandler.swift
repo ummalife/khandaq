@@ -293,6 +293,13 @@ enum QaCommandHandler {
             let pressed = coordinator.callCoordinator.qaCamera(on: on)
             logDone(action, detail: "on=\(on ? 1 : 0) pressed=\(pressed ? 1 : 0)")
 
+        case "camera_pause":
+            // KHANDAQ (CALL-04): camera_pause?on=1|0, the drawn camera interrupted as the system interrupts a camera
+            // (the app out of the screen without picture in picture), or back.
+            let on = param("on") == "1"
+            let done = coordinator.callCoordinator.qaCameraPause(on)
+            logDone(action, detail: "on=\(on ? 1 : 0) call=\(done ? 1 : 0)")
+
         case "call_state":
             // KHANDAQ (task 33): what the call screen goes by: the call, the frames that came, the feed.
             logDone(action, detail: coordinator.callCoordinator.qaCallState())

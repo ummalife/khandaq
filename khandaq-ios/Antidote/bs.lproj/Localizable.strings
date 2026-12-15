@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Koristi UDP";
 
+"settings_call_on_top" = "Drži poziv iznad drugih prozora";
+
+"settings_call_on_top_detail" = "Video poziv ostaje na ekranu kao slika u slici dok koristite druge aplikacije.";
+
 "settings_call_audio_vpio" = "Smanjenje eha i šuma";
 
 "settings_call_audio_vpio_detail" = "Appleova obrada glasa uklanja zvuk zvučnika i stalnu buku iz vašeg mikrofona. Važi od sljedećeg poziva.";

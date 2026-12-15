@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Përdor UDP";
 
+"settings_call_on_top" = "Mbaje thirrjen sipër dritareve të tjera";
+
+"settings_call_on_top_detail" = "Thirrja me video mbetet në ekran si figurë brenda figurës ndërsa përdorni aplikacione të tjera.";
+
 "settings_call_audio_vpio" = "Reduktimi i jehonës dhe zhurmës";
 
 "settings_call_audio_vpio_detail" = "Përpunimi i zërit nga Apple heq nga mikrofoni juaj tingullin e altoparlantit dhe zhurmën e vazhdueshme. Vlen nga thirrja e ardhshme.";

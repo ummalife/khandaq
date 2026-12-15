@@ -1,0 +1,366 @@
+{
+ "rule": "docs/CALL-ON-TOP.md, section 2",
+ "cases": [
+  {
+   "case": 1,
+   "says": "No call, Khandaq minimised",
+   "desktop": {
+    "call": "none",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "none",
+    "video": false,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 2,
+   "says": "An audio call that is on, Khandaq in front",
+   "desktop": {
+    "call": "on",
+    "windowShown": true,
+    "active": true,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": false,
+    "appInFront": true,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 3,
+   "says": "An audio call that is on, Khandaq minimised (iOS: in the background, where the system's call bar carries an audio call)",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": false,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": true,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 4,
+   "says": "A video call that is on, Khandaq's window shown, another program in front",
+   "desktop": {
+    "call": "on",
+    "windowShown": true,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": true,
+   "iosPictureInPicture": true
+  },
+  {
+   "case": 5,
+   "says": "An audio call that is on, Khandaq hidden in the tray or the menu bar (iOS: in the background)",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": false,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": true,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 6,
+   "says": "An audio call that is on, Khandaq minimised, another window of Khandaq in front",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": true,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": null,
+   "iosNot": "a phone shows one window of Khandaq: none stands in front of a minimised one",
+   "desktopShows": true,
+   "iosPictureInPicture": null
+  },
+  {
+   "case": 7,
+   "says": "Ours rings, Khandaq's window shown, another program in front (iOS: ours rings with video; \"Calling\" in the picture)",
+   "desktop": {
+    "call": "ours",
+    "windowShown": true,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "ours",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": true,
+   "iosPictureInPicture": true
+  },
+  {
+   "case": 8,
+   "says": "Theirs rings for us, Khandaq minimised",
+   "desktop": {
+    "call": "theirs",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "theirs",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 9,
+   "says": "We wait for them to come online (CALL-02), Khandaq minimised",
+   "desktop": {
+    "call": "waiting",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "waiting",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 10,
+   "says": "A call that is on, Khandaq minimised, the lock up (iOS: a video call)",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": false,
+    "locked": true,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": false,
+    "locked": true,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 11,
+   "says": "A call that is on, Khandaq minimised, Keep the call on top off (iOS: a video call)",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": false,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": false,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 12,
+   "says": "A call that is on, Khandaq minimised, the system cannot (Wayland; iOS: no picture in picture on the device)",
+   "desktop": {
+    "call": "on",
+    "windowShown": false,
+    "active": false,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": false
+   },
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": false
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": 13,
+   "says": "A call that is on, Khandaq minimised, then the call ends (iOS: a video call)",
+   "steps": [
+    {
+     "desktop": {
+      "call": "on",
+      "windowShown": false,
+      "active": false,
+      "locked": false,
+      "enabled": true,
+      "canStayOnTop": true
+     },
+     "ios": {
+      "call": "on",
+      "video": true,
+      "appInFront": false,
+      "locked": false,
+      "enabled": true,
+      "systemCan": true
+     },
+     "desktopShows": true,
+     "iosPictureInPicture": true
+    },
+    {
+     "desktop": {
+      "call": "none",
+      "windowShown": false,
+      "active": false,
+      "locked": false,
+      "enabled": true,
+      "canStayOnTop": true
+     },
+     "ios": {
+      "call": "none",
+      "video": true,
+      "appInFront": false,
+      "locked": false,
+      "enabled": true,
+      "systemCan": true
+     },
+     "desktopShows": false,
+     "iosPictureInPicture": false
+    }
+   ]
+  },
+  {
+   "case": 14,
+   "says": "A video call that is on, Khandaq's window shown with a picture opened in front of it, Khandaq active",
+   "desktop": {
+    "call": "on",
+    "windowShown": true,
+    "active": true,
+    "locked": false,
+    "enabled": true,
+    "canStayOnTop": true
+   },
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": true,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": false,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": "ios-1",
+   "says": "Ours rings without video, Khandaq in the background: the system's call bar, once ours go through CallKit (PARITY CALL-04: next)",
+   "desktop": null,
+   "ios": {
+    "call": "ours",
+    "video": false,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": null,
+   "iosPictureInPicture": false
+  },
+  {
+   "case": "ios-2",
+   "says": "A video call that is on, Khandaq in the background: picture in picture",
+   "desktop": null,
+   "ios": {
+    "call": "on",
+    "video": true,
+    "appInFront": false,
+    "locked": false,
+    "enabled": true,
+    "systemCan": true
+   },
+   "desktopShows": null,
+   "iosPictureInPicture": true
+  }
+ ],
+ "testFiles": {
+  "ios": [
+   "khandaq-ios/AntidoteTests/AirCallOnTopTests.swift"
+  ]
+ }
+}

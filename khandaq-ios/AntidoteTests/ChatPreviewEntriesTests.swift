@@ -348,12 +348,15 @@ final class ChatPreviewEntriesTests: XCTestCase {
                        String(localized: "chat_outgoing_file") + " " + NameDisplay.isolate("voice-1764000000.m4a"))
     }
 
-    /// The box of a photo or a video has the shape of its picture, three quarters of its box in the conversation.
+    /// The box of a photo or a video is three quarters of its box in the conversation, the box of docs/MEDIA-BOX.md
+    /// (inbox #170 and #177): 300 wide in the picture's shape held between 3:4 and 16:9, 4:3 while the shape is not
+    /// known; a place's map as wide as a photo of 4:3.
     func testAPicturesBoxHasItsShape() {
-        XCTAssertEqual(ChatPreviewController.mediaBox(for: CGSize(width: 4000, height: 3000)), CGSize(width: 180, height: 135))
-        XCTAssertEqual(ChatPreviewController.mediaBox(for: CGSize(width: 1080, height: 1920)), CGSize(width: 127, height: 225))
-        XCTAssertEqual(ChatPreviewController.mediaBox(for: nil), CGSize(width: 180, height: 135))
-        XCTAssertEqual(ChatPreviewController.mapBox, CGSize(width: 180, height: 83))
+        XCTAssertEqual(ChatPreviewController.mediaBox(for: CGSize(width: 4000, height: 3000)), CGSize(width: 225, height: 169))
+        // Taller than 3:4: the box of 3:4.
+        XCTAssertEqual(ChatPreviewController.mediaBox(for: CGSize(width: 1080, height: 1920)), CGSize(width: 225, height: 300))
+        XCTAssertEqual(ChatPreviewController.mediaBox(for: nil), CGSize(width: 225, height: 169))
+        XCTAssertEqual(ChatPreviewController.mapBox, CGSize(width: 225, height: 104))
     }
 
     // MARK: Helpers

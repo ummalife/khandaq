@@ -7979,12 +7979,8 @@ public class HelperGroup
                 data_buf.put((byte)0x0);
             }
         }
-        //
-        // TODO: write actual timestamp into buffer
-        data_buf.put((byte)0x0);
-        data_buf.put((byte)0x0);
-        data_buf.put((byte)0x0);
-        data_buf.put((byte)0x0);
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): created, when its row says it was sent, big-endian.
+        data_buf.putInt((int) LargeFileRules.createdOf(g.sent_timestamp));
         //
         byte[] fn = "image.jpg".getBytes(StandardCharsets.UTF_8);
         try
@@ -9649,8 +9645,8 @@ public class HelperGroup
             m.private_message = 0;
             m.group_identifier = groupId.toLowerCase(Locale.ROOT);
             m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
-            m.rcvd_timestamp = System.currentTimeMillis();
-            m.sent_timestamp = m.rcvd_timestamp;
+            // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): dated by when its first BEGIN says it was sent.
+            NgcGroupFileTransfer.dateTheirFile(m, asm.sentMs, System.currentTimeMillis());
             m.text = HelperFiletransfer.buildOutgoingFileMessageText(context_s, displayName, asm.totalSize);
             m.was_synced = false;
             m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
@@ -9714,10 +9710,11 @@ public class HelperGroup
         }
         // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
         // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
+        // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
         change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier,
                                 (groupDb != null) ? groupDb.name : null,
                                 HelperMsgNotification.media_label_for_filename(context_s, displayName),
-                                m.sent_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));
+                                m.rcvd_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));
     }
 
     /** The copy of a file put together for a row deleted while it came. */
@@ -9862,8 +9859,8 @@ public class HelperGroup
             m.private_message = 0;
             m.group_identifier = group_id.toLowerCase(Locale.ROOT);
             m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
-            m.rcvd_timestamp = System.currentTimeMillis();
-            m.sent_timestamp = m.rcvd_timestamp;
+            // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): dated by when its first BEGIN says it was sent.
+            NgcGroupFileTransfer.dateTheirFile(m, asm.sentMs, System.currentTimeMillis());
             m.text = HelperFiletransfer.buildOutgoingFileMessageText(context_s, displayName, asm.totalSize);
             m.was_synced = false;
             m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
@@ -9954,9 +9951,10 @@ public class HelperGroup
                 }
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
+                // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
                 change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname,
                                         HelperMsgNotification.media_label_for_filename(context_s, displayName),
-                                        m.sent_timestamp, m.tox_group_peer_pubkey,
+                                        m.rcvd_timestamp, m.tox_group_peer_pubkey,
                                         PushPreviewSeen.forGroupFile(m.msg_id_hash));
             }
 
@@ -13318,9 +13316,6 @@ public class HelperGroup
             //HelperGeneric.logI(TAG, "group_custom_packet_cb:hash_bytes hex="
             //           + HelperGeneric.bytesToHex(hash_bytes.array(),hash_bytes.arrayOffset(),hash_bytes.limit()));
 
-            // TODO: fix me!
-            long timestamp = ((byte)data[8+32]<<3) + ((byte)data[8+32+1]<<2) + ((byte)data[8+32+2]<<1) + (byte)data[8+32+3];
-
             String filename = "image.jpg";
             try
             {
@@ -13362,8 +13357,9 @@ public class HelperGroup
             m.private_message = 0;
             m.group_identifier = group_id.toLowerCase();
             m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
-            m.rcvd_timestamp = System.currentTimeMillis();
-            m.sent_timestamp = System.currentTimeMillis();
+            // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): dated by when its packet says it was sent.
+            NgcGroupFileTransfer.dateTheirFile(m, LargeFileRules.createdSentMs(data, (int) length),
+                                               System.currentTimeMillis());
             m.message_id_tox = "";
             m.was_synced = false;
             m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
@@ -13436,9 +13432,10 @@ public class HelperGroup
             {
                 // KHANDAQ (0.2.64): the file's kind in words, as for a file of one person (MainActivity).
                 // KHANDAQ (0.2.69, group message wakes): with the event key a wake for the file carried (gf:).
+                // KHANDAQ (GRP-24): told as it came, as before; the time it was sent dates its row only.
                 change_msg_notification(NOTIFICATION_EDIT_ACTION_ADD.value, m.group_identifier, groupname,
                                         HelperMsgNotification.media_label_for_filename(context_s, filename_corrected),
-                                        m.sent_timestamp, m.tox_group_peer_pubkey,
+                                        m.rcvd_timestamp, m.tox_group_peer_pubkey,
                                         PushPreviewSeen.forGroupFile(m.msg_id_hash));
             }
         }

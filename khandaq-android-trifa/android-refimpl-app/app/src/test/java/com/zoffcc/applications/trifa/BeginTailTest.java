@@ -256,8 +256,8 @@ public class BeginTailTest
         assertInOrder(transfer, bare("if (v2 == null)"), bare("BeginTail.keep(msgIdHex, BeginTail.of(data,"),
                       bare("if (isReceiveAlreadyComplete(groupId, msgIdHex))"));
         final String offer = bare(body(read(JAVA + "NgcGroupFileTransfer.java"), "static byte[] beginPacketFor("));
-        assertTrue(offer.contains(
-                bare("return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks), g);")));
+        assertTrue(offer.contains(bare("return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks, "
+                                       + "LargeFileRules.createdOf(g.sent_timestamp)), g);")));
         final String entry = read(JAVA + "AirFileEntry.java");
         assertInOrder(bare(body(entry, "private static void showBefore(")),
                       bare("final BeginTail.Tail tail = toldTail(e);"),

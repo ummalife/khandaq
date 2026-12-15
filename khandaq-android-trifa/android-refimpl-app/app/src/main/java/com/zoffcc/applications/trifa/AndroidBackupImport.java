@@ -696,6 +696,12 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.filesize = BackupContent.whole(f.get("size"));
             m.text = name;
             m.reply_header = line.containsKey("reply") ? (String) line.get("reply") : null;
+            // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member dated by when it said it was sent,
+            // standing at t, when it came; one without sentAt (a backup made before, or by Android) by t.
+            if (!ours && line.containsKey("sentAt"))
+            {
+                NgcGroupFileTransfer.dateTheirFile(m, BackupContent.whole(line.get("sentAt")), t);
+            }
             final long id = orma.insertIntoGroupMessage(m);
             endOf(line, AutoDeleteBook.groupChat(chatId), id);
             if (sha != null)

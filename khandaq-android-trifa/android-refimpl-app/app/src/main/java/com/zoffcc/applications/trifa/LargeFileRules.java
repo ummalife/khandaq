@@ -391,6 +391,63 @@ final class LargeFileRules
                            fileSha256, noticeHash);
     }
 
+    // ---- KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the time a group's file was sent ----
+
+    static final byte VERSION_V1 = 0x01;
+    static final byte PKT_SINGLE = 0x11;
+    /** Where {@code created} stands in a 01 11 and a 01 12: right after the message id. */
+    static final int CREATED_OFFSET = 6 + 1 + 1 + 32;
+    /** The header of a 01 11 before the file's bytes: magic, version, id, msgId, created, name. */
+    static final int SINGLE_HEADER = CREATED_OFFSET + 4 + NAME_FIELD;
+    /** A BEGIN of v1 without the tail of section 11.3: the header, size, chunkPayload, chunks. */
+    static final int BEGIN_V1_LENGTH = SINGLE_HEADER + 8 + 4 + 4;
+    /** The most seconds {@code created} holds: 7 February 2106. */
+    static final long CREATED_MAX = 0xffffffffL;
+
+    /**
+     * What a sender writes in {@code created} of every packet that starts a file of a group: the whole seconds of the
+     * moment its own row of the file is dated by, {@code sentMs}; 0, no time, before 1970 or past what four bytes hold.
+     * A forward is a new row, so it carries the time of the forward (vectors: createdWrite).
+     */
+    static long createdOf(final long sentMs)
+    {
+        if (sentMs < 0L || sentMs / 1000L > CREATED_MAX)
+        {
+            return 0L;
+        }
+        return sentMs / 1000L;
+    }
+
+    /**
+     * The time a group's file says it was sent, in milliseconds, 0 for none (vectors: createdRead): the {@code created}
+     * of a 01 11 holding one byte of file at least, or of a BEGIN of v1 of its 315 bytes or more. A CHUNK, a REQUEST, a
+     * BEGIN of v2, whose offset 40 holds its flags, and a packet cut short say none; so does 0, an older sender's.
+     */
+    static long createdSentMs(@Nullable final byte[] packet, final int length)
+    {
+        final int have = (packet == null) ? 0 : Math.min(length, packet.length);
+        if (have < 8)
+        {
+            return 0L;
+        }
+        for (int i = 0; i < MAGIC.length; i++)
+        {
+            if (packet[i] != MAGIC[i])
+            {
+                return 0L;
+            }
+        }
+        final boolean single = (packet[7] == PKT_SINGLE) && (have > SINGLE_HEADER);
+        final boolean begin = (packet[7] == PKT_BEGIN) && (have >= BEGIN_V1_LENGTH);
+        if ((packet[6] != VERSION_V1) || !(single || begin))
+        {
+            return 0L;
+        }
+        final long created = ((packet[CREATED_OFFSET] & 0xffL) << 24) | ((packet[CREATED_OFFSET + 1] & 0xffL) << 16)
+                             | ((packet[CREATED_OFFSET + 2] & 0xffL) << 8) | (packet[CREATED_OFFSET + 3] & 0xffL);
+        return created * 1000L;
+    }
+
     // ---- KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, and why one stopped ----
 
     /** What a file of theirs is before its bytes are here, by its name (vectors: fileKind). */

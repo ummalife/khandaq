@@ -90,6 +90,17 @@ public class MessageTimeEditVectorsTest
                 m.sent_timestamp = sent;
                 m.rcvd_timestamp = arrived;
                 m.was_synced = !f.get("sentMs").isJsonNull();
+                if ("file".equals(f.get("kind").getAsString()))
+                {
+                    // KHANDAQ (GRP-24): a group's file is no row of the history: a member's is dated as the paths that
+                    // make its row date it, by the time its packet says (GroupFileTimeTest reads it from the packet).
+                    m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+                    m.was_synced = false;
+                    if (!ours)
+                    {
+                        NgcGroupFileTransfer.dateTheirFile(m, f.get("sentMs").isJsonNull() ? 0L : sent, arrived);
+                    }
+                }
                 assertEquals(name, shown, MessageClock.shownMs(m));
                 assertEquals(name, shown, HelperGeneric.group_message_time_ms(m, ours));
                 assertEquals(name, shown, AirRepository.shownMs(m));

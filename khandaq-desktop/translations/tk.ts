@@ -2287,6 +2287,11 @@
         <translation>Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>Bu agza kontaktlaryňyzyň biri bilen baglanyşdyrylypdy. Şol kontakt Khandaq-yň täze wersiýasynda muny tassyklanda, baglanyşyk yzyna geler.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%2” toparyndaky “%1”</translation>

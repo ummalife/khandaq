@@ -2178,6 +2178,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu anahtar kişiye yalnızca bu grupta ait: onu kişi olarak eklemez. “Kişilere ekle” komutunu kullanın.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu bağlantı için Khandaq’ın daha yeni bir sürümü gerekiyor. Uygulamayı güncelleyin.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Bu bağlantı bilgisayarınızdaki ya da ağınızdaki bir dosyayı açar:\n\n{1}\n\nAçmak bilgisayarınızda bir program çalıştırabilir. Mesajlardaki bağlantılar başka kişilerden gelir.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Bu üye kişilerinizden biriyle bağlantılıydı. O kişi bağlantıyı Khandaq’ın güncel sürümünde onayladığında bağlantı geri gelir.",
   "This message cannot be edited": "Bu mesaj düzenlenemez",
   "This message is in a form this app cannot show yet": "Bu mesaj, uygulamanın henüz gösteremediği bir biçimde",
   "This message is not on this device": "Bu mesaj bu cihazda yok",

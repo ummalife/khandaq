@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Chiave in questo gruppo";
 
 "air_group_member_key_note" = "Questa chiave vale solo in questo gruppo: non aggiunge la persona come contatto. Usa “Aggiungi ai contatti”.";
+"air_group_member_kept_link" = "Questo membro era collegato a uno dei tuoi contatti. Il collegamento tornerà quando quel contatto lo confermerà in una versione aggiornata di Khandaq.";
 
 "air_group_contact_accept_message_format" = "Ho accettato la tua richiesta dal gruppo “%@”";
 

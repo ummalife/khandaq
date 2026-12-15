@@ -2188,6 +2188,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده: هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.",
   "This link needs a newer version of Khandaq. Update the app.": "دا لینک د Khandaq نوې نسخې ته اړتیا لري. اپلیکېشن تازه کړئ.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "دا لینک ستاسو په کمپیوټر یا شبکه کې یو فایل پرانیزي:\n\n{1}\n\nپرانیستل یې کولی شي ستاسو په کمپیوټر کې یو پروګرام وچلوي. په پیغامونو کې لینکونه له نورو خلکو راځي.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "دا غړی ستاسو له یوې اړیکې سره تړلی و. کله چې هغه اړیکه یې د Khandaq په تازه نسخه کې تایید کړي، تړاو به بېرته راشي.",
   "This message cannot be edited": "دا پیغام نشي سمېدای",
   "This message is in a form this app cannot show yet": "دا پیغام په داسې شکل کې دی چې دا اپلیکېشن یې لا نشي ښودلی",
   "This message is not on this device": "دا پیغام په دې وسیله کې نشته",

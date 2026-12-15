@@ -268,10 +268,12 @@ public:
      * muted whether their messages come without a notification, link how this computer reaches
      * them, items what their menu offers (Key and link is left out here), showsKey whether their
      * key in the group stands there with its sentence and Copy key (Air::memberPageShowsKey: not
-     * for a contact).
+     * for a contact), keptLink whether a link of theirs kept before the proof waits for its contact
+     * (Air::MemberProof::keptLine: the line of docs/DESIGN-group-member-proof.md section 8).
      */
     void setMember(const Air::GroupMember& member, bool presenceKnown, bool muted,
-                   Air::MemberLink link, const QVector<Air::MemberItem>& items, bool showsKey);
+                   Air::MemberLink link, const QVector<Air::MemberItem>& items, bool showsKey,
+                   bool keptLink);
     const Air::GroupMember& member() const;
     /** The items its buttons offer now, in their order. */
     QVector<Air::MemberItem> items() const;
@@ -292,12 +294,15 @@ private:
     bool muted = false;
     Air::MemberLink link = Air::MemberLink::None;
     bool keyShown = false;
+    bool keptShown = false;
     QVector<Air::MemberItem> offered;
     AirTile* tile = nullptr;
     QLabel* nameLabel = nullptr;
     QLabel* statusLabel = nullptr;
     QLabel* linkTitle = nullptr;
     QLabel* linkText = nullptr;
+    /** KHANDAQ (inbox #161): a link kept before the proof waits for its contact; names nobody. */
+    QLabel* keptLabel = nullptr;
     QLabel* keyTitle = nullptr;
     QLabel* keyText = nullptr;
     QLabel* keyNote = nullptr;

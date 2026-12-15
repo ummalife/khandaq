@@ -2185,6 +2185,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Бул ачкыч анын ушул топто гана колдонгон ачкычы: ал аны контакт катары кошпойт. «Контакттарга кошуу» дегенди колдонуңуз.",
   "This link needs a newer version of Khandaq. Update the app.": "Бул шилтеме үчүн Khandaq’тын жаңыраак версиясы керек. Колдонмону жаңыртыңыз.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Бул шилтеме компьютериңиздеги же тармактагы файлды ачат:\n\n{1}\n\nАны ачуу компьютериңизде программаны иштетиши мүмкүн. Билдирүүлөрдөгү шилтемелер башка адамдардан келет.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Бул мүчө контакттарыңыздын бири менен байланышта болгон. Ошол контакт Khandaq’тын жаңы версиясында ырастаганда, байланыш кайра калыбына келет.",
   "This message cannot be edited": "Бул билдирүүнү түзөтүү мүмкүн эмес",
   "This message is in a form this app cannot show yet": "Бул билдирүү колдонмо азырынча көрсөтө албаган форматта",
   "This message is not on this device": "Бул билдирүү бул түзмөктө жок",

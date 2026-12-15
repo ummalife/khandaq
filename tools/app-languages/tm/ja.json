@@ -2176,6 +2176,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。",
   "This link needs a newer version of Khandaq. Update the app.": "このリンクを開くには、新しいバージョンのKhandaqが必要です。アプリをアップデートしてください。",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "このリンクは、あなたのコンピュータまたはネットワーク上のファイルを開きます：\n\n{1}\n\n開くと、コンピュータでプログラムが実行される可能性があります。メッセージ内のリンクは、ほかの人から送られたものです。",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "このメンバーは、あなたの連絡先のひとりとつながっていました。その連絡先が最新のKhandaqで確認すると、つながりが戻ります。",
   "This message cannot be edited": "このメッセージは編集できません",
   "This message is in a form this app cannot show yet": "このメッセージは、このアプリではまだ表示できない形式です",
   "This message is not on this device": "このメッセージはこの端末にありません",

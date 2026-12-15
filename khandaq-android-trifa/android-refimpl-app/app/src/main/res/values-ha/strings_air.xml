@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Na karɓi buƙatarku daga rukuninmu</string>
     <string name="air_group_member_key_title">Maɓalli a wannan rukuni</string>
     <string name="air_group_member_key_note">Wannan maɓalli nasa ne a wannan rukuni kaɗai, kuma ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.</string>
+    <string name="air_group_member_kept_link">An haɗa wannan memba da ɗaya daga cikin abokan hulɗarku. Haɗin zai dawo idan wannan abokin hulɗa ya tabbatar da shi a sabuwar sigar Khandaq.</string>
     <string name="air_nc_verdict_member_format">Wannan maɓallin %1$s ne a rukunin %2$s, ba ID ba</string>
     <string name="air_nc_verdict_member_unnamed_format">Wannan maɓallin %1$s ne a ɗaya daga cikin rukunoninku, ba ID ba</string>
     <string name="air_nc_send_member_request">Aika buƙatar zama abokin hulɗa ta rukunin</string>

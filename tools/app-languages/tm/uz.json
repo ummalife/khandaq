@@ -2189,6 +2189,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qoʻshmaydi. «Kontaktlarga qoʻshish»dan foydalaning.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu havola uchun Khandaq’ning yangiroq versiyasi kerak. Ilovani yangilang.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Bu havola kompyuteringiz yoki tarmogʻingizdagi faylni ochadi:\n\n{1}\n\nUni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havolalar boshqa odamlardan keladi.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Bu a’zo kontaktlaringizdan biri bilan bogʻlangan edi. Oʻsha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bogʻlanish qaytadi.",
   "This message cannot be edited": "Bu xabarni tahrirlab boʻlmaydi",
   "This message is in a form this app cannot show yet": "Bu xabar ilova hozircha koʻrsata olmaydigan shaklda",
   "This message is not on this device": "Bu xabar ushbu qurilmada yoʻq",

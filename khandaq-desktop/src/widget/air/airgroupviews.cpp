@@ -929,6 +929,10 @@ AirMemberPage::AirMemberPage(QWidget* parent)
     column->addWidget(linkTitle);
     column->addWidget(linkText);
 
+    keptLabel = pageLabel(TextRole::Caption, this);
+    keptLabel->setObjectName(QStringLiteral("groupMemberPageKeptLink"));
+    column->addWidget(keptLabel);
+
     keyTitle = pageLabel(TextRole::Label, this);
     keyText = pageLabel(TextRole::Mono, this);
     keyText->setObjectName(QStringLiteral("groupMemberPageKey"));
@@ -959,13 +963,14 @@ AirMemberPage::~AirMemberPage()
 
 void AirMemberPage::setMember(const Air::GroupMember& member, bool presenceKnown_, bool muted_,
                               Air::MemberLink link_, const QVector<Air::MemberItem>& items,
-                              bool showsKey)
+                              bool showsKey, bool keptLink)
 {
     shown = member;
     presenceKnown = presenceKnown_;
     muted = muted_;
     link = link_;
     keyShown = showsKey;
+    keptShown = keptLink;
     QVector<Air::MemberItem> next;
     for (const Air::MemberItem item : items) {
         // The page is what Key and link opens.
@@ -1022,6 +1027,10 @@ void AirMemberPage::retranslate()
                                                                         : Text::DossierLinkRelay));
     linkTitle->setVisible(reached);
     linkText->setVisible(reached);
+    // KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): a link kept before the
+    // proof waits for its contact: the page says so, naming nobody.
+    keptLabel->setText(AirStrings::text(Text::GroupMemberKeptLink));
+    keptLabel->setVisible(keptShown);
     // KHANDAQ (GRP-02, rule 5): a contact's page has Open the conversation and Copy ID in its
     // place.
     const bool keyed = keyShown && !shown.publicKey.isEmpty();

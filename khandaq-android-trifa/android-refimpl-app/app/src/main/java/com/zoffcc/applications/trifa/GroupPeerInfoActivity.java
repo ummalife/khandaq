@@ -111,6 +111,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     private SwitchCompat muteSwitch;
     private View linkSection;
     private TextView linkText;
+    /** KHANDAQ (inbox #161): their link to a contact, kept before the proof, waits for it; names nobody. */
+    private View keptSection;
     /** KHANDAQ (GRP-02): their key in this group with its sentence and Copy, while they are not a contact. */
     private View keySection;
 
@@ -131,6 +133,11 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final int muteTurns;
         /** KHANDAQ (X-3, section 7): toxcore lists the member now; a change of role or a removal needs that. */
         boolean listed;
+        /**
+         * KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): their link to a contact, kept before the
+         * proof, waits for that contact; never for a contact.
+         */
+        boolean keptLink;
         /** KHANDAQ (GRP-02, section 7): what the member's sheet reads of them, so the page offers what it offers. */
         final AirGroupMemberChoices.Member facts = new AirGroupMemberChoices.Member();
 
@@ -329,6 +336,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         boolean id = false;
         boolean hidden = false;
         boolean left = false;
+        boolean keptLink = false;
         try
         {
             // KHANDAQ (26.11.2026): the contact behind the member is the one the two traded IDs for; their key
@@ -339,6 +347,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             id = GroupContactExchange.idOfMember(groupId, peerKey) != null;
             hidden = GroupHiddenMembers.isHidden(groupId, peerKey);
             left = HelperGroup.is_group_we_left(groupId);
+            keptLink = GroupContactExchange.keptLinkWaits(groupId, peerKey);
         }
         catch (Throwable e)
         {
@@ -346,6 +355,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         }
         final State state = new State(member, friend, selfRole, writesPrivately, link, muted, muteTurns);
         state.listed = HelperGroup.group_peer_number_by_key(groupNum, peerKey) >= 0;
+        state.keptLink = keptLink && !friend;
         final AirGroupMemberChoices.Member facts = state.facts;
         facts.self = member.self;
         facts.groupLeft = left;
@@ -427,6 +437,12 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         linkSection = AirScreenKit.addSection(column, getString(R.string.air_dossier_link_title), null, linkText);
         linkSection.setVisibility(View.GONE);
 
+        // KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): a link kept before the proof waits for
+        // its contact: the screen says so, naming nobody.
+        keptSection = AirScreenKit.addSection(column, null, null,
+                                              AirScreenKit.note(this, getString(R.string.air_group_member_kept_link)));
+        keptSection.setVisibility(View.GONE);
+
         // Their key in this group, in groups of four, with Copy. KHANDAQ (26.11.2026): named as what it is, the
         // key of this group only, which adds no contact (toxcore makes a key pair per group).
         final String key = peer_pubkey.toUpperCase(Locale.ROOT);
@@ -479,6 +495,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         actionsSection.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         // KHANDAQ (GRP-02, section 7, rule 5): a contact's page has Open the conversation and Copy ID in its place.
         keySection.setVisibility(AirGroupMemberChoices.pageShowsKey(s.facts) ? View.VISIBLE : View.GONE);
+        keptSection.setVisibility(s.keptLink ? View.VISIBLE : View.GONE);
 
         final int linkWords;
         if (s.link == ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value)

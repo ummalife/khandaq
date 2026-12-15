@@ -1035,6 +1035,7 @@
 "air_group_contact_failed" = "请求未发出：请重试";
 "air_group_member_key_title" = "此群组中的密钥";
 "air_group_member_key_note" = "此密钥仅在此群组中属于对方：无法用它添加联系人。请使用“添加为联系人”。";
+"air_group_member_kept_link" = "此成员曾与你的一位联系人关联。该联系人在最新版 Khandaq 中确认后，关联会恢复。";
 "air_group_contact_accept_message_format" = "我已接受你在群组“%@”中发来的请求";
 "air_group_member_mute" = "在此群组中静音";
 "air_group_member_unmute" = "在此群组中取消静音";

@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">میں اپݨے گروپ والی تہاڈی درخواست قبول کر لئی</string>
     <string name="air_group_member_key_title">ایس گروپ وچ کنجی</string>
     <string name="air_group_member_key_note">ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے تے ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔</string>
+    <string name="air_group_member_kept_link">ایہہ ممبر تہاڈے کسے رابطے نال جُڑیا ہویا سی۔ جدوں اوہ رابطہ نویں Khandaq وچ ایہدی تصدیق کرے گا تاں جوڑ واپس آ جاوے گا۔</string>
     <string name="air_nc_verdict_member_format">ایہہ گروپ %2$s وچ %1$s دی کنجی اے، ID نہیں</string>
     <string name="air_nc_verdict_member_unnamed_format">ایہہ تہاڈے کسے گروپ وچ %1$s دی کنجی اے، ID نہیں</string>
     <string name="air_nc_send_member_request">گروپ راہیں رابطے دی درخواست گھلو</string>

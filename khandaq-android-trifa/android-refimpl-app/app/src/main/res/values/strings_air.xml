@@ -670,6 +670,7 @@
     <string name="air_group_contact_request_words">I accepted your request from our group</string>
     <string name="air_group_member_key_title">Key in this group</string>
     <string name="air_group_member_key_note">This key is theirs in this group only and does not add them as a contact. Use Add to contacts.</string>
+    <string name="air_group_member_kept_link">This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</string>
     <string name="air_nc_verdict_member_format">This is the key of %1$s in the group %2$s, not an ID</string>
     <string name="air_nc_verdict_member_unnamed_format">This is the key of %1$s in one of your groups, not an ID</string>
     <string name="air_nc_send_member_request">Send a contact request through the group</string>

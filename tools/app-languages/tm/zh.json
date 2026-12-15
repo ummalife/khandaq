@@ -2321,6 +2321,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "此密钥仅在此群组中属于对方：无法用它添加联系人。请使用“添加为联系人”。",
   "This link needs a newer version of Khandaq. Update the app.": "此链接需要更新版本的 Khandaq。请更新应用。",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "此链接会打开你电脑或网络上的文件：\n\n{1}\n\n打开它可能会在你的电脑上运行程序。消息中的链接来自他人。",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "此成员曾与你的一位联系人关联。该联系人在最新版 Khandaq 中确认后，关联会恢复。",
   "This message cannot be edited": "此消息无法编辑",
   "This message is in a form this app cannot show yet": "这条消息的格式本应用暂时无法显示",
   "This message is not on this device": "此设备上没有这条消息",

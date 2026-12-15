@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Bu gruptaki anahtar";
 
 "air_group_member_key_note" = "Bu anahtar kişiye yalnızca bu grupta ait: onu kişi olarak eklemez. “Kişilere ekle” komutunu kullanın.";
+"air_group_member_kept_link" = "Bu üye kişilerinizden biriyle bağlantılıydı. O kişi bağlantıyı Khandaq’ın güncel sürümünde onayladığında bağlantı geri gelir.";
 
 "air_group_contact_accept_message_format" = "“%@” grubundan gelen isteğinizi kabul ettim";
 

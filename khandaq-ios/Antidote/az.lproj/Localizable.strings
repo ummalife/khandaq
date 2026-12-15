@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Bu qrupdakı açar";
 
 "air_group_member_key_note" = "Bu açar ona yalnız bu qrupda aiddir: onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.";
+"air_group_member_kept_link" = "Bu üzv kontaktlarınızdan biri ilə əlaqələndirilmişdi. Həmin kontakt Khandaq-ın yeni versiyasında bunu təsdiqləyəndə əlaqə geri qayıdacaq.";
 
 "air_group_contact_accept_message_format" = "«%@» qrupundan gələn sorğunuzu qəbul etdim";
 

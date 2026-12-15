@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">ئورتاق گۇرۇپپىمىزدىن كەلگەن ئىلتىماسىڭىزنى قوبۇل قىلدىم</string>
     <string name="air_group_member_key_title">بۇ گۇرۇپپىدىكى ئاچقۇچى</string>
     <string name="air_group_member_key_note">بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە، ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ. «ئالاقىداشلارغا قوشۇش» بۇيرۇقىنى ئىشلىتىڭ.</string>
+    <string name="air_group_member_kept_link">بۇ ئەزا ئالاقىداشلىرىڭىزنىڭ بىرى بىلەن باغلانغان ئىدى. شۇ ئالاقىداش يېڭى نەشرلىك Khandaq تا ئۇنى جەزملىگەندە، باغلىنىش قايتىدۇ.</string>
     <string name="air_nc_verdict_member_format">بۇ %2$s گۇرۇپپىسىدىكى %1$s نىڭ ئاچقۇچى، ID ئەمەس</string>
     <string name="air_nc_verdict_member_unnamed_format">بۇ گۇرۇپپىلىرىڭىزنىڭ بىرىدىكى %1$s نىڭ ئاچقۇچى، ID ئەمەس</string>
     <string name="air_nc_send_member_request">گۇرۇپپا ئارقىلىق ئالاقىداش ئىلتىماسى يوللاش</string>

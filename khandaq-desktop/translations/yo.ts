@@ -2271,6 +2271,11 @@
         <translation>Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>Ọmọ ẹgbẹ́ yìí ti so mọ́ ọ̀kan nínú àwọn olùbásọ̀rọ̀ yín. Ìsopọ̀ náà yóò padà nígbà tí olùbásọ̀rọ̀ yẹn bá fìdí rẹ̀ múlẹ̀ nínú Khandaq tí a ṣe ìmúdójúìwọ̀n rẹ̀.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%1” nínú ẹgbẹ́ “%2”</translation>

@@ -641,6 +641,7 @@
     <string name="air_group_contact_request_words">He aceptado tu solicitud de nuestro grupo</string>
     <string name="air_group_member_key_title">Clave en este grupo</string>
     <string name="air_group_member_key_note">Esta clave es de este miembro solo en este grupo y no lo añade como contacto. Usa «Añadir a contactos».</string>
+    <string name="air_group_member_kept_link">Este miembro estaba vinculado a uno de tus contactos. El vínculo volverá cuando ese contacto lo confirme en un Khandaq actualizado.</string>
     <string name="air_nc_verdict_member_format">Esta es la clave de %1$s en el grupo %2$s, no un ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Esta es la clave de %1$s en uno de tus grupos, no un ID</string>
     <string name="air_nc_send_member_request">Enviar una solicitud de contacto a través del grupo</string>

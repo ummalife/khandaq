@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Furaha kooxdan";
 
 "air_group_member_key_note" = "Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro. Isticmaal “Ku dar xiriirrada”.";
+"air_group_member_kept_link" = "Xubintan waxay ku xirnayd mid ka mid ah xiriirradaada. Xiriirku wuu soo laabanayaa marka xiriirkaasi ku xaqiijiyo Khandaq cusub.";
 
 "air_group_contact_accept_message_format" = "Waan aqbalay codsigaaga ka yimid kooxda “%@”";
 

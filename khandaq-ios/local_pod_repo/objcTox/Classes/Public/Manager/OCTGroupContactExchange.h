@@ -310,6 +310,12 @@ typedef NS_OPTIONS(NSUInteger, OCTGroupMemberProofAnswerActions) {
 /// Whether a new claim is kept: not within the quiet day of a no. `deniedAgo` in seconds, negative for never.
 + (BOOL)keptOnArrivalDeniedAgo:(NSTimeInterval)deniedAgo NS_SWIFT_NAME(keptOnArrival(deniedAgo:));
 
+/// Sections 6 and 8: whether the member's own page says that the member was linked to one of our contacts and that the
+/// link comes back once that contact confirms it, naming no contact: a record that is a claim kept before this
+/// contract (made at 0), no link. A claim made since says nothing, an impostor's included (inbox #161).
++ (BOOL)keptLineExists:(BOOL)exists confirmed:(BOOL)confirmed since:(NSTimeInterval)since
+    NS_SWIFT_NAME(keptLine(exists:confirmed:since:));
+
 /// Section 7: whether a link makes a silent offer once our key in its group changed; `keptSelfKeyAfter` gets our key in
 /// the group the link keeps afterwards (upper case, empty for none).
 + (BOOL)reofferLinked:(BOOL)linked

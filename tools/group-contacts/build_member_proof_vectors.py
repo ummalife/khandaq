@@ -20,6 +20,8 @@ about a chat id and a key; what we answer (section 5).
 "asking": whether a question goes now (section 4). "arrival": whether a new claim is kept at all (section 4, the quiet
 day). "reoffers": whether a link makes a silent offer once our own key in the group changed (section 7).
 "answering": the times of questions from one contact, and which of them are answered (section 5).
+"shown": what a client keeps of a member (no record, a link, a claim kept before the contract or one made since, its
+time 0 for kept) and what it shows: the member as the contact, and the line of section 8 on the member's own page.
 
 Standard library only.
 """
@@ -164,6 +166,14 @@ def reoffer(linked, contact, kept_self_key, self_key_now):
         return False, kept_self_key
     goes = kept_self_key != "" and kept_self_key != self_key_now
     return goes, self_key_now
+
+
+def shown(exists, confirmed, since_ms):
+    """Sections 6 and 8: a link shows the member as the contact; a claim shows nothing of the contact, and one kept
+    before this contract (made at 0) has the line of section 8 on the member's own page, without the contact's name or
+    photo; a claim made since has none."""
+    linked = exists and confirmed
+    return {"contact": linked, "keptLine": exists and not confirmed and since_ms == 0}
 
 
 def answered(times):
@@ -368,6 +378,19 @@ def reoffer_vectors():
     return out
 
 
+def shown_vectors():
+    made = 1_797_260_400_000
+    cases = [
+        ("no record of the member", False, False, 0),
+        ("a link", True, True, made),
+        ("a link kept before the contract that its contact confirmed since", True, True, 0),
+        ("a claim kept before the contract: the line, nothing of the contact", True, False, 0),
+        ("a claim made since: nothing at all", True, False, made),
+    ]
+    return [{"name": name, "exists": exists, "confirmed": confirmed, "sinceMs": since,
+             "expect": shown(exists, confirmed, since)} for name, exists, confirmed, since in cases]
+
+
 def answering_vectors():
     burst = list(range(0, 31))
     cases = [
@@ -395,6 +418,7 @@ def build():
         "arrival": arrival_vectors(),
         "reoffers": reoffer_vectors(),
         "answering": answering_vectors(),
+        "shown": shown_vectors(),
     }
 
 

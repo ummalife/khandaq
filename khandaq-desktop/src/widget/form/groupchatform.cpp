@@ -37,6 +37,7 @@
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmemberproof.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -1326,6 +1327,18 @@ Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey
         contact.address = address;
     }
     return contact;
+}
+
+bool GroupChatForm::keptLinkOf(const QString& memberKey) const
+{
+    if (!airLocal || memberKey.isEmpty()) {
+        return false;
+    }
+    const Air::LocalStore::MemberContact record = airLocal->memberRecord(groupKey(), memberKey);
+    // KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): only while its contact is
+    // one; a claim goes with its contact.
+    return Air::MemberProof::keptLine(!record.isNull(), record.confirmed, record.since)
+           && friendList.findFriend(ToxPk(record.contactKey));
 }
 
 QHash<QString, QPixmap> GroupChatForm::memberPhotos(const QVector<Air::GroupMember>& shown) const
@@ -2662,7 +2675,7 @@ void GroupChatForm::openMemberPage(const Air::GroupMember& member)
     window->setContent(page);
     memberPageWindow = window;
     memberPage = page;
-    page->setMember(member, true, false, Air::MemberLink::None, {}, false);
+    page->setMember(member, true, false, Air::MemberLink::None, {}, false, false);
     connect(page, &AirMemberPage::itemChosen, this, [this](Air::MemberItem item) {
         if (!memberPage) {
             return;
@@ -2698,7 +2711,8 @@ void GroupChatForm::refreshMemberPage()
         peerId >= 0 ? core.getGroupPeerLink(static_cast<int>(group->getId()), peerId)
                     : Air::MemberLink::None;
     memberPage->setMember(member, Air::nodeOnline(selfNetwork), facts.muted, link,
-                          Air::memberItems(facts), Air::memberPageShowsKey(facts));
+                          Air::memberItems(facts), Air::memberPageShowsKey(facts),
+                          keptLinkOf(member.publicKey) && !facts.contact);
     for (AirButton* const control : memberPage->findChildren<AirButton*>()) {
         memberPageWindow->addFocusable(control);
     }

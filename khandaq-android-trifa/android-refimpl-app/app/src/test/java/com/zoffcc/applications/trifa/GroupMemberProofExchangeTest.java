@@ -307,6 +307,36 @@ public class GroupMemberProofExchangeTest
         assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
     }
 
+    /**
+     * KHANDAQ (inbox #161, section 8): a link kept before the proof waits for its contact while that contact is ours,
+     * and the member's screen says so; a claim made since, a link, a member of no record and a link to someone who is
+     * no contact of ours say nothing.
+     */
+    @Test
+    public void a_link_kept_before_the_proof_waits_for_its_contact_while_they_are_ours()
+    {
+        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + MARYAM_KEY,
+                                 "{\"key\":\"" + CAROL + "\",\"address\":\"" + CAROL_ID + "\"}");
+        assertTrue(GroupContactExchange.keptLinkWaits(group, MARYAM_KEY));
+        assertTrue(GroupContactExchange.keptLinkWaits(group.toUpperCase(Locale.ROOT),
+                                                      MARYAM_KEY.toLowerCase(Locale.ROOT)));
+        assertNull("it is no link", GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        // A claim made since, of the same contact: nothing, an impostor's included.
+        final String bilal = key("B2");
+        assertTrue(GroupContactExchange.keepClaim(group, bilal, CAROL, CAROL_ID, "Bilal", "", false, false));
+        assertFalse("a claim made since", GroupContactExchange.keptLinkWaits(group, bilal));
+        assertFalse("no record", GroupContactExchange.keptLinkWaits(group, key("C3")));
+        HelperGeneric.set_g_opts("kq_group_contact_member:" + group + ":" + key("C3"),
+                                 "{\"key\":\"" + key("E5") + "\",\"address\":\"\"}");
+        assertFalse("a link to someone who is no contact of ours",
+                    GroupContactExchange.keptLinkWaits(group, key("C3")));
+
+        // Carol's yes: a link, the line goes.
+        answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertFalse("a link", GroupContactExchange.keptLinkWaits(group, MARYAM_KEY));
+    }
+
     @Test
     public void a_claim_goes_after_thirty_days_and_with_its_contact()
     {

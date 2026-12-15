@@ -1035,6 +1035,7 @@
 "air_group_contact_failed" = "لم يُرسل الطلب: حاول مرة أخرى";
 "air_group_member_key_title" = "المفتاح في هذه المجموعة";
 "air_group_member_key_note" = "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال. استخدم «إضافة إلى جهات الاتصال».";
+"air_group_member_kept_link" = "كان هذا العضو مرتبطًا بإحدى جهات اتصالك. سيعود الارتباط عندما تؤكده جهة الاتصال تلك في إصدار حديث من Khandaq.";
 "air_group_contact_accept_message_format" = "قبلتُ طلبك من المجموعة «%@»";
 "air_group_member_mute" = "كتم في هذه المجموعة";
 "air_group_member_unmute" = "إلغاء الكتم في هذه المجموعة";

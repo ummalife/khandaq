@@ -692,6 +692,7 @@
     <string name="air_group_contact_request_words">Принимаю ваш запрос из нашей группы</string>
     <string name="air_group_member_key_title">Ключ в этой группе</string>
     <string name="air_group_member_key_note">Этот ключ действует только в этой группе, по нему в контакты не добавить. Нажмите «Добавить в контакты».</string>
+    <string name="air_group_member_kept_link">Этот участник был связан с одним из ваших контактов. Связь вернётся, когда контакт подтвердит её в обновлённом Khandaq.</string>
     <string name="air_nc_verdict_member_format">Это ключ %1$s в группе «%2$s», а не ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Это ключ %1$s в одной из ваших групп, а не ID</string>
     <string name="air_nc_send_member_request">Отправить запрос в контакты через группу</string>

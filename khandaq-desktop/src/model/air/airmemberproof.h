@@ -160,6 +160,14 @@ bool mayAsk(bool online, bool askedThisConnection, bool linked);
 /** Whether a new claim is kept: not within the quiet day of a no; deniedMsAgo < 0 for none. */
 bool keptOnArrival(qint64 deniedMsAgo);
 
+/**
+ * Sections 6 and 8: whether the member's own page says that the member was linked to one of our
+ * contacts and that the link comes back once that contact confirms it, without the contact's name
+ * or photo: a record that is a claim kept before this contract (made at 0), no link. A claim made
+ * since says nothing, an impostor's included (inbox #161, the decision of 15.12.2026).
+ */
+bool keptLine(bool exists, bool confirmed, qint64 sinceMs);
+
 /** Whether a link makes a silent offer once our key in its group changed (section 7). */
 struct Reoffer
 {

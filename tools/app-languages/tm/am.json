@@ -2180,6 +2180,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።",
   "This link needs a newer version of Khandaq. Update the app.": "ይህ አገናኝ አዲስ የKhandaq ስሪት ይፈልጋል። መተግበሪያውን ያዘምኑ።",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "ይህ አገናኝ በኮምፒውተርዎ ወይም በአውታረ መረብዎ ላይ ያለ ፋይል ይከፍታል፦\n\n{1}\n\nመክፈቱ በኮምፒውተርዎ ላይ ፕሮግራም ሊያሄድ ይችላል። በመልእክቶች ውስጥ ያሉ አገናኞች ከሌሎች ሰዎች የመጡ ናቸው።",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "ይህ አባል ከእውቂያዎችዎ ከአንዱ ጋር ተያይዞ ነበር። ያ እውቂያ የዘመነ Khandaq ላይ ሲያረጋግጠው ግንኙነቱ ይመለሳል።",
   "This message cannot be edited": "ይህ መልእክት ሊስተካከል አይችልም",
   "This message is in a form this app cannot show yet": "ይህ መልእክት መተግበሪያው ገና ሊያሳየው በማይችለው ቅርጸት ነው",
   "This message is not on this device": "ይህ መልእክት በዚህ መሣሪያ ላይ የለም",

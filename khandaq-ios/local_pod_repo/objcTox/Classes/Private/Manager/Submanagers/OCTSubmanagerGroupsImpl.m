@@ -3766,6 +3766,22 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     return known.length > 0 ? known : link.contactAddressHex;
 }
 
+- (BOOL)keptLinkWaitsForMemberPublicKeyHex:(NSString *)memberPublicKeyHex inChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSString *chatIdHex = chat.isGroup ? [self groupContactChatIdHexForChat:chat] : nil;
+    if (chatIdHex == nil || memberPublicKeyHex.length != 64) {
+        return NO;
+    }
+    OCTGroupContactClaim *record = [[self groupContactStore] recordForMember:memberPublicKeyHex inGroup:chatIdHex];
+    if (! [OCTGroupMemberProof keptLineExists:record != nil confirmed:record.confirmed since:record.since]) {
+        return NO;
+    }
+    // A claim goes with its contact: a contact removed since shows nothing.
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    return [realmManager friendWithPublicKey:record.contactPublicKeyHex.uppercaseString] != nil;
+}
+
 - (NSDictionary<NSString *, NSString *> *)contactPublicKeysByMemberPublicKeyHexInChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);

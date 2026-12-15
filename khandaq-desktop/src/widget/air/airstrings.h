@@ -565,6 +565,7 @@ enum class Text
     GroupContactWords,
     GroupMemberKeyTitle,
     GroupMemberKeyNote,
+    GroupMemberKeptLink,
     CmdMemberTitle,
     CmdMemberNote,
     MentionListName,

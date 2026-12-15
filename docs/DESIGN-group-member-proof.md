@@ -139,8 +139,8 @@ Only links are read where a client shows a member as a contact, or a contact as 
 - the member who is never an automated test client (docs/MEMBERS.md v2).
 
 A member with a claim and no link is shown as any member who is not a contact: initials, Add to
-contacts, their key in the group with its sentence. Add to contacts there sends a new offer, as for
-anyone.
+contacts, their key in the group with its sentence; one kept before this contract has the line of §8
+on their own page. Add to contacts there sends a new offer, as for anyone.
 
 ## 7. A member whose key in the group changed (GRP-21, inbox #161)
 
@@ -170,6 +170,15 @@ is a claim of its member and contact (its accept does not wait, the exchange did
 and is shown as nothing until its contact answers: yes, and it is a link again; no, and it goes; no
 answer, and it waits hidden, asked again at each connection of the contact (decision of
 14.12.2026).
+
+So that a contact's photo and Open the conversation do not just go (inbox #161), the member's own page
+(GROUP-SETTINGS.md section 7, rule 5) of a member whose claim was kept before this contract, while its
+contact is a contact, says so in one line, without the contact's name or photo: **"This member was
+linked to one of your contacts. The link comes back when that contact confirms it in an updated
+Khandaq."**, their key in the group with its sentence beside it as for any member who is not a
+contact. A claim made from this version on has no such line: an impostor's claim gets not even a
+nameless hint, and such a claim lives a short while, as its contact online answers soon and a no
+takes it away without a word (decision of 15.12.2026). The `shown` cases say what each record shows.
 
 ## 9. Older clients
 
@@ -207,7 +216,8 @@ answer, and it waits hidden, asked again at each connection of the contact (deci
 
 Each client reads `tools/group-contacts/member_proof_vectors.json`: every subject, every packet built
 and read back and every one dropped, every answer of §5, every row of the table of §3, every answer
-of §4 with what follows, the asking and the quiet day, the silent offers of §7 and the limit of
-answers. Each also drives its own exchange with packets of a member whose ID names a contact who
-says no, says yes, or says nothing, and shows nothing of the contact before a yes. The packets of
-such a member come from `tools/group-contacts/` in the hand passes, never from an app.
+of §4 with what follows, the asking and the quiet day, the silent offers of §7, the limit of
+answers and what a member's record shows (§6 and §8). Each also drives its own exchange with packets
+of a member whose ID names a contact who says no, says yes, or says nothing, and shows nothing of the
+contact before a yes. The packets of such a member come from `tools/group-contacts/` in the hand
+passes, never from an app.

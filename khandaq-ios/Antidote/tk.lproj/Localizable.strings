@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Bu topardaky açary";
 
 "air_group_member_key_note" = "Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.";
+"air_group_member_kept_link" = "Bu agza kontaktlaryňyzyň biri bilen baglanyşdyrylypdy. Şol kontakt Khandaq-yň täze wersiýasynda muny tassyklanda, baglanyşyk yzyna geler.";
 
 "air_group_contact_accept_message_format" = "“%@” toparyndan gelen haýyşyňyzy kabul etdim";
 

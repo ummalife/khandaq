@@ -2832,7 +2832,7 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
     using Item = Air::MemberItem;
     const QVector<Item> items{Item::Write, Item::Add,  Item::Unmute,       Item::Hide,
                               Item::Details, Item::MakeObserver, Item::Remove};
-    page.setMember(amina, true, true, Air::MemberLink::Direct, items, true);
+    page.setMember(amina, true, true, Air::MemberLink::Direct, items, true, false);
     page.show();
     QVERIFY(QTest::qWaitForWindowExposed(&page));
     const auto label = [&page](const char* name) {
@@ -2868,11 +2868,11 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
     QCOMPARE(chosen, QVector<Item>{Item::Write});
 
     // Through a relay, then offline: the Link says so, then goes; the items follow them.
-    page.setMember(amina, true, false, Air::MemberLink::Relay, items, true);
+    page.setMember(amina, true, false, Air::MemberLink::Relay, items, true, false);
     QCOMPARE(label("groupMemberPageLink")->text(), AirStrings::text(Text::DossierLinkRelay));
     amina.online = false;
     page.setMember(amina, true, false, Air::MemberLink::None,
-                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true);
+                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true, false);
     QVERIFY(!label("groupMemberPageLink")->isVisibleTo(&page));
     QCOMPARE(label("groupMemberPageStatus")->text(), AirStrings::groupMemberStatusText(amina, true));
     QCOMPARE(itemTexts(),
@@ -2883,7 +2883,7 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
     // KHANDAQ (GRP-02, rule 5): a contact, a confirmed link: Open the conversation and Copy ID, and
     // no key in the group with its sentence (DESIGN-contact-ids.md section 2).
     page.setMember(amina, true, false, Air::MemberLink::None,
-                   {Item::Open, Item::CopyId, Item::Mute, Item::Hide, Item::Details}, false);
+                   {Item::Open, Item::CopyId, Item::Mute, Item::Hide, Item::Details}, false, false);
     QVERIFY(!label("groupMemberPageKey")->isVisibleTo(&page));
     QVERIFY(!page.findChild<AirButton*>(QStringLiteral("groupMemberPageCopyKey"))
                  ->isVisibleTo(&page));
@@ -2897,10 +2897,19 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
                           AirStrings::memberItemText(Item::CopyId),
                           AirStrings::text(Text::GroupMemberMute),
                           AirStrings::text(Text::GroupMemberHide)}));
-    // Not a contact again (the link went): the key comes back.
+    QVERIFY(!label("groupMemberPageKeptLink")->isVisibleTo(&page));
+    // KHANDAQ (inbox #161): a link kept before the proof waits for its contact: the line, naming
+    // nobody, and the key as for anyone who is not a contact.
     page.setMember(amina, true, false, Air::MemberLink::None,
-                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true);
+                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true, true);
+    QVERIFY(label("groupMemberPageKeptLink")->isVisibleTo(&page));
+    QCOMPARE(label("groupMemberPageKeptLink")->text(), AirStrings::text(Text::GroupMemberKeptLink));
     QVERIFY(label("groupMemberPageKey")->isVisibleTo(&page));
+    // Not a contact again (the link went): the key comes back, and no line of a kept link.
+    page.setMember(amina, true, false, Air::MemberLink::None,
+                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true, false);
+    QVERIFY(label("groupMemberPageKey")->isVisibleTo(&page));
+    QVERIFY(!label("groupMemberPageKeptLink")->isVisibleTo(&page));
 }
 
 /**

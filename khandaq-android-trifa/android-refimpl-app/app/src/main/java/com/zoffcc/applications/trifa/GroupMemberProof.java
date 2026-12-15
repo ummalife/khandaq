@@ -345,6 +345,16 @@ final class GroupMemberProof
         return deniedMsAgo < 0 || deniedMsAgo >= QUIET_MS;
     }
 
+    /**
+     * Sections 6 and 8: whether the member's own page says that the member was linked to one of our contacts and
+     * that the link comes back once that contact confirms it, naming no contact: a record that is a claim kept before
+     * this contract (made at 0), no link. A claim made since says nothing, an impostor's included (inbox #161).
+     */
+    static boolean keptLine(final boolean exists, final boolean confirmed, final long sinceMs)
+    {
+        return exists && !confirmed && sinceMs == 0;
+    }
+
     /** Whether a link makes a silent offer once our key in its group changed (section 7). */
     static final class Reoffer
     {

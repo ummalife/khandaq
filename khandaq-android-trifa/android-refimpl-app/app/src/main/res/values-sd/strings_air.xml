@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">مون اسان جي گروپ مان اوهان جي درخواست قبول ڪئي</string>
     <string name="air_group_member_key_title">هن گروپ ۾ ڪنجي</string>
     <string name="air_group_member_key_note">هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي ۽ ان سان هو رابطي طور شامل نٿا ٿين. “رابطن ۾ شامل ڪريو” استعمال ڪريو.</string>
+    <string name="air_group_member_kept_link">هي ميمبر اوهان جي ڪنهن رابطي سان ڳنڍيل هو. جڏهن اهو رابطو تازي Khandaq ۾ ان جي تصديق ڪندو، ته ڳنڍ واپس ايندي.</string>
     <string name="air_nc_verdict_member_format">هي گروپ %2$s ۾ %1$s جي ڪنجي آهي، ID نه</string>
     <string name="air_nc_verdict_member_unnamed_format">هي اوهان جي ڪنهن گروپ ۾ %1$s جي ڪنجي آهي، ID نه</string>
     <string name="air_nc_send_member_request">گروپ ذريعي رابطي جي درخواست موڪليو</string>

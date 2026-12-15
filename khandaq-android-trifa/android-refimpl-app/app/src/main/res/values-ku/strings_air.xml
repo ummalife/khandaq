@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Min daxwaza we ya ji koma me qebûl kir</string>
     <string name="air_group_member_key_title">Kilîl di vê komê de</string>
     <string name="air_group_member_key_note">Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.</string>
+    <string name="air_group_member_kept_link">Ev endam bi yek ji têkiliyên we ve girêdayî bû. Girêdan dê vegere gava ew têkilî wê bi guhertoyeke nû ya Khandaq piştrast bike.</string>
     <string name="air_nc_verdict_member_format">Ev kilîla %1$s di koma %2$s de ye, ne ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Ev kilîla %1$s di yek ji komên we de ye, ne ID</string>
     <string name="air_nc_send_member_request">Bi rêya komê daxwaza têkiliyê bişînin</string>

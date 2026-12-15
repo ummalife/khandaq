@@ -235,9 +235,10 @@ their key allows is.
    (DESIGN-contact-ids.md §2): a contact is a member whose link their contact confirmed
    (docs/DESIGN-group-member-proof.md §6; a claim alone makes no contact), and their page has Open the
    conversation and Copy ID of rule 2 in its place, the key box left out (the `page` of the `menu`
-   cases); and the items of rule 2 but Key and link, in their order and on their conditions (Write
-   privately may be a field with Send on the page, as Android has it). It follows the member while it
-   is open.
+   cases), and the line of docs/DESIGN-group-member-proof.md §8 for a member whose link was kept before
+   that contract; and the items of rule 2 but Key and link, in their order and on their conditions
+   (Write privately may be a field with Send on the page, as Android has it). It follows the member
+   while it is open.
 6. A name is one of an **automated test client** (Android's `HelperGroup.is_automated_test_name`, the
    `bot` cases) when, with the characters up to U+0020 taken off both ends, it is `tt2` or `uh2` (any
    case), white space and ASCII digits; or holds `TrifaMaterial` or `envsh`; or starts with

@@ -650,6 +650,7 @@
     <string name="air_group_contact_request_words">我已接受你在我们群组中的请求</string>
     <string name="air_group_member_key_title">在此群组中的密钥</string>
     <string name="air_group_member_key_note">此密钥只在此群组中有效，不能用来添加联系人。请使用“添加为联系人”。</string>
+    <string name="air_group_member_kept_link">此成员曾与你的一位联系人关联。该联系人在最新版 Khandaq 中确认后，关联会恢复。</string>
     <string name="air_nc_verdict_member_format">这是 %1$s 在群组 %2$s 中的密钥，不是 ID</string>
     <string name="air_nc_verdict_member_unnamed_format">这是 %1$s 在你的某个群组中的密钥，不是 ID</string>
     <string name="air_nc_send_member_request">通过群组发送联系人请求</string>

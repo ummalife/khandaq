@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">ما زموږ له ګروپ څخه ستاسو غوښتنه ومنله</string>
     <string name="air_group_member_key_title">په دې ګروپ کې کیلي</string>
     <string name="air_group_member_key_note">دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.</string>
+    <string name="air_group_member_kept_link">دا غړی ستاسو له یوې اړیکې سره تړلی و. کله چې هغه اړیکه یې د Khandaq په تازه نسخه کې تایید کړي، تړاو به بېرته راشي.</string>
     <string name="air_nc_verdict_member_format">دا په «%2$s» ګروپ کې د %1$s کیلي ده، ID نه</string>
     <string name="air_nc_verdict_member_unnamed_format">دا ستاسو په یوه ګروپ کې د %1$s کیلي ده، ID نه</string>
     <string name="air_nc_send_member_request">د ګروپ له لارې د اړیکې غوښتنه ولېږئ</string>

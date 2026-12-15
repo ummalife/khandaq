@@ -2287,6 +2287,11 @@
         <translation>یہ کلید صرف اس گروپ میں ان کی ہے: اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔ “رابطوں میں شامل کریں” استعمال کریں۔</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>یہ رکن آپ کے کسی رابطے سے منسلک تھا۔ جب وہ رابطہ Khandaq کے تازہ ورژن میں اس کی تصدیق کرے گا تو ربط واپس آ جائے گا۔</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%1” گروپ “%2” میں</translation>

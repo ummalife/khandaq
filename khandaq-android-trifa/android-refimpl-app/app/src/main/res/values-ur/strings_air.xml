@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">میں نے ہمارے مشترکہ گروپ سے آئی آپ کی درخواست قبول کر لی</string>
     <string name="air_group_member_key_title">اس گروپ میں کلید</string>
     <string name="air_group_member_key_note">یہ کلید صرف اس گروپ میں ان کی ہے اور اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔ “رابطوں میں شامل کریں” استعمال کریں۔</string>
+    <string name="air_group_member_kept_link">یہ رکن آپ کے کسی رابطے سے منسلک تھا۔ جب وہ رابطہ Khandaq کے تازہ ورژن میں اس کی تصدیق کرے گا تو ربط واپس آ جائے گا۔</string>
     <string name="air_nc_verdict_member_format">یہ گروپ %2$s میں %1$s کی کلید ہے، ID نہیں</string>
     <string name="air_nc_verdict_member_unnamed_format">یہ آپ کے کسی گروپ میں %1$s کی کلید ہے، ID نہیں</string>
     <string name="air_nc_send_member_request">گروپ کے ذریعے رابطے کی درخواست بھیجیں</string>

@@ -2211,6 +2211,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ovaj ključ pripada osobi samo u ovoj grupi: ne dodaje je kao kontakt. Koristite „Dodaj u kontakte“.",
   "This link needs a newer version of Khandaq. Update the app.": "Za ovaj link potrebna je novija verzija aplikacije Khandaq. Ažurirajte aplikaciju.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Ovaj link otvara datoteku na vašem računaru ili mreži:\n\n{1}\n\nNjeno otvaranje može pokrenuti program na vašem računaru. Linkovi u porukama dolaze od drugih ljudi.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Ovaj član je bio povezan s jednim od vaših kontakata. Veza se vraća kada taj kontakt to potvrdi u novoj verziji Khandaqa.",
   "This message cannot be edited": "Ova poruka se ne može urediti",
   "This message is in a form this app cannot show yet": "Ova poruka je u obliku koji ova aplikacija još ne može prikazati",
   "This message is not on this device": "Ova poruka nije na ovom uređaju",

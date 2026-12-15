@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Биздин топтон келген сурамыңызды кабыл алдым</string>
     <string name="air_group_member_key_title">Бул топтогу ачкыч</string>
     <string name="air_group_member_key_note">Бул ачкыч анын ушул топто гана колдонгон ачкычы жана аны контакт катары кошпойт. «Контакттарга кошуу» дегенди колдонуңуз.</string>
+    <string name="air_group_member_kept_link">Бул мүчө контакттарыңыздын бири менен байланышта болгон. Ошол контакт Khandaq’тын жаңы версиясында ырастаганда, байланыш кайра калыбына келет.</string>
     <string name="air_nc_verdict_member_format">Бул ID эмес, «%2$s» тобундагы %1$s колдонуучусунун ачкычы</string>
     <string name="air_nc_verdict_member_unnamed_format">Бул ID эмес, топторуңуздун бириндеги %1$s колдонуучусунун ачкычы</string>
     <string name="air_nc_send_member_request">Топ аркылуу контакт сурамын жөнөтүү</string>

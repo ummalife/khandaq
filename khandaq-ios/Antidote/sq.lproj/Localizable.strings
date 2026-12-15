@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Çelësi në këtë grup";
 
 "air_group_member_key_note" = "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.";
+"air_group_member_kept_link" = "Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.";
 
 "air_group_contact_accept_message_format" = "E pranova kërkesën tuaj nga grupi „%@“";
 

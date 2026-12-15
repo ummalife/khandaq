@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Umumiy guruhimizdan kelgan soʻrovingizni qabul qildim</string>
     <string name="air_group_member_key_title">Bu guruhdagi kalit</string>
     <string name="air_group_member_key_note">Bu kalit unga faqat shu guruhda tegishli va uni kontakt sifatida qoʻshmaydi. «Kontaktlarga qoʻshish»dan foydalaning.</string>
+    <string name="air_group_member_kept_link">Bu a’zo kontaktlaringizdan biri bilan bogʻlangan edi. Oʻsha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bogʻlanish qaytadi.</string>
     <string name="air_nc_verdict_member_format">Bu ID emas: bu «%2$s» guruhidagi %1$s kaliti</string>
     <string name="air_nc_verdict_member_unnamed_format">Bu ID emas: bu guruhlaringizdan biridagi %1$s kaliti</string>
     <string name="air_nc_send_member_request">Guruh orqali kontakt soʻrovini yuborish</string>

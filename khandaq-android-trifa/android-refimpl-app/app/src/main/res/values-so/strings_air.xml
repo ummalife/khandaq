@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Waan aqbalay codsigaaga ka yimid kooxdeenna</string>
     <string name="air_group_member_key_title">Furaha kooxdan</string>
     <string name="air_group_member_key_note">Furahan kooxdan oo keliya ayuu ku leeyahay, xiriir ahaanna kuma daro. Isticmaal “Ku dar xiriirrada”.</string>
+    <string name="air_group_member_kept_link">Xubintan waxay ku xirnayd mid ka mid ah xiriirradaada. Xiriirku wuu soo laabanayaa marka xiriirkaasi ku xaqiijiyo Khandaq cusub.</string>
     <string name="air_nc_verdict_member_format">Kani waa furaha %1$s ee kooxda %2$s, ma aha ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Kani waa furaha %1$s ee mid ka mid ah kooxahaaga, ma aha ID</string>
     <string name="air_nc_send_member_request">Kooxda ku dir codsi xiriir</string>

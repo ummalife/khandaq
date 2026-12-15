@@ -263,6 +263,24 @@ public class AirGroupMemberChoicesTest
                                    + "getString(R.string.air_group_member_key_title)"));
     }
 
+    /**
+     * KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): the member's screen says that their link to a
+     * contact, kept before the proof, waits for that contact (GroupContactExchange.keptLinkWaits), never for a contact,
+     * read at each show.
+     */
+    @Test
+    public void the_member_screen_says_a_link_kept_before_the_proof_waits_for_its_contact() throws Exception
+    {
+        final String screen = read("GroupPeerInfoActivity.java");
+        assertTrue(screen.contains("keptLink = GroupContactExchange.keptLinkWaits(groupId, peerKey);"));
+        assertTrue(screen.contains("state.keptLink = keptLink && !friend;"));
+        assertTrue(screen.contains("AirScreenKit.note(this, getString(R.string.air_group_member_kept_link))"));
+        final int at = screen.indexOf("private void show(final State s)");
+        assertTrue(at >= 0);
+        final String show = screen.substring(at, screen.indexOf("\n    }\n", at));
+        assertTrue(show.contains("keptSection.setVisibility(s.keptLink ? View.VISIBLE : View.GONE);"));
+    }
+
     private static String read(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

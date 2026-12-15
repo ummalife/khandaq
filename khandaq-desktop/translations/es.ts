@@ -2287,6 +2287,11 @@
         <translation>Esta clave es de este miembro solo en este grupo: no lo añade como contacto. Usa «Añadir a contactos».</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>Este miembro estaba vinculado a uno de tus contactos. El vínculo volverá cuando ese contacto lo confirme en un Khandaq actualizado.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>«%1» en el grupo «%2»</translation>

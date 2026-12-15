@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Bu guruhdagi kalit";
 
 "air_group_member_key_note" = "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qoʻshmaydi. «Kontaktlarga qoʻshish»dan foydalaning.";
+"air_group_member_kept_link" = "Bu a’zo kontaktlaringizdan biri bilan bogʻlangan edi. Oʻsha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bogʻlanish qaytadi.";
 
 "air_group_contact_accept_message_format" = "«%@» guruhidan kelgan soʻrovingizni qabul qildim";
 

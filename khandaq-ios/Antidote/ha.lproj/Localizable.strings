@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Maɓalli a wannan rukuni";
 
 "air_group_member_key_note" = "Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.";
+"air_group_member_kept_link" = "An haɗa wannan memba da ɗaya daga cikin abokan hulɗarku. Haɗin zai dawo idan wannan abokin hulɗa ya tabbatar da shi a sabuwar sigar Khandaq.";
 
 "air_group_contact_accept_message_format" = "Na karɓi buƙatarku daga rukunin “%@”";
 

@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Nimekubali ombi lako kutoka kikundi chetu</string>
     <string name="air_group_member_key_title">Ufunguo kwenye kikundi hiki</string>
     <string name="air_group_member_key_note">Ufunguo huu ni wake kwenye kikundi hiki tu na haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.</string>
+    <string name="air_group_member_kept_link">Mwanachama huyu aliunganishwa na mmoja wa waasiliani wako. Muunganisho utarudi mwasiliani huyo atakapouthibitisha katika toleo jipya la Khandaq.</string>
     <string name="air_nc_verdict_member_format">Huu ni ufunguo wa %1$s kwenye kikundi %2$s, si ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Huu ni ufunguo wa %1$s kwenye mojawapo ya vikundi vyako, si ID</string>
     <string name="air_nc_send_member_request">Tuma ombi la kuwa mwasiliani kupitia kikundi</string>

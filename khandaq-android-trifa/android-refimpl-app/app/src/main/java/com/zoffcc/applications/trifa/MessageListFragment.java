@@ -1764,7 +1764,8 @@ public class MessageListFragment extends Fragment
         {
             return album.captionText(context);
         }
-        final Message caption = shown.captionOf(file);
+        // KHANDAQ (15.12.2026, inbox #171): or the words of the line a picture was forwarded with.
+        final Message caption = shown.pictureCaptionOf(file);
         return (caption == null) ? null : MediaAlbumUi.shownText(context, caption);
     }
 

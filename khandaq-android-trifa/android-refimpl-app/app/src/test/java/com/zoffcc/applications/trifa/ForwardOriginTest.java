@@ -237,6 +237,61 @@ public class ForwardOriginTest
                 context, db.insertIntoMessage(ours), true).toPeople);
     }
 
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file goes with the line a forward
+     * of a text of its row writes, then the words of its caption: ours under our name, and into Saved Messages with its
+     * caption alone; theirs under the name they gave themselves; a forward that came under the one it came from,
+     * whatever its line says; a forward of ours with its line; a file kept in Saved Messages to people without the
+     * group, a member's file there with it.
+     */
+    @Test
+    public void a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes()
+    {
+        insertAmina();
+        insertPeer(BILAL, "Bilal");
+        TRIFAGlobals.global_my_name = "Yusuf";
+        final Message ours = file(AMINA);
+        ours.direction = 1;
+        FavoritesChatHelper.ForwardText line = FavoritesChatHelper.forwardLine(context, ours, null, "The sea");
+        assertEquals(MARK + NameRules.isolate("Yusuf") + "\nThe sea", line.toPeople);
+        assertEquals("ours into Saved Messages: no line, its caption goes as before", "", line.toSaved);
+        // Theirs; a file with no words: the header alone.
+        line = FavoritesChatHelper.forwardLine(context, file(AMINA), null, null);
+        assertEquals(MARK + NameRules.isolate("Amina"), line.toPeople);
+        assertEquals(MARK + NameRules.isolate("Amina"), line.toSaved);
+        // A forward that came: the one it came from, never the name its line says.
+        final Message came = direct(AMINA, MARK + "Forwarded from Omar\nThe sea");
+        line = FavoritesChatHelper.forwardLine(context, file(AMINA), came, "The sea");
+        assertEquals(MARK + NameRules.isolate("Amina") + "\nThe sea", line.toPeople);
+        // A forward of ours goes on with its line: its first author stays.
+        final Message sent = direct(AMINA, MARK + "Forwarded from Omar");
+        sent.direction = 1;
+        line = FavoritesChatHelper.forwardLine(context, ours, sent, null);
+        assertEquals(MARK + NameRules.isolate("Omar"), line.toPeople);
+        assertEquals(MARK + NameRules.isolate("Omar"), line.toSaved);
+        // Kept in Saved Messages with its line: whom it names, the group in Saved Messages only.
+        final Message kept = file(FavoritesChatHelper.CHAT_ID);
+        line = FavoritesChatHelper.forwardLine(context, kept,
+                                               direct(FavoritesChatHelper.CHAT_ID, MARK + "Bilal" + DOT + TITLE),
+                                               "Our trip");
+        assertEquals(MARK + NameRules.isolate("Bilal") + "\nOur trip", line.toPeople);
+        assertEquals(MARK + NameRules.isolate("Bilal") + DOT + NameRules.isolate(TITLE) + "\nOur trip",
+                     line.toSaved);
+        // A file of our own kept there: ours to people, nothing into Saved Messages.
+        line = FavoritesChatHelper.forwardLine(context, kept, null, null);
+        assertEquals(MARK + NameRules.isolate("Yusuf"), line.toPeople);
+        assertEquals("", line.toSaved);
+        // A member's file of a group: the group into Saved Messages, and to nobody else.
+        final GroupMessage theirs = member("Bilal", "photo.jpg");
+        theirs.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        line = FavoritesChatHelper.forwardLine(context, theirs, null, null);
+        assertEquals(MARK + NameRules.isolate("Bilal") + DOT + NameRules.isolate(TITLE), line.toSaved);
+        assertEquals(MARK + NameRules.isolate("Bilal"), line.toPeople);
+        // Each line reads as one, the words of its caption after its header.
+        assertEquals("Our trip", AirForward.ofLine(line(kept, "Our trip")).words);
+        assertEquals("", AirForward.ofLine(line(kept, null)).words);
+    }
+
     @Test
     public void the_word_for_you_is_shown_and_never_written()
     {
@@ -397,6 +452,20 @@ public class ForwardOriginTest
     private String line(final AirForward.Line.Kind kind, final String name, final String group)
     {
         return AirTranscript.forwardLine(context, new AirForward.Line(kind, name, group), () -> "");
+    }
+
+    /** The line of a forward of {@code file} to people, with {@code words}. */
+    private String line(final Message file, final String words)
+    {
+        return FavoritesChatHelper.forwardLine(context, file, null, words).toPeople;
+    }
+
+    /** A file of the chat {@code chat}, theirs (ours in Saved Messages). */
+    private static Message file(final String chat)
+    {
+        final Message file = direct(chat, "photo.jpg");
+        file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        return file;
     }
 
     private static Message direct(final String chat, final String words)

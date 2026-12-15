@@ -10,4 +10,6 @@
     <item name="air_file_group_snapshot" type="id" />
     <!-- KHANDAQ (task 14): the refresh of an entry under way while no tick comes (EntryRefresh). -->
     <item name="air_file_refresh" type="id" />
+    <!-- KHANDAQ (15.12.2026, inbox #171): what TalkBack says of the line over a forwarded file (ForwardLineUi). -->
+    <item name="air_file_spoken_forward" type="id" />
 </resources>

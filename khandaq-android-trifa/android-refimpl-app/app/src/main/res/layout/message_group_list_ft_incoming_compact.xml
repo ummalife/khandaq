@@ -113,6 +113,18 @@
                         android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
                         android:visibility="gone" />
 
+                    <!-- KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, over it as over a
+                         forwarded text (ForwardLineUi). -->
+                    <TextView
+                        android:id="@+id/air_entry_forward"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Label"
+                        android:textColor="?attr/kqBubbleOtherMeta"
+                        android:visibility="gone" />
+
                     <!-- KHANDAQ (owner, 28.11): the reply the file was sent with, over it as over a text reply
                          (AirFileEntry). -->
                     <include layout="@layout/chat_message_reply_quote" />

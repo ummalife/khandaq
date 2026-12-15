@@ -55,6 +55,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     private Context context;
     /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
     final MediaAlbumUi.Index album_index;
+    /** KHANDAQ (15.12.2026, inbox #171): the lines of the forwarded files of these rows (ForwardLineUi). */
+    final ForwardLineUi.Index line_index;
     /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
     final AirMenuHighlightUi.Rows menu_highlight;
     /**
@@ -102,6 +104,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         this.messagelistitems = items;
         this.context = context;
         this.album_index = new MediaAlbumUi.Index(this, items, true);
+        this.line_index = new ForwardLineUi.Index(this, items, true);
         this.menu_highlight = new AirMenuHighlightUi.Rows(this, items);
     }
 
@@ -238,9 +241,11 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
         ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder, album_index);
         // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is a message as any other.
-        AirFileEntry.bindGroup(holder.itemView, m2);
+        AirFileEntry.bindGroup(holder.itemView, m2, line_index);
         // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
         MediaAlbumUi.afterBind(context, album_index, position, holder);
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file collapses; its file draws it.
+        ForwardLineUi.afterBind(line_index, position, holder);
         // KHANDAQ (01.12.2026, #102): its place in its run, its author and their tile with it, and whether it is chosen.
         AirBubbles.boundGroup(this, holder.itemView, m2, position);
         // KHANDAQ (01.12.2026, inbox #102): last, once the row says which message its bubble is.
@@ -609,7 +614,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder,
                                                                 album_index);
                     // A file: its caption follows its neighbours (no-op for a text).
-                    AirFileEntry.bindGroup(holder.itemView, m);
+                    AirFileEntry.bindGroup(holder.itemView, m, line_index);
                 }
                 if (memberPhoto)
                 {
@@ -618,6 +623,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                     AirTranscript.bindAuthorPhoto(holder.itemView.findViewById(R.id.air_file_tile), m);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                ForwardLineUi.afterBind(line_index, position, holder);
                 // Its place in its run, its author and their tile with it, and whether it is chosen (the selection
                 // payload asks for nothing else).
                 AirBubbles.boundGroup(this, holder.itemView, m, position);
@@ -935,6 +941,13 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             rows.add(message == null ? null : replyRow(message, i, ofAlbums));
         }
         final int found = ReplyTargetMatcher.find(rows, replyMeta);
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file is shown by its file.
+        final long file = ((found >= 0) && (found < messagelistitems.size()) && (messagelistitems.get(found) != null))
+                          ? line_index.fileOf(messagelistitems.get(found).id) : -1L;
+        if (file >= 0L)
+        {
+            return album_index.shownAt(MediaAlbumUi.positionOf(messagelistitems, file));
+        }
         return ChatCaptionHelper.is_merged_group_caption(context, messagelistitems, found, album_index)
                ? found - 1 : album_index.shownAt(found);
     }
@@ -950,10 +963,11 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         final Supplier<GroupMessage> caption = ReplyTargetMatcher.once(
                 () -> ofAlbums.containsKey(message.id)
                       ? (GroupMessage) ofAlbums.get(message.id)
-                      : ChatCaptionHelper.group_caption_row(context, messagelistitems, at, album_index));
+                      : pictureCaptionRow(message, at));
         return ReplyTargetMatcher.groupRow(message, () -> {
             final GroupMessage shown = caption.get();
-            return (shown == null) ? null : shown.text;
+            // KHANDAQ (15.12.2026, inbox #171): the words of a line, without its header.
+            return (shown == null) ? null : ForwardLineUi.wordsOf(shown.text);
         }, () -> {
             final GroupMessage shown = caption.get();
             return (shown != null) && shown.edited;
@@ -993,6 +1007,26 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     {
         return ReplyTargetMatcher.distance(message.sent_timestamp, message.rcvd_timestamp, headMs)
                <= ReplyTargetMatcher.SAME_TIME_MS;
+    }
+
+    /** KHANDAQ (15.12.2026, inbox #171): as MessagelistAdapter.pictureCaptionRow, in a group. */
+    @Nullable
+    GroupMessage pictureCaptionRow(final GroupMessage file, final int at)
+    {
+        final GroupMessage caption = ChatCaptionHelper.group_caption_row(context, messagelistitems, at, album_index);
+        if ((caption != null) || !ForwardLineUi.isPicture(file))
+        {
+            return caption;
+        }
+        final Object line = line_index.lineOf(file.id);
+        return (line instanceof GroupMessage) ? (GroupMessage) line : null;
+    }
+
+    /** KHANDAQ (15.12.2026, inbox #171): as above, for {@code file} wherever it stands. */
+    @Nullable
+    GroupMessage pictureCaptionOf(final GroupMessage file)
+    {
+        return pictureCaptionRow(file, MediaAlbumUi.positionOf(messagelistitems, file.id));
     }
 
     /** KHANDAQ (inbox #109): the text the group shows as the caption of the photo or the video {@code file}, or null. */

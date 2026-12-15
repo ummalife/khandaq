@@ -641,7 +641,7 @@ final class ChatReplyPreviewController
             // KHANDAQ (inbox #109): one to a photo or a video the caption under it, else its label.
             final MessageListFragment log = MainActivity.message_list_fragment;
             final String caption = ((log == null) || (log.adapter == null))
-                                   ? null : MediaAlbumUi.shownText(context, log.adapter.captionOf(message));
+                                   ? null : MediaAlbumUi.shownText(context, log.adapter.pictureCaptionOf(message));
             return (caption != null) ? caption : ChatMediaHelper.messageMediaDisplayLabel(context, message);
         }
         final String displayText = message.text == null ? "" : message.text;
@@ -672,7 +672,7 @@ final class ChatReplyPreviewController
             // KHANDAQ (inbox #109): one to a photo or a video the caption under it, else its label.
             final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
             final String caption = ((log == null) || (log.adapter == null))
-                                   ? null : MediaAlbumUi.shownText(context, log.adapter.captionOf(message));
+                                   ? null : MediaAlbumUi.shownText(context, log.adapter.pictureCaptionOf(message));
             return (caption != null) ? caption : ChatMediaHelper.groupMessageMediaDisplayLabel(context, message);
         }
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);

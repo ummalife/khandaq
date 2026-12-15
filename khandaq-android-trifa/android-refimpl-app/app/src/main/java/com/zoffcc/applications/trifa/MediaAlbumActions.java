@@ -162,6 +162,12 @@ final class MediaAlbumActions
                 {
                     selection.add(caption);
                 }
+                // KHANDAQ (15.12.2026, inbox #171): and the line of a forwarded file, which it draws.
+                final long line = ForwardLineUi.lineIdOf(group, id);
+                if ((line >= 0L) && !selection.contains(line))
+                {
+                    selection.add(line);
+                }
                 continue;
             }
             for (final long row : album.rowIds())
@@ -385,6 +391,8 @@ final class MediaAlbumActions
             ids.add(cell.id);
             videos.add(cell.video);
         }
-        return ids.isEmpty() ? null : AirForwardSend.Pick.album(ids, videos, album.captionText(context));
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded album goes on under the header its line writes.
+        final Long line = (album.forwarded() && (album.caption != null)) ? MediaAlbumUi.idOf(album.caption) : null;
+        return ids.isEmpty() ? null : AirForwardSend.Pick.album(ids, videos, album.captionText(context), line);
     }
 }

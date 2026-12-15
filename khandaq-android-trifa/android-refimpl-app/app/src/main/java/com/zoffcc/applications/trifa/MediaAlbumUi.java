@@ -136,6 +136,36 @@ final class MediaAlbumUi
             return shownText(context, caption);
         }
 
+        /**
+         * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): whether it was forwarded (flags bit 1 of
+         * its tags): its caption is its line, and its words are its caption.
+         */
+        boolean forwarded()
+        {
+            for (final Object item : items)
+            {
+                if (item != null)
+                {
+                    final String id = (item instanceof Message) ? ((Message) item).ft_id_anchor_hex
+                                                                : ((GroupMessage) item).msg_id_hash;
+                    return ForwardLine.read(id).forwarded;
+                }
+            }
+            return false;
+        }
+
+        /** KHANDAQ (inbox #171): "Forwarded from" and the name over a forwarded album; null for none. */
+        @Nullable
+        String forwardSaid(final Context context)
+        {
+            final List<Object> here = present();
+            if (!forwarded() || (caption == null) || here.isEmpty())
+            {
+                return null;
+            }
+            return ForwardLineUi.said(context, here.get(0), ForwardLineUi.shown(here.get(0), caption));
+        }
+
         /** KHANDAQ (task 24): its caption was edited. */
         boolean captionEdited()
         {
@@ -723,6 +753,8 @@ final class MediaAlbumUi
         {
             text = GroupMessageLayoutHelper.plainTextForMessage(context, (GroupMessage) row);
         }
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded album or file shows its words, not its header.
+        text = ForwardLineUi.captionWords(text);
         return ((text == null) || text.trim().isEmpty()) ? null : text.trim();
     }
 
@@ -916,6 +948,17 @@ final class MediaAlbumUi
         final String caption = album.captionText(context);
         // KHANDAQ (task 24): an edited caption says so.
         ChatCaptionHelper.show_caption(itemView, caption, album.captionEdited());
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded album says whom it came from over its grid.
+        final String said = album.forwardSaid(context);
+        final Object first = album.present().isEmpty() ? null : album.present().get(0);
+        if (first instanceof GroupMessage)
+        {
+            ForwardLineUi.showSaid(itemView, said, AirTranscript.fillOf((GroupMessage) first, false));
+        }
+        else if (first instanceof Message)
+        {
+            ForwardLineUi.showSaid(itemView, said, AirTranscript.fillOf((Message) first));
+        }
         // KHANDAQ (#102): the grid fills the bubble, its meta over the grid or at the end of the caption.
         AirFileEntry.albumDrawn(itemView);
 
@@ -926,8 +969,11 @@ final class MediaAlbumUi
             final Object author = itemView.getTag(R.id.air_file_spoken_author);
             final TextView time = itemView.findViewById(R.id.date_time);
             // KHANDAQ (UX-1): who sent it, isolated as in the entry of a file (docs/NAMES.md §6.2).
-            final String spoken = MediaAlbum.spoken((author instanceof String)
-                                                    ? AirTranscript.spokenName((String) author) : null,
+            final String who = (author instanceof String) ? AirTranscript.spokenName((String) author) : null;
+            // KHANDAQ (inbox #171): and whom a forwarded album came from, after its author.
+            final String whoAndSaid = (said == null) ? who
+                                      : ((who == null) || who.isEmpty()) ? said : who + ", " + said;
+            final String spoken = MediaAlbum.spoken(whoAndSaid,
                                                     (time == null) ? null : time.getText(),
                                                     album.grid.shape.count, album.grid.shape.videos, caption,
                                                     words(context));

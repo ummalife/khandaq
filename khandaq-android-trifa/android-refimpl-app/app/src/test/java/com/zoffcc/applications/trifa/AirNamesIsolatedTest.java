@@ -229,7 +229,9 @@ public class AirNamesIsolatedTest
                 "append(sentence,authorinstanceofString?AirTranscript.spokenName((String)author):null);"));
         final String album = source("MediaAlbumUi.java");
         assertTrue(album.contains(
-                "MediaAlbum.spoken((authorinstanceofString)?AirTranscript.spokenName((String)author):null,"));
+                "finalStringwho=(authorinstanceofString)?AirTranscript.spokenName((String)author):null;"));
+        // KHANDAQ (inbox #171): and whom a forwarded album came from after the author, its name isolated too.
+        assertTrue(album.contains("MediaAlbum.spoken(whoAndSaid,"));
         final String list = source("AirAdapter.java");
         assertTrue(list.contains(
                 "itemView.setContentDescription(AirTranscript.spokenName(next.title)+\",\"+next.snippet"));

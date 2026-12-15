@@ -2350,12 +2350,13 @@ public class MessageListActivity extends KqActivity
     /**
      * KHANDAQ (owner task 4): an album's caption, with {@code captionId} its tag as its msgV3 id (MediaAlbum), kept by
      * its row and passed again at every resend; it wakes nobody, item 0 of its album did. Null sends a plain caption.
+     * KHANDAQ (15.12.2026, inbox #171): so does the line of a forwarded file, with the tag of its line (ForwardLine).
      */
     static void send_caption_text(final String friend_pubkey, final String body, final String fullText,
                                   final String captionId)
     {
         send_composed_text_message(context_s, null, friend_pubkey, body, fullText,
-                                   MediaAlbum.isTag(captionId, MediaAlbum.Where.TEXT) ? captionId : null);
+                                   ForwardLine.isChosenTextId(captionId) ? captionId : null);
     }
 
     /**

@@ -227,6 +227,9 @@ final class MediaAlbumSend
     /** The caption of an album sent in this run, or null. */
     static String captionOf(final String albumId)
     {
-        return (albumId == null) ? null : CAPTIONS.get(albumId);
+        final String caption = (albumId == null) ? null : CAPTIONS.get(albumId);
+        // KHANDAQ (15.12.2026, inbox #171): the caption of a forwarded album is its line: its words, not its header.
+        final AirForward line = AirForward.ofLine(caption);
+        return (line == null) ? caption : (line.words.trim().isEmpty() ? null : line.words.trim());
     }
 }

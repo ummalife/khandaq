@@ -123,6 +123,9 @@ final class CircleEntry
         append(sentence, time == null ? null : time.getText());
         final Object quote = root.getTag(R.id.air_file_spoken_quote);
         append(sentence, quote instanceof String ? (String) quote : null);
+        // KHANDAQ (15.12.2026, inbox #171): whom a forwarded circle came from (ForwardLineUi).
+        final Object forward = root.getTag(R.id.air_file_spoken_forward);
+        append(sentence, forward instanceof String ? (String) forward : null);
         append(sentence, note);
         append(sentence, AirTranscript.statusWord(context, status));
         container.setContentDescription(sentence.toString());

@@ -114,6 +114,7 @@ public class AirMenuHighlightWiringTest
             final String part = "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,";
             assertTrue(name, bare(body(java(name), part))
                     .contains("MediaAlbumUi.afterBind(context,album_index,position,holder);"
+                              + "ForwardLineUi.afterBind(line_index,position,holder);"
                               + "AirBubbles.bound" + (name.startsWith("Group") ? "Group" : "Direct")
                               + "(this,holder.itemView,m,position);menu_highlight.bound(holder,position);return;"));
         }

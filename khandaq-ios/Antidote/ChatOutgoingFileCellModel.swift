@@ -12,4 +12,8 @@ class ChatOutgoingFileCellModel: ChatGenericFileCellModel {
     var delivered: Bool = false
     /// KHANDAQ (0.2.57): the person's read receipt reached past this file (1:1 only; groups have no seen).
     var seen: Bool = false
+    /// KHANDAQ (15.12.2026): kept in Saved Messages, it went to nobody: no mark, on either side, as a note there has
+    /// none (AirEntryStatus.ofOutgoingText; design/DESIGN.md, Marks: notes for yourself carry none), as on Android and
+    /// the desktop.
+    var isSaved: Bool = false
 }

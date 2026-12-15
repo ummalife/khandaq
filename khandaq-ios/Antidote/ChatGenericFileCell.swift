@@ -632,10 +632,10 @@ private extension ChatGenericFileCell {
     }
 
     func entryStatus() -> AirEntryStatus {
-        guard !isIncoming else {
+        let outgoingModel = fileModel as? ChatOutgoingFileCellModel
+        guard !isIncoming, outgoingModel?.isSaved != true else {
             return .none
         }
-        let outgoingModel = fileModel as? ChatOutgoingFileCellModel
         let delivered = outgoingModel?.delivered ?? false
         return AirFileEntryText.status(state: state, delivered: delivered, personOnline: personOnline)
             .applyingSeen(outgoingModel?.seen ?? false)

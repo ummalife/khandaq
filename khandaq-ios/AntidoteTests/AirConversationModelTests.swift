@@ -8401,6 +8401,54 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(seaWords.contains { $0.contains("The sea") }, "\(seaWords)")
     }
 
+    /// Nothing kept in Saved Messages went to anybody: no entry there shows a mark, on either side, as on Android and
+    /// the desktop. A copy kept at the side of whom its line names, a voice note, a picture of ours, a circle and an
+    /// album have none, as a note has none (found by hand: the copies at the other side showed two checks).
+    func testNothingKeptInSavedMessagesShowsAMark() throws {
+        let photoForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let voiceForward = try XCTUnwrap(ForwardLine.newForwardId())
+        let circleTag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 4_000))
+        let album = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        let (screen, rows) = try conversation(savedMessages: true, [
+            .text("\u{21AA} Forwarded from Amina\nSalam", ours: true, id: nil),
+            .file("sea.jpg", ours: true, id: tag(photoForward, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Amina\nThe sea", ours: true, id: nil),
+            .file("voice_1A2B3C4D.file.m4a", ours: true, id: tag(voiceForward, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Amina", ours: true, id: nil),
+            .file("dune.jpg", ours: true, id: nil),
+            .file("circle.mp4", ours: true, id: circleTag),
+            .file("garden_0.jpg", ours: true, id: album.itemIds[0]),
+            .file("garden_1.jpg", ours: true, id: album.itemIds[1]),
+        ], apart: 0.3)
+        let (note, sea, voice, dune, circle, garden) = (rows[0], rows[1], rows[3], rows[5], rows[6], rows[7])
+        // A circle is one by its size too (VideoMessage.circleDurationMs).
+        let realm = try XCTUnwrap(circle.realm)
+        realm.beginWriteTransaction()
+        circle.messageFile?.fileSize = 120_000
+        try realm.commitWriteTransaction()
+        settle(for: 0.4)
+
+        XCTAssertEqual(try side(of: note, in: screen), .other)
+        XCTAssertEqual(try side(of: sea, in: screen), .other)
+        XCTAssertEqual(try side(of: voice, in: screen), .other)
+        XCTAssertEqual(try side(of: dune, in: screen), .own)
+        XCTAssertTrue(try cell(of: circle, in: screen) is ChatCircleCell, "the circle is drawn as a file")
+        XCTAssertTrue(try cell(of: garden, in: screen) is ChatAlbumCell, "the album is drawn as its pictures")
+        for entry in [note, sea, voice, dune, circle, garden] {
+            let name = entry.messageFile?.fileName ?? entry.messageText?.text ?? ""
+            XCTAssertEqual(try marks(of: entry, in: screen), [], "\(name) shows a mark in Saved Messages")
+            if let file = try cell(of: entry, in: screen) as? ChatGenericFileCell {
+                XCTAssertEqual(file.shownStatus, AirEntryStatus.none, "\(name) has a mark for its menu")
+            }
+        }
+    }
+
+    /// A file of ours to a person keeps its mark: two checks once it went whole.
+    func testOurFileToAPersonKeepsItsMark() throws {
+        let (screen, rows) = try conversation(savedMessages: false, [.file("dune.jpg", ours: true, id: nil)])
+        XCTAssertEqual(try marks(of: rows[0], in: screen), [.delivered])
+    }
+
     // MARK: - Helpers
 
     private enum Row {
@@ -8529,5 +8577,24 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
 
     private func side(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> AirBubbleSide {
         return try XCTUnwrap(try cell(of: message, in: screen).bubble, "the entry has no bubble").side
+    }
+
+    /// The marks the entry of `message` shows: each mark of the entry that is drawn, nothing over it hidden.
+    private func marks(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> [AirEntryStatus] {
+        let entry = try cell(of: message, in: screen)
+        func drawn(_ view: UIView) -> Bool {
+            var next: UIView? = view
+            while let one = next, one !== entry {
+                if one.isHidden {
+                    return false
+                }
+                next = one.superview
+            }
+            return true
+        }
+        func marks(_ view: UIView) -> [AirStatusMarkView] {
+            return [view as? AirStatusMarkView].compactMap { $0 } + view.subviews.flatMap(marks)
+        }
+        return marks(entry).filter { drawn($0) && $0.status != .none }.map { $0.status }
     }
 }

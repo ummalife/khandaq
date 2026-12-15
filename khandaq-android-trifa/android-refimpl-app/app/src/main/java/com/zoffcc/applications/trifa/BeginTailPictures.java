@@ -154,7 +154,8 @@ final class BeginTailPictures
         String path = g.filename_fullpath;
         if ((path == null || path.isEmpty()) && g.path_name != null && g.file_name != null && !g.file_name.isEmpty())
         {
-            path = g.path_name.endsWith("/") ? g.path_name + g.file_name : g.path_name + "/" + g.file_name;
+            // KHANDAQ (P0, 0.2.112): only in its folder.
+            path = HelperFiletransfer.stored_path_or_null(g.path_name, g.file_name, "BeginTailPictures");
         }
         return path == null || path.isEmpty() ? null : path;
     }

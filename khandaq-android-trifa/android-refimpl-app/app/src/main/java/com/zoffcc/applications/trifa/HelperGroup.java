@@ -9585,8 +9585,9 @@ public class HelperGroup
 
         try
         {
+            // KHANDAQ (P0, 0.2.112): the name it is kept under, cleaned above, as a new row has it.
             orma.updateGroupMessage().idEq(existing.id).
-                    file_name(displayName).
+                    file_name(existing.file_name).
                     text(existing.text).
                     filesize(existing.filesize).
                     filename_fullpath(existing.filename_fullpath).
@@ -9795,8 +9796,9 @@ public class HelperGroup
                 }
                 try
                 {
+                    // KHANDAQ (P0, 0.2.112): the name it is kept under, cleaned above, as a new row has it.
                     orma.updateGroupMessage().idEq(existing.id).
-                            file_name(displayName).
+                            file_name(existing.file_name).
                             text(existing.text).
                             filesize(existing.filesize).
                             filename_fullpath(existing.filename_fullpath).

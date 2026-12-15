@@ -12264,10 +12264,18 @@ public class MainActivity extends KqActivity
             {
                 try
                 {
-                    info.guardianproject.iocipher.File f_vfs = new info.guardianproject.iocipher.File(
-                            m_to_delete.path_name + "/" + m_to_delete.file_name);
+                    // KHANDAQ (P0, 0.2.112): the stored file is deleted only in its folder (HelperFiletransfer
+                    // .stored_name_of), and one a row an earlier version wrote is still found by its full path.
+                    final String name = HelperFiletransfer.stored_name_of(m_to_delete.path_name, m_to_delete.file_name,
+                                                                          m_to_delete.filename_fullpath,
+                                                                          "delete_files_of_group_message");
+                    final String path = name == null ? null
+                                                     : HelperFiletransfer.path_inside_dir_or_null(m_to_delete.path_name,
+                                                                                                  name);
+                    info.guardianproject.iocipher.File f_vfs = path == null ? null
+                                                                            : new info.guardianproject.iocipher.File(path);
 
-                    if (f_vfs.exists())
+                    if (f_vfs != null && f_vfs.exists())
                     {
                         f_vfs.delete();
                     }

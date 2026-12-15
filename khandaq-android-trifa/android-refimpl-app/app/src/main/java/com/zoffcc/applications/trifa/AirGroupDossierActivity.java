@@ -1263,9 +1263,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             if (m.direction == 0)
             {
                 // A received file is kept in the encrypted store.
-                if (!TextUtils.isEmpty(m.path_name) && !TextUtils.isEmpty(m.file_name))
+                // KHANDAQ (P0, 0.2.112): only in its folder (HelperFiletransfer.stored_name_of).
+                final String name = HelperFiletransfer.stored_name_of(m.path_name, m.file_name, m.filename_fullpath,
+                                                                      "deleteLocalCopy");
+                if (!TextUtils.isEmpty(m.path_name) && !TextUtils.isEmpty(name))
                 {
-                    HelperGeneric.delete_vfs_file(m.path_name, m.file_name);
+                    HelperGeneric.delete_vfs_file(m.path_name, name);
                 }
             }
             else if (!m.storage_frame_work && m.filename_fullpath != null

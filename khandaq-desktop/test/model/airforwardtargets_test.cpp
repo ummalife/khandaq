@@ -254,6 +254,7 @@ private slots:
     void aFileGoesUnderTheNameItCameWith();
     void theWordsOfTheForwardAreTranslated();
     void aPersonalSendGoesToOnePersonAFriendNotBlocked();
+    void aForwardedFileGoesWithTheLineItsRowWrites();
 
 private:
     void use(const QString& language);
@@ -592,6 +593,61 @@ void TestAirForwardTargets::aPersonalSendGoesToOnePersonAFriendNotBlocked()
     QVERIFY(!takesPersonalSend(true, true));
     QVERIFY(!takesPersonalSend(false, false));
     QVERIFY(!takesPersonalSend(false, true));
+}
+
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): each chat gets a forwarded
+ * file and album with its line, the header its row writes from the line it came with and the words
+ * of its caption; a file of ours goes into Saved Messages with its caption alone, and a file handed
+ * from another program goes with none.
+ */
+void TestAirForwardTargets::aForwardedFileGoesWithTheLineItsRowWrites()
+{
+    ForwardItem photo = textItem(QStringLiteral("Amina"), QStringLiteral("The sea"));
+    photo.filePath = QStringLiteral("/tmp/sea.jpg");
+    photo.entries = {4, 5};
+    photo.line = forwardMark() + QStringLiteral("Forwarded from Omar\nThe sea");
+    ForwardItem ours = textItem(QStringLiteral("Ibrahim"), QString());
+    ours.row.ours = true;
+    ours.filePath = QStringLiteral("/tmp/voice_1.file.m4a");
+    ours.entries = {6};
+    ForwardItem album = textItem(QStringLiteral("Amina"), QStringLiteral("Our trip"));
+    album.albumPaths = QStringList{QStringLiteral("/tmp/a.jpg"), QStringLiteral("/tmp/b.jpg")};
+    album.entries = {7, 8, 9};
+    ForwardItem shared;
+    shared.filePath = QStringLiteral("/tmp/plan.pdf");
+    const QVector<ForwardItem> items{photo, ours, album, shared};
+    const ForwardPlan plan = forwardPlan({QStringLiteral("f:A1"), QStringLiteral("saved")},
+                                         forwardFactsOf(items, nullptr), QString());
+    QCOMPARE(plan.chats.size(), 2);
+    const QString amina =
+        forwardMark() + QStringLiteral("Forwarded from ") + Names::isolate(QStringLiteral("Amina"));
+    const QString ibrahim = forwardMark() + QStringLiteral("Forwarded from ")
+                            + Names::isolate(QStringLiteral("Ibrahim"));
+
+    const QVector<ForwardPiece> toPeople =
+        forwardPieces(plan.chats.at(0), items, englishForwardWords());
+    QCOMPARE(toPeople.size(), 4);
+    // A forward that came names the one it came from, whatever its line says; the caption after it.
+    QCOMPARE(toPeople.at(0).line, amina + QStringLiteral("\nThe sea"));
+    QCOMPARE(toPeople.at(0).text, QStringLiteral("The sea"));
+    // Ours under our name, the header alone; an album with the words of its caption.
+    QCOMPARE(toPeople.at(1).line, ibrahim);
+    QCOMPARE(toPeople.at(2).line, amina + QStringLiteral("\nOur trip"));
+    // A file handed from another program says nothing of a forward.
+    QVERIFY(toPeople.at(3).line.isEmpty());
+
+    const QVector<ForwardPiece> toSaved =
+        forwardPieces(plan.chats.at(1), items, englishForwardWords());
+    QCOMPARE(toSaved.size(), 4);
+    QCOMPARE(toSaved.at(0).line, amina + QStringLiteral("\nThe sea"));
+    // Ours goes into Saved Messages with no line.
+    QVERIFY(toSaved.at(1).line.isEmpty());
+    for (const ForwardPiece& piece : toPeople) {
+        if (!piece.line.isEmpty()) {
+            QVERIFY(!forwardLineHeaders(piece.line).said.isEmpty());
+        }
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirForwardTargets)

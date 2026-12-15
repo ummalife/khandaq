@@ -2792,7 +2792,9 @@
     "android": [
      "every_case_of_the_tags"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheTags"
+    ],
     "ios": []
    }
   },
@@ -2803,7 +2805,9 @@
     "android": [
      "every_case_of_the_lines"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheLines"
+    ],
     "ios": []
    }
   },
@@ -2815,7 +2819,10 @@
      "every_case_of_the_files",
      "the_search_of_a_chat_finds_what_the_rule_says_of_each_file"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheFiles",
+     "theSearchOfAChatFindsWhatTheRuleSaysOfEachFile"
+    ],
     "ios": []
    }
   },
@@ -2826,7 +2833,9 @@
     "android": [
      "a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"
     ],
-    "desktop": [],
+    "desktop": [
+     "aForwardedFileIsKeptWithItsLineAndItsTag"
+    ],
     "ios": []
    }
   },
@@ -2839,7 +2848,11 @@
      "in_a_group_the_line_is_the_first_text_of_its_author_within_5_s",
      "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"
     ],
-    "desktop": [],
+    "desktop": [
+     "aForwardedFileSaysWhomItCameFromOnBothSides",
+     "inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s",
+     "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
+    ],
     "ios": []
    }
   },
@@ -2850,7 +2863,9 @@
     "android": [
      "a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"
     ],
-    "desktop": [],
+    "desktop": [
+     "aForwardedFileGoesWithTheLineItsRowWrites"
+    ],
     "ios": []
    }
   }
@@ -2865,7 +2880,9 @@
   ],
   "desktop": [
    "khandaq-desktop/test/model/airforward_test.cpp",
-   "khandaq-desktop/test/widget/chatreplycaption_test.cpp"
+   "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
+   "khandaq-desktop/test/model/airforwardtargets_test.cpp",
+   "khandaq-desktop/test/widget/notesform_test.cpp"
   ],
   "ios": [
    "khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"

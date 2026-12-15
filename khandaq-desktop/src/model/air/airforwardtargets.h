@@ -202,6 +202,13 @@ struct ForwardPiece
      * under (forwardFileName); empty when not known.
      */
     QStringList names;
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a file or an
+     * album goes with in this chat, its header and the words of its caption, tied to it by its id
+     * (Air::FileLine); empty for none, when its caption, text, goes as before: a file shared from
+     * another program, or one of ours into Saved Messages.
+     */
+    QString line;
 
     bool operator==(const ForwardPiece& other) const;
 };

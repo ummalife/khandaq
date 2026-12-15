@@ -31,6 +31,7 @@
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airautodeletepeople.h"
@@ -1335,6 +1336,11 @@ void ChatForm::sendPreparedAlbum(const QStringList& paths, const QString& captio
     sendFilesAsChosen(paths, caption, asAlbum);
 }
 
+void ChatForm::sendForwardedWithLine(const QStringList& paths, const QString& line, bool asAlbum)
+{
+    sendFilesAsChosen(paths, line, asAlbum, QByteArray(), true);
+}
+
 void ChatForm::sendCircle(const QString& path, const QByteArray& tag)
 {
     sendFilesAsChosen(QStringList{path}, QString(), false, tag);
@@ -1346,7 +1352,7 @@ bool ChatForm::offersCircles() const
 }
 
 void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum,
-                                 const QByteArray& fileId)
+                                 const QByteArray& fileId, bool forwardLine)
 {
     if (paths.isEmpty()) {
         return;
@@ -1406,9 +1412,23 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
     for (const Going& file : going) {
         names.append(file.name);
     }
-    const Air::Album::Plan album =
-        asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
+    Air::Album::Plan album = asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
     const bool grouped = album.itemIds.size() == going.size() && !going.isEmpty();
+    // KHANDAQ (inbox #171, DESIGN-forward-multi.md 5.1): a forward with its line: an album under
+    // tags that say so, its caption its line; a file alone under the forward tag of a new forward
+    // id, its line after it under the tag of the line.
+    QByteArray lineId;
+    QByteArray alone = going.size() == 1 ? fileId : QByteArray();
+    if (forwardLine && grouped) {
+        for (QByteArray& item : album.itemIds) {
+            item = Air::FileLine::forwardedAlbum(item);
+        }
+        album.captionId = Air::FileLine::forwardedAlbum(album.captionId);
+    } else if (forwardLine && going.size() == 1) {
+        const QByteArray forwardId = Air::FileLine::newForwardId();
+        alone = Air::FileLine::makeTag(forwardId, Air::FileLine::fileIndex);
+        lineId = Air::FileLine::makeTag(forwardId, Air::FileLine::lineIndex);
+    }
     // KHANDAQ (28.11.2026): the reply that waits goes with the first file that goes.
     QString replyHeader = fileReplyHeader();
     bool sentAny = false;
@@ -1418,10 +1438,7 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         wordsAfterFiles.offered(file.path);
         core.getCoreFile()->sendFile(f->getId(), grouped ? album.names.at(i) : file.name,
                                      file.path, file.size,
-                                     grouped                 ? album.itemIds.at(i)
-                                     : going.size() == 1 ? fileId
-                                                             : QByteArray(),
-                                     replyHeader);
+                                     grouped ? album.itemIds.at(i) : alone, replyHeader);
         sentAny = true;
         if (!replyHeader.isEmpty()) {
             replyHeader.clear();
@@ -1432,6 +1449,9 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
     if (sentAny && !words.isEmpty()) {
         if (grouped && !album.captionId.isEmpty()) {
             messageDispatcher.sendAlbumCaption(words, album.captionId, album.itemIds.last());
+        } else if (!lineId.isEmpty()) {
+            // The line of a forwarded file, by the tag of its line as its msgV3 id.
+            messageDispatcher.sendAlbumCaption(words, lineId, alone);
         } else {
             // KHANDAQ (MED-07): after the entry of the last file, which they caption.
             sendWordsAfterFile(false, words, going.last().path);

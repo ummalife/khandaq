@@ -32,6 +32,7 @@
 #include "src/model/names/namerules.h"
 #include "src/model/status.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
@@ -1830,6 +1831,24 @@ void GroupChatForm::sendPreparedAlbum(const QStringList& paths, const QString& c
     sendAlbumToGroup(paths, caption, asAlbum);
 }
 
+void GroupChatForm::sendForwardedWithLine(const QStringList& paths, const QString& line,
+                                          bool asAlbum)
+{
+    if (right != Air::ComposeRight::Write) {
+        return;
+    }
+    const QPointer<GroupChatForm> self(this);
+    const auto toGroup = [self, paths, line, asAlbum] {
+        if (GroupChatForm* const form = self.data()) {
+            form->sendAlbumToGroup(paths, line, asAlbum, true);
+        }
+    };
+    if (askLongSend(paths, line, asAlbum, Air::LargeFiles::groupSendCapBytes, toGroup)) {
+        return;
+    }
+    sendAlbumToGroup(paths, line, asAlbum, true);
+}
+
 bool GroupChatForm::askLongSend(const QStringList& paths, const QString& caption, bool asAlbum,
                                 qint64 groupCap, std::function<void()> toGroup)
 {
@@ -1913,7 +1932,7 @@ bool GroupChatForm::offersCircles() const
 }
 
 void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& caption,
-                                     bool asAlbum)
+                                     bool asAlbum, bool forwardLine)
 {
     if (right != Air::ComposeRight::Write) {
         return;
@@ -1930,9 +1949,36 @@ void GroupChatForm::sendAlbumToGroup(const QStringList& paths, const QString& ca
             names.append(info.fileName());
         }
     }
-    const Air::Album::Plan album = asAlbum && going.size() == paths.size()
-                                       ? Air::Album::plan(names, words)
-                                       : Air::Album::Plan();
+    Air::Album::Plan album = asAlbum && going.size() == paths.size()
+                                 ? Air::Album::plan(names, words)
+                                 : Air::Album::Plan();
+    if (forwardLine && !album.itemIds.isEmpty()) {
+        // KHANDAQ (inbox #171, DESIGN-forward-multi.md 5.1): a forwarded album says so in its
+        // tags, its caption its line.
+        for (QByteArray& item : album.itemIds) {
+            item = Air::FileLine::forwardedAlbum(item);
+        }
+        album.captionId = Air::FileLine::forwardedAlbum(album.captionId);
+    } else if (forwardLine && going.size() == 1 && paths.size() == 1) {
+        // A forwarded file alone, under the forward tag of a new forward id, through the queue of
+        // the group's files as an album's item goes; its line, the first text of ours after it,
+        // after its offer.
+        const QByteArray forwardId = Air::FileLine::newForwardId();
+        const QByteArray tag = Air::FileLine::makeTag(forwardId, Air::FileLine::fileIndex);
+        QString replyHeader = fileReplyHeader();
+        if (!core.queueGroupAlbumItem(group->getId(), names.first(), going.first(), replyHeader,
+                                      tag)) {
+            sayFilesNotSent({AirStrings::text(AirStrings::Text::FileGroupNotConnected)});
+            return;
+        }
+        if (!replyHeader.isEmpty()) {
+            fileReplySent();
+        }
+        messageDispatcher.sendAlbumCaption(
+            words, Air::FileLine::makeTag(forwardId, Air::FileLine::lineIndex), tag);
+        personSent();
+        return;
+    }
     if (album.itemIds.isEmpty()) {
         // Each a file of its own, as before, and the words after the last, as the words of a Send
         // that took files wait for its offer (captionFile).

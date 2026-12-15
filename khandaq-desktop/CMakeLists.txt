@@ -223,6 +223,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/airtileitem.h
   src/chatlog/chatalbums.cpp
   src/chatlog/chatalbums.h
+  src/chatlog/chatfilelines.cpp
+  src/chatlog/chatfilelines.h
   src/chatlog/chatbadgejump.cpp
   src/chatlog/chatlinecontent.cpp
   src/chatlog/chatlinecontent.h
@@ -369,6 +371,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/aircontactid.h
   src/model/air/airconversation.cpp
   src/model/air/airconversation.h
+  src/model/air/airfileline.cpp
+  src/model/air/airfileline.h
   src/model/air/airfilesteps.cpp
   src/model/air/airfilesteps.h
   src/model/air/airforward.cpp

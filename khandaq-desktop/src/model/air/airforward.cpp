@@ -28,6 +28,8 @@
 #include <QRegularExpression>
 #include <QStringList>
 
+#include <algorithm>
+
 namespace {
 /**
  * "Forwarded from " as iOS and the desktop write it before the name: English, Russian, Arabic (as
@@ -244,12 +246,12 @@ bool isKeyLabel(const QString& name)
     return label.match(name).hasMatch();
 }
 
-ForwardShown showForward(ForwardWhere where, bool ours, bool confirmed, const QString& text,
-                         const std::function<QString()>& ownName)
+namespace {
+ForwardShown shownOf(ForwardWhere where, bool ours, bool confirmed, const ForwardHeaders& headers,
+                     const std::function<QString()>& ownName)
 {
     ForwardShown shown;
     shown.ours = ours;
-    const ForwardHeaders headers = forwardHeaders(text);
     if (headers.said.isEmpty()) {
         return shown;
     }
@@ -278,6 +280,50 @@ ForwardShown showForward(ForwardWhere where, bool ours, bool confirmed, const QS
     shown.line.kind = name.isEmpty() ? ForwardLine::Kind::AuthorLabel : ForwardLine::Kind::Author;
     shown.line.name = name;
     return shown;
+}
+} // namespace
+
+ForwardShown showForward(ForwardWhere where, bool ours, bool confirmed, const QString& text,
+                         const std::function<QString()>& ownName)
+{
+    return shownOf(where, ours, confirmed, forwardHeaders(text), ownName);
+}
+
+ForwardShown showForwardLine(ForwardWhere where, bool ours, bool confirmed, const QString& text,
+                             const std::function<QString()>& ownName)
+{
+    return shownOf(where, ours, confirmed, forwardLineHeaders(text), ownName);
+}
+
+ForwardHeaders forwardLineHeaders(const QString& text)
+{
+    const ForwardHeaders full = forwardHeaders(text);
+    if (!full.said.isEmpty()) {
+        return full;
+    }
+    ForwardHeaders headers;
+    int at = 0;
+    while (headers.said.size() < forwardMaxHeaders) {
+        const int start = afterMark(text, at);
+        if (start < 0) {
+            break;
+        }
+        const int newline = text.indexOf(QLatin1Char('\n'), start);
+        const int end = newline < 0 ? text.size() : newline;
+        const QString label = end - start > forwardHeaderMaxChars
+                                  ? QString()
+                                  : trimmedOfControls(text.mid(start, end - start));
+        if (label.isEmpty()) {
+            break;
+        }
+        headers.said.append(forwardSaidIn(label));
+        at = std::min(end + 1, static_cast<int>(text.size()));
+    }
+    if (headers.said.isEmpty() || !isBlankFrom(text, at)) {
+        return ForwardHeaders();
+    }
+    headers.bodyStart = text.size();
+    return headers;
 }
 
 ForwardWords englishForwardWords()
@@ -330,6 +376,30 @@ QString writeForward(const ForwardRow& row, bool toSaved, const ForwardWords& wo
     }
     const QString name = carriedName(row.ownName);
     return headerLine(name.isEmpty() ? row.authorLabel : name, group, words) + body;
+}
+
+QString writeForwardLine(const ForwardRow& row, const QString& line, const QString& words,
+                         bool toSaved, const ForwardWords& forwardWords)
+{
+    // The header of the line it has here takes the place of the text of the row, its words a
+    // character that is no space, which writeForward keeps after the header it writes.
+    const ForwardHeaders headers = forwardLineHeaders(line);
+    QString head = headers.said.isEmpty() ? QString() : line.left(headers.bodyStart);
+    if (!head.isEmpty() && !head.endsWith(QLatin1Char('\n'))) {
+        head += QLatin1Char('\n');
+    }
+    ForwardRow asText = row;
+    asText.text = head + QChar(0x2063);
+    const QString written = writeForward(asText, toSaved, forwardWords);
+    if (written.isNull()) {
+        return QString();
+    }
+    const QString header = written.left(written.size() - 1);
+    if (isBlankFrom(words, 0)) {
+        // The header alone, without the line break after its last line.
+        return header.isEmpty() ? QString() : header.left(header.size() - 1);
+    }
+    return header + words;
 }
 
 } // namespace Air

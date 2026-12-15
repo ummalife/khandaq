@@ -896,6 +896,12 @@ void GenericChatForm::sendFilesFrom(const QStringList& paths, const QString& cap
     sendPreparedAlbum(paths, caption, asAlbum);
 }
 
+void GenericChatForm::sendForwardedWithLine(const QStringList& paths, const QString& line,
+                                            bool asAlbum)
+{
+    sendPreparedAlbum(paths, line, asAlbum);
+}
+
 void GenericChatForm::sendPreparedAlbum(const QStringList& paths, const QString& caption,
                                         bool asAlbum)
 {

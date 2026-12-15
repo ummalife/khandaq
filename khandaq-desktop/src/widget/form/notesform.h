@@ -103,6 +103,12 @@ protected:
     /** KHANDAQ (G6): as sendPreparedFiles, an album as one (new ids), its caption after it. */
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
     /**
+     * KHANDAQ (15.12.2026, inbox #171): a forwarded file kept with its line as a note after it, the
+     * file under the forward tag of a new forward id, an album under tags that say so.
+     */
+    void sendForwardedWithLine(const QStringList& paths, const QString& line,
+                               bool asAlbum) override;
+    /**
      * KHANDAQ (MED-07): the words come after the copy of the file they caption, as the caption of a chosen file
      * does (saveFiles), so they stand after its entry and are its caption (Air::isCaption).
      */
@@ -132,7 +138,7 @@ private:
      * recording goes once its copy has ended or it was refused.
      */
     void saveFiles(const QStringList& paths, const QString& caption, bool asAlbum,
-                   const QByteArray& circleTag = QByteArray());
+                   const QByteArray& circleTag = QByteArray(), bool forwardLine = false);
     /** KHANDAQ (G6): a copy ended: the note, or one more failed; the end of all said. */
     void copyEnded(bool kept);
     /**

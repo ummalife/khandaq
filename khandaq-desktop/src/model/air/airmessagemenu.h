@@ -442,6 +442,12 @@ struct ForwardItem
     QStringList albumPaths;
     /** KHANDAQ (inbox #122): the entries of the log it is, read again at Send (still there?). */
     QVector<qint64> entries;
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a file or an
+     * album came with here, its text as the chat keeps it; empty for none. A forward of it writes
+     * the header of its row from it (writeForwardLine).
+     */
+    QString line;
 };
 
 /** Where a forward goes, by the id of its row in the list. */

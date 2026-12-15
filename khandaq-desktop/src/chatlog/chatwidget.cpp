@@ -20,6 +20,7 @@
 #include "chatwidget.h"
 #include "airtileitem.h"
 #include "chatalbums.h"
+#include "chatfilelines.h"
 #include "src/model/names/namerules.h"
 #include "src/model/air/airresumelog.h"
 #include "chatlinecontent.h"
@@ -32,6 +33,7 @@
 #include "content/filetransferwidget.h"
 #include "content/text.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmention.h"
@@ -667,6 +669,8 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
 
     // KHANDAQ (30.11.2026): an album still moving is drawn for what is here once it turns quiet.
     albums.reset(new ChatAlbums(chatLog, personChat));
+    // KHANDAQ (15.12.2026, inbox #171): and the lines of the forwarded files among them.
+    fileLines.reset(new ChatFileLines(chatLog, personChat));
     albumsQuiet = new QTimer(this);
     albumsQuiet->setSingleShot(true);
     connect(albumsQuiet, &QTimer::timeout, this, [this] { refreshAlbums({}); });
@@ -3180,11 +3184,20 @@ ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item)
         // key of an author with no name of their own is the one this chat gives them.
         const auto& message = item.getContentAsMessage();
         look.forward = forwardOf(item, messageTypeOf(look, message) == ChatMessage::ACTION).line;
-        if (look.forward.kind == Air::ForwardLine::Kind::AuthorLabel) {
-            look.forward.name = Names::shownKeyMark(
-                Names::fallbackLabel(item.getSender().toString(),
-                                     groupChat ? Names::Role::Member : Names::Role::Contact));
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded picture stands under it as its
+        // caption; its file says whom it came from.
+        if (isPictureLine(idx)) {
+            look.forward = Air::ForwardLine();
         }
+    } else if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file, or
+        // album, says whom it came from, from its line.
+        look.forward = lineOverFile(idx).line;
+    }
+    if (look.forward.kind == Air::ForwardLine::Kind::AuthorLabel) {
+        look.forward.name = Names::shownKeyMark(
+            Names::fallbackLabel(item.getSender().toString(),
+                                 groupChat ? Names::Role::Member : Names::Role::Contact));
     }
     const bool isSelf = item.getSender() == core.getSelfPublicKey();
     const ChatLogItem::ContentType type = item.getContentType();
@@ -3494,7 +3507,7 @@ Air::EntryStatus ChatWidget::markAt(ChatLogIdx idx) const
 
 bool ChatWidget::isCollapsedAt(ChatLogIdx idx) const
 {
-    if (!chatLog.isShown(idx) || albums->hides(idx)) {
+    if (!chatLog.isShown(idx) || albums->hides(idx) || isBareFileLine(idx)) {
         return true;
     }
     if (!personChat || personOnline) {
@@ -4273,6 +4286,15 @@ Air::RunKey ChatWidget::runKeyOf(const ChatLogItem& item) const
                 QStringLiteral("said:") + forward.line.name + QLatin1Char('\n') + forward.line.group;
         }
     }
+    // KHANDAQ (15.12.2026, inbox #171): and a file kept there with its line.
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        const auto kept = keptLines.find(item.getContentAsFile().file.resumeFileId);
+        if (kept != keptLines.end() && !kept->second.ours
+            && kept->second.line.kind == Air::ForwardLine::Kind::Said) {
+            author = QStringLiteral("said:") + kept->second.line.name + QLatin1Char('\n')
+                     + kept->second.line.group;
+        }
+    }
     return Air::RunKey(author, item.getTimestamp(),
                        item.getContentType() == ChatLogItem::ContentType::message);
 }
@@ -4283,6 +4305,13 @@ bool ChatWidget::isOurs(const ChatLogItem& item) const
     // with a header stands at the side of whom it names (Air::showForward).
     if (notesChat && item.getContentType() == ChatLogItem::ContentType::message) {
         return forwardOf(item, item.getContentAsMessage().message.isAction).ours;
+    }
+    // KHANDAQ (15.12.2026, inbox #171): and a file kept there with its line.
+    if (notesChat && item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+        const auto kept = keptLines.find(item.getContentAsFile().file.resumeFileId);
+        if (kept != keptLines.end()) {
+            return kept->second.ours;
+        }
     }
     return isOursByKey(item);
 }
@@ -4356,6 +4385,18 @@ bool ChatWidget::isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const
     }
     const Message& message = item.getContentAsMessage().message;
     if (message.isAction || (groupChat && !chatLog.privateEntry(idx).isNull())) {
+        return false;
+    }
+    // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded picture's
+    // caption is the words of its line; it takes no other, and a line is no other picture's.
+    ChatLogIdx line{0};
+    if (fileLines->lineOf(fileIdx, &line)) {
+        return line == idx && isPictureLine(idx);
+    }
+    ChatLogIdx file{0};
+    if (fileLines->fileOf(idx, &file)
+        || Air::FileLine::saysALineFollows(fileItem.getContentAsFile().file.resumeFileId)
+        || (personChat && Air::FileLine::isLineTag(message.wireId))) {
         return false;
     }
     // KHANDAQ (01.12.2026): nobody knows whose words an author who is not confirmed said (K-01).
@@ -4836,6 +4877,11 @@ void ChatWidget::showChoice(bool active, const std::vector<ChatLogIdx>& entries)
         if (!albums->gridOf(idx) && captionOf(idx, &caption)) {
             chosen.insert(caption);
         }
+        // KHANDAQ (15.12.2026, inbox #171): and the line of a forwarded file.
+        ChatLogIdx line{0};
+        if (fileLines->lineOf(idx, &line)) {
+            chosen.insert(line);
+        }
     }
     for (const ChatLogIdx idx : chatLineStorage->entries()) {
         if (const ChatLine::Ptr& line = (*chatLineStorage)[idx]) {
@@ -5262,7 +5308,9 @@ QString ChatWidget::captionWords(ChatLogIdx idx) const
     if (!captionOf(idx, &caption)) {
         return QString();
     }
-    return AirStrings::quotedWords(chatLog.at(caption).getContentAsMessage().message.content);
+    // KHANDAQ (inbox #171): the words of a line, without its header.
+    return Air::FileLine::lineWords(
+        AirStrings::quotedWords(chatLog.at(caption).getContentAsMessage().message.content));
 }
 
 QString ChatWidget::captionWordsByRule(ChatLogIdx idx) const
@@ -5275,7 +5323,8 @@ QString ChatWidget::captionWordsByRule(ChatLogIdx idx) const
         || !isCaptionOf(idx, next)) {
         return QString();
     }
-    return AirStrings::quotedWords(chatLog.at(next).getContentAsMessage().message.content);
+    return Air::FileLine::lineWords(
+        AirStrings::quotedWords(chatLog.at(next).getContentAsMessage().message.content));
 }
 
 bool ChatWidget::captionOf(ChatLogIdx idx, ChatLogIdx* caption) const
@@ -5302,6 +5351,63 @@ bool ChatWidget::captionOf(ChatLogIdx idx, ChatLogIdx* caption) const
     }
     *caption = found;
     return true;
+}
+
+bool ChatWidget::fileLineOf(ChatLogIdx idx, ChatLogIdx* line) const
+{
+    return fileLines->lineOf(idx, line);
+}
+
+Air::ForwardShown ChatWidget::fileLineShown(const ChatLogItem& fileItem,
+                                            const ChatLogItem& lineItem) const
+{
+    const Air::ForwardWhere where = notesChat   ? Air::ForwardWhere::Saved
+                                    : groupChat ? Air::ForwardWhere::Group
+                                                : Air::ForwardWhere::Person;
+    return Air::showForwardLine(
+        where, isOursByKey(fileItem), !fileItem.isAuthorUnconfirmed(),
+        AirStrings::transcriptWords(lineItem.getContentAsMessage().message.content),
+        [this, &fileItem] { return ownNames ? ownNames(fileItem) : QString(); });
+}
+
+Air::ForwardShown ChatWidget::lineOverFile(ChatLogIdx idx) const
+{
+    const ChatLogItem& item = chatLog.at(idx);
+    ChatLogIdx line{0};
+    if (fileLines->lineOf(idx, &line)) {
+        return fileLineShown(item, chatLog.at(line));
+    }
+    // A forwarded album: its caption is its line (flags bit 1 of its tags).
+    const Air::Album::Grid* const grid = albums->gridAt(idx);
+    if (grid && grid->caption >= 0
+        && Air::FileLine::readTag(item.getContentAsFile().file.resumeFileId).forwarded) {
+        const ChatLogIdx caption(static_cast<size_t>(grid->caption));
+        if (chatLog.at(caption).getContentType() == ChatLogItem::ContentType::message) {
+            return fileLineShown(item, chatLog.at(caption));
+        }
+    }
+    Air::ForwardShown none;
+    none.ours = isOursByKey(item);
+    return none;
+}
+
+bool ChatWidget::isPictureLine(ChatLogIdx idx) const
+{
+    ChatLogIdx file{0};
+    if (!fileLines->fileOf(idx, &file)) {
+        return false;
+    }
+    const Air::FileKind kind = Air::fileKindOf(chatLog.at(file).getContentAsFile().file.fileName);
+    const QString words = Air::FileLine::lineWords(
+        AirStrings::transcriptWords(chatLog.at(idx).getContentAsMessage().message.content));
+    return (kind == Air::FileKind::Photo || kind == Air::FileKind::Video)
+           && !words.trimmed().isEmpty();
+}
+
+bool ChatWidget::isBareFileLine(ChatLogIdx idx) const
+{
+    ChatLogIdx file{0};
+    return fileLines->fileOf(idx, &file) && !isPictureLine(idx);
 }
 
 bool ChatWidget::captionedFileOf(ChatLogIdx idx, ChatLogIdx* file) const
@@ -5823,7 +5929,23 @@ void ChatWidget::refreshAlbums(const std::vector<ChatLogIdx>& entries)
     rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
 
     const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
-    const std::vector<ChatLogIdx> changed = albums->refresh(rows, nowMs);
+    std::vector<ChatLogIdx> changed = albums->refresh(rows, nowMs);
+    // KHANDAQ (15.12.2026, inbox #171): and the lines of the forwarded files among them; Saved
+    // Messages keep how each file there stands, for its side and its run.
+    const std::vector<ChatLogIdx> lined = fileLines->refresh(rows);
+    changed.insert(changed.end(), lined.cbegin(), lined.cend());
+    if (notesChat) {
+        keptLines.clear();
+        for (const ChatLogIdx idx : rows) {
+            const ChatLogItem& item = chatLog.at(idx);
+            if (item.getContentType() == ChatLogItem::ContentType::fileTransfer) {
+                const Air::ForwardShown shown = lineOverFile(idx);
+                if (shown.bodyStart > 0) {
+                    keptLines[item.getContentAsFile().file.resumeFileId] = shown;
+                }
+            }
+        }
+    }
     const qint64 quietAt = albums->quietAtMs();
     if (quietAt >= 0) {
         // A little after, so that it is quiet by then.
@@ -5925,8 +6047,14 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
         const ChatLogItem& words = chatLog.at(ChatLogIdx(static_cast<size_t>(grid->caption)));
         if (words.getContentType() == ChatLogItem::ContentType::message) {
             // KHANDAQ (task 27, docs/DESIGN-emoji.md): as drawn, without the emoji the rules hide.
+            // KHANDAQ (15.12.2026, inbox #171): a forwarded album's caption is its line: its words,
+            // the header over the album (lookOf).
+            const QString said =
+                AirStrings::transcriptWords(words.getContentAsMessage().message.content);
             caption = AirStrings::emojiLine(
-                AirStrings::transcriptWords(words.getContentAsMessage().message.content));
+                Air::FileLine::readTag(item.getContentAsFile().file.resumeFileId).forwarded
+                    ? Air::FileLine::lineWords(said)
+                    : said);
             marks.append(chatLog.shownMarks(words.getContentAsMessage().marks));
             captionEdited = words.getContentAsMessage().marks.edited;
         }

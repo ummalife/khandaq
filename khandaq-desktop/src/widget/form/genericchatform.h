@@ -612,6 +612,14 @@ protected:
      */
     virtual void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum);
     /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file, or the
+     * files of an album when asAlbum, with its line, tied to it by its id (Air::FileLine): a single
+     * file under the forward tag of a new forward id and its line after it with the tag of the
+     * line, an album under the tags of a new album that say so, its caption its line. By default
+     * as sendPreparedAlbum, the line as its caption.
+     */
+    virtual void sendForwardedWithLine(const QStringList& paths, const QString& line, bool asAlbum);
+    /**
      * KHANDAQ (inbox #44, #47): the last file sendPreparedFiles sent whose offer goes later, from
      * the loop of the node (a group's file of more than one packet); empty when the last one went
      * at once. The words of the same Send are its caption and wait for that offer

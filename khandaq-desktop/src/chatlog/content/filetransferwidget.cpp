@@ -2203,7 +2203,8 @@ void FileTransferWidget::acceptAsked()
         settings.getGlobalAutoAcceptDir(),
         QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), QDir::homePath(),
         [](const QString& candidate) { return QFileInfo(candidate).isDir(); });
-    askWhereToSave(QDir(folder).filePath(fileInfo.fileName));
+    // KHANDAQ (15.12.2026): in that folder, under the last part of the name that came.
+    askWhereToSave(Air::saveQuestionPath(folder, fileInfo.fileName));
 }
 
 void FileTransferWidget::askWhereToSave(const QString& suggested)

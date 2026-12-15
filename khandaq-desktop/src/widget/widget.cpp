@@ -6217,14 +6217,10 @@ QString Widget::groupDownloadDir(const Group* g) const
     }
     // KHANDAQ (task 18, D9): the second space's groups keep their files in its own folder.
     base = Spaces::filesFolderOr(base);
-    // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls.
-    QString groupPart = g->getDisplayedName();
-    groupPart.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
-    if (groupPart.isEmpty()) {
-        groupPart = g->getPersistentId().toString().left(16);
-    }
-    // A path of Qt, "/" between its parts, as the folder of downloads it starts with (ngcScratchFolder).
-    return base + QStringLiteral("/Khandaq Groups/") + groupPart;
+    // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls; by
+    // its id when that name is no folder of its own in Khandaq Groups (Air::groupFilesFolder).
+    return Air::groupFilesFolder(base, g->getDisplayedName(),
+                                 g->getPersistentId().toString().left(16));
 }
 
 void Widget::dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender,
@@ -6438,7 +6434,8 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     const GroupId writtenIn = groupId;
     groupFiles->read([this, folder, bytes, writtenIn, sender, fileName, file, wasSynced,
                       arrived]() -> Air::FileSteps::Finish {
-        const QString filePath = Air::putGroupFile(folder, file.fileName, bytes, false);
+        const QString filePath = Air::putGroupFile(
+            folder, file.fileName, bytes, QString::fromLatin1(file.resumeFileId.toHex().left(16)));
         return [this, writtenIn, sender, fileName, file, wasSynced, arrived, filePath]() {
             // Booked once the write happened, so one that could not be costs nothing. The next
             // file of a group is checked against it: it waited for this one (groupFiles).

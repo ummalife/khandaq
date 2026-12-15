@@ -24,10 +24,12 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QThread>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <algorithm>
 #include <tuple>
 #include <utility>
 
@@ -151,7 +153,25 @@ void FileSteps::onRead()
     next();
 }
 
-QString freeGroupFilePath(const QString& folder, const QString& fileName)
+QString groupFilesFolder(const QString& base, const QString& shownName, const QString& idPart)
+{
+    // A path of Qt, "/" between its parts, as the folder of downloads it starts with
+    // (ngcScratchFolder).
+    const QString groups = base + QStringLiteral("/Khandaq Groups");
+    QString part = shownName;
+    part.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    const bool onlyDotsAndSpaces = std::all_of(part.cbegin(), part.cend(), [](QChar c) {
+        return c == QLatin1Char('.') || c == QLatin1Char(' ');
+    });
+    const QString inside = QDir::cleanPath(groups) + QLatin1Char('/');
+    if (part.isEmpty() || onlyDotsAndSpaces
+        || !QDir::cleanPath(groups + QLatin1Char('/') + part).startsWith(inside)) {
+        part = idPart;
+    }
+    return groups + QLatin1Char('/') + part;
+}
+
+QString freeGroupFilePath(const QString& folder, const QString& fileName, const QString& tag)
 {
     const QDir dir(folder);
     QString candidate = dir.filePath(fileName);
@@ -168,21 +188,24 @@ QString freeGroupFilePath(const QString& folder, const QString& fileName)
             return candidate;
         }
     }
+    if (!tag.isEmpty()) {
+        return dir.filePath(QStringLiteral("%1 (%2)%3").arg(base, tag, suffix));
+    }
     return dir.filePath(fileName);
 }
 
 QString writeGroupFile(const QString& folder, const QString& fileName, const QByteArray& data,
-                       bool exclusive)
+                       const QString& tag)
 {
     const QDir dir(folder);
     if (!dir.exists()) {
         QDir().mkpath(dir.absolutePath());
     }
-    const QString path = freeGroupFilePath(folder, fileName);
+    const QString path = freeGroupFilePath(folder, fileName, tag);
     QFile out(path);
-    const QIODevice::OpenMode mode =
-        exclusive ? QIODevice::WriteOnly | QIODevice::NewOnly : QIODevice::WriteOnly;
-    if (!out.open(mode)) {
+    // A new file only: never over one there, whoever's it is, so that the remove below takes only
+    // what this write made.
+    if (!out.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
         qWarning() << "writeGroupFile: cannot write" << path << out.errorString();
         return QString();
     }
@@ -197,12 +220,12 @@ QString writeGroupFile(const QString& folder, const QString& fileName, const QBy
 }
 
 QString putGroupFile(const QString& folder, const QString& fileName, const GroupFileBytes& bytes,
-                     bool exclusive)
+                     const QString& tag)
 {
     if (bytes.path.isEmpty()) {
-        return writeGroupFile(folder, fileName, bytes.data, exclusive);
+        return writeGroupFile(folder, fileName, bytes.data, tag);
     }
-    const QString moved = moveGroupFile(folder, fileName, bytes.path);
+    const QString moved = moveGroupFile(folder, fileName, bytes.path, tag);
     if (moved.isEmpty()) {
         dropGroupFile(bytes);
     }
@@ -232,12 +255,16 @@ QString copyIntoFolder(const QString& folder, const QString& fileName, const QSt
         return QString();
     }
     // The copy is written under a name nothing else takes, and takes its own only whole: a copy cut
-    // by a full disk or a quit leaves no file that looks like the one saved.
-    const QString part = path + QStringLiteral(".kqcopy");
-    QFile::remove(part);
+    // by a full disk or a quit leaves no file that looks like the one saved. KHANDAQ (15.12.2026):
+    // a file there under that name stays: the part goes beside it, and only the part this copy
+    // made is ever taken away.
+    QString part = path + QStringLiteral(".kqcopy");
+    for (int n = 1; QFileInfo::exists(part) && n < 1000; ++n) {
+        part = path + QStringLiteral(".kqcopy") + QString::number(n);
+    }
+    // QFile::copy refuses a name where a file is, and leaves nothing of its own when it fails.
     if (!QFile::copy(source, part)) {
         qWarning() << "copyIntoFolder: cannot copy into" << folder;
-        QFile::remove(part);
         return QString();
     }
     if (QFileInfo(part).size() != QFileInfo(source).size() || !QFile::rename(part, path)) {
@@ -248,7 +275,8 @@ QString copyIntoFolder(const QString& folder, const QString& fileName, const QSt
     return path;
 }
 
-QString moveGroupFile(const QString& folder, const QString& fileName, const QString& source)
+QString moveGroupFile(const QString& folder, const QString& fileName, const QString& source,
+                      const QString& tag)
 {
     if (!QFileInfo(source).isFile()) {
         qWarning() << "moveGroupFile: nothing at" << source;
@@ -259,7 +287,7 @@ QString moveGroupFile(const QString& folder, const QString& fileName, const QStr
         qWarning() << "moveGroupFile: cannot make" << folder;
         return QString();
     }
-    const QString path = freeGroupFilePath(folder, fileName);
+    const QString path = freeGroupFilePath(folder, fileName, tag);
     if (QFileInfo::exists(path)) {
         return QString();
     }

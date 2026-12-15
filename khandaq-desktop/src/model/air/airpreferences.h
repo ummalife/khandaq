@@ -109,6 +109,13 @@ QString saveQuestionFolder(const QString& globalFolder, const QString& downloads
                            const QString& home,
                            const std::function<bool(const QString&)>& isFolder);
 /**
+ * KHANDAQ (15.12.2026): the place that question suggests for a file that comes: in folder
+ * (saveQuestionFolder), under the last part of the name its sender gave, so that it opens in that
+ * folder whatever path the name holds; folder itself, with no name, for a name with no last part
+ * of its own (empty, ".", "..", or one that ends in "/").
+ */
+QString saveQuestionPath(const QString& folder, const QString& fileName);
+/**
  * How the page says the folder files are saved to: downloadsName (the name of the downloads folder
  * in the language of the interface) when it is that folder or none is chosen, else its path, the
  * home folder written as ~ where tildeForHome says the system writes it so.

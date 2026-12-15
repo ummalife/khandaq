@@ -51,6 +51,11 @@ public:
 
     static bool isImagePath(const QString& path);
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): every viewer open now that shows the file at path,
+     * alone or in its album, closes: the entry of the file went at its end.
+     */
+    static void closeShowing(const QString& path);
+    /**
      * KHANDAQ (MED-04): whether the video at path plays in this viewer: this build reads its first
      * picture (MP4 or MOV in H.264, or H.265 where the build has its decoder). Reads the file.
      */
@@ -154,6 +159,8 @@ private:
     QString videoLength;
     double scale;
     QStringList items;
+    /** KHANDAQ (task 31): the files this viewer shows, the one or those of its album (closeShowing). */
+    QStringList shows;
     int current = 0;
     QLabel* counter = nullptr;
     QLabel* words = nullptr;

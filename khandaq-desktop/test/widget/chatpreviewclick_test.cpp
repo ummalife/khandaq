@@ -156,6 +156,7 @@ private slots:
     void anAlbumIsLaidOutByTheShapesOfItsPictures();
     void theViewerOfAnAlbumMarksAVideoAndSaysItsLength();
     void theViewerSaysAPictureIsAPreview();
+    void aViewerOfAnEntryThatEndsCloses();
 
 private:
     /** A chat of kind with the files in log between words of it. */
@@ -799,6 +800,31 @@ void TestChatPreviewClick::theViewerOfAnAlbumMarksAVideoAndSaysItsLength()
     QCOMPARE(shown->shownPath(), clip);
     QVERIFY(marks->isVisible());
     delete shown;
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): a viewer that shows the file of an entry that goes at its end
+ * closes, alone or as the viewer of an album that holds it; one of another file stays.
+ */
+void TestChatPreviewClick::aViewerOfAnEntryThatEndsCloses()
+{
+    const QString ends = photo(QStringLiteral("IMG_0601.png"));
+    const QString stays = photo(QStringLiteral("IMG_0602.png"));
+    const QPointer<ImageViewerWidget> single = new ImageViewerWidget(ends);
+    const QPointer<ImageViewerWidget> album = new ImageViewerWidget({stays, ends}, 0, QString());
+    const QPointer<ImageViewerWidget> other = new ImageViewerWidget(stays);
+    QVERIFY(QTest::qWaitForWindowExposed(single.data()));
+    QVERIFY(QTest::qWaitForWindowExposed(album.data()));
+
+    ImageViewerWidget::closeShowing(files.filePath(QStringLiteral("none.png")));
+    QVERIFY(single && single->isVisible());
+    QVERIFY(album && album->isVisible());
+
+    ImageViewerWidget::closeShowing(ends);
+    QTRY_VERIFY(!single || !single->isVisible());
+    QTRY_VERIFY(!album || !album->isVisible());
+    QVERIFY2(other && other->isVisible(), "the viewer of another file closed");
+    other->close();
 }
 
 /**

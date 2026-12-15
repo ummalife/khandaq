@@ -138,6 +138,13 @@ public:
      */
     bool restoreReadingPlace();
     /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the entry at idx went at its end (Widget, after
+     * ChatHistory::autoDeleteEntry, never for a delete of the other side). An edit of it ends, and the field keeps the
+     * words being written after the draft it held, as an edit that can no longer be saved keeps them; a reply being
+     * written to it loses its bar, and the words stay.
+     */
+    void autoDeleteGone(ChatLogIdx idx);
+    /**
      * KHANDAQ (beta feedback 2026-11-22; every chat since 28.11.2026): puts the entry at idx into
      * the field to be edited (editableWords), under "Editing" and one line of its words as they
      * were; another one being edited gives way to it. Send reads "Save": Enter or Save hands the
@@ -508,6 +515,8 @@ protected:
     virtual void sendEdit(ChatLogIdx idx, const QString& raw);
     /** The edit ends: the bar goes, Send says "Send", and the field takes back its draft. */
     void endEdit();
+    /** The edit ends unsaved, and the field keeps words after its draft, to send as a new message. */
+    void endEditKeeping(const QString& words);
     /** KHANDAQ (parity GRP-06): the history of the chat was cleared (IChatLog::cleared). */
     void historyCleared();
     bool isEditing() const;

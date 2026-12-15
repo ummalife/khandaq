@@ -160,6 +160,7 @@ ImageViewerWidget::ImageViewerWidget(const QString& imagePath, QWidget* parent)
     : QDialog(parent)
     , imageLabel(nullptr)
     , scale(1.0)
+    , shows{imagePath}
 {
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_DeleteOnClose);
@@ -208,6 +209,7 @@ ImageViewerWidget::ImageViewerWidget(const QStringList& paths, int current_, con
     , imageLabel(nullptr)
     , scale(1.0)
     , items(paths)
+    , shows(paths)
     , current(qBound(0, current_, qMax(0, paths.size() - 1)))
 {
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
@@ -303,6 +305,19 @@ ImageViewerWidget::~ImageViewerWidget()
     if (controls && !controls->path().isEmpty()
         && AirVideoPlayer::instance().path() == controls->path()) {
         AirVideoPlayer::instance().close();
+    }
+}
+
+void ImageViewerWidget::closeShowing(const QString& path)
+{
+    if (path.isEmpty()) {
+        return;
+    }
+    for (QWidget* const window : QApplication::topLevelWidgets()) {
+        auto* const viewer = qobject_cast<ImageViewerWidget*>(window);
+        if (viewer && viewer->shows.contains(path)) {
+            viewer->close();
+        }
     }
 }
 

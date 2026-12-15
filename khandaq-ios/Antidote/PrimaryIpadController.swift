@@ -63,6 +63,11 @@ class PrimaryIpadController: UIViewController {
 
     fileprivate var tableManager: ChatListTableManager!
     fileprivate weak var submanagerFriends: OCTSubmanagerFriends?
+    /// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): the bar while choosing several chats, as the
+    /// iPhone's list has it (ChatListController): Cancel, "Selected: N" and Delete in the danger colour.
+    fileprivate var cancelChoiceButton: UIBarButtonItem!
+    fileprivate var deleteChosenButton: UIBarButtonItem!
+    fileprivate var restingRightItem: UIBarButtonItem?
 
     /// KHANDAQ (X-1): `submanagerFriends` gives the menu of a person's row its Remove contact.
     init(theme: Theme, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects,
@@ -96,6 +101,57 @@ class PrimaryIpadController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshGroupPeersInList()
+    }
+
+    /// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): choosing several chats, started by Select of a
+    /// row's menu, ended by Cancel, by Delete, or once nothing is chosen any more.
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        guard editing != isEditing else {
+            return
+        }
+        super.setEditing(editing, animated: animated)
+        tableManager.tableView.setEditing(editing, animated: animated)
+        if editing {
+            restingRightItem = navigationItem.rightBarButtonItem
+            navigationItem.leftBarButtonItem = cancelChoiceButton
+            navigationItem.rightBarButtonItem = deleteChosenButton
+        }
+        else {
+            tableManager.endChoice()
+            navigationItem.leftBarButtonItem = profileItem
+            navigationItem.rightBarButtonItem = restingRightItem
+        }
+        updateChoiceBar()
+    }
+
+    /// The title counts the chats chosen, and Delete takes them while there is one.
+    func updateChoiceBar() {
+        let count = tableManager?.chosenIds.count ?? 0
+        deleteChosenButton.isEnabled = count > 0
+        navigationItem.title = isEditing && count > 0 ? String(localized: "air_selected_format", count) : nil
+    }
+
+    @objc func cancelChoicePressed() {
+        setEditing(false, animated: true)
+    }
+
+    @objc func deleteChosenPressed() {
+        let count = tableManager.chosenIds.count
+        guard count > 0 else {
+            return
+        }
+        // The iPhone's question (ChatListController.deleteSelectedPressed).
+        let sheet = AirConfirm.sheet(title: String(localized: "delete_selected_chats_title", count),
+                                     message: String(localized: "air_delete_chats_message"),
+                                     verb: String(localized: "alert_delete"),
+                                     source: view) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.tableManager.deleteChosenChats()
+            self.setEditing(false, animated: true)
+        }
+        present(sheet, animated: true, completion: nil)
     }
 }
 
@@ -148,7 +204,19 @@ extension PrimaryIpadController: ChatListTableManagerDelegate {
     }
 
     func chatListTableManagerSelectionDidChange(_ manager: ChatListTableManager) {
-        // nope (multi-select edit mode is an iPhone chat-list feature)
+        // KHANDAQ (CNT-07, docs/MESSAGE-MENU.md 5.1): taking away the last chat chosen, or the last row chosen leaving
+        // the list, ends the choice.
+        if isEditing && manager.chosenIds.isEmpty {
+            setEditing(false, animated: true)
+            return
+        }
+        updateChoiceBar()
+    }
+
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestSelectionStartingAt indexPath: IndexPath) {
+        setEditing(true, animated: true)
+        manager.beginChoice(at: indexPath)
+        updateChoiceBar()
     }
 }
 
@@ -171,6 +239,13 @@ private extension PrimaryIpadController {
         settings.title = String(localized: "settings_title")
         settings.accessibilityLabel = settings.title
         navigationItem.rightBarButtonItem = settings
+
+        cancelChoiceButton = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain, target: self,
+                                             action: #selector(PrimaryIpadController.cancelChoicePressed))
+        cancelChoiceButton.tintColor = KQColor.ink
+        deleteChosenButton = UIBarButtonItem(title: String(localized: "alert_delete"), style: .done, target: self,
+                                             action: #selector(PrimaryIpadController.deleteChosenPressed))
+        deleteChosenButton.tintColor = KQColor.danger
     }
 
     /// KHANDAQ (TF 143033): the profile (photo, name, status) stays a view of its own in the bar; in the menu behind

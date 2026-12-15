@@ -348,3 +348,235 @@ final class ChatPinsStoreTests: XCTestCase {
         }
     }
 }
+
+/**
+ KHANDAQ (CNT-07 and CNT-12, docs/MESSAGE-MENU.md 5.1): choosing several chats from a row's Select. The iPad's list
+ chooses as the iPhone's does: Select of a row's menu starts the choice with that row, the bar counts the chats chosen,
+ a row that leaves the list leaves the choice, and taking away the last chat chosen, or the last row chosen leaving the
+ list, ends the choice, on the iPhone too.
+ */
+final class ChatChoiceTests: XCTestCase {
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var savedLanguage: Any?
+    private var savedTab: Any?
+    private static let tabKey = "user-info/chat-list-filter-tab"
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedTab = UserDefaults.standard.object(forKey: ChatChoiceTests.tabKey)
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        kept = []
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedTab, forKey: ChatChoiceTests.tabKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    // MARK: - The iPad
+
+    func testSelectOfARowStartsTheIpadsChoiceThatEndsWithItsLastChat() throws {
+        let (_, screen, table, manager) = try iPadWithChats()
+        XCTAssertTrue(manager.rowMenuSelects, "the iPad's rows offer no Select")
+
+        manager.rowMenuSelect(entryId: "amina")
+        XCTAssertTrue(screen.isEditing, "Select did not start the choice")
+        XCTAssertEqual(manager.chosenIds, ["amina"])
+        XCTAssertEqual(screen.navigationItem.title, "Selected: 1")
+        XCTAssertEqual(screen.navigationItem.rightBarButtonItem?.title, "Delete")
+        XCTAssertEqual(screen.navigationItem.leftBarButtonItem?.title, "Cancel")
+
+        let yusuf = try XCTUnwrap(row(of: "yusuf", in: manager))
+        table.selectRow(at: yusuf, animated: false, scrollPosition: .none)
+        manager.tableView(table, didSelectRowAt: yusuf)
+        XCTAssertEqual(manager.chosenIds, ["amina", "yusuf"])
+        XCTAssertEqual(screen.navigationItem.title, "Selected: 2")
+        XCTAssertEqual(manager.chosenChats.compactMap { $0.uniqueIdentifier }, ["amina", "yusuf"], "in the order of the list")
+
+        table.deselectRow(at: yusuf, animated: false)
+        manager.tableView(table, didDeselectRowAt: yusuf)
+        XCTAssertTrue(screen.isEditing)
+        let amina = try XCTUnwrap(row(of: "amina", in: manager))
+        table.deselectRow(at: amina, animated: false)
+        manager.tableView(table, didDeselectRowAt: amina)
+        XCTAssertFalse(screen.isEditing, "the last chat taken away did not end the choice")
+        XCTAssertTrue(manager.chosenIds.isEmpty)
+        XCTAssertNil(screen.navigationItem.title)
+        XCTAssertEqual(screen.navigationItem.rightBarButtonItem?.title, "Settings", "the bar came not back")
+    }
+
+    func testARowThatLeavesTheIpadsListLeavesTheChoiceAndTheLastOneEndsIt() throws {
+        let (realmManager, screen, table, manager) = try iPadWithChats()
+        manager.rowMenuSelect(entryId: "amina")
+        let yusuf = try XCTUnwrap(row(of: "yusuf", in: manager))
+        table.selectRow(at: yusuf, animated: false, scrollPosition: .none)
+        manager.tableView(table, didSelectRowAt: yusuf)
+        XCTAssertEqual(manager.chosenIds, ["amina", "yusuf"])
+
+        // An update of the list keeps the choice on the rows it still shows.
+        manager.reloadRows()
+        XCTAssertEqual(manager.chosenIds, ["amina", "yusuf"])
+        XCTAssertEqual(Set((table.indexPathsForSelectedRows ?? []).compactMap { manager.chat(at: $0)?.uniqueIdentifier }),
+                       ["amina", "yusuf"], "a reload let the rows chosen go")
+
+        realmManager.removeAllMessages(in: try chat(named: "yusuf", in: manager), removeChat: true)
+        waitUntil { !manager.chosenIds.contains("yusuf") }
+        XCTAssertEqual(manager.chosenIds, ["amina"], "a deleted chat stayed chosen")
+        XCTAssertTrue(screen.isEditing)
+
+        realmManager.removeAllMessages(in: try chat(named: "amina", in: manager), removeChat: true)
+        waitUntil { !screen.isEditing }
+        XCTAssertFalse(screen.isEditing, "the last row chosen leaving the list did not end the choice")
+    }
+
+    func testDeleteTakesTheChatsChosenOnTheIpad() throws {
+        let (_, screen, table, manager) = try iPadWithChats()
+        manager.rowMenuSelect(entryId: "amina")
+        let yusuf = try XCTUnwrap(row(of: "yusuf", in: manager))
+        table.selectRow(at: yusuf, animated: false, scrollPosition: .none)
+        manager.tableView(table, didSelectRowAt: yusuf)
+        manager.deleteChosenChats()
+        waitUntil { row(of: "yusuf", in: manager) == nil && row(of: "amina", in: manager) == nil }
+        XCTAssertNil(row(of: "yusuf", in: manager), "a chosen chat is still in the list")
+        XCTAssertNil(row(of: "amina", in: manager), "a chosen chat is still in the list")
+        XCTAssertNotNil(row(of: "saved", in: manager), "a chat not chosen went too")
+        withExtendedLifetime(screen) {}
+    }
+
+    // MARK: - The iPhone
+
+    func testTakingAwayTheLastChatChosenEndsTheIphonesChoice() throws {
+        let (_, list, table, source) = try iPhoneWithChats()
+        let book = try XCTUnwrap(indexPath(of: "book", in: source))
+        list.airList(source, didRequestSelectionStartingAt: book)
+        XCTAssertTrue(list.isEditing, "Select did not start the choice")
+        XCTAssertEqual(source.selectedChats.compactMap { $0.uniqueIdentifier }, ["book"])
+
+        table.deselectRow(at: book, animated: false)
+        source.tableView(table, didDeselectRowAt: book)
+        XCTAssertFalse(list.isEditing, "the last chat taken away did not end the choice")
+    }
+
+    // MARK: - Helpers
+
+    private func chat(_ id: String, group: Bool = false) throws -> OCTChat {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.uniqueIdentifier = id
+        chat.isGroup = group
+        return chat
+    }
+
+    /// A profile with Saved Messages, the people Amina and Yusuf and the group Book club, newest first.
+    private func realmWithChats() throws -> OCTRealmManager {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chat-choice-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        addTeardownBlock {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let saved = try chat("saved")
+        saved.isSavedMessages = true
+        saved.lastActivityDateInterval = 1
+        let book = try chat("book", group: true)
+        book.groupName = "Book club"
+        book.lastActivityDateInterval = 4
+        let amina = try chat("amina")
+        amina.lastActivityDateInterval = 3
+        let yusuf = try chat("yusuf")
+        yusuf.lastActivityDateInterval = 2
+        for chat in [saved, book, amina, yusuf] {
+            realmManager.add(chat)
+        }
+        kept.append(realmManager)
+        return realmManager
+    }
+
+    /// `controller` alone in a window of the app's scene: the iPad's list reloads only in a window.
+    private func show(_ controller: UIViewController) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 420, height: 800)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+    }
+
+    private func tables(in view: UIView) -> [UITableView] {
+        return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap { tables(in: $0) }
+    }
+
+    private func iPadWithChats() throws -> (OCTRealmManager, PrimaryIpadController, UITableView, ChatListTableManager) {
+        let realmManager = try realmWithChats()
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        kept += [chats, groups, objects]
+        let screen = PrimaryIpadController(theme: ThemeAppearance.resolvedTheme(), submanagerChats: chats,
+                                           submanagerGroups: groups, submanagerObjects: objects)
+        let navigation = UINavigationController(rootViewController: screen)
+        try show(navigation)
+        let table = try XCTUnwrap(tables(in: screen.view).first, "the iPad's screen has no list")
+        let manager = try XCTUnwrap(table.delegate as? ChatListTableManager, "the list has no manager")
+        // The people's tab, where Amina and Yusuf stand.
+        manager.filterTab = .direct
+        manager.reloadRows()
+        return (realmManager, screen, table, manager)
+    }
+
+    private func iPhoneWithChats() throws -> (OCTRealmManager, ChatListController, UITableView, AirListDataSource) {
+        let realmManager = try realmWithChats()
+        let realm: RLMRealm = realmManager.realm
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        kept += [groups, friends, chats, objects, user]
+        let list = ChatListController(theme: ThemeAppearance.resolvedTheme(), submanagerChats: chats, submanagerGroups: groups,
+                                      submanagerObjects: objects, submanagerFriends: friends, submanagerUser: user)
+        try show(UINavigationController(rootViewController: list))
+        let table = try XCTUnwrap(tables(in: list.view).first, "the list has no table")
+        let source = try XCTUnwrap(table.delegate as? AirListDataSource, "the list has no data source")
+        return (realmManager, list, table, source)
+    }
+
+    private func row(of id: String, in manager: ChatListTableManager) -> IndexPath? {
+        return manager.row(ofChat: id)
+    }
+
+    private func chat(named id: String, in manager: ChatListTableManager) throws -> OCTChat {
+        let at = try XCTUnwrap(row(of: id, in: manager), "the list has no row \(id)")
+        return try XCTUnwrap(manager.chat(at: at), "the list has no chat at the row of \(id)")
+    }
+
+    private func indexPath(of id: String, in list: AirListDataSource) -> IndexPath? {
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices where list.snapshot.entry(at: IndexPath(row: row, section: section))?.id == id {
+                return IndexPath(row: row, section: section)
+            }
+        }
+        return nil
+    }
+
+    /// Runs the main loop until `done` holds, 5 s at the most: a change of the profile reaches the list on a later turn.
+    private func waitUntil(_ done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(5)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+}

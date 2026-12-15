@@ -17,6 +17,9 @@ protocol ChatListTableManagerDelegate: class {
     func chatListTableManager(_ manager: ChatListTableManager, present controller: UIViewController)
     // KHANDAQ (Figma): multi-select edit mode — row (de)selection changed while editing.
     func chatListTableManagerSelectionDidChange(_ manager: ChatListTableManager)
+    /// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): Select of a row's menu starts choosing several
+    /// chats with that row.
+    func chatListTableManager(_ manager: ChatListTableManager, didRequestSelectionStartingAt indexPath: IndexPath)
 }
 
 class ChatListTableManager: NSObject {
@@ -58,6 +61,9 @@ class ChatListTableManager: NSObject {
     fileprivate var groupConnectionObserver: NSObjectProtocol?
     fileprivate var groupPeersObserver: NSObjectProtocol?
     fileprivate var badgesObserver: NSObjectProtocol?
+    /// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): the chats chosen while choosing several, by id;
+    /// they are chosen again after every reload, and one the list no longer shows leaves the choice.
+    private(set) var chosenIds = Set<String>()
 
     init(theme: Theme, tableView: UITableView, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects) {
         self.tableView = tableView
@@ -78,6 +84,7 @@ class ChatListTableManager: NSObject {
 
         tableView.delegate = self
         tableView.dataSource = self
+        tableView.allowsMultipleSelectionDuringEditing = true
 
         addNotificationBlocks()
         startPresenceRefreshTimer()
@@ -118,7 +125,7 @@ class ChatListTableManager: NSObject {
         }
 
         filterTab = tab
-        tableView.reloadData()
+        reloadRows()
         delegate?.chatListTableManagerWasUpdated(self)
     }
 
@@ -159,7 +166,7 @@ class ChatListTableManager: NSObject {
     // making indexPath.row point at a different chat (or falling through to chats.firstObject).
     func toggleFavorite(_ chat: OCTChat) {
         ChatFavoritesStore.toggle(chat: chat)
-        tableView.reloadData()
+        reloadRows()
         delegate?.chatListTableManagerWasUpdated(self)
     }
 
@@ -177,7 +184,7 @@ class ChatListTableManager: NSObject {
             AirToast.show(ChatPinsStore.limitText, in: tableView.superview ?? tableView)
             return
         }
-        tableView.reloadData()
+        reloadRows()
         delegate?.chatListTableManagerWasUpdated(self)
     }
 }
@@ -367,11 +374,77 @@ extension ChatListTableManager: UITableViewDataSource {
     }
 }
 
+// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): choosing several chats.
+extension ChatListTableManager {
+    /// The chats chosen, in the order the list shows them.
+    var chosenChats: [OCTChat] {
+        return (0..<visibleRowCount()).map { chatAtFilteredRow($0) }.filter { chosenIds.contains(chosenId(of: $0)) }
+    }
+
+    /// Starts the choice with the row at `indexPath`: the table is editing by then.
+    func beginChoice(at indexPath: IndexPath) {
+        guard indexPath.row < visibleRowCount() else {
+            return
+        }
+        chosenIds = [chosenId(of: chatAtFilteredRow(indexPath.row))]
+        tableView.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+    }
+
+    /// How a chat stands in the choice: its id ("" for none, which no row of the list has).
+    func chosenId(of chat: OCTChat) -> String {
+        return chat.uniqueIdentifier ?? ""
+    }
+
+    /// The row of the chat whose id is `id`; nil when the list does not show it.
+    func row(ofChat id: String) -> IndexPath? {
+        return (0..<visibleRowCount()).first { chosenId(of: chatAtFilteredRow($0)) == id }.map { IndexPath(row: $0, section: 0) }
+    }
+
+    /// The chat of the row at `indexPath`; nil past the end.
+    func chat(at indexPath: IndexPath) -> OCTChat? {
+        return indexPath.row < visibleRowCount() ? chatAtFilteredRow(indexPath.row) : nil
+    }
+
+    /// The choice ended: nothing is chosen any more.
+    func endChoice() {
+        chosenIds.removeAll()
+    }
+
+    /// Deletes the chats chosen as the destructive actions of a row delete them (ChatListContent.removeChats).
+    func deleteChosenChats() {
+        ChatListContent.removeChats(chosenChats, submanagerChats: submanagerChats, submanagerGroups: submanagerGroups)
+    }
+
+    /// Reloads the rows; while choosing, the chats chosen that the list still shows are chosen again, and those it no
+    /// longer shows (deleted, left, out of the filter) leave the choice, which the delegate hears.
+    func reloadRows() {
+        tableView.reloadData()
+        guard tableView.isEditing, !chosenIds.isEmpty else {
+            return
+        }
+        var still = Set<String>()
+        for row in 0..<visibleRowCount() {
+            let id = chosenId(of: chatAtFilteredRow(row))
+            if chosenIds.contains(id) {
+                tableView.selectRow(at: IndexPath(row: row, section: 0), animated: false, scrollPosition: .none)
+                still.insert(id)
+            }
+        }
+        if still != chosenIds {
+            chosenIds = still
+            delegate?.chatListTableManagerSelectionDidChange(self)
+        }
+    }
+}
+
 extension ChatListTableManager: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         // KHANDAQ (Figma): in multi-select edit mode a tap toggles the selection circle instead of
         // opening the chat.
         if tableView.isEditing {
+            if indexPath.row < visibleRowCount() {
+                chosenIds.insert(chosenId(of: chatAtFilteredRow(indexPath.row)))
+            }
             delegate?.chatListTableManagerSelectionDidChange(self)
             return
         }
@@ -384,6 +457,9 @@ extension ChatListTableManager: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
         if tableView.isEditing {
+            if indexPath.row < visibleRowCount() {
+                chosenIds.remove(chosenId(of: chatAtFilteredRow(indexPath.row)))
+            }
             delegate?.chatListTableManagerSelectionDidChange(self)
         }
     }
@@ -466,8 +542,8 @@ extension ChatListTableManager: UITableViewDelegate {
                 return self?.makeChatPreviewController(for: chat)
             }
         ) { [weak self] _ in
-            // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of the iPhone's list (ChatRowMenu); this list chooses
-            // no several chats, so it has no Select.
+            // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5): the menu of the iPhone's list (ChatRowMenu), Select too
+            // (CNT-07 and CNT-12 on the iPad).
             guard let self = self, !chat.isInvalidated else {
                 return nil
             }
@@ -585,7 +661,7 @@ private extension ChatListTableManager {
                         guard let self = self, self.tableView.window != nil, !self.shouldDeferListUpdates else {
                             return
                         }
-                        self.tableView.reloadData()
+                        self.reloadRows()
                         self.delegate?.chatListTableManagerWasUpdated(self)
                     }
                 case .error(let error):
@@ -624,7 +700,7 @@ private extension ChatListTableManager {
             }
 
             // Friend accept can insert a new chat row while friends update fires — partial reloadRows races with chats.reloadData.
-            self.tableView.reloadData()
+            self.reloadRows()
         }
     }
 
@@ -636,7 +712,7 @@ private extension ChatListTableManager {
             }
 
             self.refreshGroupPeerCounts()
-            self.tableView.reloadData()
+            self.reloadRows()
         }
     }
 
@@ -671,7 +747,7 @@ private extension ChatListTableManager {
             guard let self = self, !self.shouldDeferListUpdates else {
                 return
             }
-            self.tableView.reloadData()
+            self.reloadRows()
         }
 
         groupConnectionObserver = NotificationCenter.default.addObserver(
@@ -708,7 +784,7 @@ private extension ChatListTableManager {
                 // shows a filtered + pinned subset, so it is NOT a valid table row — reloadRows(row:index)
                 // can crash (out-of-range) or reload the wrong chat. Reload the whole guarded table.
                 guard tableView.window != nil else { return }
-                tableView.reloadData()
+                reloadRows()
                 return
             }
         }
@@ -722,7 +798,7 @@ private extension ChatListTableManager {
                 }
 
                 // KHANDAQ (audit #2): unfiltered index is not a table row — reload the whole table.
-                tableView.reloadData()
+                reloadRows()
                 return
             }
         }
@@ -838,7 +914,7 @@ extension ChatListTableManager: ChatRowMenuHost {
     }
 
     var rowMenuSelects: Bool {
-        return false
+        return true
     }
 
     var rowMenuRemovesContacts: Bool {
@@ -867,7 +943,10 @@ extension ChatListTableManager: ChatRowMenuHost {
     }
 
     func rowMenuSelect(entryId: String) {
-        // This list chooses no several chats (rowMenuSelects).
+        guard let row = row(ofChat: entryId) else {
+            return
+        }
+        delegate?.chatListTableManager(self, didRequestSelectionStartingAt: row)
     }
 
     func rowMenuNewGroup(with friend: OCTFriend) {

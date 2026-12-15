@@ -775,6 +775,12 @@ extension ChatListController: AirListDataSourceDelegate {
     }
 
     func airListSelectionDidChange(_ list: AirListDataSource) {
+        // KHANDAQ (CNT-07, docs/MESSAGE-MENU.md 5.1): taking away the last chat chosen ends the choice, as on the
+        // desktop and Android; it stayed with none chosen.
+        if isEditing && list.selectedChats.isEmpty {
+            setEditing(false, animated: true)
+            return
+        }
         updateDeleteSelectedButton()
     }
 

@@ -37,14 +37,15 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 2027-02-19).
 
 iOS follows this contract since 14 December 2026 (section 9), Android's addresses since 15 December 2026 (A1 to A8,
-`WakeAddress`: no relay of others is woken). **Next for Android**: one wake per waiting text where the slots of W4 apply
-only to a text sent without its receipt, refusals other than 429 not told apart (W7), an address without an age, case
-by case below.
+`WakeAddress`: no relay of others is woken). Android's plan of the contract, `WakePlan` (W1 to W9, the port of the
+reference, as iOS's `OCTWakePlan`), agrees with every answer and every schedule of the vectors since 15 December 2026
+(`WakeVectorsTest` runs them on it, `WakePlanTest` what they do not reach: W8 and the wakes outside the plan); it is
+not wired yet. **Next for Android**: the service that runs it (`WakeService`) in place of the two loops of today,
+which still wake as below: one wake per waiting text where the slots of W4 apply only to a text sent without its
+receipt, refusals other than 429 not told apart (W7), an address without an age.
 
-Android against the vectors (`WakeVectorsTest`, 14 December 2026, the addresses 15 December 2026, a JVM test that is
-green while the cases that differ are exactly these; its adapter models Android's two loops of wakes from their code,
-which it does not run).
-Each line a case of `tools/wake/wake_vectors.json`, then what Android does:
+What Android's two loops do against the vectors, as `WakeVectorsTest` found on 14 December 2026 from their code (the
+addresses 15 December 2026). Each line a case of `tools/wake/wake_vectors.json`, then what Android does:
 
 - Addresses: none differ since 15 December 2026 (17 of 51 before: Android kept, and woke, what the contract refuses,
   `tox.zoff.xyz` in the old form with the token in the URL among them).

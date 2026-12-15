@@ -2845,13 +2845,14 @@ final class GroupJumpToNewestTests: XCTestCase, GroupScreenTesting {
  KHANDAQ (inbox #53, 29.11.2026): the search of a group, open as its button in the header opens it. Its field stands in
  the header, under the title, and not in the toolbar at the bottom, where the design of iOS 26 put it, under the field
  of the message; the steps through the matches stand on the keyboard in the place of the field, which comes back once the
- search is cancelled. Up and down bring each match to the middle of the feed, and it glows; up loads the history the
- feed has not loaded when the feed shows no older match.
+ search is cancelled. KHANDAQ (inbox #114, docs/CHAT-SEARCH.md sections 3 and 4): the feed stays whole while the
+ search is open; the steps go from one message found to the next, the newest first, a message with the query twice in
+ it one step, and the counter "1 of N" counts every message the query finds, the history the feed has not loaded among
+ them. Up and down bring each to the middle of the feed, loading the history down to it, and it glows.
  */
 final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
-    /// Lines of history with no match in them. The feed loads 50 messages, and while a search shows few matches it
-    /// loads 50 more each time it moves (scrollViewDidScroll): the screen moves as the search opens and the keyboard
-    /// comes up, and 60 lines were all loaded by then. Many more are left for up to look through.
+    /// Lines of history with no match in them. The feed loads 50 messages; the rest stay in the history it has not
+    /// loaded, which the counter counts and a step loads down to.
     private static let historyLines = 600
 
     fileprivate let lastRead: TimeInterval = 1_800_000_000
@@ -2916,36 +2917,58 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.tableView.numberOfRows(inSection: 0), 8)
     }
 
+    /// The feed keeps its eight messages; the steps go from the newest match to the oldest and back, a message with the
+    /// query twice in it one step, and only the match the steps stand at glows, where it stands in the feed.
     func testUpAndDownBringEachMatchUpAndItGlows() throws {
         let screen = try openWithThreeMatches()
         _ = try openSearch(on: screen, query: "tea")
         let steps = screen.searchStepper.bar
         let table = try XCTUnwrap(screen.tableView)
+        let newest = try XCTUnwrap(row(showing: "I will bring the tea.", in: screen))
+        let twice = try XCTUnwrap(row(showing: "Green tea or black tea?", in: screen))
+        let oldest = try XCTUnwrap(row(showing: "Shall we have tea after maghrib?", in: screen))
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 8, "the search hides messages of the feed")
+        waitOnTheState("the counter does not stand at the newest of three") {
+            steps.counterLabel.text == counter(1, of: 3)
+        }
+        waitOnTheState("the newest match does not glow, or another one does") {
+            glowingRows(in: table) == [newest]
+        }
+        XCTAssertTrue(steps.olderButton.isEnabled)
+        XCTAssertFalse(steps.newerButton.isEnabled, "down goes past the newest match")
 
         steps.olderButton.sendActions(for: .touchUpInside)
         settle(for: 0.3)
         XCTAssertEqual(steps.counterLabel.text, counter(2, of: 3))
-        XCTAssertEqual(glowingRows(in: table), [1], "the match up the feed does not glow, or another one does")
+        waitOnTheState("the match up the feed does not glow, or another one does") {
+            glowingRows(in: table) == [twice]
+        }
         XCTAssertTrue(steps.newerButton.isEnabled)
 
         steps.olderButton.sendActions(for: .touchUpInside)
         settle(for: 0.3)
         XCTAssertEqual(steps.counterLabel.text, counter(3, of: 3))
-        XCTAssertEqual(glowingRows(in: table), [2])
+        waitOnTheState("the oldest match does not glow, or another one does") {
+            glowingRows(in: table) == [oldest]
+        }
         XCTAssertFalse(steps.olderButton.isEnabled, "up goes past the oldest match")
 
         steps.newerButton.sendActions(for: .touchUpInside)
         settle(for: 0.3)
         XCTAssertEqual(steps.counterLabel.text, counter(2, of: 3))
-        XCTAssertEqual(glowingRows(in: table), [1])
+        waitOnTheState("down does not bring the newer match back up") {
+            glowingRows(in: table) == [twice]
+        }
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 8, "a step hides messages of the feed")
     }
 
-    /// A match older than all the feed loaded is found by up, which loads the history down to it.
+    /// A match older than all the feed loaded is counted at once, and up brings it up, loading the history down to it.
     func testUpFindsAnOlderMatchInTheHistoryTheFeedHasNotLoaded() throws {
         let (chat, realmManager) = try group()
         var old: OCTMessageAbstract?
         try inOneWrite(realmManager) {
-            old = try store("Tea at the old house", at: lastRead - 90_000, in: chat, realmManager, peer: 7)
+            old = try store("Tea at the old house, and tea in its yard", at: lastRead - 90_000, in: chat, realmManager,
+                            peer: 7)
             for line in 1...GroupSearchStepsTests.historyLines {
                 try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
             }
@@ -2957,49 +2980,67 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         _ = try openSearch(on: screen, query: "tea")
         let steps = screen.searchStepper.bar
         let table = try XCTUnwrap(screen.tableView)
-        XCTAssertLessThan(screen.visibleMessages, GroupSearchStepsTests.historyLines + 2,
-                          "the feed loaded the whole history: up has nothing left to look through")
-        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
-        XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
+        let loaded = screen.visibleMessages
+        XCTAssertLessThan(loaded, GroupSearchStepsTests.historyLines + 2,
+                          "the feed loaded the whole history: no match is left in the history it has not loaded")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), loaded, "the search hides messages of the feed")
+        // The counter counts the match in the history the feed has not loaded (CHAT-SEARCH.md section 4, rule 3).
+        waitOnTheState("the counter does not count the match in the history") {
+            steps.counterLabel.text == counter(1, of: 2)
+        }
+        waitOnTheState("the newest match does not glow, or another one does") { glowingRows(in: table) == [0] }
+        XCTAssertTrue(steps.olderButton.isEnabled, "up does not go to the match in the history the feed has not loaded")
+        XCTAssertFalse(steps.newerButton.isEnabled)
 
         steps.olderButton.sendActions(for: .touchUpInside)
         settle(for: 0.3)
+        let oldRow = GroupSearchStepsTests.historyLines + 1
         XCTAssertEqual(steps.counterLabel.text, counter(2, of: 2))
-        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 1).message.uniqueIdentifier, old?.uniqueIdentifier)
-        XCTAssertEqual(glowingRows(in: table), [1], "the older match does not glow")
-        XCTAssertFalse(steps.olderButton.isEnabled, "up goes on though the whole history is loaded")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), oldRow + 1,
+                       "the feed did not load the history down to the older match, or hides some of it")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: oldRow).message.uniqueIdentifier, old?.uniqueIdentifier)
+        waitOnTheState("the older match does not glow, or another one does") { glowingRows(in: table) == [oldRow] }
+        XCTAssertFalse(steps.olderButton.isEnabled, "up goes on though the oldest match is reached")
+        XCTAssertTrue(steps.newerButton.isEnabled)
     }
 
-    /// Up finds no older match in the history the feed has not loaded: it loads nothing and goes off.
+    /// No match is older than the newest, in the history the feed has not loaded either: up is off from the start, as
+    /// every message was looked through, and neither the search nor up loads any of the history.
     func testUpWithNoOlderMatchLoadsNothingAndGoesOff() throws {
         let (chat, realmManager) = try group()
         try inOneWrite(realmManager) {
             for line in 1...GroupSearchStepsTests.historyLines {
                 try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
             }
-            try store("Fresh tea for everyone", at: lastRead - 10, in: chat, realmManager, peer: 7)
+            try store("Fresh tea for everyone, and more tea", at: lastRead - 10, in: chat, realmManager, peer: 7)
         }
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
         UIView.setAnimationsEnabled(false)
-        _ = try openSearch(on: screen, query: "tea")
-        let steps = screen.searchStepper.bar
         let loaded = screen.visibleMessages
         XCTAssertLessThan(loaded, GroupSearchStepsTests.historyLines + 1,
-                          "the feed loaded the whole history: up has nothing left to look through")
-        XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
+                          "the feed loaded the whole history: none of it is left not loaded")
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let table = try XCTUnwrap(screen.tableView)
+        waitOnTheState("the counter does not count one match") { steps.counterLabel.text == counter(1, of: 1) }
+        waitOnTheState("the match does not glow") { glowingRows(in: table) == [0] }
+        XCTAssertFalse(steps.olderButton.isEnabled, "up is on with nothing older to find")
+        XCTAssertFalse(steps.newerButton.isEnabled)
 
+        // Up, sent all the same, goes nowhere.
         steps.olderButton.sendActions(for: .touchUpInside)
         settle(for: 0.3)
         XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
         XCTAssertFalse(steps.olderButton.isEnabled, "up stays on with nothing older to find")
-        XCTAssertEqual(screen.visibleMessages, loaded, "up loaded history with nothing in it")
+        XCTAssertEqual(screen.visibleMessages, loaded, "the search loaded history with nothing in it")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), loaded, "the search hides messages of the feed")
     }
 
-    /// KHANDAQ (inbox #114): a query that nothing in a long history matches says Nothing found at once, and the empty
-    /// feed loads no more of the history for it. Nothing found came only once the feed had loaded the whole history, a
-    /// portion at each turn while it stood empty at its end: about three seconds in a long chat, the feed empty and
-    /// nothing said.
+    /// KHANDAQ (inbox #114): a query that nothing in a long history matches says Nothing found at once, and the feed
+    /// loads none of the history for it. Nothing found came only once the feed had loaded the whole history, a portion
+    /// at each turn while it stood empty at its end: about three seconds in a long chat, the feed empty and nothing
+    /// said. The feed now stays whole (CHAT-SEARCH.md section 3), and the counter counts the history it has not loaded.
     func testAQueryNothingMatchesSaysNothingFoundAtOnceAndLoadsNoMoreHistory() throws {
         let (chat, realmManager) = try group()
         try inOneWrite(realmManager) {
@@ -3010,25 +3051,40 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
         UIView.setAnimationsEnabled(false)
+        let loaded = screen.visibleMessages
+        XCTAssertLessThan(loaded, GroupSearchStepsTests.historyLines,
+                          "the feed loaded the whole history: none of it is left not loaded")
         _ = try openSearch(on: screen, query: "tea")
         let steps = screen.searchStepper.bar
-        XCTAssertEqual(screen.tableView.numberOfRows(inSection: 0), 0)
-        XCTAssertEqual(steps.counterLabel.text, String(localized: "global_search_no_results"), "Nothing found is not said")
+        let table = try XCTUnwrap(screen.tableView)
+        let nothingFound = String(localized: "global_search_no_results")
+        XCTAssertEqual(steps.counterLabel.text, nothingFound, "Nothing found is not said")
         XCTAssertFalse(steps.olderButton.isEnabled, "up looks for what the history does not hold")
-        XCTAssertLessThan(screen.visibleMessages, GroupSearchStepsTests.historyLines,
-                          "the empty feed loaded the whole history to find nothing")
+        XCTAssertFalse(steps.newerButton.isEnabled)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), loaded, "the search hides messages of the feed")
+        XCTAssertEqual(glowingRows(in: table), [], "a message the query does not find glows")
+        settle(for: 0.5)
+        XCTAssertEqual(screen.visibleMessages, loaded, "the search loaded history to find nothing")
 
-        // Another query that nothing matches is looked through again; one that matches shows its match.
+        // Another query is looked through again. One that matches counts every message it finds: Line 599 to Line 590
+        // among those the feed loaded, and Line 59 in the history it has not; the newest of them glows, and nothing is
+        // loaded for it. One that nothing matches says Nothing found again.
         let search = try XCTUnwrap(screen.messageSearchController)
         search.searchBar.text = "Line 59"
         screen.updateSearchResults(for: search)
-        settle(for: 0.3)
-        XCTAssertGreaterThan(screen.tableView.numberOfRows(inSection: 0), 0)
-        XCTAssertNotEqual(steps.counterLabel.text, String(localized: "global_search_no_results"))
+        waitOnTheState("the counter does not count every message the query finds") {
+            steps.counterLabel.text == counter(1, of: 11)
+        }
+        let newestFound = try XCTUnwrap(row(showing: "Line 599", in: screen))
+        waitOnTheState("the newest match does not glow, or another one does") {
+            glowingRows(in: table) == [newestFound]
+        }
+        XCTAssertEqual(screen.visibleMessages, loaded, "the newest match loaded history")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), loaded, "the search hides messages of the feed")
         search.searchBar.text = "coffee"
         screen.updateSearchResults(for: search)
-        settle(for: 0.3)
-        XCTAssertEqual(steps.counterLabel.text, String(localized: "global_search_no_results"))
+        waitOnTheState("Nothing found is not said again") { steps.counterLabel.text == nothingFound }
+        XCTAssertFalse(steps.olderButton.isEnabled)
     }
 
     /// KHANDAQ (inbox #114): the search opened, or its query wiped out, shows the whole log and says nothing under it;
@@ -3054,13 +3110,15 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
                       "the query wiped out says \"\(steps.counterLabel.text ?? "")\"")
     }
 
-    /// KHANDAQ (inbox #114): a query that only the history the feed has not loaded matches says nothing yet, and up
-    /// finds its match there, as before.
-    func testAQueryOnlyTheHistoryMatchesIsFoundByUp() throws {
+    /// KHANDAQ (inbox #114): a query that only the history the feed has not loaded matches never says Nothing found: it
+    /// counts its match there at once, and the first step brings it up, loading the history down to it. It said nothing
+    /// until up looked through the history (CHAT-SEARCH.md section 7).
+    func testAQueryOnlyTheHistoryMatchesBringsItsMatchUpAtOnce() throws {
         let (chat, realmManager) = try group()
         var old: OCTMessageAbstract?
         try inOneWrite(realmManager) {
-            old = try store("Tea at the old house", at: lastRead - 90_000, in: chat, realmManager, peer: 7)
+            old = try store("Tea at the old house, and tea in its yard", at: lastRead - 90_000, in: chat, realmManager,
+                            peer: 7)
             for line in 1...GroupSearchStepsTests.historyLines {
                 try store("Line \(line)", at: lastRead - 80_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
             }
@@ -3068,17 +3126,25 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         let screen = try open(chat, realmManager)
         settle(for: 0.6)
         UIView.setAnimationsEnabled(false)
+        XCTAssertLessThan(screen.visibleMessages, GroupSearchStepsTests.historyLines,
+                          "the feed loaded the whole history: none of it is left not loaded")
         _ = try openSearch(on: screen, query: "tea")
         let steps = screen.searchStepper.bar
+        let table = try XCTUnwrap(screen.tableView)
         XCTAssertNotEqual(steps.counterLabel.text, String(localized: "global_search_no_results"),
                           "Nothing found is said of what the history holds")
-        if screen.tableView.numberOfRows(inSection: 0) == 0 {
-            XCTAssertTrue(steps.olderButton.isEnabled, "up does not look through the history the feed has not loaded")
-            steps.olderButton.sendActions(for: .touchUpInside)
-            settle(for: 0.3)
+        waitOnTheState("the counter does not count the match in the history") {
+            steps.counterLabel.text == counter(1, of: 1)
         }
-        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 1))
-        XCTAssertEqual(screen.messageEntry(atDisplayIndex: 0).message.uniqueIdentifier, old?.uniqueIdentifier)
+        let oldRow = GroupSearchStepsTests.historyLines
+        XCTAssertEqual(table.numberOfRows(inSection: 0), oldRow + 1,
+                       "the feed did not load the history down to the match, or hides some of it")
+        XCTAssertEqual(screen.messageEntry(atDisplayIndex: oldRow).message.uniqueIdentifier, old?.uniqueIdentifier)
+        waitOnTheState("the match in the history does not glow, or another one does") {
+            glowingRows(in: table) == [oldRow]
+        }
+        XCTAssertFalse(steps.olderButton.isEnabled, "up looks for more than the history holds")
+        XCTAssertFalse(steps.newerButton.isEnabled)
     }
 
     /// While messages are picked, their bar stands over the field; the steps come back once the picking ends.
@@ -3097,14 +3163,14 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.tableView.frame.maxY, steps.frame.minY, accuracy: 0.5)
     }
 
-    /// Three messages of eight say "tea": the newest, the fourth and the oldest.
+    /// Three messages of eight say "tea": the newest, the fifth from it, twice, and the oldest.
     private func openWithThreeMatches() throws -> ChatGroupController {
         let (chat, realmManager) = try group()
         try inOneWrite(realmManager) {
             try store("Shall we have tea after maghrib?", at: lastRead - 3_600, in: chat, realmManager, peer: 7)
             try store("Where?", at: lastRead - 3_500, in: chat, realmManager, messageId: 40)
             try store("At the hall", at: lastRead - 3_400, in: chat, realmManager, peer: 7)
-            try store("Green tea or black?", at: lastRead - 3_000, in: chat, realmManager, peer: 8)
+            try store("Green tea or black tea?", at: lastRead - 3_000, in: chat, realmManager, peer: 8)
             for line in 1...3 {
                 try store("Line \(line)", at: lastRead - 2_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
             }
@@ -3138,6 +3204,13 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
         return table.visibleCells.filter { AirBubbleLight.glows(on: $0) }
             .compactMap { table.indexPath(for: $0)?.row }
             .sorted()
+    }
+
+    /// The row of the feed that shows the text `text`, among the messages it loaded.
+    private func row(showing text: String, in screen: ChatGroupController) -> Int? {
+        return (0..<screen.displayableRowCount()).first {
+            screen.messageEntry(atDisplayIndex: $0).message.messageText?.text == text
+        }
     }
 }
 

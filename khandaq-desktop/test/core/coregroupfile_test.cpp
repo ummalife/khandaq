@@ -181,6 +181,7 @@ private slots:
     void aFileThatCannotBeReadIsRefused();
     void aChunkedFileThatComesPrivatelyArrives();
     void aChunkedFileThatComesBothWaysArrivesOnce();
+    void aFileOfOneGroupNeverStandsForAFileOfAnother();
     void theTailOfAFileIsKeptForTheMemberWhoBeganIt();
     void theFilesOfTwoGroupsUnderOneMsgIdComeTogetherApart();
     void aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId();
@@ -596,6 +597,37 @@ void TestCoreGroupFile::theTailOfAFileIsKeptForTheMemberWhoBeganIt()
     hand(*core, group, self + 1, begin(QSize(1280, 720)), false);
     QCOMPARE(Air::BeginTail::Kept::of(videoId).shape, QSize(1280, 720));
     Air::BeginTail::Kept::clear();
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file that came in one group stands for no file of another group under the
+ * same msg id: each comes, once, in its own group.
+ */
+void TestCoreGroupFile::aFileOfOneGroupNeverStandsForAFileOfAnother()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    const int other =
+        core->createGroup(QStringLiteral("Other files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    QVERIFY(other >= 0 && other != group);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t self =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError);
+    const uint32_t otherSelf =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(other), &selfError);
+    core->setGroupFileRule(Air::AttachmentMode::Small, Air::smallAttachmentDefault);
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    const QByteArray msgId(32, 's');
+    hand(*core, other, otherSelf + 1, filePacket(msgId, QStringLiteral("a.txt"), fileBytes(10)),
+         false);
+    hand(*core, group, self + 1, filePacket(msgId, QStringLiteral("b.txt"), fileBytes(20)), false);
+    hand(*core, group, self + 1, filePacket(msgId, QStringLiteral("b.txt"), fileBytes(20)), false);
+    QCOMPARE(received.count(), 2);
+    QCOMPARE(received.at(0).at(0).toInt(), other);
+    QCOMPARE(received.at(1).at(0).toInt(), group);
+    QCOMPARE(received.at(1).at(3).toByteArray(), fileBytes(20));
 }
 
 void TestCoreGroupFile::aChunkedFileThatComesBothWaysArrivesOnce()

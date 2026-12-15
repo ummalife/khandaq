@@ -4487,8 +4487,15 @@ QByteArray ngcChunkPacket(QFile& source, const QByteArray& fileId, qint64 size, 
 }
 
 // dedupe incoming files by msg_id (live + sync copies of the same message)
+// KHANDAQ (15.12.2026): of each group, by ngcSeenKey: a file of one group stands for no file of
+// another under the same msg id.
 QSet<QByteArray> ngcSeenFileMsgIds;
 QList<QByteArray> ngcSeenFileMsgIdOrder;
+
+QByteArray ngcSeenKey(uint32_t groupId, const QByteArray& msgId)
+{
+    return QByteArray::number(groupId) + ':' + msgId;
+}
 
 // KHANDAQ (inbox #106, task 14): the files of members declined or cancelled here in this run, by
 // assembly key (Core::stopGroupFile): their BEGINs and chunks are dropped until a tap fetches them
@@ -4517,10 +4524,11 @@ void ngcUnstopFile(const QString& key)
 }
 
 /** KHANDAQ (inbox #106): a file asked for again is no longer one that came (ngcFileMsgIdSeen). */
-void ngcUnseeFile(const QByteArray& msgId)
+void ngcUnseeFile(uint32_t groupId, const QByteArray& msgId)
 {
-    if (ngcSeenFileMsgIds.remove(msgId)) {
-        ngcSeenFileMsgIdOrder.removeAll(msgId);
+    const QByteArray key = ngcSeenKey(groupId, msgId);
+    if (ngcSeenFileMsgIds.remove(key)) {
+        ngcSeenFileMsgIdOrder.removeAll(key);
     }
 }
 
@@ -4591,13 +4599,14 @@ void ngcForgetFiles()
     ngcIncomingAssemblies.clear();
 }
 
-bool ngcFileMsgIdSeen(const QByteArray& msgId)
+bool ngcFileMsgIdSeen(uint32_t groupId, const QByteArray& msgId)
 {
-    if (ngcSeenFileMsgIds.contains(msgId)) {
+    const QByteArray key = ngcSeenKey(groupId, msgId);
+    if (ngcSeenFileMsgIds.contains(key)) {
         return true;
     }
-    ngcSeenFileMsgIds.insert(msgId);
-    ngcSeenFileMsgIdOrder.append(msgId);
+    ngcSeenFileMsgIds.insert(key);
+    ngcSeenFileMsgIdOrder.append(key);
     while (ngcSeenFileMsgIdOrder.size() > 512) {
         ngcSeenFileMsgIds.remove(ngcSeenFileMsgIdOrder.takeFirst());
     }
@@ -5417,7 +5426,9 @@ bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fil
     }
     // A preview leaves the id free for the full picture (rule 31); a voice note takes it, as any
     // file that came.
-    if (preview ? ngcSeenFileMsgIds.contains(fileId) : ngcFileMsgIdSeen(fileId)) {
+    const uint32_t groupId = static_cast<uint32_t>(group);
+    if (preview ? ngcSeenFileMsgIds.contains(ngcSeenKey(groupId, fileId))
+                : ngcFileMsgIdSeen(groupId, fileId)) {
         return false;
     }
     // KHANDAQ (05.12.2026, K-01): the server of the open serve relayed it; it names its author only
@@ -5530,7 +5541,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             return;
         }
         const QByteArray msgId(reinterpret_cast<const char*>(data + 8), 32);
-        if (ngcFileMsgIdSeen(msgId)) {
+        if (ngcFileMsgIdSeen(groupId, msgId)) {
             return;
         }
         const QString fileName = ngcParseFilename(data + 44, 255);
@@ -5568,7 +5579,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // make an entry of it again (groupFileArrivalStarted), which its chunks, if they came
         // again too, would end as not come: the file is here already (ngcFileMsgIdSeen). Android
         // leads every resend with the BEGIN, and iOS got such a file twice ("name 2.bin").
-        if (ngcSeenFileMsgIds.contains(msgId)) {
+        if (ngcSeenFileMsgIds.contains(ngcSeenKey(groupId, msgId))) {
             qDebug() << "NGC chunked file: a BEGIN again for a file that came already, dropped:"
                      << ngcParseFilename(data + 44, 255);
             return;
@@ -5929,7 +5940,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             return;
         }
 
-        if (ngcFileMsgIdSeen(msgId)) {
+        if (ngcFileMsgIdSeen(groupId, msgId)) {
             // It came another way first, and its entry ended with it.
             QFile::remove(scratchPath);
             emit groupFileArrivalFailed(msgId);
@@ -6041,7 +6052,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         }
         // After the checks of the record itself, as the time window above: a record dropped there
         // must not burn its msg id, or a forged copy would suppress the honest file with that id.
-        if (ngcFileMsgIdSeen(msgId)) {
+        if (ngcFileMsgIdSeen(groupId, msgId)) {
             return;
         }
         const QString fileName = ngcParseFilename(data + 101, 255);
@@ -6222,7 +6233,7 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     if (!sendGroupFilePacket(static_cast<uint32_t>(groupId), msgId, kept)) {
         return false;
     }
-    ngcFileMsgIdSeen(msgId);
+    ngcFileMsgIdSeen(static_cast<uint32_t>(groupId), msgId);
     keepSentGroupFile(msgId, kept, monotonicMs());
     emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader,
                        kept.sentMs);
@@ -6480,7 +6491,7 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
         groupFileQueue.setMembers(groupId, groupFileMembers(groupId), monotonicMs());
     }
     outgoingGroupFiles.insert(msgId, send);
-    ngcFileMsgIdSeen(msgId);
+    ngcFileMsgIdSeen(static_cast<uint32_t>(groupId), msgId);
     if (queuedId != nullptr) {
         *queuedId = msgId;
     }
@@ -7062,7 +7073,7 @@ void Core::dropGroupFileArrival(int groupnumber, const QByteArray& fileId)
         QFile::remove(assembly.value().outPath);
         ngcIncomingAssemblies.remove(key);
     }
-    ngcFileMsgIdSeen(fileId);
+    ngcFileMsgIdSeen(static_cast<uint32_t>(groupnumber), fileId);
 }
 
 void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
@@ -7192,7 +7203,7 @@ Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
     asm_.toldMs = monotonicMs();
     asm_.arrival = Air::FileArrival(asm_.toldMs);
     ngcUnstopFile(key);
-    ngcUnseeFile(fileId);
+    ngcUnseeFile(groupId, fileId);
     ngcIncomingAssemblies.insert(key, asm_);
     fetch.started = true;
     // Its sender now, if it is in the group; otherwise the repair asks once it is

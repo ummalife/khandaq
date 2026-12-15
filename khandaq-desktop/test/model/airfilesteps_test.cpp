@@ -235,6 +235,7 @@ private slots:
     void stepsThatGoWhileTheirReadIsHeldGoAtOnceAndLeaveNothingToRun();
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
     void theFilesOfAGroupStayInAFolderOfItsOwnInKhandaqGroups();
+    void aFileOfAGroupNeverGoesOverAFileThere();
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
     void aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs();
     void aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource();
@@ -403,7 +404,8 @@ void TestAirFileSteps::aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeNam
     took.start();
     steps.read([folder, plan, &written, &writtenOn]() -> Finish {
         writtenOn = QThread::currentThread();
-        const QString path = Air::writeGroupFile(folder, QStringLiteral("plan.txt"), plan, false);
+        const QString path =
+            Air::writeGroupFile(folder, QStringLiteral("plan.txt"), plan, QString());
         return [path, &written]() { written = path; };
     });
     QVERIFY2(took.elapsed() < 1000, "The window waited for the threads of the files");
@@ -418,7 +420,8 @@ void TestAirFileSteps::aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeNam
     QCOMPARE(bytesOf(written), plan);
     // Another of its name goes beside it, and the first stays as it is.
     const QString beside =
-        Air::writeGroupFile(folder, QStringLiteral("plan.txt"), QByteArray("Another plan."), false);
+        Air::writeGroupFile(folder, QStringLiteral("plan.txt"), QByteArray("Another plan."),
+                            QString());
     QCOMPARE(beside, QDir(folder).filePath(QStringLiteral("plan (1).txt")));
     QCOMPARE(bytesOf(beside), QByteArray("Another plan."));
     QCOMPARE(bytesOf(written), plan);
@@ -454,11 +457,91 @@ void TestAirFileSteps::theFilesOfAGroupStayInAFolderOfItsOwnInKhandaqGroups()
     QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Khandaq Groups"))));
     const QString written =
         Air::writeGroupFile(Air::groupFilesFolder(dir.path(), QStringLiteral(".."), id),
-                            QStringLiteral("plan.txt"), QByteArray("plan"), false);
+                            QStringLiteral("plan.txt"), QByteArray("plan"), QString());
     const QString inItsFolder =
         dir.filePath(QStringLiteral("Khandaq Groups/") + id + QStringLiteral("/plan.txt"));
     QCOMPARE(QFileInfo(written).canonicalFilePath(), QFileInfo(inItsFolder).canonicalFilePath());
     QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("plan.txt"))));
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file of a group never goes over a file there. Once "name (1)" to
+ * "name (999)" are taken it takes a name of its own, "name (tag).ext", the window passing the
+ * start of its msgId; where that one is taken too, nothing is written or moved, the core's file of
+ * it goes, and every file there stays as it was. A copy into Saved Messages leaves a file named as
+ * its part.
+ */
+void TestAirFileSteps::aFileOfAGroupNeverGoesOverAFileThere()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString folder = dir.filePath(QStringLiteral("Khandaq Groups/Builders"));
+    QVERIFY(QDir().mkpath(folder));
+    const QDir there(folder);
+    const QByteArray kept("kept");
+    QVERIFY(writeBytes(there.filePath(QStringLiteral("plan.txt")), kept));
+    for (int i = 1; i < 1000; ++i) {
+        QVERIFY(writeBytes(there.filePath(QStringLiteral("plan (%1).txt").arg(i)), kept));
+    }
+    const QString tag = QStringLiteral("0123456789abcdef");
+    const QString tagged = there.filePath(QStringLiteral("plan (0123456789abcdef).txt"));
+    QCOMPARE(Air::freeGroupFilePath(folder, QStringLiteral("plan.txt"), tag), tagged);
+
+    // With no tag the only name left is the file's own, which is taken: nothing goes over it.
+    QCOMPARE(Air::writeGroupFile(folder, QStringLiteral("plan.txt"), QByteArray("new"), QString()),
+             QString());
+    QCOMPARE(bytesOf(there.filePath(QStringLiteral("plan.txt"))), kept);
+
+    // With its tag, in memory: the name of its own.
+    Air::GroupFileBytes inMemory;
+    inMemory.data = QByteArray("new");
+    inMemory.size = inMemory.data.size();
+    QCOMPARE(Air::putGroupFile(folder, QStringLiteral("plan.txt"), inMemory, tag), tagged);
+    QCOMPARE(bytesOf(tagged), QByteArray("new"));
+
+    // That name taken too: nothing is written or moved there, and the file there stays.
+    QCOMPARE(Air::writeGroupFile(folder, QStringLiteral("plan.txt"), QByteArray("again"), tag),
+             QString());
+    const QString cached = dir.filePath(QStringLiteral("ab12.whole"));
+    QVERIFY(writeBytes(cached, QByteArray("moved")));
+    QCOMPARE(Air::moveGroupFile(folder, QStringLiteral("plan.txt"), cached, tag), QString());
+    QCOMPARE(bytesOf(cached), QByteArray("moved"));
+    Air::GroupFileBytes byPath;
+    byPath.path = cached;
+    byPath.size = 5;
+    QCOMPARE(Air::putGroupFile(folder, QStringLiteral("plan.txt"), byPath, tag), QString());
+    QVERIFY(!QFileInfo::exists(cached));
+    QCOMPARE(bytesOf(tagged), QByteArray("new"));
+
+    // By its path with a tag of its own: moved to its name.
+    QVERIFY(writeBytes(cached, QByteArray("moved")));
+    const QString moved = Air::putGroupFile(folder, QStringLiteral("plan.txt"), byPath,
+                                            QStringLiteral("fedcba9876543210"));
+    QCOMPARE(moved, there.filePath(QStringLiteral("plan (fedcba9876543210).txt")));
+    QCOMPARE(bytesOf(moved), QByteArray("moved"));
+    QVERIFY(!QFileInfo::exists(cached));
+
+    // Every file that was there is as it was.
+    QCOMPARE(bytesOf(there.filePath(QStringLiteral("plan.txt"))), kept);
+    for (int i = 1; i < 1000; ++i) {
+        QCOMPARE(bytesOf(there.filePath(QStringLiteral("plan (%1).txt").arg(i))), kept);
+    }
+    QCOMPARE(there.entryList(QDir::Files).size(), 1002);
+
+    // Saved Messages: a file named as the part of a copy stays as it was, beside the copy.
+    const QString saved = dir.filePath(QStringLiteral("me.saved"));
+    QVERIFY(QDir().mkpath(saved));
+    const QString notPart = QDir(saved).filePath(QStringLiteral("notes.pdf.kqcopy"));
+    QVERIFY(writeBytes(notPart, QByteArray("not a part")));
+    const QString source = dir.filePath(QStringLiteral("notes.pdf"));
+    const QByteArray notes(70000, 'n');
+    QVERIFY(writeBytes(source, notes));
+    const QString copy = Air::copyIntoFolder(saved, QStringLiteral("notes.pdf"), source);
+    QCOMPARE(copy, QDir(saved).filePath(QStringLiteral("notes.pdf")));
+    QCOMPARE(bytesOf(copy), notes);
+    QCOMPARE(bytesOf(notPart), QByteArray("not a part"));
+    QCOMPARE(QDir(saved).entryList(QDir::Files, QDir::Name),
+             (QStringList{QStringLiteral("notes.pdf"), QStringLiteral("notes.pdf.kqcopy")}));
 }
 
 /**
@@ -474,16 +557,17 @@ void TestAirFileSteps::aHeldFileIsWrittenWholeAndOnlyWhereNothingIs()
     const QString blocker = dir.filePath(QStringLiteral("blocker"));
     QVERIFY(writeBytes(blocker, QByteArray("x")));
     const QString underFile = QDir(blocker).filePath(QStringLiteral("Khandaq Community"));
-    QCOMPARE(Air::writeGroupFile(underFile, QStringLiteral("dawn.jpg"), photo, true), QString());
+    QCOMPARE(Air::writeGroupFile(underFile, QStringLiteral("dawn.jpg"), photo, QString()),
+             QString());
     QVERIFY(!QFileInfo::exists(underFile));
 
     const QString folder = dir.filePath(QStringLiteral("Khandaq Groups/Khandaq Community"));
-    const QString first = Air::writeGroupFile(folder, QStringLiteral("dawn.jpg"), photo, true);
+    const QString first = Air::writeGroupFile(folder, QStringLiteral("dawn.jpg"), photo, QString());
     QCOMPARE(first, QDir(folder).filePath(QStringLiteral("dawn.jpg")));
     QCOMPARE(bytesOf(first), photo);
     // Never over a file there: beside it.
     const QString second =
-        Air::writeGroupFile(folder, QStringLiteral("dawn.jpg"), QByteArray("dusk"), true);
+        Air::writeGroupFile(folder, QStringLiteral("dawn.jpg"), QByteArray("dusk"), QString());
     QCOMPARE(second, QDir(folder).filePath(QStringLiteral("dawn (1).jpg")));
     QCOMPARE(bytesOf(first), photo);
     QCOMPARE(bytesOf(second), QByteArray("dusk"));
@@ -500,7 +584,8 @@ void TestAirFileSteps::aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs()
     QVERIFY(dir.isValid());
     const QString cache = dir.filePath(QStringLiteral("cache/held-files/me"));
     const QByteArray photo("a photo of the mosque at dawn");
-    const QString cached = Air::writeGroupFile(cache, QStringLiteral("ab12.held"), photo, true);
+    const QString cached =
+        Air::writeGroupFile(cache, QStringLiteral("ab12.held"), photo, QString());
     QCOMPARE(cached, QDir(cache).filePath(QStringLiteral("ab12.held")));
 
     // Under a file nothing can be made: the cache keeps it.
@@ -578,7 +663,8 @@ void TestAirFileSteps::aGroupFileByItsPathMovesOrGoes()
     bytes.size = lecture.size();
     QVERIFY(writeBytes(bytes.path, lecture));
 
-    const QString moved = Air::putGroupFile(folder, QStringLiteral("lecture.mp4"), bytes, false);
+    const QString moved =
+        Air::putGroupFile(folder, QStringLiteral("lecture.mp4"), bytes, QString());
     QCOMPARE(moved, QDir(folder).filePath(QStringLiteral("lecture (1).mp4")));
     QCOMPARE(bytesOf(moved), lecture);
     QVERIFY(!QFileInfo::exists(bytes.path));
@@ -588,7 +674,7 @@ void TestAirFileSteps::aGroupFileByItsPathMovesOrGoes()
     const QString blocker = dir.filePath(QStringLiteral("blocker"));
     QVERIFY(writeBytes(blocker, QByteArray("x")));
     QCOMPARE(Air::putGroupFile(QDir(blocker).filePath(QStringLiteral("group")),
-                               QStringLiteral("lecture.mp4"), bytes, false),
+                               QStringLiteral("lecture.mp4"), bytes, QString()),
              QString());
     QVERIFY(!QFileInfo::exists(bytes.path));
     // Dropped: the same.
@@ -600,7 +686,8 @@ void TestAirFileSteps::aGroupFileByItsPathMovesOrGoes()
     Air::GroupFileBytes inMemory;
     inMemory.data = QByteArray("a voice note");
     inMemory.size = inMemory.data.size();
-    const QString written = Air::putGroupFile(folder, QStringLiteral("note.opus"), inMemory, false);
+    const QString written =
+        Air::putGroupFile(folder, QStringLiteral("note.opus"), inMemory, QString());
     QCOMPARE(bytesOf(written), inMemory.data);
 }
 

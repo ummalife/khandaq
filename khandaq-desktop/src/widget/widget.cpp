@@ -6434,7 +6434,8 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     const GroupId writtenIn = groupId;
     groupFiles->read([this, folder, bytes, writtenIn, sender, fileName, file, wasSynced,
                       arrived]() -> Air::FileSteps::Finish {
-        const QString filePath = Air::putGroupFile(folder, file.fileName, bytes, false);
+        const QString filePath = Air::putGroupFile(
+            folder, file.fileName, bytes, QString::fromLatin1(file.resumeFileId.toHex().left(16)));
         return [this, writtenIn, sender, fileName, file, wasSynced, arrived, filePath]() {
             // Booked once the write happened, so one that could not be costs nothing. The next
             // file of a group is checked against it: it waited for this one (groupFiles).

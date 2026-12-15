@@ -3209,10 +3209,13 @@ public class HelperGeneric
      * its neighbours, QA live 0.2.61). KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): never after it came
      * here (MessageClock.shownMs), the moment the row of the list and the head of a reply say too. KHANDAQ (GRP-24): a
      * member's file by the time its packets say it was sent, as its row keeps it (MessageClock.saysItsTime).
+     * KHANDAQ (MSG-35): a member's text that waited by when it was written, as its author's 02 69 says
+     * (MessageClock.saidMs, GroupWrittenTime).
      */
     static long group_message_time_ms(final com.zoffcc.applications.sorm.GroupMessage m, final boolean outgoing)
     {
-        return MessageClock.shownMs(outgoing, MessageClock.saysItsTime(m), m.sent_timestamp, m.rcvd_timestamp);
+        return MessageClock.shownMs(outgoing, MessageClock.saysItsTime(m), MessageClock.saidMs(m),
+                                    m.rcvd_timestamp);
     }
 
     static String format_chat_message_time(final com.zoffcc.applications.sorm.Message m, final boolean outgoing)

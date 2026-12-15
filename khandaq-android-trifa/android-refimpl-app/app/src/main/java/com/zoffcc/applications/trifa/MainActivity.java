@@ -353,7 +353,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10252; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10253; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2886,6 +2886,11 @@ public class MainActivity extends KqActivity
         // The table starts empty: no message from before has an end.
         if (new_version == 10252) {
             run_multi_sql(AutoDeleteBook.SCHEMA_SQL);
+        }
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a member's text that waited was written, as
+        // its author's packet 02 69 says (GroupWrittenTime). Rows from before said no such time, hence 0.
+        if (new_version == 10253) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN written_timestamp INTEGER NOT NULL DEFAULT 0");
         }
     }
 
@@ -10180,6 +10185,13 @@ public class MainActivity extends KqActivity
         if (AutoDeleteGroup.isEnd(data, length))
         {
             AutoDeleteGroup.onEndPacket(group_number, peer_id, data, length, false);
+            return;
+        }
+
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a member's text that waited was written.
+        if (GroupWrittenTime.isWritten(data, length))
+        {
+            GroupWrittenTime.onPacket(group_number, peer_id, data, length);
             return;
         }
 

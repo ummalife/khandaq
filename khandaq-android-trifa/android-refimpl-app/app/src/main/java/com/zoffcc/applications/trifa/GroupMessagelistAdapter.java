@@ -464,7 +464,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 !java.util.Objects.equals(a.file_name, b.file_name) ||
                 !java.util.Objects.equals(a.filename_fullpath, b.filename_fullpath) ||
                 !java.util.Objects.equals(a.reactions, b.reactions) ||
-                !java.util.Objects.equals(a.reply_header, b.reply_header))
+                !java.util.Objects.equals(a.reply_header, b.reply_header) ||
+                a.written_timestamp != b.written_timestamp)
             {
                 return false;
             }

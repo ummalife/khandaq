@@ -114,7 +114,7 @@ public class AutoDeleteWiringTest
     public void what_ended_goes_at_the_start_and_the_database_has_its_table()
     {
         has("TrifaToxService.java", "AutoDeleteFriend.start();");
-        has("MainActivity.java", "ORMA_CURRENT_DB_SCHEMA_VERSION = 10252;");
+        // The version reaches it (AutoDeleteBookStoreTest; later steps may follow it).
         has("MainActivity.java", "if (new_version == 10252) { run_multi_sql(AutoDeleteBook.SCHEMA_SQL); }");
     }
 

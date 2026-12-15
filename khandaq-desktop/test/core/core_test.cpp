@@ -127,12 +127,37 @@ namespace {
 const int bootstrap_timeout = 15000;
 const int connected_message_wait = 5000;
 /**
+ * The ceiling of a wait for a group's invitation and peers as a member joins. They come within seconds on a quiet
+ * computer and past 15 s on a loaded one (the Mac of the agents at a load of 150 to 350, 15.12.2026). Each such wait
+ * is by its condition (QTRY_*), so the ceiling costs nothing once the peers are there.
+ */
+const int group_join_wait = 60000;
+/** How long a join may stay unconfirmed before Bob is invited again (inviteBob). */
+const int group_join_try = 20000;
+/**
  * How long a node that hears nothing more from a friend takes to call them offline
  * (FRIEND_CONNECTION_TIMEOUT of toxcore, 32 s), with room for the link to come back after it.
  */
 const int friend_timeout = 50000;
 /** What a file sends in a packet at most (MAX_FILE_DATA_SIZE of toxcore). */
 const qint64 fileChunkMax = 1371;
+
+/**
+ * Whether the node's link to its friend goes direct over UDP, the friend's address known to its toxcore: what a
+ * group's join of that friend needs in this test's network, which has no TCP relay to fall back on.
+ */
+bool directLink(Core& core, uint32_t friendNumber)
+{
+    const QMutexLocker locker{&core.getCoreLoopLock()};
+    Tox_Err_Friend_Query error;
+    if (tox_friend_get_connection_status(core.getTox(), friendNumber, &error) != TOX_CONNECTION_UDP
+        || error != TOX_ERR_FRIEND_QUERY_OK) {
+        return false;
+    }
+    uint8_t address[512] = {};
+    tox_friend_get_connection_ip(core.getTox(), friendNumber, address);
+    return address[0] != 0;
+}
 
 /** The clock of the core loop (monotonicMs in core.cpp). */
 qint64 steadyMs()
@@ -713,6 +738,12 @@ void TestCore::inviteBob(int aliceGroup, uint32_t& bobGroup, GroupInvite* taken)
 {
     const QVector<uint32_t> aliceFriends = alice->getFriendList();
     QCOMPARE(aliceFriends.size(), 1);
+    const QVector<uint32_t> bobFriends = bob->getFriendList();
+    QCOMPARE(bobFriends.size(), 1);
+    // The invitation goes once each one's link to the other is direct: with no TCP relay in this network, toxcore
+    // confirms a join only to a member whose address it knows, and asks for none again (see below).
+    QTRY_VERIFY_WITH_TIMEOUT(directLink(*alice, aliceFriends.first()) && directLink(*bob, bobFriends.first()),
+                             group_join_wait);
 
     // The loop of Bob's node tells of the invitation. The context goes before what the
     // connection writes to, and the connection with it.
@@ -730,15 +761,28 @@ void TestCore::inviteBob(int aliceGroup, uint32_t& bobGroup, GroupInvite* taken)
         return invites;
     };
     QVERIFY(alice->groupInviteFriend(aliceFriends.first(), aliceGroup));
-    QTRY_COMPARE_WITH_TIMEOUT(received().size(), 1, bootstrap_timeout);
+    QTRY_COMPARE_WITH_TIMEOUT(received().size(), 1, group_join_wait);
     bobGroup = bob->joinGroupchat(received().first());
     QVERIFY(bobGroup != std::numeric_limits<uint32_t>::max());
     if (taken) {
         *taken = received().first();
     }
-    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(aliceGroup) == 2
-                                 && bob->getGroupNumberPeers(static_cast<int>(bobGroup)) == 2,
-                             bootstrap_timeout);
+    // If the join is still unconfirmed, Bob is invited and joins again. toxcore confirms a join only when it knows
+    // the other's address from its DHT, which can come some seconds after the link is direct ("friend address
+    // unknown" in its log); with no TCP relay it then spends the invitation, sends no confirm, and never sends one
+    // later: the join would wait for ever. A new invitation, joined as the kept one (toxcore hands over no
+    // invitation into a group it holds), replaces the instance that never synced (Core::joinGroupchat).
+    const auto bothIn = [&] {
+        return alice->getGroupNumberPeers(aliceGroup) == 2
+               && bob->getGroupNumberPeers(static_cast<int>(bobGroup)) == 2;
+    };
+    for (int again = 1; again <= 2 && !QTest::qWaitFor(bothIn, group_join_try); ++again) {
+        qInfo() << "The join of Bob was not confirmed in" << group_join_try << "ms: invited again," << again;
+        QVERIFY(alice->groupInviteFriend(aliceFriends.first(), aliceGroup));
+        bobGroup = bob->joinGroupchat(received().first());
+        QVERIFY(bobGroup != std::numeric_limits<uint32_t>::max());
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(bothIn(), group_join_wait);
 }
 
 void TestCore::group_file_goes_to_a_member_in_the_core_loop()
@@ -1419,8 +1463,8 @@ void TestCore::a_wrong_group_password_is_refused_once_and_the_right_one_lets_us_
     QTRY_VERIFY_WITH_TIMEOUT(log.joins() > joinsBefore, connected_message_wait);
     QVERIFY(!bob->getUnsyncedGroupPasswords().isEmpty());
     QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
-    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
-    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, group_join_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, group_join_wait);
     QCOMPARE(log.refusals().size(), 1);
     QVERIFY(!bob->groupTakesPassword(chatId));
     QTRY_COMPARE_WITH_TIMEOUT(bob->getUnsyncedGroupPasswords(), QString(), connected_message_wait);
@@ -1562,8 +1606,8 @@ void TestCore::an_invitation_refused_for_its_password_takes_one_entered_after()
 
     // Alice invites him again: the answer the join waits for, taken by itself.
     QVERIFY(alice->groupInviteFriend(aliceFriends.first(), group));
-    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
-    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, group_join_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, group_join_wait);
     QCOMPARE(invites.cards().size(), 1);
     QCOMPARE(log.refusals().size(), 1);
     const int bobGroup = static_cast<int>(groupNumberOn(*bob, chatId));
@@ -1602,8 +1646,8 @@ void TestCore::a_password_typed_on_an_invitation_lets_us_in()
     QVERIFY(groupNumberOn(*bob, chatId) == std::numeric_limits<uint32_t>::max());
     QVERIFY(bob->joinGroupchat(invites.cards().first(), QStringLiteral(" right\t"))
             != std::numeric_limits<uint32_t>::max());
-    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, bootstrap_timeout);
-    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, bootstrap_timeout);
+    QTRY_COMPARE_WITH_TIMEOUT(groupConnectionOn(*bob, chatId), 1, group_join_wait);
+    QTRY_VERIFY_WITH_TIMEOUT(alice->getGroupNumberPeers(group) == 2, group_join_wait);
     QVERIFY(log.refusals().isEmpty());
     const int bobGroup = static_cast<int>(groupNumberOn(*bob, chatId));
     QCOMPARE(bob->getGroupPassword(bobGroup), QStringLiteral("right"));

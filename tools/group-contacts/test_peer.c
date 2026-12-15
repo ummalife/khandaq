@@ -5,11 +5,13 @@
  * clients of this contract answer it only once the contact named confirms the member.
  *
  *   cc -o test_peer test_peer.c -I<toxcore include> -L<toxcore lib> -ltoxcore
- *   test_peer <node key hex> <node port> <member name> <named ID hex> <seconds> [group name]
+ *   test_peer <node key hex> <node port> <member name> <named ID hex> <seconds> [group name [udp port[-last]]]
  *
- * It makes a public group of its own ("Proof walk" unless named), prints its chat id ("chat id ...") and its key there
- * ("member key ..."), waits for a member of that name, sends the offer to them, and then reports for the seconds given.
- * Local discovery and IPv6 are off; the only bootstrap node is 127.0.0.1.
+ * It makes a public group of its own ("Proof walk" unless named), prints its UDP port ("udp port ..."), its chat id
+ * ("chat id ...") and its key there ("member key ..."), waits for a member of that name, sends the offer to them, and
+ * then reports for the seconds given. Local discovery and IPv6 are off; the only bootstrap node is 127.0.0.1. Its UDP
+ * port is the first free one of the range given, 33550-33649 unless given: out of toxcore's own 33445-33545, where a
+ * person's own client on the same computer may listen, and within the ports an emulator of a walk sends to it.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -92,6 +94,27 @@ static const char *programName(const char *path)
     return slash ? slash + 1 : path;
 }
 
+/** "PORT" or "FIRST-LAST" into first and last; false for anything else. */
+static bool portRange(const char *text, uint16_t *first, uint16_t *last)
+{
+    char *end = NULL;
+    const long from = strtol(text, &end, 10);
+    long to = from;
+    if (end != text && *end == '-') {
+        const char *rest = end + 1;
+        to = strtol(rest, &end, 10);
+        if (end == rest) {
+            return false;
+        }
+    }
+    if (end == text || *end != '\0' || from < 1 || to < from || to > 65535) {
+        return false;
+    }
+    *first = (uint16_t)from;
+    *last = (uint16_t)to;
+    return true;
+}
+
 int main(int argc, char **argv)
 {
     /* An amd64 image run emulated on an arm64 host may hand the program over twice: the first is dropped. */
@@ -99,11 +122,17 @@ int main(int argc, char **argv)
         ++argv;
         --argc;
     }
-    if (argc != 6 && argc != 7) {
-        fprintf(stderr, "test_peer <node key hex> <node port> <member name> <named ID hex> <seconds> [group name]\n");
+    if (argc < 6 || argc > 8) {
+        fprintf(stderr, "test_peer <node key hex> <node port> <member name> <named ID hex> <seconds>"
+                        " [group name [udp port[-last]]]\n");
         return 2;
     }
-    const char *groupName = argc == 7 ? argv[6] : "Proof walk";
+    const char *groupName = argc >= 7 ? argv[6] : "Proof walk";
+    uint16_t firstPort = 33550, lastPort = 33649;
+    if (argc == 8 && !portRange(argv[7], &firstPort, &lastPort)) {
+        fprintf(stderr, "a UDP port of 1 to 65535, or a range of them: FIRST-LAST\n");
+        return 2;
+    }
     if (strlen(groupName) == 0 || strlen(groupName) > TOX_GROUP_MAX_GROUP_NAME_LENGTH) {
         fprintf(stderr, "a group name of 1 to %d bytes\n", TOX_GROUP_MAX_GROUP_NAME_LENGTH);
         return 2;
@@ -120,6 +149,8 @@ int main(int argc, char **argv)
     struct Tox_Options *options = tox_options_new(NULL);
     tox_options_set_local_discovery_enabled(options, false);
     tox_options_set_ipv6_enabled(options, false);
+    tox_options_set_start_port(options, firstPort);
+    tox_options_set_end_port(options, lastPort);
     Tox_Err_New newErr;
     Tox *tox = tox_new(options, &newErr);
     tox_options_free(options);
@@ -127,6 +158,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "tox_new %d\n", newErr);
         return 1;
     }
+    printf("udp port %u\n", (unsigned)tox_self_get_udp_port(tox, NULL));
+    fflush(stdout);
     tox_self_set_name(tox, (const uint8_t *)"Test peer", 9, NULL);
     tox_callback_group_peer_join(tox, peerJoined);
     tox_callback_group_custom_private_packet(tox, privatePacket);

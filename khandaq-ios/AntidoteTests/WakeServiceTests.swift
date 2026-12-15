@@ -207,7 +207,7 @@ final class WakeServiceTests: XCTestCase {
     }
 
     /// W7 with the words of 5.9: 404 makes the address dead in the book; 401 holds every wake of the profile; 429 holds
-    /// the address; no answer tries again in 60 s; no line names a contact, an address or our key.
+    /// the address, and so does no answer (1 min, doubling); no line names a contact, an address or our key.
     func testTheAnswers() {
         let bed = Bed()
         bed.facts["A"] = WakeServiceTests.fact("A", waiting: WakeServiceTests.t0)

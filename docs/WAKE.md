@@ -27,7 +27,7 @@ says what each did before.
 | Groups, reactions | Only with previews (190/01, 190/03) | The same |
 | A preview | When the friend's key K (190/01) is known: texts and files | The same |
 | `sender` | Our own public key | Our own public key (since 14.12.2026; a `from=` found in the address before) |
-| 429 | W7 since 15.12.2026 (`WakePlan`): 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer holds the address 1 min, doubling to 2 h (before: a backoff per address for 429 only, other refusals used up the slot, no answer asked again every 5 s) | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
+| 429 | W7 since 15.12.2026 (`WakePlan`): 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer holds the address 1 min, doubling to 2 h (before: a backoff per address for 429 only, other refusals used up the slot, no answer asked again every 5 s) | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer holds the address 1 min, doubling to 2 h (60 s each time until 15.12.2026; not read before) |
 | Gate | Its own push switch (`PREF__use_push_service`) | None |
 | Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Since 14.12.2026 the profile's own proxy, SOCKS5 or HTTP, the relay's name looked up by the proxy, its registrations too; nothing while the network is held (rule 5.6); it went direct before |
 | TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
@@ -294,7 +294,7 @@ ends with the wait, with the chat screen and for a contact removed while it wait
 the background) keeps its loop, by the route. The words of a wait (the tray of waiting texts, the question before
 calling someone offline, the waiting screen) say a signal goes when one can (`canWakeFriend:`: an address of the
 contract, alive, within 180 days, and a network that is not held); the dossier says the contact's notifications as their
-address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 27
+address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 31
 schedules), `WakeServiceTests` the service and `WakeFactsTests` what a profile reads from its Realm.
 
 ## 10. Android

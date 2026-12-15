@@ -1690,6 +1690,7 @@ void Widget::onCoreChanged(Core& core_)
         };
         source.sender = [this] { return core ? core->getSelfPublicKey().toString() : QString(); };
         source.nowMs = [] { return QDateTime::currentMSecsSinceEpoch(); };
+        source.preview = [this](const QString& key) { return wakePreviewOfText(ToxPk(key)); };
         std::unique_ptr<WakeRelay> relay(
             new WakeRelay(WakeRelay::Setup::forThisCopy([this] { return settings.getProxy(); })));
         wakeService = new WakeService(std::move(source), std::move(relay), this);
@@ -1697,6 +1698,7 @@ void Widget::onCoreChanged(Core& core_)
         connect(wakeService, &WakeService::addressDead, this, &Widget::onWakeAddressDead);
     }
     connect(core, &Core::friendWakeAddressReceived, this, &Widget::onFriendWakeAddress);
+    connect(core, &Core::friendPushPreviewPacketReceived, this, &Widget::onFriendPushPreviewPacket);
     connect(core, &Core::friendLinkChanged, this, [this](uint32_t friendId, int toxConnection) {
         wakeLinks.insert(friendId, toxConnection);
         if (wakeService) {
@@ -1983,6 +1985,93 @@ void Widget::onFriendWakeAddress(const ToxPk& friendPk, const QByteArray& bytes)
     if (form && canWakePhone(friendPk) != could) {
         form->wakePhoneChanged();
     }
+}
+
+void Widget::onFriendPushPreviewPacket(const ToxPk& friendPk, const QByteArray& packet)
+{
+    // Only where wakes run (never in the second space, which keeps nothing of a phone), from a friend only.
+    if (!wakeService || !friendList->findFriend(friendPk) || packet.size() < 2) {
+        return;
+    }
+    bool changed = false;
+    QVector<QByteArray> hashes;
+    switch (static_cast<unsigned char>(packet.at(1))) {
+    case Air::PushPreview::subtypeKey: {
+        const QByteArray key = Air::PushPreview::keyFromPacket(packet);
+        changed = !key.isEmpty() && settings.setFriendPushPreviewKey(friendPk, key);
+        break;
+    }
+    case Air::PushPreview::subtypePresence:
+        changed = Air::PushPreview::hashesFromPacket(packet, Air::PushPreview::subtypePresence, &hashes)
+                  && settings.setFriendGroupPresence(friendPk, hashes);
+        break;
+    case Air::PushPreview::subtypeGroupWake:
+        changed = Air::PushPreview::hashesFromPacket(packet, Air::PushPreview::subtypeGroupWake, &hashes)
+                  && settings.setFriendGroupWake(friendPk, hashes);
+        break;
+    default:
+        break;
+    }
+    if (changed) {
+        settings.saveFriendSettings(friendPk);
+    }
+}
+
+Air::Wake::Preview Widget::wakePreviewOfText(const ToxPk& friendPk)
+{
+    const auto chatLog = friendChatLogs.value(friendPk);
+    if (!chatLog) {
+        return Air::Wake::Preview();
+    }
+    ChatHistory::QueuedMessage newest;
+    bool found = false;
+    for (const ChatHistory::QueuedMessage& queued : chatLog->queuedMessages()) {
+        if (!queued.failed && (!found || queued.timestamp >= newest.timestamp)) {
+            newest = queued;
+            found = true;
+        }
+    }
+    const ChatForm* const form = chatForms.value(friendPk);
+    const qint64 callMs = form ? form->callWaitSinceMs() : 0;
+    // A text's wake shows it; Wait and call begun after it shows nothing, as on the phones.
+    if (!found || (callMs > 0 && callMs > newest.timestamp.toMSecsSinceEpoch())) {
+        return Air::Wake::Preview();
+    }
+    const QString hash = newest.msgV3Id.size() == 32 ? QString::fromLatin1(newest.msgV3Id.toHex()) : QString();
+    return sealWakePreview(friendPk,
+                           Air::PushPreview::Payload::text(newest.text, hash,
+                                                           Names::sanitizeIncomingName(core->getUsername()),
+                                                           newest.timestamp.toSecsSinceEpoch()),
+                           QStringLiteral("text ") + QString::number(newest.timestamp.toMSecsSinceEpoch()));
+}
+
+Air::Wake::Preview Widget::sealWakePreview(const ToxPk& friendPk, Air::PushPreview::Payload payload,
+                                           const QString& event)
+{
+    const QByteArray key = settings.getFriendPushPreviewKey(friendPk);
+    if (key.size() != Air::PushPreview::keyBytes) {
+        return Air::Wake::Preview();
+    }
+    const QByteArray json = payload.toJson();
+    if (json.isEmpty()) {
+        return Air::Wake::Preview();
+    }
+    Air::Wake::Preview preview;
+    preview.sealed = Air::PushPreview::seal(key, json);
+    if (!payload.eventKey.isEmpty()) {
+        preview.pid = Air::PushPreview::eventId(key, payload.eventKey);
+    } else {
+        // Random, once per event, and the same for its retries (docs/PUSH_PREVIEWS.md, "Event id").
+        if (wakePidsWithoutKey.size() > 256) {
+            wakePidsWithoutKey.clear();
+        }
+        QString& pid = wakePidsWithoutKey[friendPk.toString() + QLatin1Char(' ') + event];
+        if (pid.isEmpty()) {
+            pid = Air::PushPreview::randomEventId();
+        }
+        preview.pid = pid;
+    }
+    return preview.isEmpty() ? Air::Wake::Preview() : preview;
 }
 
 void Widget::onWakeAddressDead(const QString& key)
@@ -4361,7 +4450,16 @@ void Widget::dropFriend(Friend* f, bool fake)
         lastDialog->removeFriend(friendPk);
     }
 
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): the key of their previews and their groups leave the profile's file
+    // with them now, not at its next save.
+    const bool previewsKept = !fake
+                              && (!settings.getFriendPushPreviewKey(friendPk).isEmpty()
+                                  || !settings.getFriendGroupPresence(friendPk).isEmpty()
+                                  || !settings.getFriendGroupWake(friendPk).isEmpty());
     friendList->removeFriend(friendPk, settings, fake);
+    if (previewsKept) {
+        settings.saveFriendSettings(friendPk);
+    }
     friendList->markSharedNames();
     if (!fake) {
         core->removeFriend(f->getId());

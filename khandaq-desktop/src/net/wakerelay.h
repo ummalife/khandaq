@@ -84,14 +84,18 @@ public:
     /** A wake still in flight is dropped, and its done never runs. */
     ~WakeRelay() override;
 
-    /** The request of a wake to address from sender, and its body. */
-    QNetworkRequest request(const Air::Wake::Address& address, const QString& sender, QByteArray* body) const;
+    /** The request of a wake to address from sender, and its body, with a preview when there is one. */
+    QNetworkRequest request(const Air::Wake::Address& address, const QString& sender, QByteArray* body,
+                            const Air::Wake::Preview& preview = Air::Wake::Preview()) const;
 
     /**
      * Sends one wake; done runs once, on this thread, with its answer. False, with nothing sent and done never
      * run, when the proxy of the profile has no address or port.
      */
     bool send(const Air::Wake::Address& address, const QString& sender, Done done);
+    /** The same, the wake carrying a preview of its event (docs/PUSH_PREVIEWS.md). */
+    bool send(const Air::Wake::Address& address, const QString& sender, const Air::Wake::Preview& preview,
+              Done done);
 
     /** The wakes sent whose answer has not come. */
     int inFlight() const;

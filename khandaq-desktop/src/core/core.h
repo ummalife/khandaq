@@ -995,6 +995,11 @@ signals:
      */
     void friendWakeAddressReceived(const ToxPk& friendPk, const QByteArray& address);
     /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): a whole lossless packet 190 of a friend (its id included), what their
+     * phone gives the previews of its wakes, read by the window. It is never logged.
+     */
+    void friendPushPreviewPacketReceived(const ToxPk& friendPk, const QByteArray& packet);
+    /**
      * KHANDAQ (29.11.2026, inbox #70): a contact told us their key in one of our groups (lossless
      * packet 162, checked as DESIGN-group-invite-members.md §2 has it): the chat id, the contact
      * and that key, 64 hexadecimal characters in upper case each. alreadyInNotice: they were in
@@ -1466,6 +1471,7 @@ private:
     void sendOwnId(uint32_t friendId);
     void handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length);
     void handleWakeAddressPacket(uint32_t friendId, const uint8_t* data, size_t length);
+    void handlePushPreviewPacket(uint32_t friendId, const uint8_t* data, size_t length);
     bool autoAcceptRequestedGroupInvite(const GroupInvite& inviteInfo);
     /**
      * KHANDAQ (29.11.2026, inbox #70): the group of the chat id while we are in it: synced, as a

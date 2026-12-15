@@ -148,6 +148,46 @@ AppearanceDocument::Mode documentModeOf(Settings::ThemeMode mode)
     }
     return AppearanceDocument::Mode::System;
 }
+
+// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): K of a friend's previews as kept (64 hex), and their group hashes (32 hex
+// each, comma-joined); anything else reads as none.
+constexpr int pushPreviewKeyBytes = 32;
+constexpr int groupHashBytes = 16;
+constexpr int groupHashesMost = 64;
+
+QByteArray pushPreviewKeyOf(const QString& text)
+{
+    const QByteArray key = QByteArray::fromHex(text.toLatin1());
+    return key.size() == pushPreviewKeyBytes && text.size() == 2 * pushPreviewKeyBytes ? key : QByteArray();
+}
+
+QVector<QByteArray> groupHashesOf(const QString& text)
+{
+    QVector<QByteArray> hashes;
+    // split() and skipping empty parts rather than Qt::SkipEmptyParts, which Qt 5.12 lacks.
+    for (const QString& part : text.split(QLatin1Char(','))) {
+        if (part.isEmpty()) {
+            continue;
+        }
+        const QByteArray hash = QByteArray::fromHex(part.toLatin1());
+        if (part.size() != 2 * groupHashBytes || hash.size() != groupHashBytes) {
+            return QVector<QByteArray>();
+        }
+        if (!hashes.contains(hash) && hashes.size() < groupHashesMost) {
+            hashes.append(hash);
+        }
+    }
+    return hashes;
+}
+
+QString groupHashesText(const QVector<QByteArray>& hashes)
+{
+    QStringList parts;
+    for (const QByteArray& hash : hashes) {
+        parts.append(QString::fromLatin1(hash.toHex()));
+    }
+    return parts.join(QLatin1Char(','));
+}
 } // namespace
 
 Settings::Settings(IMessageBoxManager& messageBoxManager_)
@@ -772,6 +812,9 @@ void Settings::loadPersonal(QString profileName, const ToxEncrypt* passkey, bool
             fp.wakeAddress = ps.value("wakeAddress").toString();
             fp.wakeAddressMs = ps.value("wakeAddressMs", 0).toLongLong();
             fp.wakeAddressDead = ps.value("wakeAddressDead", false).toBool();
+            fp.pushPreviewKey = pushPreviewKeyOf(ps.value("pushPreviewKey").toString());
+            fp.groupPresence = groupHashesOf(ps.value("groupPresence").toString());
+            fp.groupWake = groupHashesOf(ps.value("groupWake").toString());
             friendLst.insert(ToxPk(fp.addr).getByteArray(), fp);
         }
         ps.endArray();
@@ -1217,6 +1260,15 @@ void Settings::savePersonal(QString profileName, const ToxEncrypt* passkey)
                 ps.setValue("wakeAddress", frnd.wakeAddress);
                 ps.setValue("wakeAddressMs", frnd.wakeAddressMs);
                 ps.setValue("wakeAddressDead", frnd.wakeAddressDead);
+            }
+            if (!frnd.pushPreviewKey.isEmpty()) {
+                ps.setValue("pushPreviewKey", QString::fromLatin1(frnd.pushPreviewKey.toHex()));
+            }
+            if (!frnd.groupPresence.isEmpty()) {
+                ps.setValue("groupPresence", groupHashesText(frnd.groupPresence));
+            }
+            if (!frnd.groupWake.isEmpty()) {
+                ps.setValue("groupWake", groupHashesText(frnd.groupWake));
             }
 
             ++index;
@@ -3021,6 +3073,63 @@ bool Settings::dropFriendWakeAddress(const ToxPk& id)
     it->wakeAddress.clear();
     it->wakeAddressMs = 0;
     it->wakeAddressDead = false;
+    return true;
+}
+
+QByteArray Settings::getFriendPushPreviewKey(const ToxPk& id) const
+{
+    QMutexLocker locker{&bigLock};
+    const auto it = friendLst.find(id.getByteArray());
+    return it == friendLst.end() ? QByteArray() : it->pushPreviewKey;
+}
+
+bool Settings::setFriendPushPreviewKey(const ToxPk& id, const QByteArray& key)
+{
+    QMutexLocker locker{&bigLock};
+    if (key.size() != pushPreviewKeyBytes) {
+        return false;
+    }
+    auto& frnd = getOrInsertFriendPropRef(id);
+    if (frnd.pushPreviewKey == key) {
+        return false;
+    }
+    frnd.pushPreviewKey = key;
+    return true;
+}
+
+QVector<QByteArray> Settings::getFriendGroupPresence(const ToxPk& id) const
+{
+    QMutexLocker locker{&bigLock};
+    const auto it = friendLst.find(id.getByteArray());
+    return it == friendLst.end() ? QVector<QByteArray>() : it->groupPresence;
+}
+
+bool Settings::setFriendGroupPresence(const ToxPk& id, const QVector<QByteArray>& hashes)
+{
+    QMutexLocker locker{&bigLock};
+    auto& frnd = getOrInsertFriendPropRef(id);
+    if (frnd.groupPresence == hashes) {
+        return false;
+    }
+    frnd.groupPresence = hashes;
+    return true;
+}
+
+QVector<QByteArray> Settings::getFriendGroupWake(const ToxPk& id) const
+{
+    QMutexLocker locker{&bigLock};
+    const auto it = friendLst.find(id.getByteArray());
+    return it == friendLst.end() ? QVector<QByteArray>() : it->groupWake;
+}
+
+bool Settings::setFriendGroupWake(const ToxPk& id, const QVector<QByteArray>& hashes)
+{
+    QMutexLocker locker{&bigLock};
+    auto& frnd = getOrInsertFriendPropRef(id);
+    if (frnd.groupWake == hashes) {
+        return false;
+    }
+    frnd.groupWake = hashes;
     return true;
 }
 

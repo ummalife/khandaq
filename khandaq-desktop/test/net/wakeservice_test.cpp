@@ -114,6 +114,8 @@ private slots:
     void aRouteTheRelayDoesNotKnowIsDead();
     void aRefusedSignatureHoldsEveryWakeAndKillsNoAddress();
     void theLogNamesNothingOfAWake();
+    void aWakeOfThePlanCarriesThePreviewOfItsContact();
+    void aWakeOutsideThePlanGoesOnceAndNeverToSomeoneOnlineOrWithoutAnAddress();
 };
 
 void TestWakeService::init()
@@ -244,6 +246,73 @@ void TestWakeService::theLogNamesNothingOfAWake()
             QVERIFY2(!line.contains(never, Qt::CaseInsensitive), qPrintable(line));
         }
     }
+}
+
+void TestWakeService::aWakeOfThePlanCarriesThePreviewOfItsContact()
+{
+    WakeServer server;
+    Profile profile;
+    WakeService::Source source = profile.source();
+    QStringList asked;
+    source.preview = [&asked](const QString& key) {
+        asked.append(key);
+        Air::Wake::Preview preview;
+        preview.sealed = QStringLiteral("AQABAgMEBQYHCAkKC0cuZhE-761wu62F31Cw");
+        preview.pid = QStringLiteral("f7c7d2c8db7e2f187cad5b14889dfd07");
+        return preview;
+    };
+    WakeService service(source, relayTo(server));
+    service.setNodeOnline(true);
+    profile.waits(QStringLiteral("A"));
+    service.poke();
+    QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 1, 5000);
+    QCOMPARE(asked, QStringList{QStringLiteral("A")});
+    QVERIFY(server.requests.first().body.endsWith(
+        ",\"preview\":\"AQABAgMEBQYHCAkKC0cuZhE-761wu62F31Cw\",\"pid\":\"f7c7d2c8db7e2f187cad5b14889dfd07\"}"));
+    // Neither the preview nor its id reaches the log.
+    for (const QString& line : logged) {
+        QVERIFY2(!line.contains(QStringLiteral("AQABAgME")) && !line.contains(QStringLiteral("f7c7d2c8")), qPrintable(line));
+    }
+}
+
+void TestWakeService::aWakeOutsideThePlanGoesOnceAndNeverToSomeoneOnlineOrWithoutAnAddress()
+{
+    WakeServer server;
+    Profile profile;
+    WakeService service(profile.source(), relayTo(server));
+    service.setNodeOnline(true);
+    // Nothing of theirs waits: no wake of the plan. A reaction wakes them once, with its own preview.
+    for (const char* key : {"A", "B"}) {
+        Air::Wake::Plan::Facts fact;
+        fact.key = QLatin1String(key);
+        fact.usable = true;
+        profile.facts.insert(fact.key, fact);
+    }
+    profile.facts[QStringLiteral("B")].online = true;
+    int made = 0;
+    service.wakeOnce(QStringLiteral("A"), [&made] {
+        ++made;
+        Air::Wake::Preview preview;
+        preview.sealed = QStringLiteral("AQ");
+        preview.pid = QStringLiteral("0123456789abcdef0123456789abcdef");
+        return preview;
+    });
+    service.wakeOnce(QStringLiteral("B"), [&made] {
+        ++made;
+        return Air::Wake::Preview();
+    });
+    service.wakeOnce(QStringLiteral("C"), [&made] {
+        ++made;
+        return Air::Wake::Preview();
+    });
+    QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 1, 5000);
+    QVERIFY(server.requests.first().body.endsWith(
+        ",\"preview\":\"AQ\",\"pid\":\"0123456789abcdef0123456789abcdef\"}"));
+    QTest::qWait(2500);
+    QCOMPARE(server.requests.size(), 1);
+    QCOMPARE(made, 1);
+    // B online and C without an address went nowhere; nothing of the plan went either.
+    QCOMPARE(service.armedForMs(), qint64{-1});
 }
 
 QTEST_GUILESS_MAIN(TestWakeService)

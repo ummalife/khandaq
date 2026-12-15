@@ -842,6 +842,20 @@ public:
     /** The address goes (too old to name a route the relay keeps): true when there was one. */
     bool dropFriendWakeAddress(const ToxPk& id);
 
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): what the contact's phone gave the previews of its wakes: K of their
+     * packet 190/01 (32 bytes, empty for none), and the hashes of their 190/02 (their place in groups) and 190/03 (the
+     * groups that may wake them), 16 bytes each. Kept in the profile's file beside their address, so encrypted exactly
+     * when the profile is; gone with the contact; never in a backup; never logged. The setters say whether the file has
+     * to be written for it (something changed).
+     */
+    QByteArray getFriendPushPreviewKey(const ToxPk& id) const;
+    bool setFriendPushPreviewKey(const ToxPk& id, const QByteArray& key);
+    QVector<QByteArray> getFriendGroupPresence(const ToxPk& id) const;
+    bool setFriendGroupPresence(const ToxPk& id, const QVector<QByteArray>& hashes);
+    QVector<QByteArray> getFriendGroupWake(const ToxPk& id) const;
+    bool setFriendGroupWake(const ToxPk& id, const QVector<QByteArray>& hashes);
+
     void saveFriendSettings(const ToxPk& id) override;
     void removeFriendSettings(const ToxPk& id) override;
 
@@ -1117,6 +1131,10 @@ private:
         QString wakeAddress;
         qint64 wakeAddressMs = 0;
         bool wakeAddressDead = false;
+        // KHANDAQ (NOT-03): what their phone gave the previews of its wakes (getFriendPushPreviewKey).
+        QByteArray pushPreviewKey;
+        QVector<QByteArray> groupPresence;
+        QVector<QByteArray> groupWake;
         AutoAcceptCallFlags autoAcceptCall;
         bool autoGroupInvite = false;
     };

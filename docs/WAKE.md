@@ -264,7 +264,12 @@ of one profile, W8, the log), the packet in `Core::handleWakeAddressPacket`, the
 can (the address alive and the proxy usable), as the phones say it: the tray of waiting messages, the question before
 calling someone offline and the call band while it waits. A Debug build may wake a relay of its own on the computer
 (`KHANDAQ_QA_WAKE_RELAY`, the URL of its `/wake`, and `KHANDAQ_QA_WAKE_ANCHORS`, a PEM file); a Release build never
-reads them.
+reads them. Previews (15.12.2026, PUSH_PREVIEWS.md): `Air::PushPreview` (`src/model/air/airpushpreview.*`: packet 190,
+the plaintext, the seal and the event id, by the cases of the contract byte for byte), the packet in
+`Core::handlePushPreviewPacket` and `Widget::onFriendPushPreviewPacket` (from a friend only, never logged), the key and
+the group hashes of a friend's phone in `Settings` (`getFriendPushPreviewKey`, `getFriendGroupPresence`,
+`getFriendGroupWake`); a wake of the plan carries the preview of the newest text that waits
+(`Widget::wakePreviewOfText`), and a wake outside the plan goes by `WakeService::wakeOnce`.
 
 ## 9. iOS
 

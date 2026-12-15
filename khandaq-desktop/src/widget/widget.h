@@ -43,6 +43,7 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airnotifylevel.h"
+#include "src/model/air/airpushpreview.h"
 #include "src/model/air/airwake.h"
 #include "src/model/air/airalbum.h"
 #include "src/model/air/aircommunity.h"
@@ -905,6 +906,18 @@ private:
     /** KHANDAQ (NOT-03): the relay does not know the address of their phone any more. */
     void onWakeAddressDead(const QString& key);
     /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): a whole packet 190 of a contact: the key of the previews of their
+     * phone (190/01), or their groups (190/02, 190/03), kept in the profile. From a friend only; never logged.
+     */
+    void onFriendPushPreviewPacket(const ToxPk& friendPk, const QByteArray& packet);
+    /** KHANDAQ (NOT-03): what a wake of the plan to them carries: the newest text that waits, none for Wait and call. */
+    Air::Wake::Preview wakePreviewOfText(const ToxPk& friendPk);
+    /**
+     * KHANDAQ (NOT-03): payload sealed for their phone with their key and the relay's id of its event; empty without a
+     * key. An event without h takes a random id, the same for its retries: event names it here.
+     */
+    Air::Wake::Preview sealWakePreview(const ToxPk& friendPk, Air::PushPreview::Payload payload, const QString& event);
+    /**
      * KHANDAQ (NOT-03): whether a wake can go to their phone now: wakes run in this profile, an
      * address of theirs is held and alive, and the proxy of the profile can be used.
      */
@@ -1211,6 +1224,8 @@ private:
      * not woken, also before their status says online: their packet 181 comes on that link first.
      */
     QHash<uint32_t, int> wakeLinks;
+    /** KHANDAQ (NOT-03): the random event ids of previews without h, one per event (sealWakePreview). */
+    QHash<QString, QString> wakePidsWithoutKey;
     std::map<ToxPk, std::unique_ptr<QTimer>> negotiateTimers;
 
     QMap<GroupId, GroupWidget*> groupWidgets;

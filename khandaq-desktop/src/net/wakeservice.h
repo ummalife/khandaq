@@ -52,6 +52,11 @@ public:
         std::function<QString()> sender;
         /** Milliseconds since 1970. */
         std::function<qint64()> nowMs;
+        /**
+         * The preview a wake of the plan to the contact carries (docs/PUSH_PREVIEWS.md), made when it goes: of the
+         * newest text that waits for them, none for Wait and call. Unset or empty: none.
+         */
+        std::function<Air::Wake::Preview(const QString& key)> preview;
     };
 
     WakeService(Source source, std::unique_ptr<WakeRelay> relay, QObject* parent = nullptr);
@@ -64,6 +69,12 @@ public:
     void forget(const QString& key);
     /** Something a wake depends on changed: one check soon for any number of these. */
     void poke();
+    /**
+     * One wake outside the plan (a reaction, a group's message, a file that waits), preview made when it goes. It goes
+     * as W8 lets it, after the wake of the contact in flight if there is one; it is dropped when it cannot go then (our
+     * node offline, no usable address, a backoff or a wait after no answer: W2, W3, W7) or the contact is online.
+     */
+    void wakeOnce(const QString& key, std::function<Air::Wake::Preview()> preview);
 
     /** When the next check is armed (ms since 1970), -1 for none: for the tests. */
     qint64 armedForMs() const;
@@ -75,7 +86,14 @@ signals:
     void wakeWent(const QString& key);
 
 private:
+    struct Once
+    {
+        QString key;
+        std::function<Air::Wake::Preview()> preview;
+    };
+
     void check();
+    bool startOnce(qint64 nowMs, const QVector<Air::Wake::Plan::Facts>& facts);
     void arm(qint64 atMs, qint64 nowMs);
     void answered(const QString& key, int status);
 
@@ -86,4 +104,5 @@ private:
     qint64 armedAtMs = -1;
     qint64 lastStartMs = -1;
     bool checkQueued = false;
+    QVector<Once> once;
 };

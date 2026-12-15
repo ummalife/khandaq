@@ -136,6 +136,8 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
     // on ANY group file transfer (send photo/voice, retry) on a real device (fresh sims have no stale
     // default.realm, hence no repro). Make the default config self-healing (it holds no real data) so
     // `defaultRealm` always opens cleanly; the helpers keep their prior harmless no-op behaviour.
+    // KHANDAQ (15.12.2026, MED-18): those helpers run on the main thread now, where the Realm lives (the file transfer
+    // hands every block to it), and read `self.realm`: nothing here reads the default Realm any more.
     RLMRealmConfiguration *defaultConfig = [RLMRealmConfiguration defaultConfiguration];
     defaultConfig.schemaVersion = kCurrentSchemeVersion;
     defaultConfig.deleteRealmIfMigrationNeeded = YES;
@@ -2160,7 +2162,9 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
                               @"chatUniqueIdentifier == %@ AND groupSenderPeerId == 0 AND groupHistorySync == NO AND messageFile != nil AND messageFile.groupMsgIdHashHex ==[c] %@",
                               chat.uniqueIdentifier, msgIdHashHex];
-    OCTMessageAbstract *message = [OCTMessageAbstract objectsWithPredicate:predicate].firstObject;
+    // KHANDAQ (15.12.2026, MED-18): in the profile, as the text variant above. The class method looked in the default
+    // Realm, which holds no messages (see init), so a member's sync never confirmed a file of ours.
+    OCTMessageAbstract *message = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate].firstObject;
 
     if (! message || ! message.messageFile) {
         return;
@@ -2862,8 +2866,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile.groupMsgIdHashHex ==[c] %@",
                               chat.uniqueIdentifier, groupMsgIdHashHex];
 
-    return [self groupFileRowOwnedBySenderPubkey:senderPubkey
-                                       inResults:[OCTMessageAbstract objectsWithPredicate:predicate]];
+    // KHANDAQ (15.12.2026, MED-18): in the profile. The class method looked in the default Realm, which holds no
+    // messages (see init): no row was found by its id, so the row of a file left to a tap stayed Loading and its tap
+    // fetched nothing, a file asked for again got a second row, its progress never showed, and the rule of a BEGIN
+    // never saw a file that waits for its tap or that the person stopped.
+    RLMResults *rows = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    return [self groupFileRowOwnedBySenderPubkey:senderPubkey inResults:rows];
 }
 
 - (nullable OCTMessageAbstract *)groupIncompleteFileMessageForChat:(OCTChat *)chat
@@ -2882,7 +2891,10 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         @"chatUniqueIdentifier == %@ AND groupSenderPeerId == %u AND messageFile != nil AND messageFile.fileName ==[c] %@ AND messageFile.fileType != %d",
         chat.uniqueIdentifier, peerId, fileName, (int)OCTMessageFileTypeReady];
 
-    return [[OCTMessageAbstract objectsWithPredicate:predicate] sortedResultsUsingKeyPath:@"dateInterval" ascending:NO].firstObject;
+    // KHANDAQ (15.12.2026, MED-18): in the profile, not in the default Realm, which holds no messages (see init).
+    RLMResults *rows = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    return [rows sortedResultsUsingKeyPath:@"dateInterval" ascending:NO].firstObject;
 }
 
 // KHANDAQ (audit F-5): the msg-id hash rides in the clear in every group packet, so looking a row up by

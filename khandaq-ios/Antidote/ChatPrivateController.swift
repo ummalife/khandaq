@@ -2580,7 +2580,9 @@ private extension ChatPrivateController {
             return
         }
         // KHANDAQ (01.12.2026): the link under the finger, for Copy Link, before the keyboard moves the log.
-        let pressedLink = (cell as? ChatBaseTextCell)?.link(at: gesture.location(in: cell))
+        // KHANDAQ (MSG-17): of a text, and of the caption of a photo, a video, a file or an album
+        // (ChatGenericFileCell).
+        let pressedLink = (cell as? ChatPressedLinkFinding)?.link(at: gesture.location(in: cell))
         if #available(iOS 10.0, *) {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
         }

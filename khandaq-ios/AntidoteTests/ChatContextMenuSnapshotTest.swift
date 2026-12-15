@@ -673,6 +673,110 @@ final class ChatLinkLongPressTests: XCTestCase {
         XCTAssertNil(cell.link(at: textView.convert(center(of: end, in: textView), to: cell)), "the time has a link")
     }
 
+    /// KHANDAQ (MSG-17, docs/LINKS.md section 16): every case of tools/links/url_end_vectors.json, in a text, in a
+    /// forwarded text (the words under its line), in a text the search of the chat marks its query in, and in the
+    /// caption of a photo, is drawn with its links where the case ends them (.link of the words its text view holds),
+    /// and a long press in the middle of each finds that link (ChatPressedLinkFinding), the one Copy Link then takes;
+    /// so does one on a link right under or over another link of the line above or below, within the 4 points the
+    /// finger is given around that one.
+    func testEveryCaseOfTheVectorsIsDrawnAndFoundUnderTheFingerInEveryRowWithWords() throws {
+        let cases = try ChatLinkLongPressTests.addressCases()
+        XCTAssertEqual(cases.count, 126)
+        var failures: [String] = []
+        for one in cases {
+            let id = one["id"] as? String ?? ""
+            let text = one["text"] as? String ?? ""
+            let expected = one["links"] as? [String] ?? []
+            let rows: [(name: String, make: () throws -> UITableViewCell)] = [
+                ("text", { try self.entryCell(text) }),
+                ("forwarded", { try self.entryCell(MessageReplyHelper.forwardMark + "Bilal\n" + text) }),
+                ("searched", { try self.entryCell(text, searched: "e") }),
+                ("caption", { try self.captionCell(text) }),
+            ]
+            for row in rows {
+                let cell = try row.make()
+                guard let textView = ChatLinkLongPressTests.textViews(in: cell).first else {
+                    failures.append("\(row.name) \(id): no text view")
+                    continue
+                }
+                let drawn = ChatLinkLongPressTests.drawnLinks(in: textView, count: expected.count)
+                if drawn.map({ $0.address }) != expected {
+                    failures.append("\(row.name) \(id): drawn \(drawn.map { $0.address }), not \(expected)")
+                    continue
+                }
+                let piecesOfLinks = drawn.map { pieces(of: $0.range, in: textView) }
+                for (index, link) in drawn.enumerated() {
+                    var presses = [("middle", center(of: link.range, in: textView))]
+                    let others = piecesOfLinks.enumerated().filter { $0.offset != index }.flatMap { $0.element }
+                    for (line, piece) in piecesOfLinks[index].enumerated() {
+                        // Right under the links of the lines above and right over those of the lines below: on this
+                        // link and off every other, within the 4 points the finger is given around the nearest.
+                        let around = others.filter { $0.minX <= piece.midX && piece.midX <= $0.maxX }
+                        if let above = around.filter({ $0.midY < piece.midY }).map({ $0.maxY }).max(),
+                           max(above, piece.minY) + 1 < piece.maxY {
+                            presses.append(("under the link above, line \(line + 1)",
+                                            CGPoint(x: piece.midX, y: max(above, piece.minY) + 1)))
+                        }
+                        if let below = around.filter({ $0.midY > piece.midY }).map({ $0.minY }).min(),
+                           min(below, piece.maxY) - 1 > piece.minY {
+                            presses.append(("over the link below, line \(line + 1)",
+                                            CGPoint(x: piece.midX, y: min(below, piece.maxY) - 1)))
+                        }
+                    }
+                    for (place, point) in presses {
+                        let pressed = (cell as? ChatPressedLinkFinding)?.link(at: textView.convert(point, to: cell))
+                        if pressed != link.address {
+                            failures.append("\(row.name) \(id): pressed \(pressed ?? "nothing") on \(link.address), "
+                                + place)
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(failures, [])
+    }
+
+    /// KHANDAQ (MSG-17): a long press on a link of the caption of a photo finds that link, as on a text, so Copy Link
+    /// takes it; the menu asked a text alone (ChatBaseTextCell), and of a caption with several links took the first.
+    func testALongPressOnTheCaptionOfAPhotoFindsTheLinkItIsOn() throws {
+        let caption = "Old site https://example.com/old, the new one https://khandaq.org/u#1A5A1A5A today"
+        let cell = try captionCell(caption)
+        let textView = try XCTUnwrap(ChatLinkLongPressTests.textViews(in: cell).first, "the caption has no text view")
+        XCTAssertEqual(ChatLinkLongPressTests.drawnLinks(in: textView, count: 2).map { $0.address },
+                       ["https://example.com/old", "https://khandaq.org/u#1A5A1A5A"])
+        let finding = try XCTUnwrap(cell as Any as? ChatPressedLinkFinding,
+                                    "the menu asks the caption of a photo nothing")
+        func press(_ words: String) -> String? {
+            let range = (caption as NSString).range(of: words)
+            XCTAssertNotEqual(range.location, NSNotFound, words)
+            return finding.link(at: textView.convert(center(of: range, in: textView), to: cell))
+        }
+        XCTAssertEqual(press("khandaq.org/u#1A5A"), "https://khandaq.org/u#1A5A1A5A")
+        XCTAssertEqual(press("example.com/old"), "https://example.com/old")
+        XCTAssertNil(press("the new one"))
+        XCTAssertEqual(ChatMessageCopy.text(caption).link(pressed: press("khandaq.org/u#1A5A")),
+                       "https://khandaq.org/u#1A5A1A5A", "Copy Link took another link than the one pressed")
+        // Within the 4 points the finger is given past the end of a link, that link; further off, the words after it.
+        let end = (caption as NSString).range(of: "1A5A1A5A")
+        let last = try XCTUnwrap(pieces(of: end, in: textView).max(by: { $0.maxX < $1.maxX }), "the link has no end")
+        XCTAssertEqual(finding.link(at: textView.convert(CGPoint(x: last.maxX + 2, y: last.midY), to: cell)),
+                       "https://khandaq.org/u#1A5A1A5A", "2 points past the end of the link")
+        XCTAssertNil(finding.link(at: textView.convert(CGPoint(x: last.maxX + 9, y: last.midY), to: cell)),
+                     "9 points past the end of the link")
+    }
+
+    /// KHANDAQ (MSG-17): the long press of a person's chat and of a group's asks the row for the link under the finger
+    /// by ChatPressedLinkFinding, a caption's too; they asked a text (ChatBaseTextCell) alone.
+    func testBothChatsAskEveryRowThatCanHoldALinkForThePressedOne() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let asks = "let pressedLink = (cell as? ChatPressedLinkFinding)?.link(at: gesture.location(in: cell))"
+        for file in ["Antidote/ChatPrivateController.swift", "Antidote/ChatGroupController+MessageTools.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            XCTAssertTrue(source.contains(asks), file)
+            XCTAssertFalse(source.contains("(cell as? ChatBaseTextCell)?.link(at:"), file)
+        }
+    }
+
     // MARK: - Helpers
 
     static func textViews(in view: UIView) -> [UITextView] {
@@ -700,8 +804,44 @@ final class ChatLinkLongPressTests: XCTestCase {
         return textView
     }
 
-    /// Our entry with `text`, its time and its mark, laid out in a window of the app's scene.
-    private func entryCell(_ text: String) throws -> AirEntryTextCell {
+    /// Our entry with `text`, its time and its mark, laid out in a window of the app's scene; `searched`, the query the
+    /// search of the chat marks in it.
+    private func entryCell(_ text: String, searched: String? = nil) throws -> AirEntryTextCell {
+        let model = AirEntryTextCellModel()
+        model.message = text
+        model.timeText = "9:41"
+        model.isOutgoing = true
+        model.status = .delivered
+        model.searchHighlight = searched
+        let cell = AirEntryTextCell(style: .default, reuseIdentifier: nil)
+        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
+        try lay(cell)
+        return cell
+    }
+
+    /// KHANDAQ (MSG-17): a photo of ours with `caption` under it, laid out as entryCell lays out a text.
+    private func captionCell(_ caption: String) throws -> ChatOutgoingFileCell {
+        let model = ChatOutgoingFileCellModel()
+        model.state = .done
+        model.fileName = "photo.jpg"
+        model.fileSizeBytes = 6_000
+        model.fileSize = AirByteSize.text(6_000, locale: Locale(identifier: "en_US"))
+        model.fileUTI = "public.jpeg"
+        model.timeText = "9:41"
+        model.caption = caption
+        model.startLoadingHandle = {}
+        model.cancelHandle = {}
+        model.pauseOrResumeHandle = {}
+        model.retryHandle = {}
+        model.openHandle = {}
+        let cell = ChatOutgoingFileCell()
+        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
+        try lay(cell)
+        return cell
+    }
+
+    /// `cell` alone in a window of the app's scene, as wide as a phone and as tall as it asks.
+    private func lay(_ cell: UITableViewCell) throws {
         if window == nil {
             let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                       "the app has no window scene")
@@ -713,28 +853,70 @@ final class ChatLinkLongPressTests: XCTestCase {
         }
         let host = try XCTUnwrap(window?.rootViewController?.view)
         host.subviews.forEach { $0.removeFromSuperview() }
-        let model = AirEntryTextCellModel()
-        model.message = text
-        model.timeText = "9:41"
-        model.isOutgoing = true
-        model.status = .delivered
-        let cell = AirEntryTextCell(style: .default, reuseIdentifier: nil)
-        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
         let size = cell.systemLayoutSizeFitting(CGSize(width: 402, height: 1000),
                                                 withHorizontalFittingPriority: .required,
                                                 verticalFittingPriority: .fittingSizeLevel)
         cell.frame = CGRect(x: 0, y: 200, width: 402, height: ceil(size.height))
         host.addSubview(cell)
         cell.layoutIfNeeded()
-        return cell
     }
 
-    /// The middle of the characters in `range`, in the text view.
+    /// KHANDAQ (MSG-17): the links `textView` draws, each its range and its words, in order, once it has drawn `count`
+    /// of them (the bubble gives its text view the links at its next layout), or after a moment for none.
+    static func drawnLinks(in textView: UITextView, count: Int) -> [(range: NSRange, address: String)] {
+        func links() -> [(range: NSRange, address: String)] {
+            var found: [(range: NSRange, address: String)] = []
+            let words = textView.attributedText ?? NSAttributedString()
+            let all = NSRange(location: 0, length: words.length)
+            words.enumerateAttribute(.link, in: all, options: []) { value, range, _ in
+                if value != nil {
+                    found.append((range, (words.string as NSString).substring(with: range)))
+                }
+            }
+            return found
+        }
+        let deadline = Date().addingTimeInterval(count > 0 ? 5 : 0.1)
+        repeat {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        } while links().count < count && Date() < deadline
+        return links()
+    }
+
+    /// The cases of tools/links/url_end_vectors.json (docs/LINKS.md section 16).
+    static func addressCases() throws -> [[String: Any]] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/links/url_end_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path),
+                                 "\(url.path) is not readable from here")
+        let vectors = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        return try XCTUnwrap(vectors["cases"] as? [[String: Any]])
+    }
+
+    /// The middle of the characters in `range`, in the text view; of the widest of their pieces when they wrap
+    /// (MSG-17), as the middle of the box around two lines is between them and can be on another link.
     private func center(of range: NSRange, in textView: UITextView) -> CGPoint {
+        if let widest = pieces(of: range, in: textView).max(by: { $0.width < $1.width }) {
+            return CGPoint(x: widest.midX, y: widest.midY)
+        }
         let layout = textView.layoutManager
         let glyphs = layout.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
         let rect = layout.boundingRect(forGlyphRange: glyphs, in: textView.textContainer)
         return CGPoint(x: rect.midX + textView.textContainerInset.left, y: rect.midY + textView.textContainerInset.top)
+    }
+
+    /// KHANDAQ (MSG-17): the pieces the text view draws the characters in `range` in, one for each line they sit on,
+    /// in the text view (the boxes BubbleView.link(at:) looks the finger up in).
+    private func pieces(of range: NSRange, in textView: UITextView) -> [CGRect] {
+        guard let start = textView.position(from: textView.beginningOfDocument, offset: range.location),
+              let end = textView.position(from: start, offset: range.length),
+              let textRange = textView.textRange(from: start, to: end) else {
+            return []
+        }
+        return textView.selectionRects(for: textRange).compactMap { ($0 as? UITextSelectionRect)?.rect }
+            .filter { $0.width > 2 && $0.height > 2 }
     }
 
     /// Whether a long press at `point` brings up a menu of the system: what each context menu interaction of the text

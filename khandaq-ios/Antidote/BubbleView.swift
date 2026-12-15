@@ -527,11 +527,14 @@ class BubbleView: UIView {
 
     /// KHANDAQ (01.12.2026): the address of the link of the text under `point`, in the bubble's coordinates, as
     /// ChatMessageLinks finds it; nil off a link and for the coordinates under a map. Copy Link of the menu copies it.
+    /// KHANDAQ (MSG-17): the link the finger is on wins over one it is only near (4 points around each), so that of two
+    /// links on lines one above the other, a wrapped one too, the press takes the one it is on and not the first.
     func link(at point: CGPoint) -> String? {
         guard locationCoordinates == nil, let text = text, !text.isEmpty else {
             return nil
         }
         let touch = convert(point, to: textView)
+        var near: String?
         for link in carriedOrFoundLinks(in: text) {
             guard let start = textView.position(from: textView.beginningOfDocument, offset: link.range.location),
                   let end = textView.position(from: start, offset: link.range.length),
@@ -539,11 +542,14 @@ class BubbleView: UIView {
                 continue
             }
             let rects = textView.selectionRects(for: range).compactMap { ($0 as? UITextSelectionRect)?.rect }
-            if rects.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(touch) }) {
+            if rects.contains(where: { $0.contains(touch) }) {
                 return link.address
             }
+            if near == nil, rects.contains(where: { $0.insetBy(dx: -4, dy: -4).contains(touch) }) {
+                near = link.address
+            }
         }
-        return nil
+        return near
     }
 
     /// The links Copy Link finds: those the words carry (Hide the marks took marks out of them), else ChatMessageLinks'.

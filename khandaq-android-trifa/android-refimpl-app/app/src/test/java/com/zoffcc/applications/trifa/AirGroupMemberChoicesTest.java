@@ -281,6 +281,32 @@ public class AirGroupMemberChoicesTest
         assertTrue(show.contains("keptSection.setVisibility(s.keptLink ? View.VISIBLE : View.GONE);"));
     }
 
+    /**
+     * KHANDAQ (MEMBERS.md v2, the walk of 15.12.2026): an automated test client who is not a contact has no row in the
+     * dossier, so their page found none to read and said "member, offline" of one who had just written in the group.
+     * While toxcore lists them, the page reads their link from toxcore, as the row of a member is read.
+     */
+    @Test
+    public void a_test_clients_page_says_what_toxcore_says_of_their_link() throws Exception
+    {
+        final String screen = read("GroupPeerInfoActivity.java");
+        final int at = screen.indexOf(
+                "private static State read(final String groupId, final String peerKey, final int muteTurns)");
+        assertTrue(at >= 0);
+        final String read = screen.substring(at, screen.indexOf("\n    }\n", at));
+        final int bot = read.indexOf("HelperGroup.is_automated_test_name(known)");
+        assertTrue(bot >= 0);
+        final String branch = read.substring(bot, read.indexOf("member = new AirGroupModel.Member(", bot));
+        assertTrue(branch.contains("MainActivity.tox_group_peer_by_public_key(groupNum, peerKey)"));
+        assertTrue(branch.contains("GroupContactExchange.contactOfMember(groupId, peerKey) == null"));
+        assertTrue(branch.contains("link = MainActivity.tox_group_peer_get_connection_status(groupNum, peerId);"));
+        assertTrue(branch.contains("online = link != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;"));
+        // The member the page shows takes that presence, never the one of a row it does not have.
+        assertTrue(java.util.regex.Pattern.compile("roleOf\\(groupId, groupNum, peerKey\\),\\s+online, member == null")
+                                          .matcher(read).find());
+        assertFalse(read.contains("member != null && member.online, member == null ? 0L"));
+    }
+
     private static String read(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

@@ -26,8 +26,8 @@ final class MessageSplitter
     /**
      * How far apart the sent times of the parts are. A wake push finds its message by sent time, in a
      * window that reaches PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev back and takes the earliest row
-     * (update_message_in_db_sent_push_set). Parts a millisecond apart would all count their pushes on
-     * the first part, and resend_push_for_v3_messages would wake the friend for the others every 5 s.
+     * (HelperMessage.outgoing_message_for_wake). Parts a millisecond apart would all find the first part, and
+     * the wake of the newest text that waits would carry the preview of another.
      * KHANDAQ (0.2.56): a second, not a tenth of one. Each send and resend stamps a part for msgV3 with the
      * whole seconds of its sent time, and the iPhone sorts by them: up to ten parts had one stamp and showed
      * in any order there (DirectTextStamps).
@@ -46,7 +46,9 @@ final class MessageSplitter
 
     /**
      * KHANDAQ (0.2.56): whether part index of a text of count parts wakes a friend who is offline. Only the
-     * last one does. Each part used to ask the relay twice when it was sent (the send wrapper, then the
+     * last one does. KHANDAQ (NOT-03, docs/WAKE.md W4): the wakes are one schedule per contact now (WakeService),
+     * counted from the newest text that waits, so the parts no longer multiply them; what follows is why this
+     * came first. Each part used to ask the relay twice when it was sent (the send wrapper, then the
      * activity), and again at every step of resend_push_for_v3_messages. The relay takes
      * PUSH_RATE_LIMIT_PER_MIN wakes a minute from one address (120 unless set), so a text of about 60 parts
      * got 429s, and PushBackoffPolicy then held back every wake to that friend, a call's too, for a minute

@@ -147,7 +147,6 @@ public class PowerWiringTest
         assertTrue(passes.startsWith("finalbooleanpoll=outbox_gate.shouldPoll(System.currentTimeMillis(),"
                                      + "outbox_sequence());"));
         final String[][] stampAndPass = {
-                {"last_resend_pending_messages4_ms", "resend_push_for_v3_messages();"},
                 {"last_resend_pending_messages0_ms", "resend_old_messages(null);"},
                 {"last_resend_pending_messages1_ms", "resend_v3_messages(null);"},
                 {"last_resend_pending_messages2_ms", "resend_v2_messages(false);"},
@@ -164,6 +163,8 @@ public class PowerWiringTest
         assertTrue(check > passes.indexOf("MessageDeliveryWatchdog.tick();"));
         // KHANDAQ (task 19A, MSG-22): no pass records the hours a contact is online any more
         assertFalse(service.contains("AirContactMarks."));
+        // KHANDAQ (NOT-03, docs/WAKE.md): nor wakes for a text: those wakes are WakeService's, on its own clock
+        assertFalse(service.contains("resend_push_for_v3_messages"));
 
         final String files = bare(body(service, "private void start_queued_filetransfers()"));
         assertTrue(files.contains("finalbooleanpoll=outbox_gate.shouldPoll(System.currentTimeMillis(),"
@@ -183,13 +184,11 @@ public class PowerWiringTest
         assertTrue(check.indexOf("finallongbefore=outbox_sequence();") < check.indexOf("orma.selectFromMessage()"));
         assertTrue(check.contains("orma.selectFromMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
                                   + ".value).readEq(false).toList()"));
-        assertTrue(check.contains("OutboxPollGate.judge(now,PREF__use_push_service,PUSH_WAKE_BACKOFF_MS,texts,files,"
-                                  + "HelperGroup.outbox_group_work_pending());"));
+        assertTrue(check.contains("OutboxPollGate.judge(now,texts,files,HelperGroup.outbox_group_work_pending());"));
         assertTrue(check.contains("outbox_gate.checked(now,before,outbox_sequence(),verdict);"));
         assertTrue(check.contains("outbox_gate.checkFailed();"));
         // every text pass reads only outgoing texts not read yet, so the check's rows hold all of theirs
-        for (final String pass : new String[]{"static void resend_push_for_v3_messages()",
-                                              "static void resend_v3_messages(final String friend_pubkey)",
+        for (final String pass : new String[]{"static void resend_v3_messages(final String friend_pubkey)",
                                               "static void resend_old_messages(final String friend_pubkey)",
                                               "static void resend_v2_messages(boolean at_relay)",
                                               "static void resend_unsent_text_messages()"})

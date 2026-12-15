@@ -92,8 +92,9 @@ final class PushPreviewSender
     // ---- the wake of a message ----
 
     /**
-     * The preview the wake for an outgoing message carries (HelperFriend.friend_call_push_url): of the message that
-     * wake counts for (HelperMessage.outgoing_message_for_wake). Null without a key or a message, and the wake goes
+     * The preview the wake for an outgoing message carries (WakeService for the newest text that waits,
+     * HelperFriend.friend_call_push_url for a file): of the message that wake counts for
+     * (HelperMessage.outgoing_message_for_wake). Null without a key or a message, and the wake goes
      * without one. On the wake's own thread: it reads the database.
      */
     static Preview forMessageWake(final String friendPubkey, final long messageTimestampMs)
@@ -111,64 +112,6 @@ final class PushPreviewSender
         catch (RuntimeException e)
         {
             Log.i(TAG, "forMessageWake:EE:" + e.getClass().getSimpleName());
-            return null;
-        }
-    }
-
-    /**
-     * The preview of a text being sent (HelperGeneric.tox_friend_send_message_wrapper), whose row is not written yet:
-     * made from the text and its msgV3 hash, so that its pid is the one the wakes for the row carry. Null without a
-     * key or a hash: a text without one is told apart by its row only, and its wakes from the row carry the preview.
-     */
-    static Preview forSentText(final String friendPubkey, final String text, final String msgV3Hash,
-                               final long sentSeconds)
-    {
-        try
-        {
-            final byte[] key = keyFor(friendPubkey);
-            if (key == null)
-            {
-                return null;
-            }
-            final PushPreviewPayload payload = PushPreviewPayload.text(previewText(text), msgV3Hash, ownName(),
-                                                                       sentSeconds);
-            return (payload.eventKey == null) ? null : seal(key, payload, payload.eventKey);
-        }
-        catch (RuntimeException e)
-        {
-            Log.i(TAG, "forSentText:EE:" + e.getClass().getSimpleName());
-            return null;
-        }
-    }
-
-    /**
-     * The preview the one wake for a friend's due messages carries (HelperFriend.friend_call_push_url_for_due_messages):
-     * of the newest of them, which is what a person would want to read first.
-     */
-    static Preview forDueWake(final String friendPubkey, final List<PushBackoffPolicy.DueWake> due)
-    {
-        try
-        {
-            final byte[] key = keyFor(friendPubkey);
-            if ((key == null) || (due == null) || due.isEmpty())
-            {
-                return null;
-            }
-            long newest = -1;
-            for (final PushBackoffPolicy.DueWake d : due)
-            {
-                newest = Math.max(newest, d.messageId);
-            }
-            final List<Message> rows = orma.selectFromMessage().idEq(newest).toList();
-            if ((rows == null) || rows.isEmpty() || !friendPubkey.equalsIgnoreCase(rows.get(0).tox_friendpubkey))
-            {
-                return null;
-            }
-            return forMessage(key, rows.get(0));
-        }
-        catch (RuntimeException e)
-        {
-            Log.i(TAG, "forDueWake:EE:" + e.getClass().getSimpleName());
             return null;
         }
     }
@@ -534,8 +477,9 @@ final class PushPreviewSender
         final Preview preview = seal(key, payload, pidSource);
         if (preview != null)
         {
-            // Not counted against the message's wakes (sent_push), and not retried: one event, one wake.
-            HelperFriend.send_wake_request(pushUrl, preview);
+            // Not retried: one event, one wake. KHANDAQ (NOT-03, docs/WAKE.md section 3): a wake outside the plan, by
+            // WakeService, which holds it to W7 and W8.
+            WakeService.get().wakeOnce(friendPubkey, () -> preview);
         }
     }
 

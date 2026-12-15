@@ -255,7 +255,7 @@ public class MessageSplitterTest
     {
         assertEquals(1000L, MessageSplitter.partSentTimestamp(1000L, 0));
         assertTrue(MessageSplitter.partSentTimestamp(1000L, 1) > MessageSplitter.partSentTimestamp(1000L, 0));
-        // update_message_in_db_sent_push_set takes the earliest row from sent time minus this.
+        // HelperMessage.outgoing_message_for_wake takes the earliest row from sent time minus this.
         assertTrue(MessageSplitter.PART_GAP_MS > TRIFAGlobals.PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev);
         assertEquals(1000L + 9 * MessageSplitter.PART_GAP_MS, MessageSplitter.partSentTimestamp(1000L, 9));
     }

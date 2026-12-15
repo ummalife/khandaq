@@ -50,9 +50,6 @@ import okhttp3.Response;
 
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_FRIEND;
 import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
-import static com.zoffcc.applications.trifa.HelperMessage.get_message_in_db_sent_push_is_read;
-import static com.zoffcc.applications.trifa.HelperMessage.update_message_in_db_sent_push_after_slot;
-import static com.zoffcc.applications.trifa.HelperMessage.update_message_in_db_sent_push_set;
 import static com.zoffcc.applications.trifa.HelperRelay.get_pushurl_for_friend;
 import static com.zoffcc.applications.trifa.HelperRelay.is_valid_pushurl_for_friend_with_whitelist;
 import static com.zoffcc.applications.trifa.HelperRelay.own_push_token_load;
@@ -128,8 +125,8 @@ public class HelperFriend
         PUSHCAP_REGISTRATION_POOL.allowCoreThreadTimeOut(true);
     }
 
-    // KHANDAQ (audit 2026-08-20): the flat two-hour 429 penalty and its plain HashMap moved to
-    // PushBackoffPolicy, which escalates from one minute instead and is unit-tested.
+    // KHANDAQ (NOT-03, docs/WAKE.md W7): what an answer of the relay means (a backoff of the address or of the
+    // profile, a dead address, a retry in 60 s) is WakeService's, by WakePlan.
 
     static FriendList main_get_friend(long friendnum)
     {
@@ -963,7 +960,11 @@ public class HelperFriend
             Log.i(TAG, "read_wake_address_packet: refused (" + read.refusal + "), the address kept stays");
             return false;
         }
-        add_pushurl_for_friend(new String(url, java.nio.charset.StandardCharsets.UTF_8), friend_pubkey);
+        final String address = new String(url, java.nio.charset.StandardCharsets.UTF_8);
+        final boolean changed = !address.equals(get_pushurl_for_friend(friend_pubkey));
+        add_pushurl_for_friend(address, friend_pubkey);
+        // KHANDAQ (NOT-03, docs/WAKE.md A8 and W3): alive again, and its time for the 180 days.
+        WakeService.get().addressCame(friend_pubkey, changed);
         return true;
     }
 
@@ -1133,6 +1134,9 @@ public class HelperFriend
                 AirMemberContacts.forgetContact(friend_pubkey);
                 // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): and the claims of members to be them.
                 GroupContactExchange.forgetClaimsOf(friend_pubkey);
+                // KHANDAQ (NOT-03, docs/WAKE.md section 2): and when their address came, whether it is dead, and
+                // their schedule of wakes.
+                WakeService.get().forget(friend_pubkey);
         //    }
         //};
         //t.start();
@@ -2720,43 +2724,10 @@ public class HelperFriend
         }
     }
 
-    /*
-     * return true if we should stop triggering push notifications
-     *        false otherwise
-     */
-    static boolean friend_do_actual_weburl_call(final String friend_pubkey, final String pushurl_for_friend, final long message_timestamp_circa, final boolean update_message_flag)
-    {
-        return friend_do_actual_weburl_call(friend_pubkey, pushurl_for_friend, message_timestamp_circa,
-                                            update_message_flag, null);
-    }
-
-    /** KHANDAQ (0.2.64): the same, the wake carrying {@code preview} (null: none). */
-    static boolean friend_do_actual_weburl_call(final String friend_pubkey, final String pushurl_for_friend,
-                                                final long message_timestamp_circa, final boolean update_message_flag,
-                                                final PushPreviewSender.Preview preview)
-    {
-        if (!update_message_flag)
-        {
-            if (get_message_in_db_sent_push_is_read(friend_pubkey, message_timestamp_circa))
-            {
-                // message is "read" (received) so stop triggering push notifications
-                return true;
-            }
-        }
-
-        final int answer = send_wake_request(pushurl_for_friend, preview);
-        // KHANDAQ (0.2.56): a refusal is an attempt too, so the next one waits for its turn.
-        if (update_message_flag && PushBackoffPolicy.wakeAttemptUsed(answer))
-        {
-            update_message_in_db_sent_push_set(friend_pubkey, message_timestamp_circa);
-        }
-
-        return false;
-    }
-
     /**
      * KHANDAQ (0.2.56): sends one wake to a friend's push URL. Returns the relay's HTTP answer, or -1 when nothing
-     * went out (inside a 429 backoff) or nothing came back.
+     * went out (no address of our relay, the network held) or nothing came back. What the answer means, a backoff
+     * included, is WakeService's (docs/WAKE.md W7); this is only the request, on the caller's thread.
      */
     static int send_wake_request(final String pushurl_for_friend)
     {
@@ -2770,15 +2741,6 @@ public class HelperFriend
     static int send_wake_request(final String pushurl_for_friend, final PushPreviewSender.Preview preview)
     {
         OkHttpClient client = null;
-
-        // KHANDAQ (audit 2026-08-20): a 429 used to cost a flat two hours, which turned a transient
-        // relay condition into a long local outage — see PushBackoffPolicy for the whole reason.
-        // Now: one minute for the first refusal, doubling, same two-hour ceiling at the end.
-        if (PushBackoffPolicy.shouldSkip(pushurl_for_friend, System.currentTimeMillis()))
-        {
-            Log.i(TAG, "friend_call_push_url:HTTP 429: too many requests -> backoff");
-            return -1;
-        }
 
         // KHANDAQ (NET-02, docs/NETWORK.md rule 49): no wake while the network is held, never a direct one.
         if (KhandaqPushCapability.relayHeld())
@@ -2859,17 +2821,6 @@ public class HelperFriend
         try (Response response = client.newCall(request).execute())
         {
             Log.i(TAG, "friend_call_push_url"); // :url=" + pushurl_for_friend + " RES=" + response.code());
-            if (response.code() == 429)
-            {
-                // Escalating backoff rather than a flat penalty; see PushBackoffPolicy.
-                PushBackoffPolicy.recordTooManyRequests(pushurl_for_friend, System.currentTimeMillis());
-            }
-            else if ((response.code() < 300) && (response.code() > 199))
-            {
-                    // A call that got through clears the streak, so the next 429 starts short again
-                    // instead of inheriting a penalty earned an hour ago.
-                    PushBackoffPolicy.recordSuccess(pushurl_for_friend);
-            }
             return response.code();
         }
         catch (Exception e1)
@@ -2890,17 +2841,18 @@ public class HelperFriend
         }
 
         final String pushurl_for_friend = get_pushurl_for_friend(friend_pubkey);
-        return can_wake_address(pushurl_for_friend) ? pushurl_for_friend : null;
+        return can_wake_address(friend_pubkey, pushurl_for_friend) ? pushurl_for_friend : null;
     }
 
     /**
-     * KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): whether a stored address is one a wake goes to: the push service
-     * on, and an address of our relay. What the words of a wait and the marks of a contact say a signal goes by, so
-     * that an address of a relay of others an older version kept says none, as none goes.
+     * KHANDAQ (NOT-03, docs/WAKE.md A3 and W3, 15.12.2026): whether a stored address is one a wake goes to: the push
+     * service on, an address of our relay, alive (no 400, 404 or 410 since it came) and younger than 180 days
+     * (WakeService.canWake). What the words of a wait and the marks of a contact say a signal goes by, so that an
+     * address of a relay of others an older version kept, or a dead or old one, says none, as none goes.
      */
-    static boolean can_wake_address(final String push_url)
+    static boolean can_wake_address(final String friend_pubkey, final String push_url)
     {
-        return PREF__use_push_service && is_valid_pushurl_for_friend_with_whitelist(push_url);
+        return is_valid_pushurl_for_friend_with_whitelist(push_url) && WakeService.get().canWake(friend_pubkey, push_url);
     }
 
     /**
@@ -2939,116 +2891,26 @@ public class HelperFriend
     }
 
     /**
-     * KHANDAQ (0.2.64): the same, the preview made on the wake's thread by {@code preview_source} (null: none), for a
-     * caller that knows the message better than its row does (HelperGeneric.tox_friend_send_message_wrapper wakes
-     * before the row is written).
+     * KHANDAQ (0.2.64): the same, the preview made when the wake goes by {@code preview_source} (null: none).
+     * KHANDAQ (NOT-03, docs/WAKE.md section 3, 15.12.2026): one wake outside the plan (a file, a call), by WakeService:
+     * W7 and W8 hold it as the plan's own wakes. A text that waits wakes by the plan (WakeService.poke), not here.
      */
     static void friend_call_push_url(final String friend_pubkey, final long message_timestamp_circa,
                                      @Nullable final java.util.function.Supplier<PushPreviewSender.Preview> preview_source)
     {
-        try
-        {
-            final String pushurl_for_friend = wake_url_for_friend(friend_pubkey);
-
-            if (pushurl_for_friend != null)
-            {
-                Thread t = new Thread()
-                {
-                    @Override
-                    public void run()
-                    {
-                        try
-                        {
-                            final PushPreviewSender.Preview preview = (preview_source != null) ? preview_source.get()
-                                                                                                : null;
-                            friend_do_actual_weburl_call(friend_pubkey, pushurl_for_friend,
-                                                         message_timestamp_circa, true, preview);
-                        }
-                        catch (Exception e)
-                        {
-                            Log.i(TAG, "friend_call_push_url:EE2:" + e.getMessage());
-                        }
-                    }
-                };
-                t.start();
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
+        WakeService.get().wakeOnce(friend_pubkey, preview_source);
     }
 
-    /** KHANDAQ (0.2.56): friends whose wake from friend_call_push_url_for_due_messages has not been answered yet. */
-    private static final Set<String> due_wakes_in_flight = ConcurrentHashMap.newKeySet();
-
     /**
-     * KHANDAQ (0.2.56): one wake for all of a friend's messages that are due one (PushBackoffPolicy.DueWakes). One
-     * wake brings the friend online for all of them, so when it counts, each moves past the slot it was due for.
-     * The passes come every 5 seconds and a wake through Orbot can take longer, so a friend whose wake is still on
-     * its way is not called again.
+     * KHANDAQ (NOT-03, 15.12.2026): the one wake of an outgoing file (files are not in docs/WAKE.md yet), outside the
+     * plan, with the file's preview. Its row counts it (sent_push 1) as the wake starts, not before: the file pass
+     * asks again, every 4 s, while it cannot go (our node offline, a backoff, no usable address), and an ask while
+     * the first still waits joins it.
      */
-    static void friend_call_push_url_for_due_messages(final String friend_pubkey,
-                                                      final List<PushBackoffPolicy.DueWake> due)
+    static void wake_for_outgoing_file(final String friend_pubkey, final long message_id, final long sent_timestamp)
     {
-        try
-        {
-            if ((due == null) || due.isEmpty())
-            {
-                return;
-            }
-
-            final String pushurl_for_friend = wake_url_for_friend(friend_pubkey);
-            if ((pushurl_for_friend == null) || !due_wakes_in_flight.add(friend_pubkey))
-            {
-                return;
-            }
-
-            final List<PushBackoffPolicy.DueWake> due_now = new ArrayList<>(due);
-            Thread t = new Thread()
-            {
-                @Override
-                public void run()
-                {
-                    try
-                    {
-                        // KHANDAQ (0.2.64): the one wake shows the newest of the messages it is for.
-                        final PushPreviewSender.Preview preview = PushPreviewSender.forDueWake(friend_pubkey, due_now);
-                        if (PushBackoffPolicy.wakeAttemptUsed(send_wake_request(pushurl_for_friend, preview)))
-                        {
-                            for (final PushBackoffPolicy.DueWake d : due_now)
-                            {
-                                update_message_in_db_sent_push_after_slot(d.messageId, d.slot);
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Log.i(TAG, "friend_call_push_url_for_due_messages:EE2:" + e.getMessage());
-                    }
-                    finally
-                    {
-                        due_wakes_in_flight.remove(friend_pubkey);
-                    }
-                }
-            };
-
-            boolean started = false;
-            try
-            {
-                t.start();
-                started = true;
-            }
-            finally
-            {
-                if (!started)
-                {
-                    due_wakes_in_flight.remove(friend_pubkey);
-                }
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
+        WakeService.get().wakeOnce(friend_pubkey, () -> PushPreviewSender.forMessageWake(friend_pubkey, sent_timestamp),
+                                   () -> orma.updateMessage().idEq(message_id).sent_push(1).execute());
     }
 
     static void send_pushurl_to_friend(final String friend_pubkey)

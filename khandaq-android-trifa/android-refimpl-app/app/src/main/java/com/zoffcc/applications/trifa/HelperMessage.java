@@ -1417,68 +1417,10 @@ public class HelperMessage
         }
     }
 
-    static boolean get_message_in_db_sent_push_is_read(final String friend_pubkey, final long sent_timestamp)
-    {
-        boolean ret = false;
-        try
-        {
-            Message m = (Message) orma.selectFromMessage().
-                    tox_friendpubkeyEq(friend_pubkey).
-                    sent_timestampBetween(sent_timestamp - PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev,
-                                          sent_timestamp + PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_after).
-                    directionEq(1).
-                    orderBySent_timestampAsc().
-                    limit(1).toList().get(0);
-
-            return m.read;
-        }
-        catch (Exception e)
-        {
-            // e.printStackTrace();
-        }
-
-        return ret;
-    }
-
-    static void update_message_in_db_sent_push_set(final String friend_pubkey, final long sent_timestamp)
-    {
-        try
-        {
-            // KHANDAQ: no sent_pushEq(0) filter anymore — a wake ping can be re-sent with backoff while the
-            // message stays undelivered, so we must also find rows already pushed >=1 time to bump their counter.
-            Message m = (Message) orma.selectFromMessage().
-                    tox_friendpubkeyEq(friend_pubkey).
-                    sent_timestampBetween(sent_timestamp - PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev,
-                                          sent_timestamp + PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_after).
-                    directionEq(1).
-                    orderBySent_timestampAsc().
-                    limit(1).toList().get(0);
-
-            // Log.i(TAG, "update_message_in_db_sent_push_set:ts=" + sent_timestamp + " m=" + m);
-
-            // KHANDAQ: sent_push doubles as the wake-attempt counter — increment, not set-to-1, so
-            // resend_push_for_v3_messages can space retries by count (backoff) and cap them.
-            final int next_push_count = m.sent_push + 1;
-
-            orma.updateMessage().
-                    tox_friendpubkeyEq(friend_pubkey).
-                    idEq(m.id).
-                    sent_push(next_push_count).
-                    execute();
-
-            m.sent_push = next_push_count;
-
-            update_single_message(m, true);
-        }
-        catch (Exception e)
-        {
-            // e.printStackTrace();
-        }
-    }
-
     /**
-     * KHANDAQ (0.2.64): the outgoing message a wake sent at about sent_timestamp is for, found as
-     * update_message_in_db_sent_push_set finds the one it counts the wake for; null when there is none.
+     * KHANDAQ (0.2.64): the outgoing message a wake sent at about sent_timestamp is for: the earliest of the person's
+     * sent rows in the window around it (DirectTextStamps.MIN_GAP_MS keeps the parts of a text apart in it); null
+     * when there is none.
      */
     static Message outgoing_message_for_wake(final String friend_pubkey, final long sent_timestamp)
     {
@@ -1496,32 +1438,6 @@ public class HelperMessage
         catch (Exception e)
         {
             return null;
-        }
-    }
-
-    /**
-     * KHANDAQ (0.2.56): after the wake for its slot (PushBackoffPolicy.slotToSend), a message waits for the slot
-     * after it. Never moves a message back: another wake may have moved it further meanwhile.
-     */
-    static void update_message_in_db_sent_push_after_slot(final long message_id, final int slot)
-    {
-        try
-        {
-            orma.updateMessage().
-                    idEq(message_id).
-                    sent_pushLt(slot + 1).
-                    sent_push(slot + 1).
-                    execute();
-
-            final Message m = (Message) orma.selectFromMessage().
-                    idEq(message_id).
-                    toList().get(0);
-
-            update_single_message(m, true);
-        }
-        catch (Exception e)
-        {
-            // e.printStackTrace();
         }
     }
 

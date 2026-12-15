@@ -33,7 +33,6 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 
@@ -131,31 +130,31 @@ public class CallingWaitingActivity extends KqActivity
                 {
                     Log.i(TAG, "CallWThread:starting");
 
-                    boolean sent_ping_message = false;
-                    while (running)
+                    // KHANDAQ (NOT-03, docs/WAKE.md W1): Wait and call wakes their phone by the slots while it waits
+                    // (WakeService), and its wakes end with the wait. A call's wake carries no message preview.
+                    final String waiting_for = calling_friend_pk;
+                    WakeService.get().startCall(waiting_for);
+                    try
                     {
-                        try
+                        while (running)
                         {
-                            if (is_friend_online_real(tox_friend_by_public_key__wrapper(calling_friend_pk)) != 0)
+                            try
                             {
-                                running = false;
-                                got_online = true;
-                            }
-                            else
-                            {
-                                if (!sent_ping_message)
+                                if (is_friend_online_real(tox_friend_by_public_key__wrapper(waiting_for)) != 0)
                                 {
-                                    // KHANDAQ (0.2.64): a call's wake carries no message preview.
-                                    friend_call_push_url(calling_friend_pk, System.currentTimeMillis(), false);
-                                    Log.i(TAG, "sent ping to push url");
-                                    sent_ping_message = true;
+                                    running = false;
+                                    got_online = true;
                                 }
+                                Thread.sleep(60);
                             }
-                            Thread.sleep(60);
+                            catch (Exception ignored)
+                            {
+                            }
                         }
-                        catch (Exception ignored)
-                        {
-                        }
+                    }
+                    finally
+                    {
+                        WakeService.get().stopCall(waiting_for);
                     }
                     Log.i(TAG, "finish_me():002");
                     finish_me();

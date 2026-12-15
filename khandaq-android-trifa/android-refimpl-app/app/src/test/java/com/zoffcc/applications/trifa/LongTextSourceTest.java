@@ -94,13 +94,12 @@ public class LongTextSourceTest
                            .contains("need_call_push_url = may_wake;"));
         assertTrue(flat(helper).contains("return tox_friend_send_message_wrapper(friend_pubkey, a_TOX_MESSAGE_TYPE, message,"
                                          + " timestamp_unixtime_seconds, true);"));
-        // Rows that wait in the queue (parts written before Tox ran, a text split there) wake a friend once
-        // a round.
+        // KHANDAQ (NOT-03, docs/WAKE.md W4): rows that wait in the queue (parts written before Tox ran, a text split
+        // there) wake nobody from the unsent pass any more: WakeService wakes the friend by one schedule for all of
+        // their texts (WakeServiceTest).
         final String resend = flat(method(read("TrifaToxService.java"), "static void resend_unsent_text_messages()"));
-        assertTrue(resend.contains("if (woken_this_round.add(m_unsent.tox_friendpubkey)) {"
-                                   + " friend_call_push_url(m_unsent.tox_friendpubkey, m_unsent.sent_timestamp); }"));
-        // ... and nothing else in that loop wakes anyone.
-        assertEquals(1, resend.split("friend_call_push_url\\(", -1).length - 1);
+        assertFalse(resend.contains("friend_call_push_url("));
+        assertFalse(resend.contains("woken_this_round"));
     }
 
     @Test
@@ -156,7 +155,7 @@ public class LongTextSourceTest
 
         // A wake finds its row as DirectTextStampsTest models it: the earliest of the person's sent rows in a
         // window around the sent time.
-        assertTrue(bare(method(read("HelperMessage.java"), "static void update_message_in_db_sent_push_set(")).contains(
+        assertTrue(bare(method(read("HelperMessage.java"), "static Message outgoing_message_for_wake(")).contains(
                 bare("sent_timestampBetween(sent_timestamp - PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev,"
                      + " sent_timestamp + PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_after). directionEq(1)."
                      + " orderBySent_timestampAsc(). limit(1)")));

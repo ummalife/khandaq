@@ -60,6 +60,7 @@ public class WakeThirdPartyTest
             "https://updates.push.services.mozilla.com/wpush/v2/gAAAAABnKhandaqExampleSubscription0123456789"};
 
     private InMemoryOrma db;
+    private WakeServiceTest.Bed bed;
 
     @Before
     public void setUp()
@@ -69,7 +70,8 @@ public class WakeThirdPartyTest
         final FriendList friend = new FriendList();
         friend.tox_public_key_string = KEY;
         db.insertIntoFriendList(friend);
-        PushBackoffPolicy.resetAllForTest();
+        bed = new WakeServiceTest.Bed();
+        WakeService.useForTest(bed.service);
         MainActivity.PREF__own_proxy = null;
         MainActivity.PREF__own_proxy_fault = null;
         MainActivity.PREF__use_push_service = true;
@@ -79,7 +81,7 @@ public class WakeThirdPartyTest
     public void tearDown()
     {
         TrifaToxService.orma = null;
-        PushBackoffPolicy.resetAllForTest();
+        WakeService.useForTest(null);
         MainActivity.PREF__own_proxy = null;
     }
 
@@ -93,6 +95,8 @@ public class WakeThirdPartyTest
         }
         assertTrue(HelperFriend.read_wake_address_packet(KEY, packet(OURS), packet(OURS).length));
         assertEquals(OURS, kept());
+        bed.runUntil(bed.now);
+        assertEquals("W3: the address book has its time", bed.now, bed.book.addressAt(KEY));
         for (final String others : OTHERS)
         {
             assertFalse(others, HelperFriend.read_wake_address_packet(KEY, packet(others), packet(others).length));
@@ -113,11 +117,11 @@ public class WakeThirdPartyTest
             assertFalse(others, HelperFriend.can_wake_friend_phone(KEY));
             assertFalse(others, PushUrlValidator.isAllowedPushUrl(others));
             assertFalse("the words of a wait and the contact's marks say no signal goes",
-                        HelperFriend.can_wake_address(others));
+                        HelperFriend.can_wake_address(KEY, others));
         }
         keep(OURS);
         assertEquals(OURS, HelperFriend.wake_url_for_friend(KEY));
-        assertTrue(HelperFriend.can_wake_address(OURS));
+        assertTrue(HelperFriend.can_wake_address(KEY, OURS));
     }
 
     @Test
@@ -125,8 +129,9 @@ public class WakeThirdPartyTest
     {
         // The tray's line and the dossier's notifications (AirChatPanel), and the list's mark (FriendListHolder), said
         // a signal goes for any address kept, a relay of others' too.
-        assertTrue(source("AirChatPanel.java").contains("HelperFriend.can_wake_address(friend.push_url),"));
-        assertTrue(source("FriendListHolder.java").contains("if (HelperFriend.can_wake_address(fl.push_url))"));
+        assertTrue(source("AirChatPanel.java").contains("HelperFriend.can_wake_address(key, friend.push_url),"));
+        assertTrue(source("FriendListHolder.java").contains(
+                "if (HelperFriend.can_wake_address(fl.tox_public_key_string, fl.push_url))"));
         assertFalse(source("AirChatPanel.java").contains("!TextUtils.isEmpty(friend.push_url)"));
     }
 

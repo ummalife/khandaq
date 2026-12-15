@@ -12,7 +12,8 @@ own rules for now (section 1); bringing them to this contract is a task of its o
 
 ## 1. What the phones do (master, 14 December 2026)
 
-The two phones agree on the address and the request, and differ on when.
+The two phones agree on the address and the request, and since 15 December 2026 on when (W1 to W9); the table
+says what each did before.
 
 | | Android | iOS |
 |---|---|---|
@@ -20,13 +21,13 @@ The two phones agree on the address and the request, and differ on when.
 | Kept | `FriendList.push_url` in the database; since 15.12.2026 only an address of A1 to A6, read when it arrives (`HelperFriend.read_wake_address_packet`, `WakeAddress`: a refused packet leaves the stored one, A8) and when used; whatever came, before | `OCTFriend.pushToken` in Realm, written when it changes; when it came and whether it is dead in the profile's defaults (`OCTWakeAddressBook`), gone with the friend |
 | Replaced, dropped | By every packet 181 that A1 to A6 accept (by every one before 15.12.2026); never cleared by a packet; gone with the friend (removed or blocked) | The same |
 | Hosts woken | `push.khandaq.org` (token and route) only, since 15.12.2026: before, `tox.zoff.xyz` and `toxcon2020.zoff.cc` too, and ntfy / UnifiedPush / Mozilla when their switch was on; an address of theirs kept from before is never woken, and the two switches are forgotten at start | `push.khandaq.org` (token and route) only, since 14.12.2026 (`tox.zoff.xyz` too before) |
-| A text to someone offline | One wake as the message is written; again while it waits only if it went out unsent before our node was online. A text that left with an id and got no receipt: slots 10 s, 45 s, 2 min, 5 min, 12 min, 30 min, 1 h, 2 h, 4 h, 6 h after it was sent, one wake a pass for all of a friend's messages, until its receipt | By the contract since 14.12.2026 (`OCTWakePlan`, `OCTWakeService`): at once, then the slots per contact from the newest text that waits, while our node is online and they are offline, ended by the receipt, their coming online or the text gone; it woke 9 times 21 s apart, also while our node was offline |
-| A file | A queued outgoing file: one wake | One wake, as Android (since 14.12.2026; 9 wakes 21 s apart, no stop, before) |
-| A call | At every call that starts (also to someone online), and once when Wait and call starts | Wait and call: by the slots while it waits, ended with the wait (since 14.12.2026; 9 wakes 21 s apart, not stopped, before) |
+| A text to someone offline | By the contract since 15.12.2026 (`WakePlan`, `WakeService`): at once, then the slots per contact from the newest text that waits, while our node is online and they are offline, ended by the receipt, their coming online or the text gone; after a start one wake per contact for the last slot reached. Before: one wake as the message was written, again only if it went out unsent before our node was online; a text that left with an id and got no receipt: slots 10 s, 45 s, 2 min to 6 h after it was sent, one wake a pass for all of a friend's messages | By the contract since 14.12.2026 (`OCTWakePlan`, `OCTWakeService`): at once, then the slots per contact from the newest text that waits, while our node is online and they are offline, ended by the receipt, their coming online or the text gone; it woke 9 times 21 s apart, also while our node was offline |
+| A file | A queued outgoing file: one wake, outside the plan since 15.12.2026 (W7 and W8 hold it, its row counts it as it goes) | One wake, as Android (since 14.12.2026; 9 wakes 21 s apart, no stop, before) |
+| A call | At every call that starts (also to someone online), one wake; Wait and call: by the slots while it waits, ended with the wait (since 15.12.2026; once as it started, before) | Wait and call: by the slots while it waits, ended with the wait (since 14.12.2026; 9 wakes 21 s apart, not stopped, before) |
 | Groups, reactions | Only with previews (190/01, 190/03) | The same |
 | A preview | When the friend's key K (190/01) is known: texts and files | The same |
 | `sender` | Our own public key | Our own public key (since 14.12.2026; a `from=` found in the address before) |
-| 429 | Backoff per address: 1 min, doubling, at most 2 h; other refusals use up the slot | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
+| 429 | W7 since 15.12.2026 (`WakePlan`): 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (before: a backoff per address for 429 only, other refusals used up the slot, no answer asked again every 5 s) | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
 | Gate | Its own push switch (`PREF__use_push_service`) | None |
 | Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Since 14.12.2026 the profile's own proxy, SOCKS5 or HTTP, the relay's name looked up by the proxy, its registrations too; nothing while the network is held (rule 5.6); it went direct before |
 | TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
@@ -36,49 +37,15 @@ capability of the address when the token has one. It runs soft: unsigned wakes a
 (`docs/release-evidence/push-0.2.99-4d3703038201.json`, measured 3 December 2026: `auth_mode` `soft`, `enforce_by`
 2027-02-19).
 
-iOS follows this contract since 14 December 2026 (section 9), Android's addresses since 15 December 2026 (A1 to A8,
-`WakeAddress`: no relay of others is woken). Android's plan of the contract, `WakePlan` (W1 to W9, the port of the
-reference, as iOS's `OCTWakePlan`), agrees with every answer and every schedule of the vectors since 15 December 2026
-(`WakeVectorsTest` runs them on it, `WakePlanTest` what they do not reach: W8 and the wakes outside the plan); it is
-not wired yet. **Next for Android**: the service that runs it (`WakeService`) in place of the two loops of today,
-which still wake as below: one wake per waiting text where the slots of W4 apply only to a text sent without its
-receipt, refusals other than 429 not told apart (W7), an address without an age.
+iOS follows this contract since 14 December 2026 (section 9), Android since 15 December 2026 (section 10): its
+addresses (A1 to A8, `WakeAddress`: no relay of others is woken) and its wakes (`WakePlan`, W1 to W9, the port of the
+reference as iOS's `OCTWakePlan`, run by `WakeService` in place of the two loops of before).
 
-What Android's two loops do against the vectors, as `WakeVectorsTest` found on 14 December 2026 from their code (the
-addresses 15 December 2026). Each line a case of `tools/wake/wake_vectors.json`, then what Android does:
-
-- Addresses: none differ since 15 December 2026 (17 of 51 before: Android kept, and woke, what the contract refuses,
-  `tox.zoff.xyz` in the old form with the token in the URL among them).
-- Requests: none differ (4 of 4 byte for byte, the signature too).
-- Answers (5 of 16 differ): 400, 404 and 410 use the slot and keep the address alive (no dead address); 401 and 403
-  use the slot (no backoff of the profile).
-- Schedules (25 of 27 differ; the same: no address, and a restart with a text of 3 days):
-  - a message waits: one wake as it is written, no slots for a text that could not go (contract: the slots to 6 h);
-  - they come online at 3 min: one wake (contract: 0, 45 s, 2 min);
-  - delivered or cancelled at 3 min: one wake;
-  - a new message 10 s after a wake: a wake for each text as written, 0 s and 10 s (contract: 0 s, 55 s, 130 s);
-  - a new message 20 min later: one wake for each text;
-  - our node offline, back at 3 min: one wake then, no slots after;
-  - back after 20 min and refused (500): one wake;
-  - an address that came at 1 min: one wake;
-  - an address older than 180 days: woken (an address has no age);
-  - 404: the slot used, the address stays alive;
-  - 410 and 400 too: the same;
-  - a dead address lives again with a new packet 181: one wake (nothing was dead);
-  - 429: one wake, then nothing (a text that could not go wakes once);
-  - 429 of one contact does not hold another: one wake each;
-  - 401: the slot used, no backoff of the profile;
-  - 403 as 401: the same;
-  - 500: one wake;
-  - no answer: one more wake at once (the loop of texts that could not go), then none (contract: again in 60 s);
-  - Wait and call: once as it starts (contract: the slots while it waits);
-  - Wait and call while a message already waits: one wake each;
-  - online contacts are not woken: a text that went with its id and has no receipt wakes an online contact's phone at
-    its slots from 10 s;
-  - they go offline with a message of 5 min without its receipt: its 5 min slot while they are still online;
-  - a restart with a message of 20 min: one wake;
-  - the contact removed: one wake;
-  - two contacts keep their own slots: one wake each.
+On Android none of the vectors differs since 15 December 2026 (`WakeVectorsTest`). Its two loops of before differed in
+17 of 51 addresses, 5 of 16 answers and 25 of 27 schedules: they kept and woke what the contract refuses (`tox.zoff.xyz`
+with the token in the URL among them), woke once per waiting text and by the slots only a text sent without its
+receipt, did not tell 400, 401, 403, 404 and 410 apart from other answers, kept no address dead or old, and woke an
+online contact's phone at the slots of a text without its receipt (each case is in the history of this file).
 
 ## 2. The address
 
@@ -129,7 +96,7 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
   | Status | Means | What follows |
   |---|---|---|
   | 2xx | through | the slot is used |
-  | 429 | address backoff | this address waits 1 min, doubling at each one in a row, at most 2 h (Android's `PushBackoffPolicy`); the slot is kept |
+  | 429 | address backoff | this address waits 1 min, doubling at each one in a row, at most 2 h (Android's, `WakePlan.backoffMs`); the slot is kept |
   | 401, 403 | profile backoff | our signature, not the address: every wake of the profile waits 1 min, doubling, at most 2 h, and the log says so once per refusal; the address stays alive |
   | 400, 404, 410 | dead | the relay does not know the address: nothing goes to it until a new packet 181 replaces it |
   | other 3xx, 4xx, 5xx | used | the slot is used |
@@ -325,3 +292,27 @@ calling someone offline, the waiting screen) say a signal goes when one can (`ca
 contract, alive, within 180 days, and a network that is not held); the dossier says the contact's notifications as their
 address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 27
 schedules), `WakeServiceTests` the service and `WakeFactsTests` what a profile reads from its Realm.
+
+## 10. Android
+
+The contract (15 December 2026): `WakeAddress` (`org.khandaq.messenger`, A1 to A6) reads an address when packet 181
+arrives (`HelperFriend.read_wake_address_packet`, A8: a refused one leaves the stored one) and whenever one is used;
+`WakePlan` (W1 to W9, in memory, and W7's `meaningOf`), the port of the reference; `WakeService` (one for the app, on a
+thread of its own): the facts of each check (per contact the newest text of ours without its receipt, read from the
+profile's database, the friend's Tox link, our node, Wait and call), W8, the requests of section 4 through
+`HelperFriend.send_wake_request` (the profile's proxy, nothing while the network is held) with the preview of the newest
+text unless Wait and call began after it (PUSH_PREVIEWS.md, as iOS), and the answers of W7; a check when a text waits,
+a friend's link or our node's changes, Tox starts (W9: the schedule starts again) and at the plan's next time.
+`WakeAddressBook` keeps when each address came and whether it is dead, in one entry of the profile's database
+(`wake_address_book`), which no backup carries, gone with the contact (removed or blocked); an address kept before
+15.12.2026 counts from the first check after the update, as on iOS. Outside the plan, one wake each, with W7 and W8: a
+file that waits (its row counts the wake as it goes, so the file pass, every 4 s, asks no second one), a call made, a
+reaction and a group's message (their previews). Wait and call wakes by the slots while it waits
+(`CallingWaitingActivity`: `startCall`, `stopCall`) and ends with the wait. The passes of the outbox wake nobody, and a
+text's `sent_push`, the schedule per message of before, is not read: after an update from 0.2.111 a contact whose texts
+still wait gets one wake for the last slot the newest reached, a second apart from the next contact's, two in flight
+at most. The words of a wait (the tray of waiting texts, the dossier, the list's mark) say a signal goes when one can
+(`HelperFriend.can_wake_address`: the push switch on, an address of the contract, alive, within 180 days).
+`WakeVectorsTest` runs every vector (51 addresses, 4 requests, 16 answers, 27 schedules), `WakePlanTest` W8 and the wakes
+outside the plan, `WakeServiceTest` the service (the update from 0.2.111 included) and `WakeFactsTest` what a profile
+reads from its database.

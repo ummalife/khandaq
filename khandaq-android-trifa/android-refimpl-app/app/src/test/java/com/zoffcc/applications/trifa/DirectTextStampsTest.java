@@ -169,8 +169,8 @@ public class DirectTextStampsTest
     }
 
     /**
-     * The row HelperMessage.update_message_in_db_sent_push_set counts a wake for sent time ts on: the earliest of
-     * the person's sent rows in the window around ts. sent_timestampBetween leaves out both ends; this takes them
+     * The row HelperMessage.outgoing_message_for_wake finds for a wake for sent time ts: the earliest of the
+     * person's sent rows in the window around ts. sent_timestampBetween leaves out both ends; this takes them
      * in, which is stricter.
      */
     private static long wakeRow(final List<Long> rows, final long ts)

@@ -7,8 +7,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.KhandaqPush;
@@ -71,18 +69,6 @@ public class WakeVectorsTest
     {
         return JsonParser.parseString(new String(Files.readAllBytes(
                 new File("../../../tools/wake/wake_vectors.json").toPath()), StandardCharsets.UTF_8)).getAsJsonObject();
-    }
-
-    @Before
-    public void setUp()
-    {
-        PushBackoffPolicy.resetAllForTest();
-    }
-
-    @After
-    public void tearDown()
-    {
-        PushBackoffPolicy.resetAllForTest();
     }
 
     // ------------------------------------------------------------------------------------------------- addresses

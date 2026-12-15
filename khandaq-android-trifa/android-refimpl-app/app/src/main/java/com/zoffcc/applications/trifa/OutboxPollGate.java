@@ -8,14 +8,15 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>Seven passes (pushes for undelivered texts, three kinds of resends, the unsent texts, the delivery watchdog
  * and the queued files) each ran a SELECT every 4 to 30 seconds, in an idle profile too, where every one of them
- * found nothing. Now a check after the passes asks whether any of them can act; when none can, the passes go idle
+ * found nothing. KHANDAQ (NOT-03, docs/WAKE.md): the pushes for undelivered texts left the passes for WakeService,
+ * which keeps its own clock; six remain. Now a check after the passes asks whether any of them can act; when none can, the passes go idle
  * and read nothing until
  * <ul>
  * <li>Message or GroupMessage is written (OrmaDatabase.message_writes: a text or a file of ours, one that came in,
  * a receipt, a retry from the tray),</li>
  * <li>something else they look at changed ({@link #wake}: a friend came online or went, a group member came or
  * went),</li>
- * <li>a push wake of an undelivered text falls due (its slot in PushBackoffPolicy), or</li>
+ * <li>the verdict's next due time comes (none of the passes has one now), or</li>
  * <li>{@link #SAFETY_SCAN_MS} passed, for whatever changed without a write or a wake.</li>
  * </ul>
  * The passes keep their own cadence: while idle their times move on as if they had run and found nothing, so a
@@ -123,21 +124,12 @@ final class OutboxPollGate
     static final class TextRow
     {
         final boolean friendOnline;
-        final int msgVersion;
-        final int sentPush;
-        final long messageId;
         final long sentTimestampMs;
-        final boolean hasV3Hash;
 
-        TextRow(final boolean friendOnline, final int msgVersion, final int sentPush, final long messageId,
-                final long sentTimestampMs, final boolean hasV3Hash)
+        TextRow(final boolean friendOnline, final long sentTimestampMs)
         {
             this.friendOnline = friendOnline;
-            this.msgVersion = msgVersion;
-            this.sentPush = sentPush;
-            this.messageId = messageId;
             this.sentTimestampMs = sentTimestampMs;
-            this.hasV3Hash = hasV3Hash;
         }
     }
 
@@ -181,20 +173,17 @@ final class OutboxPollGate
      *
      * <ul>
      * <li>A text to a friend online now: the resends, the unsent texts and the watchdog send it.</li>
-     * <li>A text never sent (message id -1) whose one push has not gone: the unsent pass wakes its friend.</li>
-     * <li>A msgV3 text with push slots left: the push pass wakes its friend when the next slot falls due
-     * (WAKE_SLOTS_MS[sent_push] after it was sent); that time is the verdict's next due.</li>
      * <li>A file not queued yet: the file pass queues it. A queued file: the pass starts it for a friend online,
      * and wakes a friend offline once.</li>
      * <li>{@code groupPending}: a group with another member has a text of ours waiting or not confirmed.</li>
      * </ul>
-     * Anything else waits for its friend to come online, which wakes the gate.
+     * Anything else waits for its friend to come online, which wakes the gate. A text to a friend away is no pass's:
+     * its wakes are WakeService's (docs/WAKE.md section 3), on their own clock.
      */
-    static Verdict judge(final long nowMs, final boolean pushEnabled, final long[] wakeSlotsMs,
-                         final List<TextRow> texts, final List<FileRow> files, final boolean groupPending)
+    static Verdict judge(final long nowMs, final List<TextRow> texts, final List<FileRow> files,
+                         final boolean groupPending)
     {
         boolean pending = groupPending;
-        long nextDue = Long.MAX_VALUE;
         long sendingUntil = 0L;
         for (final TextRow t : texts)
         {
@@ -202,25 +191,6 @@ final class OutboxPollGate
             {
                 pending = true;
                 sendingUntil = Math.max(sendingUntil, t.sentTimestampMs + SENDING_WINDOW_MS);
-                continue;
-            }
-            if ((t.messageId == -1L) && (t.sentPush < 1))
-            {
-                pending = true;
-                continue;
-            }
-            final int slot = Math.max(0, t.sentPush);
-            if (pushEnabled && (t.msgVersion == 0) && t.hasV3Hash && (slot < wakeSlotsMs.length))
-            {
-                final long due = t.sentTimestampMs + wakeSlotsMs[slot];
-                if (due <= nowMs)
-                {
-                    pending = true;
-                }
-                else
-                {
-                    nextDue = Math.min(nextDue, due);
-                }
             }
         }
         for (final FileRow f : files)
@@ -238,6 +208,6 @@ final class OutboxPollGate
         {
             sendingUntil = 0L;
         }
-        return new Verdict(pending, nextDue, sendingUntil);
+        return new Verdict(pending, Long.MAX_VALUE, sendingUntil);
     }
 }

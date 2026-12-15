@@ -2,7 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Test;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -15,7 +14,6 @@ import static org.junit.Assert.assertTrue;
  */
 public class OutboxPollGateTest
 {
-    private static final long[] SLOTS = PushBackoffPolicy.WAKE_SLOTS_MS;
     private static final long T = 1_800_000_000_000L;
     private static final List<OutboxPollGate.TextRow> NO_TEXTS = Collections.emptyList();
     private static final List<OutboxPollGate.FileRow> NO_FILES = Collections.emptyList();
@@ -63,7 +61,7 @@ public class OutboxPollGateTest
     }
 
     @Test
-    public void a_push_slot_falling_due_brings_them_back_on_time()
+    public void a_due_time_brings_them_back_on_time()
     {
         final OutboxPollGate gate = new OutboxPollGate();
         gate.checked(T, 5L, 5L, new OutboxPollGate.Verdict(false, T + 45_000L, 0L));
@@ -137,7 +135,7 @@ public class OutboxPollGateTest
     @Test
     public void nothing_waiting_is_nothing_to_do()
     {
-        final OutboxPollGate.Verdict v = OutboxPollGate.judge(T, true, SLOTS, NO_TEXTS, NO_FILES, false);
+        final OutboxPollGate.Verdict v = OutboxPollGate.judge(T, NO_TEXTS, NO_FILES, false);
         assertFalse(v.pending);
         assertEquals(Long.MAX_VALUE, v.nextDueMs);
         assertEquals(0L, v.sendingUntilMs);
@@ -146,55 +144,25 @@ public class OutboxPollGateTest
     @Test
     public void a_text_to_a_friend_online_is_sent_by_the_resends_and_counts_as_being_sent_for_two_minutes()
     {
-        final OutboxPollGate.Verdict fresh = judge(text(true, 0, 0, 7L, T - 1_000L, true));
+        final OutboxPollGate.Verdict fresh = judge(text(true, T - 1_000L));
         assertTrue(fresh.pending);
         assertEquals(T - 1_000L + OutboxPollGate.SENDING_WINDOW_MS, fresh.sendingUntilMs);
-        final OutboxPollGate.Verdict old = judge(text(true, 0, 0, 7L, T - 3_600_000L, true));
+        final OutboxPollGate.Verdict old = judge(text(true, T - 3_600_000L));
         assertTrue(old.pending);
         assertEquals(0L, old.sendingUntilMs);
     }
 
     @Test
-    public void a_text_never_sent_wakes_its_friend_once()
+    public void a_text_to_a_friend_away_is_no_pass_s_work_and_has_no_due_time()
     {
-        assertTrue(judge(text(false, 0, 0, -1L, T - 3_600_000L, false)).pending);
-        assertFalse(judge(text(false, 0, 1, -1L, T - 3_600_000L, false)).pending);
-    }
-
-    @Test
-    public void a_text_to_a_friend_away_waits_for_its_next_push_slot()
-    {
-        final long sent = T - 20_000L;
-        // slot 1 (45 s) is next: due 25 s from now
-        final OutboxPollGate.Verdict waiting = judge(text(false, 0, 1, 7L, sent, true));
-        assertFalse(waiting.pending);
-        assertEquals(sent + SLOTS[1], waiting.nextDueMs);
-        // slot 0 (10 s) has passed: the push pass acts now
-        assertTrue(judge(text(false, 0, 0, 7L, sent, true)).pending);
-        // a negative count is slot 0, as slotToSend reads it
-        assertTrue(judge(text(false, 0, -3, 7L, sent, true)).pending);
-        // the earliest slot of several texts
-        final OutboxPollGate.Verdict two = OutboxPollGate.judge(T, true, SLOTS, Arrays.asList(
-                text(false, 0, 2, 7L, sent, true), text(false, 0, 1, 8L, sent, true)), NO_FILES, false);
-        assertEquals(sent + SLOTS[1], two.nextDueMs);
-        final OutboxPollGate.Verdict reversed = OutboxPollGate.judge(T, true, SLOTS, Arrays.asList(
-                text(false, 0, 1, 8L, sent, true), text(false, 0, 2, 7L, sent, true)), NO_FILES, false);
-        assertEquals(sent + SLOTS[1], reversed.nextDueMs);
-    }
-
-    @Test
-    public void no_push_slot_without_push_or_without_a_msgv3_hash_or_after_the_last_slot()
-    {
-        final long sent = T - 20_000L;
-        final OutboxPollGate.Verdict off = OutboxPollGate.judge(T, false, SLOTS,
-                Collections.singletonList(text(false, 0, 0, 7L, sent, true)), NO_FILES, false);
-        assertFalse(off.pending);
-        assertEquals(Long.MAX_VALUE, off.nextDueMs);
-        assertFalse(judge(text(false, 0, 0, 7L, sent, false)).pending);
-        assertFalse(judge(text(false, 1, 0, 7L, sent, true)).pending);
-        final OutboxPollGate.Verdict spent = judge(text(false, 0, SLOTS.length, 7L, T - 86_400_000L, true));
-        assertFalse(spent.pending);
-        assertEquals(Long.MAX_VALUE, spent.nextDueMs);
+        // KHANDAQ (NOT-03, docs/WAKE.md): its wakes are WakeService's, on their own clock, whether it went or not
+        for (final long sent : new long[]{T - 1_000L, T - 20_000L, T - 3_600_000L, T - 86_400_000L})
+        {
+            final OutboxPollGate.Verdict v = judge(text(false, sent));
+            assertFalse(v.pending);
+            assertEquals(Long.MAX_VALUE, v.nextDueMs);
+            assertEquals(0L, v.sendingUntilMs);
+        }
     }
 
     @Test
@@ -213,7 +181,7 @@ public class OutboxPollGateTest
     @Test
     public void group_work_the_watchdog_can_do_is_pending()
     {
-        assertTrue(OutboxPollGate.judge(T, true, SLOTS, NO_TEXTS, NO_FILES, true).pending);
+        assertTrue(OutboxPollGate.judge(T, NO_TEXTS, NO_FILES, true).pending);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -226,19 +194,18 @@ public class OutboxPollGateTest
         return gate;
     }
 
-    private static OutboxPollGate.TextRow text(final boolean online, final int version, final int push, final long id,
-                                               final long sent, final boolean v3)
+    private static OutboxPollGate.TextRow text(final boolean online, final long sent)
     {
-        return new OutboxPollGate.TextRow(online, version, push, id, sent, v3);
+        return new OutboxPollGate.TextRow(online, sent);
     }
 
     private static OutboxPollGate.Verdict judge(final OutboxPollGate.TextRow row)
     {
-        return OutboxPollGate.judge(T, true, SLOTS, Collections.singletonList(row), NO_FILES, false);
+        return OutboxPollGate.judge(T, Collections.singletonList(row), NO_FILES, false);
     }
 
     private static OutboxPollGate.Verdict judgeFiles(final OutboxPollGate.FileRow row)
     {
-        return OutboxPollGate.judge(T, true, SLOTS, NO_TEXTS, Collections.singletonList(row), false);
+        return OutboxPollGate.judge(T, NO_TEXTS, Collections.singletonList(row), false);
     }
 }

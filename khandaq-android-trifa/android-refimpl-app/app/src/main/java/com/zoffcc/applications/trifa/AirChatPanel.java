@@ -820,7 +820,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): the status as drawn, without the emoji the rules hide.
         return new Snapshot(true, shownName, ownName,
                             friend.status_message == null ? "" : KhandaqEmojiShown.lineOrNothing(friend.status_message).trim(),
-                            friend.alias_name, reach, AirContactMarks.verifiedMs(key), HelperFriend.can_wake_address(friend.push_url),
+                            friend.alias_name, reach, AirContactMarks.verifiedMs(key), HelperFriend.can_wake_address(key, friend.push_url),
                             friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
                             live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
     }
@@ -2061,6 +2061,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         m.message_id = -1L;
         final long rowId = HelperMessage.insert_into_message_db(m, showInList);
         m.id = rowId;
+        // KHANDAQ (NOT-03, docs/WAKE.md W1): the text waits: a check soon, which wakes them when the plan says so.
+        WakeService.get().poke();
         return rowId;
     }
 

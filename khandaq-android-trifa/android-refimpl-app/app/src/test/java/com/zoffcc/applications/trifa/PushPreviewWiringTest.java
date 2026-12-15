@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -79,20 +80,25 @@ public class PushPreviewWiringTest
     @Test
     public void the_wakes_of_calls_carry_no_preview()
     {
-        assertTrue(read(TRIFA + "CallingWaitingActivity.java")
-                           .contains("friend_call_push_url(calling_friend_pk, System.currentTimeMillis(), false);"));
+        // Wait and call wakes by the plan, whose wake for a call shows no text (WakeServiceTest); a call made wakes once.
+        final String waiting = read(TRIFA + "CallingWaitingActivity.java");
+        assertTrue(waiting.contains("WakeService.get().startCall(waiting_for);"));
+        assertTrue(waiting.contains("WakeService.get().stopCall(waiting_for);"));
         assertTrue(read(TRIFA + "MessageListActivity.java")
                            .contains("friend_call_push_url(friend_pk, System.currentTimeMillis(), false);"));
     }
 
     @Test
-    public void the_wrapper_wakes_with_a_preview_of_the_text_it_sends()
+    public void a_text_s_wake_carries_a_preview_of_the_newest_text_that_waits()
     {
+        // KHANDAQ (NOT-03): the wrapper no longer wakes; it pokes the plan, whose wake for the contact shows their
+        // newest text that waits, made from its row when the wake goes.
         final String generic = read(TRIFA + "HelperGeneric.java");
-        assertTrue(generic.contains("() -> PushPreviewSender.forSentText(wake_pubkey, message, wake_hash,"));
-        final String friend = read(TRIFA + "HelperFriend.java");
-        assertTrue(friend.contains("PushPreviewSender.forDueWake(friend_pubkey, due_now)"));
-        assertTrue(friend.contains("send_wake_request(pushurl_for_friend, preview)"));
+        assertFalse(generic.contains("PushPreviewSender.forSentText("));
+        assertTrue(generic.contains("WakeService.get().poke();"));
+        final String service = read(TRIFA + "WakeService.java");
+        assertTrue(service.contains("return PushPreviewSender.forMessageWake(key, sentMs);"));
+        assertTrue(service.contains("return HelperFriend.send_wake_request(address, preview);"));
     }
 
     @Test
@@ -136,9 +142,13 @@ public class PushPreviewWiringTest
         // which for a route address puts the route id in the body.
         final String wakeUrl = method(read(TRIFA + "HelperFriend.java"),
                                       "static String wake_url_for_friend(final String friend_pubkey)");
-        assertTrue(wakeUrl.contains("return can_wake_address(pushurl_for_friend) ? pushurl_for_friend : null;"));
-        assertTrue(method(read(TRIFA + "HelperFriend.java"), "static boolean can_wake_address(final String push_url)")
+        assertTrue(wakeUrl.contains(
+                "return can_wake_address(friend_pubkey, pushurl_for_friend) ? pushurl_for_friend : null;"));
+        assertTrue(method(read(TRIFA + "HelperFriend.java"),
+                          "static boolean can_wake_address(final String friend_pubkey, final String push_url)")
                            .contains("is_valid_pushurl_for_friend_with_whitelist(push_url)"));
+        // The plan's wakes take an address only as the validator does.
+        assertTrue(read(TRIFA + "WakeService.java").contains("if (WakeAddress.of(fact.address) != null)"));
         assertTrue(read(TRIFA + "HelperRelay.java").contains("return PushUrlValidator.isAllowedPushUrl(push_url);"));
         final String validator = read(TRIFA + "PushUrlValidator.java");
         assertTrue(validator.contains("return WakeAddress.of(pushUrl) != null;"));

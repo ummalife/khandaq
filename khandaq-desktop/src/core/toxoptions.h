@@ -25,9 +25,18 @@
 
 #include <functional>
 #include <memory>
+#include <utility>
 
 class ICoreSettings;
 struct Tox_Options;
+
+/**
+ * KHANDAQ (hand passes, 15.12.2026): a Debug build takes its UDP ports from this variable, "PORT"
+ * or "FIRST-LAST": a walk's instance out of toxcore's own 33445-33545, where a person's own client
+ * on the same computer may listen, on the ports a walk's emulator sends to. A Release build never
+ * reads it.
+ */
+constexpr char toxQaUdpPortsVariable[] = "KHANDAQ_QA_UDP_PORTS";
 
 class ToxOptions
 {
@@ -54,6 +63,11 @@ public:
     static ProxyFault proxyFault(const QString& address, quint16 port);
     /** "address" or "port", the word of the log and of "Copy diagnostics"; empty for None. */
     static QLatin1String faultName(ProxyFault fault);
+    /**
+     * The first and the last UDP port the text of toxQaUdpPortsVariable names; {0, 0}, toxcore's
+     * own range, otherwise.
+     */
+    static std::pair<quint16, quint16> qaUdpPorts(const QString& text);
 
     ~ToxOptions();
     ToxOptions(ToxOptions&& from);

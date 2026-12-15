@@ -429,6 +429,7 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmedia.h
   src/model/air/airmediabox.cpp
   src/model/air/airmediabox.h
+  src/model/air/airchatsearchfolding.h
   src/model/air/airmediaclean.cpp
   src/model/air/airmediaclean.h
   src/model/air/airmention.cpp

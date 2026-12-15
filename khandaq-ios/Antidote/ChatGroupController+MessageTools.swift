@@ -75,19 +75,10 @@ extension ChatGroupController {
         }
     }
 
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): every loaded message, a search open or not: a search
+    /// leaves none out.
     func displayableRowCount() -> Int {
-        let loadedCount = min(visibleMessages, messages.count)
-        guard !messageSearchQuery.isEmpty else {
-            return loadedCount
-        }
-
-        var count = 0
-        for index in 0..<loadedCount {
-            if MessageSearchHighlighter.messageMatches(messages[index], query: messageSearchQuery) {
-                count += 1
-            }
-        }
-        return count
+        return min(visibleMessages, messages.count)
     }
 
     func messageEntry(atDisplayIndex index: Int) -> (message: OCTMessageAbstract, storageIndex: Int) {
@@ -104,21 +95,7 @@ extension ChatGroupController {
         guard index >= 0 else {
             return nil
         }
-        guard !messageSearchQuery.isEmpty else {
-            return index < loadedCount ? (messages[index], index) : nil
-        }
-
-        var seen = 0
-        for storageIndex in 0..<loadedCount {
-            if MessageSearchHighlighter.messageMatches(messages[storageIndex], query: messageSearchQuery) {
-                if seen == index {
-                    return (messages[storageIndex], storageIndex)
-                }
-                seen += 1
-            }
-        }
-
-        return nil
+        return index < loadedCount ? (messages[index], index) : nil
     }
 
     func quoteText(for message: OCTMessageAbstract) -> String? {
@@ -272,18 +249,18 @@ extension ChatGroupController {
     /// its entry, at its anchor, and a quote of any of them leads there; the row after one was the next item, or
     /// another message. nil when the log leaves the message out.
     func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
-        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+        if storageIndex >= 0, storageIndex < messages.count,
            let album = albumLog.album(containing: messages[storageIndex]) {
             let anchor = messages.indexOfObject(album.anchor)
             return anchor >= 0 ? displayIndex(forStorageIndex: anchor) : nil
         }
         // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file leads to its file, wherever the line stands.
-        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+        if storageIndex >= 0, storageIndex < messages.count,
            let file = lineLog.file(ofLine: messages[storageIndex]) {
             let at = messages.indexOfObject(file)
             return at >= 0 ? displayIndex(forStorageIndex: at) : nil
         }
-        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
+        let merged = isMergedCaptionRow(storageIndex: storageIndex)
         return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
     }
 
@@ -326,19 +303,13 @@ extension ChatGroupController {
     }
 
     /// KHANDAQ (28.11.2026, the tap on a quote): the row of the log that shows the message at `storageIndex`; nil when
-    /// it is not loaded, or a search leaves it out (messageEntry(atDisplayIndex:)).
+    /// it is not loaded. A search leaves no message out (inbox #114).
     func displayIndex(forStorageIndex storageIndex: Int) -> Int? {
         let loadedCount = min(visibleMessages, messages.count)
         guard storageIndex >= 0, storageIndex < loadedCount else {
             return nil
         }
-        guard !messageSearchQuery.isEmpty else {
-            return storageIndex
-        }
-        guard MessageSearchHighlighter.messageMatches(messages[storageIndex], query: messageSearchQuery) else {
-            return nil
-        }
-        return (0..<storageIndex).filter { MessageSearchHighlighter.messageMatches(messages[$0], query: messageSearchQuery) }.count
+        return storageIndex
     }
 
     func appendQuote(from message: OCTMessageAbstract) {
@@ -383,7 +354,7 @@ extension ChatGroupController {
 
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.3): an album picked goes whole.
         let toRemove = picked.flatMap { entry -> [OCTMessageAbstract] in
-            return messageSearchQuery.isEmpty ? albumLog.rows(pickedWith: entry.message) : [entry.message]
+            return albumLog.rows(pickedWith: entry.message)
         }
         // KHANDAQ (inbox #146, docs/MESSAGE-MENU.md 2.2): a photo or a video goes with the caption under it, the way its
         // picture goes: from this phone, as a file of a group does here.
@@ -435,7 +406,7 @@ extension ChatGroupController {
     func pickedForForward(at rows: [IndexPath]) -> [MessageForwarder.Picked] {
         let forward = Self.oldestFirst(rows).map { indexPath -> MessageForwarder.Picked in
             let message = messageEntry(atDisplayIndex: indexPath.row).message
-            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+            if let album = albumLog.album(anchoredAt: message) {
                 return .album(album)
             }
             return MessageForwarder.picked(message, caption: pictureCaption(of: message), line: lineLog.line(of: message))
@@ -465,7 +436,7 @@ extension ChatGroupController {
     /// none and for an item of an album, whose caption is the album's.
     func pictureCaption(of message: OCTMessageAbstract) -> OCTMessageAbstract? {
         // KHANDAQ (15.12.2026, inbox #171): a forwarded file goes with its line instead (lineLog).
-        guard !message.isInvalidated, messageSearchQuery.isEmpty, albumLog.album(containing: message) == nil,
+        guard !message.isInvalidated, albumLog.album(containing: message) == nil,
               lineLog.line(of: message) == nil else {
             return nil
         }
@@ -483,7 +454,7 @@ extension ChatGroupController {
             let message = entry.message
             // KHANDAQ (media albums): an album says its caption, else what it holds, in the words of this device (task
             // 25: the quote of a reply is written in the words every client reads, a copy in the person's own).
-            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+            if let album = albumLog.album(anchoredAt: message) {
                 return album.captionText ?? MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
             }
             return quoteText(for: message)
@@ -612,9 +583,10 @@ extension ChatGroupController: ChatSearchStepperHost {
         guard let tableView = tableView else {
             return
         }
-        // Only the match the steps stand at glows.
+        // Only the match the steps stand at glows: the row that draws it (searchRow).
         tableView.visibleCells.forEach { AirBubbleLight.endGlow(on: $0) }
-        _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
+        let row = searchRow(of: message, at: storageIndex)
+        _ = replyController.bringUp(row.message, at: row.storageIndex, of: messages, tableView: tableView, theme: theme,
                                     displayRow: { [weak self] storageIndex in
                                         self?.displayIndex(forStorageIndex: storageIndex)
                                     },
@@ -622,6 +594,28 @@ extension ChatGroupController: ChatSearchStepperHost {
                                         self?.loadHistory(through: storageIndex)
                                     },
                                     closeSearch: nil)
+    }
+
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the row that draws `message`, found by a search: its own;
+    /// a caption merged into its file, its file's; an item or the caption of an album, the album's; the line of a
+    /// forwarded file, the file's.
+    func searchRow(of message: OCTMessageAbstract, at storageIndex: Int)
+        -> (message: OCTMessageAbstract, storageIndex: Int) {
+        guard !message.isInvalidated else {
+            return (message, storageIndex)
+        }
+        if let album = albumLog.album(containing: message) {
+            let index = messages.indexOfObject(album.anchor)
+            return index >= 0 ? (album.anchor, index) : (message, storageIndex)
+        }
+        if let file = lineLog.file(ofLine: message) {
+            let index = messages.indexOfObject(file)
+            return index >= 0 ? (file, index) : (message, storageIndex)
+        }
+        if isMergedCaptionRow(storageIndex: storageIndex), storageIndex + 1 < messages.count {
+            return (messages[storageIndex + 1], storageIndex + 1)
+        }
+        return (message, storageIndex)
     }
 }
 
@@ -652,7 +646,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// and while a search shows the entries one by one. KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file,
     /// which its row draws, whatever the file is.
     func captionDeleted(with entry: (message: OCTMessageAbstract, storageIndex: Int)) -> OCTMessageAbstract? {
-        guard messageSearchQuery.isEmpty, !entry.message.isInvalidated, entry.message.messageFile != nil,
+        guard !entry.message.isInvalidated, entry.message.messageFile != nil,
               albumLog.album(containing: entry.message) == nil,
               entry.storageIndex >= 0, entry.storageIndex < messages.count,
               messages[entry.storageIndex].uniqueIdentifier == entry.message.uniqueIdentifier,
@@ -815,7 +809,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
     func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
         // KHANDAQ (15.12.2026, inbox #171): never the line of a forwarded file or album, which no edit changes.
-        guard groupTakesOurMessages, !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty,
+        guard groupTakesOurMessages, !(cell is ChatBaseTextCell),
               let caption = captionShown(under: message), lineLog.file(ofLine: caption) == nil,
               albumLog.album(containing: message)?.isForwarded != true,
               ChatMessageEditRules.canEditGroupMessage(caption) else {

@@ -242,7 +242,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
             return EmojiRules.isBlank(drawn) ? nil : drawn
         }
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
-        bubbleView.showText(shownCaption ?? "", formatted: true)
+        bubbleView.showText(shownCaption ?? "", searched: fileModel.searchHighlight, formatted: true)
 
         canBeCopied = false
         // KHANDAQ (#192): files, photos and voice notes take reactions too.

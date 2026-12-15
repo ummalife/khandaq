@@ -37,6 +37,7 @@
 		KHNAMES0000000000000006 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
 		KHNAMES0000000000000005 /* name_char_classes.json in Resources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000004 /* name_char_classes.json */; };
 		KHNAMES0000000000000003 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
+		CSFOLD020000000000000114 /* ChatSearchFolding.swift in Sources */ = {isa = PBXBuildFile; fileRef = CSFOLD010000000000000114 /* ChatSearchFolding.swift */; };
 		E27TAB030612000000000027 /* EmojiRulesTables.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27TAB010612000000000027 /* EmojiRulesTables.swift */; };
 		E27RUL030612000000000027 /* EmojiRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = E27RUL010612000000000027 /* EmojiRules.swift */; };
 		KHNAMES0000000000000002 /* KhandaqNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000001 /* KhandaqNames.swift */; };
@@ -885,6 +886,7 @@
 		KHNAMES0000000000000007 /* NameRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameRulesTests.swift; sourceTree = "<group>"; };
 		KHNAMES0000000000000004 /* name_char_classes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = name_char_classes.json; sourceTree = "<group>"; };
 		KHNAMES0000000000000001 /* KhandaqNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KhandaqNames.swift; sourceTree = "<group>"; };
+		CSFOLD010000000000000114 /* ChatSearchFolding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSearchFolding.swift; sourceTree = "<group>"; };
 		E27TAB010612000000000027 /* EmojiRulesTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRulesTables.swift; sourceTree = "<group>"; };
 		E27RUL010612000000000027 /* EmojiRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRules.swift; sourceTree = "<group>"; };
 		KHPUSHNTFT000000000001 /* PushNotifyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushNotifyTests.swift; sourceTree = "<group>"; };
@@ -2098,6 +2100,7 @@
 				KHNAMES000000000000000B /* NameDisplay.swift */,
 				KHNAMES0000000000000001 /* KhandaqNames.swift */,
 				E27TAB010612000000000027 /* EmojiRulesTables.swift */,
+				CSFOLD010000000000000114 /* ChatSearchFolding.swift */,
 				E27RUL010612000000000027 /* EmojiRules.swift */,
 				113F03411CB31DD60009ABE1 /* AlertAudioPlayer.swift */,
 				11B2534E1C4AD2550068F47C /* AudioPlayer.swift */,
@@ -3146,6 +3149,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CSFOLD020000000000000114 /* ChatSearchFolding.swift in Sources */,
 				KQLANG250000000000000011 /* AppStrings.swift in Sources */,
 				KQLANG250000000000000021 /* AppLanguageList.swift in Sources */,
 				KHNAMES0000000000000016 /* OwnNameCheck.swift in Sources */,

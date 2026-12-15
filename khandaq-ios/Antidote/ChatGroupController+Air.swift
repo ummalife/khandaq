@@ -590,7 +590,7 @@ extension ChatGroupController {
         let count = displayableRowCount()
         var next = row + step
         while next >= 0 && next < count {
-            guard messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
+            guard isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
                 return next
             }
             next += step

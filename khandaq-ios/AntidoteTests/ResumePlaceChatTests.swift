@@ -162,6 +162,63 @@ final class ResumePlaceChatTests: XCTestCase {
         XCTAssertLessThan(screen.visibleMessages, 5_100, "the window reaches the place, not the whole history")
     }
 
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a search of a conversation of 20 000 messages. The words of
+    /// its messages are read once on the main thread; each query is looked through off it (ChatSearchStepper.found), a
+    /// newer one cancelling an older one under way. The times go to the log (KQ-SEARCH-TIMING) and to a file.
+    func testASearchOfTwentyThousandMessagesIsLookedThroughOffTheMainThread() throws {
+        let world = try self.world(.person, lines: 20_000)
+        let screen = try XCTUnwrap(try show(world) as? ChatPrivateController)
+        let messages = screen.searchMessages
+        XCTAssertEqual(messages.count, 20_000)
+        var started = CFAbsoluteTimeGetCurrent()
+        var words: [String?] = []
+        words.reserveCapacity(messages.count)
+        for index in 0..<messages.count {
+            words.append(MessageSearchHighlighter.searchedWords(of: messages[index]))
+        }
+        let read = (CFAbsoluteTimeGetCurrent() - started) * 1000
+        // Longer words, as people write them: 20 000 messages of 40 to 200 letters in five scripts.
+        let samples = ["We meet here, at the north exit, after the second prayer",
+                       "Привет! Встретимся у северного выхода после второй молитвы",
+                       "مرحبا، نلتقي عند المخرج الشمالي بعد الصلاة الثانية",
+                       "Merhaba, İkinci namazdan sonra kuzey çıkışında buluşalım",
+                       "Γεια σου, θα συναντηθούμε στη βόρεια έξοδο"]
+        let long: [String?] = (0..<20_000).map { index in
+            "\(samples[index % samples.count]) \(index)" + String(repeating: " ok", count: index % 50)
+        }
+        var lines = ["read of 20000 messages on the main thread: \(Int(read)) ms"]
+        for query in ["exit", "ВЫХОДА", "المخرج", "zzqxj", "Line 19999"] {
+            for (name, corpus) in [("log", words), ("long", long)] {
+                started = CFAbsoluteTimeGetCurrent()
+                let found = ChatSearchStepper.found(in: corpus, query: query, cancelled: { false })
+                let took = Int((CFAbsoluteTimeGetCurrent() - started) * 1000)
+                lines.append("\(name) \(query): \(found?.count ?? -1) found in \(took) ms")
+            }
+        }
+        // Folded once for the number of messages, then each query against the folded words, as the steps do it.
+        for (name, corpus) in [("log", words), ("long", long)] {
+            started = CFAbsoluteTimeGetCurrent()
+            let folded = corpus.map { $0.map { NSString(string: ChatSearchFolding.fold($0)) } }
+            lines.append("\(name) folded once: \(Int((CFAbsoluteTimeGetCurrent() - started) * 1000)) ms")
+            for query in ["exit", "ВЫХОДА", "zzqxj", "Line 19999"] {
+                started = CFAbsoluteTimeGetCurrent()
+                let found = ChatSearchStepper.found(inFolded: folded, query: query, cancelled: { false })
+                let took = Int((CFAbsoluteTimeGetCurrent() - started) * 1000)
+                XCTAssertEqual(found, ChatSearchStepper.found(in: corpus, query: query, cancelled: { false }), query)
+                lines.append("\(name) folded \(query): \(found?.count ?? -1) found in \(took) ms")
+            }
+        }
+        XCTAssertEqual(ChatSearchStepper.found(in: words, query: "Line 19999", cancelled: { false })?.count, 1)
+        // A newer query cancels an older one under way: it gives up at its next look at the clock of the work.
+        var asked = 0
+        XCTAssertNil(ChatSearchStepper.found(in: long, query: "exit", cancelled: {
+            asked += 1
+            return asked > 2
+        }))
+        XCTAssertEqual(ChatSearchStepper.typingRest, 0.25)
+        print("KQ-SEARCH-TIMING " + lines.joined(separator: " | "))
+    }
+
     /// Section 5: a chat whose history goes, or that is deleted, takes its place along, and its screen, closing after,
     /// writes none; opened again it keeps a place anew.
     func testAChatGoneKeepsNoPlace() throws {

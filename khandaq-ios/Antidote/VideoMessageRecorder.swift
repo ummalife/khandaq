@@ -61,6 +61,19 @@ final class VideoMessageRecorder {
     /// The source failed: nothing will be sent; on the main queue.
     var onFailure: (() -> Void)?
     private(set) var elapsedMs = 0
+    /// KHANDAQ (APP-10, 16.12.2026): when the recording began by the clock of the frames (CACurrentMediaTime), set as
+    /// its first picture is written; on the main queue.
+    private(set) var beganAt: CFTimeInterval?
+
+    /// KHANDAQ (APP-10, 16.12.2026): the time recorded at `now`, read once a frame for the ring (VideoMessageSession):
+    /// of a camera, by the clock since the recording began, so the ring moves between its pictures too, never short of
+    /// what is written nor past the minute; of a source that is not live (a file of the tests), what is written.
+    func recordedMs(now: CFTimeInterval = CACurrentMediaTime()) -> Int {
+        guard source.isLive, let began = beganAt else {
+            return elapsedMs
+        }
+        return min(VideoMessage.Limits.maxMs, max(elapsedMs, Int((now - began) * 1_000)))
+    }
 
     init(source: VideoMessageSource = VideoMessageRecorder.makeSource(), settings: VideoMessageWriter.Settings? = nil,
          url: URL = VideoMessageRecorder.directory().appendingPathComponent(UUID().uuidString + ".mp4")) throws {
@@ -100,6 +113,9 @@ final class VideoMessageRecorder {
             }
             DispatchQueue.main.async {
                 self.elapsedMs = elapsed
+                if self.beganAt == nil {
+                    self.beganAt = CACurrentMediaTime() - Double(elapsed) / 1_000
+                }
                 self.onProgress?(elapsed)
                 if minute && !self.minuteSaid {
                     self.minuteSaid = true

@@ -136,6 +136,14 @@ final class VideoMessageSession {
     private(set) var pending: VideoMessageOutgoing?
     /// What the last ending did: for the tests and the screen reader.
     private(set) var lastEnd: VideoMessage.After?
+    /// KHANDAQ (APP-10, 16.12.2026): the ring of the recording, once a frame of the screen, reading the time recorded
+    /// once a frame, where each picture of the camera stepped it.
+    private(set) lazy var recordingFrames = CircleFrames { [weak self] in
+        guard let self = self, let recorder = self.recorder, let view = self.recordingView else {
+            return
+        }
+        view.progress = CGFloat(recorder.recordedMs()) / CGFloat(VideoMessage.Limits.maxMs)
+    }
 
     init(host: UIView?, presenter: UIViewController?, field: UIView?, send: @escaping Send) {
         self.host = host
@@ -191,9 +199,6 @@ final class VideoMessageSession {
         }
         show(view)
         recordingView = view
-        recorder.onProgress = { [weak view] ms in
-            view?.progress = CGFloat(ms) / CGFloat(VideoMessage.Limits.maxMs)
-        }
         recorder.onMinute = { [weak self] in
             self?.onMinute?()
         }
@@ -202,12 +207,14 @@ final class VideoMessageSession {
                 return
             }
             self.recorder = nil
+            self.recordingFrames.stop()
             self.takeDown(self.recordingView)
             self.recordingView = nil
             self.sayFailed()
             self.onCannotRecord?()
         }
         recorder.start()
+        recordingFrames.start()
     }
 
     /// The recording is locked: Stop, Switch camera and Cancel stand ready.
@@ -222,6 +229,7 @@ final class VideoMessageSession {
     /// The recording ended: the finger lifted (`locked` false), Stop on a locked one, the minute, or a cancel.
     func recordingEnded(cancelled: Bool, locked: Bool, done: ((VideoMessage.After?) -> Void)? = nil) {
         gate.end()
+        recordingFrames.stop()
         takeDown(recordingView)
         recordingView = nil
         guard let recorder = recorder else {
@@ -293,6 +301,7 @@ final class VideoMessageSession {
 
     /// Leaving the conversation: a recording is cancelled and a preview deleted; nothing goes.
     func tearDown() {
+        recordingFrames.stop()
         recorder?.cancel()
         recorder = nil
         takeDown(recordingView)

@@ -5,7 +5,8 @@ KHANDAQ (NOT-03, docs/WAKE.md 5.6; the lead's decision D1 of 14.12.2026). A walk
 the computer: KHANDAQ_QA_WAKE_RELAY (the URL of its /wake) and KHANDAQ_QA_WAKE_ANCHORS (a PEM file of its CA), as the
 desktop takes them. In a release build either would let whoever sets the environment of the process send every call
 to the push relay somewhere else and trust a certificate of their own for it, so both are read only inside
-`#if DEBUG`. This check reads every Swift, Objective-C and C file of khandaq-ios outside Pods and fails when the name
+`#if DEBUG`. KHANDAQ_QA_CALL_MEDIA (task 33) gives a walk on the simulator calls with a drawn picture and silence, and
+no microphone, camera, speaker, CallKit or audio session of the computer; nothing of it belongs in a release build. This check reads every Swift, Objective-C and C file of khandaq-ios outside Pods and fails when the name
 of a KHANDAQ_QA_ variable stands anywhere but inside an `#if DEBUG` block (its `#else` branch does not count). A name
 may stand outside once, as the value of a constant CONSTANTS lists, and every use of that constant must then stand
 inside `#if DEBUG` in turn. The test targets, which set the variables and ship in no build, are not read.
@@ -23,7 +24,7 @@ IOS = ROOT / "khandaq-ios"
 NAME = re.compile(r"KHANDAQ_QA_[A-Z0-9_]+")
 SUFFIXES = {".swift", ".m", ".mm", ".h", ".c"}
 # The hooks that must exist: a check that finds none of them is reading the wrong tree.
-REQUIRED = {"KHANDAQ_QA_WAKE_RELAY", "KHANDAQ_QA_WAKE_ANCHORS"}
+REQUIRED = {"KHANDAQ_QA_WAKE_RELAY", "KHANDAQ_QA_WAKE_ANCHORS", "KHANDAQ_QA_CALL_MEDIA"}
 # (file, name): the constant whose declaration in that file may hold the name outside #if DEBUG. Every use of the
 # constant in the shipped code stands inside #if DEBUG, as a name does.
 CONSTANTS = {

@@ -265,6 +265,38 @@ enum QaCommandHandler {
             }
             logDone(action, detail: "person=\(key.prefix(64)) seconds=\(seconds) line=\(outcome.line ?? "")")
 
+        case "call":
+            // KHANDAQ (task 33): call?key=<the first 8 or more hex digits of a friend's public key>&video=1|0, as the
+            // call buttons of the chat start one.
+            guard let key = param("key"), let chat = callChat(keyPrefix: key, toxManager: toxManager) else {
+                logFail(action, reason: "friend_not_found")
+                return
+            }
+            let video = param("video") == "1"
+            coordinator.callCoordinator.callToChat(chat, enableVideo: video)
+            logDone(action, detail: "key=\(key.prefix(8).uppercased()) video=\(video ? 1 : 0)")
+
+        case "answer":
+            // KHANDAQ (task 33): answer?video=1|0, as the buttons of the incoming call answer it.
+            let video = param("video") == "1"
+            coordinator.callCoordinator.answerCall(enableVideo: video)
+            logDone(action, detail: "video=\(video ? 1 : 0)")
+
+        case "hangup":
+            // KHANDAQ (task 33): the end button of the call, or the decline of a call that rings.
+            coordinator.callCoordinator.declineCall(callWasRemoved: false)
+            logDone(action, detail: "ok=1")
+
+        case "camera":
+            // KHANDAQ (task 33): camera?on=1|0, the camera button of the call screen (video on in a call with sound).
+            let on = param("on") == "1"
+            let pressed = coordinator.callCoordinator.qaCamera(on: on)
+            logDone(action, detail: "on=\(on ? 1 : 0) pressed=\(pressed ? 1 : 0)")
+
+        case "call_state":
+            // KHANDAQ (task 33): what the call screen goes by: the call, the frames that came, the feed.
+            logDone(action, detail: coordinator.callCoordinator.qaCallState())
+
         case "accept_friend":
             guard let toxId = param("tox_id"), !toxId.isEmpty else {
                 logFail(action, reason: "missing_tox_id")
@@ -415,6 +447,20 @@ enum QaCommandHandler {
                 return
             }
         }
+    }
+
+    /// KHANDAQ (task 33): the chat of the friend whose public key begins with `keyPrefix` (8 hex digits or more).
+    private static func callChat(keyPrefix: String, toxManager: OCTManager) -> OCTChat? {
+        let key = normalizedPublicKey(keyPrefix)
+        guard key.count >= 8 else {
+            return nil
+        }
+        let friends = toxManager.objects.friends(predicate: NSPredicate(format: "publicKey BEGINSWITH[c] %@",
+                                                                        String(key.prefix(64))))
+        guard friends.count == 1 else {
+            return nil
+        }
+        return toxManager.chats.getOrCreateChat(with: friends[0])
     }
 
     private static func sendFriendMessage(publicKey: String, text: String, toxManager: OCTManager) {
@@ -736,3 +782,14 @@ enum QaCommandHandler {
     }
     #endif
 }
+
+#if DEBUG
+/// KHANDAQ (task 33): the media of the calls of a walk on the simulator, Debug builds only:
+/// KHANDAQ_QA_CALL_MEDIA=1 in the environment. objcTox then sends a drawn picture and silence and plays nothing
+/// (OCTVideoEngine qaCallMediaOn), and the app asks for no microphone or camera, rings through no CallKit, plays no
+/// sound and sets up no audio session: nothing of the computer the simulator runs on is opened. A Release build has
+/// none of it (scripts/check-ios-qa-hooks.py).
+enum CallQAMedia {
+    static let isOn = ProcessInfo.processInfo.environment["KHANDAQ_QA_CALL_MEDIA"] == "1"
+}
+#endif

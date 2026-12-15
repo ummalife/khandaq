@@ -411,6 +411,14 @@ enum AirCallAccess {
 
     /// The camera for a video call: asks once, then answers on the main queue.
     static func requestCamera(_ completion: @escaping (Bool) -> Void) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA sends a drawn picture and opens no camera, so it asks
+        // for none (CallQAMedia).
+        if CallQAMedia.isOn {
+            completion(true)
+            return
+        }
+        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
             case .authorized:
                 completion(true)

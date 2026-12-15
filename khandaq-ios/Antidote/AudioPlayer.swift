@@ -11,6 +11,12 @@ class AudioPlayer {
     fileprivate var players = [KhandaqSound: AVAudioPlayer]()
 
     func playSound(_ sound: KhandaqSound, loop: Bool) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA plays nothing on the computer (CallQAMedia).
+        if CallQAMedia.isOn {
+            return
+        }
+        #endif
         guard let player = playerForSound(sound) else {
             return
         }

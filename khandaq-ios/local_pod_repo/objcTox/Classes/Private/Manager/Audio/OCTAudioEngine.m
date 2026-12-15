@@ -10,6 +10,9 @@
 #import "OCTCallAudioSender.h"
 #import "OCTCallMediaStats.h"
 #import "OCTLogging.h"
+#if DEBUG
+#import "OCTVideoEngine.h"
+#endif
 
 @import AVFoundation;
 @import AudioToolbox;
@@ -470,6 +473,11 @@ static OSStatus OCTVoiceInputAvailable(void *inRefCon,
 // object alive across the call. Every read below takes a local strong ref before use.
 @property (atomic, strong) OCTVoiceUnitIO *voiceIO;
 #endif
+#if DEBUG
+// KHANDAQ (task 33): the silence a walk sends in place of the microphone (OCTVideoEngine qaCallMediaOn); set and cleared
+// on the main thread, read by isAudioRunning from any thread.
+@property (atomic, strong) dispatch_source_t qaSilenceTimer;
+#endif
 
 @end
 
@@ -627,6 +635,12 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
               reconfigureSession:(BOOL)reconfigureSession
                            error:(NSError **)error
 {
+#if DEBUG
+    if ([OCTVideoEngine qaCallMediaOn]) {
+        [self qaStartSilence];
+        return YES;
+    }
+#endif
 #if TARGET_OS_IPHONE
     if (! [self ensureRecordPermission:error]) {
         OCTLogError(@"Cannot start audio flow without microphone permission: %@", error ? *error : nil);
@@ -727,6 +741,12 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
 
 - (BOOL)stopAudioFlow:(NSError **)error
 {
+#if DEBUG
+    if ([OCTVideoEngine qaCallMediaOn]) {
+        [self qaStopSilence];
+        return YES;
+    }
+#endif
 #if TARGET_OS_IPHONE
     if (self.voiceIO) {
         [self.voiceIO stop];
@@ -755,6 +775,13 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
 
 - (void)provideAudioFrames:(OCTToxAVPCMData *)pcm sampleCount:(OCTToxAVSampleCount)sampleCount channels:(OCTToxAVChannels)channels sampleRate:(OCTToxAVSampleRate)sampleRate fromFriend:(OCTToxFriendNumber)friendNumber
 {
+#if DEBUG
+    if ([OCTVideoEngine qaCallMediaOn]) {
+        // Counted for the call log as the playout counts it, and played nowhere.
+        OCTCallMediaStatsAdd([OCTCallMediaStats sharedStats], OCTCallMediaCounterAudioReceived, 1);
+        return;
+    }
+#endif
 #if TARGET_OS_IPHONE
     OCTVoiceUnitIO *io = self.voiceIO; // atomic getter → strong ref, safe against concurrent stop
     if (io) {
@@ -787,6 +814,11 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
 
 - (BOOL)isAudioRunning:(NSError **)error
 {
+#if DEBUG
+    if ([OCTVideoEngine qaCallMediaOn]) {
+        return self.qaSilenceTimer != nil;
+    }
+#endif
 #if TARGET_OS_IPHONE
     OCTVoiceUnitIO *io = self.voiceIO;
     if (io) {
@@ -795,6 +827,59 @@ static const useconds_t kOCTAudioQueueSendRetryPauseUs = 500;
 #endif
     return self.inputQueue.running && self.outputQueue.running;
 }
+
+#if DEBUG
+#pragma mark - KHANDAQ (task 33) the silence of a walk, Debug builds only
+
+/// 20 ms of silence at 48 kHz, mono, every 20 ms while the microphone is on, counted as the microphone's would be; no
+/// audio unit, queue or session is touched.
+- (void)qaStartSilence
+{
+    if (self.qaSilenceTimer) {
+        return;
+    }
+    dispatch_queue_t queue = dispatch_queue_create("me.dvor.objcTox.OCTAudioEngine.qaSilence", DISPATCH_QUEUE_SERIAL);
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), 20 * NSEC_PER_MSEC, NSEC_PER_MSEC);
+    __weak OCTAudioEngine *weakSelf = self;
+    dispatch_source_set_event_handler(timer, ^{
+        static OCTToxAVPCMData silence[960];
+        OCTAudioEngine *engine = weakSelf;
+        if (! engine.enableMicrophone) {
+            return;
+        }
+        OCTCallMediaSendResult result = [engine.toxav trySendAudioFrame:silence
+                                                            sampleCount:960
+                                                               channels:1
+                                                             sampleRate:48000
+                                                               toFriend:engine.friendNumber];
+        OCTCallMediaStats *stats = [OCTCallMediaStats sharedStats];
+        if (result == OCTCallMediaSendResultSent) {
+            OCTCallMediaStatsAdd(stats, OCTCallMediaCounterAudioSent, 1);
+        }
+        else if (result == OCTCallMediaSendResultBusy) {
+            OCTCallMediaStatsAdd(stats, OCTCallMediaCounterAudioDroppedBusy, 1);
+        }
+        else {
+            OCTCallMediaStatsAdd(stats, OCTCallMediaCounterAudioFailed, 1);
+        }
+    });
+    self.qaSilenceTimer = timer;
+    dispatch_resume(timer);
+    OCTLogInfo(@"QA call media: silence in place of the microphone");
+}
+
+- (void)qaStopSilence
+{
+    dispatch_source_t timer = self.qaSilenceTimer;
+    if (! timer) {
+        return;
+    }
+    dispatch_source_cancel(timer);
+    self.qaSilenceTimer = nil;
+    OCTLogInfo(@"QA call media: silence stops");
+}
+#endif
 
 - (void)makeQueues:(NSError **)error
 {

@@ -12,6 +12,7 @@
 #import <objcTox/OCTChatBadgeRules.h>
 #import <objcTox/OCTAutoDelete.h>
 #import <objcTox/OCTAutoDeleteBook.h>
+#import <objcTox/OCTGroupWrittenTime.h>
 #import <objcTox/OCTGroupContactExchange.h>
 #import <objcTox/OCTFileReoffer.h>
 #import <objcTox/OCTManager.h>

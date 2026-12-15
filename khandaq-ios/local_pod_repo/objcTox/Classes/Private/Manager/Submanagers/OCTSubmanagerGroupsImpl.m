@@ -44,6 +44,7 @@
 #import "OCTSettingsStorageObject.h"
 #import "OCTFileReplyPacket.h"
 #import "OCTAutoDeleteBook.h"
+#import "OCTGroupWrittenTime.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -159,6 +160,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // our own old texts when the members hand them back after a leave and a rejoin. Made when first asked for.
 @property (nonatomic, strong) OCTGroupOwnKeys *ownKeys;
 @property (nonatomic, strong) OCTGroupOwnSentLedger *ownSentLedger;
+// KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the packets 02 69 that came before their texts. Made when
+// first asked for (-groupWrittenTimes).
+@property (nonatomic, strong) OCTGroupWrittenTime *writtenTimes;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -4738,6 +4742,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [self noteChatBadgeMentionInMessage:stored text:message authorHex:senderPubkeyHex chat:chat];
         // KHANDAQ (task 31): the end its author sent before it, if one waits.
         [[self autoDeleteBook] judgeGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 3): and when it was written, if its packet
+        // came first.
+        [self takeWaitingWrittenTimeForGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -7384,6 +7391,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 4 and 6.1): an end of a member's message (02 68), first hand from its author.
     if ([OCTSubmanagerGroupsImpl isAutoDeleteEndPacket:data]) {
         [self takeAutoDeleteEndPacket:data groupNumber:groupNumber peerId:peerId privately:NO];
+        return;
+    }
+
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a member's text that waited on their device was
+    // written (02 69), first hand from its author; a wrong one is dropped here.
+    if ([OCTGroupWrittenTime isWrittenTimePacket:data]) {
+        [self takeWrittenTimePacket:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -11060,8 +11074,13 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return YES;
     }
 
+    // KHANDAQ (MSG-35): its row is dated when it was written.
+    const NSTimeInterval writtenAt = pendingMessage.dateInterval;
     [self recordOwnGroupText:text messageId:(OCTToxMessageId)messageId selfKeyHex:selfKeyHex chatIdHex:chatIdHex];
     [realmManager markGroupPendingMessageSent:pendingMessage messageId:messageId];
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 2): one toxcore took more than 10 s after it was
+    // written says when, right after it; each part of a long text and a caption by its own row and id.
+    [self sendWrittenTimeOfGroupMessageId:messageId writtenAt:writtenAt groupNumber:groupNumber];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): a waiting text's end goes once it went with its id.
     [self autoDeleteOwnGroupMessage:pendingMessage inChat:chat sendEnd:YES];
     [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
@@ -12938,6 +12957,127 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         ? @"group_system_privacy_private"
         : @"group_system_privacy_public";
     return [[NSBundle mainBundle] localizedStringForKey:key value:key table:nil];
+}
+
+#pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)
+
+/// The packets that came before their texts; made when first asked for. Main thread.
+- (OCTGroupWrittenTime *)groupWrittenTimes
+{
+    if (! self.writtenTimes) {
+        self.writtenTimes = [OCTGroupWrittenTime new];
+    }
+    return self.writtenTimes;
+}
+
+static int64_t OCTGroupWrittenNowMs(void)
+{
+    return (int64_t)llround([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
+/// Rule 2: a text of ours that toxcore took now with messageId, written at writtenAt (its row's time): its packet right
+/// after it, to the group, lossless, when it went more than 10 s after.
+- (void)sendWrittenTimeOfGroupMessageId:(uint32_t)messageId
+                              writtenAt:(NSTimeInterval)writtenAt
+                            groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    const int64_t writtenMs = (int64_t)llround(writtenAt * 1000.0);
+    if (messageId == 0 || ! [OCTGroupWrittenTime goesWithWrittenMs:writtenMs wentMs:OCTGroupWrittenNowMs()]) {
+        return;
+    }
+    NSData *packet = [OCTGroupWrittenTime packetWithMessageId:messageId writtenMs:writtenMs];
+    [self sendAutoDeletePacket:packet groupNumber:(int32_t)groupNumber peerKey:nil peerId:nil];
+}
+
+/// The newest text of the group that came live from authorKey with messageId: the key frozen on the row
+/// (freezeGroupTextSenderPubkeyOnMessage); never ours, a private one or a row of the history.
+- (nullable OCTMessageAbstract *)liveGroupTextInChat:(OCTChat *)chat
+                                           authorKey:(NSString *)authorKey
+                                           messageId:(uint32_t)messageId
+{
+    if (! chat || authorKey.length == 0 || messageId == 0) {
+        return nil;
+    }
+    NSPredicate *predicate =
+        [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText != nil AND messageText.messageId == %d "
+                                         @"AND groupHistorySync == NO AND groupPrivateMessage == NO "
+                                         @"AND groupPrivatePeerPubkey ==[c] %@",
+                                         chat.uniqueIdentifier, (int)messageId, authorKey];
+    RLMResults *rows = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
+                                                                         predicate:predicate]
+                        sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
+    return rows.firstObject;
+}
+
+/// Rules 3 to 5: the text is dated by the packet from now on, never later than it came (tssent, which shownDateInterval
+/// reads), when it takes it; it stays where it came (dateInterval and sortTimestamp keep the arrival).
+- (void)dateGroupText:(OCTMessageAbstract *)row authorKey:(NSString *)authorKey packet:(OCTGroupWrittenTimePacket *)packet
+{
+    if (! row || row.isInvalidated) {
+        return;
+    }
+    const int64_t arrivedMs = (int64_t)llround(row.dateInterval * 1000.0);
+    const int64_t sentMs = row.tssent > 0 ? (int64_t)llround(row.tssent * 1000.0) : 0;
+    if (! [OCTGroupWrittenTime textOfAuthorKey:row.groupPrivatePeerPubkey ?: @""
+                                     messageId:(uint32_t)row.messageText.messageId
+                                     arrivedMs:arrivedMs
+                                        sentMs:sentMs
+                            takesPacketFromKey:authorKey
+                                        packet:packet]) {
+        return;
+    }
+    const NSTimeInterval written = (NSTimeInterval)packet.writtenMs / 1000.0;
+    [[self.dataSource managerGetRealmManager] updateObject:row withBlock:^(OCTMessageAbstract *abstract) {
+        if (abstract.tssent <= 0) {
+            abstract.tssent = MIN(written, abstract.dateInterval);
+        }
+    }];
+}
+
+/// A 02 69 of a member: its text takes it, or it waits for its text.
+- (void)takeWrittenTimePacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    OCTGroupWrittenTimePacket *packet = [OCTGroupWrittenTime readPacket:data];
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! packet || ! chat) {
+        return;
+    }
+    __block NSString *senderKey = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        senderKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+    }];
+    if (senderKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE) {
+        return;
+    }
+    OCTMessageAbstract *row = [self liveGroupTextInChat:chat authorKey:senderKey messageId:packet.messageId];
+    if (! row) {
+        // Its text has not come: it waits for it 60 s. A row relayed from the history came no other way, and keeps
+        // its record's time.
+        [[self groupWrittenTimes] holdPacket:packet
+                                     fromKey:senderKey
+                                    groupKey:chat.uniqueIdentifier
+                                       nowMs:OCTGroupWrittenNowMs()];
+        return;
+    }
+    [self dateGroupText:row authorKey:senderKey packet:packet];
+}
+
+/// A member's text that came live, stored: the packet of its author that waits for it, if any, dates it.
+- (void)takeWaitingWrittenTimeForGroupMessage:(nullable OCTMessageAbstract *)stored
+                                       inChat:(OCTChat *)chat
+                                    authorKey:(nullable NSString *)authorKey
+{
+    if (! stored || stored.isInvalidated || ! stored.messageText || authorKey.length == 0 || ! self.writtenTimes) {
+        return;
+    }
+    OCTGroupWrittenTimePacket *packet =
+        [self.writtenTimes takePacketOfAuthorKey:authorKey
+                                       messageId:(uint32_t)stored.messageText.messageId
+                                        groupKey:chat.uniqueIdentifier
+                                           nowMs:OCTGroupWrittenNowMs()];
+    if (packet) {
+        [self dateGroupText:stored authorKey:authorKey packet:packet];
+    }
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

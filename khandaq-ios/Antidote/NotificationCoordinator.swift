@@ -59,8 +59,12 @@ enum NotificationFreshness {
 
     /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the send time `message` is judged by: its tssent, but none (0)
     /// for a file of a group, which is told as it came, as before; the time it says it was sent dates its row only.
+    /// KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): nor for a text of a group, whose tssent is the time
+    /// its author's 02 69 said it was written: it is told as it came, as before.
     static func sentAt(of message: OCTMessageAbstract) -> TimeInterval {
-        return (message.messageFile?.groupMsgIdHashHex ?? "").isEmpty ? message.tssent : 0
+        let groupFile = !(message.messageFile?.groupMsgIdHashHex ?? "").isEmpty
+        let groupText = message.messageText != nil && !(message.groupPrivatePeerPubkey ?? "").isEmpty
+        return groupFile || groupText ? 0 : message.tssent
     }
 
     /// `tssent` is the sender's send time (0 without msgV3).

@@ -419,7 +419,7 @@ public final class KhandaqPushCapability
 
     /**
      * KHANDAQ (0.2.56): the proxy for a request to the relay, or null for the usual way. Through Orbot while the
-     * app talks through it, as the wake itself goes (HelperFriend.friend_do_actual_weburl_call): a registration
+     * app talks through it, as the wake itself goes (HelperFriend.send_wake_request): a registration
      * shows the relay this phone's address, and with push on by default every install registers now.
      */
     static Proxy relayProxy(final boolean orbotEnabled)

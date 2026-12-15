@@ -28,7 +28,7 @@ final class DirectTextStamps
     /**
      * The least time between two texts to one person. A wake push finds its message by sent time, in a window that
      * reaches PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev back, and takes the earliest row in it
-     * (update_message_in_db_sent_push_set).
+     * (HelperMessage.outgoing_message_for_wake).
      */
     static final long MIN_GAP_MS = TRIFAGlobals.PUSH_URL_TRIGGER_GET_MESSAGE_FOR_delta_ms_prev + 1L;
 

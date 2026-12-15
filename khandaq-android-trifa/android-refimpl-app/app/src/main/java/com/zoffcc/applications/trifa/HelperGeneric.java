@@ -126,7 +126,6 @@ import static com.zoffcc.applications.trifa.CallingActivity.send_sps_pps_every_x
 import static com.zoffcc.applications.trifa.CallingActivity.set_vdelay_every_x_frames;
 import static com.zoffcc.applications.trifa.CallingActivity.set_vdelay_every_x_frames_current;
 import static com.zoffcc.applications.trifa.Callstate.java_video_encoder_first_frame_in;
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_msgv3_capability;
 import static com.zoffcc.applications.trifa.HelperFriend.main_get_friend;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
@@ -3991,7 +3990,8 @@ public class HelperGeneric
 
                 if (need_call_push_url)
                 {
-                    friend_call_push_url(f.tox_public_key_string, System.currentTimeMillis());
+                    // KHANDAQ (NOT-03, docs/WAKE.md section 3): a text waits: the plan wakes them when it should.
+                    WakeService.get().poke();
                 }
 
                 return result;
@@ -4012,14 +4012,9 @@ public class HelperGeneric
 
             if (need_call_push_url)
             {
-                // KHANDAQ (0.2.64): this wake goes before the caller writes the message's row, so its preview is
-                // made from the text and its msgV3 hash here. The caller's own wake for the row then carries the
-                // same event id, and the relay sends the friend one push for the two (docs/PUSH_PREVIEWS.md).
-                final String wake_pubkey = f.tox_public_key_string;
-                final String wake_hash = result.msg_hash_v3_hex;
-                friend_call_push_url(wake_pubkey, System.currentTimeMillis(),
-                                     () -> PushPreviewSender.forSentText(wake_pubkey, message, wake_hash,
-                                                                         timestamp_unixtime_seconds));
+                // KHANDAQ (NOT-03, docs/WAKE.md section 3): a text waits: the plan wakes them when it should, a poke's
+                // moment after this, once its row is written, with the preview of the newest text that waits.
+                WakeService.get().poke();
             }
 
             return result;
@@ -4058,7 +4053,8 @@ public class HelperGeneric
                                                         raw_message_length_int);
                 if (need_call_push_url)
                 {
-                    friend_call_push_url(f.tox_public_key_string, System.currentTimeMillis());
+                    // KHANDAQ (NOT-03, docs/WAKE.md section 3): a text waits: the plan wakes them when it should.
+                    WakeService.get().poke();
                 }
                 return result;
             }
@@ -4078,7 +4074,8 @@ public class HelperGeneric
                 result.raw_message_buf_hex = "";
                 if (need_call_push_url)
                 {
-                    friend_call_push_url(f.tox_public_key_string, System.currentTimeMillis());
+                    // KHANDAQ (NOT-03, docs/WAKE.md section 3): a text waits: the plan wakes them when it should.
+                    WakeService.get().poke();
                 }
                 return result;
             }

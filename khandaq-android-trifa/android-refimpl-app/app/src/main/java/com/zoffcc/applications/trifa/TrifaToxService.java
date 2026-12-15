@@ -71,8 +71,6 @@ import static com.zoffcc.applications.trifa.HelperFiletransfer.set_all_filetrans
 import static com.zoffcc.applications.trifa.HelperFiletransfer.start_outgoing_ft;
 import static com.zoffcc.applications.trifa.HelperFriend.add_friend_real_norequest;
 import static com.zoffcc.applications.trifa.HelperFriend.remove_legacy_echobot_contact_if_present;
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url_for_due_messages;
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_msgv3_capability;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
@@ -234,7 +232,6 @@ public class TrifaToxService extends Service
     static long last_resend_pending_messages1_ms = -1;
     static long last_resend_pending_messages2_ms = -1;
     static long last_resend_pending_messages3_ms = -1;
-    static long last_resend_pending_messages4_ms = -1;
     static long last_start_queued_fts_ms = -1;
     static long last_resend_unsent_text_messages_ms = -1;
     static long last_delivery_watchdog_ms = -1;
@@ -1050,6 +1047,9 @@ public class TrifaToxService extends Service
                 // ask for passes once is_tox_started is true, and this thread iterates and adds relays before its loop.
                 tox_thread_tasks.open();
                 is_tox_started = true;
+                // KHANDAQ (NOT-03, docs/WAKE.md W9): the schedule of the wakes lives in memory: it starts again, and
+                // a contact whose texts still wait gets one wake for the last slot their newest reached.
+                WakeService.get().restart();
                 // KHANDAQ (logout crash fix): tox is up again, so we are no longer "logged out". Clearing
                 // here (cold start AND same-process re-login) re-enables the reloadProfileFromTox guard
                 // that manually_log_out() armed, without leaving it stuck true forever.
@@ -1854,15 +1854,6 @@ public class TrifaToxService extends Service
         // (OutboxPollGate). Their times move on either way, so each comes back at its usual distance.
         final boolean poll = outbox_gate.shouldPoll(System.currentTimeMillis(), outbox_sequence());
 
-        if ((last_resend_pending_messages4_ms + (5 * 1000)) < System.currentTimeMillis())
-        {
-            last_resend_pending_messages4_ms = System.currentTimeMillis();
-            if (poll)
-            {
-                resend_push_for_v3_messages();
-            }
-        }
-
         if ((last_resend_pending_messages0_ms + (30 * 1000)) < System.currentTimeMillis())
         {
             last_resend_pending_messages0_ms = System.currentTimeMillis();
@@ -1992,7 +1983,8 @@ public class TrifaToxService extends Service
 
                         if (m_resend_ft.sent_push < 1)
                         {
-                            friend_call_push_url(m_resend_ft.tox_friendpubkey, m_resend_ft.sent_timestamp);
+                            HelperFriend.wake_for_outgoing_file(m_resend_ft.tox_friendpubkey, m_resend_ft.id,
+                                                                m_resend_ft.sent_timestamp);
                         }
                         HelperGeneric.logI(TAG, "start_ft:sent ping to push url");
                         if (is_friend_online_real(tox_friend_by_public_key__wrapper(m_resend_ft.tox_friendpubkey)) != 0)
@@ -2045,9 +2037,8 @@ public class TrifaToxService extends Service
                     readEq(false).
                     toList())
             {
-                texts.add(new OutboxPollGate.TextRow(outbox_friend_online(online, m.tox_friendpubkey), m.msg_version,
-                                                     m.sent_push, m.message_id, m.sent_timestamp,
-                                                     (m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() > 3)));
+                texts.add(new OutboxPollGate.TextRow(outbox_friend_online(online, m.tox_friendpubkey),
+                                                     m.sent_timestamp));
             }
             final List<OutboxPollGate.FileRow> files = new ArrayList<>();
             for (final com.zoffcc.applications.sorm.Message m : orma.selectFromMessage().
@@ -2073,8 +2064,8 @@ public class TrifaToxService extends Service
                 files.add(new OutboxPollGate.FileRow(outbox_friend_online(online, m.tox_friendpubkey), true,
                                                      m.sent_push, m.sent_timestamp));
             }
-            final OutboxPollGate.Verdict verdict = OutboxPollGate.judge(now, PREF__use_push_service,
-                                                                        PUSH_WAKE_BACKOFF_MS, texts, files,
+            // KHANDAQ (NOT-03): the wakes of texts are WakeService's, on its own clock; no pass here waits for one.
+            final OutboxPollGate.Verdict verdict = OutboxPollGate.judge(now, texts, files,
                                                                         HelperGroup.outbox_group_work_pending());
             outbox_gate.checked(now, before, outbox_sequence(), verdict);
         }
@@ -2608,75 +2599,11 @@ public class TrifaToxService extends Service
         bootstrap_pass(false);
     }
 
-    // KHANDAQ: re-push undelivered wake pings with backoff instead of ONCE. Previously a message got a
-    // single push ~10s after sending; if that wake was missed (peer app killed by the OEM, FCM delayed,
-    // no network for a moment) the message stayed stuck until the peer manually opened the app. Now the
-    // `sent_push` int doubles as an attempt counter and we re-wake on a backoff schedule, capped, and only
-    // while the message is still undelivered (read==false → we stop the moment a read/delivery receipt
-    // arrives). The push relay coalesces duplicates, and a duplicate wake is harmless (it only wakes the
-    // peer, it does not resend the message), so this is safe to retry.
-    // KHANDAQ: attempt N is due at sent_timestamp + PUSH_WAKE_BACKOFF_MS[N]. Extended past the old 12-min
-    // cliff with an hourly tail up to ~6h, so an unread message to a peer that stays offline for a long
-    // time keeps getting occasional FCM wakes instead of giving up after 12 min. Stops immediately on the
-    // read/delivery receipt (readEq(false) filter). Duplicate wakes are harmless (relay coalesces; a wake
-    // only wakes, never resends the message).
-    // KHANDAQ (0.2.56): the schedule and the rule that picks a slot live in PushBackoffPolicy (slotToSend): a
-    // message goes for the last slot that has passed, never for the ones it missed, and a friend gets one wake a
-    // pass for all of their due messages.
-    static final long[] PUSH_WAKE_BACKOFF_MS = PushBackoffPolicy.WAKE_SLOTS_MS;
-    static final int PUSH_WAKE_MAX_ATTEMPTS = PUSH_WAKE_BACKOFF_MS.length; // 10
-
-    static void resend_push_for_v3_messages()
-    {
-        try
-        {
-            if (!PREF__use_push_service)
-            {
-                return;
-            }
-
-            final long now = System.currentTimeMillis();
-
-            List<com.zoffcc.applications.sorm.Message> m_push = orma.selectFromMessage().
-                    directionEq(1).
-                    msg_versionEq(0).
-                    TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
-                    sent_pushLt(PUSH_WAKE_MAX_ATTEMPTS).
-                    readEq(false).
-                    orderBySent_timestampAsc().
-                    sent_timestampLt(now - PUSH_WAKE_BACKOFF_MS[0]).
-                    toList();
-
-            if ((m_push != null) && (m_push.size() > 0))
-            {
-                // KHANDAQ (0.2.56): push was off from 0.2.7 on, and with it back every old undelivered message had
-                // all its slots overdue. Each pass then used one slot per message, so every such message sent all
-                // ten wakes within a minute, and a friend with thirty of them was called thirty times a pass. Now a
-                // message is due for the last slot it has reached, and a friend gets one wake for all of theirs.
-                final PushBackoffPolicy.DueWakes due = new PushBackoffPolicy.DueWakes();
-                Iterator<com.zoffcc.applications.sorm.Message> ii = m_push.iterator();
-                while (ii.hasNext())
-                {
-                    Message m_resend_push = (Message) ii.next();
-                    if ((m_resend_push.msg_idv3_hash != null) && (m_resend_push.msg_idv3_hash.length() > 3))
-                    {
-                        due.add(m_resend_push.tox_friendpubkey, m_resend_push.id, m_resend_push.sent_timestamp,
-                                m_resend_push.sent_push, now);
-                    }
-                }
-                for (Map.Entry<String, List<PushBackoffPolicy.DueWake>> friend_due : due.byFriend().entrySet())
-                {
-                    friend_call_push_url_for_due_messages(friend_due.getKey(), friend_due.getValue());
-                }
-            }
-
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            HelperGeneric.logI(TAG, "resend_push_for_v3_messages:EE:" + e.getMessage());
-        }
-    }
+    // KHANDAQ (NOT-03, docs/WAKE.md section 3, 15.12.2026): the wakes of a text that waits go by WakeService (WakePlan's
+    // slots per contact, kept in memory, W9), not by a pass here with a schedule per message in sent_push. A file row
+    // written with this sent_push is kept out of the file pass's one wake (an album's items after its first). Text
+    // rows still get it (a caption, a part but the last), but nothing reads sent_push of a text any more.
+    static final int PUSH_WAKE_MAX_ATTEMPTS = 10;
 
     static void resend_v3_messages(final String friend_pubkey)
     {
@@ -3019,9 +2946,6 @@ public class TrifaToxService extends Service
             // KHANDAQ (UX-1, NET-01): while our own node is not online every friend counts as offline here: nothing
             // goes (head-and-field, "Our own node is off or connecting"), and a friend is woken as then.
             final boolean own_node_online = HelperGroup.own_node_online_now();
-            // KHANDAQ (0.2.56): the friends woken in this round. The relay counts every wake (120 a minute
-            // from one address), and the parts of a long text that waits here would each ask at once.
-            final java.util.Set<String> woken_this_round = new java.util.HashSet<>();
             Iterator<com.zoffcc.applications.sorm.Message> ii = unsent.iterator();
 
             while (ii.hasNext())
@@ -3032,16 +2956,8 @@ public class TrifaToxService extends Service
                     || is_friend_online_real(tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey)) == 0)
                 {
                     // KHANDAQ (redesign, stage 2): messages now queue while our own node is offline too.
-                    // The one push per message waits until we are online, or it is spent on a dead link.
-                    // KHANDAQ (0.2.56): one wake a round wakes the friend for every row that waits for them.
-                    if ((m_unsent.sent_push < 1) && HelperFriend.is_self_tox_connected_to_dht())
-                    {
-                        if (woken_this_round.add(m_unsent.tox_friendpubkey))
-                        {
-                            friend_call_push_url(m_unsent.tox_friendpubkey, m_unsent.sent_timestamp);
-                        }
-                        orma.updateMessage().idEq(m_unsent.id).sent_push(1).execute();
-                    }
+                    // KHANDAQ (NOT-03, docs/WAKE.md section 3): their friend is woken by WakeService, by the slots of
+                    // the newest text that waits.
                     continue;
                 }
 

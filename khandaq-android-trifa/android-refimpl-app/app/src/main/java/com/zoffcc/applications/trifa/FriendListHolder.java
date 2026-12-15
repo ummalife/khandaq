@@ -286,7 +286,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
             // KHANDAQ (perf): use the already-bound fl.push_url instead of get_pushurl_for_friend()
             // which re-runs selectFromFriendList per row on every scroll bind.
             // KHANDAQ (NOT-03, docs/WAKE.md A3): only an address a wake goes to, never one of a relay of others.
-            if (HelperFriend.can_wake_address(fl.push_url))
+            if (HelperFriend.can_wake_address(fl.tox_public_key_string, fl.push_url))
             {
                 // friend has push support
                 f_relay_icon.setImageResource(R.drawable.circle_orange);

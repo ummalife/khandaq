@@ -6508,6 +6508,8 @@ public class MainActivity extends KqActivity
         final int connection_status_prev = global_self_connection_status;
         HelperGeneric.logI(TAG, "self_connection_status:" + a_TOX_CONNECTION);
         global_self_connection_status = a_TOX_CONNECTION;
+        // KHANDAQ (NOT-03, docs/WAKE.md W2): no wake while our node is offline; a check once it is online.
+        WakeService.get().poke();
         TrifaToxService.write_debug_file("CB_SELF_CONN_STATUS__cstatus:" + a_TOX_CONNECTION + "_b:" + bootstrapping);
         // KHANDAQ (UX-1, NET-01): what waits for a group goes once our node is back and the group's peers have confirmed
         // again (GroupResendSettle): it sees our node as it was, then as it is.
@@ -6662,6 +6664,8 @@ public class MainActivity extends KqActivity
     {
         // KHANDAQ (task 28): a link that ends ends the person's typing, in the list and in the title of their chat.
         AirRepository.onFriendConnection(friend_number, a_TOX_CONNECTION);
+        // KHANDAQ (NOT-03, docs/WAKE.md W2 and W6): online, their wakes end; offline, what waits may wake them.
+        WakeService.get().poke();
         FriendList f = main_get_friend(friend_number);
         // HelperGeneric.logI(TAG, "friend_connection_status:pubkey=" + f.tox_public_key_string + " friend:" +
         //           get_friend_name_from_pubkey(f.tox_public_key_string) + " connection status:" + a_TOX_CONNECTION);

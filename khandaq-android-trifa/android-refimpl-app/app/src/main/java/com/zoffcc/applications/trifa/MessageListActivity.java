@@ -2622,7 +2622,8 @@ public class MessageListActivity extends KqActivity
 
         if (wakes && !HelperFriend.is_dm_message_send_success(res))
         {
-            friend_call_push_url(friend_pubkey, m.sent_timestamp);
+            // KHANDAQ (NOT-03, docs/WAKE.md section 3): the text waits: the plan wakes them when it should.
+            WakeService.get().poke();
         }
         return true;
     }

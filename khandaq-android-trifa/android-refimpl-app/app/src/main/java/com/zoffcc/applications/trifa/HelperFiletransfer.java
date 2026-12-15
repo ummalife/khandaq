@@ -74,7 +74,6 @@ import java.util.concurrent.ExecutionException;
 import androidx.core.content.FileProvider;
 
 import static android.webkit.MimeTypeMap.getFileExtensionFromUrl;
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
@@ -2382,8 +2381,7 @@ public class HelperFiletransfer
 
             if (m.sent_push < 1)
             {
-                friend_call_push_url(m.tox_friendpubkey, m.sent_timestamp);
-                orma.updateMessage().idEq(m.id).sent_push(1).execute();
+                HelperFriend.wake_for_outgoing_file(m.tox_friendpubkey, m.id, m.sent_timestamp);
             }
 
             final long friendNum = tox_friend_by_public_key__wrapper(m.tox_friendpubkey);

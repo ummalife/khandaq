@@ -27,6 +27,13 @@
   "packet"
  ],
  "windowMs": 172800000,
+ "written": {
+  "waitMs": 10000,
+  "holdMs": 60000,
+  "held": 64,
+  "oldestMs": 2592000000,
+  "length": 48
+ },
  "cases": {
   "cycle": [
    {
@@ -824,6 +831,343 @@
      "shownMs": 1797265680000
     }
    }
-  ]
+  ],
+  "written": {
+   "packet": [
+    {
+     "name": "w1 a text that waited three minutes",
+     "fields": {
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262380000
+     },
+     "hex": "66778811343502690A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "read": {
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262380000
+     }
+    },
+    {
+     "name": "w2 a message id with its high bit",
+     "fields": {
+      "anchorId": "F00000FF",
+      "writtenMs": 1797262380000
+     },
+     "hex": "6677881134350269F00000FF00000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "read": {
+      "anchorId": "F00000FF",
+      "writtenMs": 1797262380000
+     }
+    }
+   ],
+   "drops": [
+    {
+     "name": "x1 a byte short",
+     "hex": "66778811343502690A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8B",
+     "why": "length",
+     "read": null
+    },
+    {
+     "name": "x2 a byte more",
+     "hex": "66778811343502690A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8BE000",
+     "why": "length",
+     "read": null
+    },
+    {
+     "name": "x3 version 1",
+     "hex": "66778811343501690A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "why": "version",
+     "read": null
+    },
+    {
+     "name": "x4 the id of an end of auto-delete",
+     "hex": "66778811343502680A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "why": "id",
+     "read": null
+    },
+    {
+     "name": "x5 another magic",
+     "hex": "66778811343602690A1B2C3D00000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "why": "magic",
+     "read": null
+    },
+    {
+     "name": "x6 an anchor of zero bytes",
+     "hex": "66778811343502690000000000000000000000000000000000000000000000000000000000000000000001A2752F8BE0",
+     "why": "anchor",
+     "read": null
+    },
+    {
+     "name": "x7 a byte of the anchor's tail not zero",
+     "hex": "66778811343502690A1B2C3D00000000000000000000000000000000000000000000000000000001000001A2752F8BE0",
+     "why": "anchor",
+     "read": null
+    },
+    {
+     "name": "x8 written 0",
+     "hex": "66778811343502690A1B2C3D000000000000000000000000000000000000000000000000000000000000000000000000",
+     "why": "written",
+     "read": null
+    }
+   ],
+   "goes": [
+    {
+     "name": "g1 a text that went at once",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797262380300
+     },
+     "expect": {
+      "goes": false
+     }
+    },
+    {
+     "name": "g2 a text that went with the desktop's 2 s after a member came",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797262382000
+     },
+     "expect": {
+      "goes": false
+     }
+    },
+    {
+     "name": "g3 exactly 10 s: no packet",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797262390000
+     },
+     "expect": {
+      "goes": false
+     }
+    },
+    {
+     "name": "g4 a millisecond more than 10 s",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797262390001
+     },
+     "expect": {
+      "goes": true
+     }
+    },
+    {
+     "name": "g5 three minutes, the hand pass of 15.12.2026",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797262560000
+     },
+     "expect": {
+      "goes": true
+     }
+    },
+    {
+     "name": "g6 a day",
+     "facts": {
+      "writtenMs": 1797262380000,
+      "wentMs": 1797348780000
+     },
+     "expect": {
+      "goes": true
+     }
+    }
+   ],
+   "takes": [
+    {
+     "name": "t1 its author's packet: when it was written",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262380000
+     },
+     "expect": {
+      "taken": true,
+      "shownMs": 1797262380000
+     }
+    },
+    {
+     "name": "t2 from another member, never believed: when it came",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262380000
+     },
+     "expect": {
+      "taken": false,
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "t3 for another text of the author: when it came",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3E",
+      "writtenMs": 1797262380000
+     },
+     "expect": {
+      "taken": false,
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "t4 the author's clock ahead, written after it came: when it came",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262740000
+     },
+     "expect": {
+      "taken": true,
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "t5 written 29 days before it came: then",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1794756960000
+     },
+     "expect": {
+      "taken": true,
+      "shownMs": 1794756960000
+     }
+    },
+    {
+     "name": "t6 written 31 days before it came: when it came",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1794584160000
+     },
+     "expect": {
+      "taken": false,
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "t7 a row of the history, which says its own time: its record's",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": 1797262320000,
+      "fromKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "anchorId": "0A1B2C3D",
+      "writtenMs": 1797262380000
+     },
+     "expect": {
+      "taken": false,
+      "shownMs": 1797262320000
+     }
+    },
+    {
+     "name": "t8 the keys in lower case",
+     "facts": {
+      "authorKey": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "messageId": "0A1B2C3D",
+      "arrivedMs": 1797262560000,
+      "sentMs": null,
+      "fromKey": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "anchorId": "0a1b2c3d",
+      "writtenMs": 1797262380000
+     },
+     "expect": {
+      "taken": true,
+      "shownMs": 1797262380000
+     }
+    }
+   ],
+   "shown": [
+    {
+     "name": "s17 a text of a group that waited: written 21:33, its 02 69, came 21:36: 21:33",
+     "facts": {
+      "chat": "group",
+      "ours": false,
+      "kind": "text",
+      "sentMs": 1797262380000,
+      "arrivedMs": 1797262560000
+     },
+     "expect": {
+      "shownMs": 1797262380000
+     }
+    },
+    {
+     "name": "s18 the same text of an author whose client sends no 02 69: when it came",
+     "facts": {
+      "chat": "group",
+      "ours": false,
+      "kind": "text",
+      "sentMs": null,
+      "arrivedMs": 1797262560000
+     },
+     "expect": {
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "s19 its 02 69 dated after it came: when it came",
+     "facts": {
+      "chat": "group",
+      "ours": false,
+      "kind": "text",
+      "sentMs": 1797262740000,
+      "arrivedMs": 1797262560000
+     },
+     "expect": {
+      "shownMs": 1797262560000
+     }
+    },
+    {
+     "name": "s20 a text of ours that waited in the queue of the group: when it was written",
+     "facts": {
+      "chat": "group",
+      "ours": true,
+      "kind": "text",
+      "sentMs": 1797262380000,
+      "arrivedMs": null
+     },
+     "expect": {
+      "shownMs": 1797262380000
+     }
+    },
+    {
+     "name": "s21 that text served to a newcomer by a member that dated it by its 02 69: 21:33",
+     "facts": {
+      "chat": "group",
+      "ours": false,
+      "kind": "text",
+      "sentMs": 1797262380000,
+      "arrivedMs": 1797263760000
+     },
+     "expect": {
+      "shownMs": 1797262380000
+     }
+    }
+   ]
+  }
  }
 }

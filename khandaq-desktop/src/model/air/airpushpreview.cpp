@@ -19,6 +19,8 @@
 
 #include "src/model/air/airpushpreview.h"
 
+#include "src/model/air/airmedia.h"
+
 #include <QCryptographicHash>
 #include <QMessageAuthenticationCode>
 #include <QRegularExpression>
@@ -240,25 +242,16 @@ QString groupFileEventKey(const QString& fileHash)
 
 QString fileKind(const QString& fileName)
 {
-    static const QStringList videos{QStringLiteral("mp4"), QStringLiteral("mov"), QStringLiteral("m4v"),
-                                    QStringLiteral("webm"), QStringLiteral("mkv"), QStringLiteral("3gp"),
-                                    QStringLiteral("avi")};
-    static const QStringList photos{QStringLiteral("jpg"),  QStringLiteral("jpeg"), QStringLiteral("png"),
-                                    QStringLiteral("gif"),  QStringLiteral("heic"), QStringLiteral("heif"),
-                                    QStringLiteral("webp"), QStringLiteral("avif")};
-    const QString trimmed = fileName.trimmed();
-    static const QString voiceSuffix = QStringLiteral(".file.m4a");
-    if (trimmed.size() > voiceSuffix.size() && trimmed.endsWith(voiceSuffix, Qt::CaseInsensitive)) {
+    switch (Air::fileKindOf(fileName.trimmed())) {
+    case Air::FileKind::Voice:
         return kindVoice;
-    }
-    const QString name = trimmed.toLower();
-    const int dot = name.lastIndexOf(QLatin1Char('.'));
-    const QString extension = dot >= 0 ? name.mid(dot + 1) : QString();
-    if (videos.contains(extension)) {
+    case Air::FileKind::Video:
+    case Air::FileKind::Circle:
         return kindVideo;
-    }
-    if (photos.contains(extension)) {
+    case Air::FileKind::Photo:
         return kindPhoto;
+    case Air::FileKind::File:
+        break;
     }
     return kindFile;
 }
@@ -314,6 +307,15 @@ void inGroup(Payload& p, const QString& groupName, const QString& groupId)
     p.groupId = isHex64(groupId) ? groupId.toUpper() : QString();
 }
 } // namespace
+
+Payload Payload::groupReaction(const QString& emoji, const QString& reactedKind, const QString& reactedText,
+                               const QString& anchor, const QString& groupName, const QString& groupId,
+                               const QString& senderName, qint64 ts)
+{
+    Payload p = Payload::reaction(emoji, reactedKind, reactedText, anchor, senderName, ts);
+    inGroup(p, groupName, groupId);
+    return p;
+}
 
 Payload Payload::groupText(const QString& text, quint32 messageId, const QString& senderPeerKey,
                            const QString& groupName, const QString& groupId, const QString& senderName, qint64 ts)
@@ -390,6 +392,44 @@ QByteArray Payload::toJson()
     }
     json = serialize();
     return json.size() <= maxPlaintextBytes ? json : QByteArray();
+}
+
+QString onlyClaimant(const QVector<Claims>& claims, const QByteArray& hash)
+{
+    if (hash.isEmpty()) {
+        return QString();
+    }
+    QString found;
+    for (const Claims& claim : claims) {
+        if (!claim.hashes.contains(hash)) {
+            continue;
+        }
+        if (!found.isEmpty()) {
+            return QString();
+        }
+        found = claim.contact;
+    }
+    return found;
+}
+
+QVector<GroupWakeTarget> groupWakeTargets(const QByteArray& chatId, const QSet<QByteArray>& members,
+                                          const QVector<Claims>& wakeSets,
+                                          const std::function<bool(const QByteArray& member)>& memberConnected,
+                                          const std::function<bool(const QString& contact)>& contactCanBeWoken)
+{
+    QList<QByteArray> ordered = members.values();
+    std::sort(ordered.begin(), ordered.end());
+    QVector<GroupWakeTarget> targets;
+    QSet<QString> taken;
+    for (const QByteArray& member : ordered) {
+        const QString contact = onlyClaimant(wakeSets, presenceHash(chatId, member));
+        if (contact.isEmpty() || taken.contains(contact) || memberConnected(member) || !contactCanBeWoken(contact)) {
+            continue;
+        }
+        taken.insert(contact);
+        targets.append(GroupWakeTarget{contact, member});
+    }
+    return targets;
 }
 
 QString seal(const QByteArray& key, const QByteArray& plaintext)

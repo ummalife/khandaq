@@ -917,6 +917,29 @@ private:
      * key. An event without h takes a random id, the same for its retries: event names it here.
      */
     Air::Wake::Preview sealWakePreview(const ToxPk& friendPk, Air::PushPreview::Payload payload, const QString& event);
+    /** KHANDAQ (NOT-03): whether the contact is away now: offline, and no Tox link of theirs is up. */
+    bool wakeContactAway(const ToxPk& friendPk) const;
+    /** KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): every contact's 190/02 (presence) or 190/03 hashes. */
+    QVector<Air::PushPreview::Claims> groupClaims(bool presence) const;
+    /** KHANDAQ (NOT-03): a reaction we added to their message wakes their phone once, when their key is known. */
+    void wakeForReaction(const ToxPk& friendPk, const QByteArray& anchor, const QString& emoji,
+                         const QString& reactedKind, const QString& reactedText);
+    /** KHANDAQ (NOT-03): a reaction we added to a member's message wakes the contact who is that member, once. */
+    void wakeForGroupReaction(const GroupId& groupId, const QByteArray& author, const QByteArray& anchor,
+                              const QString& emoji, const QString& reactedKind, const QString& reactedText);
+    /** KHANDAQ (NOT-03): a text of ours to the group that went at once, or began to wait, wakes the members away. */
+    void wakeForGroupText(const GroupId& groupId, const Message& message, bool waits);
+    /** KHANDAQ (NOT-03): a file of ours to the group wakes the members away once a run, as it waits or first goes. */
+    void wakeForGroupFile(const GroupId& groupId, const QString& fileName, const QByteArray& fileId);
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Group message wakes"): wakes each contact away who alone claims a member
+     * of the group (190/03) not connected there and whose key and address are known, three seconds later if that
+     * still holds, once, with the preview payloadFor makes for the member's key (64 upper-case hex).
+     */
+    void wakeGroupMembers(const GroupId& groupId,
+                          std::function<Air::PushPreview::Payload(const QString& member)> payloadFor);
+    /** KHANDAQ (NOT-03): a file of ours to a friend whose link went waits: their phone is woken once, if still away. */
+    void onFileSendCut(ToxFile file);
     /**
      * KHANDAQ (NOT-03): whether a wake can go to their phone now: wakes run in this profile, an
      * address of theirs is held and alive, and the proxy of the profile can be used.
@@ -1226,6 +1249,8 @@ private:
     QHash<uint32_t, int> wakeLinks;
     /** KHANDAQ (NOT-03): the random event ids of previews without h, one per event (sealWakePreview). */
     QHash<QString, QString> wakePidsWithoutKey;
+    /** KHANDAQ (NOT-03): the group files of ours that woke the members this run (wakeForGroupFile). */
+    QSet<QByteArray> groupFilesWoken;
     std::map<ToxPk, std::unique_ptr<QTimer>> negotiateTimers;
 
     QMap<GroupId, GroupWidget*> groupWidgets;

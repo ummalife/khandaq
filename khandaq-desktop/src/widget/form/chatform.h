@@ -116,6 +116,13 @@ public:
     static const QString ACTION_PREFIX;
 
 signals:
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): we added a reaction to a message of theirs: its anchor (the msgV3 id
+     * or the file's id), the emoji, the kind of the message and, for a text, its words. The window may wake their
+     * phone once. Removing a reaction says nothing.
+     */
+    void reactionAdded(const QByteArray& anchor, const QString& emoji, const QString& reactedKind,
+                       const QString& reactedText);
 
     void incomingNotification(uint32_t friendId);
     void outgoingNotification();

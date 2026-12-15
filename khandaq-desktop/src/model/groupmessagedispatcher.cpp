@@ -112,9 +112,11 @@ GroupMessageDispatcher::sendMessage(bool isAction, QString const& content)
         switch (result) {
         case SendResult::Sent:
             emit messageComplete(messageId);
+            emit textWentAtOnce(message);
             break;
         case SendResult::NotReady:
             waiting.push_back({messageId, message});
+            emit textBeganToWait(message);
             break;
         case SendResult::Failed:
             emit messageBroken(messageId, BrokenMessageReason::unknown);

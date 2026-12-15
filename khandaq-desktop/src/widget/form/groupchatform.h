@@ -157,6 +157,13 @@ public:
 
 signals:
     /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): we added a reaction to a member's message: the member's key in the
+     * group, the anchor as the packet carries it (32 bytes), the emoji, the kind of the message and, for a text, its
+     * words. The window may wake the contact who is that member, once.
+     */
+    void groupReactionAdded(const QByteArray& author, const QByteArray& anchor, const QString& emoji,
+                            const QString& reactedKind, const QString& reactedText);
+    /**
      * Leaving was confirmed in the dossier: the main window leaves the group. KHANDAQ (GRP-19):
      * keepHistory, it stays in the list as one we left (docs/GROUP-SETTINGS.md section 8).
      */

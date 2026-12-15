@@ -49,6 +49,9 @@ private slots:
     void aLongTextIsShortenedToFitAWholeCharacterAtATime();
     void quotesBackslashesAndControlsAreEscapedAsPythonDoes();
     void aPreviewTooLongForTheRelayIsNotMade();
+    void aGroupReactionCarriesTheGroup();
+    void onlyTheOneClaimantOfAHashIsWoken();
+    void aGroupMessageWakesEachAwayContactWhoAloneClaimsAMemberAway();
 };
 
 namespace {
@@ -286,6 +289,54 @@ void TestAirPushPreview::aPreviewTooLongForTheRelayIsNotMade()
     // 1400 characters of base64url carry 1050 bytes: 1 + 12 + 16 of them are not the plaintext.
     QVERIFY(!seal(key, QByteArray(1050 - 29, 'x'), nonce).isEmpty());
     QVERIFY(seal(key, QByteArray(1050 - 29 + 1, 'x'), nonce).isEmpty());
+}
+
+void TestAirPushPreview::aGroupReactionCarriesTheGroup()
+{
+    const QString chat = QString::fromLatin1(chatId.toHex());
+    QCOMPARE(Payload::groupReaction(QStringLiteral("👍"), QStringLiteral("text"), QStringLiteral("hi"),
+                                    QStringLiteral("0000abcd") + QString(56, QLatin1Char('0')), QStringLiteral("Team"),
+                                    chat, QStringLiteral("Isa"), 1)
+                 .serialize(),
+             QStringLiteral("{\"v\":1,\"k\":\"reaction\",\"b\":\"hi\",\"rk\":\"text\",\"e\":\"👍\",\"n\":\"Isa\","
+                            "\"g\":\"Team\",\"gid\":\"%1\",\"ts\":1,\"h\":\"r:0000ABCD%2:👍\"}")
+                 .arg(chat.toUpper(), QString(56, QLatin1Char('0')))
+                 .toUtf8());
+}
+
+void TestAirPushPreview::onlyTheOneClaimantOfAHashIsWoken()
+{
+    const QByteArray other(16, '\x01');
+    QCOMPARE(onlyClaimant({{QStringLiteral("A"), {presence}}, {QStringLiteral("B"), {other}}}, presence),
+             QStringLiteral("A"));
+    QVERIFY(onlyClaimant({{QStringLiteral("A"), {presence}}, {QStringLiteral("B"), {other, presence}}}, presence)
+                .isEmpty());
+    QVERIFY(onlyClaimant({{QStringLiteral("A"), {other}}}, presence).isEmpty());
+    QVERIFY(onlyClaimant({{QStringLiteral("A"), {presence}}}, QByteArray()).isEmpty());
+}
+
+void TestAirPushPreview::aGroupMessageWakesEachAwayContactWhoAloneClaimsAMemberAway()
+{
+    // The member of the contract's case, peerKey, is A's; two more of A's, one claimed by B and C both (a replay),
+    // one connected now, one whose contact cannot be woken.
+    const auto memberKey = [](char c) { return QByteArray(32, c); };
+    const QByteArray mine2 = memberKey('\x02');
+    const QByteArray replayed = memberKey('\x03');
+    const QByteArray connected = memberKey('\x04');
+    const QByteArray asleep = memberKey('\x05');
+    const QVector<Claims> sets{
+        {QStringLiteral("A"), {presence, presenceHash(chatId, mine2)}},
+        {QStringLiteral("B"), {presenceHash(chatId, replayed)}},
+        {QStringLiteral("C"), {presenceHash(chatId, replayed), presenceHash(chatId, connected)}},
+        {QStringLiteral("D"), {presenceHash(chatId, asleep)}},
+    };
+    const QVector<GroupWakeTarget> targets = groupWakeTargets(
+        chatId, {peerKey, mine2, replayed, connected, asleep}, sets,
+        [&connected](const QByteArray& member) { return member == connected; },
+        [](const QString& who) { return who != QStringLiteral("D"); });
+    QCOMPARE(targets.size(), 1);
+    QCOMPARE(targets.first().contact, QStringLiteral("A"));
+    QCOMPARE(targets.first().member, mine2);
 }
 
 QTEST_GUILESS_MAIN(TestAirPushPreview)

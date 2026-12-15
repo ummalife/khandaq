@@ -1160,6 +1160,8 @@ void CoreFile::keepForFriend(uint32_t friendId)
         fileMap.insert(waitingKey, file);
         if (file.direction == ToxFile::RECEIVING) {
             waitingSince.insert(waitingKey, -1);
+        } else {
+            emit fileSendCut(file);
         }
         qDebug() << "keepForFriend: file" << friendId << ':' << key << "waits for the friend at"
                  << file.progress.getBytesSent() << "of" << file.progress.getFileSize();

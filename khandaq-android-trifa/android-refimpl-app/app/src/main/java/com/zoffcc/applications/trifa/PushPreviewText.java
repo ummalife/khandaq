@@ -91,6 +91,15 @@ final class PushPreviewText
         {
             return (videos >= count) ? video() : photo();
         }
+
+        /**
+         * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the line of a forwarded file, "Forwarded from Amina", and
+         * "Forwarded" for {@code name} "", a line that names nobody.
+         */
+        default String forwardedFrom(final String name)
+        {
+            return name.isEmpty() ? "Forwarded" : "Forwarded from " + name;
+        }
     }
 
     /** Title and body of the notification. */
@@ -180,7 +189,7 @@ final class PushPreviewText
                                                                                     : labels.newMessage()), false);
         }
 
-        final String body;
+        String body;
         boolean messageText = false;
         switch (p.kind)
         {
@@ -207,9 +216,10 @@ final class PushPreviewText
             case PushPreviewPayload.KIND_PHOTO:
                 if (p.albumId != null)
                 {
-                    // KHANDAQ (owner task 4): an album, its caption on the next line (DESIGN-media-albums.md, 5.6).
+                    // KHANDAQ (owner task 4): an album, its caption on the next line (DESIGN-media-albums.md, 5.6);
+                    // a forwarded album's goes after its line (below).
                     body = labels.album(p.albumCount, p.albumVideos)
-                           + ((p.albumCaption != null) ? "\n" + p.albumCaption : "");
+                           + (((p.albumCaption != null) && (p.forwardName == null)) ? "\n" + p.albumCaption : "");
                 }
                 else
                 {
@@ -224,6 +234,15 @@ final class PushPreviewText
             default:
                 body = reactionBody(p, labels);
                 break;
+        }
+        if ((p.forwardName != null) && isFile(p.kind))
+        {
+            // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line under its words, as the app folds
+            // the line into the file's notification: whom it names, then its words, an album's being its ac.
+            final String named = NameRules.sanitizeIncomingName(p.forwardName);
+            final String words = (p.albumId != null) ? p.albumCaption : p.forwardCaption;
+            body = body + "\n" + labels.forwardedFrom(named.isEmpty() ? "" : NameRules.isolate(named))
+                   + ((words != null) ? "\n" + words : "");
         }
         if (NotifyLevel.of(level) == NotifyLevel.NO_SENDER)
         {

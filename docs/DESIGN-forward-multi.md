@@ -236,7 +236,16 @@ member) fold nothing either.
 counts with its file, once; a line that comes after its file was read counts, as the news of that file. Opening the
 chat reads both at once. The desktop counts what alerts, so its gate of the notifications counts the pair once.
 
-The cases: `tools/forwards` (`tags`, `lines`, `files`, `alerts`, `unread`).
+**Wakes** (15.12.2026, docs/PUSH_PREVIEWS.md). The line of a forwarded file wakes nobody, as an album's caption does
+(DESIGN-media-albums.md 5.6); the wake of its file carries whom the line names (`fn`) and its words (`fc`), and the
+wake of an album forwarded, its item 0's, carries `fn` beside its `ac`. The phones show them under the file's words,
+as their own notification folds the line. The plan of a contact's wakes (docs/WAKE.md W1) counts the line as any
+text that waits, as it counts an album's caption. A client older than this rule reads neither field and shows the
+file as before; the line then comes over Tox as a forwarded text, once the phone is up. Android and iOS send and show
+both fields; the desktop's wakes go without them (phones first, 15.12.2026).
+
+The cases: `tools/forwards` (`tags`, `lines`, `files`, `alerts`, `unread`); the previews: docs/PUSH_PREVIEWS.md, "Test
+vectors".
 
 ## 6. After Send
 

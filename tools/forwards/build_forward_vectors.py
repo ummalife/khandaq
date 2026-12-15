@@ -69,6 +69,10 @@ The unread count (docs/DESIGN-forward-multi.md 5.1, Unread): a file and its line
 album with its caption does. "unread" are chats whose rows are unread but those marked "read", and how many of them
 count ("counts"): every unread row, but a line whose file is unread too, joined by the rule of "files".
 
+The wake of a forwarded file (docs/DESIGN-forward-multi.md 5.1, Wakes): its line wakes nobody, and the wake of the file
+carries whom the line names and its words (`fn`, `fc`). Their vectors are the push previews' own, in
+docs/PUSH_PREVIEWS.md, "Test vectors": what the phones show and how a preview over 900 bytes is cut.
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.

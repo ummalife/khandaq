@@ -243,6 +243,69 @@ public class AirForwardSendTest
      * circle tag that says so and carries that forward id; an album with the tags of a new album, each saying it was
      * forwarded, its caption its line. Without a line, as before.
      */
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the line of a forwarded file wakes nobody; the wake of its file, of a
+     * circle forwarded and of an album forwarded (its item 0) finds it, and a file of its own finds none.
+     */
+    @Test
+    public void the_wake_of_a_forwarded_file_finds_its_line()
+    {
+        final AirForwardSend.Piece photo = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.FILE, "The sea", Collections.singletonList(new File("sea.jpg")),
+                Collections.singletonList("sea.jpg"), Collections.singletonList(false));
+        photo.line = "\u21AA Forwarded from Amina\nThe sea";
+        final String file = AirForwardSend.going(photo, true).plan.itemIds.get(0);
+        assertEquals(photo.line, PushPreviewSender.lineOfForwardedFile(file, null));
+        final PushPreviewPayload wake = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, file, "Isa", 1L)
+                                                          .forwardedWith(PushPreviewSender.lineOfForwardedFile(file,
+                                                                                                               null));
+        assertEquals("Amina", wake.forwardName);
+        assertEquals("The sea", wake.forwardCaption);
+
+        final AirForwardSend.Piece circle = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.FILE, "", Collections.singletonList(new File("circle_0a0b0c0d.mp4")),
+                Collections.singletonList("circle_0a0b0c0d.mp4"), Collections.singletonList(true));
+        circle.circle = new VideoMessages.Tag(4_000, 480);
+        circle.line = "\u21AA Forwarded";
+        final String round = AirForwardSend.going(circle, true).plan.itemIds.get(0);
+        assertEquals(circle.line, PushPreviewSender.lineOfForwardedFile(round, null));
+
+        final AirForwardSend.Piece album = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.ALBUM, "Our trip", Arrays.asList(new File("1.jpg"), new File("2.mp4")),
+                Arrays.asList("1.jpg", "2.mp4"), Arrays.asList(false, true));
+        album.line = "\u21AA Forwarded from Amina\nOur trip";
+        final String first = AirForwardSend.going(album, true).plan.itemIds.get(0);
+        final MediaAlbum.Tag tag = MediaAlbum.readTag(first, MediaAlbum.Where.FILE);
+        assertEquals(album.line, PushPreviewSender.lineOfForwardedFile(first, tag));
+        final PushPreviewPayload albumWake = PushPreviewPayload.file(PushPreviewPayload.albumKind(tag), null, first,
+                                                                     "Isa", 1L)
+                .inAlbum(tag, MediaAlbumSend.captionOf(tag.albumId))
+                .forwardedWith(PushPreviewSender.lineOfForwardedFile(first, tag));
+        assertEquals("Our trip", albumWake.albumCaption);
+        assertEquals("Amina", albumWake.forwardName);
+        assertNull(albumWake.forwardCaption);
+
+        // A file of its own, an album of its own, a line's own tag: none.
+        assertNull(PushPreviewSender.lineOfForwardedFile(repeatHex("AB"), null));
+        final MediaAlbum.Plan own = MediaAlbumSend.planForNames(Arrays.asList("1.jpg", "2.jpg"),
+                                                                Arrays.asList(false, false), "Our trip");
+        assertNull(PushPreviewSender.lineOfForwardedFile(own.itemIds.get(0),
+                                                         MediaAlbum.readTag(own.itemIds.get(0), MediaAlbum.Where.FILE)));
+        photo.line = "\u21AA Forwarded from Amina\nThe sea";
+        final AirForwardSend.Going again = AirForwardSend.going(photo, true);
+        assertNull(PushPreviewSender.lineOfForwardedFile(again.plan.captionId, null));
+    }
+
+    private static String repeatHex(final String two)
+    {
+        final StringBuilder out = new StringBuilder(64);
+        for (int i = 0; i < 32; i++)
+        {
+            out.append(two);
+        }
+        return out.toString();
+    }
+
     @Test
     public void a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag()
     {

@@ -488,6 +488,8 @@ final class AirForwardSend
             return new Going(circle, captionOf(piece));
         }
         final byte[] forwardId = ForwardLine.newForwardId();
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the line wakes nobody; the wake of its file carries it.
+        ForwardLine.keepLine(forwardId, line);
         final String file = (circle != null) ? ForwardLine.forwardedCircle(circle.itemIds.get(0), forwardId)
                                              : ForwardLine.tag(forwardId, ForwardLine.FILE);
         return new Going(new MediaAlbum.Plan("", 1, (circle != null) ? 1 : 0, true, Collections.singletonList(file),

@@ -202,6 +202,16 @@ public class MediaAlbumWiringTest
         assertTrue(alerts.contains("if(already_alerted||(last_key_shown==null)||"));
     }
 
+    /** KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's wake, a person's and a group's, says its line. */
+    @Test
+    public void the_wake_of_a_forwarded_file_says_its_line()
+    {
+        final String push = java("PushPreviewSender.java");
+        assertTrue(push.contains("payload.forwardedWith(lineOfForwardedFile(anchor,album));"));
+        assertTrue(push.contains("payload.forwardedWith(lineOfForwardedFile(g.msg_id_hash,album));"));
+        assertTrue(java("AirForwardSend.java").contains("ForwardLine.keepLine(forwardId,line);"));
+    }
+
     @Test
     public void one_wake_per_album_from_item_0()
     {

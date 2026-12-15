@@ -1300,6 +1300,8 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         }
         // Item 0 of an album says what the whole album holds.
         [OCTPushPreview addAlbumWakeFields:fields forFileIdHex:file.fileIdHex];
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
+        [OCTPushPreview addForwardWakeFields:fields forFileIdHex:file.fileIdHex];
         if (file.fileIdHex.length == 64) {
             fields[@"h"] = [@"f:" stringByAppendingString:file.fileIdHex.uppercaseString];
         }

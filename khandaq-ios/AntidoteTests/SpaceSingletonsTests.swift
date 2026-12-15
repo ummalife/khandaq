@@ -244,11 +244,15 @@ final class SpaceSingletonsTests: XCTestCase {
         let first = try XCTUnwrap(plan.itemIds.first)
         SpaceObjcToxHeld.setAlbumCaption("Trip", album: plan.shape.album)
         XCTAssertNotNil(SpaceObjcToxHeld.albumWakeCaption(of: first))
+        let forwarded = "4B514601" + "0102030405060708" + "0000" + String(repeating: "A1", count: 18)
+        SpaceObjcToxHeld.setForwardedName("Amina", file: forwarded)
+        XCTAssertEqual(SpaceObjcToxHeld.forwardWakeName(of: forwarded), "Amina")
 
         SpaceSingletons.reset()
 
         XCTAssertNil(SpaceObjcToxHeld.tail(path: path))
         XCTAssertNil(SpaceObjcToxHeld.albumWakeCaption(of: first))
+        XCTAssertNil(SpaceObjcToxHeld.forwardWakeName(of: forwarded), "the line of a forward of the closed space")
     }
 
     // MARK: - Helpers

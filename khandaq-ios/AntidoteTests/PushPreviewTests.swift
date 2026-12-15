@@ -877,6 +877,158 @@ final class PushPreviewTests: XCTestCase {
         XCTAssertEqual(PushPreviewTests.groupsOfItems(service: PushPreviewStore.service, account: "show"), [shared])
     }
 
+    // MARK: A forwarded file (docs/PUSH_PREVIEWS.md, Test vectors, 15.12.2026)
+
+    /// U+1D49C: one character of 4 bytes of UTF-8, as the vectors write it (A).
+    private let scriptA = "\u{1D49C}"
+    private let vectorGid = "0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20"
+
+    private func shown(_ fields: [String: Any]) -> (title: String, body: String)? {
+        guard let bytes = OCTPushPreview.plaintext(withFields: fields), let preview = PushPreviewCrypto.decode(bytes) else {
+            return nil
+        }
+        return PushPreviewText.content(for: preview, showsContent: true, language: "en")
+    }
+
+    func testTheWakeOfAForwardedFileSaysWhomItsLineNamesAndItsWords() {
+        let fileTag = "4B514601" + "0102030405060708" + "0000" + String(repeating: "A1", count: 18)
+        OCTPushPreview.setForwardedName("Amina", words: "The sea at dawn", forIdHex: fileTag)
+        let fields = NSMutableDictionary(dictionary: ["k": "photo", "n": "Isa", "ts": NSNumber(value: Int64(sentAt)),
+                                                      "h": "f:" + String(repeating: "AB", count: 32)])
+        OCTPushPreview.addForwardWakeFields(fields, forFileIdHex: fileTag.lowercased())
+        XCTAssertEqual(fields["fn"] as? String, "Amina")
+        XCTAssertEqual(fields["fc"] as? String, "The sea at dawn")
+        guard let bytes = OCTPushPreview.plaintext(withFields: fields as! [String: Any]),
+              let json = String(data: bytes, encoding: .utf8) else {
+            return XCTFail("no plaintext")
+        }
+        XCTAssertTrue(json.hasSuffix(",\"fn\":\"Amina\",\"fc\":\"The sea at dawn\"}"), json)
+        let preview = PushPreviewCrypto.decode(bytes)
+        XCTAssertEqual(preview?.forward, PushPreview.Forward(name: "Amina", words: "The sea at dawn"))
+        let content = shown(fields as! [String: Any])
+        XCTAssertEqual(content?.title, "Isa")
+        XCTAssertEqual(content?.body, "📷 Photo\nForwarded from \u{2068}Amina\u{2069}\nThe sea at dawn")
+        XCTAssertEqual(PushPreviewText.content(for: preview!, showsContent: true, language: "ru").body,
+                       "📷 Фото\nПереслано от \u{2068}Amina\u{2069}\nThe sea at dawn")
+
+        // A file not forwarded here, and one forgotten, say nothing of a line.
+        let other = NSMutableDictionary(dictionary: ["k": "photo"])
+        OCTPushPreview.addForwardWakeFields(other, forFileIdHex: String(repeating: "CD", count: 32))
+        XCTAssertNil(other["fn"])
+        OCTPushPreview.setForwardedName(nil, words: nil, forIdHex: fileTag)
+        let forgotten = NSMutableDictionary(dictionary: ["k": "photo"])
+        OCTPushPreview.addForwardWakeFields(forgotten, forFileIdHex: fileTag)
+        XCTAssertNil(forgotten["fn"])
+    }
+
+    /// The wakes of a person's and a group's file ask for the line of their forward, and the forwards keep it, in the
+    /// sources the app is built from.
+    func testTheWakesOfAFileSayTheLineTheForwardKept() throws {
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
+        let base = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/"
+        let read = { (path: String) throws -> String in
+            try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        XCTAssertTrue(try read(base + "OCTSubmanagerChatsImpl.m")
+            .contains("[OCTPushPreview addForwardWakeFields:fields forFileIdHex:file.fileIdHex];"))
+        XCTAssertTrue(try read(base + "OCTSubmanagerGroupsImpl.m")
+            .contains("[OCTPushPreview addForwardWakeFields:album forFileIdHex:msgIdHex];"))
+        XCTAssertTrue(try read("Antidote/ChatMovableDateCell.swift")
+            .contains("OCTPushPreview.setForwardedName(named.name, words: said.words, forIdHex: fileTag)"))
+        XCTAssertTrue(try read("Antidote/MediaAlbumActions.swift")
+            .contains("OCTPushPreview.setForwardedName(named, words: nil, forIdHex: plan.shape.album)"))
+    }
+
+    func testAForwardedVoiceNoteInAGroupWhoseLineNamesNobodySaysForwarded() {
+        let content = shown(["k": "voice", "n": "Isa", "g": "Line walk", "gid": vectorGid,
+                             "ts": NSNumber(value: Int64(sentAt)), "h": "gf:" + String(repeating: "CD", count: 32),
+                             "fn": ""])
+        XCTAssertEqual(content?.title, "Line walk")
+        XCTAssertEqual(content?.body, "\u{2068}Isa\u{2069}: 🎤 Voice message\nForwarded")
+    }
+
+    func testAForwardedAlbumSaysItsLineBeforeItsCaption() {
+        // Words kept for an album stay out of its wake: its caption says them (`ac`).
+        OCTPushPreview.setForwardedName("Amina", words: "The sea at dawn", forIdHex: "0102030405060708")
+        let fields = NSMutableDictionary(dictionary: ["k": "photo", "n": "Isa", "ts": NSNumber(value: Int64(sentAt)),
+                                                      "al": "0102030405060708", "an": 3, "av": 0,
+                                                      "ac": "The sea at dawn"])
+        OCTPushPreview.addForwardWakeFields(fields, forFileIdHex: String(repeating: "EF", count: 32))
+        XCTAssertEqual(fields["fn"] as? String, "Amina")
+        XCTAssertNil(fields["fc"], "an album's words are its caption")
+        let content = shown(fields as! [String: Any])
+        XCTAssertEqual(content?.body, PushPreviewText.albumBody(count: 3, videos: 0, language: "en")
+                       + "\nForwarded from \u{2068}Amina\u{2069}\nThe sea at dawn")
+        let plain = shown(["k": "photo", "n": "Isa", "ts": NSNumber(value: Int64(sentAt)), "al": "0102030405060708",
+                           "an": 3, "av": 0, "ac": "The sea at dawn"])
+        XCTAssertEqual(plain?.body, PushPreviewText.albumBody(count: 3, videos: 0, language: "en") + "\nThe sea at dawn")
+        OCTPushPreview.setForwardedName(nil, words: nil, forIdHex: "0102030405060708")
+    }
+
+    func testALongPersonsFileDropsItsWordsAndCutsItsNameTheNamesStayWhole() {
+        // Test vectors, "a person's file": 1641 bytes; fc dropped, b cut to 96 characters: 897 bytes.
+        let fields: [String: Any] = ["k": "file", "b": String(repeating: scriptA, count: 140),
+                                     "n": String(repeating: scriptA, count: 48), "ts": NSNumber(value: Int64(sentAt)),
+                                     "h": "f:" + String(repeating: "AB", count: 32),
+                                     "fn": String(repeating: scriptA, count: 48),
+                                     "fc": String(repeating: scriptA, count: 140)]
+        guard let bytes = OCTPushPreview.plaintext(withFields: fields),
+              let object = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else {
+            return XCTFail("no plaintext")
+        }
+        XCTAssertEqual(bytes.count, 897)
+        XCTAssertNil(object["fc"])
+        XCTAssertEqual(object["b"] as? String, String(repeating: scriptA, count: 96))
+        XCTAssertEqual(object["n"] as? String, String(repeating: scriptA, count: 48))
+        XCTAssertEqual(object["fn"] as? String, String(repeating: scriptA, count: 48))
+    }
+
+    func testALongGroupsAlbumDropsItsCaptionTheNamesStayWhole() {
+        // Test vectors, "a group's album": 1386 bytes; ac dropped: 818 bytes.
+        let fields: [String: Any] = ["k": "photo", "n": String(repeating: scriptA, count: 48),
+                                     "g": String(repeating: scriptA, count: 48), "gid": vectorGid,
+                                     "ts": NSNumber(value: Int64(sentAt)), "h": "gf:" + String(repeating: "CD", count: 32),
+                                     "al": "0102030405060708", "an": 3, "av": 0,
+                                     "ac": String(repeating: scriptA, count: 140),
+                                     "fn": String(repeating: scriptA, count: 48)]
+        guard let bytes = OCTPushPreview.plaintext(withFields: fields),
+              let object = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else {
+            return XCTFail("no plaintext")
+        }
+        XCTAssertEqual(bytes.count, 818)
+        XCTAssertNil(object["ac"])
+        XCTAssertEqual(object["n"] as? String, String(repeating: scriptA, count: 48))
+        XCTAssertEqual(object["g"] as? String, String(repeating: scriptA, count: 48))
+        XCTAssertEqual(object["fn"] as? String, String(repeating: scriptA, count: 48))
+    }
+
+    func testALongGroupsTextCutsItsTextTheNamesStayWhole() {
+        // Test vectors, "a group's text": 1155 bytes; b cut to 76 characters: 899 bytes.
+        let fields: [String: Any] = ["k": "text", "b": String(repeating: scriptA, count: 140),
+                                     "n": String(repeating: scriptA, count: 48),
+                                     "g": String(repeating: scriptA, count: 48), "gid": vectorGid,
+                                     "ts": NSNumber(value: Int64(sentAt)),
+                                     "h": "gt:0000ABCD:" + String(repeating: "A1", count: 32)]
+        guard let bytes = OCTPushPreview.plaintext(withFields: fields),
+              let object = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any] else {
+            return XCTFail("no plaintext")
+        }
+        XCTAssertEqual(bytes.count, 899)
+        XCTAssertEqual(object["b"] as? String, String(repeating: scriptA, count: 76))
+        XCTAssertEqual(object["n"] as? String, String(repeating: scriptA, count: 48))
+        XCTAssertEqual(object["g"] as? String, String(repeating: scriptA, count: 48))
+    }
+
+    func testTheNameOfTheSenderIsNeverCut() {
+        // 48 families of 25 bytes each are 1200 bytes: the text goes, the group's name goes, the name stays whole, and
+        // a preview that still does not fit is not sent.
+        let family = "👨‍👩‍👧‍👦"
+        let fields: [String: Any] = ["k": "text", "b": "hello", "n": String(repeating: family, count: 48),
+                                     "g": String(repeating: family, count: 48), "gid": vectorGid,
+                                     "ts": NSNumber(value: Int64(sentAt))]
+        XCTAssertNil(OCTPushPreview.plaintext(withFields: fields))
+    }
+
     func testFileKindsAndTheirLines() {
         XCTAssertEqual(OCTPushPreview.kind(forFileName: "1763571600.file.m4a"), "voice")
         XCTAssertEqual(OCTPushPreview.kind(forFileName: "song.m4a"), "file")

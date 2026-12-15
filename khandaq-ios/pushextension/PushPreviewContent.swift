@@ -47,6 +47,17 @@ struct PushPreview: Equatable {
     }
 
     var album: Album?
+
+    /// KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md, DESIGN-forward-multi.md 5.1): the wake of a forwarded file, whose
+    /// line wakes nobody, says the line.
+    struct Forward: Equatable {
+        /// `fn`: whom the line names, cleaned as a name; "" for a line that names nobody.
+        var name: String
+        /// `fc`: its words; nil for none, and for an album, whose words are its caption.
+        var words: String?
+    }
+
+    var forward: Forward? = nil
 }
 
 enum PushPreviewCrypto {
@@ -132,7 +143,19 @@ enum PushPreviewCrypto {
                            sentAt: (fields["ts"] as? NSNumber)?.doubleValue ?? 0,
                            eventKey: text("h", limit: 200),
                            mentionsYou: groupId != nil && (fields["m"] as? NSNumber)?.intValue == 1,
-                           album: album(fields, caption: text("ac", limit: 200)))
+                           album: album(fields, caption: text("ac", limit: 200)),
+                           forward: kind == .text || kind == .reaction ? nil
+                               : forward(fields, words: text("fc", limit: 200)))
+    }
+
+    /// KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): `fn`, whom the line of a forwarded file names ("" for nobody), and
+    /// its words; nil without `fn`.
+    static func forward(_ fields: [String: Any], words: String?) -> PushPreview.Forward? {
+        guard let name = fields["fn"] as? String else {
+            return nil
+        }
+        let cleaned = name.isEmpty ? "" : KhandaqNames.sanitizeIncomingName(String(name.prefix(256)))
+        return PushPreview.Forward(name: cleaned, words: fields["al"] == nil ? words : nil)
     }
 
     /// The most items an album holds (DESIGN-media-albums.md 5.6; 20 since 03.12.2026, the owner's task 14), as
@@ -813,6 +836,10 @@ enum PushPreviewText {
         let incomingCall: String
         /// KHANDAQ (NOT-03): what it says when it came more than 90 s after its ts.
         let missedCall: String
+        /// KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the line of a forwarded file, `%@` whom it names, and one that
+        /// names nobody.
+        let forwardedFrom: String
+        let forwarded: String
     }
 
     static func strings(_ language: String) -> Strings {
@@ -835,7 +862,9 @@ enum PushPreviewText {
                        reactedLocation: words("push_preview_reacted_location"),
                        emojiHidden: words("push_preview_emoji_hidden"),
                        incomingCall: words("air_call_incoming"),
-                       missedCall: words("air_call_missed"))
+                       missedCall: words("air_call_missed"),
+                       forwardedFrom: words("chat_forwarded_from_format"),
+                       forwarded: words("chat_forwarded_noname"))
     }
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
@@ -992,9 +1021,10 @@ enum PushPreviewText {
             }
         }
         else if let album = preview.album {
-            // KHANDAQ (media albums): what the album holds, and its caption on the next line.
+            // KHANDAQ (media albums): what the album holds, and its caption on the next line; a forwarded album's
+            // after its line (below).
             body = albumBody(count: album.count, videos: album.videos, language: language)
-            if let caption = album.caption.map(drawn), !EmojiRules.isBlank(caption) {
+            if preview.forward == nil, let caption = album.caption.map(drawn), !EmojiRules.isBlank(caption) {
                 body += "\n" + caption
             }
         }
@@ -1004,6 +1034,16 @@ enum PushPreviewText {
         }
         else {
             body = messageBody(kind: preview.kind, text: preview.kind == .text ? words : preview.body, language: language)
+        }
+        if let forward = preview.forward, preview.kind != .text, preview.kind != .reaction, preview.kind != .call {
+            // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line under its words, as the app folds
+            // the line into the file's notification: whom it names, then its words, an album's being its caption.
+            body += "\n" + (forward.name.isEmpty ? s.forwarded
+                : String(format: s.forwardedFrom, KhandaqNames.isolate(forward.name)))
+            if let words = (preview.album != nil ? preview.album?.caption : forward.words).map(drawn),
+               !EmojiRules.isBlank(words) {
+                body += "\n" + words
+            }
         }
         if shown.author, let sender = senderName {
             body = KhandaqNames.isolate(sender) + ": " + body

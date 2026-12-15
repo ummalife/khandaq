@@ -38,6 +38,7 @@ static NSData *sOCTPushPreviewMasterKey = nil;
 /// KHANDAQ (task 18, I9): whether the open profile gives contacts a wake URL of its own (ownPushRegistered).
 static BOOL sOCTOwnPushRegistered = YES;
 static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(void);
+static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewForwardLines(void);
 
 enum {
     kOCTPushPreviewPacketId = 190,
@@ -262,10 +263,10 @@ static NSString *OCTPushPreviewJSONString(NSString *value)
 /// compare them).
 static NSData *OCTPushPreviewSerialize(NSDictionary<NSString *, id> *fields)
 {
-    // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69; a receiver that does not know them
-    // reads the rest as before.
+    // KHANDAQ (media albums): `al`, `an`, `av` and `ac` after the fields of 0.2.69, and (15.12.2026) a forwarded
+    // file's `fn` and `fc`; a receiver that does not know them reads the rest as before.
     NSArray<NSString *> *order = @[@"v", @"k", @"b", @"rk", @"e", @"n", @"g", @"gid", @"gp", @"m", @"ts", @"h",
-                                   @"al", @"an", @"av", @"ac"];
+                                   @"al", @"an", @"av", @"ac", @"fn", @"fc"];
     NSMutableString *json = [NSMutableString stringWithString:@"{"];
     BOOL first = YES;
     for (NSString *name in order) {
@@ -459,6 +460,11 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
     NSMutableDictionary *captions = OCTPushPreviewAlbumCaptions();
     @synchronized(captions) {
         [captions removeAllObjects];
+    }
+    // KHANDAQ (15.12.2026): and the lines of the files it was forwarding.
+    NSMutableDictionary *lines = OCTPushPreviewForwardLines();
+    @synchronized(lines) {
+        [lines removeAllObjects];
     }
 }
 
@@ -984,6 +990,65 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
     }
 }
 
+/// KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): whom the lines of the files forwarded in this run name and their
+/// words, by the file's 32-byte id or an album's id, in upper case.
+static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewForwardLines(void)
+{
+    static NSMutableDictionary<NSString *, NSArray<NSString *> *> *lines;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lines = [NSMutableDictionary dictionary];
+    });
+    return lines;
+}
+
++ (void)setForwardedName:(NSString *)name words:(NSString *)words forIdHex:(NSString *)idHex
+{
+    NSString *key = idHex.uppercaseString;
+    if ((key.length != 64 || OCTPushPreviewDataFromHex(key, 32) == nil)
+        && (key.length != 16 || OCTPushPreviewDataFromHex(key, 8) == nil)) {
+        return;
+    }
+    NSMutableDictionary<NSString *, NSArray<NSString *> *> *lines = OCTPushPreviewForwardLines();
+    @synchronized (lines) {
+        if (! [name isKindOfClass:[NSString class]]) {
+            [lines removeObjectForKey:key];
+            return;
+        }
+        // A file wakes within moments of its Send; a run keeps the last few, as the captions of albums.
+        if (lines.count >= 32) {
+            [lines removeAllObjects];
+        }
+        lines[key] = @[[name copy], [words isKindOfClass:[NSString class]] ? [words copy] : @""];
+    }
+}
+
++ (void)addForwardWakeFields:(NSMutableDictionary<NSString *, id> *)fields forFileIdHex:(NSString *)idHex
+{
+    if (fields == nil) {
+        return;
+    }
+    NSString *albumIdHex = [fields[@"al"] isKindOfClass:[NSString class]] ? fields[@"al"] : nil;
+    NSString *key = (albumIdHex ?: idHex).uppercaseString;
+    if (key.length == 0) {
+        return;
+    }
+    NSArray<NSString *> *line = nil;
+    NSMutableDictionary<NSString *, NSArray<NSString *> *> *lines = OCTPushPreviewForwardLines();
+    @synchronized (lines) {
+        line = lines[key];
+    }
+    if (line == nil) {
+        return;
+    }
+    fields[@"fn"] = line[0];
+    // An album's words are its caption, `ac`.
+    NSString *words = albumIdHex == nil ? [self previewTextFromMessageText:line[1]] : @"";
+    if (words.length > 0) {
+        fields[@"fc"] = words;
+    }
+}
+
 + (void)setAlbumCaption:(NSString *)caption forAlbumIdHex:(NSString *)albumIdHex
 {
     NSString *key = albumIdHex.lowercaseString;
@@ -1087,32 +1152,70 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
     limitText(@"g", 48);
     // KHANDAQ (media albums): an album's caption is cut as the text is.
     limitText(@"ac", 140);
+    // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line, whom it names as `n` is cut and its words
+    // as the text; `fn` "" says a line that names nobody and stays.
+    NSString *forwardName = current[@"fn"];
+    if ([forwardName isKindOfClass:[NSString class]]) {
+        current[@"fn"] = [self prefixOfString:forwardName characters:48];
+    }
+    else {
+        [current removeObjectForKey:@"fn"];
+        [current removeObjectForKey:@"fc"];
+    }
+    limitText(@"fc", 140);
 
     NSData *data = OCTPushPreviewSerialize(current);
 
-    // Escapes and four-byte characters can push the longest preview past the limit: the text gives
-    // way first, then the names, then the text goes, then the names go.
-    if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
-        limitText(@"b", 60);
-        limitText(@"ac", 60);
-        data = OCTPushPreviewSerialize(current);
+    // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md "Over 900 bytes"): escapes and four-byte characters can push the
+    // longest preview past the limit: `fc` goes whole first, then `ac` whole, then the text is cut, then the group's
+    // name, a whole character at a time, and a field with nothing left goes; `n`, `fn` and `k` are never cut.
+    for (NSString *name in @[@"fc", @"ac"]) {
+        if (data.length > kOCTPushPreviewMaxPlaintextBytes && current[name] != nil) {
+            [current removeObjectForKey:name];
+            data = OCTPushPreviewSerialize(current);
+        }
     }
-    if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
-        limitText(@"n", 24);
-        limitText(@"g", 24);
-        data = OCTPushPreviewSerialize(current);
-    }
-    if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
-        [current removeObjectForKey:@"b"];
-        [current removeObjectForKey:@"ac"];
-        data = OCTPushPreviewSerialize(current);
-    }
-    if (data.length > kOCTPushPreviewMaxPlaintextBytes) {
-        [current removeObjectForKey:@"n"];
-        [current removeObjectForKey:@"g"];
-        data = OCTPushPreviewSerialize(current);
+    for (NSString *name in @[@"b", @"g"]) {
+        if (data.length > kOCTPushPreviewMaxPlaintextBytes && [current[name] isKindOfClass:[NSString class]]) {
+            data = [self serializeShortening:name of:current];
+        }
     }
     return data.length <= kOCTPushPreviewMaxPlaintextBytes ? data : nil;
+}
+
+/// The serialised `fields` with `name` cut to the most whole characters with which it fits, or removed when none
+/// fits; `fields` keep what is left of it.
++ (NSData *)serializeShortening:(NSString *)name of:(NSMutableDictionary<NSString *, id> *)fields
+{
+    NSString *value = fields[name];
+    __block NSUInteger characters = 0;
+    [value enumerateSubstringsInRange:NSMakeRange(0, value.length)
+                              options:NSStringEnumerationByComposedCharacterSequences | NSStringEnumerationSubstringNotRequired
+                           usingBlock:^(NSString *substring, NSRange range, NSRange enclosingRange, BOOL *stop) {
+        characters++;
+    }];
+    // The JSON grows with the prefix: the most characters known to fit (low) and the most there can be (high; the
+    // whole value does not fit).
+    NSUInteger low = 0;
+    NSUInteger high = characters == 0 ? 0 : characters - 1;
+    while (low < high) {
+        NSUInteger middle = low + (high - low + 1) / 2;
+        fields[name] = [self prefixOfString:value characters:middle];
+        NSData *data = OCTPushPreviewSerialize(fields);
+        if (data != nil && data.length <= kOCTPushPreviewMaxPlaintextBytes) {
+            low = middle;
+        }
+        else {
+            high = middle - 1;
+        }
+    }
+    if (low > 0) {
+        fields[name] = [self prefixOfString:value characters:low];
+    }
+    else {
+        [fields removeObjectForKey:name];
+    }
+    return OCTPushPreviewSerialize(fields);
 }
 
 + (NSString *)sealPlaintext:(NSData *)plaintext key:(NSData *)key nonce:(NSData *)nonce

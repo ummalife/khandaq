@@ -271,6 +271,10 @@ extension MessageForwarder {
         }
         let wakeWords = isLine ? caption.map(ForwardHeaders.lineWords).flatMap { EmojiRules.isBlank($0) ? nil : $0 } : caption
         OCTPushPreview.setAlbumCaption(fits ? wakeWords : nil, forAlbumIdHex: plan.shape.album)
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): and whom the line of an album forwarded names (fn), its words
+        // being the caption above.
+        let named = isLine && fits ? caption.flatMap(ForwardHeaders.parseLine)?.names.first?.name : nil
+        OCTPushPreview.setForwardedName(named, words: nil, forIdHex: plan.shape.album)
 
         if chat.isGroup {
             let steps = GroupMediaBatch.Steps(stage: { index, _, staged, settled in

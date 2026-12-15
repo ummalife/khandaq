@@ -18,6 +18,8 @@
 */
 
 #include "src/core/toxpk.h"
+#include "src/friendlist.h"
+#include "src/model/friend.h"
 #include "src/model/air/airtypescale.h"
 #include "src/persistence/appearancedocument.h"
 #include "src/persistence/paths.h"
@@ -114,6 +116,7 @@ private slots:
     void theMembersHiddenBeforeStayHidden();
     void theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt();
     void theKeyOfAPhonesPreviewsAndItsGroupsAreKeptWithTheContactAndGoWithIt();
+    void aPhonesPacketIsTakenForAFriendOnlyNeverForAMemberOrOneRemoved();
     void aProxyOnTheCommandLineThatCannotBeUsedIsRefused();
 
 private:
@@ -1378,6 +1381,54 @@ void TestSettings::theKeyOfAPhonesPreviewsAndItsGroupsAreKeptWithTheContactAndGo
     QVERIFY(openProfile(settings, QStringLiteral("previews"), false));
     QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
     QVERIFY(settings.getFriendGroupPresence(bilal).isEmpty());
+}
+
+void TestSettings::aPhonesPacketIsTakenForAFriendOnlyNeverForAMemberOrOneRemoved()
+{
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): a packet 190 writes into the profile for a friend of the friend list
+    // only. A member of one of our groups who is no friend keeps nothing and changes nothing of a friend's entry; a
+    // packet of a friend that comes after they were removed brings back nothing of what went with them.
+    const ToxPk bilal(QString(64, QLatin1Char('B')));
+    const ToxPk member(QString(64, QLatin1Char('C')));
+    const QByteArray key = QByteArray::fromHex("76437c9f9a1e86d7731ab94a0b7329c55129122bd40e4f05c71c22a7b3d88e75");
+    const QByteArray hash = QByteArray::fromHex("9f033743ff83e9574563245fe61fac74");
+    const QByteArray keyPacket = QByteArray::fromHex("BE0101") + key;
+    const QByteArray wakePacket = QByteArray::fromHex("BE030101") + hash;
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("friends only"), true));
+    FriendList friends;
+    Friend* const added = friends.addFriend(7, bilal, settings);
+    QVERIFY(friends.takePushPreviewPacket(bilal, keyPacket, settings));
+    QVERIFY(friends.takePushPreviewPacket(bilal, wakePacket, settings));
+    // The same packet again writes nothing.
+    QVERIFY(!friends.takePushPreviewPacket(bilal, keyPacket, settings));
+
+    // The member: no packet of theirs is taken, a key of their own, their groups, or Bilal's key.
+    const QVector<QByteArray> ofTheMember{QByteArray::fromHex("BE0101") + QByteArray(32, '\x42'),
+                                          QByteArray::fromHex("BE020101") + hash, wakePacket, keyPacket};
+    for (const QByteArray& packet : ofTheMember) {
+        QVERIFY(!friends.takePushPreviewPacket(member, packet, settings));
+    }
+    QVERIFY(settings.getFriendPushPreviewKey(member).isEmpty());
+    QVERIFY(settings.getFriendGroupPresence(member).isEmpty());
+    QVERIFY(settings.getFriendGroupWake(member).isEmpty());
+    QCOMPARE(settings.getFriendPushPreviewKey(bilal), key);
+    QVERIFY(settings.getFriendGroupPresence(bilal).isEmpty());
+    QCOMPARE(settings.getFriendGroupWake(bilal), QVector<QByteArray>{hash});
+    QVERIFY(saveProfile(settings, QStringLiteral("friends only")));
+    QVERIFY(openProfile(settings, QStringLiteral("friends only"), false));
+    QVERIFY(settings.getFriendPushPreviewKey(member).isEmpty());
+    QVERIFY(settings.getFriendGroupWake(member).isEmpty());
+    QCOMPARE(settings.getFriendPushPreviewKey(bilal), key);
+    QCOMPARE(settings.getFriendGroupWake(bilal), QVector<QByteArray>{hash});
+
+    // Bilal removed: his packets that come after write nothing back.
+    friends.removeFriend(bilal, settings);
+    delete added;
+    QVERIFY(!friends.takePushPreviewPacket(bilal, keyPacket, settings));
+    QVERIFY(!friends.takePushPreviewPacket(bilal, wakePacket, settings));
+    QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
+    QVERIFY(settings.getFriendGroupWake(bilal).isEmpty());
 }
 
 int main(int argc, char* argv[])

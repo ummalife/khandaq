@@ -82,6 +82,7 @@ private slots:
     void a_group_goes_by_its_topic_else_by_its_name();
     void a_member_tells_who_invited_them_their_key_in_the_group();
     void a_contact_answers_about_their_own_key_in_a_group_only();
+    void a_key_of_previews_comes_from_a_friend_only_never_through_a_group();
     void a_member_confirms_our_text_under_its_key_in_the_group();
     void a_private_message_of_1371_bytes_reaches_the_member_whole();
     void an_invite_from_a_friend_online_replaces_a_group_joined_by_its_id();
@@ -1124,6 +1125,37 @@ void TestCore::a_contact_answers_about_their_own_key_in_a_group_only()
 
     // Nobody is asked who is no friend.
     QVERIFY(!alice->askMemberKey(ToxPk(QByteArray(32, '\x5A')), chatId, bobsKey));
+}
+
+void TestCore::a_key_of_previews_comes_from_a_friend_only_never_through_a_group()
+{
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): packet 190 comes as a friend's lossless packet, and only that
+    // reaches the window. The same bytes sent in a group, to all of it or to Alice alone, as a member who is no
+    // friend of hers could send them, reach nothing: no key and no groups of a member are ever taken.
+    QSignalSpy kept(alice.get(), &Core::friendPushPreviewPacketReceived);
+    int group = -1;
+    uint32_t bobsGroup = std::numeric_limits<uint32_t>::max();
+    makeGroupWithBob(QStringLiteral("Previews"), group, bobsGroup);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QByteArray packet = QByteArray::fromHex("BE0101") + QByteArray(32, '\x42');
+    QVERIFY(bob->sendGroupCustomPacket(static_cast<int>(bobsGroup), packet));
+    QVERIFY(bob->sendGroupCustomPrivatePacket(static_cast<int>(bobsGroup), alice->getGroupSelfPublicKey(group),
+                                              packet));
+    // A text after them in the group: once it is here, so are they, had they gone anywhere.
+    QSignalSpy texts(alice.get(), &Core::groupMessageReceived);
+    uint32_t wireId = 0;
+    QCOMPARE(bob->sendGroupMessage(static_cast<int>(bobsGroup), QStringLiteral("after"), wireId),
+             ICoreGroupMessageSender::SendResult::Sent);
+    QTRY_VERIFY_WITH_TIMEOUT(texts.count() >= 1, connected_message_wait);
+    QCOMPARE(kept.count(), 0);
+
+    // From Bob as a friend: the window gets the packet whole, with his key.
+    QVERIFY(bob->sendFriendLosslessPacket(bob->getFriendList().first(), packet));
+    QTRY_COMPARE_WITH_TIMEOUT(kept.count(), 1, connected_message_wait);
+    QCOMPARE(kept.at(0).at(0).value<ToxPk>(), bob->getSelfPublicKey());
+    QCOMPARE(kept.at(0).at(1).toByteArray(), packet);
 }
 
 void TestCore::a_member_confirms_our_text_under_its_key_in_the_group()

@@ -50,6 +50,8 @@ private slots:
     void quotesBackslashesAndControlsAreEscapedAsPythonDoes();
     void aPreviewTooLongForTheRelayIsNotMade();
     void aGroupReactionCarriesTheGroup();
+    void aPacketOfSomeoneWhoIsNotAFriendChangesNothing();
+    void aFriendsPacketReplacesWhatTheirPhoneGaveBefore();
     void onlyTheOneClaimantOfAHashIsWoken();
     void aGroupMessageWakesEachAwayContactWhoAloneClaimsAMemberAway();
 };
@@ -302,6 +304,51 @@ void TestAirPushPreview::aGroupReactionCarriesTheGroup()
                             "\"g\":\"Team\",\"gid\":\"%1\",\"ts\":1,\"h\":\"r:0000ABCD%2:👍\"}")
                  .arg(chat.toUpper(), QString(56, QLatin1Char('0')))
                  .toUtf8());
+}
+
+void TestAirPushPreview::aPacketOfSomeoneWhoIsNotAFriendChangesNothing()
+{
+    // A member of one of our groups who is no friend, or anyone else: no key and no groups of theirs are kept.
+    const QByteArray presencePacket = QByteArray::fromHex("BE0201019F033743FF83E9574563245FE61FAC74");
+    const QByteArray wakePacket = QByteArray::fromHex("BE0301019F033743FF83E9574563245FE61FAC74");
+    FriendKept kept;
+    QVERIFY(!take(keyPacket, false, &kept));
+    QVERIFY(!take(presencePacket, false, &kept));
+    QVERIFY(!take(wakePacket, false, &kept));
+    QVERIFY(kept.key.isEmpty());
+    QVERIFY(kept.presence.isEmpty());
+    QVERIFY(kept.groupWake.isEmpty());
+    // Nor does what a friend's phone gave change when someone else sends other bytes in its place.
+    FriendKept friends{key, {presence}, {presence}};
+    QByteArray otherKey = keyPacket;
+    otherKey[3] = static_cast<char>(otherKey.at(3) ^ 1);
+    QVERIFY(!take(otherKey, false, &friends));
+    QVERIFY(!take(QByteArray::fromHex("BE020100"), false, &friends));
+    QVERIFY(!take(QByteArray::fromHex("BE030100"), false, &friends));
+    QCOMPARE(friends.key, key);
+    QCOMPARE(friends.presence, QVector<QByteArray>{presence});
+    QCOMPARE(friends.groupWake, QVector<QByteArray>{presence});
+}
+
+void TestAirPushPreview::aFriendsPacketReplacesWhatTheirPhoneGaveBefore()
+{
+    FriendKept kept;
+    QVERIFY(take(keyPacket, true, &kept));
+    QCOMPARE(kept.key, key);
+    // The same key again, as their phone sends it each time it comes online, changes nothing.
+    QVERIFY(!take(keyPacket, true, &kept));
+    QVERIFY(take(QByteArray::fromHex("BE0301019F033743FF83E9574563245FE61FAC74"), true, &kept));
+    QCOMPARE(kept.groupWake, QVector<QByteArray>{presence});
+    QVERIFY(take(QByteArray::fromHex("BE030100"), true, &kept));
+    QVERIFY(kept.groupWake.isEmpty());
+    QVERIFY(take(QByteArray::fromHex("BE0201019F033743FF83E9574563245FE61FAC74"), true, &kept));
+    QCOMPARE(kept.presence, QVector<QByteArray>{presence});
+    // Malformed, or of a subtype it does not know: nothing.
+    QVERIFY(!take(keyPacket.left(20), true, &kept));
+    QVERIFY(!take(QByteArray::fromHex("BE0401"), true, &kept));
+    QVERIFY(!take(QByteArray::fromHex("BE"), true, &kept));
+    QVERIFY(!take(keyPacket, true, nullptr));
+    QCOMPARE(kept.key, key);
 }
 
 void TestAirPushPreview::onlyTheOneClaimantOfAHashIsWoken()

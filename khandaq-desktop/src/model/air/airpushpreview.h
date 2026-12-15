@@ -68,6 +68,23 @@ QByteArray keyFromPacket(const QByteArray& packet);
  */
 bool hashesFromPacket(const QByteArray& packet, unsigned char subtype, QVector<QByteArray>* hashes);
 
+/** What one friend's phone gave the previews of its wakes, as the profile keeps it. */
+struct FriendKept
+{
+    /** K of their 190/01, empty for none. */
+    QByteArray key;
+    /** The hashes of their 190/02 and of their 190/03. */
+    QVector<QByteArray> presence;
+    QVector<QByteArray> groupWake;
+};
+
+/**
+ * Takes a whole packet 190 into what is kept of its sender: only when the sender is a friend. From anyone else (a
+ * member of one of our groups who is no friend among them) it changes nothing, as a malformed packet or one of
+ * another subtype does. True when something changed.
+ */
+bool take(const QByteArray& packet, bool fromFriend, FriendKept* kept);
+
 /** SHA-256("khandaq group presence v1" || chat id || peer key)[0:16], or empty unless both are 32 bytes. */
 QByteArray presenceHash(const QByteArray& chatId, const QByteArray& peerKey);
 

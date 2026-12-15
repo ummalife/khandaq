@@ -2006,31 +2006,10 @@ void Widget::onFriendWakeAddress(const ToxPk& friendPk, const QByteArray& bytes)
 
 void Widget::onFriendPushPreviewPacket(const ToxPk& friendPk, const QByteArray& packet)
 {
-    // Only where wakes run (never in the second space, which keeps nothing of a phone), from a friend only.
-    if (!wakeService || !friendList->findFriend(friendPk) || packet.size() < 2) {
-        return;
-    }
-    bool changed = false;
-    QVector<QByteArray> hashes;
-    switch (static_cast<unsigned char>(packet.at(1))) {
-    case Air::PushPreview::subtypeKey: {
-        const QByteArray key = Air::PushPreview::keyFromPacket(packet);
-        changed = !key.isEmpty() && settings.setFriendPushPreviewKey(friendPk, key);
-        break;
-    }
-    case Air::PushPreview::subtypePresence:
-        changed = Air::PushPreview::hashesFromPacket(packet, Air::PushPreview::subtypePresence, &hashes)
-                  && settings.setFriendGroupPresence(friendPk, hashes);
-        break;
-    case Air::PushPreview::subtypeGroupWake:
-        changed = Air::PushPreview::hashesFromPacket(packet, Air::PushPreview::subtypeGroupWake, &hashes)
-                  && settings.setFriendGroupWake(friendPk, hashes);
-        break;
-    default:
-        break;
-    }
-    if (changed) {
-        settings.saveFriendSettings(friendPk);
+    // Only where wakes run (never in the second space, which keeps nothing of a phone); the friend list writes it for
+    // a friend only, never for anyone else.
+    if (wakeService) {
+        friendList->takePushPreviewPacket(friendPk, packet, settings);
     }
 }
 
@@ -2230,14 +2209,14 @@ void Widget::wakeGroupMembers(const GroupId& groupId,
     // Three seconds later the member and the contact are looked at again; then one wake each, never again.
     const QString event = QUuid::createUuid().toString();
     QTimer::singleShot(3000, this, [this, groupId, targets, payloadFor, event] {
-        const Group* const group = groupList->findGroup(groupId);
-        if (!wakeService || !group) {
+        const Group* const groupNow = groupList->findGroup(groupId);
+        if (!wakeService || !groupNow) {
             return;
         }
-        const int number = static_cast<int>(group->getId());
+        const int numberNow = static_cast<int>(groupNow->getId());
         for (const Air::PushPreview::GroupWakeTarget& target : targets) {
             const ToxPk contact(target.contact);
-            if (core->isGroupMemberOnline(number, ToxPk(target.member)) || !wakeContactAway(contact)) {
+            if (core->isGroupMemberOnline(numberNow, ToxPk(target.member)) || !wakeContactAway(contact)) {
                 continue;
             }
             const QString key = target.contact;

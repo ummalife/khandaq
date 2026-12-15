@@ -119,6 +119,8 @@ ChatLogItem datedItem(const History::DatedEntry& dated, bool friendChat)
         ToxFile file(0, 0, dated.fileName, dated.filePath, 0, dated.direction);
         file.resumeFileId = dated.fileId;
         file.authorUnconfirmed = !friendChat && dated.fileAuthorUnconfirmed;
+        // KHANDAQ (GRP-24): when a file of a member says it was sent, which a reply names it by.
+        file.sentTime = dated.fileSentAt;
         ChatLogItem item(dated.sender, name, ChatLogFile{dated.timestamp, file, Air::EntryMarks()});
         // KHANDAQ (05.12.2026, K-01): another member relayed it: it names nobody, as it is shown.
         item.setAuthorUnconfirmed(file.authorUnconfirmed);
@@ -366,10 +368,14 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             // KHANDAQ (inbox #137, 04.12.2026): a relayed file at the time on its row, as the
             // session log makes its entry (ToxFile::entryTime).
             // KHANDAQ (05.12.2026, K-01): and one another member relayed keeps that it names nobody.
+            // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member keeps when it
+            // says it was sent, while its row stands at when it came; ours stands at that time.
             history->addNewFileMessage(chat.getPersistentId(), file.resumeFileId, file.fileName,
                                        file.filePath, file.progress.getFileSize(), sender,
                                        file.entryTime(), username, file.direction, file.stamp,
-                                       unconfirmedFile(file));
+                                       unconfirmedFile(file),
+                                       file.direction == ToxFile::RECEIVING ? file.sentTime
+                                                                            : QDateTime());
             // KHANDAQ (MED-17, 11.12.2026): a file of a member waits in its row until it comes or
             // ends: a row starts as CANCELED, and one that waited for a tap read after a start as
             // stopped here ("You stopped the download").

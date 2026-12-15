@@ -868,6 +868,11 @@ enum ProfileBackupRestore {
         if kind == .person, !ours {
             made.tssent = seconds.rounded(.down)
         }
+        // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member says when it was sent, and stands where it came
+        // (t).
+        if kind == .group, !ours, case .file = row.content, let sentAt = row.sentAtMs {
+            made.tssent = Double(sentAt) / 1000
+        }
         if kind == .group, let peer = row.privatePeer {
             made.groupPrivateMessage = true
             made.groupPrivatePeerPubkey = peer.lowercased()

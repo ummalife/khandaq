@@ -971,11 +971,13 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     }] addGroupMessageWithText:[OCMArg any] type:0 chat:[OCMArg any] peerId:0 peerName:[OCMArg any] messageId:0];
 
     NSMutableArray *completions = [NSMutableArray new];
+    // KHANDAQ (GRP-24): a queued file goes saying the time of its row (sentAt).
     [[[[transfer stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
         void (^__unsafe_unretained completion)(BOOL, NSError *) = nil;
-        [invocation getArgument:&completion atIndex:6];
+        [invocation getArgument:&completion atIndex:8];
         [completions addObject:[completion copy]];
-    }] sendFileAtPath:[OCMArg any] groupNumber:0 msgIdHex:[OCMArg any] progress:[OCMArg any] completion:[OCMArg any]];
+    }] sendFileAtPath:[OCMArg any] groupNumber:0 msgIdHex:[OCMArg any] sentAt:0 offered:[OCMArg any]
+             progress:[OCMArg any] completion:[OCMArg any]];
 
     OCTSubmanagerGroupsImpl *submanager = [OCTSubmanagerGroupsImpl new];
     submanager.dataSource = dataSource;
@@ -1135,7 +1137,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return inbox;
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         received = fileName;
         [came fulfill];
     } transferProgressBlock:nil];
@@ -1215,7 +1217,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return inbox;
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         XCTAssertEqualObjects([filePath stringByDeletingLastPathComponent], inbox);
         [received addObject:[filePath lastPathComponent]];
         [came fulfill];
@@ -1759,7 +1761,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return NSTemporaryDirectory();
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
     } transferProgressBlock:nil];
     [sender setNowMsBlock:^uint64_t {
         return now;
@@ -1921,7 +1923,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return inbox;
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         [came fulfill];
     } transferProgressBlock:nil];
     [member setSleepMsBlock:^(uint64_t ms) {
@@ -2451,7 +2453,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return inbox;
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         [completed addObject:filePath];
     } transferProgressBlock:nil];
 }
@@ -2483,7 +2485,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return NSTemporaryDirectory();
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
     } transferProgressBlock:nil];
     [sender setNowMsBlock:^uint64_t {
         return clock.nowMs;
@@ -2552,7 +2554,7 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
         return NSTemporaryDirectory();
     } incomingBeginBlock:nil incomingCompleteBlock:^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                     NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *msgIdHex,
-                                                    NSTimeInterval offeredAt) {
+                                                    NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         XCTFail(@"The file is not complete");
     } transferProgressBlock:nil];
 }

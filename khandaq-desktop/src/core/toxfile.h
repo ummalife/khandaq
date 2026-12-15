@@ -159,7 +159,17 @@ struct ToxFile
      * then, as on Android and iOS.
      */
     QDateTime relayedTime;
-    /** The time a new entry of the file and its row in the history take: relayedTime, or now. */
+    /**
+     * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): of a file of a group, when it was sent, as
+     * its packets say: of ours, when we sent it, the time of its entry and its row; of a member's
+     * that came live, when its first packet says, never later than it came, which its entry shows
+     * (shownTime) while it stands at when it came. Invalid for none, and for every other file.
+     */
+    QDateTime sentTime;
+    /**
+     * The time a new entry of the file and its row in the history take: relayedTime, of ours its
+     * sentTime, or now.
+     */
     QDateTime entryTime() const;
     /** KHANDAQ (0.2.57): of a file of the person, what tells the file it goes to (Stamp). */
     Stamp stamp;

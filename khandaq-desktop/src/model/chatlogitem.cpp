@@ -24,6 +24,24 @@
 
 #include <cassert>
 
+QDateTime shownTime(const ChatLogFile& file)
+{
+    if (file.file.direction != ToxFile::RECEIVING || !file.file.sentTime.isValid()
+        || !file.timestamp.isValid()) {
+        return file.timestamp;
+    }
+    const qint64 sentMs = file.file.sentTime.toMSecsSinceEpoch();
+    return QDateTime::fromMSecsSinceEpoch(
+        Air::shownTimeMs(false, sentMs, file.timestamp.toMSecsSinceEpoch()));
+}
+
+QDateTime datedTime(const ChatLogItem& item)
+{
+    return item.getContentType() == ChatLogItem::ContentType::fileTransfer
+               ? shownTime(item.getContentAsFile())
+               : item.getTimestamp();
+}
+
 namespace {
 
 /**

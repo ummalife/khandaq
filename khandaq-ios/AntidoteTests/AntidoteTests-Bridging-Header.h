@@ -262,7 +262,7 @@
 @property (atomic, copy, nullable) BOOL (^sendPrivatePacketBlock)(uint32_t groupNumber, uint32_t peerId, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error);
 // KHANDAQ (inbox #106, task 14): the downloads rule at a BEGIN, the row that waits for a tap, the fetch and the stop.
 @property (atomic, copy, nullable) BOOL (^incomingTakesFileBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, uint64_t fileSize, NSString *_Nonnull msgIdHex);
-@property (atomic, copy, nullable) void (^incomingWaitsTapBlock)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt);
+@property (atomic, copy, nullable) void (^incomingWaitsTapBlock)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt);
 - (void)fetchIncomingFileWithGroupNumber:(uint32_t)groupNumber senderPublicKeyHex:(nonnull NSString *)senderPublicKeyHex fileName:(nonnull NSString *)fileName fileSize:(uint64_t)fileSize msgIdHex:(nonnull NSString *)msgIdHex;
 - (void)stopIncomingFileWithGroupNumber:(uint32_t)groupNumber msgIdHex:(nonnull NSString *)msgIdHex;
 // KHANDAQ (task 14, part 2): a file that came in part and is given up, or is not the file its BEGIN named; and the
@@ -283,6 +283,8 @@
 @property (atomic, copy, nullable) void (^largeFileNoticeSentBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSData *_Nonnull noticeHash);
 @property (atomic, copy, nullable) void (^offerSentBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, NSString *_Nonnull fileName);
 @property (atomic, copy, nullable) void (^sentFileLookupBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, void (^_Nonnull reply)(NSString *_Nullable filePath));
+// KHANDAQ (GRP-24): when the file of ours went, which its BEGIN given back after a restart says again.
+@property (atomic, copy, nullable) NSTimeInterval (^sentFileTimeBlock)(uint32_t groupNumber, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nonnull) uint64_t (^nowMsBlock)(void);
 @property (atomic, copy, nonnull) void (^sleepMsBlock)(uint64_t ms);
 - (void)sendFileAtPath:(nonnull NSString *)filePath
@@ -291,11 +293,19 @@
                offered:(nullable void (^)(void))offeredBlock
               progress:(nullable void (^)(float progress))progressBlock
             completion:(nonnull void (^)(BOOL success, NSError *_Nullable error))completion;
+// KHANDAQ (GRP-24): its packets say `sentAt`, the time of its row.
+- (void)sendFileAtPath:(nonnull NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(nonnull NSString *)msgIdHex
+                sentAt:(NSTimeInterval)sentAt
+               offered:(nullable void (^)(void))offeredBlock
+              progress:(nullable void (^)(float progress))progressBlock
+            completion:(nonnull void (^)(BOOL success, NSError *_Nullable error))completion;
 - (void)cancelSendForMsgIdHex:(nonnull NSString *)msgIdHex;
 - (nonnull instancetype)initWithSendPacketBlock:(nonnull BOOL (^)(uint32_t groupNumber, NSData *_Nonnull packet, NSError *_Nullable *_Nullable error))sendPacketBlock
                          incomingFilesDirectory:(nonnull NSString *_Nonnull (^)(uint32_t groupNumber))incomingFilesDirectoryBlock
-                             incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingBeginBlock
-                          incomingCompleteBlock:(nonnull void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt))incomingCompleteBlock
+                             incomingBeginBlock:(nullable void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt))incomingBeginBlock
+                          incomingCompleteBlock:(nonnull void (^)(uint32_t groupNumber, uint32_t peerId, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull fileName, NSString *_Nonnull filePath, uint64_t fileSize, NSString *_Nonnull msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt))incomingCompleteBlock
                           transferProgressBlock:(nullable void (^)(uint32_t groupNumber, NSString *_Nonnull msgIdHex, float progress))transferProgressBlock;
 - (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber
                                      peerId:(uint32_t)peerId

@@ -1065,6 +1065,7 @@ public final class NgcGroupFileTransfer
         try
         {
             final byte[] msgId = Arrays.copyOfRange(data, 8, 40);
+            final long sentMs = LargeFileRules.createdSentMs(data, length);
             final String assemblyKey = assemblyKey(groupNumber, msgId);
             final String displayFilename = resolveDisplayFilename(data, 44, 255);
             final long totalSize = readU64Be(data, 299);
@@ -1227,6 +1228,7 @@ public final class NgcGroupFileTransfer
                     meta.groupNumber = groupNumber;
                     meta.peerId = peerId;
                     meta.senderPubkey = beginFromPubkey;
+                    meta.sentMs = sentMs;
                     HelperGroup.handle_incoming_group_file_begin(groupNumber, peerId, groupId, msgId, meta);
                     // handle_incoming_group_file_begin seeds progress=0 ("0% downloading"); undo it so the
                     // row renders as not-downloaded (snapshot pct<0 → FAILED → download affordance).
@@ -1249,6 +1251,7 @@ public final class NgcGroupFileTransfer
             {
                 return;
             }
+            asm.sentMs = sentMs;
 
             putAssembly(assemblyKey, asm);
 
@@ -2503,8 +2506,23 @@ public final class NgcGroupFileTransfer
         return "file.bin";
     }
 
+    /**
+     * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the times of the row of a member's file whose first packet came
+     * at {@code arrivedMs} saying it was sent at {@code sentMs} (LargeFileRules.createdSentMs, 0 for none): it came
+     * then, and it is dated by when it was sent, never after it came, or by when it came for a sender that wrote no
+     * time (MessageClock.shownMs). Its place in the log and in the list of chats stays when it came: both take the
+     * later of the two (GroupMessageLayoutHelper.effectiveSortTimestampMs, AirRepository). A later BEGIN of the file
+     * finds its row and leaves its times.
+     */
+    static void dateTheirFile(final GroupMessage m, final long sentMs, final long arrivedMs)
+    {
+        m.rcvd_timestamp = arrivedMs;
+        m.sent_timestamp = MessageClock.shownMs(false, sentMs, arrivedMs);
+    }
+
+    /** A BEGIN of v1 (01 12) of its 315 bytes, {@code created} the time of docs/LARGE-FILES.md section 12. */
     private static byte[] buildBeginPacket(final byte[] msgId, final String fileName, final long totalSize,
-                                           final int totalChunks)
+                                           final int totalChunks, final long created)
     {
         final ByteBuffer buf = ByteBuffer.allocate(FILE_BEGIN_HEADER).order(ByteOrder.BIG_ENDIAN);
         putMagic(buf);
@@ -2517,7 +2535,7 @@ public final class NgcGroupFileTransfer
                 buf.put((byte) 0);
             }
         }
-        buf.putInt(0);
+        buf.putInt((int) created);
         putFilename(buf, fileName);
         buf.putLong(totalSize);
         buf.putInt(CHUNK_PAYLOAD_MAX);
@@ -2529,7 +2547,9 @@ public final class NgcGroupFileTransfer
      * KHANDAQ (task 14): the BEGIN of a group file in {@code version}, as sendVersionOf gives it: v1 up to 200 MiB;
      * above, the v2 offer with the hash of the file and of its notice (LargeFileOffer.hashesFor). {@code notice}: the
      * text that goes with this BEGIN, null when none does. Null when the file is not sent in that version (a version
-     * of 0, or one its size does not ask for) or the hash of the file could not be read.
+     * of 0, or one its size does not ask for) or the hash of the file could not be read. KHANDAQ (GRP-24, section 12):
+     * a BEGIN of v1 says when its row was sent, the same in every BEGIN of the file, a resend's and one after a
+     * restart too.
      */
     static byte[] beginPacketFor(final GroupMessage g, final byte[] msgId, final long fileSize, final int totalChunks,
                                  final byte version, final String notice)
@@ -2540,7 +2560,8 @@ public final class NgcGroupFileTransfer
         }
         if (version == VERSION_V1)
         {
-            return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks), g);
+            return withTail(buildBeginPacket(msgId, g.file_name, fileSize, totalChunks,
+                                             LargeFileRules.createdOf(g.sent_timestamp)), g);
         }
         final GroupFileHashes.Pair hashes = LargeFileOffer.hashesFor(g, notice);
         return (hashes == null) ? null
@@ -4098,6 +4119,11 @@ public final class NgcGroupFileTransfer
         volatile boolean checking;
         /** KHANDAQ (task 14): how many times its whole file did not have the hash of its BEGIN. */
         int hashMisses;
+        /**
+         * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when the BEGIN that opened it says the file was sent, in
+         * milliseconds; 0 for none (an older sender, a BEGIN of v2). Its row is dated by it, never after it came.
+         */
+        long sentMs;
     }
 
     private static final class OrphanChunk

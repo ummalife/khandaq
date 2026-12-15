@@ -178,6 +178,14 @@
 - (NSTimeInterval)outgoingSentDateInterval;
 
 /**
+ * KHANDAQ (GRP-24, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the moment the message is dated by where it is shown and
+ * where a group relays it, by the rule of the app's MessageClock.shownInterval: ours by dateInterval; another's by when
+ * it says it was sent (tssent: the msgV3 trailer of a text of a person, the created of a member's file of a group),
+ * never later than it came (dateInterval); by dateInterval when it says nothing.
+ */
+- (NSTimeInterval)shownDateInterval;
+
+/**
  * KHANDAQ (0.2.56): the order of a chat's messages, oldest first when ascending: by sortTimestamp, then by
  * dateInterval, when the row was stored. A message carries its send time in whole seconds (msgV3, the
  * history sync), so the parts of a long text, sent within one second, tied on sortTimestamp and showed in

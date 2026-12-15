@@ -2059,9 +2059,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
     };
 
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): its packets say the time of its row.
     [self.fileTransfer sendFileAtPath:filePath
                           groupNumber:groupNumber
                              msgIdHex:msgIdHex
+                               sentAt:message.dateInterval
                               offered:offered
                              progress:^(float progress) {
                                  __strong typeof(weakSelf) self = weakSelf;
@@ -8340,14 +8342,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     return synced;
 }
 
-/// KHANDAQ (0.2.60): where the file this device sent the group with `msgIdHex` is, while it may go again to a member
-/// that missed chunks of it: our own row of the group's chat with that id, its file there, as long as it went and not
-/// changed since (OCTNgcGroupFileTransfer sentFileAtPath:servableWithSize:sentAt:); nil else. On the main thread: it
-/// reads the Realm.
-/// KHANDAQ (02.12.2026, inbox #106, MED-12): nil for a row marked Canceled. The transfer refuses a file the person
-/// cancelled only while the app runs (cancelSendForMsgIdHex:); after a restart this lookup gave it to whoever asked.
-/// The mark on the row is kept with the history of the group, so a cancelled file goes to nobody, ever.
-- (nullable NSString *)sentGroupFilePathForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+/// KHANDAQ (0.2.60, GRP-24): our own row of the group's chat with the file `msgIdHex`, the latest; nil for none. On the
+/// main thread: it reads the Realm.
+- (nullable OCTMessageAbstract *)ownGroupFileRowForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
 {
     OCTChat *chat = [self chatForGroupNumber:groupNumber];
 
@@ -8362,7 +8359,19 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     RLMResults *rows = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
                                                                          predicate:predicate]
                         sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
-    OCTMessageAbstract *row = rows.firstObject;
+    return rows.firstObject;
+}
+
+/// KHANDAQ (0.2.60): where the file this device sent the group with `msgIdHex` is, while it may go again to a member
+/// that missed chunks of it: our own row of the group's chat with that id, its file there, as long as it went and not
+/// changed since (OCTNgcGroupFileTransfer sentFileAtPath:servableWithSize:sentAt:); nil else. On the main thread: it
+/// reads the Realm.
+/// KHANDAQ (02.12.2026, inbox #106, MED-12): nil for a row marked Canceled. The transfer refuses a file the person
+/// cancelled only while the app runs (cancelSendForMsgIdHex:); after a restart this lookup gave it to whoever asked.
+/// The mark on the row is kept with the history of the group, so a cancelled file goes to nobody, ever.
+- (nullable NSString *)sentGroupFilePathForGroupNumber:(uint32_t)groupNumber msgIdHex:(NSString *)msgIdHex
+{
+    OCTMessageAbstract *row = [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex];
     OCTMessageFile *file = row.messageFile;
     // KHANDAQ (task 18, I8): a file of the second space is served from the transfer's plain copy.
     NSString *filePath = file.fileType == OCTMessageFileTypeCanceled ? [file filePath]
@@ -8433,7 +8442,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                              NSString *filePath,
                              uint64_t fileSize,
                              NSString *msgIdHex,
-                             NSTimeInterval offeredAt) {
+                             NSTimeInterval offeredAt,
+                             NSTimeInterval sentAt) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -8447,7 +8457,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                      filePath:filePath
                                                      fileSize:fileSize
                                                      msgIdHex:msgIdHex
-                                                    offeredAt:offeredAt];
+                                                    offeredAt:offeredAt
+                                                       sentAt:sentAt];
         }
         incomingCompleteBlock:^(uint32_t groupNumber,
                                 uint32_t peerId,
@@ -8456,7 +8467,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                 NSString *filePath,
                                 uint64_t fileSize,
                                 NSString *msgIdHex,
-                                NSTimeInterval offeredAt) {
+                                NSTimeInterval offeredAt,
+                                NSTimeInterval sentAt) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -8470,7 +8482,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                         filePath:filePath
                                                         fileSize:fileSize
                                                         msgIdHex:msgIdHex
-                                                       offeredAt:offeredAt];
+                                                       offeredAt:offeredAt
+                                                          sentAt:sentAt];
         }
         transferProgressBlock:^(uint32_t groupNumber, NSString *msgIdHex, float progress) {
             __strong typeof(weakSelf) self = weakSelf;
@@ -8498,7 +8511,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     };
     self.fileTransfer.incomingWaitsTapBlock = ^(uint32_t groupNumber, uint32_t peerId, NSString *senderPublicKeyHex,
                                                 NSString *fileName, NSString *filePath, uint64_t fileSize,
-                                                NSString *msgIdHex, NSTimeInterval offeredAt) {
+                                                NSString *msgIdHex, NSTimeInterval offeredAt, NSTimeInterval sentAt) {
         __strong typeof(weakSelf) self = weakSelf;
 
         [self handleIncomingGroupFileWaitsWithGroupNumber:groupNumber
@@ -8507,7 +8520,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                  fileName:fileName
                                                  fileSize:fileSize
                                                  msgIdHex:msgIdHex
-                                                offeredAt:offeredAt];
+                                                offeredAt:offeredAt
+                                                   sentAt:sentAt];
     };
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file a tap asked for that came to nothing says its sender
     // did not send it, on its entry, before the drop below ends the entry.
@@ -8542,6 +8556,12 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     self.fileTransfer.sentFileLookupBlock = ^(uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *)) {
         __strong typeof(weakSelf) self = weakSelf;
         reply(self ? [self sentGroupFilePathForGroupNumber:groupNumber msgIdHex:msgIdHex] : nil);
+    };
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): and when it went, which its BEGIN says again.
+    self.fileTransfer.sentFileTimeBlock = ^NSTimeInterval (uint32_t groupNumber, NSString *msgIdHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        OCTMessageAbstract *row = self ? [self ownGroupFileRowForGroupNumber:groupNumber msgIdHex:msgIdHex] : nil;
+        return row ? row.dateInterval : 0;
     };
     // KHANDAQ (0.2.57): the members a group file packet goes to, for the pace of what this device sends: the confirmed
     // peers but this one (the count has this one in it).
@@ -9203,7 +9223,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                   rowFromMessage:^id (OCTMessageAbstract *message) {
         OCTNewMemberHistoryServeItem *item = [OCTNewMemberHistoryServeItem new];
         item.messageId = message.uniqueIdentifier ?: @"";
-        item.ts = (uint64_t)MAX(0.0, message.dateInterval);
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member by when it said it was sent.
+        item.ts = (uint64_t)MAX(0.0, [message shownDateInterval]);
         BOOL text = message.messageText != nil;
         uint64_t bytes = 0;
         BOOL hasAuthor = NO;
@@ -10010,16 +10031,32 @@ groupNumber:(OCTToxGroupNumber)groupNumber
  * send right after a photo's offer was older than the photo, above it and on its own (Khandaq Community, iPhone 1.4.34),
  * where every app reads a text 0 to 5 s after a photo of the same author as its caption (ChatGroupController.isCaption).
  * A row whose call came with no offer keeps the time it was written.
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): and it says when its first packet says it was sent (sentAt, 0 for
+ * none), never later than it came: tssent, which its bubble, the list, Attachments and the head of a reply show
+ * (shownDate). It stands where it came: dateInterval and sortTimestamp keep the arrival (main, 15.12.2026).
  */
-- (void)dateIncomingGroupFileMessage:(OCTMessageAbstract *)message offeredAt:(NSTimeInterval)offeredAt
+- (void)dateIncomingGroupFileMessage:(OCTMessageAbstract *)message
+                           offeredAt:(NSTimeInterval)offeredAt
+                              sentAt:(NSTimeInterval)sentAt
 {
-    if (! message || offeredAt <= 0 || offeredAt >= message.dateInterval) {
+    if (! message) {
+        return;
+    }
+
+    const BOOL offeredEarlier = offeredAt > 0 && offeredAt < message.dateInterval;
+
+    if (! offeredEarlier && sentAt <= 0) {
         return;
     }
 
     [[self.dataSource managerGetRealmManager] updateObject:message withBlock:^(OCTMessageAbstract *abstract) {
-        abstract.dateInterval = offeredAt;
-        abstract.sortTimestamp = offeredAt; // KHANDAQ (#H5): group live = arrival
+        if (offeredEarlier) {
+            abstract.dateInterval = offeredAt;
+            abstract.sortTimestamp = offeredAt; // KHANDAQ (#H5): group live = arrival
+        }
+        if (sentAt > 0) {
+            abstract.tssent = MIN(sentAt, abstract.dateInterval);
+        }
     }];
 }
 
@@ -10031,6 +10068,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                            fileSize:(uint64_t)fileSize
                                            msgIdHex:(NSString *)msgIdHex
                                           offeredAt:(NSTimeInterval)offeredAt
+                                             sentAt:(NSTimeInterval)sentAt
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -10157,7 +10195,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
                        groupTransferProgress:0.0f];
-    [self dateIncomingGroupFileMessage:beginMessage offeredAt:offeredAt];
+    [self dateIncomingGroupFileMessage:beginMessage offeredAt:offeredAt sentAt:sentAt];
     [self freezeGroupFileSenderOnMessage:beginMessage
                              groupNumber:groupNumber
                                   peerId:peerId
@@ -10227,6 +10265,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                            fileSize:(uint64_t)fileSize
                                            msgIdHex:(NSString *)msgIdHex
                                           offeredAt:(NSTimeInterval)offeredAt
+                                             sentAt:(NSTimeInterval)sentAt
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -10242,7 +10281,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                              filePath:@""
                                              fileSize:fileSize
                                              msgIdHex:msgIdHex
-                                            offeredAt:offeredAt];
+                                            offeredAt:offeredAt
+                                               sentAt:sentAt];
     OCTMessageAbstract *row = [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex
                                                                 senderPubkey:senderPublicKeyHex
                                                                         chat:chat];
@@ -10414,6 +10454,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                               fileSize:(uint64_t)fileSize
                                               msgIdHex:(NSString *)msgIdHex
                                              offeredAt:(NSTimeInterval)offeredAt
+                                                sentAt:(NSTimeInterval)sentAt
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:YES];
@@ -10491,7 +10532,7 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                      fileUTI:fileUTI
                           groupMsgIdHashHex:msgIdHex
                        groupTransferProgress:1.0f];
-    [self dateIncomingGroupFileMessage:completeMessage offeredAt:offeredAt];
+    [self dateIncomingGroupFileMessage:completeMessage offeredAt:offeredAt sentAt:sentAt];
     [self freezeGroupFileSenderOnMessage:completeMessage
                              groupNumber:groupNumber
                                   peerId:peerId
@@ -10516,7 +10557,8 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
                                                 filePath:filePath
                                                 fileSize:fileSize
                                                 msgIdHex:msgIdHex
-                                               offeredAt:0];
+                                               offeredAt:0
+                                                  sentAt:0];
 }
 
 - (NSString *)groupFilesDirectoryForChatIdHex:(NSString *)chatIdHex
@@ -11054,9 +11096,12 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     __weak typeof(self) weakSelf = self;
 
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the time of its row, as when it first went.
     [self.fileTransfer sendFileAtPath:filePath
                           groupNumber:groupNumber
                              msgIdHex:msgIdHex
+                               sentAt:pendingMessage.dateInterval
+                              offered:nil
                              progress:^(float progress) {
                                  __strong typeof(weakSelf) self = weakSelf;
 

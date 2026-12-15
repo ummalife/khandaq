@@ -3207,11 +3207,12 @@ public class HelperGeneric
      * synced to us later was written before it reached us, and the transcript already places it by the time it was
      * sent (orderBySent_timestampAsc): it shows that time, not its arrival ("04:44" on a line written at 04:42 among
      * its neighbours, QA live 0.2.61). KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): never after it came
-     * here (MessageClock.shownMs), the moment the row of the list and the head of a reply say too.
+     * here (MessageClock.shownMs), the moment the row of the list and the head of a reply say too. KHANDAQ (GRP-24): a
+     * member's file by the time its packets say it was sent, as its row keeps it (MessageClock.saysItsTime).
      */
     static long group_message_time_ms(final com.zoffcc.applications.sorm.GroupMessage m, final boolean outgoing)
     {
-        return MessageClock.shownMs(outgoing, m.was_synced, m.sent_timestamp, m.rcvd_timestamp);
+        return MessageClock.shownMs(outgoing, MessageClock.saysItsTime(m), m.sent_timestamp, m.rcvd_timestamp);
     }
 
     static String format_chat_message_time(final com.zoffcc.applications.sorm.Message m, final boolean outgoing)

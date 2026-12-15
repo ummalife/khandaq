@@ -431,4 +431,49 @@ final class ProfileBackupFormatTests: XCTestCase {
         XCTAssertEqual(reader.fileBytesRead, Int64(ProfileBackup.headerSize))
         XCTAssertThrowsError(try reader.read(1))
     }
+
+    /// KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7, vectors fileSent): when a file of a member of a group said it was
+    /// sent (`sentAt`), kept from 1 up to its t and left out else, of a file of a member of a group only; a line writes
+    /// it on the same terms, and a row read back has it.
+    func testTheTimeAFileOfAMemberSaidReadsAsTheVectorsSay() throws {
+        let lines = try XCTUnwrap((try vectors()["fileSent"] as? [String: Any])?["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 9)
+        var kept = 0
+        for one in lines {
+            let name = one["case"] as? String ?? ""
+            let chat: ProfileBackup.ChatKind
+            switch one["chat"] as? String {
+                case "group"?:
+                    chat = .group
+                case "saved"?:
+                    chat = .saved
+                default:
+                    chat = .person
+            }
+            let made = try ProfileBackup.readMessage(Data((one["line"] as? String ?? "").utf8), chat: chat)
+            let got = made.map { KQJSON.object($0).foundation } ?? NSNull()
+            XCTAssertTrue((got as AnyObject).isEqual(one["reads"]), "\(name)\n got \(got)\n want \(one["reads"] ?? "")")
+            kept += made?["sentAt"] != nil ? 1 : 0
+        }
+        XCTAssertEqual(kept, 2)
+
+        let key = String(repeating: "B2", count: 32)
+        var row = ProfileBackupRow(content: .file(name: "voice.opus", size: 6, id: String(repeating: "8B", count: 32), sha256: nil,
+                                                  reply: nil),
+                                   timeMs: 1_765_505_400_000, ours: false, author: key)
+        row.sentAtMs = 1_765_501_140_000
+        let line = ProfileBackup.line(of: row, chat: .group)
+        XCTAssertEqual(line["sentAt"], ProfileBackup.integer(1_765_501_140_000))
+        XCTAssertEqual(ProfileBackup.row(of: line)?.sentAtMs, 1_765_501_140_000)
+        XCTAssertNil(ProfileBackup.line(of: row, chat: .person)["sentAt"], "a file of a person")
+        var ours = row
+        ours.ours = true
+        XCTAssertNil(ProfileBackup.line(of: ours, chat: .group)["sentAt"], "a file of ours")
+        var later = row
+        later.sentAtMs = row.timeMs + 1
+        XCTAssertNil(ProfileBackup.line(of: later, chat: .group)["sentAt"], "after it came")
+        var text = row
+        text.content = .text("Salam", action: false)
+        XCTAssertNil(ProfileBackup.line(of: text, chat: .group)["sentAt"], "a text")
+    }
 }

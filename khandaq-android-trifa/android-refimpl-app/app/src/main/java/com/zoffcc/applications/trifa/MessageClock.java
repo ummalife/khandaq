@@ -112,8 +112,8 @@ final class MessageClock
      * KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the one moment a message is dated by, wherever the
      * app shows its time (the bubble, the row of the list of chats) and in the head of a reply to it: ours when we sent
      * it; another's when it says it was sent ({@code sentMs}: the msgV3 trailer of a text to a person, the record of a
-     * group's history), never later than it came here ({@code arrivedMs}); when it came, for one that says no such time.
-     * 0 or less for a time not known.
+     * group's history, the {@code created} of a group's file), never later than it came here ({@code arrivedMs}); when
+     * it came, for one that says no such time. 0 or less for a time not known.
      */
     static long shownMs(final boolean ours, final long sentMs, final long arrivedMs)
     {
@@ -133,23 +133,34 @@ final class MessageClock
     }
 
     /**
-     * The moment of a message of a group: ours when we sent it; a row of the group's history by its record, never after
-     * it came here; a member's live one when it came, as it says no time of its own (the sent of its row is a stamp of
-     * this device, QA live 0.2.61).
+     * The moment of a message of a group: ours when we sent it; a row that says its time ({@code saysItsTime}) by it,
+     * never after it came here; a member's live text when it came, as it says no time of its own (the sent of its row
+     * is a stamp of this device, QA live 0.2.61).
      */
-    static long shownMs(final boolean ours, final boolean synced, final long sentMs, final long arrivedMs)
+    static long shownMs(final boolean ours, final boolean saysItsTime, final long sentMs, final long arrivedMs)
     {
-        if (!ours && !synced && (arrivedMs > 0L))
+        if (!ours && !saysItsTime && (arrivedMs > 0L))
         {
             return arrivedMs;
         }
         return shownMs(ours, sentMs, arrivedMs);
     }
 
-    /** The moment of a message of a group, by its direction and whether it came by the history of the group. */
+    /**
+     * Whether the sent of a row of a group is a time its message says: the record of a row of the group's history, or,
+     * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), a member's file, whose row keeps the {@code created} of its
+     * first packet never later than it came (HelperGroup), or when it came for a sender that wrote none. A file kept
+     * before GRP-24 has its arrival there, so it says the same as before.
+     */
+    static boolean saysItsTime(final com.zoffcc.applications.sorm.GroupMessage m)
+    {
+        return m.was_synced || (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
+    }
+
+    /** The moment of a message of a group, by its direction and whether its row says its time. */
     static long shownMs(final com.zoffcc.applications.sorm.GroupMessage m)
     {
-        return shownMs(m.direction == 1, m.was_synced, m.sent_timestamp, m.rcvd_timestamp);
+        return shownMs(m.direction == 1, saysItsTime(m), m.sent_timestamp, m.rcvd_timestamp);
     }
 
     /** {@code atMs} by {@code pattern} on the clock of {@code zone}, in {@code locale}. */

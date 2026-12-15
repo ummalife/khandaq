@@ -265,6 +265,27 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertNil(OCTLargeFileRules.parseBeginV2(wrongChunks))
     }
 
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12, vectors createdWrite and createdRead): what a sender writes in
+    /// created, the whole seconds of the time of its row, none out of what four bytes hold; and what a receiver reads of
+    /// it: the time of a 01 11 with a byte of its file or of a BEGIN of v1 of its 315 bytes, none of any other packet.
+    func testTheTimeAFileOfAGroupSaysItWasSent() throws {
+        for one in try cases("createdWrite") {
+            XCTAssertEqual(Int64(OCTLargeFileRules.created(sentMs: number(one, "sentMs"))), number(one, "expectCreated"),
+                           one["what"] as? String ?? "")
+        }
+        // Four bytes cut a second past what they hold to 1, and one before 1970 to 4294967295: no time either (at the
+        // edges of the vectors, -1 ms and 2^32 s, the cut gives 0 even so).
+        XCTAssertEqual(OCTLargeFileRules.created(sentMs: -1000), 0)
+        XCTAssertEqual(OCTLargeFileRules.created(sentMs: 4_294_967_297_000), 0)
+        let read = try cases("createdRead")
+        for one in read {
+            // null: the packet says no time, 0.
+            XCTAssertEqual(OCTLargeFileRules.createdSentMs(bytes(one["hex"] as? String ?? "")),
+                           (one["expectSentMs"] as? NSNumber)?.int64Value ?? 0, one["what"] as? String ?? "")
+        }
+        XCTAssertEqual(read.count, 10)
+    }
+
     /// KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a file of theirs before its bytes, by its name, and the box it
     /// stands in; why one stopped, by the first that holds.
     func testAFileOfTheirsBeforeItsBytesAndWhyItStopped() throws {

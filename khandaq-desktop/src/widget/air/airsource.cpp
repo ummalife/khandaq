@@ -568,7 +568,9 @@ AirSource::Conversation AirSource::read(const IChatLog& log, bool group) const
                 const bool outgoing = file.file.direction == ToxFile::SENDING;
                 result.hasItem = true;
                 result.lastTime = file.timestamp;
-                result.shownTime = file.timestamp;
+                // KHANDAQ (GRP-24): a file of a member says when it was sent; the row keeps its
+                // place by when it came (lastTime).
+                result.shownTime = shownTime(file);
                 // KHANDAQ (30.11.2026): an item of an album reads as the album, "Album: 5 photos"
                 // (DESIGN-media-albums.md 5.5); its caption, when it came last, as its words.
                 // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle reads "Video

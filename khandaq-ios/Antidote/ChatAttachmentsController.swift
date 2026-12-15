@@ -201,6 +201,16 @@ private extension ChatAttachmentsController {
         return uti
     }
 
+    func displayName(for message: OCTMessageAbstract) -> String {
+        guard let file = message.messageFile else {
+            return ""
+        }
+        return VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(file.fileName))
+    }
+}
+
+extension ChatAttachmentsController {
+    /// The line under a file: its size and when it is dated (KHANDAQ GRP-24: the tests read it too).
     func subtitle(for message: OCTMessageAbstract) -> String {
         guard let file = message.messageFile else {
             return ""
@@ -213,14 +223,8 @@ private extension ChatAttachmentsController {
         // time style took the clock of the app's language.
         formatter.setLocalizedDateFormatFromTemplate(
             "yMMMd" + MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours()))
-        return "\(size) · \(formatter.string(from: message.date()))"
-    }
-
-    func displayName(for message: OCTMessageAbstract) -> String {
-        guard let file = message.messageFile else {
-            return ""
-        }
-        return VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(file.fileName))
+        // KHANDAQ (GRP-24): a file of a member of a group by when it was sent, as its bubble says it.
+        return "\(size) · \(formatter.string(from: message.shownDate()))"
     }
 }
 

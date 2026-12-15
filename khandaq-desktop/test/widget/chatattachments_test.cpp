@@ -41,10 +41,12 @@
 #include "src/persistence/smileypack.h"
 #include "src/widget/air/airattachmentspanel.h"
 #include "src/widget/air/airmediaparts.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airwidgets.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
@@ -240,6 +242,7 @@ private slots:
 
     void aVoiceMessagePlaysFromOnePlayerInThePanelAndTheTranscript();
     void aFileThatComesWhileItIsOpenStandsOnTop();
+    void theLineOfAFileOfAMemberSaysWhenItWasSent();
     void aFileWithoutANameSaysFileAndItsSize();
     void aHeicThatCameIsAPictureWhereQtReadsIt();
 
@@ -530,6 +533,42 @@ void TestChatAttachments::aFileThatComesWhileItIsOpenStandsOnTop()
  * extension, shows the word File and its size on its entry, and a screen reader hears the same; the
  * entry showed an empty name and said ", 9 B". One with a name keeps it.
  */
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the line of a file of a member of a group says
+ * when its packet says it was sent, as its bubble does, and stands where it came: on top, as the
+ * newest that came.
+ */
+void TestChatAttachments::theLineOfAFileOfAMemberSaysWhenItWasSent()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, for a transcript");
+    }
+    open();
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    panel->openOnFiles();
+    const qsizetype before = rowsOf(*panel).size();
+    const QString lesson = notes.filePath(QStringLiteral("lesson.pdf"));
+    QFile lessonFile(lesson);
+    QVERIFY(lessonFile.open(QIODevice::WriteOnly));
+    QCOMPARE(lessonFile.write("%PDF-1.4\n"), qint64(9));
+    lessonFile.close();
+    const QDateTime sent = QDateTime::currentDateTime().addSecs(-71 * 60);
+    ToxFile file(31, 0, QStringLiteral("lesson.pdf"), lesson, 9, ToxFile::RECEIVING);
+    file.resumeFileId = QByteArray(32, '\x51');
+    file.status = ToxFile::INITIALIZING;
+    file.sentTime = sent;
+    log->onFileUpdated(person, file);
+    QTRY_COMPARE(rowsOf(*panel).size(), before + 1);
+    const QString spoken = rowsOf(*panel).at(0)->accessibleName();
+    QVERIFY2(spoken.startsWith(QStringLiteral("\u2068lesson.pdf\u2069, ")), qPrintable(spoken));
+    const QString said = AirStrings::messageTimeText(sent.time(), Translator::locale());
+    const QString came = AirStrings::messageTimeText(QTime::currentTime(), Translator::locale());
+    QVERIFY2(spoken.contains(said), qPrintable(spoken + QStringLiteral(" / ") + said));
+    QVERIFY2(said == came || !spoken.contains(came), qPrintable(spoken));
+}
+
 void TestChatAttachments::aFileWithoutANameSaysFileAndItsSize()
 {
     if (!core) {

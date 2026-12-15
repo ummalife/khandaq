@@ -51,6 +51,18 @@
     return (self.sortTimestamp > 0) ? self.sortTimestamp : self.dateInterval;
 }
 
+- (NSTimeInterval)shownDateInterval
+{
+    const BOOL ours = [self isOutgoing];
+    const NSTimeInterval sent = MAX(0.0, ours ? self.dateInterval : self.tssent);
+    const NSTimeInterval came = ours ? 0.0 : MAX(0.0, self.dateInterval);
+
+    if (ours || came == 0) {
+        return sent > 0 ? sent : came;
+    }
+    return sent > 0 ? MIN(sent, came) : came;
+}
+
 + (NSArray<RLMSortDescriptor *> *)chatOrderSortDescriptorsAscending:(BOOL)ascending
 {
     return @[

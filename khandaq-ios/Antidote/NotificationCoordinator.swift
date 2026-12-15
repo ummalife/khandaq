@@ -57,6 +57,12 @@ enum NotificationFreshness {
         return now.timeIntervalSince(becameActive) >= entryGrace
     }
 
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the send time `message` is judged by: its tssent, but none (0)
+    /// for a file of a group, which is told as it came, as before; the time it says it was sent dates its row only.
+    static func sentAt(of message: OCTMessageAbstract) -> TimeInterval {
+        return (message.messageFile?.groupMsgIdHashHex ?? "").isEmpty ? message.tssent : 0
+    }
+
     /// `tssent` is the sender's send time (0 without msgV3).
     static func arrivedJustNow(sentAt tssent: TimeInterval, becameActive: Date, now: Date) -> Bool {
         if tssent > 0, now.timeIntervalSince1970 - tssent > lateDelivery {
@@ -770,7 +776,8 @@ private extension NotificationCoordinator {
     }
 
     func arrivedJustNow(_ message: OCTMessageAbstract) -> Bool {
-        return NotificationFreshness.arrivedJustNow(sentAt: message.tssent, becameActive: lastBecameActiveDate, now: Date())
+        return NotificationFreshness.arrivedJustNow(sentAt: NotificationFreshness.sentAt(of: message),
+                                                    becameActive: lastBecameActiveDate, now: Date())
     }
 
 }

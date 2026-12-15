@@ -23,6 +23,12 @@ const uint64_t kOCTLargeFileNackWindowMs = 600000;
 static const uint8_t kOCTLargeFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTLargeFilePacketBegin = 0x12;
 static const NSUInteger kOCTLargeFileNameField = 255;
+// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of one packet, where created stands in it and in a BEGIN of
+// v1, and the bytes before the file's in the one and before the tail in the other.
+static const uint8_t kOCTLargeFilePacketSingle = 0x11;
+static const NSUInteger kOCTLargeFileCreatedOffset = 6 + 1 + 1 + 32;
+static const NSUInteger kOCTLargeFileSingleHeader = kOCTLargeFileCreatedOffset + 4 + kOCTLargeFileNameField;
+static const NSUInteger kOCTLargeFileBeginV1Bytes = kOCTLargeFileSingleHeader + 8 + 4 + 4;
 
 @interface OCTLargeFileBeginV2 ()
 
@@ -232,6 +238,31 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
     begin.fileSha256 = [data subdataWithRange:NSMakeRange(315, 32)];
     begin.noticeHash = [data subdataWithRange:NSMakeRange(347, kOCTLargeFileNoticeHashLength)];
     return begin;
+}
+
++ (uint32_t)createdOfSentMs:(int64_t)sentMs
+{
+    if (sentMs < 0 || sentMs / 1000 > (int64_t)UINT32_MAX) {
+        return 0;
+    }
+    return (uint32_t)(sentMs / 1000);
+}
+
++ (int64_t)createdSentMsOfPacket:(NSData *)packet
+{
+    if (packet.length < 8) {
+        return 0;
+    }
+    const uint8_t *in = packet.bytes;
+    if (memcmp(in, kOCTLargeFileMagic, sizeof(kOCTLargeFileMagic)) != 0 || in[6] != kOCTLargeFileVersionV1) {
+        return 0;
+    }
+    const BOOL single = in[7] == kOCTLargeFilePacketSingle && packet.length > kOCTLargeFileSingleHeader;
+    const BOOL begin = in[7] == kOCTLargeFilePacketBegin && packet.length >= kOCTLargeFileBeginV1Bytes;
+    if (! single && ! begin) {
+        return 0;
+    }
+    return (int64_t)OCTLargeFileU32(in + kOCTLargeFileCreatedOffset) * 1000;
 }
 
 @end

@@ -801,7 +801,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     memcpy(bytes + 40, senderKey, MIN((size_t)32, TOX_GROUP_PEER_PUBLIC_KEY_SIZE));
     free(senderKey);
 
-    uint32_t timestamp = (uint32_t)message.dateInterval;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member by when it said it was sent, as it is shown.
+    uint32_t timestamp = (uint32_t)[message shownDateInterval];
     bytes[72] = (uint8_t)((timestamp >> 24) & 0xFF);
     bytes[73] = (uint8_t)((timestamp >> 16) & 0xFF);
     bytes[74] = (uint8_t)((timestamp >> 8) & 0xFF);

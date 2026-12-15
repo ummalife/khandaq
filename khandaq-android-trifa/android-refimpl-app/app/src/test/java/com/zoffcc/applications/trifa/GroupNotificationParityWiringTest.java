@@ -36,8 +36,9 @@ public class GroupNotificationParityWiringTest
         final String group = code("HelperGroup.java");
         assertTrue(body(group, "static void android_tox_callback_group_message_cb_method_wrapper(").contains(
                 "m.sent_timestamp, peer_pubkey, event);"));
+        // KHANDAQ (GRP-24): told as it came; the time it was sent dates its row only (GroupFileTimeTest).
         assertTrue(body(group, "private static void notify_incoming_group_file(").contains(
-                "m.sent_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));"));
+                "m.rcvd_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));"));
     }
 
     @Test

@@ -396,7 +396,8 @@ public slots:
      */
     void onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                              const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                             bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed);
+                             bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
+                             qint64 sentMs = 0);
     /**
      * KHANDAQ (task 14, desktop part 2): a file of a group that comes, in memory or by its path.
      * KHANDAQ (05.12.2026, K-01): authorUnconfirmed, of a relayed one, another member than its
@@ -404,18 +405,19 @@ public slots:
      */
     void takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
                        const Air::GroupFileBytes& bytes, const QDateTime& timestamp, bool wasSynced,
-                       const QByteArray& fileId, bool authorUnconfirmed);
+                       const QByteArray& fileId, bool authorUnconfirmed, qint64 sentMs = 0);
     /** KHANDAQ (task 14, desktop part 2): the file of the core of bytes goes, off this thread. */
     void dropGroupFileBytes(const Air::GroupFileBytes& bytes);
     void onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
-                         qint64 fileSize, const QByteArray& fileId, const QString& replyHeader);
+                         qint64 fileSize, const QByteArray& fileId, const QString& replyHeader,
+                         qint64 sentMs);
     /**
      * 0.2.56: a file we send into a group in chunks shows its progress while they go.
      * KHANDAQ (28.11.2026): and the quote of the reply it goes as (ToxFile::replyHeader).
      */
     void onGroupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
                                 qint64 fileSize, const QByteArray& fileId,
-                                const QString& replyHeader);
+                                const QString& replyHeader, qint64 sentMs);
     void onGroupFileSendProgress(const QByteArray& fileId, qint64 bytesSent);
     /** KHANDAQ (inbox #44): the BEGIN of our file went: the caption that waits for it goes. */
     void onGroupFileOffered(int groupnumber, const QByteArray& fileId);
@@ -428,7 +430,7 @@ public slots:
     void onGroupFileSendFailed(const QByteArray& fileId);
     /** 0.2.57: a file that comes into a group in chunks shows from its BEGIN, as under way. */
     void onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender, const QString& fileName,
-                                   qint64 fileSize, const QByteArray& fileId);
+                                   qint64 fileSize, const QByteArray& fileId, qint64 sentMs);
     void onGroupFileArrivalProgress(const QByteArray& fileId, qint64 bytesReceived);
     void onGroupFileArrivalFailed(const QByteArray& fileId);
     /** An edit, a deletion or a reaction a friend sent (stage 3, item 10). */
@@ -996,7 +998,8 @@ private:
      */
     bool leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QString& fileName,
                               const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                              bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed);
+                              bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
+                              qint64 sentMs = 0);
     /** The contacts New group offers to invite. */
     QVector<Air::InviteCandidate> inviteCandidates() const;
     /** The legacy form, kept for importing a file of IDs. */
@@ -1318,7 +1321,7 @@ private:
                              qint64 fileSize, const QByteArray& fileId, bool whole, bool relayed,
                              bool waitsTap = false,
                              const QDateTime& relayedTime = QDateTime(),
-                             bool authorUnconfirmed = false);
+                             bool authorUnconfirmed = false, qint64 sentMs = 0);
     /**
      * KHANDAQ (inbox #106, task 14): the files of members whose entry waits for a tap
      * (Core::groupFileWaitsTap), by the id of the file in its packets: Accept fetches one.

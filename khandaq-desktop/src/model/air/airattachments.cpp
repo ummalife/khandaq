@@ -21,6 +21,7 @@
 
 #include "src/core/toxfile.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/message.h"
 
 #include <QSet>
 
@@ -53,6 +54,9 @@ Attachment attachmentOf(qint64 order, qint64 timeMs, const QString& author, cons
     Attachment attachment;
     attachment.order = order;
     attachment.timeMs = timeMs;
+    attachment.shownMs = file.direction == ToxFile::RECEIVING && file.sentTime.isValid()
+                             ? Air::shownTimeMs(false, file.sentTime.toMSecsSinceEpoch(), timeMs)
+                             : timeMs;
     attachment.name = file.fileName;
     attachment.size = static_cast<qint64>(file.progress.getFileSize());
     attachment.ours = file.direction == ToxFile::SENDING;

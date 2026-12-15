@@ -135,6 +135,9 @@ typedef NS_ENUM(NSInteger, OCTNgcGroupFileTransferErrorPrivate) {
 // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): opened by a tap (fetchIncomingFileWithGroupNumber:...),
 // not by a BEGIN that came by itself.
 @property (nonatomic, assign) BOOL askedByTap;
+// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when the BEGIN that opened it says the file was sent, in seconds
+// since 1970; 0 for none, and for one a tap opened.
+@property (nonatomic, assign) NSTimeInterval sentAt;
 @end
 
 @implementation OCTNgcIncomingAssembly
@@ -682,6 +685,23 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
               progress:(void (^)(float))progressBlock
             completion:(void (^)(BOOL, NSError *))completion
 {
+    [self sendFileAtPath:filePath
+             groupNumber:groupNumber
+                msgIdHex:msgIdHex
+                  sentAt:0
+                 offered:offeredBlock
+                progress:progressBlock
+              completion:completion];
+}
+
+- (void)sendFileAtPath:(NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(NSString *)msgIdHex
+                sentAt:(NSTimeInterval)sentAt
+               offered:(void (^)(void))offeredBlock
+              progress:(void (^)(float))progressBlock
+            completion:(void (^)(BOOL, NSError *))completion
+{
     NSParameterAssert(filePath);
     NSParameterAssert(msgIdHex);
 
@@ -695,6 +715,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         BOOL success = [self sendFileAtPathOnWorker:filePath
                                         groupNumber:groupNumber
                                            msgIdHex:msgIdHex
+                                            created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]
                                          noticeWent:noticeWent
                                             offered:offeredBlock
                                            progress:progressBlock
@@ -713,6 +734,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 - (BOOL)sendFileAtPathOnWorker:(NSString *)filePath
                    groupNumber:(uint32_t)groupNumber
                       msgIdHex:(NSString *)msgIdHex
+                       created:(uint32_t)created
                     noticeWent:(BOOL)noticeWent
                        offered:(void (^)(void))offeredBlock
                       progress:(void (^)(float))progressBlock
@@ -750,6 +772,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                   fileSize:fileSize
                                   fileName:[filePath lastPathComponent]
                                    version:version
+                                   created:created
                                 noticeWent:noticeWent
                                    offered:offeredBlock
                                   progress:progressBlock
@@ -768,6 +791,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                   msgIdHex:msgIdHex
                                   fileSize:fileSize
                                   fileName:[filePath lastPathComponent]
+                                   created:created
                                    offered:offeredBlock
                                      error:error];
 
@@ -786,6 +810,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                     msgIdHex:(NSString *)msgIdHex
                     fileSize:(uint64_t)fileSize
                     fileName:(NSString *)fileName
+                     created:(uint32_t)created
                      offered:(void (^)(void))offeredBlock
                        error:(NSError **)error
 {
@@ -805,7 +830,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     [self appendMagicToData:packet];
     [packet appendBytes:&(uint8_t){kOCTNgcPktFileSingle} length:1];
     [self appendMsgId:msgId toData:packet];
-    [self appendCreateTimestampToData:packet];
+    [self appendU32BE:created toData:packet];
     [self appendFilename:fileName toData:packet];
     [packet appendData:fileData];
 
@@ -823,6 +848,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                    fileSize:fileSize
                                                    fileName:fileName
                                                     version:kOCTLargeFileVersionV1
+                                                    created:created
                                                  fileSha256:nil
                                                  noticeHash:nil]
                      msgIdHex:msgIdHex];
@@ -844,6 +870,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                      fileSize:(uint64_t)fileSize
                      fileName:(NSString *)fileName
                       version:(uint8_t)version
+                      created:(uint32_t)created
                    noticeWent:(BOOL)noticeWent
                       offered:(void (^)(void))offeredBlock
                      progress:(void (^)(float))progressBlock
@@ -887,6 +914,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                              fileSize:fileSize
                                                              fileName:fileName
                                                               version:version
+                                                              created:created
                                                            fileSha256:fileSha256
                                                            noticeHash:noticeHash];
     const int totalChunks = sentContext.totalChunks;
@@ -1153,6 +1181,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                                  fileName:fileName
                                                                namesInUse:[self namesTakenWithNamesInUse:namesInUse]];
     NSData *payload = [data subdataWithRange:NSMakeRange(kOCTNgcSingleFileHeader, fileSize)];
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when it says it was sent, in seconds; 0 for none.
+    const NSTimeInterval sentAt = [OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0;
 
     if (! [payload writeToFile:localName atomically:YES]) {
         OCTLogWarn(@"NGC group file: cannot write incoming single file %@", localName);
@@ -1177,7 +1207,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    filePath:localName
                                    fileSize:fileSize
                                    msgIdHex:msgIdHex
-                                  offeredAt:offeredAt];
+                                  offeredAt:offeredAt
+                                     sentAt:sentAt];
 }
 
 // KHANDAQ (0.2.56): the complete block writes the file's row in the Realm, which lives on the main thread.
@@ -1191,11 +1222,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  fileSize:(uint64_t)fileSize
                                  msgIdHex:(NSString *)msgIdHex
                                 offeredAt:(NSTimeInterval)offeredAt
+                                   sentAt:(NSTimeInterval)sentAt
 {
     OCTNgcGroupFileTransferIncomingFileBlock completeBlock = self.incomingCompleteBlock;
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        completeBlock(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex, offeredAt);
+        completeBlock(groupNumber, peerId, peerPublicKeyHex, fileName, filePath, fileSize, msgIdHex, offeredAt, sentAt);
     });
 }
 
@@ -1249,6 +1281,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     uint64_t totalSize = [self readU64BEFromData:data offset:299];
     uint32_t chunkPayload = [self readU32BEFromData:data offset:307];
     uint32_t totalChunks = [self readU32BEFromData:data offset:311];
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when a BEGIN of v1 says the file was sent; 0 for none.
+    const NSTimeInterval sentAt = [OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0;
 
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a BEGIN of v2, of a file over 200 MiB up to the cap,
     // whose chunks match its size (OCTLargeFileRules), with the hash of the whole file.
@@ -1272,7 +1306,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                fileSha256:begin.fileSha256
                                 directory:directory
                                namesInUse:namesInUse
-                                offeredAt:offeredAt];
+                                offeredAt:offeredAt
+                                   sentAt:sentAt];
         return;
     }
 
@@ -1309,7 +1344,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                            fileSha256:nil
                             directory:directory
                            namesInUse:namesInUse
-                            offeredAt:offeredAt];
+                            offeredAt:offeredAt
+                               sentAt:sentAt];
 }
 
 /**
@@ -1332,6 +1368,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                        directory:(NSString *)directory
                                                       namesInUse:(NSSet<NSString *> *)namesInUse
                                                        offeredAt:(NSTimeInterval)offeredAt
+                                                          sentAt:(NSTimeInterval)sentAt
 {
     if (directory.length == 0) {
         return nil;
@@ -1389,6 +1426,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     assembly.originPeerId = peerId;
     assembly.originPublicKeyHex = peerPublicKeyHex;
     assembly.lastActivityTime = [NSDate timeIntervalSinceReferenceDate];   // KHANDAQ (audit A38)
+    assembly.sentAt = sentAt;   // KHANDAQ (GRP-24)
     assembly.received = [NSMutableArray arrayWithCapacity:totalChunks];
     assembly.nackWindow = [OCTLargeFileNackWindow new];
 
@@ -1424,7 +1462,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                     assembly.outPath,
                                     assembly.totalSize,
                                     msgIdHex,
-                                    offeredAt);
+                                    offeredAt,
+                                    sentAt);
         });
     }
     return assembly;
@@ -1445,6 +1484,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                     msgId:[data subdataWithRange:NSMakeRange(8, 32)]
                                  fileName:[self utf8FilenameFromData:data offset:44 length:255]
                                  fileSize:[self readU64BEFromData:data offset:299]
+                                   sentAt:[OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0
                                      what:@"BEGIN"];
 }
 
@@ -1461,6 +1501,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                     msgId:[data subdataWithRange:NSMakeRange(8, 32)]
                                  fileName:[self utf8FilenameFromData:data offset:44 length:255]
                                  fileSize:data.length - kOCTNgcSingleFileHeader
+                                   sentAt:[OCTLargeFileRules createdSentMsOfPacket:data] / 1000.0
                                      what:@"file of one packet"];
 }
 
@@ -1470,6 +1511,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                            msgId:(NSData *)msgId
                         fileName:(NSString *)fileName
                         fileSize:(uint64_t)totalSize
+                          sentAt:(NSTimeInterval)sentAt
                             what:(NSString *)what
 {
     BOOL (^takes)(uint32_t, NSString *, NSString *, uint64_t, NSString *) = self.incomingTakesFileBlock;
@@ -1498,7 +1540,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (waits) {
         waits(groupNumber, peerId, peerPublicKeyHex, fileName, @"", totalSize, msgIdHex,
-              [[NSDate date] timeIntervalSince1970]);
+              [[NSDate date] timeIntervalSince1970], sentAt);
     }
     return NO;
 }
@@ -1551,7 +1593,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                             fileSha256:nil
                                              directory:directory
                                             namesInUse:namesInUse
-                                             offeredAt:0];
+                                             offeredAt:0
+                                                sentAt:0];
         }
 
         if (! coming) {
@@ -1847,7 +1890,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                    filePath:assembly.outPath
                                    fileSize:assembly.totalSize
                                    msgIdHex:msgIdHex
-                                  offeredAt:0];
+                                  offeredAt:0
+                                     sentAt:assembly.sentAt];
 }
 
 /**
@@ -2297,14 +2341,16 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
 #pragma mark - KHANDAQ (0.2.60): files of ours from the app
 
-/// What this transfer keeps of a chunked file it sends: its BEGIN (the create timestamp is 0, so it is the same one
-/// whenever it is made) and what the requests of members need of it.
+/// What this transfer keeps of a chunked file it sends: its BEGIN and what the requests of members need of it. KHANDAQ
+/// (GRP-24, docs/LARGE-FILES.md section 12): a BEGIN of v1 says `created`, the time of the file's row, so it is the same
+/// one whenever it is made; one of v2 says none.
 - (OCTNgcSentChunkedFile *)sentContextOfFileAtPath:(NSString *)filePath
                                        groupNumber:(uint32_t)groupNumber
                                              msgId:(NSData *)msgId
                                           fileSize:(uint64_t)fileSize
                                           fileName:(NSString *)fileName
                                            version:(uint8_t)version
+                                           created:(uint32_t)created
                                         fileSha256:(NSData *)fileSha256
                                         noticeHash:(NSData *)noticeHash
 {
@@ -2325,7 +2371,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self appendMagicToData:begin];
         [begin appendBytes:&(uint8_t){kOCTNgcPktFileBegin} length:1];
         [self appendMsgId:msgId toData:begin];
-        [self appendCreateTimestampToData:begin];
+        [self appendU32BE:created toData:begin];
         [self appendFilename:fileName toData:begin];
         [self appendU64BE:fileSize toData:begin];
         [self appendU32BE:(uint32_t)kOCTNgcChunkPayloadMax toData:begin];
@@ -2446,6 +2492,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                  data:(NSData *)data
 {
     void (^lookupBlock)(uint32_t, NSString *, void (^)(NSString *)) = self.sentFileLookupBlock;
+    NSTimeInterval (^timeBlock)(uint32_t, NSString *) = self.sentFileTimeBlock;
 
     if (! lookupBlock || [self isSendCancelledForMsgIdHex:msgIdHex]) {
         return;
@@ -2458,6 +2505,8 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
+        // KHANDAQ (GRP-24): asked here, on the main thread, where the Realm lives.
+        const NSTimeInterval sentAt = timeBlock ? timeBlock(groupNumber, msgIdHex) : 0;
         lookupBlock(groupNumber, msgIdHex, ^(NSString *filePath) {
             __strong typeof(weakSelf) self = weakSelf;
 
@@ -2466,18 +2515,23 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             }
 
             dispatch_async(self.sendQueue, ^{
-                [self restoreSentFileAtPath:filePath groupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex];
+                [self restoreSentFileAtPath:filePath
+                                groupNumber:groupNumber
+                                      msgId:msgId
+                                   msgIdHex:msgIdHex
+                                    created:[OCTLargeFileRules createdOfSentMs:(int64_t)(sentAt * 1000.0)]];
             });
         });
     });
 }
 
 /// On sendQueue: the answer of the app. A file of ours is kept again, as when it went, and the requests that waited
-/// for it are answered.
+/// for it are answered. KHANDAQ (GRP-24): `created` is the time its row is dated by, which its BEGIN says again.
 - (void)restoreSentFileAtPath:(nullable NSString *)filePath
                   groupNumber:(uint32_t)groupNumber
                         msgId:(NSData *)msgId
                      msgIdHex:(NSString *)msgIdHex
+                      created:(uint32_t)created
 {
     NSDictionary *attributes = filePath.length > 0
                                ? [[NSFileManager defaultManager] attributesOfItemAtPath:filePath error:nil]
@@ -2501,7 +2555,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     if (held || version == kOCTLargeFileVersionV1) {
         [self keepRestoredFileAtPath:filePath groupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex fileSize:fileSize
-                             version:version fileSha256:nil noticeHash:nil];
+                             version:version created:created fileSha256:nil noticeHash:nil];
         return;
     }
 
@@ -2528,6 +2582,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
             }
             [self keepRestoredFileAtPath:filePath groupNumber:groupNumber msgId:msgId msgIdHex:msgIdHex fileSize:fileSize
                                  version:version
+                                 created:created
                               fileSha256:fileSha256
                               noticeHash:[OCTLargeFileRules noticeHashOfText:noticeText]];
         });
@@ -2541,6 +2596,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                       msgIdHex:(NSString *)msgIdHex
                       fileSize:(uint64_t)fileSize
                        version:(uint8_t)version
+                       created:(uint32_t)created
                     fileSha256:(NSData *)fileSha256
                     noticeHash:(NSData *)noticeHash
 {
@@ -2558,6 +2614,7 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
                                                               fileSize:fileSize
                                                               fileName:[filePath lastPathComponent]
                                                                version:version
+                                                               created:created
                                                             fileSha256:fileSha256
                                                             noticeHash:noticeHash];
         [self keepSentContext:context msgIdHex:msgIdHex];
@@ -3047,12 +3104,6 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     }
 
     [data appendData:fixed];
-}
-
-- (void)appendCreateTimestampToData:(NSMutableData *)data
-{
-    uint8_t zeroes[4] = {0, 0, 0, 0};
-    [data appendBytes:zeroes length:4];
 }
 
 - (void)appendFilename:(NSString *)fileName toData:(NSMutableData *)data

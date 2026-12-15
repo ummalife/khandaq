@@ -863,6 +863,12 @@ final class BackupContent
         {
             out.put("expires", obj.get("expires"));
         }
+        // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): when a file of a member of a group said it was sent, kept when
+        // it reads (1 to t), else left out.
+        if (group && !ours && "file".equals(kind) && integer(obj.get("sentAt"), 1, ((Number) obj.get("t")).longValue()))
+        {
+            out.put("sentAt", obj.get("sentAt"));
+        }
         return out;
     }
 

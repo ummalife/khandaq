@@ -137,6 +137,11 @@ struct FileDbInsertionData
     ToxFile::Stamp stamp;
     /** KHANDAQ (05.12.2026, K-01): ToxFile::authorUnconfirmed (History::unconfirmedFileRecord). */
     bool authorUnconfirmed = false;
+    /**
+     * KHANDAQ (GRP-24, schema 22): of a file of a member of a group, when it says it was sent, in
+     * ms (ToxFile::sentTime): file_transfers.sent_at; 0 for none.
+     */
+    qint64 sentAtMs = 0;
 };
 Q_DECLARE_METATYPE(FileDbInsertionData)
 
@@ -254,6 +259,8 @@ public:
         QByteArray msgV3Id;
         /** KHANDAQ (05.12.2026, K-01): of a file, ToxFile::authorUnconfirmed. */
         bool fileAuthorUnconfirmed = false;
+        /** KHANDAQ (GRP-24): of a file of a member, when it says it was sent; invalid for none. */
+        QDateTime fileSentAt;
     };
 
     /**
@@ -382,7 +389,7 @@ public:
                            const ToxPk& sender, const QDateTime& time, QString const& dispName,
                            ToxFile::FileDirection direction,
                            const ToxFile::Stamp& stamp = ToxFile::Stamp(),
-                           bool authorUnconfirmed = false);
+                           bool authorUnconfirmed = false, const QDateTime& sentAt = QDateTime());
     /**
      * KHANDAQ (05.12.2026, K-01): what the row of a file of a group that another member relayed
      * keeps in its file_hash, from its insert (addNewFileMessage with authorUnconfirmed) and
@@ -409,12 +416,17 @@ public:
                                                            const ToxPk& sender, const QDateTime& time,
                                                            const QString& dispName,
                                                            const QByteArray& msgV3Id, bool failed);
-    /** A file in its end state: state FINISHED with its path and hash, or CANCELED (not here). */
+    /**
+     * A file in its end state: state FINISHED with its path and hash, or CANCELED (not here).
+     * sentAt: KHANDAQ (GRP-24), of a file of a member of a group, when it said it was sent (the
+     * line's sentAt, docs/PROFILE-BACKUP.md 4.7); invalid for none.
+     */
     static QVector<RawDatabase::Query>
     restoredFileQueries(const ChatId& chatId, const QByteArray& fileId, const QString& fileName,
                         const QString& filePath, qint64 size, const ToxPk& sender, const QDateTime& time,
                         const QString& dispName, ToxFile::FileDirection direction,
-                        ToxFile::FileStatus state, const QByteArray& fileHash);
+                        ToxFile::FileStatus state, const QByteArray& fileHash,
+                        const QDateTime& sentAt = QDateTime());
     static QVector<RawDatabase::Query> restoredSystemQueries(const ChatId& chatId,
                                                              const SystemMessage& systemMessage);
 

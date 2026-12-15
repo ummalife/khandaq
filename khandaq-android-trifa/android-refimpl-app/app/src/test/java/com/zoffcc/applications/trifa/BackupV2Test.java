@@ -337,6 +337,31 @@ public class BackupV2Test
     }
 
     /**
+     * KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): each line of the vectors with sentAt reads as the reference reads
+     * it: the time a file of a member of a group said it was sent is kept from 1 to t, and left out otherwise and on any
+     * other line, the line still read.
+     */
+    @Test
+    public void every_line_with_the_time_a_file_said_reads_as_the_reference_reads_it() throws IOException
+    {
+        final Gson gson = new Gson();
+        int cases = 0;
+        int kept = 0;
+        for (final JsonElement element : vectors.getAsJsonObject("fileSent").getAsJsonArray("lines"))
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String name = c.get("case").getAsString();
+            final byte[] line = c.get("line").getAsString().getBytes(StandardCharsets.UTF_8);
+            final JsonObject reads = c.getAsJsonObject("reads");
+            assertSame(name, reads, gson.toJsonTree(BackupContent.checkMessage(line, c.get("chat").getAsString())));
+            kept += reads.has("sentAt") ? 1 : 0;
+            cases++;
+        }
+        assertEquals(9, cases);
+        assertEquals("both ways taken", 2, kept);
+    }
+
+    /**
      * The backups the clients' own writers made (tools/profile-backup/made_by_clients.json: iOS's Export profile by
      * hand and its writer in a test, the desktop's writer and Android's own in a test): Android's reader takes them and
      * reads what the reference reads from them, the same identity and so the same ID, every chat and line (a text not

@@ -249,10 +249,26 @@ final class ChatMessageEditRulesTests: XCTestCase {
             XCTAssertEqual(MessageClock.shownInterval(ours: ours, sent: sent, arrived: arrived), shown, accuracy: 0.0005,
                            name)
             let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
-            message.messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
-            message.messageText?.text = "Salam"
+            // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a group as the transfer keeps it, by its id.
+            let groupFile = group && facts["kind"] as? String == "file"
+            if groupFile {
+                message.messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+                message.messageFile?.fileName = "voice.opus"
+                message.messageFile?.groupMsgIdHashHex = String(repeating: "AB", count: 32)
+            }
+            else {
+                message.messageText = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+                message.messageText?.text = "Salam"
+            }
             if ours {
                 message.dateInterval = sent
+            }
+            else if groupFile {
+                // Dated and standing where it came, saying when its first packet says it was sent, never later.
+                message.groupSenderPeerId = 7
+                message.dateInterval = arrived
+                message.sortTimestamp = arrived
+                message.tssent = sent > 0 ? min(sent, arrived) : 0
             }
             else if group {
                 message.groupSenderPeerId = 7
@@ -266,13 +282,15 @@ final class ChatMessageEditRulesTests: XCTestCase {
             XCTAssertEqual(message.isOutgoing(), ours, name)
             // tssent keeps whole seconds, as the trailer carries them.
             XCTAssertEqual(message.shownDate().timeIntervalSince1970, shown, accuracy: 1, name)
+            // KHANDAQ (GRP-24): objcTox gives the same moment, which the history of a group relays.
+            XCTAssertEqual(message.shownDateInterval(), shown, accuracy: 1, name)
             let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
             chat.lastActivityDateInterval = message.dateInterval
             chat.lastMessage = message
             XCTAssertEqual(try XCTUnwrap(AirListDataSource.shownDate(of: chat), name).timeIntervalSince1970, shown,
                            accuracy: 1, name)
         }
-        XCTAssertEqual(cases.count, 11)
+        XCTAssertEqual(cases.count, 16)
     }
 
     /// KHANDAQ (inbox #198): the mark of the day over a text of the person that came after midnight, written before it,

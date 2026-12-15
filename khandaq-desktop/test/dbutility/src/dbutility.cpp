@@ -392,6 +392,31 @@ std::vector<DbUtility::SqliteMasterEntry> withSentAt(std::vector<DbUtility::Sqli
 
 const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema21 = withSentAt(DbUtility::schema20);
 
+namespace {
+/**
+ * KHANDAQ (GRP-24): when a file of a member of a group says it was sent, schema 22, as ALTER TABLE
+ * ADD COLUMN writes it into the SQL of the table: after its last column, before its constraints.
+ */
+std::vector<DbUtility::SqliteMasterEntry> withFileSentAt(std::vector<DbUtility::SqliteMasterEntry> schema)
+{
+    for (auto& entry : schema) {
+        if (entry.name == QStringLiteral("file_transfers")) {
+            entry.sql = QStringLiteral(
+                "CREATE TABLE file_transfers (id INTEGER PRIMARY KEY, message_type CHAR(1) NOT NULL "
+                "CHECK (message_type = 'F'), sender_alias INTEGER NOT NULL, file_restart_id BLOB NOT "
+                "NULL, file_name BLOB NOT NULL, file_path BLOB NOT NULL, file_hash BLOB NOT NULL, "
+                "file_size INTEGER NOT NULL, direction INTEGER NOT NULL, file_state INTEGER NOT NULL, "
+                "sent_at INTEGER, FOREIGN KEY (id, message_type) REFERENCES history(id, message_type), "
+                "FOREIGN KEY (sender_alias) REFERENCES aliases(id))");
+        }
+    }
+    return schema;
+}
+} // namespace
+
+const std::vector<DbUtility::SqliteMasterEntry> DbUtility::schema22 =
+    withFileSentAt(DbUtility::schema21);
+
 void DbUtility::createSchemaAtVersion(std::shared_ptr<RawDatabase> db, const std::vector<DbUtility::SqliteMasterEntry>& schema)
 {
     QVector<RawDatabase::Query> queries;

@@ -434,6 +434,7 @@ private slots:
     void aFileReplyGoesToTheFileOfItsSenderAndStays();
     void aFileReplyBeforeItsFileWaitsForIt();
     void aFileOfAMemberStandsWhereItsOfferCame();
+    void aFileOfAMemberIsShownByWhenItWasSentAndStandsWhereItCame();
     void theItemsOfAMembersAlbumAreOneEntryInTheirOrder();
     void ourFileSentAsAReplyKeepsIt();
     void aFileWithTheIdOfOursKeepsItsOwnReply();
@@ -475,6 +476,7 @@ private slots:
     void aPlaceFiveThousandBackIsFoundWithoutLoadingTheHistory();
     void theFileOfAnEntryAtItsEndIsLetGoBeforeItGoes();
     void theSearchLooksThroughTheHistoryNotLoaded();
+    void theSearchStepsALateFileOfAMemberWhereItCame();
     void aSearchOfTwentyThousandLooksOffTheMainThread();
 
 private:
@@ -1184,6 +1186,52 @@ void TestChatHistory::theSearchLooksThroughTheHistoryNotLoaded()
 }
 
 /**
+ * KHANDAQ (GRP-24, inbox #141, docs/CHAT-SEARCH.md section 4): a file of a member that came late, saying it was sent
+ * long before, stands in the steps of the search where it came, as the transcript stands it, never where the time it
+ * says puts it: in the history not loaded (History::getEntriesAmongFirst) and among the entries held alike.
+ */
+void TestChatHistory::theSearchStepsALateFileOfAMemberWhereItCame()
+{
+    const ChatId& chatId = group->getPersistentId();
+    constexpr qint64 step = 60LL * 1000;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - 400 * step;
+    const auto at = [start](int i) { return QDateTime::fromMSecsSinceEpoch(start + i * step); };
+    for (int i = 0; i < 300; ++i) {
+        const ToxPk& author = i % 2 == 0 ? maryam : yusuf;
+        const QString name = i % 2 == 0 ? QStringLiteral("Maryam") : QStringLiteral("Yusuf");
+        if (i == 60 || i == 280) {
+            // Came at i, saying it was sent fifty minutes before: before the needle of 20, of 250.
+            const QString fileName = QStringLiteral("needle %1.pdf").arg(i);
+            history->addNewFileMessage(chatId, QByteArray(32, static_cast<char>('a' + i % 20)),
+                                       fileName, QStringLiteral("/files/") + fileName, 10, author,
+                                       at(i), name, ToxFile::RECEIVING, ToxFile::Stamp(), false,
+                                       at(i - 50));
+            continue;
+        }
+        const QString words = i == 20 || i == 250 ? QStringLiteral("A needle %1").arg(i)
+                                                  : QStringLiteral("Line %1").arg(i);
+        history->addNewMessage(chatId, words, author, at(i), true, ExtensionSet(), name);
+    }
+    open();
+    QCOMPARE(chatHistory->firstHeldIdx(), ChatLogIdx(200));
+
+    ChatSearchStepper stepper(*chatHistory, true);
+    std::vector<ChatLogIdx> broughtUp;
+    connect(&stepper, &ChatSearchStepper::bringUp, this,
+            [&broughtUp](ChatLogIdx idx) { broughtUp.push_back(idx); });
+    stepper.start(QStringLiteral("needle"));
+    QTRY_VERIFY(!stepper.steps().looking);
+    QCOMPARE(stepper.steps().count, 4);
+    for (int i = 0; i < 3; ++i) {
+        stepper.stepOlder();
+    }
+    // By when they came: by the times they say, the file of 280 would come after 250, and the
+    // one of 60 after 20.
+    QCOMPARE(broughtUp, (std::vector<ChatLogIdx>{ChatLogIdx(280), ChatLogIdx(250), ChatLogIdx(60),
+                                                 ChatLogIdx(20)}));
+}
+
+/**
  * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a conversation of twenty thousand messages is looked
  * through off the main thread: a look asks the main thread only for the hundred it holds, the history is read and
  * folded once, and the next query reads nothing again. The times are said, as iOS's are; nothing is loaded.
@@ -1638,6 +1686,53 @@ void TestChatHistory::aFileOfAMemberStandsWhereItsOfferCame()
         QVERIFY(Air::isCaption(Air::RunKey(maryam.toString(), photo.getTimestamp(), false),
                                shown.fileName,
                                Air::RunKey(maryam.toString(), caption.getTimestamp()), words));
+    }
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member whose BEGIN says it was sent
+ * 71 minutes before it came (Widget::startGroupFileEntry gives that time) stands where it came and
+ * is shown by when it was sent: through the updates of its transfer, which carry no time, once it
+ * is written, and after a restart from its row (file_transfers.sent_at).
+ */
+void TestChatHistory::aFileOfAMemberIsShownByWhenItWasSentAndStandsWhereItCame()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    const QDateTime sent =
+        QDateTime::fromSecsSinceEpoch(QDateTime::currentSecsSinceEpoch() - 71 * 60);
+    const qint64 cameFrom = QDateTime::currentMSecsSinceEpoch();
+    ToxFile offered(8, 0, QStringLiteral("voice.opus"), QString(), 1234, ToxFile::RECEIVING);
+    offered.resumeFileId = fileId;
+    offered.status = ToxFile::INITIALIZING;
+    offered.sentTime = sent;
+    chatHistory->onFileUpdated(maryam, offered);
+    // Its bytes come: an update of the transfer that says no time.
+    ToxFile coming(8, 0, QStringLiteral("voice.opus"), QString(), 1234, ToxFile::RECEIVING);
+    coming.resumeFileId = fileId;
+    coming.status = ToxFile::TRANSMITTING;
+    coming.progress.addSample(coming.progress.getFileSize(), QTime::currentTime());
+    chatHistory->onFileUpdated(maryam, coming);
+    ToxFile written(8, 0, QStringLiteral("voice.opus"), QString(), 1234, ToxFile::RECEIVING);
+    written.resumeFileId = fileId;
+    written.setFilePath(QStringLiteral("/files/voice.opus"));
+    written.status = ToxFile::INITIALIZING;
+    chatHistory->onFileUpdated(maryam, written);
+    written.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, written);
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 1);
+        const ChatLogItem& voice = chatHistory->at(ChatLogIdx(before));
+        QVERIFY(voice.getContentType() == ChatLogItem::ContentType::fileTransfer);
+        QVERIFY2(voice.getTimestamp().toMSecsSinceEpoch() >= cameFrom,
+                 restarted ? "after a restart" : "in this run");
+        QCOMPARE(voice.getContentAsFile().file.sentTime, sent);
+        QCOMPARE(shownTime(voice.getContentAsFile()), sent);
     }
 }
 

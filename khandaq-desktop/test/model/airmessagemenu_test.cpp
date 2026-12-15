@@ -21,10 +21,12 @@
 // message offers and in what order, the line under them, the pinned message of a chat, a forward
 // and the deletion for everyone, which goes as the phones send theirs.
 
+#include "src/core/toxfile.h"
 #include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmessagemenu.h"
+#include "src/model/chatlogitem.h"
 #include "src/model/names/namerules.h"
 #include "src/widget/air/airstrings.h"
 
@@ -36,6 +38,7 @@
 #include <QTranslator>
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <initializer_list>
 #include <memory>
 
@@ -650,7 +653,7 @@ void TestAirMessageMenu::everyShownCaseDatesAMessageOnce()
 {
     const QJsonArray cases =
         vectorCases(QStringLiteral("shown"), QStringLiteral(KHANDAQ_TIME_EDIT_VECTORS));
-    QVERIFY2(cases.size() >= 11, "tools/message-time-edit/time_edit_vectors.json: shown");
+    QVERIFY2(cases.size() >= 16, "tools/message-time-edit/time_edit_vectors.json: shown");
     for (const QJsonValue& value : cases) {
         const QJsonObject one = value.toObject();
         const QString name = one.value(QStringLiteral("name")).toString();
@@ -663,6 +666,21 @@ void TestAirMessageMenu::everyShownCaseDatesAMessageOnce()
         const qint64 sentMs = sent.isNull() ? 0 : static_cast<qint64>(sent.toDouble());
         const qint64 arrivedMs = arrived.isNull() ? 0 : static_cast<qint64>(arrived.toDouble());
         QVERIFY2(Air::shownTimeMs(ours, sentMs, arrivedMs) == shown, qPrintable(name));
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a group as its entry keeps it:
+        // ours at when we sent it; a member's at when it came, with when its packet says it was sent,
+        // never later than it came, as the core gives it (Core::groupFileReceived).
+        if (given.value(QStringLiteral("kind")).toString() == QStringLiteral("file")
+            && given.value(QStringLiteral("chat")).toString() == QStringLiteral("group")) {
+            ToxFile file(1, 0, QStringLiteral("voice.opus"), QString(), 6,
+                         ours ? ToxFile::SENDING : ToxFile::RECEIVING);
+            if (!ours && sentMs > 0) {
+                file.sentTime = QDateTime::fromMSecsSinceEpoch(std::min(sentMs, arrivedMs));
+            }
+            const ChatLogFile entry{QDateTime::fromMSecsSinceEpoch(ours ? sentMs : arrivedMs), file,
+                                    Air::EntryMarks()};
+            QVERIFY2(shownTime(entry).toMSecsSinceEpoch() == shown, qPrintable(name));
+            continue;
+        }
         Message message;
         message.content = QStringLiteral("Salam");
         // Ours is kept by when we sent it; another's by when it came, a text of a person with

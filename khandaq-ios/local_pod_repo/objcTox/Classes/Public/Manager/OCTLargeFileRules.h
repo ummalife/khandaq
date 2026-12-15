@@ -112,6 +112,21 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
  */
 + (nullable OCTLargeFileBeginV2 *)parseBeginV2:(NSData *)data NS_SWIFT_NAME(parseBeginV2(_:));
 
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): what a sender writes in created of every packet that starts a file
+ * of a group: the whole seconds of the moment its own row of the file is dated by (`sentMs`); 0, no time, before 1970 or
+ * past what four bytes hold. A forward is a new row, so it carries the time of the forward (vectors createdWrite).
+ */
++ (uint32_t)createdOfSentMs:(int64_t)sentMs NS_SWIFT_NAME(created(sentMs:));
+
+/**
+ * KHANDAQ (GRP-24): the time a group's file says it was sent, in milliseconds, 0 for none (vectors createdRead): the
+ * created of a 01 11 holding one byte of file at least, or of a BEGIN of v1 of its 315 bytes or more. A CHUNK, a
+ * REQUEST, a BEGIN of v2, whose offset 40 holds its flags, and a packet cut short say none; so does 0, an older
+ * sender's.
+ */
++ (int64_t)createdSentMsOfPacket:(NSData *)packet NS_SWIFT_NAME(createdSentMs(_:));
+
 @end
 
 /** KHANDAQ (task 24, D1): the kind a BEGIN tail says. */

@@ -340,6 +340,7 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
                 if (file.authorUnconfirmed) {
                     line.insert(QStringLiteral("unconfirmed"), true);
                 }
+                putFileSentAt(line, file, t);
             }
             if (ours) {
                 line.insert(QStringLiteral("state"), file.status == ToxFile::FINISHED ? QStringLiteral("delivered")
@@ -918,6 +919,16 @@ Made write(const Snapshot& snapshot, const Choice& choice, QIODevice* out, const
     }
     made.fileBytes = writer.fileBytes();
     return made;
+}
+
+void putFileSentAt(QJsonObject& line, const ToxFile& file, qint64 t)
+{
+    const qint64 sentMs = file.direction == ToxFile::RECEIVING && file.sentTime.isValid()
+                              ? file.sentTime.toMSecsSinceEpoch()
+                              : 0;
+    if (sentMs > 0 && sentMs < t) {
+        line.insert(QStringLiteral("sentAt"), static_cast<double>(sentMs));
+    }
 }
 
 QString fileName(const QDate& date)

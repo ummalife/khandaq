@@ -605,6 +605,10 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
             out[name] = obj[name]
     if chat != "saved" and _integer(obj.get("expires"), 1, SAFE_INTEGER):
         out["expires"] = obj["expires"]
+    # Since 15.12.2026 (GRP-24, docs/LARGE-FILES.md section 12): the time a group's file of another member said it was
+    # sent, which it is dated by while it stands at t, when it came; kept when it reads (1 to t), else left out.
+    if chat == "group" and not ours and kind == "file" and _integer(obj.get("sentAt"), 1, obj["t"]):
+        out["sentAt"] = obj["sentAt"]
     return out
 
 

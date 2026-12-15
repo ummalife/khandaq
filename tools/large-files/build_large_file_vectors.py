@@ -373,8 +373,50 @@ def write_tail(kind, width, height, duration_ms, poster=b""):
                                                                                len(poster)) + poster)
 
 
+SINGLE_HEADER = 6 + 2 + 32 + 4 + NAME_FIELD                    # 299
+CREATED_OFFSET = 6 + 2 + 32                                    # 40
+CREATED_MAX = 0xFFFF_FFFF
+# GRP-24 (section 12): 15.12.2026 09:30:00.123 UTC, a time a file was sent.
+SENT_MS = 1_797_327_000_123
+
+
+def created_of(sent_ms):
+    """Section 12: what a sender writes in `created`: the whole seconds of the time its row says the file was sent;
+    0, no time, for a time before 1970 or past what four bytes hold."""
+    if sent_ms < 0 or sent_ms // 1000 > CREATED_MAX:
+        return 0
+    return sent_ms // 1000
+
+
+def created_for_forward(forward_ms, original_sent_ms):  # pylint: disable=unused-argument
+    """A forward is a new file under a new message id: its packets carry the time of the forward, whatever the time of
+    the file it forwards (original_sent_ms, never written), so that a forward is never dated a day long past at the end
+    of the log."""
+    return created_of(forward_ms)
+
+
+def single_v1(msg_id, name, data, created=0):
+    """A single-packet file of v1 (0x11): its 299 bytes of header, then the file's bytes to the end of the packet."""
+    raw = name.encode("utf-8")[:NAME_FIELD]
+    return MAGIC + bytes([0x01, 0x11]) + msg_id + struct.pack(">I", created) + raw + bytes(NAME_FIELD - len(raw)) + data
+
+
+def created_sent_ms(packet):
+    """Section 12: the time a group's file says it was sent, in milliseconds, or None: only a single-packet file
+    holding at least one byte of file and a BEGIN of v1 of its 315 bytes or more say one, and 0 says none. A CHUNK,
+    a REQUEST, a BEGIN of v2 (whose offset 40 holds its flags) and anything cut short say none."""
+    if packet[:6] != MAGIC or len(packet) < 8 or packet[6] != 0x01:
+        return None
+    single = packet[7] == 0x11 and len(packet) > SINGLE_HEADER
+    begin = packet[7] == 0x12 and len(packet) >= BEGIN_V1_LENGTH
+    if not (single or begin):
+        return None
+    created = struct.unpack(">I", packet[CREATED_OFFSET:CREATED_OFFSET + 4])[0]
+    return created * 1000 if created else None
+
+
 def begin_v1(msg_id, name, size, created=0):
-    """A BEGIN of v1 (0x12), 315 bytes, as every client writes it."""
+    """A BEGIN of v1 (0x12), 315 bytes, as every client writes it; `created` the time of section 12."""
     raw = name.encode("utf-8")[:NAME_FIELD]
     return (MAGIC + bytes([0x01, 0x12]) + msg_id + struct.pack(">I", created) + raw + bytes(NAME_FIELD - len(raw))
             + struct.pack(">QII", size, CHUNK_PAYLOAD, chunks(size)))
@@ -501,6 +543,22 @@ def build():
                          for what, data in [("clean", POSTER_CLEAN), ("EXIF and GPS", POSTER_EXIF),
                                             ("a comment", POSTER_COMMENT), ("320 by 180", POSTER_OVERSIZED)]],
         "beginTailRead": [{"what": what, "hex": data.hex(), "expect": tail_for(data)} for what, data in tail_cases()],
+        "createdWrite": [{"what": what, "sentMs": sent, "originalSentMs": original,
+                          "expectCreated": (created_of(sent) if original is None
+                                            else created_for_forward(sent, original))}
+                         for what, sent, original in CREATED_WRITE_CASES],
+        "createdRead": [{"what": what, "hex": data.hex(), "expectSentMs": created_sent_ms(data)}
+                        for what, data in created_read_cases()],
+        "singleCreated": {"msgIdHex": TAIL_ID.hex(), "name": "voice.opus", "dataHex": SINGLE_DATA.hex(),
+                          "sentMs": SENT_MS, "expectCreated": created_of(SENT_MS),
+                          "expectHex": single_v1(TAIL_ID, "voice.opus", SINGLE_DATA, created_of(SENT_MS)).hex(),
+                          "expectSentMs": created_sent_ms(single_v1(TAIL_ID, "voice.opus", SINGLE_DATA,
+                                                                    created_of(SENT_MS)))},
+        "beginCreated": {"msgIdHex": TAIL_ID.hex(), "name": "lesson.mp4", "size": 155_100_000, "sentMs": SENT_MS,
+                         "expectCreated": created_of(SENT_MS),
+                         "expectHex": begin_v1(TAIL_ID, "lesson.mp4", 155_100_000, created_of(SENT_MS)).hex(),
+                         "expectSentMs": created_sent_ms(begin_v1(TAIL_ID, "lesson.mp4", 155_100_000,
+                                                                  created_of(SENT_MS)))},
         "beginV2": {"msgIdHex": msg_id.hex(), "name": "clip.mp4", "size": 1_200_000_000,
                     "sha256Hex": hashlib.sha256(b"clip").hexdigest(), "noticeText": text,
                     "expectLength": len(begin), "expectNoticeHashHex": notice_hash(text).hex(),
@@ -608,6 +666,42 @@ TAIL_ID = bytes(range(32))
 CIRCLE_ID = CIRCLE_MAGIC + struct.pack(">IH", 12_000, 480) + bytes(2) + bytes(range(20))
 
 
+SINGLE_DATA = bytes([0x4F, 0x67, 0x67, 0x53, 0x00, 0x02])
+
+# What a sender writes in `created` (section 12): (what, sentMs, the forwarded file's sentMs or None).
+CREATED_WRITE_CASES = [
+    ("a file sent at 09:30:00.123", SENT_MS, None),
+    ("its last millisecond of that second", SENT_MS - 123 + 999, None),
+    ("the next second", SENT_MS - 123 + 1000, None),
+    ("the last second four bytes hold", CREATED_MAX * 1000 + 999, None),
+    ("past what four bytes hold: no time", (CREATED_MAX + 1) * 1000, None),
+    ("before 1970: no time", -1, None),
+    ("a forward made a day after the file it forwards: the forward's time", SENT_MS + 24 * 3600 * 1000, SENT_MS),
+]
+
+
+def created_read_cases():
+    """(what, packet) for createdRead: the packets of section 12 and those that say no time."""
+    created = created_of(SENT_MS)
+    single = single_v1(TAIL_ID, "voice.opus", SINGLE_DATA, created)
+    begin = begin_v1(TAIL_ID, "lesson.mp4", 155_100_000, created)
+    tail = write_tail("video", 1920, 1080, 3_723_000, POSTER_CLEAN)
+    chunk = MAGIC + bytes([0x01, 0x13]) + TAIL_ID + struct.pack(">II", 7, 3) + b"abc"
+    return [
+        ("a single-packet file with its time", single),
+        ("a single-packet file of an older sender: 0", single_v1(TAIL_ID, "voice.opus", SINGLE_DATA)),
+        ("a single-packet file of its header alone, no byte of file", single[:SINGLE_HEADER]),
+        ("a BEGIN of v1 with its time", begin),
+        ("a BEGIN of v1 with its time and its tail", begin + tail),
+        ("a BEGIN of v1 of an older sender: 0", begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)),
+        ("a BEGIN of v1 cut short", begin[:BEGIN_V1_LENGTH - 1]),
+        ("a BEGIN of v2: its flags at offset 40 are no time",
+         begin_v2(TAIL_ID, "clip.mp4", 1_200_000_000, hashlib.sha256(b"clip").digest(), "n", flags=1)),
+        ("a CHUNK: its index at offset 40 is no time", chunk),
+        ("another magic", bytes([0x66, 0x77, 0x88, 0x11, 0x34, 0x36]) + single[6:]),
+    ]
+
+
 def tail_cases():
     """(what the case is, the bytes of a group BEGIN) for beginTailRead."""
     video = begin_v1(TAIL_ID, "lesson.mp4", 155_100_000)
@@ -700,6 +794,10 @@ HAND = {
     "beginTailLength": 315 + 15 + 682,
     "beginTailWrite": [15 + 12_288, None, None, None, None],
     "posterDrawn": [True, False, False, False],
+    "createdWrite": [1_797_327_000, 1_797_327_000, 1_797_327_001, 4_294_967_295, 0, 0, 1_797_413_400],
+    "createdRead": [1_797_327_000_000, None, None, 1_797_327_000_000, 1_797_327_000_000, None, None, None, None, None],
+    "singleCreatedLength": 299 + 6,
+    "beginCreatedOffset40Hex": "6b210898",
     "beginTailRead": ["poster", "poster", "noPoster", "noPoster", "noPoster", "noPoster", "ignored", "ignored",
                       "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored", "ignored",
                       "ignored", "poster", "poster", "ignored", "noPoster"],
@@ -739,6 +837,10 @@ def check_hand(v):
     same("stoppedNote", [c["expect"] for c in v["stoppedNote"]], HAND["stoppedNote"])
     same("beginTailLength", v["beginTail"]["expectLength"], HAND["beginTailLength"])
     same("beginTailWrite", [c["expectLength"] for c in v["beginTailWrite"]], HAND["beginTailWrite"])
+    same("createdWrite", [c["expectCreated"] for c in v["createdWrite"]], HAND["createdWrite"])
+    same("createdRead", [c["expectSentMs"] for c in v["createdRead"]], HAND["createdRead"])
+    same("singleCreatedLength", len(bytes.fromhex(v["singleCreated"]["expectHex"])), HAND["singleCreatedLength"])
+    same("beginCreatedOffset40Hex", v["beginCreated"]["expectHex"][80:88], HAND["beginCreatedOffset40Hex"])
     same("posterDrawn", [c["expectDrawn"] for c in v["posterChecks"]], HAND["posterDrawn"])
     same("beginTailRead", ["ignored" if c["expect"] is None else "poster" if c["expect"]["posterHex"] else "noPoster"
                            for c in v["beginTailRead"]], HAND["beginTailRead"])

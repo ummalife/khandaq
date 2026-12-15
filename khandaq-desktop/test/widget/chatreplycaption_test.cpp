@@ -495,6 +495,7 @@ private slots:
     void aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody();
     void theTitleOfAGroupGoesIntoSavedMessagesOnly();
     void aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun();
+    void aFileOfAMemberIsShownAndNamedByWhenItWasSent();
     void theLineOverAForwardSaysWhomItsHeaderNames();
     void forwardScreenshots();
     void anAlbumIsForwardedAsOneAlbum();
@@ -3046,6 +3047,95 @@ void TestChatReplyCaption::aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineN
                  + Names::isolate(QStringLiteral("Lessons")));
     QVERIFY(drawn.at(2)->isOwn());
     QCOMPARE(forwardLineOver(*drawn.at(2)), QString());
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a voice note and an album of a member of a group,
+ * sent at 15:19 by the time their packets say, that came at 16:30, stand where they came and say
+ * 15:19: in the bubble, over the album, in the head of a reply written here; and a head another
+ * device wrote by that time finds the voice note here, where one by the time it came finds none.
+ */
+void TestChatReplyCaption::aFileOfAMemberIsShownAndNamedByWhenItWasSent()
+{
+    const QDateTime sent = QDateTime::fromMSecsSinceEpoch(start).addSecs(3 * 3600 + 19 * 60);
+    const QDateTime came = sent.addSecs(71 * 60);
+    // The album went ten seconds after the voice note: beyond the while of a head (replySameTimeMs).
+    const auto theirFile = [&](int place, const QString& name, const QString& path,
+                               const QByteArray& fileId) {
+        ToxFile file(static_cast<uint32_t>(100 + place), 0, name, path,
+                     static_cast<uint64_t>(path.isEmpty() ? 6 : QFileInfo(path).size()),
+                     ToxFile::RECEIVING);
+        file.status = path.isEmpty() ? ToxFile::INITIALIZING : ToxFile::FINISHED;
+        file.resumeFileId = fileId;
+        file.sentTime = place == 0 ? sent : sent.addSecs(10);
+        log->insertFileAtIdx(ChatLogIdx(static_cast<size_t>(place)), maryam,
+                             QStringLiteral("Maryam"),
+                             ChatLogFile{came.addMSecs(place), file, Air::EntryMarks()});
+    };
+    Air::Album::Tag tag;
+    tag.albumId = QByteArray(Air::Album::albumIdBytes, '\x24');
+    tag.count = 2;
+    makeLog(5);
+    theirFile(0, QStringLiteral("voice.opus"), QString(), QByteArray(32, '\x31'));
+    for (int index = 0; index < 2; ++index) {
+        tag.index = index;
+        const QString name = QStringLiteral("garden %1.png").arg(index);
+        theirFile(1 + index, name, photo(name), Air::Album::makeTag(tag));
+    }
+    putText(3, maryam, came.addSecs(60).toMSecsSinceEpoch(), QStringLiteral("Salam"),
+            QByteArray(4, '\x33'));
+    putText(4, maryam, came.addSecs(120).toMSecsSinceEpoch(), QStringLiteral("Thank you"),
+            QByteArray(4, '\x34'));
+
+    // The head of a reply written here names it by when it was sent.
+    {
+        MockGroupQuery groupQuery;
+        MockCoreIdHandler idHandler;
+        FriendList members;
+        Group chatGroup(0, GroupId(QByteArray(GroupId::size, 'g')), QStringLiteral("Family"), false,
+                        QStringLiteral("me"), groupQuery, idHandler, members);
+        NotesDispatcher dispatcher(nullptr);
+        NamingForm form(*core, &chatGroup, *log, dispatcher, *documents, *smileys, *settings, style,
+                        messages, friendList, groupList);
+        form.selfKey = core->getSelfPublicKey();
+        form.ourKey = groupSelf;
+        form.ourName = QStringLiteral("Bilal");
+        form.resize(640, 1600);
+        form.setVisible(true);
+        auto* const bar = form.findChild<ChatQuotePreview*>();
+        QVERIFY(bar);
+        QVERIFY(form.replyTo(ChatLogIdx(0)));
+        QCOMPARE(bar->reply().timeMs, sent.toMSecsSinceEpoch());
+    }
+
+    // A head by when it was sent finds it; one by when it came finds nothing.
+    Air::ReplyMeta head;
+    head.authorKey = maryam.toString();
+    head.authorName = QStringLiteral("Maryam");
+    head.words = AirStrings::wireQuotedFileWords(QStringLiteral("voice.opus"));
+    head.timeMs = sent.toMSecsSinceEpoch();
+    ChatLogIdx found{99};
+    QVERIFY(ChatWidget::replyTargetIdx(*log, ChatWidget::Kind::Group, ChatLogIdx(4), head,
+                                       core->getSelfPublicKey(), groupSelf, &found));
+    QCOMPARE(found, ChatLogIdx(0));
+    head.timeMs = came.toMSecsSinceEpoch();
+    QVERIFY(!ChatWidget::replyTargetIdx(*log, ChatWidget::Kind::Group, ChatLogIdx(4), head,
+                                        core->getSelfPublicKey(), groupSelf, &found));
+
+    // The bubble and the album say when they were sent, and stand where they came.
+    open(Kind::Group, ReplyAuthors());
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString said = AirStrings::messageTimeText(sent.toLocalTime().time(), Translator::locale());
+    QVERIFY(said != AirStrings::messageTimeText(came.toLocalTime().time(), Translator::locale()));
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QVERIFY(drawn.count(0) == 1 && drawn.count(1) == 1);
+    QVERIFY(drawn.at(0)->getContent(2));
+    QCOMPARE(drawn.at(0)->getContent(2)->getText(), said);
+    QVERIFY(view->albumOf(ChatLogIdx(1)));
+    QVERIFY(drawn.at(1)->getContent(2));
+    QCOMPARE(drawn.at(1)->getContent(2)->getText(), said);
 }
 
 int main(int argc, char* argv[])

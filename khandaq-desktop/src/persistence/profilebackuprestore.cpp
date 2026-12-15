@@ -506,8 +506,15 @@ public:
             const QByteArray hash = unconfirmed ? History::unconfirmedFileRecord()
                                     : path.isEmpty() ? QByteArray()
                                                      : QByteArray::fromHex(sha.toLatin1());
+            // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member dated by when it said
+            // it was sent, standing at t; one without sentAt (a backup made before) by t.
+            const QJsonValue sentAt = message.value(QStringLiteral("sentAt"));
+            const QDateTime sentTime = !ours && sentAt.isDouble()
+                                           ? QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(sentAt.toDouble()))
+                                           : QDateTime();
             queue(History::restoredFileQueries(*chat.id, fileId, name, path, size, sender, time, dispName,
-                                               ours ? ToxFile::SENDING : ToxFile::RECEIVING, fileState, hash));
+                                               ours ? ToxFile::SENDING : ToxFile::RECEIVING, fileState, hash,
+                                               sentTime));
             entryKey = Air::fileEntryKey(chatKey, fileId);
             const Air::EntryMarks marks = marksOf(message);
             if (!marks.isEmpty()) {

@@ -1086,12 +1086,17 @@ void SessionChatLog::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                                    return sameTransfer(transfer.file, file);
                                });
     // KHANDAQ (28.11.2026): the reply a file was sent as stays on its entry through the updates
-    // of its transfer, which carry none for a file of someone else (replyFile gave it).
+    // of its transfer, which carry none for a file of someone else (replyFile gave it). KHANDAQ
+    // (GRP-24): and so does the time it was sent, which its entry is dated by.
     const auto takeFile = [&file](ToxFile& shown) {
         const QString replyHeader = shown.replyHeader;
+        const QDateTime sentTime = shown.sentTime;
         shown = file;
         if (shown.replyHeader.isEmpty()) {
             shown.replyHeader = replyHeader;
+        }
+        if (!shown.sentTime.isValid()) {
+            shown.sentTime = sentTime;
         }
     };
 

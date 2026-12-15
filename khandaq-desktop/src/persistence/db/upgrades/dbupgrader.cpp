@@ -30,7 +30,7 @@
 #include <QTranslator>
 
 namespace {
-constexpr int SCHEMA_VERSION = 21;
+constexpr int SCHEMA_VERSION = 22;
 
 /**
  * @brief The tables of schema 12.
@@ -304,6 +304,16 @@ QVector<RawDatabase::Query> sentAtSchema()
     return {RawDatabase::Query(QStringLiteral("ALTER TABLE text_messages ADD COLUMN sent_at INTEGER;"))};
 }
 
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): schema 22 keeps the moment a file of a member of a group says it was
+ * sent, the created of its first packet in ms since 1970, never later than the file came: its entry shows it while the
+ * row stands at its timestamp, when it came. NULL for every other file, and for those kept before.
+ */
+QVector<RawDatabase::Query> fileSentAtSchema()
+{
+    return {RawDatabase::Query(QStringLiteral("ALTER TABLE file_transfers ADD COLUMN sent_at INTEGER;"))};
+}
+
 std::vector<DbUpgrader::BadEntry> getInvalidPeers(RawDatabase& db)
 {
     std::vector<DbUpgrader::BadEntry> badPeerIds;
@@ -532,7 +542,7 @@ bool DbUpgrader::dbSchemaUpgrade(std::shared_ptr<RawDatabase>& db, IMessageBoxMa
                                                  dbSchema14to15,         dbSchema15to16,
                                                  dbSchema16to17,         dbSchema17to18,
                                                  dbSchema18to19,         dbSchema19to20,
-                                                 dbSchema20to21};
+                                                 dbSchema20to21,         dbSchema21to22};
 
     assert(databaseSchemaVersion < static_cast<int>(upgradeFns.size()));
     assert(upgradeFns.size() == SCHEMA_VERSION);
@@ -627,6 +637,7 @@ bool DbUpgrader::createCurrentSchema(RawDatabase& db)
     queries += notesFilesSchema();
     queries += autoDeleteSchema();
     queries += sentAtSchema();
+    queries += fileSentAtSchema();
     queries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = %1;").arg(SCHEMA_VERSION));
     return db.execNow(queries);
 }
@@ -1001,6 +1012,13 @@ bool DbUpgrader::dbSchema20to21(RawDatabase& db)
 {
     QVector<RawDatabase::Query> upgradeQueries = sentAtSchema();
     upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 21;"));
+    return db.execNow(upgradeQueries);
+}
+
+bool DbUpgrader::dbSchema21to22(RawDatabase& db)
+{
+    QVector<RawDatabase::Query> upgradeQueries = fileSentAtSchema();
+    upgradeQueries += RawDatabase::Query(QStringLiteral("PRAGMA user_version = 22;"));
     return db.execNow(upgradeQueries);
 }
 

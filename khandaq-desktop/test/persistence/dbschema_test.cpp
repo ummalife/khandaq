@@ -151,6 +151,7 @@ private slots:
     void test18to19();
     void test19to20();
     void test20to21();
+    void test21to22();
     // test suite
 
 private:
@@ -177,12 +178,12 @@ void TestDbSchema::testCreation()
     auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
     const qint64 before = QDateTime::currentSecsSinceEpoch();
     QVERIFY(DbUpgrader::createCurrentSchema(*db));
-    DbUtility::verifyDb(db, DbUtility::schema21);
+    DbUtility::verifyDb(db, DbUtility::schema22);
     size_t entries = 0;
     QVERIFY(db->execNow(
         RawDatabase::Query("SELECT COUNT(*) FROM sqlite_master WHERE sql IS NOT NULL;",
                            [&](const QVector<QVariant>& row) { entries = row[0].toULongLong(); })));
-    QCOMPARE(entries, DbUtility::schema21.size());
+    QCOMPARE(entries, DbUtility::schema22.size());
     // KHANDAQ (inbox #137, 04.12.2026): a new profile keeps first-hand marks from its first run.
     QVector<qint64> starts;
     QVERIFY(db->execNow(RawDatabase::Query(
@@ -786,12 +787,12 @@ void TestDbSchema::aDatabaseOfSchema15IsUpgradedTo16()
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
     // KHANDAQ (task 19 B, 03.12.2026): and on to the schema the build has now.
-    verifyDb(db, DbUtility::schema21);
+    verifyDb(db, DbUtility::schema22);
     verifyKeptFrom15(*db);
-    QCOMPARE(userVersion(*db), 21);
+    QCOMPARE(userVersion(*db), 22);
     // Opened again, nothing more to do.
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 21);
+    QCOMPARE(userVersion(*db), 22);
 }
 
 /**
@@ -925,15 +926,15 @@ void TestDbSchema::aDatabaseOfSchema16IsUpgradedTo18()
     MockMessageBoxManager messageBoxManager;
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
     QCOMPARE(messageBoxManager.getErrorsShown(), 0);
-    verifyDb(db, DbUtility::schema21);
+    verifyDb(db, DbUtility::schema22);
     verifyKeptFrom15(*db);
     QCOMPARE(firstHandMarks(*db), 0);
-    QCOMPARE(userVersion(*db), 21);
+    QCOMPARE(userVersion(*db), 22);
     // Opened again, nothing more to do: the start stays.
     QVERIFY(db->execNow(
         RawDatabase::Query("UPDATE first_hand_start SET started_at = 1795867200 WHERE id = 1;")));
     QVERIFY(DbUpgrader::dbSchemaUpgrade(db, messageBoxManager));
-    QCOMPARE(userVersion(*db), 21);
+    QCOMPARE(userVersion(*db), 22);
     QCOMPARE(firstHandStart(*db), qint64{1795867200});
 }
 
@@ -1032,6 +1033,47 @@ void TestDbSchema::test20to21()
         "SELECT sent_at FROM text_messages LIMIT 1;",
         [&](const QVector<QVariant>& row) { sentAt = row[0].toLongLong(); })));
     QCOMPARE(sentAt, qint64{1797261540000});
+}
+
+/**
+ * @brief KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a database of schema 21 gets the column of
+ * when a file of a member of a group says it was sent; the files it held stay, without one, and a
+ * file keeps one after.
+ */
+void TestDbSchema::test21to22()
+{
+    auto db = std::shared_ptr<RawDatabase>{new RawDatabase{testDatabaseFile->fileName(), {}, {}}};
+    createSchemaAtVersion(db, DbUtility::schema21);
+    fillSchema15(*db);
+    // And a file a member sent, kept before the column was there.
+    QVERIFY(db->execNow(QVector<RawDatabase::Query>{
+        RawDatabase::Query(
+            "INSERT INTO history (id, message_type, timestamp, chat_id) VALUES (2, 'F', 2000, 1);"),
+        RawDatabase::Query("INSERT INTO file_transfers (id, message_type, sender_alias, "
+                           "file_restart_id, file_name, file_path, file_hash, file_size, direction, "
+                           "file_state) VALUES (2, 'F', 1, ?, ?, ?, ?, 6, 1, 1);",
+                           {QByteArray(32, 'f'), QByteArray("voice.opus"), QByteArray("voice.opus"),
+                            QByteArray()})}));
+
+    QVERIFY(DbUpgrader::dbSchema21to22(*db));
+    verifyDb(db, DbUtility::schema22);
+    verifyKeptFrom15(*db);
+    QCOMPARE(userVersion(*db), 22);
+    int kept = 0;
+    int withoutTime = 0;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT sent_at FROM file_transfers;", [&](const QVector<QVariant>& row) {
+            ++kept;
+            withoutTime += row[0].isNull() ? 1 : 0;
+        })));
+    QVERIFY(kept > 0);
+    QCOMPARE(withoutTime, kept);
+    QVERIFY(db->execNow(RawDatabase::Query("UPDATE file_transfers SET sent_at = 1797327000000;")));
+    qint64 sentAt = 0;
+    QVERIFY(db->execNow(RawDatabase::Query(
+        "SELECT sent_at FROM file_transfers LIMIT 1;",
+        [&](const QVector<QVariant>& row) { sentAt = row[0].toLongLong(); })));
+    QCOMPARE(sentAt, qint64{1797327000000});
 }
 
 QTEST_GUILESS_MAIN(TestDbSchema)

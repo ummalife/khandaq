@@ -173,6 +173,50 @@ public class BackupOtherClientsRestoreTest
     }
 
     /**
+     * KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member with sentAt, as the desktop and iOS write it, is
+     * written dated by when it said it was sent, standing at t, when it came; one without, from a backup made before or
+     * by Android, by t.
+     */
+    @Test
+    public void a_file_of_a_member_keeps_the_time_it_said_and_stands_where_it_came() throws IOException
+    {
+        final String group = "AB".repeat(32);
+        final String member = "CD".repeat(32);
+        final long came = 1_797_332_400_000L;
+        final long sent = came - 71L * 60L * 1000L;
+        final AndroidBackupImport restore = new AndroidBackupImport(RuntimeEnvironment.getApplication());
+        final Map<String, Object> header = new java.util.LinkedHashMap<>();
+        header.put("chat", "group");
+        header.put("key", group);
+        restore.chat(header);
+        for (final Object[] one : new Object[][]{{"voice.opus", came, sent, "31"}, {"old.pdf", came + 1000L, null, "32"}})
+        {
+            final Map<String, Object> file = new java.util.LinkedHashMap<>();
+            file.put("name", one[0]);
+            file.put("size", 6L);
+            file.put("id", ((String) one[3]).repeat(32));
+            final Map<String, Object> line = new java.util.LinkedHashMap<>();
+            line.put("t", one[1]);
+            line.put("from", member);
+            line.put("name", "Hafsa");
+            line.put("file", file);
+            if (one[2] != null)
+            {
+                line.put("sentAt", one[2]);
+            }
+            restore.message(line);
+        }
+        final List<GroupMessage> rows = db.selectFromGroupMessage().orderByIdAsc().toList();
+        assertEquals(2, rows.size());
+        assertEquals(came, rows.get(0).rcvd_timestamp);
+        assertEquals(sent, rows.get(0).sent_timestamp);
+        assertEquals(sent, MessageClock.shownMs(rows.get(0)));
+        assertEquals(came, GroupMessageLayoutHelper.effectiveSortTimestampMs(rows.get(0)));
+        assertEquals(came + 1000L, rows.get(1).sent_timestamp);
+        assertEquals(came + 1000L, MessageClock.shownMs(rows.get(1)));
+    }
+
+    /**
      * KHANDAQ (PRF-02, 14.12.2026): a profile a restore of 0.2.109 or 0.2.110 wrote has its texts of theirs as read;
      * the start writes them once as the app keeps a text that comes, the incoming texts alone (BackupRestoreDeviceTest
      * runs the statement on a device's own database).

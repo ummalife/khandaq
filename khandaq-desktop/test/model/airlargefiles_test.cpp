@@ -133,6 +133,8 @@ private slots:
     void aLongSendIsPlannedByTheFilesThatGo();
     void theVersionOfAFileFollowsItsSizeAndTheSwitch();
     void theNoticesThatWentAreKeptAcrossARestart();
+    void aSenderWritesTheSecondsOfItsRowAndAForwardItsOwnTime();
+    void aReceiverReadsTheTimeOnlyFromThePacketsThatStartAFile();
 };
 
 /**
@@ -906,6 +908,60 @@ void TestAirLargeFiles::theNoticesThatWentAreKeptAcrossARestart()
     }
     QVERIFY(!again.hasNoticeSent(sent));
     QVERIFY(again.hasNoticeSent(QString::number(Air::LocalStore::noticeSentLimit - 1)));
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): createdWrite, what a sender writes in created
+ * for the moment its row of the file is dated by: its whole seconds, 0 out of what four bytes hold;
+ * a forward, a new row, the time of the forward, never of the file it forwards.
+ */
+void TestAirLargeFiles::aSenderWritesTheSecondsOfItsRowAndAForwardItsOwnTime()
+{
+    int cases = 0;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("createdWrite")).toArray()) {
+        const QJsonObject c = value.toObject();
+        const QString what = c.value(QStringLiteral("what")).toString();
+        const quint32 created = static_cast<quint32>(numberIn(c, QStringLiteral("expectCreated")));
+        QVERIFY2(createdOf(numberIn(c, QStringLiteral("sentMs"))) == created, qPrintable(what));
+        if (!c.value(QStringLiteral("originalSentMs")).isNull()) {
+            QVERIFY2(createdOf(numberIn(c, QStringLiteral("originalSentMs"))) != created,
+                     qPrintable(what));
+        }
+        ++cases;
+    }
+    QCOMPARE(cases, 7);
+    // Four bytes cut a second past what they hold to 1, and one before 1970 to 4294967295: no time
+    // either (at the edges of the vectors, -1 ms and 2^32 s, the cut gives 0 even so).
+    QCOMPARE(createdOf(-1000), quint32{0});
+    QCOMPARE(createdOf(Q_INT64_C(4294967297000)), quint32{0});
+}
+
+/**
+ * KHANDAQ (GRP-24): createdRead, the time a packet says a file was sent: a 01 11 with a byte of
+ * file, a BEGIN of v1 of its 315 bytes or more; none from a CHUNK, a BEGIN of v2, a packet cut
+ * short, another magic, or a 0.
+ */
+void TestAirLargeFiles::aReceiverReadsTheTimeOnlyFromThePacketsThatStartAFile()
+{
+    int cases = 0;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("createdRead")).toArray()) {
+        const QJsonObject c = value.toObject();
+        const QString what = c.value(QStringLiteral("what")).toString();
+        const QByteArray packet = QByteArray::fromHex(c.value(QStringLiteral("hex")).toString().toLatin1());
+        const qint64 sentMs = c.value(QStringLiteral("expectSentMs")).isNull()
+                                  ? 0
+                                  : numberIn(c, QStringLiteral("expectSentMs"));
+        QVERIFY2(createdSentMs(packet) == sentMs, qPrintable(what));
+        ++cases;
+    }
+    QCOMPARE(cases, 10);
+    for (const char* name : {"singleCreated", "beginCreated"}) {
+        const QJsonObject c = vectors().value(QLatin1String(name)).toObject();
+        const QByteArray packet = QByteArray::fromHex(c.value(QStringLiteral("expectHex")).toString().toLatin1());
+        QCOMPARE(createdSentMs(packet), numberIn(c, QStringLiteral("expectSentMs")));
+        QCOMPARE(createdOf(numberIn(c, QStringLiteral("sentMs"))),
+                 static_cast<quint32>(numberIn(c, QStringLiteral("expectCreated"))));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirLargeFiles)

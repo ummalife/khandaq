@@ -1472,7 +1472,9 @@ extension ChatGroupController: UITableViewDataSource {
     private func entryCell(_ entry: (message: OCTMessageAbstract, storageIndex: Int), at indexPath: IndexPath,
                            in tableView: UITableView) -> UITableViewCell {
         let message = entry.message
-        let dateText = timeFormatter.string(from: message.date() as Date)
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member says when it was sent (shownDate), and
+        // stands where it came; any other entry of a group says its dateInterval, as before.
+        let dateText = timeFormatter.string(from: message.shownDate())
         let highlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.

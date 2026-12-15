@@ -145,6 +145,7 @@ private slots:
     void aFileThatEndsBeforeItsRowIsInKeepsItsEnd();
     void textsBetweenTwoPeopleKeepTheirMsgV3Ids();
     void aTextOfAPersonKeepsWhenItSaysItWasSent();
+    void aFileOfAMemberKeepsWhenItSaysItWasSentAndStandsWhereItCame();
     void theRowOfACallKeepsWhoCalledAfterARestart();
     void aReadReceiptFindsOnlyOurOwnMessage();
     void theNewestMessageOfThePersonIsWhatWeSaw();
@@ -333,6 +334,63 @@ void TestHistory::aTextOfAPersonKeepsWhenItSaysItWasSent()
     QCOMPARE(shownTime(message), written);
     message.sentAt = came.addSecs(600);
     QCOMPARE(shownTime(message), came);
+}
+
+/**
+ * @brief KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member of a group keeps when
+ * its first packet says it was sent (schema 22) while its row stands at when it came: a later start
+ * reads it back, its line in Attachments says it, a reply that names it by that time finds it among
+ * the rows not loaded, and the history of the group passes it on with it. One without (an older
+ * sender, a file kept before) keeps none and is shown by when it came; ours keeps none.
+ */
+void TestHistory::aFileOfAMemberKeepsWhenItSaysItWasSentAndStandsWhereItCame()
+{
+    const QDateTime sent = QDateTime::fromMSecsSinceEpoch(1797327000000);
+    const QDateTime came = sent.addSecs(71 * 60);
+    const QString maryamName = QStringLiteral("Maryam");
+    history->addNewFileMessage(family, fileId, QStringLiteral("voice.opus"), filePath, 6, maryam,
+                               came, maryamName, ToxFile::RECEIVING, ToxFile::Stamp(), false, sent);
+    const QByteArray olderId{"fedcba9876543210fedcba9876543210"};
+    history->addNewFileMessage(family, olderId, QStringLiteral("old.pdf"),
+                               QStringLiteral("/files/old.pdf"), 9, maryam, came.addSecs(1),
+                               maryamName, ToxFile::RECEIVING);
+    letRowsIn();
+    history->setFileFinished(fileId, true, filePath, QByteArray("hash"));
+    history->markFirstHandFile(family, ToxFile::RECEIVING, firstHand(false, maryam, fileId));
+    restart();
+
+    const auto rows = history->getMessagesForChat(family, 0, 2);
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows[0].timestamp, came);
+    const ToxFile voice = rows[0].content.asFile();
+    QCOMPARE(voice.sentTime, sent);
+    QCOMPARE(shownTime(ChatLogFile{rows[0].timestamp, voice, Air::EntryMarks()}), sent);
+    QVERIFY(!rows[1].content.asFile().sentTime.isValid());
+    QCOMPARE(shownTime(ChatLogFile{rows[1].timestamp, rows[1].content.asFile(), Air::EntryMarks()}),
+             came.addSecs(1));
+
+    // Its line in Attachments says when it was sent, and stands where it came.
+    const QVector<Air::Attachment> lines =
+        history->getAttachments(family, Air::AttachmentPlace(), 10, true);
+    QCOMPARE(lines.size(), 2);
+    QCOMPARE(lines.last().timeMs, came.toMSecsSinceEpoch());
+    QCOMPARE(lines.last().shownMs, sent.toMSecsSinceEpoch());
+    QCOMPARE(lines.first().shownMs, lines.first().timeMs);
+
+    // The head of a reply names it by when it was sent: found there among the rows not loaded,
+    // and not by when it came.
+    const auto near = history->getEntriesForChatDated(family, sent.addSecs(-5), sent.addSecs(5), 2);
+    QCOMPARE(near.size(), 1);
+    QCOMPARE(near[0].fileId, fileId);
+    QCOMPARE(near[0].fileSentAt, sent);
+    QCOMPARE(near[0].timestamp, came);
+    QVERIFY(history->getEntriesForChatDated(family, came.addSecs(-5), came.addSecs(-1), 2).isEmpty());
+
+    // Passed on to a new member with when it was sent.
+    const auto served = history->firstHandRows(family, came.addSecs(-1).toMSecsSinceEpoch(),
+                                               came.addSecs(10).toMSecsSinceEpoch(), 0);
+    QCOMPARE(served.size(), 1);
+    QCOMPARE(served[0].timeMs, sent.toMSecsSinceEpoch());
 }
 
 /**

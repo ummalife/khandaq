@@ -190,14 +190,14 @@ final class GroupFileV2SendTests: XCTestCase {
             },
             incomingFilesDirectory: { _ in received.path },
             incomingBegin: nil,
-            incomingComplete: { _, _, _, _, path, _, _, _ in
+            incomingComplete: { _, _, _, _, path, _, _, _, _ in
                 lock.lock()
                 complete.append(path)
                 lock.unlock()
             },
             transferProgressBlock: nil)
         receiving.incomingTakesFileBlock = { _, _, _, _, _ in false }
-        receiving.incomingWaitsTapBlock = { _, _, _, name, _, size, _, _ in
+        receiving.incomingWaitsTapBlock = { _, _, _, name, _, size, _, _, _ in
             lock.lock()
             waits.append((name, size))
             lock.unlock()
@@ -241,6 +241,59 @@ final class GroupFileV2SendTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: try XCTUnwrap(locked { complete.first }))), content)
     }
 
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12, vectors singleCreated and beginCreated): a file of ours says the
+    /// time of its row in its one packet, in its BEGIN of v1 and in the BEGIN that goes again to a member who asks for
+    /// it, byte for byte as every client writes them; one sent without the time of a row says none.
+    func testEveryPacketThatStartsAFileOfOursSaysTheTimeOfItsRow() throws {
+        let vectors = try Self.largeFileVectors()
+        let single = try XCTUnwrap(vectors["singleCreated"] as? [String: Any])
+        let msgIdHex = try XCTUnwrap(single["msgIdHex"] as? String)
+        let voice = folder.appendingPathComponent(try XCTUnwrap(single["name"] as? String))
+        try Self.bytes(try XCTUnwrap(single["dataHex"] as? String)).write(to: voice)
+        let (transfer, log) = try sender(v2On: false)
+        XCTAssertEqual(send(voice.path, msgIdHex: msgIdHex, sentAt: try Self.seconds(single["sentMs"]), with: transfer)?.success,
+                       true)
+        XCTAssertEqual(log.single.map(Self.hex), single["expectHex"] as? String)
+        // A member who asks for it again gets a BEGIN that says the same time.
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 4, peerPublicKeyHex: String(repeating: "D4", count: 32),
+                                      data: Self.request(msgId: Self.bytes(msgIdHex), version: 1, indices: []))
+        XCTAssertTrue(Self.within(seconds: 10) { log.privateBegin != nil }, "no BEGIN to the member who asked")
+        XCTAssertEqual(log.privateBegin.map { Self.hex($0.subdata(in: 40 ..< 44)) }, "6b210898")
+
+        // A file in chunks: its BEGIN of v1, before the tail a picture may add (section 11.3).
+        let begin = try XCTUnwrap(vectors["beginCreated"] as? [String: Any])
+        let lesson = try sparse(try XCTUnwrap(begin["name"] as? String),
+                                bytes: UInt64(try XCTUnwrap(begin["size"] as? NSNumber).int64Value))
+        let beginId = try XCTUnwrap(begin["msgIdHex"] as? String)
+        let (chunked, chunks) = try sender(v2On: false)
+        chunks.cancelAfterFirstChunk = { chunked.cancelSend(forMsgIdHex: beginId) }
+        _ = send(lesson, msgIdHex: beginId, sentAt: try Self.seconds(begin["sentMs"]), with: chunked, timeout: 60)
+        let expected = try XCTUnwrap(begin["expectHex"] as? String)
+        XCTAssertEqual(chunks.begin.map { Self.hex($0.prefix(315)) }, expected)
+
+        // Without the time of a row: none.
+        let (untimed, quiet) = try sender(v2On: false)
+        XCTAssertEqual(send(voice.path, msgIdHex: String(repeating: "7e", count: 32), with: untimed)?.success, true)
+        XCTAssertEqual(quiet.single.map { Self.hex($0.subdata(in: 40 ..< 44)) }, "00000000")
+    }
+
+    /// KHANDAQ (GRP-24, section 12): a file of ours the app gives back after a restart says, in the BEGIN a member who
+    /// asks for it gets, the time of its row the app gives with it (sentFileTimeBlock); none without one.
+    func testAFileOfOursGivenBackAfterARestartSaysTheTimeOfItsRowAgain() throws {
+        for (time, expected) in [(1_797_327_000.123 as TimeInterval?, "6b210898"), (nil, "00000000")] {
+            let path = try written("note-\(expected).txt", bytes: 12_000)
+            let (transfer, log) = try sender(v2On: false)
+            transfer.sentFileLookupBlock = { _, _, reply in reply(path) }
+            if let time = time {
+                transfer.sentFileTimeBlock = { _, _ in time }
+            }
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 5, peerPublicKeyHex: String(repeating: "E5", count: 32),
+                                          data: Self.request(msgId: Data(repeating: 0x74, count: 32), version: 1, indices: []))
+            XCTAssertTrue(Self.within(seconds: 10) { log.privateBegin != nil }, "no BEGIN to the member who asked")
+            XCTAssertEqual(log.privateBegin.map { Self.hex($0.subdata(in: 40 ..< 44)) }, expected)
+        }
+    }
+
     func testTheNoticeIsWordedInTheLanguageOfTheAppAndReadsLikeOne() {
         let saved = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         let savedApple = UserDefaults.standard.object(forKey: "AppleLanguages")
@@ -273,6 +326,7 @@ final class GroupFileV2SendTests: XCTestCase {
         private var storedEvents: [String] = []
         private var storedBegin: Data?
         private var storedPrivateBegin: Data?
+        private var storedSingle: Data?
         private var count = 0
         private var versions = Set<UInt8>()
         private var lastIndex: UInt32 = 0
@@ -291,6 +345,8 @@ final class GroupFileV2SendTests: XCTestCase {
         var events: [String] { return locked { storedEvents } }
         var begin: Data? { return locked { storedBegin } }
         var privateBegin: Data? { return locked { storedPrivateBegin } }
+        /// KHANDAQ (GRP-24): the first file of one packet (01 11) that went to the group.
+        var single: Data? { return locked { storedSingle } }
         var chunkCount: Int { return locked { count } }
         var chunkVersions: [UInt8] { return locked { versions.sorted() } }
         var lastChunkIndex: UInt32 { return locked { lastIndex } }
@@ -307,6 +363,10 @@ final class GroupFileV2SendTests: XCTestCase {
                     return
                 }
                 switch data[7] {
+                    case 0x11:
+                        if !toPeer {
+                            storedSingle = storedSingle ?? data
+                        }
                     case 0x12:
                         if toPeer {
                             storedPrivateBegin = storedPrivateBegin ?? data
@@ -382,7 +442,7 @@ final class GroupFileV2SendTests: XCTestCase {
             },
             incomingFilesDirectory: { _ in directory },
             incomingBegin: nil,
-            incomingComplete: { _, _, _, _, _, _, _, _ in },
+            incomingComplete: { _, _, _, _, _, _, _, _, _ in },
             transferProgressBlock: nil)
         // A core without the sender of v2 would stop the app the tests run in: such a one fails here instead.
         for setter in ["setV2SendOn:", "setLargeFileNoticeTextBlock:", "setLargeFileNoticeWentBlock:",
@@ -417,12 +477,20 @@ final class GroupFileV2SendTests: XCTestCase {
         return (transfer, log)
     }
 
-    /// Sends the file at `path`; its result, or nil when it did not end in `timeout`.
-    private func send(_ path: String, msgIdHex: String = String(repeating: "7f", count: 32),
+    /// Sends the file at `path`, saying `sentAt` (KHANDAQ GRP-24) when one is given; its result, or nil when it did not
+    /// end in `timeout`.
+    private func send(_ path: String, msgIdHex: String = String(repeating: "7f", count: 32), sentAt: TimeInterval? = nil,
                       with transfer: OCTNgcGroupFileTransfer, timeout: TimeInterval = 30) -> (success: Bool, code: Int)? {
         var result: (success: Bool, code: Int)?
-        transfer.sendFile(atPath: path, groupNumber: 0, msgIdHex: msgIdHex, offered: nil, progress: nil) { success, error in
+        let done: (Bool, Error?) -> Void = { success, error in
             result = (success, (error as NSError?)?.code ?? 0)
+        }
+        if let sentAt = sentAt {
+            transfer.sendFile(atPath: path, groupNumber: 0, msgIdHex: msgIdHex, sentAt: sentAt, offered: nil, progress: nil,
+                              completion: done)
+        }
+        else {
+            transfer.sendFile(atPath: path, groupNumber: 0, msgIdHex: msgIdHex, offered: nil, progress: nil, completion: done)
         }
         XCTAssertTrue(Self.within(seconds: timeout) { result != nil }, "the send did not end")
         return result
@@ -465,6 +533,41 @@ final class GroupFileV2SendTests: XCTestCase {
             packet.append(withUnsafeBytes(of: index.bigEndian) { Data($0) })
         }
         return packet
+    }
+
+    /// KHANDAQ (GRP-24): the vectors of tools/large-files.
+    private static func largeFileVectors() throws -> [String: Any] {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .deletingLastPathComponent()      // repository
+            .appendingPathComponent("tools/large-files/large_file_vectors.json")
+        let data = try XCTUnwrap(FileManager.default.contents(atPath: url.path), "\(url.path) is not readable")
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    /// Milliseconds of the vectors as the seconds a row keeps.
+    private static func seconds(_ value: Any?) throws -> TimeInterval {
+        return Double(try XCTUnwrap(value as? NSNumber).int64Value) / 1000
+    }
+
+    /// The bytes of `hex`; empty when it is not hex (a test never traps).
+    private static func bytes(_ hex: String) -> Data {
+        var out = Data()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            guard let next = hex.index(index, offsetBy: 2, limitedBy: hex.endIndex),
+                  let byte = UInt8(hex[index..<next], radix: 16) else {
+                return Data()
+            }
+            out.append(byte)
+            index = next
+        }
+        return out
+    }
+
+    private static func hex(_ data: Data) -> String {
+        return data.map { String(format: "%02x", $0) }.joined()
     }
 
     /// Whether `condition` holds within `seconds`, the main run loop turning meanwhile.

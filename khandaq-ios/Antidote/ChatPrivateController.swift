@@ -1374,7 +1374,7 @@ extension ChatPrivateController {
         var rows: [OCTMessageAbstract] = []
         for item in picked(entries) {
             var taken = item.rows
-            if case .message(let message) = item, messageSearchQuery.isEmpty, !message.isInvalidated,
+            if case .message(let message) = item, !message.isInvalidated,
                let entry = entries.first(where: { $0.message.uniqueIdentifier == message.uniqueIdentifier }),
                entry.storageIndex >= 0, entry.storageIndex < messages.count,
                messages[entry.storageIndex].uniqueIdentifier == message.uniqueIdentifier,
@@ -1436,9 +1436,6 @@ extension ChatPrivateController {
 
     /// The album whose entry `message` stands at, as the log draws it; nil for any other entry.
     fileprivate func album(anchoredAt message: OCTMessageAbstract) -> MediaAlbumLog.Album? {
-        guard messageSearchQuery.isEmpty else {
-            return nil
-        }
         return albumLog.album(anchoredAt: message)
     }
 }
@@ -1466,7 +1463,7 @@ extension ChatPrivateController: UITableViewDataSource {
         let message = entry.message
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.
-        if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
             return PortraitChatController.emptyRow()
         }
 
@@ -1486,7 +1483,7 @@ extension ChatPrivateController: UITableViewDataSource {
         var cell: ChatMovableDateCell  = tableView.dequeueReusableCell(withIdentifier: ChatMovableDateCell.staticReuseIdentifier) as! ChatMovableDateCell
 
         // KHANDAQ (media albums): an album is one entry, at the row of its earliest item.
-        if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+        if let album = albumLog.album(anchoredAt: message) {
             (model, cell) = albumCellWithAlbum(album)
         }
         else if message.isOutgoing() {
@@ -1648,7 +1645,7 @@ extension ChatPrivateController: UITableViewDelegate {
     /// message, i.e. the one whose next-older neighbour (display index + 1, newest-first order) falls on
     /// a different day, or the very oldest row. nil mid-day or while searching (filtered subset).
     func daySeparatorString(forDisplayIndex row: Int) -> String? {
-        guard messageSearchQuery.isEmpty, row >= 0, row < displayableRowCount() else {
+        guard row >= 0, row < displayableRowCount() else {
             return nil
         }
         let message = messageEntry(atDisplayIndex: row).message
@@ -1679,7 +1676,7 @@ extension ChatPrivateController: UITableViewDelegate {
         }
 
         // Merged caption rows are not shown on their own.
-        if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
             return 0.0
         }
 
@@ -2083,7 +2080,7 @@ extension ChatPrivateController: UIScrollViewDelegate {
         guard let entry = messageEntryIfPresent(atDisplayIndex: row) else {
             return false
         }
-        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
+        return isMergedCaptionRow(storageIndex: entry.storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -2105,9 +2102,7 @@ extension ChatPrivateController: UIScrollViewDelegate {
         // KHANDAQ (task 19 B): a look at what is seen once the log stands still for a moment.
         badgeJumps?.scheduleSeenCheck()
 
-        // KHANDAQ (inbox #114): not while the history holds no more of what a search looks for.
-        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height),
-           !searchStepper.findsNothingOlder {
+        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height) {
             let previous = visibleMessages
 
             visibleMessages = visibleMessages + Constants.MessagesPortionSize
@@ -2392,7 +2387,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
     /// or a file of ours, or the one of its album, when the rules of editing a text let it (ChatMessageEditRules).
     func editableCaption(under message: OCTMessageAbstract, cell: ChatMovableDateCell) -> OCTMessageAbstract? {
         // KHANDAQ (15.12.2026, inbox #171): never the line of a forwarded file or album, which no edit changes.
-        guard !(cell is ChatBaseTextCell), messageSearchQuery.isEmpty, let caption = captionShown(under: message),
+        guard !(cell is ChatBaseTextCell), let caption = captionShown(under: message),
               lineLog.file(ofLine: caption) == nil, albumLog.album(containing: message)?.isForwarded != true,
               ChatMessageEditRules.canEdit(caption, inSavedMessages: chat.isSavedMessages) else {
             return nil
@@ -3305,7 +3300,7 @@ private extension ChatPrivateController {
         guard !message.isInvalidated else {
             return nil
         }
-        if messageSearchQuery.isEmpty, let album = albumLog.album(containing: message) {
+        if let album = albumLog.album(containing: message) {
             return MessageReplyHelper.parse(album.replyTarget.messageFile?.replyHeader).reply
         }
         if let file = message.messageFile {
@@ -3360,7 +3355,7 @@ private extension ChatPrivateController {
             let indexPath = IndexPath(row: row, section: 0)
 
             // KHANDAQ (media albums): a row of an album redraws the album's entry.
-            if messageSearchQuery.isEmpty, let album = albumLog.album(containing: message) {
+            if let album = albumLog.album(containing: message) {
                 if let anchorId = album.anchor.uniqueIdentifier, redrawnAlbums.insert(anchorId).inserted {
                     redrawAlbumEntry(album)
                 }
@@ -3723,8 +3718,9 @@ private extension ChatPrivateController {
         // KHANDAQ (inbox #106, task 14): asked for it again, the person did not offer it in time.
         model.notSentAgain = submanagerFiles?.fileWasNotSentAgain(message) ?? false
 
-        // Telegram-style merged caption (the text message sent right after this file).
-        if messageSearchQuery.isEmpty {
+        // Telegram-style merged caption (the text message sent right after this file), a search open or not
+        // (inbox #114).
+        do {
             let idx = messages.indexOfObject(message)
             let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
             // KHANDAQ (#52): strip reply/mention wire markup from a media caption (parity with groups).
@@ -3733,10 +3729,7 @@ private extension ChatPrivateController {
                 lineLog.hides(caption) ? shownLine(caption, of: message).words : MessageReplyHelper.plainBody(for: caption)
             }
             model.captionEdited = captionMsg?.edited ?? false
-        }
-        else {
-            model.caption = nil
-            model.captionEdited = false
+            model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
@@ -4275,16 +4268,15 @@ extension ChatPrivateController: UISearchResultsUpdating {
         }
 
         var map: [Int]?
-        if !messageSearchQuery.isEmpty || !trayIds.isEmpty {
+        // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): a search leaves no message out; what waits in the
+        // tray does.
+        if !trayIds.isEmpty {
             let hidden = Set(trayIds)
             var rows: [Int] = []
             rows.reserveCapacity(loaded)
             for index in 0..<loaded {
                 let message = messages[index]
                 if !hidden.isEmpty, let id = message.uniqueIdentifier, hidden.contains(id) {
-                    continue
-                }
-                if !messageSearchQuery.isEmpty, !MessageSearchHighlighter.messageMatches(message, query: messageSearchQuery) {
                     continue
                 }
                 rows.append(index)
@@ -4326,18 +4318,18 @@ extension ChatPrivateController: UISearchResultsUpdating {
     /// its entry, at its anchor, and a quote of any of them leads there; the row after one was the next item, or
     /// another message. nil when the log leaves the message out.
     fileprivate func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
-        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+        if storageIndex >= 0, storageIndex < messages.count,
            let album = albumLog.album(containing: messages[storageIndex]) {
             let anchor = messages.indexOfObject(album.anchor)
             return anchor >= 0 ? displayIndex(forStorageIndex: anchor) : nil
         }
         // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file leads to its file, wherever the line stands.
-        if messageSearchQuery.isEmpty, storageIndex >= 0, storageIndex < messages.count,
+        if storageIndex >= 0, storageIndex < messages.count,
            let file = lineLog.file(ofLine: messages[storageIndex]) {
             let at = messages.indexOfObject(file)
             return at >= 0 ? displayIndex(forStorageIndex: at) : nil
         }
-        let merged = messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: storageIndex)
+        let merged = isMergedCaptionRow(storageIndex: storageIndex)
         return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
     }
 
@@ -4396,7 +4388,7 @@ extension ChatPrivateController: AirAbsenceHost {
     }
 
     var absenceLogTakesLine: Bool {
-        return messageSearchQuery.isEmpty
+        return true
     }
 
     var absenceAtEnd: Bool {
@@ -4801,7 +4793,7 @@ extension ChatPrivateController {
         let count = displayableRowCount()
         var next = row + step
         while next >= 0 && next < count {
-            guard messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
+            guard isMergedCaptionRow(storageIndex: messageEntry(atDisplayIndex: next).storageIndex) else {
                 return next
             }
             next += step
@@ -5731,9 +5723,10 @@ extension ChatPrivateController: ChatSearchStepperHost {
         guard let tableView = tableView else {
             return
         }
-        // Only the match the steps stand at glows.
+        // Only the match the steps stand at glows: the row that draws it (searchRow).
         tableView.visibleCells.forEach { AirBubbleLight.endGlow(on: $0) }
-        _ = replyController.bringUp(message, at: storageIndex, of: messages, tableView: tableView, theme: theme,
+        let row = searchRow(of: message, at: storageIndex)
+        _ = replyController.bringUp(row.message, at: row.storageIndex, of: messages, tableView: tableView, theme: theme,
                                     displayRow: { [weak self] storageIndex in
                                         self?.displayIndex(forStorageIndex: storageIndex)
                                     },
@@ -5741,6 +5734,28 @@ extension ChatPrivateController: ChatSearchStepperHost {
                                         self?.loadHistory(through: storageIndex)
                                     },
                                     closeSearch: nil)
+    }
+
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the row that draws `message`, found by a search: its own;
+    /// a caption merged into its file, its file's; an item or the caption of an album, the album's; the line of a
+    /// forwarded file, the file's.
+    fileprivate func searchRow(of message: OCTMessageAbstract, at storageIndex: Int)
+        -> (message: OCTMessageAbstract, storageIndex: Int) {
+        guard !message.isInvalidated else {
+            return (message, storageIndex)
+        }
+        if let album = albumLog.album(containing: message) {
+            let index = messages.indexOfObject(album.anchor)
+            return index >= 0 ? (album.anchor, index) : (message, storageIndex)
+        }
+        if let file = lineLog.file(ofLine: message) {
+            let index = messages.indexOfObject(file)
+            return index >= 0 ? (file, index) : (message, storageIndex)
+        }
+        if isMergedCaptionRow(storageIndex: storageIndex), storageIndex + 1 < messages.count {
+            return (messages[storageIndex + 1], storageIndex + 1)
+        }
+        return (message, storageIndex)
     }
 }
 

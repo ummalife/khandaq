@@ -762,10 +762,6 @@ class ChatGroupController: PortraitChatController {
         }
         tableView.layoutIfNeeded()
 
-        // The index is a storage index: it is the row only while no search filters the log.
-        guard messageSearchQuery.isEmpty else {
-            return
-        }
         // After the layout pass of viewDidAppear, as the search jump does (#126). A message that came in
         // meanwhile moves the rows by one; the check keeps a list that shrank from a row it no longer has.
         DispatchQueue.main.async {
@@ -1480,7 +1476,7 @@ extension ChatGroupController: UITableViewDataSource {
         let highlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
 
         // Telegram-style: a caption text merged into its file bubble has no row of its own.
-        if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
             return PortraitChatController.emptyRow()
         }
 
@@ -1492,7 +1488,7 @@ extension ChatGroupController: UITableViewDataSource {
 
         if let messageFile = message.messageFile {
             // KHANDAQ (media albums): an album is one entry, at the row of its earliest item.
-            if messageSearchQuery.isEmpty, let album = albumLog.album(anchoredAt: message) {
+            if let album = albumLog.album(anchoredAt: message) {
                 return albumCell(for: album, dateText: dateText, indexPath: indexPath)
             }
             let cell = fileCell(for: message, messageFile: messageFile, dateText: dateText, indexPath: indexPath)
@@ -1577,8 +1573,7 @@ extension ChatGroupController: UITableViewDelegate {
         }
         let offset = scrollView.contentOffset.y
         if offset > scrollView.contentSize.height - scrollView.frame.size.height * 2 {
-            // KHANDAQ (inbox #114): not while the history holds no more of what a search looks for.
-            if visibleMessages < messages.count, !searchStepper.findsNothingOlder {
+            if visibleMessages < messages.count {
                 visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, messages.count)
                 tableView.reloadData()
             }
@@ -1633,7 +1628,7 @@ extension ChatGroupController: UITableViewDelegate {
         guard let entry = messageEntryIfPresent(atDisplayIndex: row) else {
             return false
         }
-        return messageSearchQuery.isEmpty && isMergedCaptionRow(storageIndex: entry.storageIndex)
+        return isMergedCaptionRow(storageIndex: entry.storageIndex)
     }
 
     /// KHANDAQ (29.11.2026, the way back from a quote): the person scrolled to the newest message: nothing to go back to.
@@ -1783,7 +1778,7 @@ extension ChatGroupController: UITableViewDelegate {
     /// KHANDAQ (#99): day-separator label for the row that begins a calendar day's block (its oldest
     /// message). nil mid-day or while searching. Mirrors ChatPrivateController.daySeparatorString.
     func daySeparatorString(forDisplayIndex row: Int) -> String? {
-        guard messageSearchQuery.isEmpty, row >= 0, row < displayableRowCount() else {
+        guard row >= 0, row < displayableRowCount() else {
             return nil
         }
         let calendar = Calendar.current
@@ -1809,7 +1804,7 @@ extension ChatGroupController: UITableViewDelegate {
         guard let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row) else {
             return 0.0
         }
-        if messageSearchQuery.isEmpty, isMergedCaptionRow(storageIndex: entry.storageIndex) {
+        if isMergedCaptionRow(storageIndex: entry.storageIndex) {
             return 0.0
         }
 
@@ -2247,8 +2242,9 @@ private extension ChatGroupController {
         // joined the group says so to VoiceOver.
         model.previewOnlyNote = submanagerGroups?.isNewMemberHistoryPreview(message) == true ? AirNewMemberHistory.previewOnly : nil
 
-        // Telegram-style merged caption (the text message sent right after this file).
-        if messageSearchQuery.isEmpty {
+        // Telegram-style merged caption (the text message sent right after this file), a search open or not
+        // (inbox #114).
+        do {
             let idx = messages.indexOfObject(message)
             let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
             // KHANDAQ (#52): strip reply/mention wire markup so a reply sent as a media caption shows
@@ -2258,10 +2254,7 @@ private extension ChatGroupController {
                 lineLog.hides(caption) ? shownLine(caption, of: message).words : MessageReplyHelper.plainBody(for: caption)
             }
             model.captionEdited = captionMsg?.edited ?? false
-        }
-        else {
-            model.caption = nil
-            model.captionEdited = false
+            model.searchHighlight = messageSearchQuery.isEmpty ? nil : messageSearchQuery
         }
 
         // KHANDAQ (28.11.2026): a file sent as a reply quotes the message it answers, as a text reply does.
@@ -2622,7 +2615,7 @@ extension ChatGroupController: AirAbsenceHost {
     }
 
     var absenceLogTakesLine: Bool {
-        return messageSearchQuery.isEmpty
+        return true
     }
 
     var absenceAtEnd: Bool {

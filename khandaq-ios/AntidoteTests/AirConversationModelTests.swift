@@ -8598,3 +8598,99 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
         return marks(entry).filter { drawn($0) && $0.status != .none }.map { $0.status }
     }
 }
+
+// MARK: - The search in a conversation, on the vectors
+
+/// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md): the folding of letters and the places of a query of
+/// tools/chat-search/chat_search_vectors.json, as Android's ChatSearchTest and the desktop's test_airchatsearch read
+/// them: ChatSearchFolding, MessageSearchHighlighter.query(of:) and places(of:in:).
+final class ChatSearchVectorsTests: XCTestCase {
+    private func vectors() throws -> [String: Any] {
+        return try AppearanceCascadeTests.json("tools/chat-search/chat_search_vectors.json")
+    }
+
+    func testTheWhiteSpaceIsUnicodes() throws {
+        let kept = try XCTUnwrap(try vectors()["whiteSpace"] as? [Int])
+        XCTAssertEqual(Set(kept.map { UInt32($0) }), MessageSearchHighlighter.whiteSpace)
+    }
+
+    func testLettersFoldByTheTableWhateverTheSystem() throws {
+        let cases = try XCTUnwrap(try vectors()["fold"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 20)
+        for one in cases {
+            let a = try XCTUnwrap(one["a"] as? String)
+            let b = try XCTUnwrap(one["b"] as? String)
+            let same = try XCTUnwrap(one["same"] as? Bool)
+            XCTAssertEqual(ChatSearchFolding.fold(a) == ChatSearchFolding.fold(b), same, "\(a) and \(b)")
+        }
+    }
+
+    func testEveryQueryFindsItsPlaces() throws {
+        let cases = try XCTUnwrap(try vectors()["match"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 20)
+        for one in cases {
+            let name = one["name"] as? String ?? ""
+            let query = try XCTUnwrap(one["query"] as? String)
+            let words = try XCTUnwrap(one["words"] as? String)
+            let expected = one["places"] as? [[Int]]
+            let found = MessageSearchHighlighter.places(of: query, in: words)?.map { [$0.location, $0.length] }
+            XCTAssertEqual(found, expected, name)
+            if expected == nil {
+                XCTAssertTrue(one["places"] is NSNull, name)
+            }
+        }
+    }
+
+    /// The messages a query finds, the newest first, a file by its name, never a line of the service, and what the
+    /// counter says at each (ChatSearchSteps); Nothing found for none; nothing at all for a query that looks for nothing.
+    /// A class of the app as the app registered it with Realm, not the copy this bundle has (AirAbsenceTests).
+    private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+        return unsafeBitCast(cls, to: type)
+    }
+
+    func testTheStepsFindTheMessagesTheNewestFirstWithTheirCounter() throws {
+        let cases = try XCTUnwrap(try vectors()["steps"] as? [[String: Any]])
+        let messageClass = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let fileClass = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self)
+        XCTAssertGreaterThanOrEqual(cases.count, 5)
+        for one in cases {
+            let name = one["name"] as? String ?? ""
+            let query = try XCTUnwrap(one["query"] as? String)
+            let messages: [OCTMessageAbstract] = try XCTUnwrap(one["messages"] as? [[String: String]]).map { entry in
+                let message = messageClass.init()
+                if entry["kind"] == "file" {
+                    let file = fileClass.init()
+                    file.fileName = entry["words"]
+                    message.messageFile = file
+                }
+                else {
+                    let text = textClass.init()
+                    text.text = entry["words"]
+                    message.messageText = text
+                    message.groupSystemMessage = entry["kind"] == "service"
+                }
+                return message
+            }
+            if one["expect"] is NSNull {
+                XCTAssertNil(MessageSearchHighlighter.query(of: query), name)
+                XCTAssertEqual(ChatSearchSteps.noQuery.counterText, "", name)
+                continue
+            }
+            let found = messages.indices.filter { MessageSearchHighlighter.messageMatches(messages[$0], query: query) }
+            if (one["expect"] as? String) == "nothing" {
+                XCTAssertEqual(found, [], name)
+                XCTAssertEqual(ChatSearchSteps(count: 0, current: nil, mayFindOlder: false).counterText, "Nothing found", name)
+                continue
+            }
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any])
+            XCTAssertEqual(found, try XCTUnwrap(expect["found"] as? [Int]), name)
+            let counters = try XCTUnwrap(expect["counter"] as? [String])
+            for (place, counter) in counters.enumerated() {
+                XCTAssertEqual(ChatSearchSteps(count: found.count, current: place, mayFindOlder: false).counterText, counter,
+                               name)
+            }
+        }
+    }
+}

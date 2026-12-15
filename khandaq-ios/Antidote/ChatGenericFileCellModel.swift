@@ -30,6 +30,8 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var fileUTI: String?
     /// KHANDAQ: Telegram-style caption rendered under the media in the same cell.
     var caption: String?
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the query of an open search, highlighted in the caption.
+    var searchHighlight: String?
     /// KHANDAQ (task 24): the caption was edited: the time says "edited", as a text's does.
     var captionEdited = false
     /// KHANDAQ (inbox #137): "Preview only: ..." for a picture a new member got as a preview (rule 31); nil otherwise.

@@ -77,7 +77,7 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 
 /**
  * KHANDAQ (task 18, I9): what this class holds in memory for the profile that was open (its M, the captions of albums
- * being sent) is let go: another space opens. Nothing stored is touched.
+ * being sent, the lines of files being forwarded) is let go: another space opens. Nothing stored is touched.
  */
 + (void)forgetHeld;
 
@@ -248,6 +248,19 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 /// KHANDAQ (media albums): keeps the caption of an album being sent, for the wake of its item 0 (`ac`), in memory for
 /// this run; nil or empty forgets it. `albumIdHex` is the album id, 16 hex.
 + (void)setAlbumCaption:(nullable NSString *)caption forAlbumIdHex:(NSString *)albumIdHex;
+
+#pragma mark - A forwarded file (docs/PUSH_PREVIEWS.md, docs/DESIGN-forward-multi.md 5.1)
+
+/// KHANDAQ (15.12.2026): keeps whom the line of a file forwarded in this run names (`name`, "" for a line that names
+/// nobody) and its words, for the wake of the file, which its line does not wake (`fn`, `fc`), in memory for this run.
+/// `idHex` is the file's 32-byte id (the Tox file id of a file to a person, the id of a group file), or the album id
+/// (16 hex) of an album forwarded, whose words are its caption (`ac`). A nil `name` forgets it.
++ (void)setForwardedName:(nullable NSString *)name words:(nullable NSString *)words forIdHex:(NSString *)idHex;
+
+/// KHANDAQ (15.12.2026): `fields` of the wake of the file whose id is `idHex` get `fn` and `fc` when it was forwarded
+/// in this run with its line (setForwardedName:words:forIdHex:); item 0 of an album forwarded, whose `fields` already
+/// hold `al` (addAlbumWakeFields:forFileIdHex:), by its album id, `fn` only. Any other file leaves `fields` as they are.
++ (void)addForwardWakeFields:(NSMutableDictionary<NSString *, id> *)fields forFileIdHex:(nullable NSString *)idHex;
 
 @end
 

@@ -6124,6 +6124,8 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
 
     NSString *kind = album[@"k"] ?: [OCTPushPreview kindForFileName:fileName];
     NSString *body = album.count == 0 && [kind isEqualToString:kOCTPushPreviewKindFile] && fileName.length > 0 ? fileName : nil;
+    // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
+    [OCTPushPreview addForwardWakeFields:album forFileIdHex:msgIdHex];
     [album removeObjectForKey:@"k"];
     [self wakeAwayContactsInGroupNumber:groupNumber
                                    kind:kind

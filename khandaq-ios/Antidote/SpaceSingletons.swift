@@ -132,4 +132,16 @@ enum SpaceObjcToxHeld {
         OCTPushPreview.addAlbumWakeFields(fields, forFileIdHex: fileIdHex)
         return fields["ac"] as? String
     }
+
+    /// KHANDAQ (15.12.2026): keeps whom the line of a forwarded file names, for the wake of the file `fileIdHex`.
+    static func setForwardedName(_ name: String, file fileIdHex: String) {
+        OCTPushPreview.setForwardedName(name, words: nil, forIdHex: fileIdHex)
+    }
+
+    /// Whom the wake of the file `fileIdHex` would say its line names (`fn`).
+    static func forwardWakeName(of fileIdHex: String) -> String? {
+        let fields = NSMutableDictionary(dictionary: ["k": "photo"])
+        OCTPushPreview.addForwardWakeFields(fields, forFileIdHex: fileIdHex)
+        return fields["fn"] as? String
+    }
 }

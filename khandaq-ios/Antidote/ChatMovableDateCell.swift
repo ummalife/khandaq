@@ -1131,6 +1131,11 @@ enum MessageForwarder {
             done()
             return false
         }
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a line that fits one message goes tied to its file and wakes
+        // nobody; the wake of the file says whom it names and its words (fn, fc).
+        if MediaAlbum.captionFits(text), let said = ForwardHeaders.parseLine(text), let named = said.names.first {
+            OCTPushPreview.setForwardedName(named.name, words: said.words, forIdHex: fileTag)
+        }
         guard chat.isGroup else {
             defer { done() }
             manager.files.sendFile(atPath: prepared.url.path, moveToUploads: true, replyHeader: nil, fileIdHex: fileTag,

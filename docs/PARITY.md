@@ -2078,7 +2078,7 @@ release. Nothing is listed as tested without a run.
   (isVideoRotationAngleSupported) and did nothing otherwise; now it turns by the old videoOrientation where the
   connection still takes one, else by its own layer (`AirCallCamera.turn`, the layer's sides swapped in its slot),
   each way counting only once the connection says it turned. Unit tests on the real call screen with a connection
-  that refuses the angle, or keeps its turn under the old orientation (AirCallPreviewFallbackTests). Not checked on
-  a device: the simulator has no camera and the owner sent no picture of it; that the layer's turn stands the front
-  camera's mirrored picture upright as it does the back camera's is reasoned from AVFoundation's angles (one angle
-  for each way the screen stands, whichever camera), not seen. The owner checks it in TestFlight 1.4.42.
+  that refuses the angle, or keeps its turn under the old orientation, or mirrors (AirCallPreviewFallbackTests). For
+  the front camera's mirrored picture the layer turns the other way: the connection mirrors inside the layer and the
+  layer turns outside it, so the same sign stood it upside down (worked out on coordinates). Not checked on a
+  device: the simulator has no camera and the owner sent no picture of it. The owner checks it in TestFlight 1.4.42.

@@ -261,6 +261,8 @@ protocol AirCallCameraPreview: AnyObject {
 protocol AirCallPreviewConnection: AnyObject {
     /// The turn the connection gives the frames now, clockwise in degrees.
     var previewTurn: CGFloat { get }
+    /// Whether the connection mirrors the frames, as it does the front camera's: the mirror stands inside the layer.
+    var mirrorsPreview: Bool { get }
     /// Turns the frames by `angle` with videoRotationAngle of iOS 17 and later, where the connection takes that angle.
     func turnByAngle(_ angle: CGFloat) -> Bool
     /// Turns the frames by `angle` with videoOrientation of before iOS 17, where the connection still takes one.
@@ -273,6 +275,10 @@ extension AVCaptureConnection: AirCallPreviewConnection {
             return videoRotationAngle
         }
         return AirCallCamera.rotationAngle(of: videoOrientation)
+    }
+
+    var mirrorsPreview: Bool {
+        return isVideoMirrored
     }
 
     func turnByAngle(_ angle: CGFloat) -> Bool {
@@ -395,9 +401,11 @@ enum AirCallCamera {
     /// where it still takes one, else by turning the layer itself by what the connection's own turn lacks. The owner's
     /// iPhone (iOS 26, 1.4.41) showed his own picture turned on the call screen, and task 23 turned the preview only
     /// where the connection took the angle, doing nothing otherwise. A way counts only once the connection says it
-    /// turns the frames so (iOS 17 may keep its angle under the old orientation). A connection's angle is the turn of
-    /// the screen its picture stands upright on, for the front camera's mirrored picture too, so the layer makes up the
-    /// difference between the two angles whichever camera it shows.
+    /// turns the frames so (iOS 17 may keep its angle under the old orientation). The connection mirrors a picture (the
+    /// front camera's) inside the layer and the layer turns outside it, so for a mirrored picture the layer turns the
+    /// other way: on the screen's coordinates (y down) the front camera's picture is to go (x, y) -> (y, x), a quarter
+    /// clockwise and then the mirror; the mirror and then a quarter of the layer clockwise give (-y, -x), the picture
+    /// upside down, and a quarter counterclockwise gives (y, x).
     static func turn(_ connection: AirCallPreviewConnection, layer: CALayer, to angle: CGFloat) {
         let wanted = quarterTurn(angle)
         if took(connection.turnByAngle(wanted), connection, wanted)
@@ -405,7 +413,8 @@ enum AirCallCamera {
             layer.airPreviewLayerTurn = 0
             return
         }
-        layer.airPreviewLayerTurn = quarterTurn(wanted - connection.previewTurn)
+        let lacking = wanted - connection.previewTurn
+        layer.airPreviewLayerTurn = quarterTurn(connection.mirrorsPreview ? -lacking : lacking)
     }
 
     /// Task 33: a way of turning the connection took, and the connection says it turns the frames by `wanted` now.
@@ -413,9 +422,11 @@ enum AirCallCamera {
         return taken && quarterTurn(connection.previewTurn) == wanted
     }
 
-    /// Task 33: the turn a preview shows: its connection's and its layer's own.
+    /// Task 33: the turn a preview shows: its connection's and its layer's own, the layer's the other way for a mirrored
+    /// picture (turn).
     static func shownAngle(_ connection: AirCallPreviewConnection, layer: CALayer) -> CGFloat {
-        return quarterTurn(connection.previewTurn + layer.airPreviewLayerTurn)
+        let own = layer.airPreviewLayerTurn
+        return quarterTurn(connection.previewTurn + (connection.mirrorsPreview ? -own : own))
     }
 
     /// Task 33: a turn as one of 0, 90, 180 and 270.

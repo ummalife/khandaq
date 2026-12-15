@@ -795,6 +795,29 @@ class AirCallPreviewFallbackTests: XCTestCase {
         XCTAssertEqual(preview.bounds.height, place.width, accuracy: 0.5)
     }
 
+    func testAMirroredPreviewWhoseConnectionTakesNoTurnIsTurnedByItsLayerTheOtherWay() {
+        // The front camera's: its connection mirrors the picture inside the layer, and the layer turns outside it.
+        let preview = StubbornCameraPreview()
+        preview.stubborn.mirrors = true
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.stubborn.anglesAsked, [90], "turned once, and never again")
+        XCTAssertEqual(preview.airPreviewLayerTurn, 270, "the same sign as the back camera's stands the picture upside down")
+        // A quarter counterclockwise: -90 degrees.
+        let turn = preview.affineTransform()
+        XCTAssertEqual(turn.a, 0, accuracy: 0.0001)
+        XCTAssertEqual(turn.b, -1, accuracy: 0.0001)
+        XCTAssertEqual(turn.c, 1, accuracy: 0.0001)
+        XCTAssertEqual(turn.d, 0, accuracy: 0.0001)
+        XCTAssertEqual(preview.shownRotationAngle, 90)
+        guard let slot = preview.superlayer?.delegate as? AirCallVideoSlot, let shape = slot.layerFrame else {
+            return XCTFail("the preview is in no slot of video")
+        }
+        let place = AirCallStage.contentRect(frame: shape, in: slot.bounds, mode: slot.scaleMode)
+        XCTAssertEqual(preview.frame.width, place.width, accuracy: 0.5)
+        XCTAssertEqual(preview.frame.height, place.height, accuracy: 0.5)
+        XCTAssertEqual(preview.bounds.width, place.height, accuracy: 0.5)
+    }
+
     func testAPreviewWhoseConnectionKeepsItsTurnUnderTheOldOrientationIsTurnedByItsOwnLayer() {
         // iOS 17 and later may take videoOrientation and keep videoRotationAngle as it was.
         let preview = StubbornCameraPreview()
@@ -843,6 +866,33 @@ class AirCallPreviewFallbackTests: XCTestCase {
         XCTAssertEqual(AirCallCamera.quarterTurn(450), 90)
     }
 
+    func testAMirroredPictureTurnsItsLayerTheOtherWay() {
+        let connection = StubbornPreviewConnection()
+        connection.mirrors = true
+        let layer = CALayer()
+        AirCallCamera.turn(connection, layer: layer, to: 90)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 270)
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+        connection.stuckAt = 180
+        AirCallCamera.turn(connection, layer: layer, to: 90)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 90)
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+        AirCallCamera.turn(connection, layer: layer, to: 270)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 270)
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 270)
+        // The other camera, not mirrored, behind the same layer: the turn it shows is read again, and set the other way.
+        connection.mirrors = false
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+        AirCallCamera.turn(connection, layer: layer, to: 270)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 90)
+        // A mirrored connection that takes the angle turns no layer.
+        connection.mirrors = true
+        connection.takesAngle = true
+        AirCallCamera.turn(connection, layer: layer, to: 90)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 0)
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+    }
+
     func testALayerTurnedAQuarterHasItsSidesSwappedOverItsPlace() {
         let layer = CALayer()
         let place = CGRect(x: 10, y: 20, width: 90, height: 160)
@@ -868,6 +918,8 @@ final class StubbornPreviewConnection: AirCallPreviewConnection {
     var takesOrientation = false
     /// Takes the old orientation and keeps its own turn, as iOS 17 and later may.
     var ignoresOrientation = false
+    /// Mirrors the picture, as the front camera's connection does.
+    var mirrors = false
     /// The turn the connection stays at while it takes none.
     var stuckAt: CGFloat = 0
     private(set) var anglesAsked: [CGFloat] = []
@@ -876,6 +928,10 @@ final class StubbornPreviewConnection: AirCallPreviewConnection {
 
     var previewTurn: CGFloat {
         return turn ?? stuckAt
+    }
+
+    var mirrorsPreview: Bool {
+        return mirrors
     }
 
     func turnByAngle(_ angle: CGFloat) -> Bool {

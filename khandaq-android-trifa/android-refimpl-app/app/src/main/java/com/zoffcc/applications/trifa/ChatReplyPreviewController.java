@@ -4,6 +4,7 @@ import org.khandaq.messenger.R;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -82,6 +83,60 @@ final class ChatReplyPreviewController
         {
             inputField.setText("");
         }
+    }
+
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the message of this row went at its end. Over the chat
+     * on the screen, a reply being written to it loses its bar and an edit of it ends; the field keeps the words either
+     * way, as on iOS. A row of the other kind of chat (a person's, a group's) is another message. On the main thread.
+     */
+    static void messageGone(final boolean group, final long rowId)
+    {
+        if (inputField == null || showsGroupChat(inputField.getContext()) != group)
+        {
+            return;
+        }
+        boolean gone = false;
+        final Message editedDirect = pendingEditDirect;
+        final GroupMessage editedGroup = pendingEditGroup;
+        if ((!group && editedDirect != null && editedDirect.id == rowId)
+            || (group && editedGroup != null && editedGroup.id == rowId))
+        {
+            pendingEditDirect = null;
+            pendingEditGroup = null;
+            pendingEditIsCaption = false;
+            gone = true;
+        }
+        final MessageReplyHelper.ReplyMeta reply = pendingReply;
+        if (reply != null && !reply.legacyQuote && reply.localMessageId == rowId)
+        {
+            pendingReply = null;
+            quotedRow = null;
+            gone = true;
+        }
+        if (gone)
+        {
+            hideBar();
+        }
+    }
+
+    /** Whether the field of the bar is the one of a group's chat. */
+    private static boolean showsGroupChat(@Nullable final Context context)
+    {
+        Context c = context;
+        while (c instanceof ContextWrapper)
+        {
+            if (c instanceof GroupMessageListActivity)
+            {
+                return true;
+            }
+            if (c instanceof Activity)
+            {
+                return false;
+            }
+            c = ((ContextWrapper) c).getBaseContext();
+        }
+        return false;
     }
 
     // KHANDAQ (leak): these static View refs point into the chat Activity's view tree and were never

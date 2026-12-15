@@ -614,11 +614,12 @@ exist only inside it.
   call to it cannot ring and cannot be answered from the notification.
 - What happens instead, said plainly: the caller's app offers "Wait and call" (CALL-02) and sends a wake to the second
   space's push route (10). The phone shows that wake by the space's level: nothing at off; at the other levels a
-  notification, and never a ringing screen, CallKit or an answer button. Today a call's wake carries no preview, so the
-  notification reads like any wake without a preview ("New message"); saying "Incoming call" needs a call kind in the
-  push preview, which R1 and R2 add with the accept-before-emit staging of section 10. To answer, the person opens the
-  lock screen and types the second space's PIN; the space starts and comes online, and the call connects if the
-  caller is still waiting; otherwise it is a missed call in the space's log, and the person calls back.
+  notification, and never a ringing screen, CallKit or an answer button. Since 15.12.2026 a call's wake carries the
+  call kind in its push preview (R1 accepts it, R2's calls send it, PUSH_PREVIEWS.md "A call"), so it says "Incoming
+  call", or "Missed call" once it comes more than 90 s late; a client before R1 still shows "New message". To answer,
+  the person opens the lock screen and types the second space's PIN; the space starts and comes online, and the call
+  connects if the caller is still waiting; otherwise it is a missed call in the space's log, and the person calls
+  back.
 - A call to the second space while it is open: the call screen and CallKit show what its level allows (off: no ring,
   a missed call in its log; no text: the name; no sender name: "Incoming call" without name or avatar). iOS
   `includesCallsInRecents = false` for the second space.

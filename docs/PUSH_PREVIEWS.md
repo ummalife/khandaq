@@ -188,24 +188,35 @@ body = "New message" / "New reaction".
 | reaction, nothing known | `n` | Reacted `e` to your message | Реакция `e` на ваше сообщение |
 | group reaction | `g` | `n`: + the reaction body | `n`: + текст реакции |
 | call | `n` | Incoming call | Входящий звонок |
+| call, more than 90 s after its `ts` | `n` | Missed call | Пропущенный звонок |
 
 A missing `n` falls back to the contact's local name if the platform has it, else "Khandaq". Arabic
 and Chinese follow the same table in the app's wording for those languages.
 
 ### A call
 
-Task 18, R1 ([DESIGN-spaces.md](DESIGN-spaces.md) 9.4). A call to a contact whose phone is asleep (or whose space
-is locked, and so offline) cannot ring: a Tox call needs both sides online. The caller's app offers Wait and call
-(CALL-02) and wakes the phone; with `k` = `call` the wake says "Incoming call" instead of "New message".
+Task 18, R1 and R2 ([DESIGN-spaces.md](DESIGN-spaces.md) 9.4). A call to a contact whose phone is asleep (or whose
+space is locked, and so offline) cannot ring: a Tox call needs both sides online. The caller's app offers Wait and
+call (CALL-02) and wakes the phone; with `k` = `call` the wake says "Incoming call" instead of "New message". A phone
+can also sleep while its contacts still see it online, for the seconds an app put in the background keeps its link:
+a call to it rings nowhere, so a call that starts to someone online wakes their phone once as well (WAKE.md W10).
 
-* Plaintext: `{"v":1,"k":"call","n":"<caller's own name>","ts":...}`. No `b`, no `h` (a call has no id a later
-  Tox event could match), so its `pid` is random, once per call and reused by that call's retries; no group
-  fields (group calls do not wake).
+* Plaintext: `{"v":1,"k":"call","n":"<caller's own name>","ts":...}`, `ts` the time the wake goes. No `b`, no `h`
+  (a call has no id a later Tox event could match), so its `pid` is random, once per call and reused by that call's
+  retries: every wake of one Wait and call; no group fields (group calls do not wake).
+* Who sends it (since 15.12.2026, R2's calls): each wake of the plan whose newest thing is Wait and call (a newer
+  text's wake shows the text), and the one wake of a call that starts while the contact is online (WAKE.md W10),
+  each when the contact's `K` is known; without `K` such a wake goes as before, with no preview.
 * The recipient shows it by the level of its space (DESIGN-spaces.md 9.2, the `call` rows of the "notify"
   vectors of `tools/spaces/spaces_vectors.json`): nothing at Off; at No text and Normal the caller (as the table
   above) and "Incoming call"; at No sender name "Khandaq" and "Incoming call". It is an ordinary notification on
   the chat's place: never a ringing screen, a full-screen intent, CallKit or an Answer button. Opening it opens the
   chat; the call connects only if the caller is still waiting when the app comes online.
+* A call's wake that comes more than 90 s after its `ts`, by the recipient's clock as it comes, is a missed call:
+  "Missed call" in place of "Incoming call", the rest as above (nothing at Off). It waited in the push service while
+  the phone was out of reach, and says what happened rather than call; the 90 s hold the clocks of two devices apart.
+* A call's wake from a contact whose call already rings or goes on in the app shows nothing: the call is there.
+  Android always; iOS while the app is in front (behind it, the system shows the alert before the app can say).
 * A client before R1 does not know the kind, cannot read the preview and shows the relay's generic text, which is
   what a call's wake showed until then; that is why the phones accept it (R1) before any sends it (R2).
 
@@ -217,7 +228,7 @@ is locked, and so offline) cannot ring: a Tox call needs both sides online. The 
 | Reaction **added** to a friend's (incoming) message while the friend is offline | **one** wake with a reaction preview; no retry loop. Removing a reaction never wakes |
 | Reaction added to a group message whose author maps to an offline contact | one wake to that contact with a group reaction preview |
 | Text or file to a group | one wake to each away contact who is a member and listed the group in its 190/03 set (see "Group message wakes"); no retry loop |
-| Calls | no preview until R2 of DESIGN-spaces.md 10; from R2 a call's wake carries `k` = `call` ("A call"), which the phones read from R1 |
+| Calls | since 15.12.2026 (R2's calls; the phones read it from R1) the wakes of Wait and call (while it is the newest thing that waits), and one wake of a call that starts while the contact is online (WAKE.md W10), carry `k` = `call` ("A call") when the friend's `K` is known; a group call wakes nobody |
 | Self-wake, capability registration | unchanged, no preview |
 
 A reaction wakes only a friend whose `K` is known: a friend on a client without previews would see

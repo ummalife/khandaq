@@ -210,6 +210,7 @@ class Plan:
         self.node = False
         self.auth_strikes = 0
         self.auth_until = 0
+        self.rings = []        # W10: the contacts a call started to, in order, each for one wake outside the plan
 
     def restart(self):
         for c in self.contacts.values():
@@ -247,26 +248,46 @@ class Plan:
                 continue
             meaning = answer_of(answers.pop(0))
             made.append([now, key, meaning])
-            if meaning != "none":
-                # An answer: the relay is there, the waits of no answer end.
-                c.misses = c.retry_at = 0
-            if meaning == "through":
-                c.next_slot, c.last_through, c.strikes = slot + 1, now, 0
-                self.auth_strikes = 0
-            elif meaning == "used":
-                c.next_slot = slot + 1
-            elif meaning == "address_backoff":
-                c.strikes += 1
-                c.blocked_until = now + backoff_ms(c.strikes)
-            elif meaning == "profile_backoff":
-                self.auth_strikes += 1
-                self.auth_until = now + backoff_ms(self.auth_strikes)
-            elif meaning == "dead":
-                c.dead = True
-            else:
-                c.misses += 1
-                c.retry_at = now + miss_ms(c.misses)
+            self.take(c, meaning, now, slot)
+        # W10: a call that started wakes once, outside the plan, whether they are online or not: our node online
+        # and their address usable (W3), no wait of W7 on it. One that cannot go now is dropped. An answer comes at
+        # once here, so W8's one in flight per contact never holds one.
+        rings, self.rings = self.rings, []
+        for key in rings:
+            c = self.contacts[key]
+            if not self.node or not self.usable(c, now):
+                continue
+            if now < self.auth_until or now < c.blocked_until or now < c.retry_at:
+                continue
+            meaning = answer_of(answers.pop(0))
+            made.append([now, key, meaning])
+            self.take(c, meaning, now, None)
         return made
+
+    def take(self, c, meaning, now, slot):
+        """W7 for a wake of the plan's slot, or of none (a wake outside the plan, which moves no slot)."""
+        if meaning != "none":
+            # An answer: the relay is there, the waits of no answer end.
+            c.misses = c.retry_at = 0
+        if meaning == "through":
+            if slot is not None:
+                c.next_slot = slot + 1
+            c.last_through, c.strikes = now, 0
+            self.auth_strikes = 0
+        elif meaning == "used":
+            if slot is not None:
+                c.next_slot = slot + 1
+        elif meaning == "address_backoff":
+            c.strikes += 1
+            c.blocked_until = now + backoff_ms(c.strikes)
+        elif meaning == "profile_backoff":
+            self.auth_strikes += 1
+            self.auth_until = now + backoff_ms(self.auth_strikes)
+        elif meaning == "dead":
+            c.dead = True
+        else:
+            c.misses += 1
+            c.retry_at = now + miss_ms(c.misses)
 
     def next_check(self, now):
         """The earliest time after now at which a check could wake somebody, None for never (until an event)."""
@@ -297,6 +318,8 @@ def apply(plan, event):
         c.waiting = event["waiting"]
     if "call" in event:
         c.call = event["call"]
+    if event.get("ring"):
+        plan.rings.append(event["contact"])
     if "address" in event:
         if event["address"]:
             c.address_at, c.dead = event["t"], False
@@ -528,6 +551,19 @@ def schedule_cases():
     case("Two contacts keep their own slots", {"node": True, "contacts": {"A": {}, "B": {}}},
          [{"t": 0, "contact": "A", "waiting": 0}, {"t": MINUTE, "contact": "B", "waiting": MINUTE}], [200] * 8,
          4 * MINUTE)
+    online = {"node": True, "contacts": {"A": {"online": True}}}
+    case("W10: a call to someone online wakes their phone once, at once", online,
+         [{"t": 0, "contact": "A", "ring": True}], [200] * 3, HOUR)
+    case("W10: a call while their address waits after no answer wakes nobody; one after the wait does", online,
+         [{"t": 0, "contact": "A", "ring": True}, {"t": 30 * SECOND, "contact": "A", "ring": True},
+          {"t": 90 * SECOND, "contact": "A", "ring": True}], [-1, 200, 200], HOUR)
+    case("W10: a call with our node offline wakes nobody", {"node": False, "contacts": {"A": {"online": True}}},
+         [{"t": 0, "contact": "A", "ring": True}], [200], HOUR)
+    case("W10: a call to a dead address wakes nobody", {"node": True, "contacts": {"A": {"online": True, "dead": True}}},
+         [{"t": 0, "contact": "A", "ring": True}], [200], HOUR)
+    case("W10: a call's wake moves no slot, and one that got through counts for W5", one,
+         [{"t": 0, "contact": "A", "waiting": 0}, {"t": 10 * SECOND, "contact": "A", "ring": True}], [200] * 6,
+         13 * MINUTE)
     return cases
 
 

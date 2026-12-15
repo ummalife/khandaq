@@ -110,13 +110,20 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
   is not woken again until its answer.
 - W9. The schedule lives in memory. After a start, a contact with messages still waiting from before is woken for the
   last slot their newest message has reached, once our node is online: one wake for a queue older than 6 h.
+- W10. A call (since 15.12.2026, R2's calls). A phone can sleep while its contacts still see it online: an app put in
+  the background keeps its link for some seconds, and a call to it then rings nowhere. So a call that starts to F
+  while F is online wakes F's phone once, at once, with the call preview of PUSH_PREVIEWS.md ("A call") and an event
+  id of its own: outside the plan, it moves no slot, and it is the one wake that goes to someone online (W2 does not
+  hold it); W3, W7 and W8 do, and one that cannot go then is dropped. A wake of the plan whose newest thing (W1) is
+  Wait and call carries the call preview too, one event id for the whole wait; a newer text's carries the text's. A
+  group call wakes nobody.
 
 Previews, reactions, groups and files follow PUSH_PREVIEWS.md on every client, the desktop's since 15.12.2026: a
-text's wake carries its preview when the contact's key of 190/01 is known (Wait and call's none); a reaction, a
-group's text or file, and a file whose transfer waits wake once each, outside the plan, held by W2, W3, W7 and W8, and
-not when the contact is online by the time it would go. The desktop keeps no queue of files for someone offline, so a
-file of its wakes only when its transfer was cut. A client that sends a preview keeps the request of section 4 and
-adds the fields of PUSH_PREVIEWS.md. Not in this contract yet: a call to someone online, `"k": "call"` (R2).
+text's wake carries its preview when the contact's key of 190/01 is known (Wait and call's, the call's: W10); a
+reaction, a group's text or file, and a file whose transfer waits wake once each, outside the plan, held by W2, W3, W7
+and W8, and not when the contact is online by the time it would go. The desktop keeps no queue of files for someone
+offline, so a file of its wakes only when its transfer was cut. A client that sends a preview keeps the request of
+section 4 and adds the fields of PUSH_PREVIEWS.md.
 
 ## 4. The request
 
@@ -242,7 +249,8 @@ keeps addresses in a plain file, as it keeps its history.
   the rule that refuses them;
 - `requests`: the body and the signature of a wake under the test secret, byte for byte;
 - `answers`: what each status means (W7);
-- `schedules`: profiles in time, their events and answers, and the wakes they give.
+- `schedules`: profiles in time, their events and answers, and the wakes they give; an event `"ring"` is a call that
+  starts to the contact (W10).
 
 The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector; Android runs them against what it does
 today (`WakeVectorsTest`, section 1).

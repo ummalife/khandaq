@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">オフ</string>
     <string name="air_call_flip">切り替え</string>
     <string name="air_call_flip_camera">カメラを切り替え</string>
+    <string name="air_call_camera">カメラ</string>
+    <string name="air_call_camera_on">オン</string>
+    <string name="air_call_camera_off">オフ</string>
     <string name="air_call_self_view">あなたのカメラ</string>
     <string name="air_call_their_view">相手の映像</string>
     <string name="air_call_swap_views">画面を入れ替え</string>

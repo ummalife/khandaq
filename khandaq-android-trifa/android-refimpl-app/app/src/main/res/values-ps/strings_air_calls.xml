@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">بند</string>
     <string name="air_call_flip">اړول</string>
     <string name="air_call_flip_camera">کمره اړول</string>
+    <string name="air_call_camera">کمره</string>
+    <string name="air_call_camera_on">فعال</string>
+    <string name="air_call_camera_off">بند</string>
     <string name="air_call_self_view">ستاسو کمره</string>
     <string name="air_call_their_view">د هغوی ویډیو</string>
     <string name="air_call_swap_views">انځورونه سره بدلول</string>

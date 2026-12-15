@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">বন্ধ</string>
     <string name="air_call_flip">ঘোরান</string>
     <string name="air_call_flip_camera">ক্যামেরা ঘোরান</string>
+    <string name="air_call_camera">ক্যামেরা</string>
+    <string name="air_call_camera_on">চালু</string>
+    <string name="air_call_camera_off">বন্ধ</string>
     <string name="air_call_self_view">আপনার ক্যামেরা</string>
     <string name="air_call_their_view">অপরজনের ভিডিও</string>
     <string name="air_call_swap_views">ছবি অদলবদল করুন</string>

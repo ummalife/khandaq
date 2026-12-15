@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">хомӯш</string>
     <string name="air_call_flip">Гардондан</string>
     <string name="air_call_flip_camera">Гардондани камера</string>
+    <string name="air_call_camera">Камера</string>
+    <string name="air_call_camera_on">фаъол</string>
+    <string name="air_call_camera_off">хомӯш</string>
     <string name="air_call_self_view">Камераи шумо</string>
     <string name="air_call_their_view">Видеои ҳамсӯҳбат</string>
     <string name="air_call_swap_views">Иваз кардани ҷойи тасвирҳо</string>

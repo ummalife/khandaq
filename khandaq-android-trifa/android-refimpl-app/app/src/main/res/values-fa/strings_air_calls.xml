@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">خاموش</string>
     <string name="air_call_flip">تعویض</string>
     <string name="air_call_flip_camera">تعویض دوربین</string>
+    <string name="air_call_camera">دوربین</string>
+    <string name="air_call_camera_on">روشن</string>
+    <string name="air_call_camera_off">خاموش</string>
     <string name="air_call_self_view">دوربین شما</string>
     <string name="air_call_their_view">ویدیوی طرف مقابل</string>
     <string name="air_call_swap_views">جابه‌جایی تصویرها</string>

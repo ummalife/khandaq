@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">mati</string>
     <string name="air_call_flip">Balik</string>
     <string name="air_call_flip_camera">Balikkan kamera</string>
+    <string name="air_call_camera">Kamera</string>
+    <string name="air_call_camera_on">hidup</string>
+    <string name="air_call_camera_off">mati</string>
     <string name="air_call_self_view">Kamera anda</string>
     <string name="air_call_their_view">Video mereka</string>
     <string name="air_call_swap_views">Tukar kedudukan gambar</string>

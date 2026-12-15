@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">تاقاق</string>
     <string name="air_call_flip">ئۆرۈش</string>
     <string name="air_call_flip_camera">كامېرانى ئالماشتۇرۇش</string>
+    <string name="air_call_camera">كامېرا</string>
+    <string name="air_call_camera_on">ئوچۇق</string>
+    <string name="air_call_camera_off">تاقاق</string>
     <string name="air_call_self_view">كامېراڭىز</string>
     <string name="air_call_their_view">قارشى تەرەپنىڭ سىنى</string>
     <string name="air_call_swap_views">رەسىملەرنىڭ ئورنىنى ئالماشتۇرۇش</string>

@@ -2523,6 +2523,12 @@ public class HelperGeneric
         try
         {
             applyGlobalVideoBitrateFromPrefs(context_s);
+            // KHANDAQ (task 33): the rate waits for the camera while it is off (AirCallStage.givesVideoRate): toxav
+            // given one then, even 0, would tell the other side we send video.
+            if (!AirCallStage.givesVideoRate(!Callstate.audio_call))
+            {
+                return;
+            }
             long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
             if (fn >= 0)
             {
@@ -2564,6 +2570,11 @@ public class HelperGeneric
         }
 
         Callstate.video_bitrate = target;
+        // KHANDAQ (task 33): kept for the camera, given to toxav only while it is on (AirCallStage.givesVideoRate).
+        if (!AirCallStage.givesVideoRate(!Callstate.audio_call))
+        {
+            return;
+        }
         try
         {
             long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);

@@ -126,6 +126,7 @@ import static com.zoffcc.applications.trifa.MainActivity.set_audio_play_volume_p
 import static com.zoffcc.applications.trifa.MainActivity.tox_friend_get_connection_status;
 import static com.zoffcc.applications.trifa.MainActivity.tox_set_onion_active;
 import static com.zoffcc.applications.trifa.MainActivity.toxav_answer;
+import static com.zoffcc.applications.trifa.MainActivity.toxav_bit_rate_set;
 import static com.zoffcc.applications.trifa.MainActivity.toxav_option_set;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_INIT_PLAY_DELAY;
@@ -158,6 +159,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     static ImageButton accept_button = null;
     ImageButton decline_button = null;
     static ImageButton camera_toggle_button = null;
+    // KHANDAQ (task 33): Camera, the switch of our camera in every answered call (AirCallStage.cameraSwitchShown).
+    static ImageButton camera_switch_button = null;
     static ImageButton mute_button = null;
     static ImageButton audio_speaker_button = null; // KHANDAQ (#F2a): loudspeaker toggle in the bottom row
     static Button video_box_speaker_button = null;
@@ -499,6 +502,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         accept_button = (ImageButton) findViewById(R.id.accept_button);
         decline_button = (ImageButton) findViewById(R.id.decline_button);
         camera_toggle_button = (ImageButton) findViewById(R.id.camera_toggle_button);
+        camera_switch_button = (ImageButton) findViewById(R.id.camera_switch_button);
         mute_button = (ImageButton) findViewById(R.id.mute_button);
         audio_speaker_button = (ImageButton) findViewById(R.id.audio_speaker_button); // KHANDAQ (#F2a)
         video_box_aec_button = findViewById(R.id.video_box_aec_button);
@@ -1358,6 +1362,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         // KHANDAQ (modern call screen): strip the legacy TRIfA debug/expert overlays for a clean look.
         hide_legacy_call_debug_ui();
 
+        // KHANDAQ (task 33): Camera turns our camera on in a call that goes with sound alone and off in a video call,
+        // a click as the microphone is.
+        if (camera_switch_button != null)
+        {
+            camera_switch_button.setOnClickListener(v -> switch_own_camera());
+        }
+
         // KHANDAQ (redesign, stage 3b): Switch camera keeps one glyph and its word (the camera in use shows
         // in the preview), and it is a click, so TalkBack's double tap works it too.
         camera_toggle_button.setOnClickListener(v -> {
@@ -1506,6 +1517,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
                      ringing && !Callstate.audio_call);
         show_control(R.id.air_call_mic_column, mute_button, !ringing);
         show_control(R.id.air_call_speaker_column, audio_speaker_button, !ringing);
+        show_control(R.id.air_call_camera_switch_column, camera_switch_button, AirCallStage.cameraSwitchShown(ringing));
+        show_camera_switch();
         show_control(R.id.air_call_camera_column, camera_toggle_button, !ringing && !Callstate.audio_call);
         // The expert button keeps its own visibility (PREF__X_misc_button_enabled); never while it rings.
         final View misc = findViewById(R.id.air_call_misc_column);
@@ -1548,6 +1561,126 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         {
             button.setVisibility(View.VISIBLE);
         }
+    }
+
+    /**
+     * KHANDAQ (task 33): the camera switch, as on iOS (CallButton .video): while our camera is on, the camera glyph on
+     * the white fill; off, the camera struck through, as the muted microphone is; and "on" or "off" to TalkBack.
+     */
+    private void show_camera_switch()
+    {
+        if (camera_switch_button == null)
+        {
+            return;
+        }
+        final boolean on = !Callstate.audio_call;
+        camera_switch_button.setImageResource(on ? R.drawable.kq_ic_video : R.drawable.air_call_ic_video_off);
+        camera_switch_button.setActivated(on);
+        ViewCompat.setStateDescription(camera_switch_button,
+                                       getString(on ? R.string.air_call_camera_on : R.string.air_call_camera_off));
+    }
+
+    /**
+     * KHANDAQ (task 33): Camera pressed. In a call that goes with sound alone on our side (an audio call, a video call
+     * answered with Answer, a camera turned off) our picture starts: the camera is asked for if it was not allowed, toxav
+     * sends our video from now on at the call's rate, and the camera opens into its box with Flip beside it, as in a
+     * video call. In a video call our picture stops: toxav sends no video (the other side sees our tile), the camera
+     * is let go and the call goes on with sound alone. Their picture is theirs to send either way.
+     */
+    private void switch_own_camera()
+    {
+        if ((Callstate.state == 0) || (Callstate.accepted_call != 1))
+        {
+            return;
+        }
+        if (!Callstate.audio_call)
+        {
+            own_camera_off();
+            return;
+        }
+        if (HelperCall.hasCameraPermission(this))
+        {
+            own_camera_on();
+            return;
+        }
+        pendingCallPermissionAction = this::own_camera_on;
+        HelperCall.requestCallPermissions(this, false);
+    }
+
+    /** Task 33: our picture starts in the middle of a call (switch_own_camera); refused the camera, it says why. */
+    private void own_camera_on()
+    {
+        if ((Callstate.state == 0) || (Callstate.accepted_call != 1) || !Callstate.audio_call)
+        {
+            return;
+        }
+        if (!HelperCall.hasCameraPermission(this))
+        {
+            dismiss_call_explanation();
+            call_explanation = HelperCall.explainMissingPermission(this, false, null);
+            return;
+        }
+        final long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
+        HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
+        // -1 leaves the sound as it is. 0 and then the call's rate turn the video capability on from any start
+        // (AirCallStage.cameraOnRates); the last one must take.
+        int taken = 0;
+        for (final long rate : AirCallStage.cameraOnRates(Callstate.video_bitrate))
+        {
+            taken = (fn < 0) ? 0 : toxav_bit_rate_set(fn, -1, rate);
+        }
+        if (taken != 1)
+        {
+            HelperGeneric.logI(TAG, "own_camera_on:toxav refused the video rate");
+            return;
+        }
+        Callstate.audio_call = false;
+        Callstate.my_video_enabled = 1;
+        Callstate.camera_opened = false;
+        toggle_cam_preview(true, false);
+        apply_call_controls();
+        scheduleCameraOpen();
+    }
+
+    /** Task 33: our picture stops in the middle of a call (switch_own_camera); the call goes on with sound alone. */
+    private void own_camera_off()
+    {
+        final long fn = tox_friend_by_public_key__wrapper(Callstate.friend_pubkey);
+        if (fn >= 0)
+        {
+            // A rate of 0 takes the video capability off a call whose camera was on (cameraOnRates left it on).
+            toxav_bit_rate_set(fn, -1, 0);
+        }
+        Callstate.audio_call = true;
+        pendingCameraOpen = false;
+        try
+        {
+            CameraWrapper.getInstance().doStopCamera();
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "own_camera_off:EE:" + e.getMessage());
+        }
+        Callstate.camera_opened = false;
+        if (video_box_self_preview_01 != null)
+        {
+            video_box_self_preview_01.setVisibility(
+                    AirCallStage.ownBoxUp(Callstate.audio_call, Callstate.camera_opened, pendingCameraOpen)
+                    ? View.VISIBLE : View.GONE);
+        }
+        toggle_cam_preview(false, false);
+        apply_call_controls();
+    }
+
+    /** KHANDAQ (task 33): they stopped their video (AirCallStage.theySendVideo); any thread. */
+    static void clear_their_picture()
+    {
+        post_to_call_screen(() -> {
+            if (mContentView != null)
+            {
+                mContentView.clearStagePicture();
+            }
+        });
     }
 
     /** The microphone switch: its glyph, its fill while it is off (muted), and "on" or "off" to TalkBack. */

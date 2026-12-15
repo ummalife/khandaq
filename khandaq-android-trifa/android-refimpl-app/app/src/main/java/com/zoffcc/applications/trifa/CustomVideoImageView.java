@@ -227,6 +227,30 @@ public class CustomVideoImageView extends androidx.appcompat.widget.AppCompatIma
     }
 
     /**
+     * KHANDAQ (task 33): they stopped their video; their last picture leaves the stage, and the listener of the first
+     * picture lays the stage out again, the person back in the middle (R9) until their next frame, which counts as a
+     * first one again. The bitmap is MainActivity's and stays alive. Main thread.
+     */
+    void clearStagePicture()
+    {
+        synchronized (VIDEO_ROTATION_LOCK)
+        {
+            if (!hasPicture)
+            {
+                return;
+            }
+            hasPicture = false;
+            pictureW = 0;
+            pictureH = 0;
+            setImageDrawable(null);
+        }
+        if (onStagePicture != null)
+        {
+            post(onStagePicture);
+        }
+    }
+
+    /**
      * KHANDAQ (calls stage, 26.11): a frame with the size of its picture. The bitmap can be wider than the
      * picture (MainActivity.allocate_video_buffer_1 sizes it to the decoder's stride), and the columns past
      * the picture's width are no picture. Without the call screen's rules this is the old setBitmap.

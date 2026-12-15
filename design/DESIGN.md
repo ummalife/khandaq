@@ -1405,17 +1405,28 @@ particular to Android, is listed here.
   ground (`lock-top`) in both themes, as on iOS: white words and light status bar icons, the switches
   translucent white circles (`media-control`) with no outline that turn white with a `lock-top` glyph
   while on, Answer in `live-fill`, Decline and End in `danger-fill`; a touch shows as a light ripple
-  and the keyboard focus as a white ring (they stood on the flat ground of the theme in 3b). There is
-  no Camera switch in an audio call: toxav could start sending video during a call (a video bit rate
-  set from 0 adds the video capability), but this client fixes the kind of call when it starts. An
-  audio call never opens the camera (`CallingActivity.scheduleCameraOpen`), and video that arrives
-  during an audio call is dropped (`MainActivity.android_toxav_callback_video_receive_frame_cb_method`),
-  so the camera an iPhone turns on in an audio call is not seen on Android either. Offering it means
-  new call logic on both paths and a video test between two devices; a video call keeps Switch camera
-  in that place. An incoming call without the microphone does as on iOS: never asked, the system asks
-  and the call is answered after Allow; denied, the call is declined and one note says how to allow
-  the microphone, with Open settings. A call never connects without sound, and Answer on a video call
-  answers with sound only.
+  and the keyboard focus as a white ring (they stood on the flat ground of the theme in 3b). Since
+  task 33 (15.12.2026) their video shows in any call, as on iOS: in an audio call and in a video call
+  answered with Answer too, the stage turning to their picture with its first frame and back to the
+  person when a state of the call says they stopped sending video, frames still on their way dropped
+  until a state says they send again (`AirCallStage.showsTheirFrame`, `theySendVideo`); it used to be
+  dropped, so an iPhone's camera, on in an audio call or in a video call Android answered with
+  Answer, was never seen while the sound went on. Camera, the switch of our camera, stands in the
+  row of every answered call between Speaker and Switch camera, as iOS's: in a call that goes with
+  sound alone it asks for the camera if it may not be used yet, gives toxav a video rate of 0 and
+  then the call's rate, and opens the camera into its box with Switch camera beside it; in a video
+  call it gives toxav a rate of 0, lets the camera go and the call goes on with sound alone. zoff's
+  toxav keeps a call's video rate apart from the capability the other side reads: a rate of 0 flips
+  that capability (an XOR), and the encoder's minimum set as every call starts raises a rate of 0
+  without telling them, so 0 first and then the rate turns the capability on from any start
+  (`AirCallStage.cameraOnRates`), and no rate of the settings or of toxav's suggestions reaches toxav
+  while our camera is off (`givesVideoRate`). A call starts once, with its first state with media:
+  a later state, as when the other side turns its video on or off, no longer restarts the timer, the
+  duration of the call's entry and its connected tone. An incoming call without the microphone does as on iOS:
+  never asked, the system asks and the call is answered after Allow; denied, the call is declined and
+  one note says how to allow the microphone, with Open settings. A call never connects without sound,
+  and Answer on a video call answers with sound only: their video still shows, and Camera is there for
+  ours.
 - **You** opens from the "you" block as the profile tab, titled You as on iOS (it said Profile before
   build s3-19), without the flight of the tile into the QR card. Name and status are fields in place
   with the 128 and 1007 UTF-8 byte limits of toxcore (`AirUtf8Limit`); a line break typed or pasted

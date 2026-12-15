@@ -56,6 +56,12 @@
         <item name="android:tint">@color/air_icon_button_tint</item>
     </style>
 
+    <!-- KHANDAQ (task 33): the glyph of a switch of the call's row (the microphone, the speaker, the camera and the
+         switch of the camera), white at rest and lock-top on the white circle while on: one place for its colours. -->
+    <style name="Widget.KQ.Air.CallSwitchGlyph" parent="">
+        <item name="tint">@color/air_call_switch_glyph</item>
+    </style>
+
     <!-- The dossier: a section heading, the words under it and a quiet note. -->
     <style name="Widget.KQ.Air.DossierHeading" parent="">
         <item name="android:layout_width">match_parent</item>

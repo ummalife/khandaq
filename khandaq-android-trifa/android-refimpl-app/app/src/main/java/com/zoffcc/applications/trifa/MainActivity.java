@@ -5541,7 +5541,10 @@ public class MainActivity extends KqActivity
                         Callstate.friend_pubkey = HelperFriend.tox_friend_get_public_key__wrapper(fn);
                         Callstate.friend_alias_name = get_friend_name_from_pubkey(Callstate.friend_pubkey);
                         Callstate.other_audio_enabled = f_audio_enabled;
-                        Callstate.other_video_enabled = f_video_enabled;
+                        // KHANDAQ (task 33): the screen takes their video whenever it comes; an audio call of theirs
+                        // used to start with it shut (f_video_enabled), so the camera they turned on never showed.
+                        // Only the proximity sensor shuts it (CallingActivity.turnOffScreen).
+                        Callstate.other_video_enabled = 1;
                         Callstate.call_init_timestamp = System.currentTimeMillis();
                         // KHANDAQ (redesign, E9): the entry is written as the call ends.
                         HelperCall.callBegins(Callstate.friend_pubkey, true);
@@ -5597,19 +5600,13 @@ public class MainActivity extends KqActivity
     {
         final long incoming_video_frame_ts = System.currentTimeMillis();
 
-        if (Callstate.other_video_enabled == 0)
+        // KHANDAQ (task 33): their frame shows whatever the call began as, an audio call or a video call answered with
+        // Answer included (AirCallStage.showsTheirFrame); it was dropped while our side went with sound alone. Not
+        // while the proximity sensor has the screen off (other_video_enabled), not once a state said they stopped their
+        // video (their_video_on: a frame decoded after the stop put their picture back), never another person's.
+        if (!AirCallStage.showsTheirFrame(tox_friend_by_public_key__wrapper(Callstate.friend_pubkey) == friend_number,
+                                          Callstate.other_video_enabled != 0, Callstate.their_video_on))
         {
-            return;
-        }
-
-        if (Callstate.audio_call)
-        {
-            return;
-        }
-
-        if (tox_friend_by_public_key__wrapper(Callstate.friend_pubkey) != friend_number)
-        {
-            // not the friend we are in call with now
             return;
         }
 
@@ -5854,9 +5851,26 @@ public class MainActivity extends KqActivity
             int old_value = Callstate.tox_call_state;
             Callstate.tox_call_state = a_TOXAV_FRIEND_CALL_STATE;
 
-            if ((a_TOXAV_FRIEND_CALL_STATE &
-                 (TOXAV_FRIEND_CALL_STATE_SENDING_A.value + TOXAV_FRIEND_CALL_STATE_SENDING_V.value +
-                  TOXAV_FRIEND_CALL_STATE_ACCEPTING_A.value + TOXAV_FRIEND_CALL_STATE_ACCEPTING_V.value)) > 0)
+            // KHANDAQ (task 33): a state of a call that goes on says whether they send video; when they stopped, their
+            // picture comes off the stage instead of staying frozen on it, and the frames are dropped until they send
+            // again (AirCallStage.theySendVideo).
+            if (AirCallStage.callGoesOn(a_TOXAV_FRIEND_CALL_STATE))
+            {
+                final boolean their_video = AirCallStage.theySendVideo(a_TOXAV_FRIEND_CALL_STATE);
+                if (!their_video && Callstate.their_video_on)
+                {
+                    CallingActivity.clear_their_picture();
+                }
+                Callstate.their_video_on = their_video;
+            }
+
+            // KHANDAQ (task 33): the start of a call is its first state with media, once (call_start_timestamp, set by an
+            // answer of ours too). Every later state of the call, as when the other side turns its video on or off,
+            // restarted the call's timer and played its connected tone again.
+            if (((a_TOXAV_FRIEND_CALL_STATE &
+                  (TOXAV_FRIEND_CALL_STATE_SENDING_A.value + TOXAV_FRIEND_CALL_STATE_SENDING_V.value +
+                   TOXAV_FRIEND_CALL_STATE_ACCEPTING_A.value + TOXAV_FRIEND_CALL_STATE_ACCEPTING_V.value)) > 0)
+                && (Callstate.call_start_timestamp <= 0))
             {
                 HelperGeneric.logI(TAG, "toxav_call_state:from=" + friend_number + " call starting");
                 // KHANDAQ (ringtone fix): the call is now live -> kill the incoming-call notification so

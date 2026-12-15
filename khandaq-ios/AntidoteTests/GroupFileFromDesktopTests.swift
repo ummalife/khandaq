@@ -74,10 +74,10 @@ final class GroupFileFromDesktopTests: XCTestCase {
                 return true
             },
             incomingFilesDirectory: { _ in directory },
-            incomingBegin: { _, _, _, fileName, _, _, _, _ in
+            incomingBegin: { _, _, _, fileName, _, _, _, _, _ in
                 begun.append(fileName)
             },
-            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _, _ in
                 arrivals.append(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex,
                                         sender: sender))
                 arrived.fulfill()
@@ -136,7 +136,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
                 return true
             },
             incomingFilesDirectory: { _ in directory },
-            incomingBegin: { _, _, _, fileName, _, _, _, _ in
+            incomingBegin: { _, _, _, fileName, _, _, _, _, _ in
                 guard log.isOpen else {
                     return
                 }
@@ -146,7 +146,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
                     beganAgain.fulfill()
                 }
             },
-            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _, _ in
                 guard log.isOpen else {
                     return
                 }
@@ -159,7 +159,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
             },
             transferProgressBlock: nil)
         transfer.incomingTakesFileBlock = { _, _, _, _, _ in false }
-        transfer.incomingWaitsTapBlock = { _, _, _, fileName, _, fileSize, _, _ in
+        transfer.incomingWaitsTapBlock = { _, _, _, fileName, _, fileSize, _, _, _ in
             guard log.isOpen else {
                 return
             }
@@ -303,7 +303,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
             },
             incomingFilesDirectory: { _ in directory },
             incomingBegin: nil,
-            incomingComplete: { _, _, _, _, _, _, _, _ in },
+            incomingComplete: { _, _, _, _, _, _, _, _, _ in },
             transferProgressBlock: nil)
         // A core without the setting would stop the app the tests run in: such a one fails here instead.
         guard transfer.responds(to: NSSelectorFromString("setNackIntervalMs:")) else {
@@ -343,7 +343,7 @@ final class GroupFileFromDesktopTests: XCTestCase {
             sendPacketBlock: { _, _, _ in true },
             incomingFilesDirectory: { _ in directory },
             incomingBegin: nil,
-            incomingComplete: { _, _, _, _, _, _, _, _ in },
+            incomingComplete: { _, _, _, _, _, _, _, _, _ in },
             transferProgressBlock: nil)
         // A core without these would stop the app the tests run in: such a one fails here instead.
         for setter in ["setNackIntervalMs:", "setIncomingNotSentAgainBlock:"]
@@ -482,8 +482,8 @@ final class GroupFileFromDesktopTests: XCTestCase {
         let transfer = OCTNgcGroupFileTransfer(
             sendPacketBlock: { _, _, _ in true },
             incomingFilesDirectory: { _ in directory },
-            incomingBegin: { _, _, _, _, _, _, _, _ in begun?() },
-            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _ in
+            incomingBegin: { _, _, _, _, _, _, _, _, _ in begun?() },
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _, _ in
                 arrived(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex, sender: sender))
             },
             transferProgressBlock: nil)
@@ -585,6 +585,129 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(captionRow.senderPeerId, photoRow.senderPeerId, "\(name): the caption is not of the photo's author")
     }
 
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12, MESSAGE-TIME-AND-EDITS.md 2.4): a file of a member says when its
+    /// first packet says it was sent, never after it came, and stands where it came, through the groups submanager of the
+    /// app: after a text that came first, a file of an older sender (0), one of a clock ten minutes ahead, one in chunks
+    /// sent 40 minutes before it came and a voice note of one packet sent 71 minutes before. Its bubble, the row of the
+    /// list, its line in Attachments and the head of a reply say that time (shownDate), and the head finds it by it; it
+    /// is told as it came.
+    func testAFileOfAMemberSaysWhenItWasSentAndStandsWhereItCame() throws {
+        let bed = try GroupTestBed(peerName: "This phone")
+        self.bed = bed
+        let member = MembersTox.Peer(peerId: 1, key: Self.desktopKey, name: "Member", role: .user, online: true)
+        let tox = MembersTox(real: bed.tox, selfKey: String(repeating: "5E", count: 32), peers: [member])
+        let dataSource = MemberPacketsDataSource(tox: tox, realmManager: bed.realmManager, folder: incoming.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        // The data source is weak: the test keeps it.
+        groups.setValue(dataSource, forKey: "dataSource")
+        self.dataSource = dataSource
+        self.groups = groups
+
+        let came = Date().timeIntervalSince1970.rounded(.down)
+        let voiceSent = came - 71 * 60
+        let lessonSent = came - 40 * 60
+        let tappedSent = came - 30 * 60
+        // A file the downloads rule leaves to a tap gets its row with that time too.
+        (groups as AnyObject as! OCTSubmanagerGroups).groupFileComesByItself = { _, name, _ in name != "tap.pdf" }
+        groups.tox(tox, groupMessage: "Came first", type: .normal, groupNumber: bed.group, peerId: member.peerId, messageId: 0)
+        let files: [(name: String, data: Data, created: UInt32, id: UInt8)] = [
+            ("old.bin", Self.content(count: 900, multiplier: 3, offset: 1, modulus: 251), 0, 0x51),
+            ("ahead.bin", Self.content(count: 901, multiplier: 5, offset: 2, modulus: 251), UInt32(came + 600), 0x52),
+            ("lesson.bin", Self.content(count: Self.chunkPayload + 7, multiplier: 7, offset: 3, modulus: 241),
+             UInt32(lessonSent), 0x53),
+            ("tap.pdf", Self.content(count: 902, multiplier: 13, offset: 4, modulus: 251), UInt32(tappedSent), 0x55),
+            ("voice.opus", Self.content(count: 4096, multiplier: 11, offset: 5, modulus: 256), UInt32(voiceSent), 0x54),
+        ]
+        for file in files {
+            for packet in Self.packets(name: file.name, data: file.data, created: file.created) {
+                groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: member.peerId,
+                           data: Self.withFileId(file.id, packet))
+            }
+        }
+        let deadline = Date().addingTimeInterval(20)
+        var rows = try orderedRows(in: bed)
+        while rows.filter({ $0.messageFile?.fileType == .ready }).count < files.count - 1, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            rows = try orderedRows(in: bed)
+        }
+
+        // Where they came, each dated by when it came.
+        XCTAssertEqual(rows.map { $0.messageText?.text ?? $0.messageFile?.fileName ?? "?" },
+                       ["Came first", "old.bin", "ahead.bin", "lesson.bin", "tap.pdf", "voice.opus"])
+        let said: [String: TimeInterval] = ["lesson.bin": lessonSent, "tap.pdf": tappedSent, "voice.opus": voiceSent]
+        for row in rows where row.messageFile != nil {
+            let name = row.messageFile?.fileName ?? "?"
+            // The file left to a tap was not taken; every other came whole.
+            XCTAssertEqual(row.messageFile?.fileType == .ready, name != "tap.pdf",
+                           "\(name): \(row.messageFile?.fileType.rawValue ?? -1)")
+            XCTAssertGreaterThanOrEqual(row.dateInterval, came, "\(name) is not dated when it came")
+            XCTAssertEqual(row.sortTimestamp, row.dateInterval, "\(name) does not stand where it came")
+            // When it says it was sent; when it came for an older sender and for a clock ahead.
+            let shown = said[name] ?? row.dateInterval
+            XCTAssertEqual(row.shownDate().timeIntervalSince1970, shown, accuracy: 0.001, name)
+            XCTAssertEqual(row.shownDateInterval(), shown, accuracy: 0.001, name)
+            XCTAssertEqual(row.tssent, said[name] ?? (name == "ahead.bin" ? row.dateInterval : 0), accuracy: 0.001, name)
+            // Told as it came.
+            XCTAssertEqual(NotificationFreshness.sentAt(of: row), 0, name)
+        }
+        // A text of a person is still judged by when it was sent (#H3).
+        let personText = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        personText.tssent = came - 60
+        XCTAssertEqual(NotificationFreshness.sentAt(of: personText), came - 60)
+        let voice = try XCTUnwrap(rows.last)
+
+        // The row of the list: the voice note came last, and says when it was sent.
+        XCTAssertEqual(try XCTUnwrap(AirListDataSource.shownDate(of: bed.chat)).timeIntervalSince1970, voiceSent,
+                       accuracy: 0.001)
+        // Its line in Attachments.
+        let attachments = ChatAttachmentsController(theme: ThemeAppearance.resolvedTheme(), chat: bed.chat,
+                                                    submanagerObjects: OCTSubmanagerObjectsMock(realm: bed.realmManager.realm))
+        let formatter = DateFormatter()
+        formatter.locale = AppLanguage.locale
+        formatter.setLocalizedDateFormatFromTemplate(
+            "yMMMd" + MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours()))
+        XCTAssertTrue(attachments.subtitle(for: voice).hasSuffix(formatter.string(from: Date(timeIntervalSince1970: voiceSent))),
+                      attachments.subtitle(for: voice))
+        // The head of a reply to it carries when it was sent, and finds it by it on another device.
+        let own = ChatReplyController.OwnAuthor(name: "This phone", publicKey: String(repeating: "5E", count: 32))
+        var head = try XCTUnwrap(ChatReplyController.replyMeta(for: voice, own: own, friend: { _ in nil }))
+        XCTAssertEqual(head.sortTimestampMs, Int64(voiceSent * 1000))
+        head.localMessageId = 0
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let all = Results<OCTMessageAbstract>(results: try XCTUnwrap(
+            bed.realmManager.objects(with: messageClass,
+                                     predicate: NSPredicate(format: "chatUniqueIdentifier == %@", bed.chat.uniqueIdentifier))))
+        let found = try XCTUnwrap(ReplyTargetMatcher.find(head, in: all, authors: .group(ownTail: nil)))
+        XCTAssertEqual(all.object(at: found)?.uniqueIdentifier, voice.uniqueIdentifier)
+    }
+
+    /// KHANDAQ (GRP-24): what the screen of a group and the history a group relays write, a file of a member by when it
+    /// was sent; the rest of what they show is tested above, by the rows they read.
+    func testTheGroupScreenAndTheHistoryItRelaysDateAFileByWhenItWasSent() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ path: String) throws -> String {
+            return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        XCTAssertTrue(try source("Antidote/ChatGroupController.swift")
+            .contains("let dateText = timeFormatter.string(from: message.shownDate())"), "the bubble and the album")
+        XCTAssertTrue(try source("local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupHistSync.m")
+            .contains("uint32_t timestamp = (uint32_t)[message shownDateInterval];"), "01 03")
+        XCTAssertTrue(try source("local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m")
+            .contains("item.ts = (uint64_t)MAX(0.0, [message shownDateInterval]);"), "the history for new members")
+    }
+
+    /// The rows of the bed's group in the chat's order, the oldest first.
+    private func orderedRows(in bed: GroupTestBed) throws -> [OCTMessageAbstract] {
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let chatOrder = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .chatOrderSortDescriptors(ascending: true)
+        let messages = bed.realmManager.objects(with: messageClass,
+                                                predicate: NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO",
+                                                                       bed.chat.uniqueIdentifier))
+            .sortedResults(using: chatOrder)
+        return (0..<messages.count).map { unsafeBitCast(messages.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
     private struct Entry {
         let name: String
         let at: TimeInterval
@@ -619,19 +742,20 @@ final class GroupFileFromDesktopTests: XCTestCase {
     /// The TRIfA layout: magic 66 77 88 11 34 35, version 01, the type, the file id; then for 0x11 the create time
     /// (4 bytes), the name (255) and the data; for 0x12 the create time, the name, the size (u64), the chunk payload
     /// and the chunk count (u32 each); for 0x13 the chunk index and size (u32 each) and its bytes. Big endian.
-    private static func packets(name: String, data: Data) -> [Data] {
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): `created` is the time its sender says it was sent, 0 for none.
+    private static func packets(name: String, data: Data, created: UInt32 = 0) -> [Data] {
         var nameField = Data(name.utf8.prefix(254))
         nameField.append(Data(count: 255 - nameField.count))
         if data.count <= 36701 {
             var packet = head(type: 0x11)
-            packet.append(Data(count: 4))
+            packet.append(bigEndian(created))
             packet.append(nameField)
             packet.append(data)
             return [packet]
         }
         let count = (data.count + chunkPayload - 1) / chunkPayload
         var begin = head(type: 0x12)
-        begin.append(Data(count: 4))
+        begin.append(bigEndian(created))
         begin.append(nameField)
         begin.append(bigEndian(UInt64(data.count)))
         begin.append(bigEndian(UInt32(chunkPayload)))
@@ -1000,6 +1124,30 @@ final class GroupCaptionAfterOfferTests: XCTestCase {
                        "a file called off was marked sent")
         XCTAssertEqual(row.messageFile?.isDelivered, false)
         XCTAssertNil(try givenPath(of: row, by: try XCTUnwrap(groups)), "a file the person called off is given")
+    }
+
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of ours says the time of its row, the whole seconds of its
+    /// dateInterval, in the packet that offers it: one that waited for the group says that time when it goes at last,
+    /// more than a second later, and one that goes at once says the time of its own row.
+    func testAFileOfOursSaysTheTimeOfItsRowWhenItGoesAndWhenItWaited() throws {
+        let (_, tox) = try start(memberThere: false)
+        let chat = try XCTUnwrap(bed).chat
+        try groupsAPI().sendFile(atPath: try ourFile(named: "clip.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        let waited = try XCTUnwrap(fileRows().first, "the file has no entry")
+        XCTAssertTrue(waited.groupPendingSend, "the file does not wait for the group")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        tox.memberComes()
+        XCTAssertTrue(try XCTUnwrap(groups).flushPendingGroupMessages(for: chat))
+        try waitUntil("the file waiting did not go") { tox.created(ofFile: 1) != nil }
+        XCTAssertEqual(tox.created(ofFile: 1), UInt32(waited.dateInterval.rounded(.down)))
+
+        try groupsAPI().sendFile(atPath: try ourFile(named: "talk.mp4"), to: chat, moveToUploads: false,
+                                 successBlock: nil, failureBlock: nil)
+        try waitUntil("the second file did not go") { tox.created(ofFile: 2) != nil }
+        let second = try XCTUnwrap(fileRows().last)
+        XCTAssertEqual(tox.created(ofFile: 2), UInt32(second.dateInterval.rounded(.down)))
+        finishUploads()
     }
 
     /// KHANDAQ (02.12.2026, inbox #106, MED-12): as above for a file that waited for the group: it goes once a member
@@ -1634,6 +1782,8 @@ final class GroupSendWireTox: NSObject {
     private let lock = NSLock()
     private var sent: [(what: String, at: Date)] = []
     private var offeredFiles: [Data] = []
+    /// KHANDAQ (GRP-24): what the first packet that offered each file said in created, by the order of the offers.
+    private var createdByFile: [Int: UInt32] = [:]
     private var memberThere: Bool
     private var holdOver = false
     private var refused = false
@@ -1660,6 +1810,12 @@ final class GroupSendWireTox: NSObject {
 
     func sentAt(_ what: String) -> Date? {
         return locked { sent.first { $0.what == what }?.at }
+    }
+
+    /// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): what the first packet that offered the file `number` (from 1)
+    /// said in created; nil before it went.
+    func created(ofFile number: Int) -> UInt32? {
+        return locked { createdByFile[number] }
     }
 
     func endHold() {
@@ -1733,6 +1889,9 @@ final class GroupSendWireTox: NSObject {
                     offeredFiles.append(fileId)
                 }
                 let number = (offeredFiles.firstIndex(of: fileId) ?? 0) + 1
+                if createdByFile[number] == nil, bytes.count >= 44 {
+                    createdByFile[number] = bytes[40 ..< 44].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
+                }
                 sent.append((bytes[7] == 0x11 ? "file \(number)" : "offer \(number)", Date()))
             }
         case 0x13:

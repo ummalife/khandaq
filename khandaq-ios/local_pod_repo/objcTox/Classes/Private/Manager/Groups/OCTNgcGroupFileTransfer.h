@@ -31,6 +31,10 @@ typedef BOOL (^OCTNgcGroupFileTransferSendPrivatePacketBlock)(uint32_t groupNumb
 // the moment handleIncomingPacketWithGroupNumber: was handed it on the main thread, before the hop to the queue that takes
 // files in. The row of the file is dated then, as the row of a text is dated when its callback runs there. 0 when no offer
 // came with this call: the last chunk of a chunked file, whose row its BEGIN made.
+// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): sentAt is when the file's first packet (its one packet, or the BEGIN
+// of v1 that opened it) says it was sent, in whole seconds since 1970 (OCTLargeFileRules createdSentMsOfPacket:); 0 when
+// it says nothing: a sender before GRP-24, a BEGIN of v2. A new row of the file is dated by it, never after it came, and
+// stands where it came; the last chunk of a chunked file hands on what its BEGIN said.
 typedef void (^OCTNgcGroupFileTransferIncomingFileBlock)(uint32_t groupNumber,
                                                          uint32_t peerId,
                                                          NSString *_Nullable senderPublicKeyHex,
@@ -38,7 +42,8 @@ typedef void (^OCTNgcGroupFileTransferIncomingFileBlock)(uint32_t groupNumber,
                                                          NSString *filePath,
                                                          uint64_t fileSize,
                                                          NSString *msgIdHex,
-                                                         NSTimeInterval offeredAt);
+                                                         NSTimeInterval offeredAt,
+                                                         NSTimeInterval sentAt);
 
 typedef void (^OCTNgcGroupFileTransferIncomingBeginBlock)(uint32_t groupNumber,
                                                           uint32_t peerId,
@@ -47,7 +52,8 @@ typedef void (^OCTNgcGroupFileTransferIncomingBeginBlock)(uint32_t groupNumber,
                                                           NSString *filePath,
                                                           uint64_t fileSize,
                                                           NSString *msgIdHex,
-                                                          NSTimeInterval offeredAt);
+                                                          NSTimeInterval offeredAt,
+                                                          NSTimeInterval sentAt);
 
 typedef void (^OCTNgcGroupFileTransferProgressBlock)(uint32_t groupNumber,
                                                      NSString *msgIdHex,
@@ -119,6 +125,10 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 /// gave the file up a minute later. Called on the main thread, where the Realm lives; `reply` takes any thread.
 @property (atomic, copy, nullable) void (^sentFileLookupBlock)
     (uint32_t groupNumber, NSString *msgIdHex, void (^reply)(NSString *_Nullable filePath));
+/// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when the file of ours `msgIdHex` went, the moment its row is dated
+/// by, in seconds since 1970; 0 for none. Asked on the main thread with sentFileLookupBlock: the BEGIN of a file of ours
+/// given back after a restart says the time every BEGIN of it said. Without it that BEGIN says none.
+@property (atomic, copy, nullable) NSTimeInterval (^sentFileTimeBlock)(uint32_t groupNumber, NSString *msgIdHex);
 /// KHANDAQ (0.2.69, group message wakes): the offer of a file this device sends the group went out, its single packet
 /// or the BEGIN of a chunked one, under the name the members get. Each time a sending of it starts, so a file sent
 /// again offers itself again. Called on the queues that send, never on the main one.
@@ -175,6 +185,16 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 - (void)sendFileAtPath:(NSString *)filePath
            groupNumber:(uint32_t)groupNumber
               msgIdHex:(NSString *)msgIdHex
+               offered:(nullable void (^)(void))offeredBlock
+              progress:(nullable void (^)(float progress))progressBlock
+            completion:(void (^)(BOOL success, NSError *_Nullable error))completion;
+/// KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): as above, and each packet that starts the file, its one packet or
+/// every BEGIN of v1 of it (one a member asks for again too), says `sentAt`: the moment its row is dated by, in seconds
+/// since 1970, the same each time the file goes. The two above say none (0).
+- (void)sendFileAtPath:(NSString *)filePath
+           groupNumber:(uint32_t)groupNumber
+              msgIdHex:(NSString *)msgIdHex
+                sentAt:(NSTimeInterval)sentAt
                offered:(nullable void (^)(void))offeredBlock
               progress:(nullable void (^)(float progress))progressBlock
             completion:(void (^)(BOOL success, NSError *_Nullable error))completion;

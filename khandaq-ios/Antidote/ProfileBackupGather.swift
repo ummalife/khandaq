@@ -340,6 +340,11 @@ extension ProfileBackupExport {
         if !isCall {
             row.reactions = ProfileBackup.reactions(fromStored: message.reactionsJSON)
         }
+        // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member keeps when it said it was sent (tssent); its t
+        // is when it came, where it stands.
+        if kind == .group, !ours, case .file = content, message.tssent > 0 {
+            row.sentAtMs = ProfileBackup.milliseconds(message.tssent)
+        }
         return row
     }
 

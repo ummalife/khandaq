@@ -42,6 +42,9 @@ struct ProfileBackupRow: Equatable {
     var reactions: [Reaction] = []
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): its end, Unix ms; nil for none (never in Saved Messages).
     var expiresMs: Int64?
+    /// KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member of a group, when it said it was sent, Unix ms,
+    /// from 1 up to timeMs; nil for none.
+    var sentAtMs: Int64?
 
     init(content: Content, timeMs: Int64, ours: Bool, author: String? = nil) {
         self.content = content
@@ -125,6 +128,9 @@ extension ProfileBackup {
         if chat != .saved, let expires = row.expiresMs {
             line["expires"] = integer(expires)
         }
+        if group, !row.ours, case .file = row.content, let sentAt = row.sentAtMs, sentAt >= 1, sentAt <= row.timeMs {
+            line["sentAt"] = integer(sentAt)
+        }
         return line
     }
 
@@ -156,6 +162,7 @@ extension ProfileBackup {
         row.caption = line["caption"] == .bool(true)
         row.pinned = line["pinned"] == .bool(true)
         row.expiresMs = autoDeleteExpires(from: line["expires"])
+        row.sentAtMs = numberOf(line["sentAt"]).map { Int64($0) }
         if case .array(let items)? = line["reactions"] {
             row.reactions = items.compactMap { item in
                 guard let object = item.object, let emoji = object["e"]?.string, case .array(let by)? = object["by"] else {

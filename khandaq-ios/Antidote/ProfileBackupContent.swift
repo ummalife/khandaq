@@ -424,6 +424,10 @@ extension ProfileBackup {
         if chat != .saved, let expires = autoDeleteExpires(from: root["expires"]) {
             made["expires"] = integer(expires)
         }
+        // KHANDAQ (GRP-24, 4.7): when a file of a member said it was sent, from 1 up to its t; left out else.
+        if group, !ours, kind == .file, case .number(let t, _)? = root["t"], json.integer(root["sentAt"], 1, Int64(t)) {
+            made["sentAt"] = root["sentAt"]
+        }
         return made
     }
 

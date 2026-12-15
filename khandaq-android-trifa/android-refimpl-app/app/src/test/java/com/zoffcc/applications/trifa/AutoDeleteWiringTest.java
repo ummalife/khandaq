@@ -411,6 +411,21 @@ public class AutoDeleteWiringTest
                                         + " AutoDeleteOpen.groupMessageGone(gm);");
     }
 
+    /**
+     * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): a viewer of a photo, a video or a document says what it
+     * shows as it opens and that it closed, so that it closes when its message goes at its end (AutoDeleteOpen).
+     */
+    @Test
+    public void a_viewer_closes_when_its_message_ends()
+    {
+        for (final String viewer : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java",
+                                                "PdfViewerActivity.java"})
+        {
+            has(viewer, "super.onCreate(savedInstanceState); AutoDeleteOpen.viewerShows(this, getIntent());");
+            has(viewer, "protected void onDestroy() { AutoDeleteOpen.viewerCloses(this);");
+        }
+    }
+
     @Test
     public void the_header_of_a_chat_with_a_person_shows_the_timer_and_says_it()
     {

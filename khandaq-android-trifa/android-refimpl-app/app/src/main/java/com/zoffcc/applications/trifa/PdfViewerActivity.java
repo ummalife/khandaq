@@ -97,6 +97,8 @@ public class PdfViewerActivity extends KqActivity
     protected void onCreate(final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): it closes when its message goes at its end.
+        AutoDeleteOpen.viewerShows(this, getIntent());
         setContentView(R.layout.activity_pdf_viewer);
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
         ChatMediaHelper.bindMediaOverlay(this);
@@ -147,6 +149,7 @@ public class PdfViewerActivity extends KqActivity
     @Override
     protected void onDestroy()
     {
+        AutoDeleteOpen.viewerCloses(this);
         closed = true;
         drawn.evictAll();
         if (pages != null)

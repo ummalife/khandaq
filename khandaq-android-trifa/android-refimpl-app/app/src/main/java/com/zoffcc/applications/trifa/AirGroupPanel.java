@@ -65,6 +65,8 @@ final class AirGroupPanel
     private final View replyBar;
 
     private Snapshot shown;
+    /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
+    private boolean searchHolds = false;
 
     /**
      * KHANDAQ (inbox #5, 27.11): what the last groups opened here showed, by group, main thread only. A group
@@ -600,6 +602,30 @@ final class AirGroupPanel
         return (s == null) ? null : s.title;
     }
 
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps of a search holds the place of the field
+     * (ChatSearchSession): the field, its line and the bar of a group that is read only give way while it is open, and
+     * come back as the group's state says once it closes.
+     */
+    void searchHoldsTheField(final boolean holds)
+    {
+        if (searchHolds == holds)
+        {
+            return;
+        }
+        searchHolds = holds;
+        if (holds)
+        {
+            composer.setVisibility(View.GONE);
+            hintRow.setVisibility(View.GONE);
+            readOnly.setVisibility(View.GONE);
+        }
+        else if (shown != null)
+        {
+            show(shown);
+        }
+    }
+
     void show(final Snapshot s)
     {
         if (s == null)
@@ -633,8 +659,9 @@ final class AirGroupPanel
         if (GroupLeaveSteps.field(GroupLeaveSteps.State.listed(s.left)) == GroupLeaveSteps.Field.LEFT_BAR)
         {
             // KHANDAQ (X-3, section 8, rule 2): a group left with its history: nothing comes and nothing goes, the
-            // field gives way to "You left this group.".
-            if (composer.getVisibility() == View.VISIBLE)
+            // field gives way to "You left this group.". The field held by a search (searchHoldsTheField) was there
+            // too: a reply begun in it goes as well.
+            if ((composer.getVisibility() == View.VISIBLE) || searchHolds)
             {
                 ChatReplyPreviewController.clear();
             }
@@ -656,7 +683,7 @@ final class AirGroupPanel
         {
             // In place of the field: why, and whom to ask. A reply or a correction begun before cannot go
             // any more, so its bar goes with the field.
-            if (composer.getVisibility() == View.VISIBLE)
+            if ((composer.getVisibility() == View.VISIBLE) || searchHolds)
             {
                 ChatReplyPreviewController.clear();
             }
@@ -684,6 +711,12 @@ final class AirGroupPanel
                 setText(readOnlyWhy, activity.getString(R.string.air_group_observer_no_private));
                 readOnlyWhy.setVisibility(View.VISIBLE);
             }
+        }
+        if (searchHolds)
+        {
+            composer.setVisibility(View.GONE);
+            hintRow.setVisibility(View.GONE);
+            readOnly.setVisibility(View.GONE);
         }
     }
 
@@ -925,7 +958,7 @@ final class AirGroupPanel
 
     private void updateHintRow()
     {
-        if (composer.getVisibility() != View.VISIBLE)
+        if (searchHolds || (composer.getVisibility() != View.VISIBLE))
         {
             hintRow.setVisibility(View.GONE);
             return;

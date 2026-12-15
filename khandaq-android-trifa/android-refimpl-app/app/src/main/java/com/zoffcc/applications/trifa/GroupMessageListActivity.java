@@ -542,7 +542,10 @@ public class GroupMessageListActivity extends KqActivity
         messageSearchView = (SearchView) findViewById(R.id.group_search_view_messages);
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
         // KHANDAQ: search lives in the ⋮ overflow now; it is hidden until revealed (enterGroupSearchMode).
-        messageSearchView.setIconifiedByDefault(false);
+        // KHANDAQ (MSG-13): folded by default, as a chat with a person's: its X on an empty query folds it, and the
+        // close listener gives the field of the message back (exitGroupSearchMode). Unfolded by default, that X did
+        // nothing, and the bar of the steps held the place of the field until the group was left.
+        messageSearchView.setIconifiedByDefault(true);
         messageSearchView.setOnCloseListener(() ->
         {
             exitGroupSearchMode();
@@ -3902,18 +3905,14 @@ public class GroupMessageListActivity extends KqActivity
 
     /**
      * KHANDAQ (MSG-13): the field of the message and the line under it give their place to the bar of the steps while
-     * the search is open, and come back as they were once it closes.
+     * the search is open, and come back once it closes, as the chat's state is then.
      */
     private void searchTakesComposer(final boolean takes)
     {
         final View composer = findViewById(R.id.emoji_bar);
         final View hint = findViewById(R.id.air_compose_hint_row);
-        if (takes)
+        if (takes && !searchTookComposer)
         {
-            if (searchTookComposer)
-            {
-                return;
-            }
             searchTookComposer = true;
             if (composer != null)
             {
@@ -3925,21 +3924,30 @@ public class GroupMessageListActivity extends KqActivity
                 composerHintShownBeforeSearch = hint.getVisibility();
                 hint.setVisibility(View.GONE);
             }
-            return;
         }
-        // Only what the search took comes back: a closing with no search open leaves the field as it is.
-        if (!searchTookComposer)
+        else if (!takes && searchTookComposer)
         {
-            return;
+            // Only what the search took comes back: a closing with no search open leaves the field as it is. With a
+            // panel, the panel gives it back, below, as the group's state is then.
+            searchTookComposer = false;
+            if (airPanel == null)
+            {
+                if ((composer != null) && (composer.getVisibility() == View.GONE))
+                {
+                    composer.setVisibility(composerShownBeforeSearch);
+                }
+                if ((hint != null) && (hint.getVisibility() == View.GONE))
+                {
+                    hint.setVisibility(composerHintShownBeforeSearch);
+                }
+            }
         }
-        searchTookComposer = false;
-        if ((composer != null) && (composer.getVisibility() == View.GONE))
+        // The panel draws the field, its line and the bar of a group read only again whenever the group's state
+        // changes (its network, its members, our rights): it keeps them away while the search holds the place, and
+        // gives them back as that state says once the search closes (left, read only or writing).
+        if (airPanel != null)
         {
-            composer.setVisibility(composerShownBeforeSearch);
-        }
-        if ((hint != null) && (hint.getVisibility() == View.GONE))
-        {
-            hint.setVisibility(composerHintShownBeforeSearch);
+            airPanel.searchHoldsTheField(takes);
         }
     }
 

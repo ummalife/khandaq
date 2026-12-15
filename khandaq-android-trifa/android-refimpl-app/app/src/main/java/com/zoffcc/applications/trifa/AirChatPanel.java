@@ -320,6 +320,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private final EditText field;
     private final ImageButton micSend;
     private final View hintRow;
+    /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
+    private boolean searchHolds = false;
     private final View hintDot;
     private final TextView hint;
     /** E21: what the composer refused or what failed to send, on the line of the hint for a while. */
@@ -1386,11 +1388,26 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps of a search holds the place of the field
+     * (ChatSearchSession): the line under the field gives way while it is open, and comes back as the chat's state says
+     * once it closes.
+     */
+    void searchHoldsTheField(final boolean holds)
+    {
+        if (searchHolds == holds)
+        {
+            return;
+        }
+        searchHolds = holds;
+        updateHintRow();
+    }
+
     private void updateHintRow()
     {
         final boolean hasHint = hint.getVisibility() == View.VISIBLE && hint.getText().length() > 0;
         final boolean hasCounter = counter.getVisibility() == View.VISIBLE;
-        final int visibility = hasHint || hasCounter ? View.VISIBLE : View.GONE;
+        final int visibility = !searchHolds && (hasHint || hasCounter) ? View.VISIBLE : View.GONE;
         if (hintRow.getVisibility() != visibility)
         {
             hintRow.setVisibility(visibility);

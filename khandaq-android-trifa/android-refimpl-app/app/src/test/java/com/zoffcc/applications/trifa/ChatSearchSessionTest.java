@@ -304,6 +304,60 @@ public class ChatSearchSessionTest
         }
     }
 
+    /**
+     * The hand pass of 15.12.2026: the panels draw the field and the line under it again on their own, whenever the
+     * chat's state changes, and gave them back under an open search (a group's on the next tick of its network, a
+     * person's line on a step); the group's X on an empty query folded nothing, so its search stayed open.
+     */
+    @Test
+    public void the_field_stays_away_while_the_search_holds_its_place_and_comes_back_as_the_chat_says()
+    {
+        final String main = "src/main/java/com/zoffcc/applications/trifa/";
+        for (final String[] chat : new String[][]{{"MessageListActivity.java", "AirChatPanel.java"},
+                {"GroupMessageListActivity.java", "AirGroupPanel.java"}})
+        {
+            final String takes = body(read(main + chat[0]), "private void searchTakesComposer(final boolean takes)");
+            // The panel is told last, once the activity has kept what the search took or given it back.
+            final int told = takes.indexOf("airPanel.searchHoldsTheField(takes);");
+            assertTrue(chat[0], told > takes.indexOf("searchTookComposer = true;"));
+            assertTrue(chat[0], told > takes.indexOf("searchTookComposer = false;"));
+            final String holds = body(read(main + chat[1]), "void searchHoldsTheField(final boolean holds)");
+            assertTrue(chat[1], holds.contains("searchHolds = holds;"));
+        }
+        final String person = read(main + "AirChatPanel.java");
+        assertTrue(body(person, "private void updateHintRow()").contains("!searchHolds && (hasHint || hasCounter)"));
+
+        final String group = read(main + "AirGroupPanel.java");
+        assertTrue(body(group, "private void updateHintRow()").contains("if (searchHolds || "));
+        final String holds = body(group, "void searchHoldsTheField(final boolean holds)");
+        assertTrue(holds, holds.contains("show(shown);"));
+        final String show = body(group, "void show(final Snapshot s)");
+        // Last in show(): whatever the group's state set before, the field, its line and the read-only bar give way.
+        final String last = show.substring(show.lastIndexOf("if (searchHolds)"));
+        for (final String view : new String[]{"composer", "hintRow", "readOnly"})
+        {
+            assertTrue(view, last.contains(view + ".setVisibility(View.GONE);"));
+        }
+        assertFalse(last, last.contains("View.VISIBLE"));
+        // A reply begun in a field the search held goes with the field when the group can no longer take it.
+        assertEquals(2, count(show, "if ((composer.getVisibility() == View.VISIBLE) || searchHolds)"));
+
+        final String screen = read(main + "GroupMessageListActivity.java");
+        assertTrue(screen.contains("messageSearchView.setIconifiedByDefault(true);"));
+        assertFalse(screen.contains("messageSearchView.setIconifiedByDefault(false);"));
+        assertTrue(body(screen, "messageSearchView.setOnCloseListener(").contains("exitGroupSearchMode();"));
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length()))
+        {
+            n++;
+        }
+        return n;
+    }
+
     private static String read(final String path)
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

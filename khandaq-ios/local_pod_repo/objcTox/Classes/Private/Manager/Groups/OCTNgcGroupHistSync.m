@@ -616,10 +616,13 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         ? messageText.groupPeerName
         : [self peerNameForKeptPubkeyHex:keptPubkeyHex senderPeerId:senderPeerId groupNumber:groupNumber];
 
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 6): with the moment the row is dated by here, a
+    // member's text that waited by when its 02 69 said it was written, as a file goes (01 03); ours and every other text
+    // by dateInterval, as before. The signed twin takes the same time.
     return [self buildSyncMessagePacketForMessageText:messageText
                                        senderPubkeyHex:senderPubkeyHex
                                               peerName:peerName
-                                         dateInterval:message.dateInterval
+                                         dateInterval:[message shownDateInterval]
                                           groupNumber:groupNumber
                                            signedTwin:signedTwin];
 }

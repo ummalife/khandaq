@@ -436,6 +436,22 @@ public class AirMessageMenuWiringTest
                       "finalViewcontainer=itemView.findViewById(R.id.layout_message_container);",
                       "if(container!=null&&tv.getMovementMethod()!=null){"
                       + "tv.setOnLongClickListener(v->container.performLongClick());}");
+        // KHANDAQ (MSG-17): the caption of an album and the words of the line of a forwarded picture are shown there
+        // too, in the caption of the row of their file, so what the shared vectors say of a caption
+        // (AirMessageLinksTest) is said of them; the menu of an album takes its links from its caption.
+        assertTrue(bare(body(read(JAVA + "MediaAlbumUi.java"),
+                             "private static void drawAlbum(final Context context, final View itemView, "
+                             + "final Album album)"))
+                           .contains("ChatCaptionHelper.show_caption(itemView,caption,album.captionEdited());"));
+        assertTrue(bare(body(read(JAVA + "ForwardLineUi.java"),
+                             "static void bindFile(final View itemRoot, final Object file, "
+                             + "@Nullable final Object line, final AirBubbleFill fill)"))
+                           .contains("ChatCaptionHelper.show_caption(itemRoot,shown.words.trim().isEmpty()?null:"
+                                     + "shown.words.trim(),false);"));
+        assertTrue(bare(source).contains(
+                "held.text=(held.album!=null)?held.album.captionText(context):directCaption(m);"));
+        assertTrue(bare(source).contains(
+                "held.text=(held.album!=null)?held.album.captionText(context):groupCaption(m);"));
 
         // It copies the link, not the words, says so, and has its row: the words and the glyph.
         final String popup = bare(source);

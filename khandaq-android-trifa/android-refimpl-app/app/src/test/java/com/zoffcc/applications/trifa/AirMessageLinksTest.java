@@ -196,6 +196,92 @@ public class AirMessageLinksTest
         assertEquals(Collections.emptyList(), failures);
     }
 
+    @Test
+    public void a_forwarded_text_links_its_words_and_copy_link_takes_nothing_of_its_line() throws Exception
+    {
+        // KHANDAQ (MSG-17): the words of a forwarded text are linked as any text's (MessageListHolder_text_*: the words
+        // under the line, AirForward.words), and Copy link, which reads the line with them (AirMessagePopup:
+        // cleanForClipboard), takes their first link: the line holds none, as a name that writes an address is
+        // written there cleaned of its signs (docs/NAMES.md), and the line is no link (AirTranscript.bindForward).
+        final String named = "Visit https://elsewhere.example/x";
+        final List<String> failures = new ArrayList<>();
+        for (final JsonElement e : WebAddressVectors.cases())
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final String id = c.get("id").getAsString();
+            final String written = AirForward.write(AirForward.Where.PERSON, false, named, true, "QA", c.get("text")
+                    .getAsString(), false, null, "Forwarded");
+            if (written == null || !written.contains("\n"))
+            {
+                failures.add(id + ": no forward written: " + written);
+                continue;
+            }
+            final String line = written.substring(0, written.indexOf('\n'));
+            if (!line.contains("Visit") || !AirMessageLinks.links(line).isEmpty())
+            {
+                failures.add(id + ": the line over it links " + AirMessageLinks.links(line) + ": " + line);
+            }
+            final List<String> expected = WebAddressVectors.links(c);
+            final String body = MessageReplyHelper.parse(written).bodyText;
+            final String words = AirLongText.shown(AirForward.words(body), null);
+            final List<String> shown = shownLinks(bubble(ApplicationProvider.getApplicationContext(), words));
+            if (!expected.equals(shown))
+            {
+                failures.add(id + ": shown " + shown + ", not " + expected);
+            }
+            // What the menu of a forwarded text takes its words from (AirMessagePopup: cleanForClipboard of the text).
+            final String copied = AirMessageLinks.linkToCopy(GroupMentionHelper.cleanForClipboard(written), null);
+            final String first = expected.isEmpty() ? null : expected.get(0);
+            if ((first == null) ? (copied != null) : !first.equals(copied))
+            {
+                failures.add(id + ": copied " + copied + ", not " + first);
+            }
+        }
+        assertEquals(Collections.emptyList(), failures);
+    }
+
+    @Test
+    public void the_links_stay_where_the_shared_vectors_end_them_while_a_search_marks_its_query() throws Exception
+    {
+        // KHANDAQ (MSG-17 with MSG-13): while the search of a chat marks its query in a text and in a caption
+        // (setAutoLinkTextHighlight), their links are the same, the query marked inside an address too.
+        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final EmojiTextViewLinks caption = captionRow(activity, new String[1]);
+        final String before = MessageListFragment.search_messages_text;
+        final List<String> failures = new ArrayList<>();
+        try
+        {
+            for (final String query : new String[]{"e", "https", "/"})
+            {
+                MessageListFragment.search_messages_text = query;
+                for (final JsonElement e : WebAddressVectors.cases())
+                {
+                    final JsonObject c = e.getAsJsonObject();
+                    final String words = c.get("text").getAsString();
+                    final List<String> expected = WebAddressVectors.links(c);
+                    final EmojiTextViewLinks text = new EmojiTextViewLinks(activity);
+                    text.setCustomRegex(TOXURL_PATTERN);
+                    text.addAutoLinkMode(ChatLinkModes.words());
+                    text.setAutoLinkTextHighlight(words, query);
+                    ChatCaptionHelper.show_caption((View) caption.getParent(), words);
+                    shadowOf(Looper.getMainLooper()).idle();
+                    final List<String> shownText = shownLinks(text);
+                    final List<String> shownCaption = shownLinks(caption);
+                    if (!expected.equals(shownText) || !expected.equals(shownCaption))
+                    {
+                        failures.add("\"" + query + "\" " + c.get("id").getAsString() + ": " + expected + " but text "
+                                     + shownText + ", caption " + shownCaption);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            MessageListFragment.search_messages_text = before;
+        }
+        assertEquals(Collections.emptyList(), failures);
+    }
+
     // ---- the inks of a caption's links ----
 
     @Test

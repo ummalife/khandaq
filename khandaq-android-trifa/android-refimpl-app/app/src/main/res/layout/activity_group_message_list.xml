@@ -527,6 +527,9 @@
                     android:visibility="gone" />
             </LinearLayout>
 
+            <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
+            <include layout="@layout/chat_search_steps" />
+
             <!-- In place of the composer when you may only read: why, and whom to write to instead. -->
             <LinearLayout
                 android:id="@+id/air_group_read_only"

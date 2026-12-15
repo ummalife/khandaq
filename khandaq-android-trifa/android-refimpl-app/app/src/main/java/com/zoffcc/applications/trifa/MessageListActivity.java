@@ -74,6 +74,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.view.ActionMode;
@@ -223,6 +224,12 @@ public class MessageListActivity extends KqActivity
     private boolean pendingCallAfterPermission = false;
     CustomSpinner spinner_filter_msgs = null;
     SearchView messageSearchView = null;
+    /** KHANDAQ (MSG-13): the search of the chat, its steps on the bar where the field of the message stands. */
+    ChatSearchSession<Message> chatSearch = null;
+    /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
+    private int composerShownBeforeSearch = View.VISIBLE;
+    private int composerHintShownBeforeSearch = View.VISIBLE;
+    private boolean searchTookComposer = false;
 
     Handler mla_handler = null;
     static Handler mla_handler_s = null;
@@ -321,6 +328,59 @@ public class MessageListActivity extends KqActivity
             exitChatSearchMode();
             return false;
         });
+        // KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md): the search leaves the log whole, brings what it finds to
+        // the middle and steps through it on the bar where the field of the message stands (ChatSearchSession).
+        chatSearch = new ChatSearchSession<>(new ChatSearchSession.Host<Message>()
+        {
+            @Override
+            public List<Message> messages()
+            {
+                final MessageListFragment log = MainActivity.message_list_fragment;
+                return (log == null) ? new ArrayList<>() : log.search_messages();
+            }
+
+            @Override
+            public long idOf(final Message m)
+            {
+                return m.id;
+            }
+
+            @Override
+            public String sourceOf(final Message m)
+            {
+                return m.TRIFA_MESSAGE_TYPE + "\n" + m.text + "\n" + m.filename_fullpath;
+            }
+
+            @Override
+            public String wordsOf(final Message m)
+            {
+                return ChatSearchWords.of(m);
+            }
+
+            @Override
+            public void bringUp(final long id)
+            {
+                final MessageListFragment log = MainActivity.message_list_fragment;
+                if (log != null)
+                {
+                    log.bring_up_search_match(id);
+                }
+            }
+
+            @Override
+            public void highlight(@Nullable final String query)
+            {
+                final MessageListFragment log = MainActivity.message_list_fragment;
+                if (log != null)
+                {
+                    log.search_highlight(query);
+                }
+                else
+                {
+                    search_messages_text = query;
+                }
+            }
+        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)));
 
         spinner_filter_msgs = (CustomSpinner) findViewById(R.id.spinner_filter_msgs);
         // KHANDAQ (user request 17.08): attachments split into folders — documents, audio, voice notes.
@@ -493,78 +553,26 @@ public class MessageListActivity extends KqActivity
 
         messageSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener()
         {
-
             @Override
             public boolean onQueryTextSubmit(String query)
             {
-                // HelperGeneric.logI(TAG, "search:1:" + query);
-
-                if ((query == null) || (query.length() == 0))
+                // KHANDAQ (MSG-13): the search looks as it does for a change of the query; the log stays whole.
+                if (chatSearch != null)
                 {
-                    try
-                    {
-                        // all messages
-                        show_only_files = false;
-                        search_messages_text = null;
-                        MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
+                    chatSearch.ask(query);
                 }
-                else
-                {
-                    try
-                    {
-                        // all messages and search string
-                        show_only_files = false;
-                        search_messages_text = query;
-                        MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
-                }
-
                 return false;
             }
 
             @Override
             public boolean onQueryTextChange(String query)
             {
-                // HelperGeneric.logI(TAG, "search:2:" + query);
-
-                if ((query == null) || (query.length() == 0))
+                // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): looked for 250 ms after the last change, off the main
+                // thread; the log is never cut down to what is found.
+                if (chatSearch != null)
                 {
-                    try
-                    {
-                        // all messages
-                        show_only_files = false;
-                        MessageListFragment.search_messages_text = null;
-                        MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
+                    chatSearch.ask(query);
                 }
-                else
-                {
-                    try
-                    {
-                        // all messages and search string
-                        show_only_files = false;
-                        MessageListFragment.search_messages_text = query;
-                        MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
-                }
-
                 return true;
             }
         });
@@ -1795,6 +1803,11 @@ public class MessageListActivity extends KqActivity
     protected void onDestroy()
     {
         friend_is_typing = false;
+        // KHANDAQ (MSG-13): nothing the search asked for runs after the chat.
+        if (chatSearch != null)
+        {
+            chatSearch.close();
+        }
         if (airPanel != null)
         {
             airPanel.onDestroy();
@@ -3984,10 +3997,21 @@ public class MessageListActivity extends KqActivity
             messageSearchView.setIconified(false);
             messageSearchView.requestFocus();
         }
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps takes the place of the field.
+        searchTakesComposer(true);
+        if (chatSearch != null)
+        {
+            chatSearch.open();
+        }
     }
 
     private void exitChatSearchMode()
     {
+        if (chatSearch != null)
+        {
+            chatSearch.close();
+        }
+        searchTakesComposer(false);
         if (messageSearchView != null)
         {
             messageSearchView.setVisibility(View.GONE);
@@ -4011,18 +4035,57 @@ public class MessageListActivity extends KqActivity
     }
 
     /**
-     * KHANDAQ (inbox #46, under a search): closes the search as its X does, for a tap on a quote whose message the
-     * search left out. The query goes first, and its listener loads the whole log (onQueryTextChange); then the field
-     * folds and gives the header back (the close listener, exitChatSearchMode), the keyboard going with it.
+     * KHANDAQ (MSG-13): the field of the message and the line under it give their place to the bar of the steps while
+     * the search is open, and come back once it closes, as the chat's state is then.
      */
-    void closeChatSearch()
+    private void searchTakesComposer(final boolean takes)
     {
-        if (messageSearchView == null)
+        final View composer = findViewById(R.id.emoji_bar);
+        final View hint = findViewById(R.id.air_compose_hint_row);
+        if (takes && !searchTookComposer)
         {
-            return;
+            searchTookComposer = true;
+            if (composer != null)
+            {
+                composerShownBeforeSearch = composer.getVisibility();
+                composer.setVisibility(View.GONE);
+            }
+            if (hint != null)
+            {
+                composerHintShownBeforeSearch = hint.getVisibility();
+                hint.setVisibility(View.GONE);
+            }
         }
-        messageSearchView.setQuery("", false);
-        messageSearchView.setIconified(true);
+        else if (!takes && searchTookComposer)
+        {
+            // Only what the search took comes back: a closing with no search open leaves the field as it is. The
+            // line under it is the panel's to give back, below.
+            searchTookComposer = false;
+            if ((composer != null) && (composer.getVisibility() == View.GONE))
+            {
+                composer.setVisibility(composerShownBeforeSearch);
+            }
+            if ((airPanel == null) && (hint != null) && (hint.getVisibility() == View.GONE))
+            {
+                hint.setVisibility(composerHintShownBeforeSearch);
+            }
+        }
+        // The panel draws the line under the field again whenever the chat's state changes (its network, the counter
+        // of a long message): it keeps it away while the search holds the place, and gives it back as that state
+        // says once the search closes.
+        if (airPanel != null)
+        {
+            airPanel.searchHoldsTheField(takes);
+        }
+    }
+
+    /** KHANDAQ (MSG-13): the log changed and settled: an open search looks again (MessageListFragment). */
+    void chatSearchLogChanged()
+    {
+        if (chatSearch != null)
+        {
+            chatSearch.logChanged();
+        }
     }
 
     /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */

@@ -43,7 +43,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -198,56 +197,45 @@ public class ReplyReturnChatTest
     }
 
     @Test
-    public void under_a_search_the_reply_is_found_again_in_the_whole_log()
+    public void under_a_search_the_log_is_whole_and_the_reply_is_found_again_at_once()
     {
-        final List<Message> log = directLog();
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a search leaves the log whole.
         MessageListFragment.search_messages_text = "tea";
         final ReplyTargetSearchTest.Jumps jumps = new ReplyTargetSearchTest.Jumps(context);
-        final MessageListFragment chat = directChat(searched(log, "tea"), jumps);
-        assertEquals(2, chat.adapter.getItemCount());
+        final MessageListFragment chat = directChat(directLog(), jumps);
+        assertEquals(6, chat.adapter.getItemCount());
 
-        // "Yes, tea and the dates" is row 1 of the search; the message it quotes is not in it
-        tapQuote(chat.listingsView, 1);
-        ShadowLooper.idleMainLooper();
-        assertTrue(jumps.targets.isEmpty());
-        // the search closed; the whole log comes, the list lays it out, and the tap is made again
-        chat.adapter.add_list_clear(new ArrayList<>(log));
-        lay(chat.listingsView);
-        chat.on_log_loaded();
+        // "Yes, tea and the dates" (row 4) quotes "Bring the dates, please" (row 2): it comes at once
+        tapQuote(chat.listingsView, 4);
         ShadowLooper.idleMainLooper();
         assertEquals(Collections.singletonList(2), jumps.targets);
 
-        // the way back leads to the reply where the whole log has it, and only once
+        // the way back leads to the reply, and only once
         assertTrue(chat.back_to_reply());
         assertEquals(Arrays.asList(2, 4), jumps.targets);
         assertFalse(chat.back_to_reply());
+        assertEquals("tea", MessageListFragment.search_messages_text);
     }
 
     @Test
-    public void a_quote_tapped_while_the_whole_log_comes_leaves_its_reply_too()
+    public void under_a_search_two_quotes_tapped_leave_both_replies_on_the_way_back()
     {
-        final List<Message> log = directLog();
         MessageListFragment.search_messages_text = "tea";
         final ReplyTargetSearchTest.Jumps jumps = new ReplyTargetSearchTest.Jumps(context);
-        final MessageListFragment chat = directChat(searched(log, "tea"), jumps);
+        final MessageListFragment chat = directChat(directLog(), jumps);
 
-        // "Yes, tea and the dates" (row 1 of the search), then, before the whole log is in, "Shall I bring tea as
-        // well?" (row 0), whose quote names the question: the jump goes there once the log is in
-        tapQuote(chat.listingsView, 1);
-        tapQuote(chat.listingsView, 0);
+        // "Yes, tea and the dates" (row 4), then "Shall I bring tea as well?" (row 3), whose quote names the question
+        tapQuote(chat.listingsView, 4);
         ShadowLooper.idleMainLooper();
-        assertTrue(jumps.targets.isEmpty());
-        chat.adapter.add_list_clear(new ArrayList<>(log));
-        lay(chat.listingsView);
-        chat.on_log_loaded();
+        tapQuote(chat.listingsView, 3);
         ShadowLooper.idleMainLooper();
-        assertEquals(Collections.singletonList(0), jumps.targets);
+        assertEquals(Arrays.asList(2, 0), jumps.targets);
 
         // back to the reply tapped last, then to the one before it
         assertTrue(chat.back_to_reply());
-        assertEquals(Arrays.asList(0, 3), jumps.targets);
+        assertEquals(Arrays.asList(2, 0, 3), jumps.targets);
         assertTrue(chat.back_to_reply());
-        assertEquals(Arrays.asList(0, 3, 4), jumps.targets);
+        assertEquals(Arrays.asList(2, 0, 3, 4), jumps.targets);
         assertFalse(chat.back_to_reply());
     }
 
@@ -535,18 +523,6 @@ public class ReplyReturnChatTest
         return (id >>> 24) == 0x7f;
     }
 
-    private static List<Message> searched(final List<Message> log, final String words)
-    {
-        final List<Message> kept = new ArrayList<>();
-        for (final Message m : log)
-        {
-            if (m.text.toLowerCase(Locale.ROOT).contains(words))
-            {
-                kept.add(m);
-            }
-        }
-        return kept;
-    }
 
     private static String tail(final String key)
     {

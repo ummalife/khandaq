@@ -41,6 +41,7 @@ import android.webkit.MimeTypeMap;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 
+import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -3592,6 +3593,46 @@ public class HelperFiletransfer
         return isVoiceMessagePath(display_name_from_message_text(message.text));
     }
 
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2 rule 2): the name a voice note of a person's chat carries
+     * (voice_ and eight hex digits, .file.m4a), display-safe, which a search finds it by as iOS and the desktop do; its entry shows no name
+     * (looksLikeInternalFtName). Null for anything else.
+     */
+    @Nullable
+    static String voiceNoteName(@Nullable final Message message)
+    {
+        if (!isVoiceMessage(message))
+        {
+            return null;
+        }
+        return carriedName(display_name_from_message_text(message.text), message.filename_fullpath);
+    }
+
+    /** KHANDAQ (MSG-13): the name a voice note of a group carries, as {@link #voiceNoteName(Message)}; else null. */
+    @Nullable
+    static String groupVoiceNoteName(@Nullable final GroupMessage message)
+    {
+        if (!isGroupVoiceMessage(message))
+        {
+            return null;
+        }
+        final String name = NameRules.sanitizeDisplayText(message.file_name);
+        return carriedName(NameRules.shownFileName(name).isEmpty() ? display_name_from_message_text(message.text) : name,
+                           message.filename_fullpath);
+    }
+
+    /** The first of a name and the last part of a path that is a name to show; null for none. */
+    @Nullable
+    private static String carriedName(@Nullable final String name, @Nullable final String path)
+    {
+        if ((name != null) && !NameRules.shownFileName(name).isEmpty())
+        {
+            return name;
+        }
+        final String last = NameRules.sanitizeDisplayText(basenameFromPath(path));
+        return NameRules.shownFileName(last).isEmpty() ? null : last;
+    }
+
     static boolean isAudioMessage(Context context, Message message)
     {
         if (isVoiceMessage(message))
@@ -3788,6 +3829,21 @@ public class HelperFiletransfer
 
         // KHANDAQ (12.12.2026, docs/NAMES.md section 8): a name that is only an extension (".pdf") is no name either:
         // the word File stands in its place, as for an empty one.
+        final String name = outgoingFileName(message);
+        return (name != null) ? name : context.getString(R.string.chat_ft_generic_file);
+    }
+
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2 rule 2): the name of a file of a person's chat as its entry shows
+     * it, display-safe; null when it has none to show (the word File stands there).
+     */
+    @Nullable
+    static String outgoingFileName(@Nullable final Message message)
+    {
+        if (message == null)
+        {
+            return null;
+        }
         String name = display_name_from_message_text(message.text);
         if ((name != null) && (!NameRules.shownFileName(name).isEmpty()) && (!looksLikeInternalFtName(name)))
         {
@@ -3799,8 +3855,7 @@ public class HelperFiletransfer
         {
             return name;
         }
-
-        return context.getString(R.string.chat_ft_generic_file);
+        return null;
     }
 
     static String resolve_attachment_display_name(final Context context, final Uri uri, final String preferredName)
@@ -3977,7 +4032,21 @@ public class HelperFiletransfer
         {
             return context.getString(R.string.voice_message_label);
         }
+        final String name = groupFileName(message);
+        return (name != null) ? name : context.getString(R.string.chat_ft_generic_file);
+    }
 
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2 rule 2): the name of a file of a group as its entry shows it,
+     * display-safe; null when it has none to show (the word File stands there).
+     */
+    @Nullable
+    static String groupFileName(@Nullable final GroupMessage message)
+    {
+        if (message == null)
+        {
+            return null;
+        }
         // KHANDAQ (docs/NAMES.md §8): display-safe whichever it is.
         // KHANDAQ (12.12.2026, docs/NAMES.md section 8): a name that is only an extension is no name either.
         String name = NameRules.sanitizeDisplayText(message.file_name);
@@ -3993,7 +4062,7 @@ public class HelperFiletransfer
         {
             return name;
         }
-        return context.getString(R.string.chat_ft_generic_file);
+        return null;
     }
 
     static boolean isSmallOutgoingFile(Message message)

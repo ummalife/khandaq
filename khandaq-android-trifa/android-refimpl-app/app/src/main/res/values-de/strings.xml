@@ -412,6 +412,9 @@
     <string name="global_search_section_chats">Kontakte und Gruppen:</string>
     <string name="global_search_section_messages">Nachrichten:</string>
     <string name="global_search_no_results">Nichts gefunden</string>
+    <string name="chat_search_counter_format">%1$d von %2$d</string>
+    <string name="chat_search_older">Früheres Ergebnis</string>
+    <string name="chat_search_newer">Späteres Ergebnis</string>
     <string name="pin_set_title">PIN festlegen</string>
     <string name="pin_delete">Löschen</string>
     <string name="chat_list_no_messages">Keine Nachrichten</string>

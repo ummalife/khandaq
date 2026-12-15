@@ -83,7 +83,7 @@ final class ReplyReturn
 
     /**
      * The row of {@code list} whose quote's tap is going to {@code meta}'s message now; NO_POSITION for a jump no tap
-     * on this list makes (the tap made again once a search's log is in, ReplyTargetSearch).
+     * on this list makes.
      */
     static int tappedRow(@NonNull final RecyclerView list, @Nullable final MessageReplyHelper.ReplyMeta meta)
     {

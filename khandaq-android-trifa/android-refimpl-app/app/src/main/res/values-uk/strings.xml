@@ -418,6 +418,9 @@
     <string name="global_search_section_chats">Контакти й групи:</string>
     <string name="global_search_section_messages">Повідомлення:</string>
     <string name="global_search_no_results">Нічого не знайдено</string>
+    <string name="chat_search_counter_format">%1$d з %2$d</string>
+    <string name="chat_search_older">Попередній результат</string>
+    <string name="chat_search_newer">Наступний результат</string>
     <string name="pin_set_title">Встановіть PIN-код</string>
     <string name="pin_delete">Видалити</string>
     <string name="chat_list_no_messages">Немає повідомлень</string>

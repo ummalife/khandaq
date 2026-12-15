@@ -201,6 +201,7 @@ final class AirFileEntry
         e.video = mime != null && mime.startsWith("video/");
         e.picture = e.video || (mime != null && mime.startsWith("image/"));
         e.name = ChatMediaHelper.messageMediaDisplayLabel(context, m);
+        e.searchName = HelperFiletransfer.outgoingFileName(m);
         e.fileName = directFileName(m);
         e.path = m.filename_fullpath;
         e.state = directState(m, outgoing, HelperFiletransfer.is_message_file_complete(m));
@@ -524,6 +525,7 @@ final class AirFileEntry
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
         e.name = ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
+        e.searchName = HelperFiletransfer.groupFileName(m);
         e.fileName = m.file_name;
         e.fileId = m.msg_id_hash;
         e.community = KhandaqCommunity.isCommunity(m.group_identifier);
@@ -1014,7 +1016,12 @@ final class AirFileEntry
         }
         if (v.name != null)
         {
-            v.name.setText(e.name);
+            // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): the name a search found the file by shows its places; a
+            // word that stands for it (Photo, Voice message) is not what it was found by.
+            final boolean named = (e.searchName != null) && e.searchName.equals(String.valueOf(e.name));
+            v.name.setText(named ? ChatSearchMarks.marked(e.name, e.group ? GroupMessageListFragment.group_search_messages_text
+                                                                          : MessageListFragment.search_messages_text)
+                                 : e.name);
             v.name.setTextColor(ink);
         }
         if (v.size != null)
@@ -1859,6 +1866,9 @@ final class AirFileEntry
         long total;
         long done;
         CharSequence name = "";
+        /** KHANDAQ (MSG-13): the name a search finds it by (HelperFiletransfer.outgoingFileName); null for none. */
+        @Nullable
+        String searchName;
         @Nullable
         String path;
         @Nullable

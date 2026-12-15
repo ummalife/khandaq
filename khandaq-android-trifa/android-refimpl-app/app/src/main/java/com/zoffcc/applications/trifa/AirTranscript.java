@@ -50,8 +50,6 @@ import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Supplier;
 
-import static com.zoffcc.applications.trifa.GroupMessageListFragment.group_search_messages_text;
-import static com.zoffcc.applications.trifa.MessageListFragment.search_messages_text;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 
@@ -687,8 +685,10 @@ final class AirTranscript
         }
 
         bindTime(views, timeText(context, m, outgoing));
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2): the line of a forward is not what a search finds a
+        // message by, and shows no place of its query.
         bindForward(views, shown == null ? null : shown.line, () -> HelperFriend.contact_fallback_label(m.tox_friendpubkey),
-                    fill, search_messages_text);
+                    fill, null);
 
         if (views.group != null)
         {
@@ -1191,7 +1191,7 @@ final class AirTranscript
 
         bindTime(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)));
         bindForward(views, shown == null ? null : shown.line,
-                    () -> HelperFriend.member_fallback_label(m.tox_group_peer_pubkey), fill, group_search_messages_text);
+                    () -> HelperFriend.member_fallback_label(m.tox_group_peer_pubkey), fill, null);
         if (views.group != null)
         {
             styleQuote(views.group, parsed == null ? null : parsed.reply, fill, true);

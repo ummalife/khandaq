@@ -191,15 +191,14 @@ final class AirLongText
         return floor == 0 ? 0 : MessageSplitter.wholeCharacterCut(text, floor);
     }
 
-    /** The first match of search in text, ignoring case as the highlight does, or -1. */
+    /**
+     * The first place of search in text, as the highlight finds it (ChatSearch.places: folded, docs/CHAT-SEARCH.md
+     * section 2), or -1.
+     */
     private static int firstMatch(final String text, final String search)
     {
-        if (search == null || search.isEmpty())
-        {
-            return -1;
-        }
-        final int match = text.toLowerCase().indexOf(search.toLowerCase());
-        return match < text.length() ? match : -1;
+        final java.util.List<int[]> places = ChatSearch.places(search, text);
+        return ((places == null) || places.isEmpty()) ? -1 : places.get(0)[0];
     }
 
     /** How many line breaks lie in text[from, to); a CR LF counts once. */

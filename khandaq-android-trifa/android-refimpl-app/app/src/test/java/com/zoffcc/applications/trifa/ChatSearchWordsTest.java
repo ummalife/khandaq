@@ -1,0 +1,175 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.preference.PreferenceManager;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Collections;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+/**
+ * KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md section 2 rule 2): what a message is found by (ChatSearchWords), the
+ * words its bubble shows: a text without the quote of a reply, the markup of a mention or the line of a forward, as
+ * the choice of Text formatting draws it (Hide the marks leaves them out; Keep the marks and Off keep them); a place by
+ * its coordinates; a file by its name as its entry shows it, a voice note's too; a line of the service by none.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ChatSearchWordsTest
+{
+    private static final String PERSON = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2BBBB0002";
+    private static final String PEER = "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3CCCC0003";
+
+    private SharedPreferences prefs;
+    private int look;
+
+    @Before
+    public void keepTheMarks()
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        look = ChatWordsLook.textFormatting();
+        ChatWordsLook.setTextFormatting(prefs, TextFormat.KEEP);
+    }
+
+    @After
+    public void theLookBack()
+    {
+        ChatWordsLook.setTextFormatting(prefs, look);
+    }
+
+    @Test
+    public void a_text_by_its_words()
+    {
+        assertEquals("Sent you the route plan", ChatSearchWords.of(direct(0, "Sent you the route plan")));
+    }
+
+    @Test
+    public void a_reply_without_its_quote()
+    {
+        final MessageReplyHelper.ReplyMeta quoted = new MessageReplyHelper.ReplyMeta();
+        quoted.localMessageId = 903;
+        quoted.senderPubkeyTail = "BBBB0002";
+        quoted.sortTimestampMs = 1_795_870_000_000L;
+        quoted.senderName = "Bilal";
+        quoted.previewText = "Bring the dates, please";
+        final String wire = MessageReplyHelper.encode(quoted, "Yes, tea and the dates");
+        assertEquals("Yes, tea and the dates", ChatSearchWords.of(direct(0, wire)));
+    }
+
+    @Test
+    public void a_forward_without_its_line()
+    {
+        final String forwarded = AirForward.write(AirForward.Where.PERSON, false, null, true, "Bilal", "the route plan",
+                                                  false, null, "Nobody");
+        assertEquals("the route plan", ChatSearchWords.of(direct(1, forwarded)));
+    }
+
+    @Test
+    public void formatted_words_as_the_choice_draws_them()
+    {
+        final Message bold = direct(0, "Take the *north* exit, see https://example.org/a_b_c");
+        assertEquals("Keep the marks", "Take the *north* exit, see https://example.org/a_b_c", ChatSearchWords.of(bold));
+        ChatWordsLook.setTextFormatting(prefs, TextFormat.HIDE);
+        assertEquals("Hide the marks: no mark, a link whole", "Take the north exit, see https://example.org/a_b_c",
+                     ChatSearchWords.of(bold));
+        ChatWordsLook.setTextFormatting(prefs, TextFormat.OFF);
+        assertEquals("Off", "Take the *north* exit, see https://example.org/a_b_c", ChatSearchWords.of(bold));
+    }
+
+    @Test
+    public void a_place_by_the_coordinates_its_bubble_shows()
+    {
+        assertEquals("41.00824, 28.97836",
+                     ChatSearchWords.of(direct(0, HelperLocationMessage.encode(41.008237, 28.978359))));
+    }
+
+    @Test
+    public void a_file_by_its_name_a_voice_note_too()
+    {
+        final Message pdf = direct(0, "the-route.pdf");
+        pdf.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        assertEquals("the-route.pdf", ChatSearchWords.of(pdf));
+        final Message voice = direct(0, null);
+        voice.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        voice.filename_fullpath = "/data/kq/voice_1A2B3C4D.file.m4a";
+        assertEquals("voice_1A2B3C4D.file.m4a", ChatSearchWords.of(voice));
+        final Message nameless = direct(0, ".pdf");
+        nameless.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        assertNull("no name to show: the word File stands there", ChatSearchWords.of(nameless));
+    }
+
+    @Test
+    public void a_line_of_the_service_by_none()
+    {
+        final Message timer = direct(1, "You set messages to auto-delete after 1 hour.");
+        timer.message_id = -1;
+        timer.resend_count = AutoDeleteFriend.LINE_RESEND_COUNT;
+        assertNull("the line of a timer", ChatSearchWords.of(timer));
+        final Message call = direct(1, "Outgoing call");
+        call.message_id = -1;
+        call.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
+        assertNull("a call", ChatSearchWords.of(call));
+        final Message paging = direct(0, "show older");
+        paging.tox_friendpubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+        assertNull("a row of the app", ChatSearchWords.of(paging));
+        assertNull(ChatSearchWords.of((Message) null));
+    }
+
+    @Test
+    public void a_groups_text_without_the_markup_of_its_mention_and_its_file_by_name()
+    {
+        final GroupMentionHelper.MentionEntry bilal = new GroupMentionHelper.MentionEntry();
+        bilal.pubkey = PEER;
+        bilal.handle = "bilal";
+        final List<GroupMentionHelper.MentionEntry> mentions = Collections.singletonList(bilal);
+        final GroupMessage text = group(GroupMentionHelper.encodeMentionsBlock("@bilal the route plan", mentions));
+        assertEquals("@bilal the route plan", ChatSearchWords.ofGroup(text));
+
+        final GroupMessage file = group("the-route.pdf");
+        file.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        file.file_name = "the-route.pdf";
+        assertEquals("the-route.pdf", ChatSearchWords.ofGroup(file));
+
+        final GroupMessage line = group("Bilal joined the group");
+        line.tox_group_peer_pubkey = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
+        assertNull("a line of the service", ChatSearchWords.ofGroup(line));
+        assertNull(ChatSearchWords.ofGroup(null));
+    }
+
+    private static Message direct(final int direction, final String text)
+    {
+        final Message m = new Message();
+        m.tox_friendpubkey = PERSON;
+        m.direction = direction;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.message_id = 7;
+        m.text = text;
+        return m;
+    }
+
+    private static GroupMessage group(final String text)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.group_identifier = "a1b2c3";
+        m.tox_group_peer_pubkey = PEER;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
+        m.text = text;
+        return m;
+    }
+}

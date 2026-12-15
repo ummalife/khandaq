@@ -39,9 +39,10 @@ public class GroupSystemLineWiringTest
         assertTrue(entry.contains(bare("final AirSystemLine.MemberTap openMember = (from, key) -> { if (!is_selected) {"
                                        + " GroupMessageListActivity.open_group_peer_info_activity(from.getContext(), key,"
                                        + " m.group_identifier); } };")));
-        // The key is the one the row was written with; a row stored before is its words.
+        // The key is the one the row was written with; a row stored before is its words. KHANDAQ (MSG-13): a line of
+        // the service is never found by a search, and shows no place of its query.
         assertTrue(entry.contains(bare("AirSystemLine.bind(textView, systemLine, selfKeyOf(m.group_identifier),"
-                                       + " AirSystemLine.style(context), openMember, group_search_messages_text);")));
+                                       + " AirSystemLine.style(context), openMember, null);")));
         // Every other text takes the names' taps and buttons off, and its mentions and links as before.
         assertTrue(entry.contains(bare("} else { AirSystemLine.clear(textView); textView.setCustomRegex(TOXURL_PATTERN);"
                                        + " if (!locationBound) { GroupMessageBubbleTextHelper.bind(textView, parsedGroup,"

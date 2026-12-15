@@ -415,6 +415,9 @@
     <string name="global_search_section_chats">Contatti e gruppi:</string>
     <string name="global_search_section_messages">Messaggi:</string>
     <string name="global_search_no_results">Nessun risultato</string>
+    <string name="chat_search_counter_format">%1$d di %2$d</string>
+    <string name="chat_search_older">Risultato precedente</string>
+    <string name="chat_search_newer">Risultato successivo</string>
     <string name="pin_set_title">Imposta un PIN</string>
     <string name="pin_delete">Elimina</string>
     <string name="chat_list_no_messages">Nessun messaggio</string>

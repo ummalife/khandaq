@@ -619,7 +619,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                 }
             };
             AirSystemLine.bind(textView, systemLine, selfKeyOf(m.group_identifier), AirSystemLine.style(context),
-                               openMember, group_search_messages_text);
+                               openMember, null);
         }
         else
         {

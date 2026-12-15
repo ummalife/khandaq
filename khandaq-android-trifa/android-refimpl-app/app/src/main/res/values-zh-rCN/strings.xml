@@ -512,6 +512,9 @@
     <string name="global_search_section_chats">联系人和群组：</string>
     <string name="global_search_section_messages">消息：</string>
     <string name="global_search_no_results">未找到相关内容</string>
+    <string name="chat_search_counter_format">第 %1$d 条，共 %2$d 条</string>
+    <string name="chat_search_older">上一个结果</string>
+    <string name="chat_search_newer">下一个结果</string>
     <string name="pin_set_title">设置 PIN 码</string>
     <string name="pin_delete">删除</string>
     <string name="chat_list_no_messages">暂无消息</string>

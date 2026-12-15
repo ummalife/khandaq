@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the steps through the messages a search in a conversation finds,
+    where the field of the message stands while the search is open (ChatSearchSession.Bar): "%1 of %2" counted from the
+    newest message found, or Nothing found; up to an older message, down to a newer one.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chat_search_steps"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/air_bg_composer"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_16"
+    android:paddingTop="@dimen/kq_space_4"
+    android:paddingEnd="@dimen/kq_space_4"
+    android:paddingBottom="@dimen/kq_space_4"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/chat_search_counter"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:ellipsize="end"
+        android:fontFeatureSettings="tnum"
+        android:maxLines="1"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/TextAppearance.KQ.Body"
+        android:textColor="?attr/kqInk2" />
+
+    <ImageButton
+        android:id="@+id/chat_search_older"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
+        android:contentDescription="@string/chat_search_older"
+        android:scaleType="center"
+        android:src="@drawable/kq_ic_arrow_up"
+        app:tint="?attr/kqInk2" />
+
+    <ImageButton
+        android:id="@+id/chat_search_newer"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
+        android:contentDescription="@string/chat_search_newer"
+        android:rotation="180"
+        android:scaleType="center"
+        android:src="@drawable/kq_ic_arrow_up"
+        app:tint="?attr/kqInk2" />
+</LinearLayout>

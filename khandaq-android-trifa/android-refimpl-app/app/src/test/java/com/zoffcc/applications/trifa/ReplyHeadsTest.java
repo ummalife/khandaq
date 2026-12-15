@@ -94,6 +94,8 @@ public class ReplyHeadsTest
         ChatReplyPreviewController.clear();
         MessageListFragment.search_messages_text = null;
         GroupMessageListFragment.group_search_messages_text = null;
+        MessageListFragment.show_only_files = false;
+        GroupMessageListFragment.group_show_only_files = false;
         MainActivity.message_list_fragment = directShown;
         MainActivity.group_message_list_fragment = groupShown;
         TrifaToxService.orma = null;
@@ -123,10 +125,11 @@ public class ReplyHeadsTest
             {
                 shown.read(says + r, r.getAsJsonObject());
             }
-            final Chat searched = new Chat(one, false);
+            // A log that leaves the rows out: the files alone (KHANDAQ (MSG-13): a search leaves the log whole).
+            final Chat filesAlone = new Chat(one, false);
             for (final JsonElement r : one.getAsJsonArray("reads"))
             {
-                searched.read("Under a search. " + says + r, r.getAsJsonObject());
+                filesAlone.read("Under the files alone. " + says + r, r.getAsJsonObject());
             }
         }
     }
@@ -709,8 +712,8 @@ public class ReplyHeadsTest
                     }
                 }
             }
-            MessageListFragment.search_messages_text = shown ? null : "lesson";
-            GroupMessageListFragment.group_search_messages_text = shown ? null : "lesson";
+            MessageListFragment.show_only_files = !shown;
+            GroupMessageListFragment.group_show_only_files = !shown;
             if (group)
             {
                 showGroup(shown ? groupMessages.toArray(new GroupMessage[0])

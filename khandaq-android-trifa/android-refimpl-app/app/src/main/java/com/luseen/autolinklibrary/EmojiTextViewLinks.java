@@ -215,27 +215,25 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
         {
             return spannableString;
         }
-        String lowercaseOriginalString = originalText.toLowerCase();
-        String lowercaseTextToHighlight = textToHighlight.toLowerCase();
         if (colorAlpha < 1)
         {
             highlightColor = ColorUtils.setAlphaComponent(highlightColor, ((int) (255 * colorAlpha)));
         }
 
-        //Search for all occurrences of the keyword in the string
-        int indexOfKeyword = (ignoreCase) ? lowercaseOriginalString.indexOf(
-                lowercaseTextToHighlight) : originalText.indexOf(textToHighlight);
-
-        while (indexOfKeyword != -1)
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2): the places of the query in the words shown, found as the
+        // search finds a message: both folded by Unicode's simple case folding, whatever the language of the device,
+        // no normalization; each after the end of the one before. The old lowering by the device's language took
+        // a capital I with a dot above to two units and moved every mark after it.
+        final java.util.List<int[]> places = ignoreCase
+                ? com.zoffcc.applications.trifa.ChatSearch.places(textToHighlight, originalText) : null;
+        if (places == null)
         {
-            //Create a background color span on the keyword
-            spannableString.setSpan(new BackgroundColorSpan(highlightColor), indexOfKeyword,
-                                    indexOfKeyword + (textToHighlight.length()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-
-            //Get the next index of the keyword
-            indexOfKeyword = (ignoreCase) ? lowercaseOriginalString.indexOf(lowercaseTextToHighlight, (indexOfKeyword) +
-                                                                                                      textToHighlight.length()) : originalText.indexOf(
-                    textToHighlight, (indexOfKeyword) + textToHighlight.length());
+            return spannableString;
+        }
+        for (final int[] place : places)
+        {
+            spannableString.setSpan(new BackgroundColorSpan(highlightColor), place[0], place[0] + place[1],
+                                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         return spannableString;
     }
@@ -306,11 +304,14 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
         return shown.subSequence(start, end).toString();
     }
 
+    /** KHANDAQ (MSG-13): the ground of a place of a search's query, in a bubble and wherever a message shows one. */
+    public static final int SEARCH_MARK = Color.YELLOW;
+
     public void setAutoLinkTextHighlight(String text, String highlight_text)
     {
         Spannable spannableString = makeSpannableString(text);
         setText(spannableString, BufferType.SPANNABLE);
-        buildHighlightString(this, highlight_text, true, Color.YELLOW, 1.0F);
+        buildHighlightString(this, highlight_text, true, SEARCH_MARK, 1.0F);
         // KHANDAQ: see setAutoLinkText — only install the movement method when links exist.
         setMovementMethod(lastTextHadLinks ? new LinkTouchMovementMethod() : null);
     }

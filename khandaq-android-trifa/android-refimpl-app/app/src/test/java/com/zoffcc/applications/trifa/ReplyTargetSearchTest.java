@@ -41,7 +41,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static org.junit.Assert.assertEquals;
@@ -50,10 +49,11 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (inbox #46, under a search): with the chat's search open the list holds only the messages with its words.
- * The reply on screen has them, the message it quotes mostly not, and the tap on its quote said "The quoted message is
- * not in this chat" of a message that is. Now the search closes, and once the whole log is in, the message comes to
- * the middle; the hint stays for a message the whole log does not hold either.
+ * KHANDAQ (inbox #46, under a search): a tap on a quote while the chat's search is open. Before MSG-13 the search cut
+ * the log down to the messages with its words, the message a reply quotes was mostly not among them, and the search
+ * closed for the tap and waited for the whole log. KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a search leaves the
+ * log whole, so the quoted message comes to the middle at once and the search stays; the hint comes at once for a
+ * message the log does not hold.
  * <p>
  * The chats' fragments here have their own adapters and a list of their kind, on no screen; a unit test has no
  * database, so a load of the log is put in the list as update_all_messages puts it (the adapter, then on_log_loaded).
@@ -133,49 +133,35 @@ public class ReplyTargetSearchTest
         TRIFAGlobals.global_showing_anygroupview = groupOnScreen;
     }
 
-    // ---- a chat with one person -------------------------------------------------------------------------------------
+    // ---- a chat with one person ----------------------------------------------------------------------------------------
 
     @Test
-    public void a_chat_with_one_person_closes_its_search_for_the_quote_and_jumps_once_the_whole_log_is_in()
+    public void under_a_search_the_quote_in_a_chat_with_one_person_jumps_at_once_and_the_search_stays()
     {
-        final List<Message> log = directLog();
         MessageListFragment.search_messages_text = "tea";
         final Jumps jumps = new Jumps(context);
-        final MessageListFragment chat = directChat(searched(log, "tea"), jumps);
-        assertEquals(2, chat.adapter.getItemCount());
+        final MessageListFragment chat = directChat(directLog(), jumps);
+        assertEquals("the log is whole under the search", 5, chat.adapter.getItemCount());
 
         chat.scrollToReplyTarget(quoteOfTheDates());
-        settle();
-        // The search is closed: the next load is the whole log. Until it is in, nothing jumps and nothing is said.
-        assertNull(MessageListFragment.search_messages_text);
-        assertTrue(jumps.targets.isEmpty());
-        assertFalse(ShadowToast.showedToast(HINT));
-
-        putInTheList(chat, log);
-        assertTrue("after the list's layout", jumps.targets.isEmpty());
-        settle();
         assertEquals(Collections.singletonList(2), jumps.targets);
+        assertEquals("tea", MessageListFragment.search_messages_text);
+        settle();
         assertFalse(ShadowToast.showedToast(HINT));
     }
 
     @Test
-    public void a_chat_with_one_person_says_a_message_its_whole_log_does_not_hold_is_not_in_it()
+    public void under_a_search_a_chat_with_one_person_says_at_once_a_message_its_log_does_not_hold_is_not_in_it()
     {
-        final List<Message> log = directLog();
         MessageListFragment.search_messages_text = "tea";
         final Jumps jumps = new Jumps(context);
-        final MessageListFragment chat = directChat(searched(log, "tea"), jumps);
+        final MessageListFragment chat = directChat(directLog(), jumps);
 
         chat.scrollToReplyTarget(quoteOfAMessageLongGone());
         settle();
-        // Not yet: the whole log may hold it.
-        assertNull(MessageListFragment.search_messages_text);
-        assertFalse(ShadowToast.showedToast(HINT));
-
-        putInTheList(chat, log);
-        settle();
         assertTrue(ShadowToast.showedToast(HINT));
         assertTrue(jumps.targets.isEmpty());
+        assertEquals("tea", MessageListFragment.search_messages_text);
     }
 
     @Test
@@ -200,74 +186,37 @@ public class ReplyTargetSearchTest
         assertFalse(ShadowToast.showedToast(HINT));
     }
 
-    @Test
-    public void a_quote_whose_message_the_search_kept_jumps_at_once_and_the_search_stays()
-    {
-        MessageListFragment.search_messages_text = "dates";
-        final Jumps jumps = new Jumps(context);
-        final MessageListFragment chat = directChat(searched(directLog(), "dates"), jumps);
-
-        chat.scrollToReplyTarget(quoteOfTheDates());
-        assertEquals(Collections.singletonList(0), jumps.targets);
-        assertEquals("dates", MessageListFragment.search_messages_text);
-    }
-
-    @Test
-    public void a_chat_left_while_its_whole_log_comes_jumps_nowhere_and_says_nothing()
-    {
-        final List<Message> log = directLog();
-        MessageListFragment.search_messages_text = "tea";
-        final Jumps jumps = new Jumps(context);
-        final MessageListFragment chat = directChat(searched(log, "tea"), jumps);
-
-        chat.scrollToReplyTarget(quoteOfAMessageLongGone());
-        chat.onPause();
-        putInTheList(chat, log);
-        settle();
-        assertTrue(jumps.targets.isEmpty());
-        assertFalse(ShadowToast.showedToast(HINT));
-    }
-
     // ---- a group ----------------------------------------------------------------------------------------------------
 
     @Test
-    public void a_group_closes_its_search_for_the_quote_and_jumps_once_the_whole_log_is_in()
+    public void under_a_search_the_quote_in_a_group_jumps_at_once_and_the_search_stays()
     {
-        final List<GroupMessage> log = groupLog();
         GroupMessageListFragment.group_search_messages_text = "tea";
         final Jumps jumps = new Jumps(context);
-        final GroupMessageListFragment group = groupChat(searchedGroup(log, "tea"), jumps);
-        assertEquals(3, group.adapter.getItemCount());
+        final GroupMessageListFragment group = groupChat(groupLog(), jumps);
+        assertEquals("the log is whole under the search", 5, group.adapter.getItemCount());
 
         group.scrollToReplyTarget(quoteOfMaghrib());
-        settle();
-        assertNull(GroupMessageListFragment.group_search_messages_text);
-        assertTrue(jumps.targets.isEmpty());
-        assertFalse(ShadowToast.showedToast(HINT));
-
-        putInTheList(group, log);
-        settle();
         assertEquals(Collections.singletonList(1), jumps.targets);
+        group.scrollToReplyTarget(quoteOfTheLamb());
+        assertEquals(Arrays.asList(1, 0), jumps.targets);
+        assertEquals("tea", GroupMessageListFragment.group_search_messages_text);
+        settle();
         assertFalse(ShadowToast.showedToast(HINT));
     }
 
     @Test
-    public void a_group_says_a_message_its_whole_log_does_not_hold_is_not_in_it()
+    public void under_a_search_a_group_says_at_once_a_message_its_log_does_not_hold_is_not_in_it()
     {
-        final List<GroupMessage> log = groupLog();
         GroupMessageListFragment.group_search_messages_text = "tea";
         final Jumps jumps = new Jumps(context);
-        final GroupMessageListFragment group = groupChat(searchedGroup(log, "tea"), jumps);
+        final GroupMessageListFragment group = groupChat(groupLog(), jumps);
 
         group.scrollToReplyTarget(quoteOfAMessageBeforeWeJoined());
         settle();
-        assertNull(GroupMessageListFragment.group_search_messages_text);
-        assertFalse(ShadowToast.showedToast(HINT));
-
-        putInTheList(group, log);
-        settle();
         assertTrue(ShadowToast.showedToast(HINT));
         assertTrue(jumps.targets.isEmpty());
+        assertEquals("tea", GroupMessageListFragment.group_search_messages_text);
     }
 
     @Test
@@ -290,127 +239,25 @@ public class ReplyTargetSearchTest
         assertFalse(ShadowToast.showedToast(HINT));
     }
 
-    @Test
-    public void a_second_tap_while_the_whole_log_comes_is_the_one_looked_for_in_it()
-    {
-        final List<GroupMessage> log = groupLog();
-        GroupMessageListFragment.group_search_messages_text = "tea";
-        final Jumps jumps = new Jumps(context);
-        final GroupMessageListFragment group = groupChat(searchedGroup(log, "tea"), jumps);
-
-        group.scrollToReplyTarget(quoteOfMaghrib());
-        // Before the whole log is in, no tap is judged against the search's messages: no hint, no jump.
-        group.scrollToReplyTarget(quoteOfTheLamb());
-        settle();
-        assertTrue(jumps.targets.isEmpty());
-        assertFalse(ShadowToast.showedToast(HINT));
-
-        putInTheList(group, log);
-        settle();
-        assertEquals(Collections.singletonList(0), jumps.targets);
-        assertFalse(ShadowToast.showedToast(HINT));
-    }
-
-    // ---- the wait ---------------------------------------------------------------------------------------------------
-
-    @Test
-    public void the_quote_waits_for_a_load_without_the_search_and_is_looked_for_once()
-    {
-        final ReplyTargetSearch search = new ReplyTargetSearch();
-        final List<MessageReplyHelper.ReplyMeta> taps = new ArrayList<>();
-        final MessageReplyHelper.ReplyMeta quote = quoteOfTheDates();
-        assertFalse("nothing waits", search.waitInstead(quote));
-
-        search.waitForLog(quote);
-        assertTrue(search.needsLoad());
-        // A load the search made (one still on its way when the search closed) is not the whole log.
-        search.loaded(true, taps::add);
-        settle();
-        assertTrue(taps.isEmpty());
-        assertTrue(search.needsLoad());
-
-        // The load the closing makes at once (the query's listener): no other load is asked for.
-        search.loaded(false, taps::add);
-        assertFalse(search.needsLoad());
-        assertTrue("after the list's layout", taps.isEmpty());
-        // A second load before the tap is made again makes it once.
-        search.loaded(false, taps::add);
-        settle();
-        assertEquals(Collections.singletonList(quote), taps);
-        assertFalse("nothing waits any more", search.waitInstead(quote));
-        search.loaded(false, taps::add);
-        settle();
-        assertEquals(1, taps.size());
-    }
-
-    @Test
-    public void a_chat_that_is_left_looks_for_no_quote()
-    {
-        final ReplyTargetSearch search = new ReplyTargetSearch();
-        final List<MessageReplyHelper.ReplyMeta> taps = new ArrayList<>();
-        search.waitForLog(quoteOfTheDates());
-        search.loaded(false, taps::add);
-        search.cancel();
-        settle();
-        assertTrue(taps.isEmpty());
-        assertFalse(search.needsLoad());
-        assertFalse(search.waitInstead(quoteOfTheDates()));
-    }
-
     // ---- wiring -----------------------------------------------------------------------------------------------------
 
     @Test
-    public void both_chats_close_their_search_as_the_user_does_and_look_again_after_every_load()
+    public void neither_chat_closes_its_search_for_a_quote_nor_cuts_its_log_down_to_what_it_finds()
     {
-        final String[][] chats = {
-                {"MessageListFragment.java", "MessageListActivity.java", "mla.closeChatSearch();",
-                        "void closeChatSearch()", "messageSearchView.setIconified(true);",
-                        "search_messages_text = null;",
-                        "void update_all_messages(final boolean from_resume_fragment, final boolean stay_at_top,",
-                        "void update_all_messages_async(final boolean from_resume_fragment, final boolean " +
-                        "scroll_to_end_if_at_bottom)", "message_load_generation++;"},
-                {"GroupMessageListFragment.java", "GroupMessageListActivity.java",
-                        "((GroupMessageListActivity) host).closeGroupSearch();", "void closeGroupSearch()",
-                        "exitGroupSearchMode();", "group_search_messages_text = null;",
-                        "void update_all_messages(boolean always, boolean paging)",
-                        "void update_all_messages_async()", "group_message_load_generation++;"}};
-        for (final String[] chat : chats)
+        for (final String[] chat : new String[][]{{"MessageListFragment.java", "MessageListActivity.java"},
+                                                  {"GroupMessageListFragment.java", "GroupMessageListActivity.java"}})
         {
             final String fragment = source(chat[0]);
-            // The load the query's listener makes, and the one off the main thread once it is the newest.
-            final String load = body(fragment, chat[6]);
-            assertTrue(chat[0], load.indexOf("adapter.add_list_clear(") >= 0);
-            assertTrue(chat[0], load.lastIndexOf("on_log_loaded();") > load.indexOf("adapter.add_list_clear("));
-            final String async = body(fragment, chat[7]);
-            final int newest = async.indexOf("return; // a newer load superseded this one");
-            assertTrue(chat[0], newest >= 0);
-            assertTrue(chat[0], async.indexOf("adapter.add_list_clear(") > newest);
-            assertTrue(chat[0], async.lastIndexOf("on_log_loaded();") > async.indexOf("adapter.add_list_clear("));
-            assertTrue(chat[0], body(fragment, "public void onPause()").contains("reply_target_search.cancel();"));
-            final String forTheQuote = body(fragment, "private void close_search_for_reply()");
-            assertTrue(chat[0], forTheQuote.contains(chat[2]));
-            // A load the search made that is still on its way does not come after the whole log.
-            assertTrue(chat[0], forTheQuote.indexOf(chat[8]) > forTheQuote.indexOf(chat[2]));
-
-            // The screen closes it as the user does: the query goes, and its listener loads the whole log, then the
-            // field goes.
-            final String screen = source(chat[1]);
-            final String close = body(screen, chat[3]);
-            final int query = close.indexOf("messageSearchView.setQuery(\"\", false);");
-            assertTrue(chat[1], query >= 0);
-            assertTrue(chat[1], close.indexOf(chat[4]) > query);
-            final String listener = body(screen, "public boolean onQueryTextChange(String query)");
-            assertTrue(chat[1], listener.contains(chat[5]));
-            assertTrue(chat[1], listener.lastIndexOf("update_all_messages(") > listener.indexOf(chat[5]));
+            final String jump = body(fragment, "public void scrollToReplyTarget(final MessageReplyHelper.ReplyMeta replyMeta)");
+            assertFalse(chat[0], jump.contains("Search"));
+            assertFalse(chat[0], fragment.contains("textLike("));
+            assertFalse(chat[0], fragment.contains("reply_target_search"));
+            assertFalse(chat[0], fragment.contains("sqlite_like_holds"));
+            // The query's listener asks the search; it loads no log.
+            final String listener = body(source(chat[1]), "public boolean onQueryTextChange(String query)");
+            assertTrue(chat[1], listener.contains("chatSearch.ask(query);"));
+            assertFalse(chat[1], listener.contains("update_all_messages("));
         }
-
-        // In a chat with one person the folded field gives the header back through its close listener, which runs
-        // only for a field iconified by default.
-        final String screen = source("MessageListActivity.java");
-        assertTrue(screen.contains("messageSearchView.setIconifiedByDefault(true);"));
-        final int closing = screen.indexOf("messageSearchView.setOnCloseListener(");
-        assertTrue(closing >= 0);
-        assertTrue(screen.indexOf("exitChatSearchMode();", closing) < screen.indexOf("return false;", closing));
     }
 
     // ---- the chats --------------------------------------------------------------------------------------------------
@@ -621,31 +468,7 @@ public class ReplyTargetSearchTest
     }
 
     /** What a search keeps: the messages with its words (the query's LIKE, ASCII without case). */
-    private static List<Message> searched(final List<Message> log, final String words)
-    {
-        final List<Message> kept = new ArrayList<>();
-        for (final Message m : log)
-        {
-            if (m.text.toLowerCase(Locale.ROOT).contains(words.toLowerCase(Locale.ROOT)))
-            {
-                kept.add(m);
-            }
-        }
-        return kept;
-    }
 
-    private static List<GroupMessage> searchedGroup(final List<GroupMessage> log, final String words)
-    {
-        final List<GroupMessage> kept = new ArrayList<>();
-        for (final GroupMessage m : log)
-        {
-            if (m.text.toLowerCase(Locale.ROOT).contains(words.toLowerCase(Locale.ROOT)))
-            {
-                kept.add(m);
-            }
-        }
-        return kept;
-    }
 
     /** What the main thread has to do now: the posts, the notice and the toast it comes as here. */
     private static void settle()

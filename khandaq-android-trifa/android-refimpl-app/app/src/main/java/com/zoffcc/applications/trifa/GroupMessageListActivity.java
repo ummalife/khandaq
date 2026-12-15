@@ -50,6 +50,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.Process;
 import android.provider.DocumentsContract;
 import android.renderscript.Allocation;
@@ -318,6 +319,12 @@ public class GroupMessageListActivity extends KqActivity
     static MenuItem amode_info_menu_item = null;
     static boolean oncreate_finished = false;
     SearchView messageSearchView = null;
+    /** KHANDAQ (MSG-13): the search of the group, its steps on the bar where the field of the message stands. */
+    ChatSearchSession<GroupMessage> chatSearch = null;
+    /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
+    private int composerShownBeforeSearch = View.VISIBLE;
+    private int composerHintShownBeforeSearch = View.VISIBLE;
+    private boolean searchTookComposer = false;
     private static long update_group_all_users_last_trigger_ts = 0;
     //
     static long last_processed_camera_frame = -1;
@@ -541,6 +548,60 @@ public class GroupMessageListActivity extends KqActivity
             exitGroupSearchMode();
             return false;
         });
+        // KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md): the search leaves the log whole, brings what it finds to
+        // the middle and steps through it on the bar where the field of the message stands (ChatSearchSession).
+        chatSearch = new ChatSearchSession<>(new ChatSearchSession.Host<GroupMessage>()
+        {
+            @Override
+            public List<GroupMessage> messages()
+            {
+                final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+                return (log == null) ? new ArrayList<>() : log.search_messages();
+            }
+
+            @Override
+            public long idOf(final GroupMessage m)
+            {
+                return m.id;
+            }
+
+            @Override
+            public String sourceOf(final GroupMessage m)
+            {
+                return m.TRIFA_MESSAGE_TYPE + "\n" + m.tox_group_peer_pubkey + "\n" + m.text + "\n" + m.file_name + "\n"
+                       + m.filename_fullpath;
+            }
+
+            @Override
+            public String wordsOf(final GroupMessage m)
+            {
+                return ChatSearchWords.ofGroup(m);
+            }
+
+            @Override
+            public void bringUp(final long id)
+            {
+                final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+                if (log != null)
+                {
+                    log.bring_up_search_match(id);
+                }
+            }
+
+            @Override
+            public void highlight(@Nullable final String query)
+            {
+                final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+                if (log != null)
+                {
+                    log.search_highlight(query);
+                }
+                else
+                {
+                    group_search_messages_text = query;
+                }
+            }
+        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)));
 
         try
         {
@@ -1107,74 +1168,26 @@ public class GroupMessageListActivity extends KqActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         messageSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener()
         {
-
             @Override
             public boolean onQueryTextSubmit(String query)
             {
-                // HelperGeneric.logI(TAG, "search:1:" + query);
-
-                if ((query == null) || (query.length() == 0))
+                // KHANDAQ (MSG-13): the search looks as it does for a change of the query; the log stays whole.
+                if (chatSearch != null)
                 {
-                    try
-                    {
-                        // all messages
-                        group_search_messages_text = null;
-                        MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
+                    chatSearch.ask(query);
                 }
-                else
-                {
-                    try
-                    {
-                        // all messages and search string
-                        group_search_messages_text = query;
-                        MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
-                }
-
                 return false;
             }
 
             @Override
             public boolean onQueryTextChange(String query)
             {
-                // HelperGeneric.logI(TAG, "search:2:" + query);
-
-                if ((query == null) || (query.length() == 0))
+                // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): looked for 250 ms after the last change, off the main
+                // thread; the log is never cut down to what is found.
+                if (chatSearch != null)
                 {
-                    try
-                    {
-                        // all messages
-                        group_search_messages_text = null;
-                        MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
+                    chatSearch.ask(query);
                 }
-                else
-                {
-                    try
-                    {
-                        // all messages and search string
-                        group_search_messages_text = query;
-                        MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                    }
-                }
-
                 return true;
             }
         });
@@ -1567,6 +1580,11 @@ public class GroupMessageListActivity extends KqActivity
     @Override
     protected void onDestroy()
     {
+        // KHANDAQ (MSG-13): nothing the search asked for runs after the group.
+        if (chatSearch != null)
+        {
+            chatSearch.close();
+        }
         // KHANDAQ (leak): release the static reply-bar view refs if they still point at this Activity.
         ChatReplyPreviewController.unbind(ml_new_group_message);
         if (group_handler != null)
@@ -3846,10 +3864,21 @@ public class GroupMessageListActivity extends KqActivity
             messageSearchView.setIconified(false);
             messageSearchView.requestFocus();
         }
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps takes the place of the field.
+        searchTakesComposer(true);
+        if (chatSearch != null)
+        {
+            chatSearch.open();
+        }
     }
 
     private void exitGroupSearchMode()
     {
+        if (chatSearch != null)
+        {
+            chatSearch.close();
+        }
+        searchTakesComposer(false);
         if (messageSearchView != null)
         {
             messageSearchView.setVisibility(View.GONE);
@@ -3872,17 +3901,55 @@ public class GroupMessageListActivity extends KqActivity
     }
 
     /**
-     * KHANDAQ (inbox #46, under a search): closes the search for a tap on a quote whose message the search left out,
-     * as the log filters close it. The query goes first, and its listener loads the whole log (onQueryTextChange);
-     * then the field gives the header and the overflow's Search back (exitGroupSearchMode), the keyboard going with it.
+     * KHANDAQ (MSG-13): the field of the message and the line under it give their place to the bar of the steps while
+     * the search is open, and come back as they were once it closes.
      */
-    void closeGroupSearch()
+    private void searchTakesComposer(final boolean takes)
     {
-        if (messageSearchView != null)
+        final View composer = findViewById(R.id.emoji_bar);
+        final View hint = findViewById(R.id.air_compose_hint_row);
+        if (takes)
         {
-            messageSearchView.setQuery("", false);
+            if (searchTookComposer)
+            {
+                return;
+            }
+            searchTookComposer = true;
+            if (composer != null)
+            {
+                composerShownBeforeSearch = composer.getVisibility();
+                composer.setVisibility(View.GONE);
+            }
+            if (hint != null)
+            {
+                composerHintShownBeforeSearch = hint.getVisibility();
+                hint.setVisibility(View.GONE);
+            }
+            return;
         }
-        exitGroupSearchMode();
+        // Only what the search took comes back: a closing with no search open leaves the field as it is.
+        if (!searchTookComposer)
+        {
+            return;
+        }
+        searchTookComposer = false;
+        if ((composer != null) && (composer.getVisibility() == View.GONE))
+        {
+            composer.setVisibility(composerShownBeforeSearch);
+        }
+        if ((hint != null) && (hint.getVisibility() == View.GONE))
+        {
+            hint.setVisibility(composerHintShownBeforeSearch);
+        }
+    }
+
+    /** KHANDAQ (MSG-13): the log changed and settled: an open search looks again (GroupMessageListFragment). */
+    void chatSearchLogChanged()
+    {
+        if (chatSearch != null)
+        {
+            chatSearch.logChanged();
+        }
     }
 
     /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */

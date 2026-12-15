@@ -412,6 +412,9 @@
     <string name="global_search_section_chats">Kişiler ve gruplar:</string>
     <string name="global_search_section_messages">Mesajlar:</string>
     <string name="global_search_no_results">Hiçbir şey bulunamadı</string>
+    <string name="chat_search_counter_format">%1$d / %2$d</string>
+    <string name="chat_search_older">Önceki sonuç</string>
+    <string name="chat_search_newer">Sonraki sonuç</string>
     <string name="pin_set_title">PIN belirleyin</string>
     <string name="pin_delete">Sil</string>
     <string name="chat_list_no_messages">Mesaj yok</string>

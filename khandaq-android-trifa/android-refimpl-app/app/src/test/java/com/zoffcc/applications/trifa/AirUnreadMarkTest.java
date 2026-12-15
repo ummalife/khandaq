@@ -15,6 +15,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -311,10 +312,11 @@ public class AirUnreadMarkTest
     public void a_chat_tells_its_mark_that_it_is_left_back_and_worked_in()
     {
         final String[][] chats = {
-                {"MessageListFragment.java", "MessageListActivity.java", "!show_only_files && !search_filters_log()",
+                // KHANDAQ (MSG-13): a search leaves the log whole; the files alone leave messages out.
+                {"MessageListFragment.java", "MessageListActivity.java", "!show_only_files",
                  "update_all_messages_async(true);", "synchronized void add_message(final Message m, "},
                 {"GroupMessageListFragment.java", "GroupMessageListActivity.java",
-                 "!group_show_only_files && !search_filters_log()", "update_all_messages_async();",
+                 "!group_show_only_files", "update_all_messages_async();",
                  "synchronized void add_message(final GroupMessage m)"},
         };
         for (final String[] chat : chats)
@@ -377,10 +379,10 @@ public class AirUnreadMarkTest
         final String load = method(fragment, "void update_all_messages_async(final boolean from_resume_fragment, final boolean scroll_to_end_if_at_bottom)");
         assertTrue(load.indexOf("unread_mark.place(listingsView") > load.indexOf("adapter.add_list_clear(ml);"));
         assertTrue(load.contains("tint_jump_button(true);"));
-        // The plain log only: not the files of the chat, not a search in it.
+        // The plain log only: not the files of the chat. KHANDAQ (MSG-13): a search leaves the log whole.
         final String capture = method(fragment, "private void capture_unread(final String fpk)");
         assertTrue(capture.contains("!show_only_files"));
-        assertTrue(capture.contains("search_messages_text.isEmpty()"));
+        assertFalse(capture.contains("search_messages_text"));
         assertTrue(capture.contains("AirUnreadMark.unreadOfFriend(fpk)"));
         assertTrue(method(fragment, "public void onSaveInstanceState(")
                            .contains("unread_mark.save(outState, query_friend_pubkey());"));
@@ -408,7 +410,7 @@ public class AirUnreadMarkTest
         assertTrue(load.indexOf("unread_mark.place(listingsView, null);") > load.indexOf("adapter.add_list_clear(loaded);"));
         final String capture = method(fragment, "private void capture_unread()");
         assertTrue(capture.contains("!group_show_only_files"));
-        assertTrue(capture.contains("group_search_messages_text.isEmpty()"));
+        assertFalse(capture.contains("group_search_messages_text"));
         assertTrue(capture.contains("AirUnreadMark.unreadOfGroup(current_group_id)"));
         assertTrue(method(fragment, "public void onSaveInstanceState(").contains("unread_mark.save(outState, current_group_id);"));
     }

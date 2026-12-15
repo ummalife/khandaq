@@ -270,11 +270,12 @@ public class ChatResumeChatTest
     }
 
     /**
-     * Section 6: the down button hides while the log shows something else than the chat (Select, a search that
-     * filters it, the files alone), and comes back above the end without them; at the end its own fade has it.
+     * Section 6: the down button hides while the log shows something else than the chat (Select, the files alone), and
+     * comes back above the end without them; at the end its own fade has it. KHANDAQ (MSG-13): a search leaves the log
+     * the chat, and the button stays.
      */
     @Test
-    public void the_down_button_hides_in_select_a_search_and_the_files_alone()
+    public void the_down_button_hides_in_select_and_the_files_alone_and_not_under_a_search()
     {
         final MessageListFragment chat = directChat(PERSON, directLog(200, -1));
         final GroupMessageListFragment group = groupChat(groupLog(50));
@@ -294,10 +295,10 @@ public class ChatResumeChatTest
         assertTrue(group.down_button_hidden());
         GroupMessageListFragment.group_show_only_files = false;
         MessageListFragment.search_messages_text = "folder";
-        assertTrue(chat.down_button_hidden());
+        assertFalse(chat.down_button_hidden());
         MessageListFragment.search_messages_text = null;
         GroupMessageListFragment.group_search_messages_text = "folder";
-        assertTrue(group.down_button_hidden());
+        assertFalse(group.down_button_hidden());
         GroupMessageListFragment.group_search_messages_text = null;
 
         final View button = new View(context);

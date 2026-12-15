@@ -477,7 +477,16 @@ public class ChatCaptionHelper
         tv.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 2): a caption is formatted as a text is.
         tv.formatNextWords(null);
-        tv.setAutoLinkText(caption);
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a caption a search finds shows its places, as a text does.
+        final String query = ChatSearchMarks.queryOf(context);
+        if (query != null)
+        {
+            tv.setAutoLinkTextHighlight(caption, query);
+        }
+        else
+        {
+            tv.setAutoLinkText(caption);
+        }
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE[PREF__global_font_size]);
         // KHANDAQ (#emoji-caption): render the caption with the app's Google-sprite emoji (ft_caption_text
         // is now an EmojiTextViewLinks, not a plain TextView that fell back to the device font) and boost a

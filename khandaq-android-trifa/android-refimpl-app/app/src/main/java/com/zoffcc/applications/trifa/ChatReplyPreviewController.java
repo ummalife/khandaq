@@ -121,7 +121,7 @@ final class ChatReplyPreviewController
     }
 
     /** Whether the field of the bar is the one of a group's chat. */
-    private static boolean showsGroupChat(@Nullable final Context context)
+    static boolean showsGroupChat(@Nullable final Context context)
     {
         Context c = context;
         while (c instanceof ContextWrapper)

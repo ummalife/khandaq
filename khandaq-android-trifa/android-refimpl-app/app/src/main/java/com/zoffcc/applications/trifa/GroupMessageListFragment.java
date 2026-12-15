@@ -43,7 +43,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
-import static com.zoffcc.applications.trifa.HelperGeneric.get_sqlite_search_string;
 import static com.zoffcc.applications.trifa.HelperGroup.should_show_group_system_messages;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.context_s;
@@ -67,6 +66,11 @@ public class GroupMessageListFragment extends Fragment
     TextView scrollDateHeader = null;
     ConversationDateHeader conversationDateHeader = null;
     boolean is_data_loaded = true;
+    /**
+     * KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md section 3): the query the rows highlight, the one the messages the
+     * search of the group found were found by (ChatSearchSession, GroupMessageListActivity); null while there is none.
+     * The log is never cut down to them.
+     */
     static String group_search_messages_text = null;
     // KHANDAQ (user request 17.08): the same attachment folders as a 1:1 chat —
     // documents / audio / voice notes. The ATTACH_* constants live in MessageListFragment.
@@ -85,14 +89,12 @@ public class GroupMessageListFragment extends Fragment
     boolean badge_open_pending = true;
     // KHANDAQ (01.12.2026, #102): what arrives while the group is open with its end in view comes in as the design says.
     AirArrival arrival = null;
-    // KHANDAQ (inbox #46, under a search): a quote whose message the search left out waits here for the whole log.
-    final ReplyTargetSearch reply_target_search = new ReplyTargetSearch();
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the group's own.
     final ReplyReturn reply_return = new ReplyReturn();
     // KHANDAQ (wave 1, 30.11.2026): the plate of the pinned message over the log looks again after a burst of changes.
     private final Runnable pinned_refresh = this::refresh_pinned_bar;
-    /** KHANDAQ (inbox #114): Nothing found over the empty log of a search (ChatSearchNothingFound). */
-    private final Runnable nothing_found_refresh = this::refresh_nothing_found;
+    /** KHANDAQ (MSG-13): the search of the group looks again once a burst of changes of the log settled. */
+    private final Runnable search_log_changed = this::search_log_changed;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
@@ -350,8 +352,8 @@ public class GroupMessageListFragment extends Fragment
         listingsView.setAdapter(adapter);
         // KHANDAQ (wave 1, 30.11.2026): a message deleted or edited changes what the pinned plate shows.
         adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(pinned_refresh));
-        // KHANDAQ (inbox #114): a message that comes or goes under a search shows or hides Nothing found.
-        adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(nothing_found_refresh));
+        // KHANDAQ (MSG-13): a message that comes, goes or changes is looked for again by an open search.
+        adapter.registerAdapterDataObserver(AirPinnedMessageBar.watcher(search_log_changed));
         // KHANDAQ (testers' ideas, 0.2.67): the log is loaded above; opened with unread messages, it opens at the first.
         unread_mark.place(listingsView, null);
         // KHANDAQ (task 19 B): the marks of the group in its log (ChatBadgeJumps).
@@ -384,7 +386,7 @@ public class GroupMessageListFragment extends Fragment
                                                 @Override
                                                 public boolean logWhole()
                                                 {
-                                                    return !group_show_only_files && !search_filters_log();
+                                                    return !group_show_only_files;
                                                 }
                                             });
         // --------------
@@ -436,12 +438,11 @@ public class GroupMessageListFragment extends Fragment
 
     /**
      * KHANDAQ (testers' ideas, 0.2.67): what is unread in this group, read before it is cleared, for the mark over
-     * the first of it. The plain log only: not the files of the group, not a search in it.
+     * the first of it. The plain log only: not the files of the group (a search leaves the log whole, MSG-13).
      */
     private void capture_unread()
     {
-        if ((unread_mark != null) && !group_show_only_files
-            && ((group_search_messages_text == null) || group_search_messages_text.isEmpty()))
+        if ((unread_mark != null) && !group_show_only_files)
         {
             unread_mark.capture(AirUnreadMark.unreadOfGroup(current_group_id));
         }
@@ -601,13 +602,13 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ: voice playback is global (ChatVoicePlaybackManager) and keeps playing when the
         // user leaves this group — do NOT stop it here anymore (tester report).
 
-        // KHANDAQ (inbox #123): the place the group is left at is kept, while the log shows the group (no search
-        // that filters it, not the files alone).
+        // KHANDAQ (inbox #123): the place the group is left at is kept, while the log shows the group (not the files
+        // alone; a search leaves it whole, MSG-13).
         keep_reading_place();
         // KHANDAQ (01.12.2026, inbox #104): what comes from here on until the group is back takes the mark.
         if (unread_mark != null)
         {
-            unread_mark.left(listingsView, !group_show_only_files && !search_filters_log(), is_at_bottom);
+            unread_mark.left(listingsView, !group_show_only_files, is_at_bottom);
         }
         // KHANDAQ (task 19 B): what was on the screen until now is seen; nothing more until the group is back.
         if (badge_jumps != null)
@@ -617,9 +618,8 @@ public class GroupMessageListFragment extends Fragment
 
         global_showing_anygroupview = false;
         MainActivity.group_message_list_fragment = null;
-        // KHANDAQ (inbox #46, under a search): a group that is left looks for no quote, not even when its log comes.
-        reply_target_search.cancel();
         AirPinnedMessageBar.forget(pinned_refresh);
+        AirPinnedMessageBar.forget(search_log_changed);
     }
 
     void stopVisibleVoicePlayback()
@@ -914,47 +914,30 @@ public class GroupMessageListFragment extends Fragment
             return filter_group_attachments_by_kind(files);
         }
 
-        if ((group_search_messages_text == null) || (group_search_messages_text.length() == 0))
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a search leaves the log whole (ChatSearchSession).
+        if (should_show_group_system_messages(current_group_id))
         {
-            if (should_show_group_system_messages(current_group_id))
-            {
-                final java.util.List<GroupMessage> loaded = orma.selectFromGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        orderBySent_timestampAsc().
-                        toList();
-                GroupMessageLayoutHelper.sortMessagesForChatDisplay(loaded);
-                return loaded;
-            }
             final java.util.List<GroupMessage> loaded = orma.selectFromGroupMessage().
                     group_identifierEq(current_group_id.toLowerCase()).
-                    tox_group_peer_pubkeyNotEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
                     orderBySent_timestampAsc().
                     toList();
-            // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.2 rule 3): the lines of our own auto-delete timer stand
-            // in the chat while the other lines of the app are hidden.
-            loaded.addAll(orma.selectFromGroupMessage().
-                    group_identifierEq(current_group_id.toLowerCase()).
-                    tox_group_peer_pubkeyEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
-                    message_id_toxEq(AutoDeleteGroup.LINE_MARK).
-                    toList());
             GroupMessageLayoutHelper.sortMessagesForChatDisplay(loaded);
             return loaded;
         }
-
-        if (should_show_group_system_messages(current_group_id))
-        {
-            return orma.selectFromGroupMessage().
-                    group_identifierEq(current_group_id.toLowerCase()).
-                    orderBySent_timestampAsc().
-                    textLike(get_sqlite_search_string(group_search_messages_text)).
-                    toList();
-        }
-        return orma.selectFromGroupMessage().
+        final java.util.List<GroupMessage> loaded = orma.selectFromGroupMessage().
                 group_identifierEq(current_group_id.toLowerCase()).
                 tox_group_peer_pubkeyNotEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
                 orderBySent_timestampAsc().
-                textLike(get_sqlite_search_string(group_search_messages_text)).
                 toList();
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.2 rule 3): the lines of our own auto-delete timer stand
+        // in the chat while the other lines of the app are hidden.
+        loaded.addAll(orma.selectFromGroupMessage().
+                group_identifierEq(current_group_id.toLowerCase()).
+                tox_group_peer_pubkeyEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
+                message_id_toxEq(AutoDeleteGroup.LINE_MARK).
+                toList());
+        GroupMessageLayoutHelper.sortMessagesForChatDisplay(loaded);
+        return loaded;
     }
 
     void update_all_messages_async()
@@ -1043,32 +1026,16 @@ public class GroupMessageListFragment extends Fragment
         {
             return;
         }
-        // KHANDAQ (owner, 29.11): the reply whose quote was tapped goes on the way back when the tap leads on, now
-        // or once the whole log is in; the tap made again then (on_log_loaded) comes from no row.
+        // KHANDAQ (owner, 29.11): the reply whose quote was tapped goes on the way back when the tap leads on.
         final int tapped = ReplyReturn.tappedRow(listingsView, replyMeta);
-        // KHANDAQ (inbox #46, under a search): while the whole log comes for an earlier tap, this tap's message is
-        // the one looked for in it.
-        if (reply_target_search.waitInstead(replyMeta))
-        {
-            leave_reply(tapped);
-            return;
-        }
-
         // KHANDAQ (inbox #46): the message comes to the middle and glows; a quote whose message the chat
-        // does not hold says so (ReplyTargetJump).
+        // does not hold says so (ReplyTargetJump). KHANDAQ (MSG-13): a search leaves the log whole, so the log holds
+        // every message of the group a quote can name, a search open or not.
         final int position = adapter.findPositionForReply(replyMeta);
         if (position >= 0)
         {
             leave_reply(tapped);
             ReplyTargetJump.show(listingsView, position);
-        }
-        else if (search_filters_log())
-        {
-            // KHANDAQ (inbox #46, under a search): the search left the message out. It closes, and the tap is made
-            // again on the whole log once it is in (on_log_loaded).
-            leave_reply(tapped);
-            reply_target_search.waitForLog(replyMeta);
-            close_search_for_reply();
         }
         else
         {
@@ -1179,8 +1146,7 @@ public class GroupMessageListFragment extends Fragment
         final Context c = getContext();
         final RecyclerView list = listingsView;
         final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
-        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files
-            || search_filters_log())
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files)
         {
             return;
         }
@@ -1197,8 +1163,7 @@ public class GroupMessageListFragment extends Fragment
         final Context c = getContext();
         final RecyclerView list = listingsView;
         final RecyclerView.LayoutManager manager = (list == null) ? null : list.getLayoutManager();
-        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files
-            || search_filters_log())
+        if ((c == null) || (adapter == null) || !(manager instanceof LinearLayoutManager) || group_show_only_files)
         {
             return false;
         }
@@ -1207,12 +1172,12 @@ public class GroupMessageListFragment extends Fragment
     }
 
     /**
-     * KHANDAQ (inbox #123): the down button hides while the log shows something else than the chat: Select, a search
-     * that filters it, the files alone (DESIGN-resume-position.md section 6).
+     * KHANDAQ (inbox #123): the down button hides while the log shows something else than the chat: Select, the files
+     * alone (DESIGN-resume-position.md section 6). A search leaves the log the group (MSG-13).
      */
     boolean down_button_hidden()
     {
-        return ChatResumeView.selecting() || group_show_only_files || search_filters_log();
+        return ChatResumeView.selecting() || group_show_only_files;
     }
 
     /**
@@ -1273,8 +1238,8 @@ public class GroupMessageListFragment extends Fragment
 
     /**
      * KHANDAQ (inbox #67, 04.12.2026): the rows a log read now, as load_group_messages_for_display() reads it, holds:
-     * the files of the kind chosen, the messages a search finds, or every one. A row a load keeps passes it, as the rows
-     * the load read did.
+     * the files of the kind chosen, or every one (a search leaves the log whole, MSG-13). A row a load keeps passes it,
+     * as the rows the load read did.
      */
     private static java.util.function.Predicate<GroupMessage> read_holds()
     {
@@ -1283,57 +1248,61 @@ public class GroupMessageListFragment extends Fragment
             return m -> (m != null) && (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
                         && !filter_group_attachments_by_kind(java.util.Collections.singletonList(m)).isEmpty();
         }
-        final String query = group_search_messages_text;
-        if ((query == null) || query.isEmpty())
-        {
-            return m -> true;
-        }
-        return m -> (m != null) && HelperGeneric.sqlite_like_holds(m.text, query);
+        return m -> true;
     }
 
     /**
-     * KHANDAQ (inbox #46, under a search): the list holds a search's messages only (load_group_messages_for_display).
-     */
-    private static boolean search_filters_log()
-    {
-        return !group_show_only_files && (group_search_messages_text != null) && !group_search_messages_text.isEmpty();
-    }
-
-    /**
-     * KHANDAQ (inbox #115): neither a search nor the list of files leaves a message out
-     * (load_group_messages_for_display).
+     * KHANDAQ (inbox #115): the list of files leaves messages out (load_group_messages_for_display); a search does not
+     * (MSG-13).
      */
     static boolean shows_whole_log()
     {
-        return !group_show_only_files && !search_filters_log();
+        return !group_show_only_files;
+    }
+
+    /** KHANDAQ (MSG-13): the messages the log holds, the oldest first, for the search (ChatSearchSession). */
+    java.util.List<GroupMessage> search_messages()
+    {
+        final GroupMessagelistAdapter shown = adapter;
+        return (shown == null) ? new java.util.ArrayList<>() : shown.items_snapshot();
     }
 
     /**
-     * KHANDAQ (inbox #46, under a search): the search closes as the user closes it. The screen clears the query and
-     * hides the field (GroupMessageListActivity.closeGroupSearch), and the query's listener loads the whole log at
-     * once.
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): the message a search stands at comes to the middle of the log
+     * and glows, as the message a tap on a quote brings up: its row, or the row that shows it (a caption's photo, an
+     * album's anchor). The log holds the whole group.
      */
-    private void close_search_for_reply()
+    void bring_up_search_match(final long id)
+    {
+        final GroupMessagelistAdapter shown = adapter;
+        if ((shown == null) || (listingsView == null))
+        {
+            return;
+        }
+        ReplyTargetJump.show(listingsView, shown.shown_position_of_id(id));
+    }
+
+    /** KHANDAQ (MSG-13): the rows highlight the places of {@code query}, null for none, drawn again for it. */
+    void search_highlight(@Nullable final String query)
+    {
+        group_search_messages_text = query;
+        if (adapter != null)
+        {
+            adapter.redraw_for_query();
+        }
+    }
+
+    /** KHANDAQ (MSG-13): the log changed and settled: an open search looks again (GroupMessageListActivity). */
+    private void search_log_changed()
     {
         final Activity host = getActivity();
         if (host instanceof GroupMessageListActivity)
         {
-            ((GroupMessageListActivity) host).closeGroupSearch();
-        }
-        group_search_messages_text = null;
-        // A load still on its way was read with the search: it does not come after the whole log.
-        group_message_load_generation++;
-        if (reply_target_search.needsLoad())
-        {
-            // The closing loaded nothing: the whole log is loaded here.
-            update_all_messages_async();
+            ((GroupMessageListActivity) host).chatSearchLogChanged();
         }
     }
 
-    /**
-     * KHANDAQ (inbox #46, under a search): a load is in the list. A quote that waits for the whole log is looked for
-     * again once this load is the whole log and the list stands.
-     */
+    /** A load is in the list. */
     void on_log_loaded()
     {
         // KHANDAQ (task 19 B): opened with nothing unread, the group stands at its first mention or reaction.
@@ -1354,20 +1323,10 @@ public class GroupMessageListFragment extends Fragment
         {
             badge_jumps.loaded();
         }
-        reply_target_search.loaded(search_filters_log(), this::scrollToReplyTarget);
         // The pinned plate looks at the log loaded, on the main thread.
         AirPinnedMessageBar.soon(pinned_refresh);
-        // KHANDAQ (inbox #114): the query typed, or the search closed, is answered at once.
-        refresh_nothing_found();
-        // KHANDAQ (inbox #123): and the down button, hidden under a search or the files alone, back without them.
+        // KHANDAQ (inbox #123): and the down button, hidden under the files alone, back without them.
         resume_refresh();
-    }
-
-    /** KHANDAQ (inbox #114): Nothing found stands over the log while a search shows no message. Main thread. */
-    void refresh_nothing_found()
-    {
-        final GroupMessagelistAdapter shown = adapter;
-        ChatSearchNothingFound.show(getView(), search_filters_log(), (shown == null) ? 0 : shown.getItemCount());
     }
 
     /**

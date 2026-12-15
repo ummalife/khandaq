@@ -484,6 +484,9 @@
                     android:textColor="?attr/kqInk3"
                     android:visibility="gone" />
             </LinearLayout>
+
+            <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
+            <include layout="@layout/chat_search_steps" />
         </LinearLayout>
 
         <View

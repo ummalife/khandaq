@@ -941,6 +941,15 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             rows.add(message == null ? null : replyRow(message, i, ofAlbums));
         }
         final int found = ReplyTargetMatcher.find(rows, replyMeta);
+        return shown_at(found);
+    }
+
+    /**
+     * The row that shows the message at {@code found}: the file of the line of a forwarded file, the photo of a caption,
+     * the anchor of an album, or its own; -1 for none.
+     */
+    private int shown_at(final int found)
+    {
         // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file is shown by its file.
         final long file = ((found >= 0) && (found < messagelistitems.size()) && (messagelistitems.get(found) != null))
                           ? line_index.fileOf(messagelistitems.get(found).id) : -1L;
@@ -950,6 +959,43 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         }
         return ChatCaptionHelper.is_merged_group_caption(context, messagelistitems, found, album_index)
                ? found - 1 : album_index.shownAt(found);
+    }
+
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): the row that shows the message {@code id}, found by a search (a
+     * caption's photo, an album's anchor, as for a quote); -1 when the log does not hold it.
+     */
+    int shown_position_of_id(final long id)
+    {
+        for (int i = 0; i < messagelistitems.size(); i++)
+        {
+            final GroupMessage m = messagelistitems.get(i);
+            if ((m != null) && (m.id == id))
+            {
+                return shown_at(i);
+            }
+        }
+        return -1;
+    }
+
+    /** KHANDAQ (MSG-13): the messages the log holds, the oldest first, as the search looks through them. */
+    List<GroupMessage> items_snapshot()
+    {
+        return new java.util.ArrayList<>(messagelistitems);
+    }
+
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): the rows on show highlight the query of the search now
+     * (GroupMessageListFragment.group_search_messages_text); drawn again only when it changed.
+     */
+    void redraw_for_query()
+    {
+        final String query = MessagelistAdapter.marked_query(GroupMessageListFragment.group_search_messages_text);
+        if (!java.util.Objects.equals(query, drawn_query))
+        {
+            drawn_query = query;
+            notifyDataSetChanged();
+        }
     }
 
     /**

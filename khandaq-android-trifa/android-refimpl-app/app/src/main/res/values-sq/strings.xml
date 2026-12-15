@@ -412,6 +412,9 @@
     <string name="global_search_section_chats">Kontaktet dhe grupet:</string>
     <string name="global_search_section_messages">Mesazhet:</string>
     <string name="global_search_no_results">Nuk u gjet asgjë</string>
+    <string name="chat_search_counter_format">%1$d nga %2$d</string>
+    <string name="chat_search_older">Rezultati i mëparshëm</string>
+    <string name="chat_search_newer">Rezultati i mëpasshëm</string>
     <string name="pin_set_title">Vendosni një PIN</string>
     <string name="pin_delete">Fshi</string>
     <string name="chat_list_no_messages">Nuk ka mesazhe</string>

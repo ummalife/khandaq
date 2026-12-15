@@ -91,6 +91,9 @@ typedef NS_ENUM(NSInteger, OCTWakeMeaning) {
 /// 1 min for the first refusal in a row, doubling, at most 2 h.
 + (int64_t)backoffMsForStrikes:(NSInteger)strikes;
 
+/// W7: how long the address waits after no answer, counting those in a row: 1 min, doubling, at most 2 h.
++ (int64_t)missMsForMisses:(NSInteger)misses;
+
 /// The last slot reached since `newest`, never one missed before it (Android's slotToSend); -1 for none.
 + (NSInteger)slotToSendFromNewest:(int64_t)newest now:(int64_t)now nextSlot:(NSInteger)nextSlot;
 
@@ -134,7 +137,7 @@ typedef NS_ENUM(NSInteger, OCTWakeMeaning) {
 /// The answer of the wake in flight for the contact.
 - (void)answer:(OCTWakeMeaning)meaning forContact:(NSString *)key at:(int64_t)now;
 /// Whether a wake outside the plan (a file, a reaction, a group) may go to the contact at `now`: a usable address, our
-/// node online, no backoff and no wake in flight.
+/// node online, no backoff, no wait after no answer and no wake in flight.
 - (BOOL)mayWakeOutsideThePlan:(NSString *)key at:(int64_t)now;
 /// Such a wake goes: it is in flight (W8) until -answerOutsideThePlan:forContact:at:.
 - (void)beginWakeOutsideThePlan:(NSString *)key;

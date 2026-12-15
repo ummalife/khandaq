@@ -112,7 +112,49 @@ final class WakeVectorsTests: XCTestCase {
             XCTAssertEqual(try WakeVectorsTests.run(item), wanted, says)
             checked += 1
         }
-        XCTAssertEqual(checked, 27, "every schedule of the vectors")
+        XCTAssertEqual(checked, 31, "every schedule of the vectors")
+    }
+
+    /// What the schedules do not reach of the waits after no answer (W7): their ceiling far out, a wake outside the plan
+    /// that holds the address as 429 does, and a start that ends the count of them.
+    func testTheWaitsOfNoAnswerAreTheAddresss() {
+        XCTAssertEqual(OCTWakeRules.missMs(forMisses: 1), 60_000)
+        XCTAssertEqual(OCTWakeRules.missMs(forMisses: 7), 64 * 60_000)
+        XCTAssertEqual(OCTWakeRules.missMs(forMisses: 8), 2 * 3_600_000, "the ceiling")
+        XCTAssertEqual(OCTWakeRules.missMs(forMisses: 1000), 2 * 3_600_000, "no overflow however long")
+
+        let none = OCTWakeRules.meaning(ofStatus: -1)
+        let t0: Int64 = 1_765_700_000_000
+        let minute: Int64 = 60_000
+        let plan = OCTWakePlan()
+        plan.nodeOnline = true
+        for key in ["A", "B"] {
+            plan.setContact(key, addressAt: t0, dead: false)
+            plan.setContact(key, waitingSince: t0)
+        }
+        // A wake outside the plan with no answer holds the address, as a 429 does.
+        plan.beginWakeOutsideThePlan("B")
+        plan.answer(none, forContact: "B", at: t0)
+        XCTAssertFalse(plan.mayWakeOutsideThePlan("B", at: t0 + minute - 1))
+        XCTAssertTrue(plan.mayWakeOutsideThePlan("B", at: t0 + minute))
+        XCTAssertEqual(plan.nextDue(at: t0), "A", "B waits")
+        plan.answer(OCTWakeRules.meaning(ofStatus: 200), forContact: "A", at: t0)
+        plan.setContact("A", online: true)
+
+        // Twice in a row: 2 min; a new message waits for it too.
+        XCTAssertEqual(plan.nextDue(at: t0 + minute), "B")
+        plan.answer(none, forContact: "B", at: t0 + minute)
+        plan.setContact("B", waitingSince: t0 + 2 * minute)
+        XCTAssertNil(plan.nextDue(at: t0 + 3 * minute - 1))
+        XCTAssertEqual(plan.nextDue(at: t0 + 3 * minute), "B")
+        plan.answer(none, forContact: "B", at: t0 + 3 * minute)
+
+        // A start ends the wait and the count: the next no answer waits 1 min.
+        plan.restart()
+        plan.nodeOnline = true
+        XCTAssertEqual(plan.nextDue(at: t0 + 4 * minute), "B")
+        plan.answer(none, forContact: "B", at: t0 + 4 * minute)
+        XCTAssertEqual(plan.nextCheck(after: t0 + 4 * minute)?.int64Value, t0 + 5 * minute)
     }
 
     /// A schedule as the reference runs it (build_wake_vectors.py `run`): the events of a time before the check at that

@@ -370,6 +370,12 @@ static NSString *OCTWakeJSONString(NSString *text)
     return MIN(kBackoffFirstMs << shift, kBackoffMaxMs);
 }
 
++ (int64_t)missMsForMisses:(NSInteger)misses
+{
+    NSInteger shift = MIN(MAX(misses, (NSInteger)1) - 1, (NSInteger)20);
+    return MIN(kRetryMs << shift, kBackoffMaxMs);
+}
+
 + (NSInteger)slotToSendFromNewest:(int64_t)newest now:(int64_t)now nextSlot:(NSInteger)nextSlot
 {
     if (nextSlot >= kSlotCount) {
@@ -400,11 +406,14 @@ static NSString *OCTWakeJSONString(NSString *text)
 
 @property (nonatomic, assign) int64_t newest;
 @property (nonatomic, assign) NSInteger nextSlot;
-@property (nonatomic, assign) int64_t retryAt;
 @property (nonatomic, assign) BOOL hasThrough;
 @property (nonatomic, assign) int64_t lastThrough;
+// The address's waits (W7): a new message does not end them; an answer, a new packet 181 or a start does.
 @property (nonatomic, assign) NSInteger strikes;
 @property (nonatomic, assign) int64_t blockedUntil;
+/// No answer, in a row.
+@property (nonatomic, assign) NSInteger misses;
+@property (nonatomic, assign) int64_t retryAt;
 
 /// W8: a wake of the contact is in flight, for `pendingSlot` (-1: outside the plan) of the episode of `pendingNewest`.
 @property (nonatomic, assign) BOOL inFlight;
@@ -419,11 +428,12 @@ static NSString *OCTWakeJSONString(NSString *text)
 {
     self.newest = 0;
     self.nextSlot = 0;
-    self.retryAt = 0;
     self.hasThrough = NO;
     self.lastThrough = 0;
     self.strikes = 0;
     self.blockedUntil = 0;
+    self.misses = 0;
+    self.retryAt = 0;
     self.inFlight = NO;
 }
 
@@ -480,6 +490,8 @@ static NSString *OCTWakeJSONString(NSString *text)
     contact.dead = NO;
     contact.strikes = 0;
     contact.blockedUntil = 0;
+    contact.misses = 0;
+    contact.retryAt = 0;
 }
 
 - (void)setContact:(NSString *)key addressAt:(int64_t)ms dead:(BOOL)dead
@@ -532,13 +544,11 @@ static NSString *OCTWakeJSONString(NSString *text)
     if (contact.online || newest == 0) {
         contact.newest = 0;
         contact.nextSlot = 0;
-        contact.retryAt = 0;
         return 0;
     }
     if (newest > contact.newest) {
         contact.newest = newest;
         contact.nextSlot = 0;
-        contact.retryAt = 0;
     }
     return newest;
 }
@@ -582,6 +592,11 @@ static NSString *OCTWakeJSONString(NSString *text)
     contact.inFlight = NO;
     // A slot of an episode that ended or began again meanwhile moves nothing of the new one.
     BOOL sameEpisode = (contact.pendingSlot >= 0 && contact.newest == contact.pendingNewest);
+    if (meaning != OCTWakeMeaningNone) {
+        // An answer: the relay is there, the waits of no answer end.
+        contact.misses = 0;
+        contact.retryAt = 0;
+    }
     switch (meaning) {
         case OCTWakeMeaningThrough:
             if (sameEpisode) {
@@ -609,9 +624,9 @@ static NSString *OCTWakeJSONString(NSString *text)
             contact.dead = YES;
             break;
         case OCTWakeMeaningNone:
-            if (sameEpisode) {
-                contact.retryAt = now + kRetryMs;
-            }
+            // The address's, as 429's: it holds a wake outside the plan and a new message too.
+            contact.misses += 1;
+            contact.retryAt = now + [OCTWakeRules missMsForMisses:contact.misses];
             break;
     }
 }
@@ -620,7 +635,7 @@ static NSString *OCTWakeJSONString(NSString *text)
 {
     OCTWakeContact *contact = self.people[key];
     return contact != nil && ! contact.inFlight && self.nodeOnline && [self usable:contact at:now]
-           && now >= self.authUntil && now >= contact.blockedUntil;
+           && now >= self.authUntil && now >= contact.blockedUntil && now >= contact.retryAt;
 }
 
 - (void)beginWakeOutsideThePlan:(NSString *)key

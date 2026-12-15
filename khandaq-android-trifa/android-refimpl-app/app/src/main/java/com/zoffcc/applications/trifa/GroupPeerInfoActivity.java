@@ -325,10 +325,30 @@ public class GroupPeerInfoActivity extends AirScreenActivity
                     Log.i(TAG, "read:name:EE:" + e.getMessage());
                 }
             }
+            // KHANDAQ (MEMBERS.md v2, the walk of 15.12.2026): an automated test client who is not a contact is in no
+            // list of this device's, so the dossier has no row of theirs; while toxcore lists them, their page says
+            // what toxcore says of them, as a member's row does. It said "member, offline" of one who had just
+            // written in the group.
+            boolean online = member != null && member.online;
+            if (member == null && !self && groupNum >= 0 && HelperGroup.is_automated_test_name(known))
+            {
+                try
+                {
+                    final long peerId = MainActivity.tox_group_peer_by_public_key(groupNum, peerKey);
+                    if (peerId >= 0 && GroupContactExchange.contactOfMember(groupId, peerKey) == null)
+                    {
+                        link = MainActivity.tox_group_peer_get_connection_status(groupNum, peerId);
+                        online = link != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value;
+                    }
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "read:bot:EE:" + e.getMessage());
+                }
+            }
             member = new AirGroupModel.Member(peerKey, usableName(known),
                                               AirGroupPanel.roleOf(groupId, groupNum, peerKey),
-                                              member != null && member.online, member == null ? 0L : member.lastSeenMs,
-                                              self);
+                                              online, member == null ? 0L : member.lastSeenMs, self);
         }
 
         boolean friend = false;

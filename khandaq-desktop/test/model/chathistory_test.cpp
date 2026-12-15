@@ -35,6 +35,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/friend.h"
 #include "src/model/group.h"
@@ -331,9 +332,18 @@ public:
         std::ignore = groupId;
         return selfKeyInGroup;
     }
+    /** KHANDAQ (MSG-35): a packet to the whole group, kept. */
+    bool sendGroupCustomPacket(int groupId, const QByteArray& packet) override
+    {
+        std::ignore = groupId;
+        packets.append(packet);
+        return true;
+    }
 
     /** The texts the group was given, and how many receipts went to it. */
     QStringList sent;
+    /** KHANDAQ (MSG-35): the packets the group was given. */
+    QList<QByteArray> packets;
     int receipts = 0;
     /** KHANDAQ (inbox #74): the key the group knows us by; none unless a test gives one. */
     ToxPk selfKeyInGroup;
@@ -435,6 +445,11 @@ private slots:
     void aFileReplyBeforeItsFileWaitsForIt();
     void aFileOfAMemberStandsWhereItsOfferCame();
     void aFileOfAMemberIsShownByWhenItWasSentAndStandsWhereItCame();
+    void aTextThatWaitedIsShownByWhenItWasWrittenAndStandsWhereItCame();
+    void aPacketBeforeItsTextDatesItWhenItComesWithinAMinute();
+    void onlyItsAuthorsFirstPacketForThatTextDatesIt();
+    void aRowRelayedFromTheHistoryKeepsItsRecordsTime();
+    void ourTextAStartSendsAgainSaysWhenItWasWritten();
     void theItemsOfAMembersAlbumAreOneEntryInTheirOrder();
     void ourFileSentAsAReplyKeepsIt();
     void aFileWithTheIdOfOursKeepsItsOwnReply();
@@ -528,6 +543,7 @@ void TestChatHistory::init()
                           groupQuery, idHandler, friendList));
     groupSender.selfKeyInGroup = ToxPk();
     groupSender.takes = true;
+    groupSender.packets.clear();
     // KHANDAQ (inbox #74): kept, whatever a test that turned it off left.
     settings->setEnableLogging(true);
     open();
@@ -1736,6 +1752,207 @@ void TestChatHistory::aFileOfAMemberIsShownByWhenItWasSentAndStandsWhereItCame()
         QCOMPARE(voice.getContentAsFile().file.sentTime, sent);
         QCOMPARE(shownTime(voice.getContentAsFile()), sent);
     }
+}
+
+namespace {
+/** KHANDAQ (MSG-35): the packet 02 69 of the text with id written at writtenMs, as a member reads it. */
+Air::WrittenTime::Written writtenPacket(quint32 id, qint64 writtenMs)
+{
+    Air::WrittenTime::Written read;
+    std::ignore = Air::WrittenTime::read(Air::WrittenTime::packet(id, writtenMs), &read);
+    return read;
+}
+} // namespace
+
+/**
+ * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a text of a member that waited on
+ * their device came live 3 minutes after it was written, and its author's packet 02 69 right after
+ * it: it is shown by when it was written and stands where it came, in this run and after a
+ * restart (text_messages.sent_at). A new member is served it with that time (rule 6); its row
+ * keeps the time it came, which names its entry.
+ */
+void TestChatHistory::aTextThatWaitedIsShownByWhenItWasWrittenAndStandsWhereItCame()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    const qint64 cameFrom = QDateTime::currentMSecsSinceEpoch();
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(cameFrom - 3 * 60 * 1000);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Written at 21:33"), 0x0A1B2C3D);
+    dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Came after it"), 0x0A1B2C3E);
+    QSignalSpy updated(chatHistory.get(), &IChatLog::itemUpdated);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, written.toMSecsSinceEpoch()),
+                                 QDateTime::currentMSecsSinceEpoch());
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(updated.at(0).at(0).value<ChatLogIdx>(), ChatLogIdx(before));
+    QCOMPARE(chatHistory->writtenTimesWaiting(QDateTime::currentMSecsSinceEpoch()), 0);
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        const char* const when = restarted ? "after a restart" : "in this run";
+        QCOMPARE(chatHistory->getNextIdx().get(), before + 2);
+        const Message& text = chatHistory->at(ChatLogIdx(before)).getContentAsMessage().message;
+        QCOMPARE(text.content, QStringLiteral("Written at 21:33"));
+        QVERIFY2(text.timestamp.toMSecsSinceEpoch() >= cameFrom, when);
+        QVERIFY2(text.sentAt == written, when);
+        QVERIFY2(shownTime(text) == written, when);
+        // The text that came after it stays after it, dated by when it came.
+        const Message& next = chatHistory->at(ChatLogIdx(before + 1)).getContentAsMessage().message;
+        QCOMPARE(next.content, QStringLiteral("Came after it"));
+        QVERIFY2(!next.sentAt.isValid(), when);
+        QVERIFY2(shownTime(next) == next.timestamp, when);
+    }
+
+    history->sync();
+    const QVector<History::FirstHandRow> rows =
+        history->firstHandRows(family, cameFrom - 3600 * 1000, cameFrom + 3600 * 1000, 0);
+    QCOMPARE(rows.size(), 2);
+    QCOMPARE(rows[0].text, QStringLiteral("Written at 21:33"));
+    QVERIFY(rows[0].timeMs >= cameFrom);
+    QCOMPARE(rows[0].shownMs, written.toMSecsSinceEpoch());
+    QCOMPARE(rows[1].text, QStringLiteral("Came after it"));
+    QCOMPARE(rows[1].shownMs, rows[1].timeMs);
+}
+
+/**
+ * KHANDAQ (MSG-35, rule 3): a packet that came before its text waits for it: the text that comes
+ * within the minute is dated by it from the start, its row too. One whose text did not come within
+ * the minute is gone: the text comes dated by when it came, and nothing waits any more.
+ */
+void TestChatHistory::aPacketBeforeItsTextDatesItWhenItComesWithinAMinute()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(now - 5 * 60 * 1000);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, written.toMSecsSinceEpoch()),
+                                 now);
+    QCOMPARE(chatHistory->writtenTimesWaiting(now), 1);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Packet first"), 0x0A1B2C3D);
+    QCOMPARE(chatHistory->writtenTimesWaiting(now), 0);
+
+    // A packet that came 61 s ago whose text never came: gone, and its text dated by its arrival.
+    chatHistory->takeWrittenTime(yusuf, writtenPacket(0x0A1B2C3E, written.toMSecsSinceEpoch()),
+                                 now - Air::WrittenTime::holdMs - 1000);
+    dispatcher->onMessageReceived(yusuf, false, QStringLiteral("Too late"), 0x0A1B2C3E);
+    QCOMPARE(chatHistory->writtenTimesWaiting(QDateTime::currentMSecsSinceEpoch()), 0);
+
+    for (const bool restarted : {false, true}) {
+        if (restarted) {
+            history->sync();
+            QCoreApplication::processEvents();
+            open();
+        }
+        const char* const when = restarted ? "after a restart" : "in this run";
+        const Message& first = chatHistory->at(ChatLogIdx(before)).getContentAsMessage().message;
+        QCOMPARE(first.content, QStringLiteral("Packet first"));
+        QVERIFY2(first.timestamp.toMSecsSinceEpoch() >= now, when);
+        QVERIFY2(shownTime(first) == written, when);
+        const Message& late = chatHistory->at(ChatLogIdx(before + 1)).getContentAsMessage().message;
+        QCOMPARE(late.content, QStringLiteral("Too late"));
+        QVERIFY2(!late.sentAt.isValid(), when);
+        QVERIFY2(shownTime(late) == late.timestamp, when);
+    }
+}
+
+/**
+ * KHANDAQ (MSG-35, rules 3 to 5): first hand only, and once: another member's packet for her text,
+ * her packet for another text, a time more than 30 days back, and a second packet of hers change
+ * nothing; a time after it came is taken, and the text is still dated by when it came.
+ */
+void TestChatHistory::onlyItsAuthorsFirstPacketForThatTextDatesIt()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Hers"), 0x0A1B2C3D);
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Her clock runs ahead"), 0x0A1B2C3F);
+    const ChatLogIdx hers{before};
+    const ChatLogIdx ahead{before + 1};
+    const qint64 came = chatHistory->at(hers).getContentAsMessage().message.timestamp.toMSecsSinceEpoch();
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const qint64 day = 24LL * 60 * 60 * 1000;
+
+    QSignalSpy updated(chatHistory.get(), &IChatLog::itemUpdated);
+    chatHistory->takeWrittenTime(yusuf, writtenPacket(0x0A1B2C3D, came - 60000), now);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3E, came - 60000), now);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, came - 31 * day), now);
+    QCOMPARE(updated.count(), 0);
+    QVERIFY(!chatHistory->at(hers).getContentAsMessage().message.sentAt.isValid());
+
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(came - 29 * day);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, written.toMSecsSinceEpoch()), now);
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, came - 60000), now);
+    QCOMPARE(updated.count(), 1);
+    QCOMPARE(chatHistory->at(hers).getContentAsMessage().message.sentAt, written);
+
+    const Message& aheadText = chatHistory->at(ahead).getContentAsMessage().message;
+    chatHistory->takeWrittenTime(maryam,
+                                 writtenPacket(0x0A1B2C3F, aheadText.timestamp.toMSecsSinceEpoch() + 60000),
+                                 now);
+    QCOMPARE(updated.count(), 2);
+    QCOMPARE(shownTime(chatHistory->at(ahead).getContentAsMessage().message),
+             chatHistory->at(ahead).getContentAsMessage().message.timestamp);
+
+    history->sync();
+    QCoreApplication::processEvents();
+    open();
+    QCOMPARE(chatHistory->at(hers).getContentAsMessage().message.sentAt, written);
+    QCOMPARE(shownTime(chatHistory->at(hers).getContentAsMessage().message), written);
+}
+
+/**
+ * KHANDAQ (MSG-35, rule 4): a text relayed from the history of the group says its record's time,
+ * and keeps it: its author's packet for it changes nothing, and waits a minute for a text that
+ * never comes live.
+ */
+void TestChatHistory::aRowRelayedFromTheHistoryKeepsItsRecordsTime()
+{
+    const size_t before = chatHistory->getNextIdx().get();
+    const QDateTime record = QDateTime::fromSecsSinceEpoch(QDateTime::currentSecsSinceEpoch() - 600);
+    dispatcher->onSyncedMessageReceived(maryam, QStringLiteral("Relayed"), 0x0A1B2C3D, record, true);
+    QCOMPARE(chatHistory->getNextIdx().get(), before + 1);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    chatHistory->takeWrittenTime(maryam, writtenPacket(0x0A1B2C3D, record.toMSecsSinceEpoch() - 60000),
+                                 now);
+    const Message& relayed = chatHistory->at(ChatLogIdx(before)).getContentAsMessage().message;
+    QCOMPARE(relayed.timestamp, record);
+    QVERIFY(!relayed.sentAt.isValid());
+    QCOMPARE(shownTime(relayed), record);
+    QCOMPARE(chatHistory->writtenTimesWaiting(now), 1);
+    QCOMPARE(chatHistory->writtenTimesWaiting(now + Air::WrittenTime::holdMs + 1), 0);
+}
+
+/**
+ * KHANDAQ (MSG-35, rule 2): a text of ours that waited when the app quit goes at the next start
+ * with the time it was written, its row's: once toxcore takes it, more than 10 s later, its packet
+ * says that time, right after it.
+ */
+void TestChatHistory::ourTextAStartSendsAgainSaysWhenItWasWritten()
+{
+    groupSender.takes = false;
+    dispatcher->sendMessage(false, QStringLiteral("Written offline"));
+    const QDateTime written =
+        chatHistory->at(ChatLogIdx(chatHistory->getNextIdx().get() - 1)).getContentAsMessage().message.timestamp;
+    QVERIFY(written.isValid());
+    history->sync();
+    QVERIFY(groupSender.packets.isEmpty());
+
+    // The next start, more than 10 s later as its clock goes, in a group that takes texts.
+    chatHistory.reset();
+    dispatcher.reset(new GroupMessageDispatcher(*group, MessageProcessor(*processorParams),
+                                                idHandler, groupSender));
+    groupSender.takes = true;
+    dispatcher->setWallClock([] {
+        return QDateTime::currentMSecsSinceEpoch() + Air::WrittenTime::waitMs + 1;
+    });
+    chatHistory.reset(new ChatHistory(*group, history.get(), idHandler, *settings, *dispatcher,
+                                      friendList, groupList, &entryStore));
+    QCOMPARE(groupSender.sent.last(), QStringLiteral("Written offline"));
+    QCOMPARE(groupSender.packets.size(), 1);
+    Air::WrittenTime::Written read;
+    QVERIFY(Air::WrittenTime::read(groupSender.packets.first(), &read));
+    QCOMPARE(read.writtenMs, written.toMSecsSinceEpoch());
+    QCOMPARE(read.wireId.size(), 4);
 }
 
 /**

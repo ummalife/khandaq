@@ -24,6 +24,7 @@
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/model/brokenmessagereason.h"
 #include "src/persistence/history.h"
 
@@ -32,6 +33,7 @@
 #include <QSet>
 #include <QStringList>
 
+#include <deque>
 #include <functional>
 
 class ChatBadgeBook;
@@ -347,6 +349,20 @@ public:
     static Air::AutoDelete::Message autoDeleteMessage(const QString& chatKey, const ToxPk& self,
                                                       const ToxPk& author, int kind, qint64 timeMs,
                                                       const QByteArray& anchor);
+
+    /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): sender's packet 02 69 came to
+     * the group (Core::groupWrittenTimeReceived): the text of sender that came live with its id
+     * (Air::WrittenTime::takes) is dated by when it was written from now on, never later than it
+     * came, and stays where it came: its entry (Message::sentAt) and its row
+     * (History::setGroupTextWritten). One whose text has not come waits for it
+     * (Air::WrittenTime::Waiting, onMessageReceived); a relayed row of the history keeps its
+     * record's time. Never in a chat with a person.
+     */
+    void takeWrittenTime(const ToxPk& sender, const Air::WrittenTime::Written& written,
+                         qint64 nowMs);
+    /** KHANDAQ (MSG-35): how many packets 02 69 wait for their texts here at nowMs. */
+    int writtenTimesWaiting(qint64 nowMs);
 
 signals:
     /** A message joined the queue, left it, or failed. */
@@ -666,4 +682,13 @@ private:
     QHash<QByteArray, QPair<QString, ToxFile::Stamp>> underwayFiles;
     /** KHANDAQ (28.11.2026): the replies of files whose entries were not shown yet. */
     Air::FileReplyWaits fileReplyWaits;
+    /** KHANDAQ (MSG-35): the packets 02 69 that came before their texts (takeWrittenTime). */
+    Air::WrittenTime::Waiting writtenWaiting;
+    /**
+     * KHANDAQ (MSG-35): the texts of the members that came live in this run, the newest last, by
+     * author and id (liveTextKey): only they take a packet 02 69 after they came; a relayed row of
+     * the history keeps its record's time. The newest liveTextsKept only: a packet follows its text.
+     */
+    std::deque<QByteArray> liveTexts;
+    static constexpr size_t liveTextsKept = 256;
 };

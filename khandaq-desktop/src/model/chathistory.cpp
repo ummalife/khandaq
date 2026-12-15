@@ -41,6 +41,23 @@ namespace {
 /** A text of a group is named on the wire by the 4-byte id the group gave it. */
 constexpr int groupTextIdLength = 4;
 
+/** KHANDAQ (MSG-35): a member's text of a group by its author and the id the group gave it. */
+QByteArray liveTextKey(const ToxPk& author, const QByteArray& wireId)
+{
+    return author.getByteArray() + wireId;
+}
+
+/** KHANDAQ (MSG-35): what Air::WrittenTime::takes reads of a member's text kept as message. */
+Air::WrittenTime::Text writtenText(const ToxPk& author, const Message& message)
+{
+    Air::WrittenTime::Text text;
+    text.authorKey = author.toString();
+    text.wireId = message.wireId;
+    text.arrivedMs = message.timestamp.isValid() ? message.timestamp.toMSecsSinceEpoch() : 0;
+    text.sentMs = message.sentAt.isValid() ? message.sentAt.toMSecsSinceEpoch() : 0;
+    return text;
+}
+
 /**
  * @brief Determines if the given idx needs to be loaded from history
  * @param[in] idx index to check
@@ -578,12 +595,28 @@ void ChatHistory::onFileTransferBrokenUnbroken(const ToxPk& sender, const ToxFil
     sessionChatLog.onFileTransferBrokenUnbroken(sender, file, broken);
 }
 
-void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& message)
+void ChatHistory::onMessageReceived(const ToxPk& sender, const Message& came)
 {
     // KHANDAQ (beta feedback 2026-11-22): a text of a group its author deleted before it came.
-    if (isDeleted(sender, Air::MessageEffect::Anchor::Text, message.wireId)) {
+    if (isDeleted(sender, Air::MessageEffect::Anchor::Text, came.wireId)) {
         qDebug() << "A text of a group came after its author deleted it; dropped";
         return;
+    }
+    Message message = came;
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a member's text that came live
+    // takes the packet 02 69 of its author that came before it, if one waits, and a later one
+    // (takeWrittenTime).
+    if (!friendChat && message.wireId.size() == groupTextIdLength) {
+        const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+        Air::WrittenTime::Written written;
+        if (writtenWaiting.take(sender.toString(), message.wireId, nowMs, &written)
+            && Air::WrittenTime::takes(writtenText(sender, message), sender.toString(), written)) {
+            message.sentAt = QDateTime::fromMSecsSinceEpoch(written.writtenMs);
+        }
+        liveTexts.push_back(liveTextKey(sender, message.wireId));
+        while (liveTexts.size() > liveTextsKept) {
+            liveTexts.pop_front();
+        }
     }
     if (canUseHistory()) {
         auto& chatId = chat.getPersistentId();
@@ -1613,6 +1646,38 @@ ToxPk ChatHistory::receivedFileSender(const QByteArray& fileId) const
 QString ChatHistory::memberNameNow(const ToxPk& member, bool withHistory) const
 {
     return withHistory ? relayedAuthorName(member) : currentAuthorName(member);
+}
+
+void ChatHistory::takeWrittenTime(const ToxPk& sender, const Air::WrittenTime::Written& written,
+                                  qint64 nowMs)
+{
+    if (friendChat || sender.isEmpty() || written.wireId.size() != groupTextIdLength) {
+        return;
+    }
+    const QByteArray key = liveTextKey(sender, written.wireId);
+    if (std::find(liveTexts.cbegin(), liveTexts.cend(), key) == liveTexts.cend()) {
+        // Its text has not come: it waits for it 60 s (onMessageReceived). A text relayed from the
+        // history came no other way, and keeps its record's time.
+        writtenWaiting.hold(sender.toString(), written, nowMs);
+        return;
+    }
+    const QString from = sender.toString();
+    const auto takes = [&sender, &from, &written](const Message& message) {
+        return Air::WrittenTime::takes(writtenText(sender, message), from, written);
+    };
+    if (!sessionChatLog.dateText(sender, written.wireId,
+                                 QDateTime::fromMSecsSinceEpoch(written.writtenMs), takes)) {
+        return;
+    }
+    if (canUseHistory()) {
+        history->setGroupTextWritten(chat.getPersistentId(), sender, written.wireId,
+                                     written.writtenMs);
+    }
+}
+
+int ChatHistory::writtenTimesWaiting(qint64 nowMs)
+{
+    return writtenWaiting.count(nowMs);
 }
 
 bool ChatHistory::holdsGroupText(const ToxPk& author, const QByteArray& wireId,
@@ -2793,11 +2858,16 @@ void ChatHistory::dispatchUnsentMessages(IMessageDispatcher& messageDispatcher)
         // with the new timestamp. This is intentional as everywhere else we use
         // attempted send time (which is whenever the it was initially inserted
         // into history
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a text of a group goes
+        // with the time it was written, its row's, which the members hear of once it goes.
+        const Message kept{isAction, messageContent, message.timestamp, ExtensionSet(), {},
+                           QByteArray(), QDateTime()};
         const auto dispatched = requiredExtensions.none()
             // We should only send a single message, but in the odd case where we end
             // up having to split more than when we added the message to history we'll
             // just associate the last dispatched id with the history message
-            ? messageDispatcher.sendMessage(isAction, messageContent)
+            ? (friendChat ? messageDispatcher.sendMessage(isAction, messageContent)
+                          : messageDispatcher.resendMessage(kept))
             : messageDispatcher.sendExtendedMessage(messageContent, requiredExtensions);
         const auto dispatchId = dispatched.second;
 

@@ -447,6 +447,11 @@ auto_test(model aircircleencoder "" "")
 auto_test(model aircamerashot "" "")
 # KHANDAQ (MED-07): the words of a Send to a person wait for the offer of the file they caption.
 auto_test(model airwordsafterfile "" "")
+# KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md 2.5): when a text of a group that waited was written
+# (02 69), against the `written` cases every client reads.
+auto_test(model airwrittentime "" "")
+target_compile_definitions(test_airwrittentime PRIVATE
+  KHANDAQ_TIME_EDIT_VECTORS="${CMAKE_SOURCE_DIR}/../tools/message-time-edit/time_edit_vectors.json")
 auto_test(model airvideomessage "" "")
 # KHANDAQ (MED-04): the rules of the video viewer: a start, the bar let go, the volume, the keys.
 auto_test(model airvideoplayback "" "")

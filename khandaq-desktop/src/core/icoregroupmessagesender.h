@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <QByteArray>
 #include <QString>
 
 #include <cstdint>
@@ -66,4 +67,11 @@ public:
      * (Air::mentionsKey); empty when it is not known. None by default.
      */
     virtual ToxPk getGroupSelfPublicKey(int groupId) const;
+
+    /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a lossless custom packet to
+     * every member of the group, as it is: when a text of ours that waited was written (02 69),
+     * right after it. False when it did not go; none goes by default.
+     */
+    virtual bool sendGroupCustomPacket(int groupId, const QByteArray& packet);
 };

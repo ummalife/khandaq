@@ -90,6 +90,18 @@ public:
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendMessage(bool isAction,
                                                                     QString const& content) override;
+    /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a text of ours kept pending
+     * from an earlier start goes as sendMessage sends one, with the time it was written
+     * (Message::timestamp, when valid): once toxcore takes it more than 10 s after, the members
+     * hear when (02 69). Its id is the one toxcore gives it now.
+     */
+    std::pair<DispatchedMessageId, DispatchedMessageId> resendMessage(const Message& message) override;
+    /**
+     * KHANDAQ (MSG-35): the wall clock the time a text went is read from (Unix ms); the system's
+     * by default, the tests' own when they set one.
+     */
+    void setWallClock(std::function<qint64()> now);
 
     std::pair<DispatchedMessageId, DispatchedMessageId> sendExtendedMessage(const QString& content,
                             ExtensionSet extensions) override;
@@ -189,6 +201,7 @@ signals:
 
 private:
     std::function<void(const Message& message)> afterSend;
+    std::function<qint64()> wallClock;
     struct WaitingText
     {
         DispatchedMessageId id;
@@ -205,6 +218,14 @@ private:
 
     /** KHANDAQ (parity MSG-03): the text of ours with id that waits here; null for none. */
     WaitingText* waitingText(DispatchedMessageId id);
+    /**
+     * The parts of a text written now, or at writtenAt when it is valid (resendMessage): each goes
+     * at once, or waits behind the texts that wait.
+     */
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendParts(bool isAction, const QString& content, const QDateTime& writtenAt);
+    /** KHANDAQ (MSG-35): now, by wallClock or the system's clock. */
+    qint64 wallNowMs() const;
     /** Hands the text to toxcore; one that went gets the id toxcore gave it. */
     ICoreGroupMessageSender::SendResult send(Message& message);
     /** Sends the texts that wait, in order, until the group takes no more. */

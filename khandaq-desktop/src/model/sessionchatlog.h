@@ -240,6 +240,15 @@ public:
      */
     int confirmAuthor(const ToxPk& sender, const QByteArray& wireId, const QString& content);
     /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the newest text of sender with
+     * that id (Message::wireId) says it was written at sentAt (Message::sentAt, which shownTime
+     * reads) when takes says so of it, and is updated (itemUpdated); it keeps its place and the
+     * time it came. Never matched by time.
+     * @return Whether a text took it
+     */
+    bool dateText(const ToxPk& sender, const QByteArray& wireId, const QDateTime& sentAt,
+                  const std::function<bool(const Message&)>& takes);
+    /**
      * KHANDAQ (30.11.2026): member got the text of ours with that id (Message::wireId), the newest
      * one shown: they count among its confirmers once (Air::countConfirmer), by the hash of their
      * key (Air::LocalStore::hashedKey). The first who does gives it its two checks, and the item

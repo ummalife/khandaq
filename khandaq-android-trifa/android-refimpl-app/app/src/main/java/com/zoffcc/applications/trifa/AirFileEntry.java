@@ -200,7 +200,7 @@ final class AirFileEntry
         final String mime = HelperFiletransfer.guess_message_file_mime_type(context, m);
         e.video = mime != null && mime.startsWith("video/");
         e.picture = e.video || (mime != null && mime.startsWith("image/"));
-        e.name = ChatMediaHelper.messageMediaDisplayLabel(context, m);
+        e.name = directName(context, m, e.voice && !e.voiceNote);
         e.searchName = HelperFiletransfer.outgoingFileName(m);
         e.fileName = directFileName(m);
         e.path = m.filename_fullpath;
@@ -524,7 +524,7 @@ final class AirFileEntry
         e.voiceNote = HelperFiletransfer.isGroupVoiceMessage(m);
         e.video = HelperFiletransfer.isGroupVideoMessage(context, m);
         e.picture = e.video || HelperFiletransfer.isGroupImageMessage(context, m);
-        e.name = ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
+        e.name = groupName(context, m, e.voice && !e.voiceNote);
         e.searchName = HelperFiletransfer.groupFileName(m);
         e.fileName = m.file_name;
         e.fileId = m.msg_id_hash;
@@ -742,13 +742,14 @@ final class AirFileEntry
     }
 
     /**
-     * A finished file of theirs keeps its old Save and Share; a voice note is only listened to. KHANDAQ (task 14,
+     * A finished file of theirs keeps its old Save and Share; a voice note is only listened to, an audio file that is
+     * no voice note is a file (KHANDAQ, 15.12.2026). KHANDAQ (task 14,
      * 03.12.2026): a finished file of ours ({@code row}, its Message or GroupMessage) has Save too, as on iOS and the
      * desktop: asked first as theirs is, then put into the gallery by the way of Save all (MediaAlbumActions.saveOne).
      */
     private static void offerCopy(final View itemRoot, final Entry e, final Object row)
     {
-        if (e.voice)
+        if (e.voiceNote)
         {
             return;
         }
@@ -932,6 +933,43 @@ final class AirFileEntry
         hideLegacy(v);
     }
 
+    /**
+     * The name in the first line of a person's file. KHANDAQ (15.12.2026, MED-06): an audio file that is no voice note
+     * by its name, as any other file and as iOS and the desktop write it over its player, the word File with none
+     * (docs/NAMES.md section 8); a voice note, a photo and a video by what they are. Its label "Audio" was the line's
+     * while the player hid it, and stays the label of a quote of it (docs/MESSAGE-TIME-AND-EDITS.md section 6.2, 5).
+     */
+    static String directName(final Context context, final Message m, final boolean audioFile)
+    {
+        return audioFile ? HelperFiletransfer.outgoingFileDisplayLabel(context, m)
+                         : ChatMediaHelper.messageMediaDisplayLabel(context, m);
+    }
+
+    /** The name in the first line of a group's file, by the rule of {@link #directName}. */
+    static String groupName(final Context context, final GroupMessage m, final boolean audioFile)
+    {
+        return audioFile ? HelperFiletransfer.groupFileDisplayLabel(context, m)
+                         : ChatMediaHelper.groupMessageMediaDisplayLabel(context, m);
+    }
+
+    /**
+     * Whether the first line of a file entry, its icon, name and size, shows. Under a photo, a video's preview or a
+     * circle it goes, and under the player of a voice note, which says what the file is. An audio file that is no voice
+     * note keeps it over its player, as iOS and the desktop do (design/DESIGN.md: a file by the rule of its name, a
+     * voice note by its own; MED-06): on Android a song showed as a voice note, its name nowhere.
+     */
+    static boolean headShows(final boolean pictured, final boolean playable, final boolean voiceNote,
+                             final boolean circle)
+    {
+        return !pictured && !circle && !(playable && voiceNote);
+    }
+
+    /** The icon of that line: the microphone of a voice note alone, the camera of a video, else the file's. */
+    static int headIcon(final boolean voiceNote, final boolean video)
+    {
+        return voiceNote ? R.drawable.kq_ic_mic : (video ? R.drawable.kq_ic_video : R.drawable.kq_ic_file);
+    }
+
     private static void render(final Context context, final Views v, final Entry e)
     {
         final Resources res = context.getResources();
@@ -1000,8 +1038,7 @@ final class AirFileEntry
         framesFollowPreview(v.preview);
         final boolean pictured = visible(v.preview);
         final boolean playable = visible(v.player);
-        // Under a photo or a voice note the first line goes: the preview already says what the file is.
-        final boolean head = !pictured && !playable && !circle;
+        final boolean head = headShows(pictured, playable, e.voiceNote, circle);
 
         if (v.head != null)
         {
@@ -1009,8 +1046,7 @@ final class AirFileEntry
         }
         if (v.icon != null)
         {
-            v.icon.setImageResource(e.voice ? R.drawable.kq_ic_mic
-                                            : (e.video ? R.drawable.kq_ic_video : R.drawable.kq_ic_file));
+            v.icon.setImageResource(headIcon(e.voiceNote, e.video));
             ImageViewCompat.setImageTintList(v.icon, ColorStateList.valueOf(ink));
             v.icon.setBackgroundTintList(plate);
         }

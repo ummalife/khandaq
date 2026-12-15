@@ -214,16 +214,33 @@ public class WakeServiceTest
     }
 
     @Test
-    public void no_answer_tries_the_same_slot_again_in_60_s_and_not_sooner()
+    public void no_answer_tries_the_same_slot_again_in_1_min_then_2_and_not_sooner()
     {
         final Bed bed = new Bed();
         bed.answers.addAll(java.util.Arrays.asList(-1, -1, 200));
         bed.contact("A", false, T0);
         bed.service.poke();
-        bed.runUntil(T0 + 119 * S);
+        bed.runUntil(T0 + 180 * S);
         assertEquals(java.util.Arrays.asList("0.3 A", "60.3 A"), bed.sent);
-        bed.runUntil(T0 + 121 * S);
-        assertEquals(java.util.Arrays.asList("0.3 A", "60.3 A", "120.3 A"), bed.sent);
+        bed.runUntil(T0 + 181 * S);
+        assertEquals(java.util.Arrays.asList("0.3 A", "60.3 A", "180.3 A"), bed.sent);
+    }
+
+    @Test
+    public void a_relay_out_of_reach_for_hours_is_asked_ever_less_often_and_at_least_every_2_h()
+    {
+        // W7: blocked where the user is: no answer, ever. 1, 2, 4 ... 64 min, then 2 h, never more often.
+        final Bed bed = new Bed();
+        for (int i = 0; i < 40; i++)
+        {
+            bed.answers.add(-1);
+        }
+        bed.contact("A", false, T0);
+        bed.service.poke();
+        bed.runUntil(T0 + 10 * H);
+        assertEquals(java.util.Arrays.asList("0.3 A", "60.3 A", "180.3 A", "420.3 A", "900.3 A", "1860.3 A",
+                                             "3780.3 A", "7620.3 A", "14820.3 A", "22020.3 A", "29220.3 A"),
+                     bed.sent);
     }
 
     @Test

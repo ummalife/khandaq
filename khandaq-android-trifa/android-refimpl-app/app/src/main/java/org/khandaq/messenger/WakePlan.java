@@ -24,7 +24,7 @@ public final class WakePlan
                                            2L * HOUR, 4L * HOUR, 6L * HOUR};
     /** W5: a slot reached less than this after a wake got through is used without a wake. */
     public static final long COALESCE_MS = 45L * SECOND;
-    /** W7: no answer, the same slot again after this. */
+    /** W7: no answer, the same slot again after this, doubling at each one in a row, at most BACKOFF_MAX_MS. */
     public static final long RETRY_MS = 60L * SECOND;
     /** W7: the first backoff of an address (429) or of the profile (401, 403), doubling at each one in a row. */
     public static final long BACKOFF_FIRST_MS = MINUTE;
@@ -88,6 +88,15 @@ public final class WakePlan
         return Math.min(BACKOFF_FIRST_MS << Math.min(Math.max(strikes, 1) - 1, 20), BACKOFF_MAX_MS);
     }
 
+    /**
+     * W7: how long the address waits after no answer, counting those in a row: 1 min, doubling, at most 2 h. A relay
+     * out of reach for hours (blocked where the user is) is not asked once a minute for every contact that waits.
+     */
+    public static long missMs(final int misses)
+    {
+        return Math.min(RETRY_MS << Math.min(Math.max(misses, 1) - 1, 20), BACKOFF_MAX_MS);
+    }
+
     /** The last slot reached since {@code newest}, never one missed before it; -1 for none. */
     public static int slotToSend(final long newest, final long now, final int nextSlot)
     {
@@ -122,11 +131,14 @@ public final class WakePlan
         // In memory only (W9).
         long newest;
         int nextSlot;
-        long retryAt;
         boolean hasThrough;
         long lastThrough;
+        // The address's waits (W7): a new message does not end them; an answer, a new packet 181 or a start does.
         int strikes;
         long blockedUntil;
+        /** No answer, in a row. */
+        int misses;
+        long retryAt;
         /** W8: a wake of them is in flight, for pendingSlot (-1: outside the plan) of the episode of pendingNewest. */
         boolean inFlight;
         int pendingSlot;
@@ -136,11 +148,12 @@ public final class WakePlan
         {
             newest = 0;
             nextSlot = 0;
-            retryAt = 0;
             hasThrough = false;
             lastThrough = 0;
             strikes = 0;
             blockedUntil = 0;
+            misses = 0;
+            retryAt = 0;
             inFlight = false;
         }
     }
@@ -191,7 +204,7 @@ public final class WakePlan
         contact(key).call = ms;
     }
 
-    /** W3: a packet 181 accepted at {@code ms}: the address lives again and its backoff is gone. */
+    /** W3: a packet 181 accepted at {@code ms}: the address lives again and its waits (W7) are gone. */
     public synchronized void addressCameAt(final String key, final long ms)
     {
         final Contact contact = contact(key);
@@ -199,6 +212,8 @@ public final class WakePlan
         contact.dead = false;
         contact.strikes = 0;
         contact.blockedUntil = 0;
+        contact.misses = 0;
+        contact.retryAt = 0;
     }
 
     /** W3 as kept across starts: when the address came (0: none) and whether the relay said it is dead. */
@@ -259,14 +274,12 @@ public final class WakePlan
         {
             contact.newest = 0;
             contact.nextSlot = 0;
-            contact.retryAt = 0;
             return 0;
         }
         if (newest > contact.newest)
         {
             contact.newest = newest;
             contact.nextSlot = 0;
-            contact.retryAt = 0;
         }
         return newest;
     }
@@ -322,6 +335,12 @@ public final class WakePlan
         contact.inFlight = false;
         // A slot of an episode that ended or began again meanwhile moves nothing of the new one.
         final boolean sameEpisode = contact.pendingSlot >= 0 && contact.newest == contact.pendingNewest;
+        if (meaning != Meaning.NONE)
+        {
+            // An answer: the relay is there, the waits of no answer end.
+            contact.misses = 0;
+            contact.retryAt = 0;
+        }
         switch (meaning)
         {
             case THROUGH:
@@ -352,23 +371,22 @@ public final class WakePlan
                 contact.dead = true;
                 break;
             case NONE:
-                if (sameEpisode)
-                {
-                    contact.retryAt = now + RETRY_MS;
-                }
+                // The address's, as 429's: it holds a wake outside the plan and a new message too.
+                contact.misses++;
+                contact.retryAt = now + missMs(contact.misses);
                 break;
         }
     }
 
     /**
      * Whether a wake outside the plan (a file, a reaction, a group, a call) may go to the contact at {@code now}: a
-     * usable address, our node online, no backoff and no wake in flight.
+     * usable address, our node online, no backoff, no wait after no answer and no wake in flight.
      */
     public synchronized boolean mayWakeOutsideThePlan(final String key, final long now)
     {
         final Contact contact = people.get(key);
         return contact != null && !contact.inFlight && nodeOnline && usable(contact, now) && now >= authUntil
-               && now >= contact.blockedUntil;
+               && now >= contact.blockedUntil && now >= contact.retryAt;
     }
 
     /** Such a wake goes: it is in flight (W8) until {@link #answer}, which moves no slot for it. */

@@ -100,6 +100,72 @@ public class WakePlanTest
     }
 
     @Test
+    public void no_answer_waits_1_min_doubling_to_2_h_and_any_answer_ends_the_doubling()
+    {
+        assertEquals(WakePlan.MINUTE, WakePlan.missMs(1));
+        assertEquals(2 * WakePlan.MINUTE, WakePlan.missMs(2));
+        assertEquals(64 * WakePlan.MINUTE, WakePlan.missMs(7));
+        assertEquals("the ceiling", 2 * WakePlan.HOUR, WakePlan.missMs(8));
+        assertEquals("no overflow however long", 2 * WakePlan.HOUR, WakePlan.missMs(1000));
+
+        final WakePlan plan = waiting("A");
+        long now = T0;
+        final long[] waits = {1, 2, 4, 8, 16, 32, 64, 120, 120};
+        for (final long minutes : waits)
+        {
+            assertEquals("A", plan.nextDueAt(now));
+            plan.answer("A", WakePlan.Meaning.NONE, now);
+            assertEquals(now + minutes * WakePlan.MINUTE, plan.nextCheckAfter(now));
+            assertNull(plan.nextDueAt(now + minutes * WakePlan.MINUTE - 1));
+            now += minutes * WakePlan.MINUTE;
+        }
+        // An answer ends it: the next no answer waits 1 min again.
+        assertEquals("A", plan.nextDueAt(now));
+        plan.answer("A", WakePlan.Meaning.USED, now);
+        plan.setWaitingSince("A", now);
+        assertEquals("A", plan.nextDueAt(now));
+        plan.answer("A", WakePlan.Meaning.NONE, now);
+        assertEquals(now + WakePlan.MINUTE, plan.nextCheckAfter(now));
+    }
+
+    @Test
+    public void the_wait_after_no_answer_is_the_address_s_until_a_new_packet_181_or_a_start()
+    {
+        final WakePlan plan = waiting("A", "B");
+        // A wake outside the plan with no answer holds the address, as a 429 does.
+        plan.beginWakeOutsideThePlan("B");
+        plan.answer("B", WakePlan.Meaning.NONE, T0);
+        assertFalse(plan.mayWakeOutsideThePlan("B", T0 + 59_999));
+        assertTrue(plan.mayWakeOutsideThePlan("B", T0 + WakePlan.MINUTE));
+        assertEquals("A only: B waits", "A", plan.nextDueAt(T0));
+        assertNull(plan.nextDueAt(T0 + 1));
+
+        // Twice in a row: 2 min. A new message waits for it too.
+        plan.answer("A", WakePlan.Meaning.THROUGH, T0);
+        plan.setOnline("A", true);
+        assertEquals("B", plan.nextDueAt(T0 + WakePlan.MINUTE));
+        plan.answer("B", WakePlan.Meaning.NONE, T0 + WakePlan.MINUTE);
+        plan.setWaitingSince("B", T0 + 2 * WakePlan.MINUTE);
+        assertNull(plan.nextDueAt(T0 + 3 * WakePlan.MINUTE - 1));
+        assertEquals("B", plan.nextDueAt(T0 + 3 * WakePlan.MINUTE));
+        plan.answer("B", WakePlan.Meaning.NONE, T0 + 3 * WakePlan.MINUTE);
+        assertNull("4 min now", plan.nextDueAt(T0 + 6 * WakePlan.MINUTE));
+
+        // A new packet 181 ends the wait.
+        plan.addressCameAt("B", T0 + 6 * WakePlan.MINUTE);
+        assertEquals("B", plan.nextDueAt(T0 + 6 * WakePlan.MINUTE));
+        plan.answer("B", WakePlan.Meaning.NONE, T0 + 6 * WakePlan.MINUTE);
+        assertEquals("the doubling starts again", T0 + 7 * WakePlan.MINUTE, plan.nextCheckAfter(T0 + 6 * WakePlan.MINUTE));
+
+        // So does a start (W9), and the count of no answer in a row with it.
+        plan.restart();
+        plan.setNodeOnline(true);
+        assertEquals("B", plan.nextDueAt(T0 + 6 * WakePlan.MINUTE + 1));
+        plan.answer("B", WakePlan.Meaning.NONE, T0 + 6 * WakePlan.MINUTE + 1);
+        assertEquals(T0 + 7 * WakePlan.MINUTE + 1, plan.nextCheckAfter(T0 + 6 * WakePlan.MINUTE + 1));
+    }
+
+    @Test
     public void an_address_is_used_for_180_days_and_not_a_moment_more()
     {
         final WakePlan plan = waiting();

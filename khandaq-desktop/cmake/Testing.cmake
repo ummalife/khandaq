@@ -342,6 +342,11 @@ target_compile_definitions(test_airmediaclean PRIVATE
 auto_test(model airlargefiles "" "")
 target_compile_definitions(test_airlargefiles PRIVATE
   KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
+# KHANDAQ (inbox #170 and #177): the box of a photo or a video alone in its bubble, on every case
+# of media_box_vectors.json (docs/MEDIA-BOX.md).
+auto_test(model airmediabox "" "")
+target_compile_definitions(test_airmediabox PRIVATE
+  KHANDAQ_MEDIA_BOX_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-box/media_box_vectors.json")
 # KHANDAQ (task 24, D1): the tail of a BEGIN of v1, on the same vectors, and the tails of a photo
 # and of the videos of airentrylayout.
 auto_test(model airbegintail "test/model/fixtures/videos.qrc" "")

@@ -530,8 +530,9 @@ final class MediaAlbumTileView: UIControl {
 /// cells of MediaAlbum.drawnCells, mirrored when the layout runs from the right. KHANDAQ (owner, 01.12.2026, bubbles): it
 /// fills its bubble as a photo does, and the corners of the bubble cut it (BubbleView.showPicture).
 final class MediaAlbumGridView: UIView {
-    /// The width of a single photo (LoadingImageView.Constants.PreviewMaxWidth).
-    static let width = Int(LoadingImageView.Constants.PreviewMaxWidth)
+    /// The width of a single photo before docs/MEDIA-BOX.md (inbox #170 and #177), which an album keeps: its own rule
+    /// (DESIGN-media-albums.md 4.1).
+    static let width = 240
 
     private(set) var tiles: [MediaAlbumTileView] = []
 

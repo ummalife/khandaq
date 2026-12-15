@@ -239,6 +239,7 @@ private slots:
     void cleanupTestCase();
 
     void aPhotoComesInItsBoxOnceItsEntryIsDrawn();
+    void aPictureBeyondThreeByFourShowsItsMiddleInItsBox();
     void aFileThatIsGoneLosesItsActionsOnceRead();
     void aFileTheSystemHoldsHoldsNeitherTheWindowNorItsEnd();
     void aVoiceNoteThatWaitsOffersListenAndNoAccept();
@@ -326,6 +327,72 @@ ChatMessage::Ptr TestFileTransferWidget::entryOf(const ToxFile& file)
 }
 
 /**
+ * @brief KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md section 3): a picture taller than 3:4
+ * shows its middle at 3:4 in its box of 300 by 400, its top and its bottom left out; one wider than
+ * 16:9 its middle at 16:9 in its box of 300 by 169, its sides left out. Neither is squashed.
+ */
+void TestFileTransferWidget::aPictureBeyondThreeByFourShowsItsMiddleInItsBox()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    struct Case
+    {
+        QString name;
+        QSize size;
+        QSize box;
+        bool upright;
+    };
+    const Case cases[] = {
+        Case{QStringLiteral("screen.png"), QSize(300, 900), QSize(300, 400), true},
+        Case{QStringLiteral("pano.png"), QSize(1600, 400), QSize(300, 169), false}};
+    for (const Case& one : cases) {
+        // Red at both ends of its longer side, a tenth of it each; green between.
+        QImage picture(one.size, QImage::Format_RGB32);
+        picture.fill(QColor(0x20, 0xc0, 0x40));
+        const QSize band = one.upright ? QSize(one.size.width(), one.size.height() / 10)
+                                       : QSize(one.size.width() / 10, one.size.height());
+        const QRect first(QPoint(0, 0), band);
+        const QRect last = first.translated(one.size.width() - band.width(),
+                                            one.size.height() - band.height());
+        for (const QRect& end : {first, last}) {
+            for (int y = end.top(); y <= end.bottom(); ++y) {
+                for (int x = end.left(); x <= end.right(); ++x) {
+                    picture.setPixelColor(x, y, QColor(0xd0, 0x20, 0x20));
+                }
+            }
+        }
+        const QString path = dir.filePath(one.name);
+        QVERIFY(picture.save(path, "PNG"));
+        ToxFile file(1, 0, one.name, path, static_cast<uint64_t>(QFileInfo(path).size()),
+                     ToxFile::RECEIVING);
+        file.status = ToxFile::FINISHED;
+        const ChatMessage::Ptr line = entryOf(file);
+        FileTransferWidget* const card = cardOf(*line);
+        QWidget* const box = card ? boxOf(*card) : nullptr;
+        if (!card || !box) {
+            QFAIL("The picture has no entry with a box");
+        }
+        card->grab();
+        QTRY_VERIFY_WITH_TIMEOUT(!box->isHidden(), 5000);
+        QCOMPARE(box->size(), one.box);
+        line->layout(560, QPointF(0, 0));
+        const QImage shot = card->grab().toImage();
+        const qreal ratio = shot.devicePixelRatio();
+        // Two pixels in from each end of the box, along the picture's longer side: green, not red.
+        const QRect inBox = box->rect().adjusted(2, 2, -2, -2);
+        const QPoint ends[] = {one.upright ? QPoint(inBox.center().x(), inBox.top())
+                                           : QPoint(inBox.left(), inBox.center().y()),
+                               one.upright ? QPoint(inBox.center().x(), inBox.bottom())
+                                           : QPoint(inBox.right(), inBox.center().y())};
+        for (const QPoint& end : ends) {
+            const QColor colour = shot.pixelColor(box->mapTo(card, end) * ratio);
+            QVERIFY2(colour.green() > colour.red() + 60,
+                     qPrintable(one.name + QStringLiteral(": ") + colour.name()));
+        }
+    }
+}
+
+/**
  * @brief A photo of the person that came shows in its box once its entry is drawn, read off the
  * window's thread: until then the entry is the line of a file, with its actions, however long it
  * waits. Another entry of the photo has it at once; one written again is read again.
@@ -352,11 +419,11 @@ void TestFileTransferWidget::aPhotoComesInItsBoxOnceItsEntryIsDrawn()
     QCOMPARE(card->heightForWidth(card->width()), lineHeight);
     QVERIFY(actionOf(*card, Air::FileAction::Open));
 
-    // Drawn: the photo comes in its box, in its own shape, 240 wide at most.
+    // Drawn: the photo comes in its box, 300 wide in its own shape (docs/MEDIA-BOX.md).
     QSignalSpy grew(card, &FileTransferWidget::heightChanged);
     card->grab();
     QTRY_VERIFY_WITH_TIMEOUT(!box->isHidden(), 5000);
-    QCOMPARE(box->size(), QSize(240, 160));
+    QCOMPARE(box->size(), QSize(300, 200));
     QVERIFY(card->heightForWidth(card->width()) > lineHeight);
     QVERIFY(!grew.isEmpty());
     QVERIFY(actionOf(*card, Air::FileAction::Open));
@@ -374,7 +441,7 @@ void TestFileTransferWidget::aPhotoComesInItsBoxOnceItsEntryIsDrawn()
         QFAIL("The second entry of the photo has no box");
     }
     QVERIFY(!againBox->isHidden());
-    QCOMPARE(againBox->size(), QSize(240, 160));
+    QCOMPARE(againBox->size(), QSize(300, 200));
 
     // Written again: an entry of it shows what was kept until it is drawn, then the photo as it
     // is now.
@@ -385,9 +452,10 @@ void TestFileTransferWidget::aPhotoComesInItsBoxOnceItsEntryIsDrawn()
     if (!changedCard || !changedBox) {
         QFAIL("The entry of the photo written again has no box");
     }
-    QCOMPARE(changedBox->size(), QSize(240, 160));
+    QCOMPARE(changedBox->size(), QSize(300, 200));
     changedCard->grab();
-    QTRY_COMPARE_WITH_TIMEOUT(changedBox->size(), QSize(150, 300), 5000);
+    // Taller than 3:4: the box of 3:4, its middle shown (docs/MEDIA-BOX.md).
+    QTRY_COMPARE_WITH_TIMEOUT(changedBox->size(), QSize(300, 400), 5000);
 }
 
 /**
@@ -634,7 +702,8 @@ void TestFileTransferWidget::theBoxBeforeTheBytesDrawsWhatItsBeginSaid()
     QVERIFY(card->showsPosterBeforeBytes());
     QCOMPARE(card->shownLength(), AirStrings::durationText(65));
 
-    // A video held upright stands no taller than the box of a photo before its bytes (4:3).
+    // A video held upright stands in the box it has once its bytes are here: 3:4, its middle
+    // shown (docs/MEDIA-BOX.md); it was held to the height of a photo's box before its bytes.
     Air::BeginTail::Tail upright = tail;
     upright.shape = QSize(1080, 1920);
     const QByteArray uprightId(32, '\x5c');
@@ -649,9 +718,7 @@ void TestFileTransferWidget::theBoxBeforeTheBytesDrawsWhatItsBeginSaid()
     QCOMPARE(tallCard->pictureShape(), QSize(1080, 1920));
     QWidget* const tallBox = boxOf(*tallCard);
     QVERIFY(tallBox);
-    const int photoBoxHeight = AirTokens::Size::bubbleMeasure * 3 / 4;
-    QVERIFY2(tallBox->height() <= photoBoxHeight, qPrintable(QString::number(tallBox->height())));
-    QVERIFY(tallBox->width() < tallBox->height());
+    QCOMPARE(tallBox->size(), QSize(300, 400));
 
     // Without a tail, the box of section 11.1 and nothing of the file.
     ToxFile plain(10, 0, QStringLiteral("other.mp4"), QString(), 155100000, ToxFile::RECEIVING);

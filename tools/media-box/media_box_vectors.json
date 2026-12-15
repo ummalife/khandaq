@@ -1,0 +1,391 @@
+{
+ "contract": "docs/MEDIA-BOX.md",
+ "version": 1,
+ "widest": 300,
+ "highest": 400,
+ "narrowestShape": [
+  3,
+  4
+ ],
+ "unknownShape": {
+  "photo": [
+   4,
+   3
+  ],
+  "video": [
+   16,
+   9
+  ]
+ },
+ "widestShape": [
+  16,
+  9
+ ],
+ "padding": 12,
+ "cases": [
+  {
+   "name": "a photo of a phone's camera, 3:4 upright",
+   "kind": "photo",
+   "picture": [
+    3024,
+    4032
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     0,
+     3024,
+     4032
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "the same photo held sideways, 4:3",
+   "kind": "photo",
+   "picture": [
+    4032,
+    3024
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     225
+    ],
+    "cut": [
+     0,
+     0,
+     4032,
+     3024
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a square photo",
+   "kind": "photo",
+   "picture": [
+    1080,
+    1080
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     300
+    ],
+    "cut": [
+     0,
+     0,
+     1080,
+     1080
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a picture of a phone's screen, 9:19.5: cut to 3:4, its middle",
+   "kind": "photo",
+   "picture": [
+    1179,
+    2556
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     492,
+     1179,
+     1572
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a tall picture, 1:3",
+   "kind": "photo",
+   "picture": [
+    600,
+    1800
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     500,
+     600,
+     800
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a video of a phone held upright, 9:16: cut to 3:4",
+   "kind": "video",
+   "picture": [
+    1080,
+    1920
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     240,
+     1080,
+     1440
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a video held sideways, 16:9: its own shape",
+   "kind": "video",
+   "picture": [
+    1920,
+    1080
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     169
+    ],
+    "cut": [
+     0,
+     0,
+     1920,
+     1080
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a panorama, 4:1: cut to 16:9, its middle",
+   "kind": "photo",
+   "picture": [
+    8000,
+    2000
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     169
+    ],
+    "cut": [
+     2222,
+     0,
+     3556,
+     2000
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a picture smaller than the box takes the box all the same",
+   "kind": "photo",
+   "picture": [
+    64,
+    48
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     225
+    ],
+    "cut": [
+     0,
+     0,
+     64,
+     48
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a picture of an odd size, its box rounded half up",
+   "kind": "photo",
+   "picture": [
+    1000,
+    1333
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     0,
+     1000,
+     1333
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a photo before its shape is known: 4:3",
+   "kind": "photo",
+   "picture": [
+    0,
+    0
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     225
+    ],
+    "cut": null,
+    "caption": 276
+   }
+  },
+  {
+   "name": "a video before its shape is known: 16:9",
+   "kind": "video",
+   "picture": [
+    0,
+    0
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     169
+    ],
+    "cut": null,
+    "caption": 276
+   }
+  },
+  {
+   "name": "a bubble narrower than the box takes it down in proportion",
+   "kind": "photo",
+   "picture": [
+    3024,
+    4032
+   ],
+   "widest": 240,
+   "expect": {
+    "box": [
+     240,
+     320
+    ],
+    "cut": [
+     0,
+     0,
+     3024,
+     4032
+    ],
+    "caption": 216
+   }
+  },
+  {
+   "name": "a panorama in a narrow bubble",
+   "kind": "photo",
+   "picture": [
+    8000,
+    2000
+   ],
+   "widest": 200,
+   "expect": {
+    "box": [
+     200,
+     113
+    ],
+    "cut": [
+     2222,
+     0,
+     3556,
+     2000
+    ],
+    "caption": 176
+   }
+  },
+  {
+   "name": "a bubble exactly as wide as the box",
+   "kind": "photo",
+   "picture": [
+    1920,
+    1080
+   ],
+   "widest": 300,
+   "expect": {
+    "box": [
+     300,
+     169
+    ],
+    "cut": [
+     0,
+     0,
+     1920,
+     1080
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a picture of exactly 16:9 at the widest shape",
+   "kind": "photo",
+   "picture": [
+    1600,
+    900
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     169
+    ],
+    "cut": [
+     0,
+     0,
+     1600,
+     900
+    ],
+    "caption": 276
+   }
+  },
+  {
+   "name": "a picture of exactly 3:4 at the narrowest shape",
+   "kind": "photo",
+   "picture": [
+    900,
+    1200
+   ],
+   "widest": 320,
+   "expect": {
+    "box": [
+     300,
+     400
+    ],
+    "cut": [
+     0,
+     0,
+     900,
+     1200
+    ],
+    "caption": 276
+   }
+  }
+ ]
+}

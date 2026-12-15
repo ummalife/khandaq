@@ -496,9 +496,9 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   macOS build has HEIF and WebP (qmacheif, qwebp), the Windows build neither, Linux as its Qt has them. The vectors say
   `photo`, as for a client that draws them.
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
-  the chat, 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`, `box`), on the plate of
-  a picture, with one mark in its middle: a play mark for a video and a picture mark for a photo while it waits for a
-  tap, the share that came while it comes, and the mark of Download again once it stopped. Its size, and while it comes
+  the chat (docs/MEDIA-BOX.md), 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`,
+  `box`), on the plate of a picture, with one mark in its middle: a play mark for a video and a picture mark for a
+  photo while it waits for a tap, the share that came while it comes, and the mark of Download again once it stopped. Its size, and while it comes
   how much is left, stand under the box as for any picture under way. Its caption folds under it as under a picture.
 - **The tap** on the box does what the first action of the entry does: Accept (or Show in Khandaq Community, where the
   box shows nothing of the file before that tap), Cancel while it comes, Download again once it stopped; once it is

@@ -13,9 +13,6 @@ class LoadingImageView: UIView {
         static let LabelBottomOffset = -6.0
         static let CenterImageSize = 50.0
         static let ProgressViewSize = 70.0
-        // KHANDAQ (#15): bounds for the aspect-ratio media preview bubble.
-        static let PreviewMaxWidth: CGFloat = 240.0
-        static let PreviewMaxHeight: CGFloat = 300.0
         // KHANDAQ (file bubble): compact Telegram-style row for non-preview file states —
         // action circle + progress ring on the LEFT, filename/size stacked on the right
         // (the old layout put a huge centered icon + ring on top of the labels).
@@ -45,8 +42,8 @@ class LoadingImageView: UIView {
 
     var pressedHandle: (() -> Void)?
 
-    /// KHANDAQ (#15): size the preview box to the media's aspect ratio (bounded), so photos/videos
-    /// render at their real shape instead of a square crop. Falls back to the square file box.
+    /// KHANDAQ (#15): size the preview box to the media's shape (MediaBox, docs/MEDIA-BOX.md), so photos and videos
+    /// render in their shape, the middle of one beyond 3:4 and 16:9. Falls back to the square file box.
     func setPreviewSize(_ imageSize: CGSize) {
         applyPreviewLayout()
         box = LoadingImageView.previewBox(for: imageSize)
@@ -126,17 +123,8 @@ class LoadingImageView: UIView {
     }
 
     static func previewBox(for imageSize: CGSize) -> CGSize {
-        guard imageSize.width > 0, imageSize.height > 0 else {
-            return CGSize(width: Constants.ImageButtonSize, height: Constants.ImageButtonSize)
-        }
-        let aspect = imageSize.width / imageSize.height
-        var w = Constants.PreviewMaxWidth
-        var h = w / aspect
-        if h > Constants.PreviewMaxHeight {
-            h = Constants.PreviewMaxHeight
-            w = h * aspect
-        }
-        return CGSize(width: w.rounded(), height: h.rounded())
+        let fileBox = CGSize(width: Constants.ImageButtonSize, height: Constants.ImageButtonSize)
+        return MediaBox.box(for: imageSize) ?? fileBox
     }
 
     override init(frame: CGRect) {
@@ -309,5 +297,50 @@ private extension LoadingImageView {
             default:
                 return "chat-file-type-basic"
         }
+    }
+}
+
+/// KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md): the box of a photo or a video alone in its bubble, the same on
+/// every client: 300 wide in the shape of the picture held between 3:4 and 16:9, a caption under it as wide as the box
+/// between the bubble's paddings (AirBubbleLayout.inner). The picture fills it, aspect-filled, so one beyond those
+/// shapes shows its middle (ChatGenericFileCell.setButtonImage); the viewer shows all of it. In points; tools/media-box
+/// holds the vectors.
+enum MediaBox {
+    /// Section 2: the box at most this wide and this high.
+    static let widest: CGFloat = 300
+    static let highest: CGFloat = 400
+
+    /// Sections 2 and 3: the box of a picture of that shape, upright (its size, or any multiple of it), rounded half
+    /// up; nil for no shape. A picture smaller than the box takes the box all the same.
+    static func box(for shape: CGSize) -> CGSize? {
+        guard shape.width > 0, shape.height > 0 else {
+            return nil
+        }
+        var width = shape.width
+        var height = shape.height
+        // Held between 3:4 and 16:9.
+        if width * 4 < height * 3 {
+            width = 3
+            height = 4
+        }
+        else if width * 9 > height * 16 {
+            width = 16
+            height = 9
+        }
+        let high = (widest * height / width).rounded()
+        if high > highest {
+            // Not reached with the shapes held between 3:4 and 16:9 (300 by 3:4 is 400): as the rule says it.
+            return CGSize(width: (highest * width / height).rounded(), height: highest)
+        }
+        return CGSize(width: widest, height: high)
+    }
+
+    /// Section 2, rule 4: the box in a bubble at most `room` wide, taken down in proportion.
+    static func within(_ box: CGSize, room: CGFloat) -> CGSize {
+        guard box.width > room, box.width > 0 else {
+            return box
+        }
+        let wide = max(0, room)
+        return CGSize(width: wide, height: (box.height * wide / box.width).rounded())
     }
 }

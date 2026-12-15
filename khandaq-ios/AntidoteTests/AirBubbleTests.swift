@@ -1180,3 +1180,63 @@ private final class ArrivalRows: NSObject, UITableViewDataSource, UITableViewDel
         arrivals.show(cell, in: tableView, flipped: true, id: ids[indexPath.row])
     }
 }
+
+// MARK: - The box of a photo or a video alone in its bubble
+
+/// KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md): the box of a photo or a video alone in its bubble against every
+/// case of tools/media-box/media_box_vectors.json, as Android's MediaBoxTest and the desktop's test_airmediabox read
+/// them: its size (LoadingImageView.previewBox; before its bytes by the shape of its kind), its size in a narrower
+/// bubble (BubbleView), and the caption under it, as wide as the box between the paddings (AirBubbleLayout.inner).
+final class MediaBoxTests: XCTestCase {
+    private func vectors() throws -> [String: Any] {
+        return try AppearanceCascadeTests.json("tools/media-box/media_box_vectors.json")
+    }
+
+    private func size(_ value: Any?) throws -> CGSize {
+        let two = try XCTUnwrap(value as? [Int])
+        XCTAssertEqual(two.count, 2)
+        return CGSize(width: two[0], height: two[1])
+    }
+
+    func testTheNumbersAreTheContracts() throws {
+        let v = try vectors()
+        XCTAssertEqual(v["widest"] as? Int, Int(MediaBox.widest))
+        XCTAssertEqual(v["highest"] as? Int, Int(MediaBox.highest))
+        XCTAssertEqual(v["padding"] as? Int, Int(AirBubbleMetrics.paddingX))
+        // A picture of no known shape yet takes the shape of its kind (docs/LARGE-FILES.md 11.1).
+        let unknown = try XCTUnwrap(v["unknownShape"] as? [String: Any])
+        XCTAssertEqual(try size(unknown["photo"]), LargeFileRules.boxBeforeShape(of: .photo))
+        XCTAssertEqual(try size(unknown["video"]), LargeFileRules.boxBeforeShape(of: .video))
+        // The shapes a picture is held between: a box of each is 300 wide, and a picture beyond them takes it.
+        let narrowest = try size(v["narrowestShape"])
+        let widestShape = try size(v["widestShape"])
+        XCTAssertEqual(LoadingImageView.previewBox(for: narrowest), CGSize(width: 300, height: 400))
+        XCTAssertEqual(LoadingImageView.previewBox(for: CGSize(width: 2, height: 4)), CGSize(width: 300, height: 400))
+        XCTAssertEqual(LoadingImageView.previewBox(for: widestShape), CGSize(width: 300, height: 169))
+        XCTAssertEqual(LoadingImageView.previewBox(for: CGSize(width: 4, height: 1)), CGSize(width: 300, height: 169))
+        // A file of no shape keeps the square of a file.
+        let side = LoadingImageView.Constants.ImageButtonSize
+        XCTAssertEqual(LoadingImageView.previewBox(for: .zero), CGSize(width: side, height: side))
+    }
+
+    func testEveryCaseHasItsBoxAndItsCaption() throws {
+        let cases = try XCTUnwrap(try vectors()["cases"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 17)
+        for one in cases {
+            let name = one["name"] as? String ?? ""
+            let picture = try size(one["picture"])
+            let kind: LargeFileRules.TheirFileKind = (one["kind"] as? String) == "video" ? .video : .photo
+            let shape = picture == .zero ? try XCTUnwrap(LargeFileRules.boxBeforeShape(of: kind)) : picture
+            let widest = CGFloat(try XCTUnwrap(one["widest"] as? Int))
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any])
+            let box = MediaBox.within(LoadingImageView.previewBox(for: shape), room: widest)
+            XCTAssertEqual(box, try size(expect["box"]), name)
+            // The bubble of the picture alone, as it measures itself at most `widest` wide.
+            let bubble = BubbleView()
+            bubble.showPicture(UIView(), size: LoadingImageView.previewBox(for: shape))
+            XCTAssertEqual(bubble.layout(widest: widest).picture?.size, box, name)
+            let caption = CGFloat(try XCTUnwrap(expect["caption"] as? Int))
+            XCTAssertEqual(AirBubbleLayout.inner(widest: widest, picture: box.width), caption, name)
+        }
+    }
+}

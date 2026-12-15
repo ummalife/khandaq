@@ -437,7 +437,13 @@ final class AirTranscript
         }
         if (FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey))
         {
-            return !isText(m.TRIFA_MESSAGE_TYPE) || forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).ours;
+            if (!isText(m.TRIFA_MESSAGE_TYPE))
+            {
+                // KHANDAQ (15.12.2026, inbox #171): a file kept with its line stands at the side of whom it names.
+                final AirForward.Shown line = ForwardLineUi.shownInSaved(m);
+                return (line == null) || line.ours;
+            }
+            return forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).ours;
         }
         return m.direction == 1;
     }
@@ -1633,7 +1639,9 @@ final class AirTranscript
         {
             return "peer";
         }
-        final AirForward.Line line = forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).line;
+        final AirForward.Shown kept = isText(m.TRIFA_MESSAGE_TYPE) ? null : ForwardLineUi.shownInSaved(m);
+        final AirForward.Line line = (kept != null) ? kept.line
+                                                    : forwardOf(m, MessageReplyHelper.parse(m.text).bodyText).line;
         return line == null ? "peer" : "said:" + line.name + '\n' + (line.group == null ? "" : line.group);
     }
 

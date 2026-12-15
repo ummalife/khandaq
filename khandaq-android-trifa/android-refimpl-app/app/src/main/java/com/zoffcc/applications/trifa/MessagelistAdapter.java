@@ -62,6 +62,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
     private Context context;
     /** KHANDAQ (owner task 4): the media albums of these rows (MediaAlbumUi). */
     final MediaAlbumUi.Index album_index;
+    /** KHANDAQ (15.12.2026, inbox #171): the lines of the forwarded files of these rows (ForwardLineUi). */
+    final ForwardLineUi.Index line_index;
     /** KHANDAQ (01.12.2026, inbox #102): the rows of the message whose menu is up (AirMessagePopup). */
     final AirMenuHighlightUi.Rows menu_highlight;
     /**
@@ -108,6 +110,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         this.messagelistitems = items;
         this.context = context;
         this.album_index = new MediaAlbumUi.Index(this, items, false);
+        this.line_index = new ForwardLineUi.Index(this, items, false);
         this.menu_highlight = new AirMenuHighlightUi.Rows(this, items);
     }
 
@@ -475,9 +478,11 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             // KHANDAQ: Telegram-style captions — merge an adjacent TEXT into its media bubble.
             ChatCaptionHelper.apply_caption_state(context, this.messagelistitems, position, holder, album_index);
             // KHANDAQ (redesign, stage 3b): a file, a photo or a voice note is a message as any other.
-            AirFileEntry.bindDirect(holder.itemView, m2);
+            AirFileEntry.bindDirect(holder.itemView, m2, line_index);
             // KHANDAQ (owner task 4): the anchor of a media album draws it; its other rows collapse.
             MediaAlbumUi.afterBind(context, album_index, position, holder);
+            // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file collapses; its file draws it.
+            ForwardLineUi.afterBind(line_index, position, holder);
             // KHANDAQ (01.12.2026, #102): its place in its run, and whether it is chosen.
             AirBubbles.boundDirect(this, holder.itemView, m2, position);
         }
@@ -820,9 +825,10 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
                 // A file: its words and its mark follow its neighbours too.
                 if ((air || caption) && AirFileEntry.isEntry(holder.itemView))
                 {
-                    AirFileEntry.bindDirect(holder.itemView, m);
+                    AirFileEntry.bindDirect(holder.itemView, m, line_index);
                 }
                 MediaAlbumUi.afterBind(context, album_index, position, holder);
+                ForwardLineUi.afterBind(line_index, position, holder);
                 // Its place in its run and whether it is chosen (the selection payload asks for nothing else):
                 // deliberately nothing that would make Glide look at an ImageView again.
                 AirBubbles.boundDirect(this, holder.itemView, m, position);
@@ -1189,6 +1195,13 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             rows.add(message == null ? null : replyRow(message, ownTail, i, ofAlbums));
         }
         final int found = ReplyTargetMatcher.find(rows, replyMeta);
+        // KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file is shown by its file.
+        final long file = ((found >= 0) && (found < messagelistitems.size()) && (messagelistitems.get(found) != null))
+                          ? line_index.fileOf(messagelistitems.get(found).id) : -1L;
+        if (file >= 0L)
+        {
+            return album_index.shownAt(MediaAlbumUi.positionOf(messagelistitems, file));
+        }
         return ChatCaptionHelper.is_merged_caption(context, messagelistitems, found, album_index)
                ? found - 1 : album_index.shownAt(found);
     }
@@ -1203,11 +1216,11 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         // KHANDAQ (B1): the caption looked up once, for its words and for whether it was edited.
         final Supplier<Message> caption = ReplyTargetMatcher.once(() -> ofAlbums.containsKey(message.id)
                                                       ? (Message) ofAlbums.get(message.id)
-                                                      : ChatCaptionHelper.caption_row(context, messagelistitems, at,
-                                                                                      album_index));
+                                                      : pictureCaptionRow(message, at));
         return ReplyTargetMatcher.directRow(message, ownTail, () -> {
             final Message shown = caption.get();
-            return (shown == null) ? null : shown.text;
+            // KHANDAQ (15.12.2026, inbox #171): the words of a line, without its header.
+            return (shown == null) ? null : ForwardLineUi.wordsOf(shown.text);
         }, () -> {
             final Message shown = caption.get();
             return (shown != null) && shown.edited;
@@ -1248,6 +1261,29 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
     {
         return ReplyTargetMatcher.distance(message.sent_timestamp, message.rcvd_timestamp, headMs)
                <= ReplyTargetMatcher.SAME_TIME_MS;
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, inbox #171): the row whose words the photo or the video at {@code at} shows under it: its
+     * caption, or the line it was forwarded with (docs/DESIGN-forward-multi.md 5.1); null for none.
+     */
+    @Nullable
+    Message pictureCaptionRow(final Message file, final int at)
+    {
+        final Message caption = ChatCaptionHelper.caption_row(context, messagelistitems, at, album_index);
+        if ((caption != null) || !ForwardLineUi.isPicture(file))
+        {
+            return caption;
+        }
+        final Object line = line_index.lineOf(file.id);
+        return (line instanceof Message) ? (Message) line : null;
+    }
+
+    /** KHANDAQ (15.12.2026, inbox #171): as above, for {@code file} wherever it stands. */
+    @Nullable
+    Message pictureCaptionOf(final Message file)
+    {
+        return pictureCaptionRow(file, MediaAlbumUi.positionOf(messagelistitems, file.id));
     }
 
     /** KHANDAQ (inbox #109): the text the chat shows as the caption of the photo or the video {@code file}, or null. */

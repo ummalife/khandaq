@@ -157,8 +157,12 @@ final class AirFileEntry
 
     // ---- a conversation with one person ----
 
-    /** After the row holder and the caption: the frame of the entry, then its state. */
-    static void bindDirect(@Nullable final View itemRoot, @Nullable final Message m)
+    /**
+     * After the row holder and the caption: the frame of the entry, then its state. KHANDAQ (15.12.2026, inbox #171):
+     * {@code lines}, those of the chat's files (null for none): the line over a forwarded file and its words.
+     */
+    static void bindDirect(@Nullable final View itemRoot, @Nullable final Message m,
+                           @Nullable final ForwardLineUi.Index lines)
     {
         if (!isEntry(itemRoot) || m == null)
         {
@@ -173,6 +177,7 @@ final class AirFileEntry
             full = outgoing ? context.getString(R.string.air_you) : personName(m);
         }
         final Views views = new Views(itemRoot);
+        ForwardLineUi.bindFile(itemRoot, m, (lines == null) ? null : lines.lineOf(m.id), AirTranscript.fillOf(m));
         look(views, m.id, AirTranscript.ours(m), AirTranscript.fillOf(m));
         frame(views, AirTranscript.timeText(context, m, outgoing), full, null, 0, AirTranscript.fillOf(m));
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
@@ -425,7 +430,8 @@ final class AirFileEntry
      * After the row holder and the caption: the frame of a group's file entry. The author is the name the
      * holder settled on (it keeps the rules on relayed history), with the founder's or a moderator's role.
      */
-    static void bindGroup(@Nullable final View itemRoot, @Nullable final GroupMessage m)
+    static void bindGroup(@Nullable final View itemRoot, @Nullable final GroupMessage m,
+                          @Nullable final ForwardLineUi.Index lines)
     {
         if (!isEntry(itemRoot) || m == null)
         {
@@ -435,6 +441,8 @@ final class AirFileEntry
         final boolean outgoing = m.direction == 1;
         final Views views = new Views(itemRoot);
         final AirBubbleFill fill = AirTranscript.fillOf(m, false);
+        // KHANDAQ (15.12.2026, inbox #171): the line over a forwarded file and its words, as in a chat with a person.
+        ForwardLineUi.bindFile(itemRoot, m, (lines == null) ? null : lines.lineOf(m.id), fill);
         // KHANDAQ (inbox #137): a picture a new member got as a preview says so to TalkBack (rule 31).
         itemRoot.setTag(R.id.air_file_spoken_preview,
                         NewMemberHistoryStore.isPreview(NewMemberHistoryStore.prefs(context), m.group_identifier,
@@ -1459,6 +1467,9 @@ final class AirFileEntry
         append(sentence, v.time == null ? null : v.time.getText());
         final Object quote = v.root.getTag(R.id.air_file_spoken_quote);
         append(sentence, quote instanceof String ? (String) quote : null);
+        // KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, as over a forwarded text.
+        final Object forward = v.root.getTag(R.id.air_file_spoken_forward);
+        append(sentence, forward instanceof String ? (String) forward : null);
         append(sentence, spokenWhat(context.getString(R.string.air_voice_spoken), e.voiceNote, e.voice && visible(v.player),
                                     e.fileName, e.name));
         append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null);

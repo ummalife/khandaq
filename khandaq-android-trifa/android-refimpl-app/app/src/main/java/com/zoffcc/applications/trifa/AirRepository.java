@@ -1143,10 +1143,17 @@ final class AirRepository
         Collections.sort(ordered, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
                                             ? Long.compare(a.sent_timestamp, b.sent_timestamp) : Long.compare(a.id, b.id));
         final Set<String> albums = new HashSet<>();
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded file and its line are one message.
+        final Set<Object> lines = ForwardLineUi.linesAmong(ordered, false);
         int count = 0;
         Message previous = null;
         for (final Message message : ordered)
         {
+            if (lines.contains(message))
+            {
+                previous = message;
+                continue;
+            }
             if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
                 final MediaAlbum.Tag item = MediaAlbum.readTag(message.ft_id_anchor_hex, MediaAlbum.Where.FILE);
@@ -1217,10 +1224,17 @@ final class AirRepository
         Collections.sort(ordered, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
                                             ? Long.compare(a.sent_timestamp, b.sent_timestamp) : Long.compare(a.id, b.id));
         final Set<String> albums = new HashSet<>();
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded file and its line are one message.
+        final Set<Object> lines = ForwardLineUi.linesAmong(ordered, true);
         int count = 0;
         GroupMessage previous = null;
         for (final GroupMessage message : ordered)
         {
+            if (lines.contains(message))
+            {
+                previous = message;
+                continue;
+            }
             if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
                 final MediaAlbum.Tag item = MediaAlbum.readTag(message.msg_id_hash, MediaAlbum.Where.FILE);

@@ -260,7 +260,10 @@ final class FavoritesChatHelper
         return sendTextMessage(rawText, updateMessageView, null);
     }
 
-    /** As above; {@code captionId}, an album caption's tag (MediaAlbum), is kept as the note's msgV3 id. */
+    /**
+     * As above; {@code captionId}, an album caption's tag (MediaAlbum) or the tag of the line of a forwarded file
+     * (ForwardLine), is kept as the note's msgV3 id.
+     */
     static long sendTextMessage(final String rawText, final boolean updateMessageView, final String captionId)
     {
         if (orma == null)
@@ -295,7 +298,8 @@ final class FavoritesChatHelper
         m.msg_version = 0;
         m.resend_count = 1;
         m.sent_push = 0;
-        m.msg_idv3_hash = MediaAlbum.isTag(captionId, MediaAlbum.Where.TEXT) ? captionId : "";
+        // KHANDAQ (15.12.2026, inbox #171): or the tag of the line of a forwarded file kept here.
+        m.msg_idv3_hash = ForwardLine.isChosenTextId(captionId) ? captionId : "";
         m.msg_id_hash = "";
         m.raw_msgv2_bytes = "";
 
@@ -603,6 +607,38 @@ final class FavoritesChatHelper
         }
     }
 
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a forward of the file {@code file}
+     * sends with it, into Saved Messages and to people: the header a forward of a text of its row writes (as
+     * {@link #forwardText}), then {@code words}, the caption of a picture or an album (null for none);
+     * {@code line}, the row of the line it came with here, null for none. "" for no line: a file of our own goes
+     * into Saved Messages with its caption alone, as before.
+     */
+    static ForwardText forwardLine(final Context context, final Object file, @Nullable final Object line,
+                                   @Nullable final String words)
+    {
+        final Context wire = WireWords.context(context);
+        final String nobody = wire.getString(R.string.chat_forwarded_noname);
+        try
+        {
+            final String said = (line instanceof Message)
+                                ? GroupMentionHelper.cleanForClipboard(((Message) line).text)
+                                : (line instanceof GroupMessage)
+                                  ? NameRules.withoutKeyTagIsolates(
+                                          GroupMessageLayoutHelper.plainTextForMessage(wire, (GroupMessage) line))
+                                  : null;
+            final ForwardRow row = (file instanceof Message) ? directRow((Message) file, said)
+                                                             : groupRow(wire, (GroupMessage) file, said);
+            final String toSaved = row.line(true, nobody, words);
+            final String toPeople = row.line(false, nobody, words);
+            return new ForwardText((toSaved == null) ? "" : toSaved, (toPeople == null) ? "" : toPeople);
+        }
+        catch (Exception ignored)
+        {
+            return ForwardText.NONE;
+        }
+    }
+
     static void forwardSelectedDirectMessages(final Context context)
     {
         forwardFromIds(context, MainActivity.selected_messages_text_only, true);
@@ -788,6 +824,21 @@ final class FavoritesChatHelper
             }
             return AirForward.write(from, ours, ownName, confirmed, authorLabel, said, toSaved, groupTitle, nobody);
         }
+
+        /**
+         * KHANDAQ (inbox #171): the line of a file of this row, {@link #text} the line it came with (null for none),
+         * into Saved Messages or to people, with {@code words} after its header; null for no line.
+         */
+        @Nullable
+        String line(final boolean toSaved, final String nobody, @Nullable final String words)
+        {
+            final String said = (text == null) ? null
+                                               : !toSaved && from == AirForward.Where.SAVED
+                                                 ? withoutGroupTitles(text, nobody) : text;
+            final String written = AirForward.writeLine(from, ours, ownName, confirmed, authorLabel, said,
+                                                        (words == null) ? "" : words, toSaved, groupTitle, nobody);
+            return (AirForward.ofLine(written) == null) ? null : written;
+        }
     }
 
     /**
@@ -802,12 +853,18 @@ final class FavoritesChatHelper
         {
             return null;
         }
+        return directRow(m, GroupMentionHelper.cleanForClipboard(m.text));
+    }
+
+    /** KHANDAQ (inbox #171): a row of the chat with one person or of Saved Messages, saying {@code text}. */
+    private static ForwardRow directRow(final Message m, @Nullable final String text)
+    {
         final boolean saved = isFavoritesChat(m.tox_friendpubkey);
         final boolean ours = saved || m.direction == 1;
         return new ForwardRow(saved ? AirForward.Where.SAVED : AirForward.Where.PERSON, ours,
                               ours ? TRIFAGlobals.global_my_name : AirTranscript.contactsOwnName(m.tox_friendpubkey),
                               true, NameRules.withoutKeyTagIsolates(HelperFriend.contact_fallback_label(m.tox_friendpubkey)),
-                              GroupMentionHelper.cleanForClipboard(m.text), null);
+                              text, null);
     }
 
     /**
@@ -822,12 +879,18 @@ final class FavoritesChatHelper
         {
             return null;
         }
+        return groupRow(context, m,
+                        NameRules.withoutKeyTagIsolates(GroupMessageLayoutHelper.plainTextForMessage(context, m)));
+    }
+
+    /** KHANDAQ (inbox #171): a row of a group, saying {@code text}. */
+    private static ForwardRow groupRow(final Context context, final GroupMessage m, @Nullable final String text)
+    {
         final boolean ours = m.direction == 1;
         return new ForwardRow(AirForward.Where.GROUP, ours, ours ? ourNameIn(m) : HelperGroup.own_author_name(m),
                               AirTranscript.authorConfirmed(m),
                               NameRules.withoutKeyTagIsolates(HelperFriend.member_fallback_label(m.tox_group_peer_pubkey)),
-                              NameRules.withoutKeyTagIsolates(GroupMessageLayoutHelper.plainTextForMessage(context, m)),
-                              groupTitle(m.group_identifier));
+                              text, groupTitle(m.group_identifier));
     }
 
     /** The name we go by in the group of {@code m}; "" when there is none to ask (no toxcore in a unit test). */

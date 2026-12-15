@@ -84,7 +84,9 @@ final class AirBubbles
         boolean stands(final int at)
         {
             final Message m = adapter.getMessageAtPosition(at);
-            return m != null && !adapter.album_index.hides(m.id) && !isCaption(at, m);
+            // KHANDAQ (15.12.2026, inbox #171): nor does the line of a forwarded file, which its file draws.
+            return m != null && !adapter.album_index.hides(m.id) && !adapter.line_index.hides(m.id)
+                   && !isCaption(at, m);
         }
 
         /** A text the row of the photo or the video before it shows as its caption (ChatCaptionHelper). */
@@ -132,7 +134,7 @@ final class AirBubbles
         {
             final GroupMessage m = adapter.getMessageAtPosition(at);
             return m != null && GroupMessageLayoutHelper.isRenderableMessage(null, m)
-                   && !adapter.album_index.hides(m.id) && !isCaption(at, m);
+                   && !adapter.album_index.hides(m.id) && !adapter.line_index.hides(m.id) && !isCaption(at, m);
         }
 
         /** A text the row of the photo or the video before it shows as its caption (ChatCaptionHelper). */

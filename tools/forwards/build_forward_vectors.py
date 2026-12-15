@@ -49,9 +49,11 @@ is "forwarded" (flags bit 1 of an album tag, flags bit 0 of a circle tag, whose 
 "to"), the "line" it has (the text of the line that came with it or that this device sent with it, null for none) and
 its "caption"; what "goes" is the "header" and the "words" (the caption, "" for none). "files" are chats ("person" or
 "group") with their "rows" in order (each a "row", a "kind", its "author", "ms", the "id" it travels with or null, the
-"text" of a text, and "private" for a private message of a group): which text is the "lineOf" each file (null for
-none: to a person the text whose id is the forward tag of its line, in a group the first text of the file's author
-dated 0 to 5 s after it that opens with header lines, only when the file says a line follows), and what each file
+"text" of a text, "private" for a private message of a group and "place" for a place): which text is the "lineOf"
+each file (null for
+none: to a person the text whose id is the forward tag of its line, in a group the first text of the file's author,
+not private and not a place, dated 0 to 5 s after it that opens with header lines, only when the file says a line
+follows), and what each file
 "shows": the "side", the "line" as "reads" has it, and the "caption" under a photo, a video or an album (null for
 the others).
 
@@ -73,7 +75,9 @@ import name_vectors_check as rules  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
 TEST_FILES = {
-    "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java"],
+    "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java",
+                ANDROID_TESTS + "ForwardLineVectorsTest.java", ANDROID_TESTS + "ForwardLineUiTest.java",
+                ANDROID_TESTS + "AirForwardSendTest.java"],
     "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
     "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"],
 }
@@ -331,7 +335,7 @@ def line_of(rows, at, where):
                     return row["row"]
         return None
     for row in rows[at + 1:]:
-        if row["kind"] != "text" or row["author"] != file["author"] or row.get("private"):
+        if row["kind"] != "text" or row["author"] != file["author"] or row.get("private") or row.get("place"):
             continue
         if not 0 <= row["ms"] - file["ms"] <= CAPTION_MS:
             return None
@@ -666,12 +670,14 @@ def line_cases():
     ]
 
 
-def file_row(row, kind, author, ms, tag=None, text=None, private=False):
+def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=False):
     one = {"row": row, "kind": kind, "author": author, "ms": ms, "id": tag.hex().upper() if tag else None}
     if text is not None:
         one["text"] = text
     if private:
         one["private"] = True
+    if place:
+        one["place"] = True
     return one
 
 
@@ -728,6 +734,11 @@ def file_cases():
         file_case("In a group: a private message is none.", "group", [
             file_row(1, "voice", "A", 0, file_tag),
             file_row(2, "text", "A", 200, None, header.rstrip("\n"), private=True)], {"1": None}),
+        file_case("In a group: a private message and a place of its author are passed over to its line.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 100, None, "Salam", private=True),
+            file_row(3, "text", "A", 200, None, "khandaq-location:41.00000,29.00000", place=True),
+            file_row(4, "text", "A", 300, None, header.rstrip("\n"))], {"1": 4}),
         file_case("In a group: a file with no forward tag takes no line.", "group", [
             file_row(1, "photo", "A", 0, bytes(range(32))),
             file_row(2, "text", "A", 300, None, header + "The sea")], {"1": None}),
@@ -815,12 +826,30 @@ def glues():
                      desktop=["aWriterInAnotherLanguageWritesTheEnglishWords"],
                      ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
         replies.glue("tag", "Every case of the tags: the forward tag of a file and of its line, an album and a circle "
-                     "forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1)."),
+                     "forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1).",
+                     android=["every_case_of_the_tags"]),
         replies.glue("line", "Every case of the lines: a forward of a file writes the header a forward of a text of "
-                     "its row writes, then the caption of a picture or an album, or the header alone."),
+                     "its row writes, then the caption of a picture or an album, or the header alone.",
+                     android=["every_case_of_the_lines"]),
         replies.glue("file", "Every case of the files: the line of a file found by its tag to a person and by its "
                      "tag and the first text of its author within 5 s in a group, on both sides, ours too; what the "
-                     "file shows."),
+                     "file shows.",
+                     android=["every_case_of_the_files", "the_search_of_a_chat_finds_what_the_rule_says_of_each_file"]),
+        replies.glue("tied", "A forward of a file sends it with the forward tag of a new forward id and its line right "
+                     "after it with the tag of the line; a circle with a new circle tag that says so; an album with "
+                     "the tags of a new album that say so, its caption its line; a file without a line as before.",
+                     android=["a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"]),
+        replies.glue("chat", "In the chat the line of a file is drawn by its file, over it on the side of whom sent "
+                     "it, its words the caption of a picture; the file takes no other caption; Delete takes the "
+                     "line with its file, a quote of the line leads to its file, a reply names a picture by its "
+                     "words; a file kept in Saved Messages stands at the side of whom its line names.",
+                     android=["a_forwarded_file_says_whom_it_came_from_on_both_sides",
+                              "in_a_group_the_line_is_the_first_text_of_its_author_within_5_s",
+                              "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"]),
+        replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
+                     "ours under our name and into Saved Messages without one; a forward that came under the one it "
+                     "came from; a forward of ours with its line; Saved Messages to people without the group.",
+                     android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"]),
     ]
 
 

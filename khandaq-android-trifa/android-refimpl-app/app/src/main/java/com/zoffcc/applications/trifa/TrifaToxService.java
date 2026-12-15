@@ -3062,7 +3062,8 @@ public class TrifaToxService extends Service
                     m_unsent = fresh.get(0);
 
                     // KHANDAQ (owner task 4): an album's caption goes with the tag its row keeps, and wakes nobody.
-                    final String caption_id = MediaAlbum.isTag(m_unsent.msg_idv3_hash, MediaAlbum.Where.TEXT)
+                    // KHANDAQ (15.12.2026, inbox #171): so does the line of a forwarded file.
+                    final String caption_id = ForwardLine.isChosenTextId(m_unsent.msg_idv3_hash)
                                               ? m_unsent.msg_idv3_hash : null;
                     MainActivity.send_message_result result;
                     // KHANDAQ (task 31): with its row, whose end goes before it, never the timer held now: a text that

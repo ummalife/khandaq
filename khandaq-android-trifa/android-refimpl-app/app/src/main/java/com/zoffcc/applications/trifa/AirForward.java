@@ -104,6 +104,45 @@ final class AirForward
         return said == null || isBlank(text, at) ? null : new AirForward(said, text.substring(at));
     }
 
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line of a forwarded file {@code text} is:
+     * its header lines and the words after them, which may be none, the last header line ending where the text does
+     * too; null for a text that opens with no header line.
+     */
+    @Nullable
+    static AirForward ofLine(@Nullable final String text)
+    {
+        final AirForward forward = of(text);
+        if ((forward != null) || (text == null))
+        {
+            return forward;
+        }
+        List<Said> said = null;
+        int at = 0;
+        while (said == null || said.size() < MAX_HEADERS)
+        {
+            final int start = afterMark(text, at);
+            if (start < 0)
+            {
+                break;
+            }
+            final int newline = text.indexOf('\n', start);
+            final int end = newline < 0 ? text.length() : newline;
+            final String label = end - start > HEADER_MAX_CHARS ? "" : text.substring(start, end).trim();
+            if (label.isEmpty())
+            {
+                break;
+            }
+            if (said == null)
+            {
+                said = new ArrayList<>(1);
+            }
+            said.add(saidIn(label));
+            at = Math.min(end + 1, text.length());
+        }
+        return said == null || !isBlank(text, at) ? null : new AirForward(said, "");
+    }
+
     /** What an entry shows of {@code text}: without the header of a forwarded message, any other text as it is. */
     @Nullable
     static String words(@Nullable final String text)
@@ -187,7 +226,23 @@ final class AirForward
                       final Author author)
     {
         final String all = text == null ? "" : text;
-        final AirForward forward = of(all);
+        return shown(where, ours, confirmed, all, of(all), author);
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): as {@link #show}, for the line of a forwarded
+     * file, which may have no words: the side of the file, the line over it and the words of its caption ("" for none).
+     */
+    static Shown showLine(final Where where, final boolean ours, final boolean confirmed, @Nullable final String text,
+                          final Author author)
+    {
+        final String all = text == null ? "" : text;
+        return shown(where, ours, confirmed, all, ofLine(all), author);
+    }
+
+    private static Shown shown(final Where where, final boolean ours, final boolean confirmed, final String all,
+                               @Nullable final AirForward forward, final Author author)
+    {
         if (forward == null)
         {
             return new Shown(ours, null, all);
@@ -261,6 +316,35 @@ final class AirForward
         }
         final String name = ReplyHeads.carried(ownName);
         return header(name.isEmpty() ? authorLabel : name, group, nobody) + words;
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a forward of a file sends, the
+     * header {@link #write} writes for a text of its row and then {@code words} (the caption of a picture or an album,
+     * "" for none); {@code line} is the line the file has here, null for none. Null when nothing goes: a file of ours
+     * into Saved Messages with no words.
+     */
+    @Nullable
+    static String writeLine(final Where from, final boolean ours, @Nullable final String ownName,
+                            final boolean confirmed, final String authorLabel, @Nullable final String line,
+                            final String words, final boolean toSaved, @Nullable final String groupTitle,
+                            final String nobody)
+    {
+        final AirForward forward = ofLine(line);
+        final String head = (forward == null) ? "" : line.substring(0, line.length() - forward.words.length());
+        final String text = (head.isEmpty() || head.endsWith("\n") ? head : head + "\n") + "\u2063";
+        final String written = write(from, ours, ownName, confirmed, authorLabel, text, toSaved, groupTitle, nobody);
+        if (written == null)
+        {
+            return null;
+        }
+        final String header = written.substring(0, written.length() - 1);
+        if (isBlank(words, 0))
+        {
+            // The header alone, without the line break after its last line.
+            return header.isEmpty() ? null : header.substring(0, header.length() - 1);
+        }
+        return header + words;
     }
 
     /** A header line as Android writes it: the mark, the name or the word for nobody, the dot and the group. */

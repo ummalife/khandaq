@@ -190,6 +190,8 @@ public class AirForwardSendTest
         final MessageListFragment chat = new MessageListFragment();
         chat.adapter = new MessagelistAdapter(context, new ArrayList<>(Arrays.asList(photo, caption, later)));
         MainActivity.message_list_fragment = chat;
+        final String ourName = TRIFAGlobals.global_my_name;
+        TRIFAGlobals.global_my_name = "Yusuf";
         try
         {
             for (final List<Long> chosen : Arrays.asList(Collections.singletonList(photo.id),
@@ -210,8 +212,12 @@ public class AirForwardSendTest
             assertEquals(winter, ready.caption);
             final Recorder sink = new Recorder();
             send(Arrays.asList(person(), group(), saved()), Collections.singletonList(ready), "", sink);
-            final String handed = " [FILE " + winter + " [" + kept.getName() + "]]";
-            assertEquals(Arrays.asList(AMINA + handed, LESSONS + handed, AirRepository.SAVED_ID + handed), sink.calls);
+            // KHANDAQ (inbox #171, section 5.1): to people with its line, which names us and says its caption; into
+            // Saved Messages, ours, with its caption alone, as before.
+            final String handed = " [FILE " + winter + " [" + kept.getName() + "]";
+            final String line = " line \u21AA " + NameRules.isolate("Yusuf") + "|" + winter;
+            assertEquals(Arrays.asList(AMINA + handed + line + "]", LESSONS + handed + line + "]",
+                                       AirRepository.SAVED_ID + handed + "]"), sink.calls);
 
             // The send path takes the caption of a picture, and of nothing else.
             final AirForwardSend.Piece picture = new AirForwardSend.Piece(
@@ -227,7 +233,87 @@ public class AirForwardSendTest
         finally
         {
             MainActivity.message_list_fragment = shown;
+            TRIFAGlobals.global_my_name = ourName;
         }
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file forwarded with its line goes with
+     * the forward tag of a new forward id, and its line, right after it, with the tag of the line; a circle with a new
+     * circle tag that says so and carries that forward id; an album with the tags of a new album, each saying it was
+     * forwarded, its caption its line. Without a line, as before.
+     */
+    @Test
+    public void a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag()
+    {
+        final String line = "\u21AA Forwarded from Amina\nThe sea";
+        final AirForwardSend.Piece photo = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.FILE, "The sea", Collections.singletonList(new File("sea.jpg")),
+                Collections.singletonList("sea.jpg"), Collections.singletonList(false));
+        photo.line = line;
+        final AirForwardSend.Going going = AirForwardSend.going(photo, true);
+        assertEquals(line, going.text);
+        assertNotNull(going.plan);
+        final ForwardLine.Tag file = ForwardLine.read(going.plan.itemIds.get(0));
+        final ForwardLine.Tag tied = ForwardLine.read(going.plan.captionId);
+        assertEquals("forward", file.kind);
+        assertEquals(ForwardLine.FILE, file.index);
+        assertEquals("forward", tied.kind);
+        assertEquals(ForwardLine.LINE, tied.index);
+        assertEquals(file.forwardId, tied.forwardId);
+        assertTrue(ForwardLine.isLineOfPersonFile(going.plan.itemIds.get(0), going.plan.captionId));
+        assertTrue(ForwardLine.isChosenTextId(going.plan.captionId));
+        assertEquals(Collections.singletonList("sea.jpg"), going.plan.names);
+        // Kept in Saved Messages, its note keeps the tag of the line.
+        final long note = FavoritesChatHelper.sendTextMessage(line, false, going.plan.captionId);
+        assertEquals(going.plan.captionId, db.selectFromMessage().idEq(note).toList().get(0).msg_idv3_hash);
+        // Each forward of it, and each chat, a new forward id.
+        final String again = AirForwardSend.going(photo, true).plan.itemIds.get(0);
+        assertNotEquals(file.forwardId, ForwardLine.read(again).forwardId);
+
+        final AirForwardSend.Piece circle = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.FILE, "", Collections.singletonList(new File("circle_0a0b0c0d.mp4")),
+                Collections.singletonList("circle_0a0b0c0d.mp4"), Collections.singletonList(true));
+        circle.circle = new VideoMessages.Tag(4_000, 480);
+        circle.line = "\u21AA Forwarded from Amina";
+        final AirForwardSend.Going round = AirForwardSend.going(circle, true);
+        final ForwardLine.Tag circleTag = ForwardLine.read(round.plan.itemIds.get(0));
+        assertEquals("circle", circleTag.kind);
+        assertTrue(circleTag.forwarded);
+        assertNotNull("still a circle of its length and side", VideoMessages.readTag(round.plan.itemIds.get(0)));
+        assertEquals(4_000, VideoMessages.readTag(round.plan.itemIds.get(0)).durationMs);
+        assertEquals(circleTag.forwardId, ForwardLine.read(round.plan.captionId).forwardId);
+        assertEquals(circle.line, round.text);
+
+        final List<File> files = Arrays.asList(new File("1.jpg"), new File("2.mp4"));
+        final AirForwardSend.Piece album = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.ALBUM, "Our trip", files, Arrays.asList("1.jpg", "2.mp4"),
+                Arrays.asList(false, true));
+        album.line = "\u21AA Forwarded from Amina\nOur trip";
+        final AirForwardSend.Going many = AirForwardSend.going(album, true);
+        assertEquals(album.line, many.text);
+        assertTrue(many.plan.hasCaption);
+        for (final String id : many.plan.itemIds)
+        {
+            assertEquals("album", ForwardLine.read(id).kind);
+            assertTrue(id, ForwardLine.read(id).forwarded);
+            assertNotNull("an item to a reader of albums", MediaAlbum.readTag(id, MediaAlbum.Where.FILE));
+        }
+        assertTrue(ForwardLine.read(many.plan.captionId).forwarded);
+        assertTrue(MediaAlbum.readTag(many.plan.captionId, MediaAlbum.Where.TEXT).hasCaption);
+        // An item over the limit: the rest go as files of their own, the line after them.
+        assertNull(AirForwardSend.going(album, false).plan);
+        assertEquals(album.line, AirForwardSend.going(album, false).text);
+
+        // Without a line, as before: the caption, a circle's own tag, an album with no forward in its tags.
+        photo.line = null;
+        assertNull(AirForwardSend.going(photo, true).plan);
+        assertEquals("The sea", AirForwardSend.going(photo, true).text);
+        circle.line = null;
+        assertFalse(ForwardLine.read(AirForwardSend.going(circle, true).plan.itemIds.get(0)).forwarded);
+        album.line = null;
+        assertFalse(ForwardLine.read(AirForwardSend.going(album, true).plan.itemIds.get(0)).forwarded);
+        assertEquals("Our trip", AirForwardSend.going(album, true).text);
     }
 
     // ---- what Forward takes from the chat (G1) ----
@@ -270,7 +356,8 @@ public class AirForwardSendTest
         assertEquals(2, sink.calls.size());
         for (final String call : sink.calls)
         {
-            assertTrue(call, call.contains(", FILE [" + kept.getName() + "], "));
+            // KHANDAQ (inbox #171): with its line, a file of ours that names us (no name: nobody).
+            assertTrue(call, call.contains(", FILE [" + kept.getName() + "] line \u21AA "));
         }
 
         // Deleted since it was chosen: gone, and said.

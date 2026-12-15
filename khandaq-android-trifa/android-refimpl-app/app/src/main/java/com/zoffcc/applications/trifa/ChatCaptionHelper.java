@@ -86,6 +86,13 @@ public class ChatCaptionHelper
         {
             return false;
         }
+        // KHANDAQ (15.12.2026, inbox #171, section 5.1): a file forwarded with its line takes its caption from the line
+        // (ForwardLineUi), never from the text after it; and the line of a forwarded file, its header alone too, is
+        // the caption of no other picture.
+        if (ForwardLine.saysALineFollows(file_msg.ft_id_anchor_hex) || ForwardLine.isLineTag(text_msg.msg_idv3_hash))
+        {
+            return false;
+        }
         if (text_msg.direction != file_msg.direction)
         {
             return false;
@@ -290,6 +297,11 @@ public class ChatCaptionHelper
         }
         // KHANDAQ (inbox #153): nor is a text forwarded right after a picture its caption.
         if (HelperMessageEdit.isForwarded(HelperMessageEdit.groupEditBody(text_msg.text)))
+        {
+            return false;
+        }
+        // KHANDAQ (15.12.2026, inbox #171): nor does a file forwarded with its line take another.
+        if (ForwardLine.saysALineFollows(file_msg.msg_id_hash))
         {
             return false;
         }

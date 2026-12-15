@@ -58,32 +58,52 @@ final class AirForwardSend
          */
         @Nullable
         final String caption;
+        /**
+         * KHANDAQ (15.12.2026, inbox #171): the row of the line a file or an album came with here, or null for none: a
+         * forward of it goes on under the header its row writes (docs/DESIGN-forward-multi.md 5.1).
+         */
+        @Nullable
+        final Long line;
 
         private Pick(final long id, @Nullable final List<Long> albumItems, @Nullable final List<Boolean> albumVideos,
-                     @Nullable final String albumCaption, @Nullable final String caption)
+                     @Nullable final String albumCaption, @Nullable final String caption, @Nullable final Long line)
         {
             this.id = id;
             this.albumItems = albumItems;
             this.albumVideos = albumVideos;
             this.albumCaption = albumCaption;
             this.caption = caption;
+            this.line = line;
         }
 
         static Pick row(final long id)
         {
-            return new Pick(id, null, null, null, null);
+            return new Pick(id, null, null, null, null, null);
         }
 
         /** KHANDAQ (inbox #153): a photo or a video and the caption the chat shows under it (null for none). */
         static Pick picture(final long id, @Nullable final String caption)
         {
-            return new Pick(id, null, null, null, caption);
+            return picture(id, caption, null);
+        }
+
+        /** KHANDAQ (inbox #171): a file, its caption and the row of the line it came with (null for none). */
+        static Pick picture(final long id, @Nullable final String caption, @Nullable final Long line)
+        {
+            return new Pick(id, null, null, null, caption, line);
         }
 
         static Pick album(final List<Long> items, final List<Boolean> videos, @Nullable final String caption)
         {
+            return album(items, videos, caption, null);
+        }
+
+        /** KHANDAQ (inbox #171): an album, its caption and the row of its line, its caption row (null for none). */
+        static Pick album(final List<Long> items, final List<Boolean> videos, @Nullable final String caption,
+                          @Nullable final Long line)
+        {
             return new Pick(items.get(0), Collections.unmodifiableList(new ArrayList<>(items)),
-                            Collections.unmodifiableList(new ArrayList<>(videos)), caption, null);
+                            Collections.unmodifiableList(new ArrayList<>(videos)), caption, null, line);
         }
     }
 
@@ -148,6 +168,15 @@ final class AirForwardSend
          * (docs/MEDIA-METADATA.md section 1).
          */
         boolean sharedMedia;
+        /**
+         * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a file or an album goes with,
+         * into Saved Messages and to people: a header and the words of its caption; null for none (a file of our own
+         * into Saved Messages, a file shared from another app), when it goes with its caption as before.
+         */
+        @Nullable
+        String lineToSaved;
+        @Nullable
+        String lineToPeople;
 
         Ready(final AirForwardTargets.Fact.Kind kind, final boolean gone, final String toSaved, final String toPeople,
               final List<File> files, final List<String> names, final List<Boolean> videos,
@@ -214,13 +243,28 @@ final class AirForwardSend
         String privateOf = null;
         // KHANDAQ (inbox #153): the caption of a photo or a video chosen goes with it, never as a text of its own.
         final Map<Long, String> captions = new java.util.HashMap<>();
+        // KHANDAQ (15.12.2026, inbox #171): so does the line a file came with, the words of a picture's its caption.
+        final Map<Long, Long> lines = new java.util.HashMap<>();
         for (final Long id : sorted)
         {
-            final Object caption = (id == null) ? null : captionRow(context, group, row(id, group));
+            final Object file = (id == null) ? null : row(id, group);
+            final Object caption = captionRow(context, group, file);
             if (caption != null)
             {
                 captions.put(id, MediaAlbumUi.shownText(context, caption));
                 taken.add(idOf(caption));
+            }
+            final long line = (file == null) ? -1L : ForwardLineUi.lineIdOf(group, id);
+            if (line >= 0L)
+            {
+                lines.put(id, line);
+                taken.add(line);
+                final Object kept = ForwardLineUi.isPicture(file) ? row(line, group) : null;
+                final String words = (kept == null) ? null : MediaAlbumUi.shownText(context, kept);
+                if (words != null)
+                {
+                    captions.put(id, words);
+                }
             }
         }
         for (final Long id : sorted)
@@ -253,7 +297,7 @@ final class AirForwardSend
                     {
                         return Source.filesAway(group);
                     }
-                    picks.add(Pick.picture(id, captions.get(id)));
+                    picks.add(Pick.picture(id, captions.get(id), lines.get(id)));
                 }
                 else if ((m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value) && !HelperMessageEdit.isLocalCallLogRow(m)
                          && !AutoDeleteFriend.isLine(m))
@@ -270,7 +314,7 @@ final class AirForwardSend
                     {
                         return Source.filesAway(group);
                     }
-                    picks.add(Pick.picture(id, captions.get(id)));
+                    picks.add(Pick.picture(id, captions.get(id), lines.get(id)));
                 }
                 else if (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value)
                 {
@@ -349,6 +393,12 @@ final class AirForwardSend
          * its name, not shared as one) is forwarded as a file, byte for byte; anything else goes as media.
          */
         boolean asFile;
+        /**
+         * KHANDAQ (15.12.2026, inbox #171): the line this chat gets with a file or an album, its header and the words
+         * of its caption, tied to it by its id ({@link #going}); null for none, when its caption goes as before.
+         */
+        @Nullable
+        String line;
 
         Piece(final Kind kind, final String text, final List<File> files, final List<String> names,
               final List<Boolean> videos)
@@ -363,7 +413,8 @@ final class AirForwardSend
         @Override
         public String toString()
         {
-            return kind + (text.isEmpty() ? "" : " " + text) + (files.isEmpty() ? "" : " " + names);
+            return kind + (text.isEmpty() ? "" : " " + text) + (files.isEmpty() ? "" : " " + names)
+                   + ((line == null) ? "" : " line " + line.replace('\n', '|'));
         }
     }
 
@@ -396,6 +447,66 @@ final class AirForwardSend
 
     private static final java.security.SecureRandom CIRCLE_RANDOM = new java.security.SecureRandom();
 
+    /** What a file or an album goes with: the plan of its ids (null for files of their own) and the text after it. */
+    static final class Going
+    {
+        @Nullable
+        final MediaAlbum.Plan plan;
+        @Nullable
+        final String text;
+
+        Going(@Nullable final MediaAlbum.Plan plan, @Nullable final String text)
+        {
+            this.plan = plan;
+            this.text = text;
+        }
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): what a file or an album goes with: with
+     * its line, a single file takes the forward tag of a new forward id and its line the tag of the line; a circle a
+     * new circle tag that says so, with that forward id; an album the tags of a new album, each saying it was
+     * forwarded, its caption its line. Without one, as before: its own plan and its caption. {@code whole}: every
+     * file of it goes (an album with an item over the limit goes as files of their own, its text after them).
+     */
+    static Going going(final Piece piece, final boolean whole)
+    {
+        final String line = piece.line;
+        if (piece.kind == Piece.Kind.ALBUM)
+        {
+            final String caption = (line != null) ? line : captionOf(piece);
+            if (!whole)
+            {
+                return new Going(null, caption);
+            }
+            final MediaAlbum.Plan plan = MediaAlbumSend.planForNames(piece.names, piece.videos, caption);
+            return new Going(((line == null) || (plan == null)) ? plan : forwarded(plan), caption);
+        }
+        final MediaAlbum.Plan circle = circlePlan(piece);
+        if ((line == null) || (piece.files.size() != 1))
+        {
+            return new Going(circle, captionOf(piece));
+        }
+        final byte[] forwardId = ForwardLine.newForwardId();
+        final String file = (circle != null) ? ForwardLine.forwardedCircle(circle.itemIds.get(0), forwardId)
+                                             : ForwardLine.tag(forwardId, ForwardLine.FILE);
+        return new Going(new MediaAlbum.Plan("", 1, (circle != null) ? 1 : 0, true, Collections.singletonList(file),
+                                             ForwardLine.tag(forwardId, ForwardLine.LINE),
+                                             Collections.singletonList(piece.names.get(0))), line);
+    }
+
+    /** The album {@code plan} forwarded: each of its tags says so (flags bit 1), its caption its line. */
+    private static MediaAlbum.Plan forwarded(final MediaAlbum.Plan plan)
+    {
+        final List<String> items = new ArrayList<>(plan.itemIds.size());
+        for (final String item : plan.itemIds)
+        {
+            items.add(ForwardLine.forwardedAlbum(item));
+        }
+        return new MediaAlbum.Plan(plan.albumId, plan.count, plan.videos, true, items,
+                                   ForwardLine.forwardedAlbum(plan.captionId), plan.names);
+    }
+
     /**
      * The caption that goes with a piece: an album's, and (inbox #153) a photo's or a video's, sent right after its file
      * as the chat's own Send of a picture with a caption sends it; null for none and for anything else.
@@ -411,6 +522,12 @@ final class AirForwardSend
 
     /** The pieces of one chat: the comment as it is, a text as written for that chat, a file and an album as they are. */
     static List<Piece> pieces(final AirForwardTargets.ChatPlan chat, final List<Ready> ready)
+    {
+        return pieces(chat, ready, false);
+    }
+
+    /** As above; {@code saved}, the chat is Saved Messages, which take the line a file has there (inbox #171). */
+    static List<Piece> pieces(final AirForwardTargets.ChatPlan chat, final List<Ready> ready, final boolean saved)
     {
         final List<Piece> pieces = new ArrayList<>();
         for (final AirForwardTargets.Send send : chat.sends)
@@ -442,6 +559,7 @@ final class AirForwardSend
                     file.asFile = (message.circle == null) && !message.sharedMedia && !message.names.isEmpty()
                                   && (LargeFileRules.kindBeforeBytes(message.names.get(0))
                                       == LargeFileRules.TheirFileKind.FILE);
+                    file.line = saved ? message.lineToSaved : message.lineToPeople;
                     pieces.add(file);
                     break;
                 }
@@ -449,8 +567,10 @@ final class AirForwardSend
                 default:
                 {
                     final Ready message = ready.get(send.message);
-                    pieces.add(new Piece(Piece.Kind.ALBUM, message.caption, message.files, message.names,
-                                         message.videos));
+                    final Piece album = new Piece(Piece.Kind.ALBUM, message.caption, message.files, message.names,
+                                                  message.videos);
+                    album.line = saved ? message.lineToSaved : message.lineToPeople;
+                    pieces.add(album);
                     break;
                 }
             }
@@ -477,7 +597,7 @@ final class AirForwardSend
             AirForwardTargets.Outcome outcome;
             try
             {
-                outcome = sink.take(chat, pieces(one, ready));
+                outcome = sink.take(chat, pieces(one, ready, chat.kind == AirForwardTargets.Kind.SAVED));
             }
             catch (Exception e)
             {
@@ -645,8 +765,14 @@ final class AirForwardSend
                                    && pick.albumVideos.get(index));
                     }
                 }
-                return files.isEmpty() ? Ready.gone(AirForwardTargets.Fact.Kind.ALBUM)
-                                       : Ready.album(files, names, videos, pick.albumCaption);
+                if (files.isEmpty())
+                {
+                    return Ready.gone(AirForwardTargets.Fact.Kind.ALBUM);
+                }
+                final Ready album = Ready.album(files, names, videos, pick.albumCaption);
+                // KHANDAQ (inbox #171): under the header its first item's row writes.
+                withLines(context, album, row(pick.albumItems.get(0), group), pick.line, group, pick.albumCaption);
+                return album;
             }
             final Object row = row(pick.id, group);
             if (row == null)
@@ -669,6 +795,7 @@ final class AirForwardSend
                     ready.circle = VideoMessages.readTag((row instanceof Message) ? ((Message) row).ft_id_anchor_hex
                                                                                   : ((GroupMessage) row).msg_id_hash);
                 }
+                withLines(context, ready, row, pick.line, group, pick.caption);
                 return ready;
             }
             if (type != TRIFA_MSG_TYPE_TEXT.value)
@@ -691,6 +818,25 @@ final class AirForwardSend
             Log.i(TAG, "readyOf:EE:" + e.getMessage());
             return Ready.gone(AirForwardTargets.Fact.Kind.TEXT);
         }
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the lines {@code ready}, a file or an album
+     * of the row {@code row}, goes with: the header a forward of a text of that row writes, from the line
+     * {@code line} it came with here (null for none), and the words of its caption {@code words}.
+     */
+    @WorkerThread
+    private static void withLines(final Context context, final Ready ready, @Nullable final Object row,
+                                  @Nullable final Long line, final boolean group, @Nullable final String words)
+    {
+        if (row == null)
+        {
+            return;
+        }
+        final FavoritesChatHelper.ForwardText lines = FavoritesChatHelper.forwardLine(
+                context, row, (line == null) ? null : row(line, group), words);
+        ready.lineToSaved = lines.toSaved.isEmpty() ? null : lines.toSaved;
+        ready.lineToPeople = lines.toPeople.isEmpty() ? null : lines.toPeople;
     }
 
     @Nullable
@@ -768,10 +914,12 @@ final class AirForwardSend
                     continue;
                 }
                 // KHANDAQ (MED-25): a file goes as a file; a photo, a video, an album and a circle as media.
+                // KHANDAQ (inbox #171): with its line after it, tied to it by its tag (going).
+                final Going going = going(piece, uris.size() == piece.files.size());
                 OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
-                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, going.text,
                                                                         MediaSendPreviewHelper.TARGET_FRIEND, friend,
-                                                                        null, planOf(piece, uris), publicKey));
+                                                                        null, going.plan, publicKey));
                 went = true;
             }
             return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
@@ -805,10 +953,12 @@ final class AirForwardSend
                     continue;
                 }
                 // KHANDAQ (MED-25): a file goes as a file; a photo, a video, an album and a circle as media.
+                // KHANDAQ (inbox #171): with its line as the first text of ours after it (going).
+                final Going going = going(piece, uris.size() == piece.files.size());
                 OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
-                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, captionOf(piece),
+                        () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, going.text,
                                                                         MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                                        groupId, planOf(piece, uris), null));
+                                                                        groupId, going.plan, null));
                 went = true;
             }
             return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
@@ -828,10 +978,9 @@ final class AirForwardSend
                             FavoritesChatHelper.sendTextMessage(piece.text, refresh);
                             continue;
                         }
-                        final MediaAlbum.Plan plan = (piece.kind == Piece.Kind.ALBUM)
-                                                     ? MediaAlbumSend.planForNames(piece.names, piece.videos,
-                                                                                   captionOf(piece))
-                                                     : circlePlan(piece);
+                        // KHANDAQ (inbox #171): a file kept with its line, its note (going).
+                        final Going going = going(piece, true);
+                        final MediaAlbum.Plan plan = going.plan;
                         int kept = 0;
                         for (int index = 0; index < piece.files.size(); index++)
                         {
@@ -843,11 +992,13 @@ final class AirForwardSend
                                                                                     refresh));
                             kept += (row > 0L) ? 1 : 0;
                         }
-                        final String caption = captionOf(piece);
+                        final String caption = going.text;
                         if ((caption != null) && (kept > 0))
                         {
+                            // A line is kept whole here, with its tag: Saved Messages have no limit of a message.
                             FavoritesChatHelper.sendTextMessage(caption, refresh,
-                                                                ((plan != null) && MediaAlbum.captionFits(caption))
+                                                                ((plan != null) && ((piece.line != null)
+                                                                                    || MediaAlbum.captionFits(caption)))
                                                                 ? plan.captionId : null);
                         }
                     }
@@ -877,22 +1028,6 @@ final class AirForwardSend
                 uris.add(Uri.fromFile(file));
             }
             return uris;
-        }
-
-        /** The album of the files that go, with a new id for this chat; null for fewer than two. */
-        @Nullable
-        private static MediaAlbum.Plan planOf(final Piece piece, final List<Uri> uris)
-        {
-            if ((piece.kind == Piece.Kind.FILE) && (uris.size() == 1))
-            {
-                return circlePlan(piece);
-            }
-            if ((piece.kind != Piece.Kind.ALBUM) || (uris.size() != piece.files.size()))
-            {
-                // One of its items over the limit: the rest go as files of their own, the caption after them.
-                return null;
-            }
-            return MediaAlbumSend.planForNames(piece.names, piece.videos, captionOf(piece));
         }
 
         private static void addOnce(final List<String> refusals, final String refusal)

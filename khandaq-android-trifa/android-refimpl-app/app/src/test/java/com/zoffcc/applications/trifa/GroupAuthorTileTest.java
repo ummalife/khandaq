@@ -178,8 +178,10 @@ public class GroupAuthorTileTest
     public void the_run_passes_over_the_rows_the_list_hides()
     {
         final String rows = bare(body(code("AirBubbles.java"), "private static final class GroupRows"));
+        // KHANDAQ (15.12.2026, inbox #171): nor the line of a forwarded file, which its file draws.
         assertTrue(rows.contains(bare("return m != null && GroupMessageLayoutHelper.isRenderableMessage(null, m)"
-                                      + " && !adapter.album_index.hides(m.id) && !isCaption(at, m);")));
+                                      + " && !adapter.album_index.hides(m.id) && !adapter.line_index.hides(m.id)"
+                                      + " && !isCaption(at, m);")));
         assertTrue(rows.contains(bare("ChatCaptionHelper.is_merged_group_caption(context, Arrays.asList(file, m), 1,"
                                       + " adapter.album_index)")));
         // Bound off the list, or with no list, the name and the tile show rather than hide wrongly.
@@ -369,7 +371,7 @@ public class GroupAuthorTileTest
         final String payloads = bare(body(adapter, "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder,"));
         assertTrue(payloads.contains(bare("if (caption && AirTranscript.isEntry(holder.itemView))"
                                           + " { partial = false; }")));
-        assertTrue(payloads.contains(bare("AirFileEntry.bindGroup(holder.itemView, m);")));
+        assertTrue(payloads.contains(bare("AirFileEntry.bindGroup(holder.itemView, m, line_index);")));
         assertTrue(payloads.contains(bare("AirBubbles.boundGroup(this, holder.itemView, m, position);")));
         assertTrue(payloads.indexOf("AirFileEntry.bindGroup(") < payloads.indexOf("AirBubbles.boundGroup("));
         final String bind = bare(body(adapter, "public void onBindViewHolder(RecyclerView.ViewHolder holder, int position)"));

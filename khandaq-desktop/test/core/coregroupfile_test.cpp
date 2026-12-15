@@ -131,20 +131,21 @@ void hand(Core& core, int group, uint32_t peer, const QByteArray& packet, bool i
                                      static_cast<size_t>(packet.size()), isPrivate);
 }
 
-// Where the receiver assembles a chunked file (core.cpp, the BEGIN of handleNgcFileTransferPacket).
-QString scratchPath(const QByteArray& msgId)
+// Where the receiver assembles a chunked file of group (core.cpp, the BEGIN of
+// handleNgcFileTransferPacket); KHANDAQ (15.12.2026): named by its group too.
+QString scratchPath(int group, const QByteArray& msgId)
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-           + QStringLiteral("/ngc_files/") + QString::fromLatin1(msgId.toHex())
-           + QStringLiteral(".part");
+           + QStringLiteral("/ngc_files/") + QString::number(group) + QLatin1Char('-')
+           + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
 }
 
 // KHANDAQ (task 14, desktop part 2): where its part goes once whole (Core::groupFileArrived).
-QString wholePath(const QByteArray& msgId)
+QString wholePath(int group, const QByteArray& msgId)
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
-           + QStringLiteral("/ngc_files/") + QString::fromLatin1(msgId.toHex())
-           + QStringLiteral(".whole");
+           + QStringLiteral("/ngc_files/") + QString::number(group) + QLatin1Char('-')
+           + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".whole");
 }
 
 // The bytes of a file handed over by its path, as the window takes them; the file goes, as there.
@@ -180,6 +181,7 @@ private slots:
     void aFileThatCannotBeReadIsRefused();
     void aChunkedFileThatComesPrivatelyArrives();
     void aChunkedFileThatComesBothWaysArrivesOnce();
+    void theFilesOfTwoGroupsUnderOneMsgIdComeTogetherApart();
     void aRelayedFileThatNamesUsIsDroppedWithoutBurningItsId();
     void aRelayedFileInAGroupThatIsNotPublicIsDropped();
     void theFilesSeenGoWithTheCore();
@@ -509,11 +511,54 @@ void TestCoreGroupFile::aChunkedFileThatComesPrivatelyArrives()
     QCOMPARE(args.at(2).toString(), QStringLiteral("clip.mp4"));
     QCOMPARE(args.at(4).toLongLong(), static_cast<qint64>(file.size()));
     QCOMPARE(args.at(6).toByteArray(), msgId);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     // KHANDAQ (task 14, desktop part 2): handed over by the file it came together in, beside where
     // its part was, never read into memory.
-    QCOMPARE(args.at(3).toString(), wholePath(msgId));
+    QCOMPARE(args.at(3).toString(), wholePath(group, msgId));
     QCOMPARE(takeWhole(args), file);
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file of one group and a file of another under the same msg id each come
+ * together in a part of their own: the BEGIN of the second takes nothing of what came of the first,
+ * which ends whole as it was sent, and the part of the second stays as its BEGIN made it.
+ */
+void TestCoreGroupFile::theFilesOfTwoGroupsUnderOneMsgIdComeTogetherApart()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int first = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    const int second =
+        core->createGroup(QStringLiteral("Other files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(first >= 0);
+    QVERIFY(second >= 0 && second != first);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t firstPeer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(first), &selfError) + 1;
+    const uint32_t secondPeer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(second), &selfError) + 1;
+    const QByteArray msgId(32, 'g');
+    const QByteArray file = fileBytes(2 * payload + 1234);
+    const qint64 otherSize = payload + 99;
+    QSignalSpy received(core.get(), &Core::groupFileArrived);
+
+    hand(*core, first, firstPeer, beginPacket(msgId, QStringLiteral("plan.pdf"), file.size()),
+         true);
+    hand(*core, first, firstPeer, chunkPacket(msgId, file, 0), true);
+    hand(*core, second, secondPeer, beginPacket(msgId, QStringLiteral("plan.pdf"), otherSize),
+         true);
+    QCOMPARE(QFileInfo(scratchPath(second, msgId)).size(), otherSize);
+    hand(*core, first, firstPeer, chunkPacket(msgId, file, 1), true);
+    hand(*core, first, firstPeer, chunkPacket(msgId, file, 2), true);
+
+    QCOMPARE(received.count(), 1);
+    const QList<QVariant> args = received.takeFirst();
+    QCOMPARE(args.at(0).toInt(), first);
+    QCOMPARE(args.at(3).toString(), wholePath(first, msgId));
+    QCOMPARE(takeWhole(args), file);
+    QCOMPARE(QFileInfo(scratchPath(second, msgId)).size(), otherSize);
+    core->stopGroupFile(second, msgId);
+    QVERIFY(!QFile::exists(scratchPath(second, msgId)));
 }
 
 void TestCoreGroupFile::aChunkedFileThatComesBothWaysArrivesOnce()
@@ -545,7 +590,7 @@ void TestCoreGroupFile::aChunkedFileThatComesBothWaysArrivesOnce()
     hand(*core, group, peer, chunkPacket(msgId, file, 2), true);
     hand(*core, group, peer, chunkPacket(msgId, file, 1), false);
     hand(*core, group, peer, begin, true);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     for (int chunk = 0; chunk < 3; ++chunk) {
         hand(*core, group, peer, chunkPacket(msgId, file, chunk), true);
     }
@@ -660,9 +705,9 @@ void TestCoreGroupFile::theFilesSeenGoWithTheCore()
         hand(*core, group, peer, beginPacket(chunkedId, QStringLiteral("clip.mp4"), chunked.size()),
              true);
         hand(*core, group, peer, chunkPacket(chunkedId, chunked, 0), true);
-        QVERIFY(QFile::exists(scratchPath(chunkedId)));
+        QVERIFY(QFile::exists(scratchPath(group, chunkedId)));
         core.reset();
-        QVERIFY(!QFile::exists(scratchPath(chunkedId)));
+        QVERIFY(!QFile::exists(scratchPath(group, chunkedId)));
     }
 }
 
@@ -736,12 +781,12 @@ void TestCoreGroupFile::aBeginThatComesAgainChangesNothing()
     }
     QCOMPARE(received.count(), 1);
     QCOMPARE(takeWhole(received.at(0)), file);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 
     // One that comes once the file is here opens nothing: no entry, no scratch file, and the
     // chunks of its resend make no second copy of the file and end no entry as not come.
     hand(*core, group, peer, begin, true);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     for (int chunk = 0; chunk < 4; ++chunk) {
         hand(*core, group, peer, chunkPacket(msgId, file, chunk), true);
     }
@@ -749,7 +794,7 @@ void TestCoreGroupFile::aBeginThatComesAgainChangesNothing()
     QCOMPARE(started.count(), 1);
     QCOMPARE(received.count(), 1);
     QCOMPARE(failed.count(), 0);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 }
 
 /**
@@ -777,10 +822,10 @@ void TestCoreGroupFile::aBeginOfAFileShownBeforeIsDroppedWithWhatCameOfIt()
     hand(*core, group, peer, begin, true);
     hand(*core, group, peer, chunkPacket(msgId, file, 0), true);
     QCOMPARE(started.count(), 1);
-    QVERIFY(QFile::exists(scratchPath(msgId)));
+    QVERIFY(QFile::exists(scratchPath(group, msgId)));
 
     core->dropGroupFileArrival(group, msgId);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     hand(*core, group, peer, begin, true);
     for (int chunk = 0; chunk < 3; ++chunk) {
         hand(*core, group, peer, chunkPacket(msgId, file, chunk), true);
@@ -789,7 +834,7 @@ void TestCoreGroupFile::aBeginOfAFileShownBeforeIsDroppedWithWhatCameOfIt()
     QCOMPARE(started.count(), 1);
     QCOMPARE(received.count(), 0);
     QCOMPARE(failed.count(), 0);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 }
 
 void TestCoreGroupFile::aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain()
@@ -809,7 +854,7 @@ void TestCoreGroupFile::aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain()
     QSignalSpy received(core.get(), &Core::groupFileArrived);
     hand(*core, group, peer, begin, false);
     hand(*core, group, peer, chunkPacket(msgId, file, 0), false);
-    QVERIFY(QFile::exists(scratchPath(msgId)));
+    QVERIFY(QFile::exists(scratchPath(group, msgId)));
     const qint64 nowMs = steadyNowMs();
 
     // Its sender is not in the group (it left, or toxcore dropped it): it is not asked, and the
@@ -817,13 +862,13 @@ void TestCoreGroupFile::aFileWhoseSenderStaysAwayIsGivenUpUntilItComesAgain()
     core->checkGroupFileArrivals(nowMs + 60 * 1000);
     core->checkGroupFileArrivals(nowMs + 90 * 1000);
     QCOMPARE(failed.count(), 0);
-    QVERIFY(QFile::exists(scratchPath(msgId)));
+    QVERIFY(QFile::exists(scratchPath(group, msgId)));
 
     // Then it is given up, and what came of it goes.
     core->checkGroupFileArrivals(nowMs + 2 * 60 * 1000 + 1000);
     QCOMPARE(failed.count(), 1);
     QCOMPARE(failed.at(0).at(0).toByteArray(), msgId);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     hand(*core, group, peer, chunkPacket(msgId, file, 1), false);
     hand(*core, group, peer, chunkPacket(msgId, file, 2), false);
     core->checkGroupFileArrivals(nowMs + 3 * 60 * 1000);
@@ -1103,10 +1148,10 @@ void TestCoreGroupFile::aFileStoppedHereKeepsNothingAndComesNoMore()
     hand(*core, group, peer, begin, false);
     hand(*core, group, peer, chunkPacket(msgId, file, 0), false);
     QCOMPARE(started.count(), 1);
-    QVERIFY(QFile::exists(scratchPath(msgId)));
+    QVERIFY(QFile::exists(scratchPath(group, msgId)));
 
     core->stopGroupFile(group, msgId);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
     for (int chunk = 1; chunk < 4; ++chunk) {
         hand(*core, group, peer, chunkPacket(msgId, file, chunk), false);
     }
@@ -1116,7 +1161,7 @@ void TestCoreGroupFile::aFileStoppedHereKeepsNothingAndComesNoMore()
     }
     QCOMPARE(started.count(), 1);
     QCOMPARE(received.count(), 0);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 }
 
 /**
@@ -1142,14 +1187,14 @@ void TestCoreGroupFile::aFileAskedForAgainIsAssembledFromWhatItsEntryKnows()
     QVERIFY(!core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"),
                                   Air::LargeFiles::capBytes + 1)
                  .started);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 
     core->stopGroupFile(group, msgId);
     const Core::GroupFileFetch fetch =
         core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), size);
     QVERIFY(fetch.started);
     QCOMPARE(fetch.neededBytes, qint64{0});
-    QCOMPARE(QFileInfo(scratchPath(msgId)).size(), size);
+    QCOMPARE(QFileInfo(scratchPath(group, msgId)).size(), size);
     // Asked again while it comes, it goes on as it is.
     QVERIFY(core->fetchGroupFile(group, sender, msgId, QStringLiteral("a.zip"), size).started);
 
@@ -1165,7 +1210,7 @@ void TestCoreGroupFile::aFileAskedForAgainIsAssembledFromWhatItsEntryKnows()
     QCOMPARE(received.count(), 0);
 
     core->stopGroupFile(group, msgId);
-    QVERIFY(!QFile::exists(scratchPath(msgId)));
+    QVERIFY(!QFile::exists(scratchPath(group, msgId)));
 }
 
 /**
@@ -1200,7 +1245,7 @@ void TestCoreGroupFile::aFileOfV2ComesCheckedByItsHashAndNamesItsNotice()
          true);
     // Its sender is not one toxcore names here: no notice is named by nobody.
     QCOMPARE(named.count(), 0);
-    QVERIFY(QFile::exists(scratchPath(good)));
+    QVERIFY(QFile::exists(scratchPath(group, good)));
     // A chunk of v1 under its id is not one of it.
     for (int chunk = 0; chunk < 3; ++chunk) {
         hand(*core, group, peer, chunkPacket(good, file, chunk), true);
@@ -1229,8 +1274,8 @@ void TestCoreGroupFile::aFileOfV2ComesCheckedByItsHashAndNamesItsNotice()
     QTRY_COMPARE(failed.count(), 1);
     QCOMPARE(failed.at(0).at(0).toByteArray(), bad);
     QCOMPARE(arrived.count(), 1);
-    QVERIFY(!QFile::exists(wholePath(bad)));
-    QVERIFY(!QFile::exists(scratchPath(bad)));
+    QVERIFY(!QFile::exists(wholePath(group, bad)));
+    QVERIFY(!QFile::exists(scratchPath(group, bad)));
 
     // A BEGIN of v2 of a member toxcore names: its notice is named, by its hash and that member.
     const uint32_t self =
@@ -1250,9 +1295,9 @@ void TestCoreGroupFile::aFileOfV2ComesCheckedByItsHashAndNamesItsNotice()
     const qint64 bigSize = Air::LargeFiles::v1GroupCapBytes + 1;
     const ToxPk member(QByteArray(32, '\x6d'));
     QVERIFY(core->fetchGroupFile(group, member, big, QStringLiteral("course.mp4"), bigSize).started);
-    QCOMPARE(QFileInfo(scratchPath(big)).size(), bigSize);
+    QCOMPARE(QFileInfo(scratchPath(group, big)).size(), bigSize);
     core->stopGroupFile(group, big);
-    QVERIFY(!QFile::exists(scratchPath(big)));
+    QVERIFY(!QFile::exists(scratchPath(group, big)));
     QVERIFY(!core->fetchGroupFile(group, member, QByteArray(32, 'Z'), QStringLiteral("disk.img"),
                                   Air::LargeFiles::capBytes + 1)
                  .started);

@@ -4538,7 +4538,7 @@ QString ngcScratchFolder()
 
 /**
  * KHANDAQ (task 14, desktop part 2): where the part of a file goes once it is whole, beside it:
- * "<msgId>.whole" for "<msgId>.part".
+ * "<group>-<msgId>.whole" for "<group>-<msgId>.part".
  */
 QString ngcWholePath(const QString& partPath)
 {
@@ -4553,14 +4553,16 @@ QString ngcWholePath(const QString& partPath)
  * KHANDAQ (audit A39): the OPAQUE scratch file of an assembly, named from the transfer's random
  * msgId (hex, always filesystem-safe, never the sender-supplied fileName), so a group peer controls
  * no on-disk name and cannot pre-create or pre-size a file under a name of its choosing. Made empty
- * and sized to the file; false when it cannot be.
+ * and sized to the file; false when it cannot be. KHANDAQ (15.12.2026): named by its group too,
+ * "<group>-<msgId>.part", as its assembly is keyed (ngcAssemblyKey): the file of each group has a
+ * part, and a whole file (ngcWholePath), of its own.
  */
-bool ngcOpenScratch(NgcIncomingAssembly& asm_, const QByteArray& msgId)
+bool ngcOpenScratch(NgcIncomingAssembly& asm_, uint32_t groupId, const QByteArray& msgId)
 {
     const QString saveDir = ngcScratchFolder();
     QDir().mkpath(saveDir);
-    asm_.outPath =
-        saveDir + QLatin1Char('/') + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
+    asm_.outPath = saveDir + QLatin1Char('/') + QString::number(groupId) + QLatin1Char('-')
+                   + QString::fromLatin1(msgId.toHex()) + QStringLiteral(".part");
     QFile outFile(asm_.outPath);
     if (!outFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return false;
@@ -5770,16 +5772,17 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         asm_.sentMs = ngcFileSentMs(data, length);
 
         // KHANDAQ (audit F-5): this BEGIN has now passed every check, so it may finally displace the
-        // stalled assembly it re-declares. The scratch path is derived from the msgId, so the fresh
-        // Truncate of ngcOpenScratch reuses the same file and drops the old bytes; only a differing
-        // path (a name scheme change across versions) would leak, hence the explicit remove.
+        // stalled assembly it re-declares. The scratch path is derived from the group and the
+        // msgId, so the fresh Truncate of ngcOpenScratch reuses the same file and drops the old
+        // bytes; only a differing path (a name scheme change across versions) would leak, hence the
+        // explicit remove.
         const QString stalePath = replaceExisting && ngcIncomingAssemblies.contains(key)
                                       ? ngcIncomingAssemblies.value(key).outPath
                                       : QString();
         // The received file is delivered in-memory via groupFileReceived(); the scratch file is
         // deleted once assembly completes (see FILE_CHUNK below). asm_.fileName is kept only as the
         // display name handed to the UI.
-        if (!ngcOpenScratch(asm_, msgId)) {
+        if (!ngcOpenScratch(asm_, groupId, msgId)) {
             return;
         }
         if (!stalePath.isEmpty() && stalePath != asm_.outPath) {
@@ -7176,7 +7179,7 @@ Core::GroupFileFetch Core::fetchGroupFile(int groupnumber, const ToxPk& sender,
     asm_.version = fileSize > static_cast<qint64>(KHANDAQ_V1_FILE_TRANSFER_BYTES)
                        ? Air::LargeFiles::versionV2
                        : NGC_VERSION;
-    if (!ngcOpenScratch(asm_, fileId)) {
+    if (!ngcOpenScratch(asm_, groupId, fileId)) {
         return fetch;
     }
     asm_.lastActivityMs = QDateTime::currentMSecsSinceEpoch();

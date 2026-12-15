@@ -1283,7 +1283,8 @@ enum MessageForwarder {
               FileManager.default.fileExists(atPath: path) else {
             return nil
         }
-        let name = (file.fileName?.isEmpty == false) ? file.fileName! : (path as NSString).lastPathComponent
+        // KHANDAQ (16.12.2026): the name it came with when that is a plain name of a file, as a forward takes it.
+        let name = forwardFileName(for: file, diskPath: path)
         let size = file.fileSize
         let uti = file.fileUTI
         // KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 6): a circle forwarded into Saved Messages is a new circle

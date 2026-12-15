@@ -7,4 +7,9 @@
 
 @interface OCTSubmanagerGroupsImpl : NSObject <OCTSubmanagerGroups, OCTSubmanagerProtocol>
 
+/// KHANDAQ (16.12.2026): whether the file of a row at its end may be removed: a path inside `home`, its links resolved,
+/// with no step up left in it; never the home itself.
++ (BOOL)removableFileAtPath:(nullable NSString *)path home:(nonnull NSString *)home
+    NS_SWIFT_NAME(removableFile(atPath:home:));
+
 @end

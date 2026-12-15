@@ -181,6 +181,10 @@ final class GroupFileFromDesktopTests: XCTestCase {
                                    fileSize: UInt64(photo.count), msgIdHex: Self.fileIdHex)
         wait(for: [beganAgain], timeout: 10)
         XCTAssertEqual(log.begun, ["photo.jpg"])
+        // The transfer tells of the begin on the main thread, then asks on its own queue: under load the begin came
+        // first and the request was not there yet.
+        let asked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !log.requests.isEmpty }, object: nil)
+        wait(for: [asked], timeout: 10)
         let requests = log.requests
         XCTAssertEqual(requests.count, 1)
         XCTAssertEqual(requests.first?.count, 44)

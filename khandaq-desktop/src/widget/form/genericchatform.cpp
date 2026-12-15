@@ -1730,11 +1730,31 @@ bool GenericChatForm::saveEdit(ChatLogIdx idx, const QString& words)
     // held it: its 48 hours passed, it left and waits for its receipt, or it was deleted. Nothing
     // goes and the edit ends; the field keeps the words, to send as a new message.
     AirToast::post(this, AirStrings::text(AirStrings::Text::EditFailed));
+    endEditKeeping(words);
+    return false;
+}
+
+void GenericChatForm::endEditKeeping(const QString& words)
+{
     endEdit();
     const QString draft = msgEdit->toPlainText();
     msgEdit->setPlainText(draft.isEmpty() ? words : draft + QLatin1Char('\n') + words);
     msgEdit->moveCursor(QTextCursor::End);
-    return false;
+}
+
+void GenericChatForm::autoDeleteGone(ChatLogIdx idx)
+{
+    if (editing && editedIdx == idx) {
+        endEditKeeping(msgEdit->toPlainText());
+    }
+    // A reply that waited behind that edit came back with it: it goes too when it answers the entry.
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx() || !quotePreview->hasQuote()
+        || !quotePreview->isReply()) {
+        return;
+    }
+    if (quotePreview->reply().localId == ChatWidget::replyLocalId(chatLog.at(idx))) {
+        quotePreview->clearQuote();
+    }
 }
 
 void GenericChatForm::sendEdit(ChatLogIdx idx, const QString& raw)

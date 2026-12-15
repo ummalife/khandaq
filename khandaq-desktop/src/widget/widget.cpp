@@ -202,6 +202,7 @@
 #include "src/widget/form/settings/avform.h"
 #include "src/widget/style.h"
 #include "src/widget/translator.h"
+#include "src/widget/tool/imageviewerwidget.h"
 #include "src/widget/tool/messageboxmanager.h"
 #include "src/widget/windowticker.h"
 #include "tool/removechatdialog.h"
@@ -214,12 +215,14 @@ namespace {
 
 /**
  * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): the file of an entry at its end: its voice note or audio
- * file stops and the player lets go of it, its circle too, and nothing plays after them (ChatHistory::autoDeleteLetGo).
+ * file stops and the player lets go of it, its circle too, and nothing plays after them; a viewer that shows it
+ * closes (ChatHistory::autoDeleteLetGo).
  */
-void letGoOfPlayers(const QString& path)
+void letGoOfFile(const QString& path)
 {
     AirVoicePlayer::instance().release(path);
     AirCirclePlayer::instance().release(path);
+    ImageViewerWidget::closeShowing(path);
 }
 
 /** A contact as the invitation lists and Core::inviteToGroup take it. */
@@ -8123,7 +8126,7 @@ void Widget::setupAutoDelete()
         const auto chatLog = friendChatLogs.value(friendPk);
         // What plays of it stops first (section 7, rule 6): the file goes free before it goes.
         if (chatLog) {
-            chatLog->autoDeleteLetGo(end, letGoOfPlayers);
+            chatLog->autoDeleteLetGo(end, letGoOfFile);
         }
         if (end.kind == Air::AutoDelete::kindFile) {
             autoDeleteFile(friendPk, end);
@@ -8133,6 +8136,10 @@ void Widget::setupAutoDelete()
             ChatLogIdx gone{0};
             if (chatLog->autoDeleteEntry(end, &gone, nullptr, &keptGone)) {
                 friendEntryGone(friendPk, gone, end.entry);
+                // A reply being written to it and an edit of it end (section 7, rule 6).
+                if (ChatForm* const form = chatForms.value(friendPk)) {
+                    form->autoDeleteGone(gone);
+                }
             }
         } else if (History* const kept = profile.getHistory()) {
             keptGone = ChatHistory::autoDeleteKept(*kept, friendPk, end);
@@ -8323,7 +8330,7 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
     const auto chatLog = std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
     // What plays of it stops first (section 7, rule 6): the file goes free before it goes.
     if (chatLog) {
-        chatLog->autoDeleteLetGo(end, letGoOfPlayers);
+        chatLog->autoDeleteLetGo(end, letGoOfFile);
     }
     // A file of theirs the app left in the download folder goes while it is still so.
     if (end.kind == Air::AutoDelete::kindFile
@@ -8355,6 +8362,10 @@ void Widget::autoDeleteGroupEntry(const Air::AutoDelete::End& end)
     bool keptGone = false;
     if (chatLog && chatLog->autoDeleteEntry(end, &gone, &removed, &keptGone)) {
         groupEntryGone(groupId, *chatLog, gone, end.entry);
+        // A reply being written to it and an edit of it end (section 7, rule 6).
+        if (const QSharedPointer<GroupChatForm> form = groupChatForms.value(groupId)) {
+            form->autoDeleteGone(gone);
+        }
     } else if (!keptGone) {
         if (History* const kept = profile.getHistory()) {
             keptGone = ChatHistory::autoDeleteKept(*kept, groupId, end);

@@ -469,6 +469,7 @@ private slots:
     void wordsOfNoneButSpacesKeepTheEditor();
     void aPastedPictureWaitsBehindTheEdit();
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
+    void anEntryThatEndsTakesItsReplyAndItsEditTheWordsStay();
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
     void aPictureOverTheFieldIsSavedBeforeItsCaption();
@@ -1291,6 +1292,37 @@ void TestNotesForm::aPastedPictureWaitsBehindTheEdit()
     QCOMPARE(editForm->files.size(), 1);
     editForm->edits.clear();
     editForm->files.clear();
+}
+
+/**
+ * KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6): an entry that goes at its end takes the bar of a reply being
+ * written to it, and the words stay; an edit of it ends unsaved, and the field keeps the words being written after its
+ * draft. The end of another entry changes neither.
+ */
+void TestNotesForm::anEntryThatEndsTakesItsReplyAndItsEditTheWordsStay()
+{
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("Bring the books"));
+    const ChatLogIdx first{editLog->getNextIdx().get() - 1};
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("See you at six"));
+    const ChatLogIdx second{editLog->getNextIdx().get() - 1};
+
+    QVERIFY(editForm->replyTo(first));
+    editField->setPlainText(QStringLiteral("on my way"));
+    editForm->autoDeleteGone(second);
+    QVERIFY2(editBar->hasQuote() && editBar->isReply(), "the end of another entry took the bar");
+    editForm->autoDeleteGone(first);
+    QVERIFY(!editBar->hasQuote());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("on my way"));
+
+    editForm->startEdit(second);
+    editField->setPlainText(QStringLiteral("See you at seven"));
+    editForm->autoDeleteGone(first);
+    QVERIFY2(editBar->isEdit(), "the end of another entry ended the edit");
+    editForm->autoDeleteGone(second);
+    QVERIFY(!editBar->isEdit());
+    QVERIFY(editForm->edits.isEmpty());
+    QCOMPARE(editField->toPlainText(), QStringLiteral("on my way\nSee you at seven"));
+    editField->clear();
 }
 
 /**

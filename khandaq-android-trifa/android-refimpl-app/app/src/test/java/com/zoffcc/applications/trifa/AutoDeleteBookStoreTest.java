@@ -109,7 +109,7 @@ public class AutoDeleteBookStoreTest
     }
 
     @Test
-    public void the_step_of_the_database_adds_the_table_empty_runs_twice_and_is_the_last() throws Exception
+    public void the_step_of_the_database_adds_the_table_empty_runs_twice_and_runs_on_every_profile() throws Exception
     {
         step();
         final List<String> columns = new ArrayList<>();
@@ -125,14 +125,19 @@ public class AutoDeleteBookStoreTest
         assertEquals(0L, new AutoDeleteBook.DatabaseStore().nearest());
         final String main = new String(Files.readAllBytes(new File(JAVA + "MainActivity.java").toPath()),
                                        StandardCharsets.UTF_8);
-        assertTrue(main.contains("final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10252;"));
+        // The version is the last step, so every step runs; later steps may follow the step of the ends (10253 adds
+        // GroupMessage.written_timestamp, MSG-35).
+        final Matcher version = Pattern.compile("final static int ORMA_CURRENT_DB_SCHEMA_VERSION = (\\d+);")
+                                       .matcher(main);
+        assertTrue(version.find());
         final Matcher steps = Pattern.compile("new_version == (\\d+)\\)").matcher(main);
         int last = 0;
         while (steps.find())
         {
             last = Math.max(last, Integer.parseInt(steps.group(1)));
         }
-        assertEquals("the step of the ends is the last one", 10252, last);
+        assertTrue("the step of the ends runs", last >= 10252);
+        assertEquals("the version is the last step", Integer.parseInt(version.group(1)), last);
     }
 
     @Test

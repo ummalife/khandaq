@@ -3072,6 +3072,10 @@ public class GroupMessageListActivity extends KqActivity
                             final int index = i;
                             final long message_id = send_group_text_message_resilient(send_group_id, group_num,
                                                                                       parts.get(i).text);
+                            // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part that went
+                            // more than 10 s after it was written says when, right after it.
+                            GroupWrittenTime.afterText(send_group_id, message_id, parts.get(i).sent_timestamp,
+                                                       System.currentTimeMillis());
                             runOnUiThread(() -> finish_group_text_send(send_group_id, parts, index, wire,
                                                                        ranges.get(index)[0], message_id));
                             if (!HelperFriend.is_group_text_send_success(message_id))

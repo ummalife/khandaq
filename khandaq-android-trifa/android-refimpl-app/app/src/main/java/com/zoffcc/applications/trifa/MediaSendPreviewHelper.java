@@ -738,6 +738,10 @@ public final class MediaSendPreviewHelper
                     Log.i(TAG, "sendGroupCaption:not sent res=" + message_id + " part=" + i + "/" + parts.size());
                     break;
                 }
+                // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): a part that went more than 10 s
+                // after its row's time (its file's, for a caption) says that time, right after it; a part that waits
+                // says it when the queue sends it (HelperGroup).
+                GroupWrittenTime.afterText(groupId, message_id, first_sent_timestamp + i, System.currentTimeMillis());
                 // A part that waits for the group takes the parts after it along, so they go in order.
                 final int last = queued ? parts.size() - 1 : i;
                 for (int j = i; j <= last; j++)

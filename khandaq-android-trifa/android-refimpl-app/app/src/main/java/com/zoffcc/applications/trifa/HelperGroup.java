@@ -546,6 +546,9 @@ public class HelperGroup
         HelperFileReply.consumeWaitingGroup(m);
         // KHANDAQ (inbox #137): the full picture of a preview a new member got takes its place.
         NewMemberHistoryClient.beforeInsert(m);
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the written time of a member's text that came
+        // before it.
+        GroupWrittenTime.beforeInsert(m, System.currentTimeMillis());
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
         // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
         final boolean hidden_author = GroupHiddenMembers.hides(m);
@@ -10938,6 +10941,10 @@ public class HelperGroup
                             execute();
                     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): its end right after it.
                     AutoDeleteGroup.afterText(group_identifier, pending_msg.id);
+                    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 2): and when it was written,
+                    // when it waited more than 10 s.
+                    GroupWrittenTime.afterText(group_identifier, message_id, pending_msg.sent_timestamp,
+                                               System.currentTimeMillis());
                     // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit
                     // mark turns into the sent one as it goes. The header refresh below redraws no message: the row
                     // kept the mark it was drawn with until the chat was opened again.
@@ -13993,7 +14000,9 @@ public class HelperGroup
             }
             //
             // unix timestamp
-            long timestamp_tmp = (m.sent_timestamp / 1000);
+            // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5 rule 6): a text its author's 02 69 dated
+            // goes with the moment this member dates it by.
+            long timestamp_tmp = (MessageClock.recordMs(m) / 1000);
             // HelperGeneric.logI(TAG,"send_ngch_syncmsg:outgoing_timestamp=" + timestamp_tmp);
             ByteBuffer temp_buffer = ByteBuffer.allocate(8);
             temp_buffer.putLong(timestamp_tmp).order(ByteOrder.BIG_ENDIAN);

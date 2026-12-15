@@ -147,20 +147,39 @@ final class MessageClock
     }
 
     /**
-     * Whether the sent of a row of a group is a time its message says: the record of a row of the group's history, or,
+     * Whether a row of a group says a time its message says: the record of a row of the group's history, or,
      * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), a member's file, whose row keeps the {@code created} of its
      * first packet never later than it came (HelperGroup), or when it came for a sender that wrote none. A file kept
-     * before GRP-24 has its arrival there, so it says the same as before.
+     * before GRP-24 has its arrival there, so it says the same as before. KHANDAQ (MSG-35,
+     * docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a member's text that waited, whose author's packet 02 69 said when
+     * it was written ({@code written_timestamp}, GroupWrittenTime).
      */
     static boolean saysItsTime(final com.zoffcc.applications.sorm.GroupMessage m)
     {
-        return m.was_synced || (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value);
+        return m.was_synced || (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
+               || (m.written_timestamp > 0L);
+    }
+
+    /** The time a row of a group says its message was sent: its author's 02 69 for a text that waited, else sent. */
+    static long saidMs(final com.zoffcc.applications.sorm.GroupMessage m)
+    {
+        return (m.written_timestamp > 0L) ? m.written_timestamp : m.sent_timestamp;
     }
 
     /** The moment of a message of a group, by its direction and whether its row says its time. */
     static long shownMs(final com.zoffcc.applications.sorm.GroupMessage m)
     {
-        return shownMs(m.direction == 1, saysItsTime(m), m.sent_timestamp, m.rcvd_timestamp);
+        return shownMs(m.direction == 1, saysItsTime(m), saidMs(m), m.rcvd_timestamp);
+    }
+
+    /**
+     * The time a member's record of a row of the group's history carries (01 02, NewMemberHistory): the moment it dates
+     * the row by for a text its author's 02 69 dated (MSG-35, section 2.5 rule 6), so that time goes on with it; else
+     * the row's sent, as before.
+     */
+    static long recordMs(final com.zoffcc.applications.sorm.GroupMessage m)
+    {
+        return (m.written_timestamp > 0L) ? shownMs(m) : m.sent_timestamp;
     }
 
     /** {@code atMs} by {@code pattern} on the clock of {@code zone}, in {@code locale}. */

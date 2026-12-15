@@ -2073,3 +2073,12 @@ release. Nothing is listed as tested without a run.
   مباشرةً", and in airplane mode "Profile, no network: messages wait" with a red dot, after; the build as shipped has
   no node of the tab bar in English and Arabic, before and after. Not tested: TalkBack itself speaking (the node text
   was read with uiautomator), a real phone.
+- CALL-01 on iOS, the turn of your own picture on the call screen (task 33, 15.12.2026): the owner's iPhone (iOS 26,
+  1.4.41) showed his own picture turned. The preview turned only where its connection took the angle
+  (isVideoRotationAngleSupported) and did nothing otherwise; now it turns by the old videoOrientation where the
+  connection still takes one, else by its own layer (`AirCallCamera.turn`, the layer's sides swapped in its slot),
+  each way counting only once the connection says it turned. Unit tests on the real call screen with a connection
+  that refuses the angle, or keeps its turn under the old orientation (AirCallPreviewFallbackTests). Not checked on
+  a device: the simulator has no camera and the owner sent no picture of it; that the layer's turn stands the front
+  camera's mirrored picture upright as it does the back camera's is reasoned from AVFoundation's angles (one angle
+  for each way the screen stands, whichever camera), not seen. The owner checks it in TestFlight 1.4.42.

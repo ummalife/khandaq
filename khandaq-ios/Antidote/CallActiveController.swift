@@ -545,6 +545,8 @@ private extension CallActiveController {
             let angle = AirCallCamera.previewRotationAngle(for: screenOrientation())
             if let preview = layer as? AirCallCameraPreview, let shown = preview.shownRotationAngle, shown != angle {
                 preview.turnPreview(to: angle)
+                // Task 33: a preview its layer turned stands with its sides swapped (AirCallCamera.place).
+                ownSlot.setNeedsLayout()
             }
             frame = AirCallCamera.shownFrame(of: layer, angle: angle)
         }

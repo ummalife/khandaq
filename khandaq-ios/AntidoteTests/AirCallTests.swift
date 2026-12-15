@@ -738,3 +738,196 @@ final class MadeUpCameraPreview: CALayer, AirCallCameraPreview {
         ])
     }
 }
+
+/**
+ KHANDAQ (task 33, 15.12.2026): the owner's iPhone (iOS 26, 1.4.41) showed his own picture turned on the call screen.
+ Task 23 turned the preview only where its connection took the angle (isVideoRotationAngleSupported) and did nothing
+ otherwise; now the old orientation turns it where the connection still takes one, else the preview's layer turns
+ itself. The call screen is the real one; its preview is a layer that turns as AVCaptureVideoPreviewLayer does
+ (AirCallCamera.turn), on a connection that refuses the angle. Not used on a device with a camera.
+ */
+class AirCallPreviewFallbackTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The call screen of a video call, upright, with `preview` as your camera's preview.
+    private func callScreen(with preview: CALayer) -> CallActiveController {
+        let controller = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Amina Karimova")
+        controller.state = .active(duration: 12)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = controller
+        window.isHidden = false
+        controller.view.frame = window.bounds
+        controller.view.layoutIfNeeded()
+        self.window = window
+        controller.outgoingVideo = true
+        controller.videoPreviewLayer = preview
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        return controller
+    }
+
+    func testAPreviewWhoseConnectionTakesNoTurnIsTurnedUprightByItsOwnLayer() {
+        let preview = StubbornCameraPreview()
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.stubborn.anglesAsked, [90], "the call screen asked for the upright turn")
+        XCTAssertEqual(preview.stubborn.previewTurn, 0, "the connection kept the sensor's landscape")
+        XCTAssertEqual(preview.airPreviewLayerTurn, 90, "no fallback: the preview stays on its side")
+        XCTAssertEqual(preview.shownRotationAngle, 90)
+        // The slot reads the upright shape, and the layer turned a quarter stands over its place with its sides
+        // swapped: the sensor's landscape inside, upright on the screen.
+        guard let slot = preview.superlayer?.delegate as? AirCallVideoSlot, let shape = slot.layerFrame else {
+            return XCTFail("the preview is in no slot of video")
+        }
+        XCTAssertEqual(shape, CGSize(width: 480, height: 640))
+        let place = AirCallStage.contentRect(frame: shape, in: slot.bounds, mode: slot.scaleMode)
+        XCTAssertEqual(preview.frame.minX, place.minX, accuracy: 0.5)
+        XCTAssertEqual(preview.frame.minY, place.minY, accuracy: 0.5)
+        XCTAssertEqual(preview.frame.width, place.width, accuracy: 0.5)
+        XCTAssertEqual(preview.frame.height, place.height, accuracy: 0.5)
+        XCTAssertGreaterThan(preview.frame.height, preview.frame.width, "the picture stands upright")
+        XCTAssertEqual(preview.bounds.width, place.height, accuracy: 0.5)
+        XCTAssertEqual(preview.bounds.height, place.width, accuracy: 0.5)
+    }
+
+    func testAPreviewWhoseConnectionKeepsItsTurnUnderTheOldOrientationIsTurnedByItsOwnLayer() {
+        // iOS 17 and later may take videoOrientation and keep videoRotationAngle as it was.
+        let preview = StubbornCameraPreview()
+        preview.stubborn.takesOrientation = true
+        preview.stubborn.ignoresOrientation = true
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.stubborn.orientationsSet, [.portrait])
+        XCTAssertEqual(preview.stubborn.previewTurn, 0)
+        XCTAssertEqual(preview.airPreviewLayerTurn, 90, "the old orientation was trusted and the preview stays on its side")
+        XCTAssertEqual(preview.shownRotationAngle, 90)
+    }
+
+    func testAPreviewWhoseConnectionTakesTheOldOrientationIsTurnedByIt() {
+        let preview = StubbornCameraPreview()
+        preview.stubborn.takesOrientation = true
+        _ = callScreen(with: preview)
+        XCTAssertEqual(preview.stubborn.orientationsSet, [.portrait])
+        XCTAssertEqual(preview.stubborn.previewTurn, 90)
+        XCTAssertEqual(preview.airPreviewLayerTurn, 0, "the layer is not turned on top of the connection")
+        XCTAssertEqual(preview.shownRotationAngle, 90)
+    }
+
+    func testAConnectionThatTakesTheAngleTurnsThePreviewAndTheLayerNotAtAll() {
+        let connection = StubbornPreviewConnection()
+        connection.takesAngle = true
+        let layer = CALayer()
+        layer.airPreviewLayerTurn = 270
+        AirCallCamera.turn(connection, layer: layer, to: 90)
+        XCTAssertEqual(connection.previewTurn, 90)
+        XCTAssertTrue(connection.orientationsSet.isEmpty)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 0)
+        XCTAssertTrue(CATransform3DIsIdentity(layer.transform))
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+    }
+
+    func testTheLayerTurnsByWhatTheConnectionsOwnTurnLacks() {
+        let connection = StubbornPreviewConnection()
+        connection.stuckAt = 180
+        let layer = CALayer()
+        AirCallCamera.turn(connection, layer: layer, to: 90)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 270)
+        XCTAssertEqual(AirCallCamera.shownAngle(connection, layer: layer), 90)
+        AirCallCamera.turn(connection, layer: layer, to: 180)
+        XCTAssertEqual(layer.airPreviewLayerTurn, 0)
+        XCTAssertEqual(AirCallCamera.quarterTurn(-90), 270)
+        XCTAssertEqual(AirCallCamera.quarterTurn(450), 90)
+    }
+
+    func testALayerTurnedAQuarterHasItsSidesSwappedOverItsPlace() {
+        let layer = CALayer()
+        let place = CGRect(x: 10, y: 20, width: 90, height: 160)
+        layer.airPreviewLayerTurn = 90
+        AirCallCamera.place(layer, in: place)
+        XCTAssertEqual(layer.bounds.size, CGSize(width: 160, height: 90))
+        XCTAssertEqual(layer.position, CGPoint(x: 55, y: 100))
+        XCTAssertEqual(layer.frame.width, 90, accuracy: 0.001)
+        XCTAssertEqual(layer.frame.height, 160, accuracy: 0.001)
+        layer.airPreviewLayerTurn = 180
+        AirCallCamera.place(layer, in: place)
+        XCTAssertEqual(layer.bounds.size, place.size)
+        layer.airPreviewLayerTurn = 0
+        AirCallCamera.place(layer, in: place)
+        XCTAssertEqual(layer.frame, place)
+    }
+}
+
+/// KHANDAQ (task 33): a connection of a preview that takes no turn by videoRotationAngle, as some iPhones answered on
+/// iOS 17 and later; it takes the old orientation only when told to, and the angle only when told to.
+final class StubbornPreviewConnection: AirCallPreviewConnection {
+    var takesAngle = false
+    var takesOrientation = false
+    /// Takes the old orientation and keeps its own turn, as iOS 17 and later may.
+    var ignoresOrientation = false
+    /// The turn the connection stays at while it takes none.
+    var stuckAt: CGFloat = 0
+    private(set) var anglesAsked: [CGFloat] = []
+    private(set) var orientationsSet: [AVCaptureVideoOrientation] = []
+    private var turn: CGFloat?
+
+    var previewTurn: CGFloat {
+        return turn ?? stuckAt
+    }
+
+    func turnByAngle(_ angle: CGFloat) -> Bool {
+        anglesAsked.append(angle)
+        guard takesAngle else {
+            return false
+        }
+        turn = angle
+        return true
+    }
+
+    func turnByOrientation(_ angle: CGFloat) -> Bool {
+        guard takesOrientation else {
+            return false
+        }
+        let orientation = AirCallCamera.videoOrientation(forRotationAngle: angle)
+        orientationsSet.append(orientation)
+        if !ignoresOrientation {
+            turn = AirCallCamera.rotationAngle(of: orientation)
+        }
+        return true
+    }
+}
+
+/// KHANDAQ (task 33): a camera's preview that turns as AVCaptureVideoPreviewLayer does (AirCallCamera.turn and
+/// shownAngle), on a stubborn connection. No camera is opened.
+final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
+    let stubborn: StubbornPreviewConnection
+
+    override init() {
+        stubborn = StubbornPreviewConnection()
+        super.init()
+    }
+
+    override init(layer: Any) {
+        stubborn = (layer as? StubbornCameraPreview)?.stubborn ?? StubbornPreviewConnection()
+        super.init(layer: layer)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    var sensorFrame: CGSize? {
+        return CGSize(width: 640, height: 480)
+    }
+
+    var shownRotationAngle: CGFloat? {
+        return AirCallCamera.shownAngle(stubborn, layer: self)
+    }
+
+    func turnPreview(to angle: CGFloat) {
+        AirCallCamera.turn(stubborn, layer: self, to: angle)
+    }
+}

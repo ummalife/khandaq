@@ -70,7 +70,9 @@ public final class PushPreviewReceiver
          * KHANDAQ (parity GRP-08): a group preview that does not say it mentions us, with Only when someone mentions you
          * on (docs/DESIGN-group-mentions-hidden.md section 4). Tox is woken all the same; the message decides.
          */
-        NOT_A_MENTION
+        NOT_A_MENTION,
+        /** KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): a call's wake from a contact whose call is there. */
+        CALL_THERE
     }
 
     private PushPreviewReceiver()
@@ -121,6 +123,16 @@ public final class PushPreviewReceiver
         }
     }
 
+    /**
+     * KHANDAQ (NOT-03): whether a call with the contact rings or goes on in the app, by the call's state and the key of
+     * whom it is with (Callstate): ours to them or theirs to us.
+     */
+    static boolean callWith(final String senderKey, final int callState, final String callFriendKey)
+    {
+        return (callState != 0) && (senderKey != null) && (callFriendKey != null)
+               && senderKey.equalsIgnoreCase(callFriendKey);
+    }
+
     /** Wakes a running Tox, as WakePush does; a Tox that does not run starts when the notification is tapped. */
     private static void nudge(final Context context)
     {
@@ -162,6 +174,12 @@ public final class PushPreviewReceiver
         if (p == null)
         {
             return Outcome.UNREADABLE;
+        }
+        // The call is there already: its screen and its notification say it.
+        if (PushPreviewPayload.KIND_CALL.equals(p.kind)
+            && callWith(senderKey, Callstate.state, Callstate.friend_pubkey))
+        {
+            return Outcome.CALL_THERE;
         }
 
         // The app keeps a friend's chat under the friend's key and a group's under its chat id, lowercase.
@@ -395,6 +413,12 @@ public final class PushPreviewReceiver
             public String incomingCall()
             {
                 return context.getString(R.string.air_call_incoming);
+            }
+
+            @Override
+            public String missedCall()
+            {
+                return context.getString(R.string.air_call_missed);
             }
 
             @Override

@@ -150,6 +150,8 @@ public class WakeVectorsTest
     public void every_request() throws Exception
     {
         final JsonObject all = vectors();
+        // W10: the hour of a call's wake is the contract's.
+        assertEquals(all.get("callTtlS").getAsInt(), PushPreviewSender.CALL_TTL_SECONDS);
         final String secret = all.get("testSecret").getAsString();
         final Method hmac = KhandaqPush.class.getDeclaredMethod("hmacSha256Hex", String.class, String.class);
         hmac.setAccessible(true);
@@ -160,7 +162,12 @@ public class WakeVectorsTest
             final JsonObject item = element.getAsJsonObject();
             final String says = item.get("says").getAsString();
             final String sender = item.get("sender").getAsString();
-            final KhandaqPush.WakeRequest wake = KhandaqPush.buildWakeRequest(item.get("text").getAsString(), sender);
+            // A call's wake carries its preview and its hour (docs/WAKE.md section 4, W10).
+            final KhandaqPush.WakeRequest wake = KhandaqPush.buildWakeRequest(
+                    item.get("text").getAsString(), sender,
+                    item.has("preview") ? item.get("preview").getAsString() : null,
+                    item.has("pid") ? item.get("pid").getAsString() : null,
+                    item.has("ttl") ? item.get("ttl").getAsInt() : 0);
             final List<String> what = new ArrayList<>();
             if (wake == null)
             {
@@ -197,7 +204,7 @@ public class WakeVectorsTest
             }
             checked++;
         }
-        assertEquals("every request of the vectors", 4, checked);
+        assertEquals("every request of the vectors", 6, checked);
         for (final String entry : differ)
         {
             System.out.println("WAKE-ENTRY requests\t" + entry);
@@ -282,9 +289,15 @@ public class WakeVectorsTest
         int at = 0;
         while (true)
         {
+            final List<String> rings = new ArrayList<>();
             while (at < events.size() && events.get(at).get("t").getAsLong() == now)
             {
-                apply(plan, events.get(at));
+                final JsonObject event = events.get(at);
+                apply(plan, event);
+                if (event.has("ring") && event.get("ring").getAsBoolean())
+                {
+                    rings.add(event.get("contact").getAsString());
+                }
                 at++;
             }
             for (String key = plan.nextDueAt(now); key != null; key = plan.nextDueAt(now))
@@ -293,6 +306,19 @@ public class WakeVectorsTest
                         org.khandaq.messenger.WakePlan.meaningOf(answers.remove(0));
                 plan.answer(key, meaning, now);
                 wakes.add(now + " " + key + " " + meaning.name);
+            }
+            // W10: a call that started wakes once, outside the plan, after the plan's wakes of the moment, as
+            // WakeService's wakeForCall does; one that cannot go then is dropped.
+            for (final String key : rings)
+            {
+                if (plan.mayWakeOutsideThePlan(key, now))
+                {
+                    plan.beginWakeOutsideThePlan(key);
+                    final org.khandaq.messenger.WakePlan.Meaning meaning =
+                            org.khandaq.messenger.WakePlan.meaningOf(answers.remove(0));
+                    plan.answer(key, meaning, now);
+                    wakes.add(now + " " + key + " " + meaning.name);
+                }
             }
             long next = plan.nextCheckAfter(now);
             if (at < events.size())
@@ -373,7 +399,7 @@ public class WakeVectorsTest
             }
             checked++;
         }
-        assertEquals("every schedule of the vectors", 31, checked);
+        assertEquals("every schedule of the vectors", 36, checked);
         for (final String entry : differ)
         {
             System.out.println("WAKE-ENTRY schedules\t" + entry);

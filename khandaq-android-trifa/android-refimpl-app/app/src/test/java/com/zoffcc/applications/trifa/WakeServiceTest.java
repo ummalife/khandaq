@@ -15,6 +15,7 @@ import java.util.TreeMap;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -53,6 +54,8 @@ public class WakeServiceTest
         final List<String> sent = new ArrayList<>();
         /** "contact@seconds after T0 of the text" of every preview of a text a wake asked for. */
         final List<String> previews = new ArrayList<>();
+        /** "contact event id" of every call preview a wake asked for (W10). */
+        final List<String> calls = new ArrayList<>();
         final Deque<Integer> answers = new ArrayDeque<>();
         boolean hold;
         final List<Runnable> held = new ArrayList<>();
@@ -144,6 +147,13 @@ public class WakeServiceTest
         public PushPreviewSender.Preview textPreview(final String key, final long sentMs)
         {
             previews.add(key + "@" + ((sentMs - T0) / 1000.0));
+            return null;
+        }
+
+        @Override
+        public PushPreviewSender.Preview callPreview(final String key, final String callEventId)
+        {
+            calls.add(key + " " + callEventId);
             return null;
         }
 
@@ -356,15 +366,16 @@ public class WakeServiceTest
     }
 
     @Test
-    public void a_text_s_wake_shows_the_text_and_wait_and_call_s_shows_nothing()
+    public void a_text_s_wake_shows_the_text_and_wait_and_call_s_shows_the_call()
     {
-        // As on iOS: the preview of the newest text that waits, unless Wait and call began after it.
+        // The preview of the newest thing that waits (docs/PUSH_PREVIEWS.md): a text, or Wait and call's call (W10).
         final Bed bed = new Bed();
         bed.contact("A", false, T0 - 10 * M);
         bed.service.startCall("A");
         bed.runUntil(T0 + 10 * S);
         assertEquals(java.util.Collections.singletonList("0.0 A"), bed.sent);
         assertTrue("the call's wake shows no text: " + bed.previews, bed.previews.isEmpty());
+        assertEquals("it shows the call: " + bed.calls, 1, bed.calls.size());
 
         // A text after the call: its slots start again; W5 uses the first, the 45 s one shows it.
         bed.contact("A", false, T0 + 20 * S);
@@ -373,6 +384,68 @@ public class WakeServiceTest
         bed.runUntil(T0 + 70 * S);
         assertEquals(java.util.Arrays.asList("0.0 A", "65.0 A"), bed.sent);
         assertEquals(java.util.Collections.singletonList("A@20.0"), bed.previews);
+        assertEquals(1, bed.calls.size());
+    }
+
+    @Test
+    public void every_wake_of_one_wait_and_call_carries_the_call_under_one_event_id()
+    {
+        // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): the relay shows the first and lets the others through
+        // silent; a new wait is a new call.
+        final Bed bed = new Bed();
+        bed.contact("A", false, 0L);
+        bed.service.startCall("A");
+        bed.runUntil(T0 + 3 * M);
+        assertEquals(java.util.Arrays.asList("0.0 A", "45.0 A", "120.0 A"), bed.sent);
+        assertEquals(3, bed.calls.size());
+        final String first = bed.calls.get(0);
+        assertTrue(first, first.matches("A [0-9a-f]{32}"));
+        assertEquals(java.util.Arrays.asList(first, first, first), bed.calls);
+        bed.service.stopCall("A");
+        bed.runUntil(T0 + 4 * M);
+        bed.service.startCall("A");
+        bed.runUntil(T0 + 4 * M + S);
+        assertEquals(4, bed.calls.size());
+        assertNotEquals(first, bed.calls.get(3));
+    }
+
+    @Test
+    public void a_call_to_someone_online_wakes_their_phone_once_with_a_call_of_its_own()
+    {
+        // KHANDAQ (NOT-03, docs/WAKE.md W10): their being online does not hold it; W3, W7 and W8 do.
+        final Bed bed = new Bed();
+        bed.contact("A", true, 0L);
+        bed.service.wakeForCall("A");
+        bed.runUntil(T0 + S);
+        assertEquals(java.util.Collections.singletonList("0.0 A"), bed.sent);
+        assertEquals(1, bed.calls.size());
+        assertTrue(bed.calls.get(0), bed.calls.get(0).matches("A [0-9a-f]{32}"));
+        // Nothing waits for them: no slot follows.
+        bed.runUntil(T0 + H);
+        assertEquals(1, bed.sent.size());
+        // The next call is a call of its own.
+        bed.answers.add(429);
+        bed.service.wakeForCall("A");
+        bed.runUntil(T0 + H + S);
+        assertEquals(2, bed.calls.size());
+        assertNotEquals(bed.calls.get(0), bed.calls.get(1));
+        // A 429 holds the address for a minute: a call meanwhile wakes nobody, one after it does.
+        bed.service.wakeForCall("A");
+        bed.runUntil(T0 + H + 30 * S);
+        assertEquals(2, bed.sent.size());
+        bed.runUntil(T0 + H + 2 * M);
+        bed.service.wakeForCall("A");
+        bed.runUntil(T0 + H + 2 * M + S);
+        assertEquals(3, bed.sent.size());
+        // Our node offline, or no address: nobody.
+        bed.node = false;
+        bed.service.wakeForCall("A");
+        bed.runUntil(T0 + H + 3 * M);
+        bed.node = true;
+        bed.service.wakeForCall("B");
+        bed.service.wakeForCall(null);
+        bed.runUntil(T0 + H + 4 * M);
+        assertEquals(3, bed.sent.size());
     }
 
     @Test

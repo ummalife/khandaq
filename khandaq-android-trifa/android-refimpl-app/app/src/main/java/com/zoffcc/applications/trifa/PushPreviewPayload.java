@@ -83,6 +83,18 @@ final class PushPreviewPayload
     }
 
     /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W10; docs/PUSH_PREVIEWS.md, A call): a call says who calls and when, nothing
+     * else: no b, no h (a call has no id a later Tox event could match), no group fields.
+     */
+    static PushPreviewPayload call(final String senderName, final long tsSeconds)
+    {
+        final PushPreviewPayload p = new PushPreviewPayload(KIND_CALL);
+        p.senderName = nonEmpty(firstCharacters(senderName, NAME_CHARACTERS));
+        p.ts = tsSeconds;
+        return p;
+    }
+
+    /**
      * A file of the given kind (fileKind): b is its name for a plain file only, h is "f:" + its Tox file id when it
      * has one.
      */

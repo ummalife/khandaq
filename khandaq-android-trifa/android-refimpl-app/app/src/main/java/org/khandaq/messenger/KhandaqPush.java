@@ -115,6 +115,16 @@ public final class KhandaqPush {
     public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex,
                                                final String preview, final String pid)
     {
+        return buildWakeRequest(pushUrl, senderPubkeyHex, preview, pid, 0);
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md section 4 and W10): and last, for a call's wake, how long the push services keep
+     * it ({@code ttlSeconds}, 0 for none): ,"ttl":3600, with a preview or without one. It is not signed either.
+     */
+    public static WakeRequest buildWakeRequest(final String pushUrl, final String senderPubkeyHex,
+                                               final String preview, final String pid, final int ttlSeconds)
+    {
         // KHANDAQ (NOT-03, docs/WAKE.md A1 to A7): only an address of the contract is woken, and the request is built
         // from what it keeps, its kind, its id and its capability, never from the URL as it came. Anything else, a
         // relay of others included, gets no request (null).
@@ -144,6 +154,10 @@ public final class KhandaqPush {
         {
             body.append(",\"preview\":").append(jsonString(preview));
             body.append(",\"pid\":").append(jsonString(pid));
+        }
+        if (ttlSeconds > 0)
+        {
+            body.append(",\"ttl\":").append(ttlSeconds);
         }
         body.append('}');
 

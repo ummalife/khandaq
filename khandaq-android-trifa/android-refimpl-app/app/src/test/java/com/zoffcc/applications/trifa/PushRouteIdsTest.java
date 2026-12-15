@@ -169,6 +169,74 @@ public class PushRouteIdsTest
     }
 
     @Test
+    public void aCallPreviewIsMadeAsItIsRead()
+    {
+        // KHANDAQ (NOT-03, docs/WAKE.md W10): who calls and when, nothing else, in the order of the contract.
+        final byte[] json = PushPreviewPayload.call("Isa", NOW).toJson();
+        assertEquals("{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":" + NOW + "}",
+                     new String(json, java.nio.charset.StandardCharsets.UTF_8));
+        final PushPreviewPayload p = PushPreviewPayload.parse(json);
+        assertNotNull(p);
+        assertEquals(PushPreviewPayload.KIND_CALL, p.kind);
+        assertEquals("Isa", p.senderName);
+        assertNull(p.body);
+        assertNull(p.eventKey);
+        // Without a name of ours (ownName gives none for a blank one): no "n", as for any preview.
+        assertEquals("{\"v\":1,\"k\":\"call\",\"ts\":" + NOW + "}",
+                     new String(PushPreviewPayload.call(null, NOW).toJson(), java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void aCallThatComesMoreThan90sLateIsAMissedCall()
+    {
+        // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): it waited in the push service while the phone was away.
+        final PushPreviewPayload ringing = parse("{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":" + (NOW - 90) + "}");
+        assertEquals("Incoming call",
+                     PushPreviewText.selectAt(ringing, null, null, NotifyLevel.NORMAL, NOW, LABELS).body);
+        final PushPreviewPayload late = parse("{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":" + (NOW - 91) + "}");
+        final PushPreviewText.Shown normal = PushPreviewText.selectAt(late, null, null, NotifyLevel.NORMAL, NOW,
+                                                                       LABELS);
+        assertEquals("Isa", normal.title);
+        assertEquals("Missed call", normal.body);
+        final PushPreviewText.Shown noSender = PushPreviewText.selectAt(late, null, null, NotifyLevel.NO_SENDER, NOW,
+                                                                         LABELS);
+        assertEquals("Khandaq", noSender.title);
+        assertEquals("Missed call", noSender.body);
+        assertEquals("Missed call", PushPreviewText.selectAt(late, null, null, NotifyLevel.NO_TEXT, NOW, LABELS).body);
+        // A clock of the caller ahead of ours: ringing still.
+        final PushPreviewPayload ahead = parse("{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":" + (NOW + 60) + "}");
+        assertEquals("Incoming call",
+                     PushPreviewText.selectAt(ahead, null, null, NotifyLevel.NORMAL, NOW, LABELS).body);
+    }
+
+    @Test
+    public void aCallsWakeAsksForItsHourWithOrWithoutAPreview()
+    {
+        // KHANDAQ (NOT-03, docs/WAKE.md section 4): without the friend's key (none here) the hour alone goes.
+        final PushPreviewSender.Preview call = PushPreviewSender.forCallWake(repeat("AB", 32), repeat("0f", 16));
+        assertNotNull(call);
+        assertNull(call.sealed);
+        assertNull(call.pid);
+        assertEquals(3600, call.ttl);
+        // A text's or a reaction's preview asks for nothing.
+        assertEquals(0, new PushPreviewSender.Preview("x", "y").ttl);
+    }
+
+    @Test
+    public void aCallsWakeShowsNothingWhileTheCallIsThere()
+    {
+        // KHANDAQ (NOT-03): theirs to us ringing, or ours to them, by Callstate; the case of the key does not matter.
+        final String key = repeat("ab", 32).toUpperCase(java.util.Locale.ROOT);
+        assertTrue(PushPreviewReceiver.callWith(key, 1, key.toLowerCase(java.util.Locale.ROOT)));
+        assertTrue(PushPreviewReceiver.callWith(key, 2, key));
+        assertFalse("no call at all", PushPreviewReceiver.callWith(key, 0, key));
+        assertFalse("a call with somebody else", PushPreviewReceiver.callWith(key, 1, repeat("cd", 32)));
+        assertFalse(PushPreviewReceiver.callWith(key, 1, "-1"));
+        assertFalse(PushPreviewReceiver.callWith(null, 1, key));
+        assertFalse(PushPreviewReceiver.callWith(key, 1, null));
+    }
+
+    @Test
     public void anUnknownKindIsStillDropped()
     {
         assertNull(parse("{\"v\":1,\"k\":\"ring\",\"n\":\"Isa\",\"ts\":" + NOW + "}"));
@@ -199,6 +267,12 @@ public class PushRouteIdsTest
         public String incomingCall()
         {
             return "Incoming call";
+        }
+
+        @Override
+        public String missedCall()
+        {
+            return "Missed call";
         }
 
         @Override

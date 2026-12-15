@@ -77,13 +77,24 @@ final class PushPreviewSender
     {
         final String sealed;
         final String pid;
+        /** KHANDAQ (NOT-03, docs/WAKE.md W10): how long the push services keep a call's wake (s), 0 for any other. */
+        final int ttl;
 
         Preview(final String sealed, final String pid)
         {
+            this(sealed, pid, 0);
+        }
+
+        Preview(final String sealed, final String pid, final int ttl)
+        {
             this.sealed = sealed;
             this.pid = pid;
+            this.ttl = ttl;
         }
     }
+
+    /** KHANDAQ (NOT-03, docs/WAKE.md section 4): what a call's wake asks the push services to keep it for, an hour. */
+    static final int CALL_TTL_SECONDS = 3600;
 
     private PushPreviewSender()
     {
@@ -113,6 +124,44 @@ final class PushPreviewSender
         {
             Log.i(TAG, "forMessageWake:EE:" + e.getClass().getSimpleName());
             return null;
+        }
+    }
+
+    // ---- the wake of a call ----
+
+    /** KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): a call's event id, random, once per call. */
+    static String newCallEventId()
+    {
+        return PushPreviewCrypto.hex(PushPreviewCrypto.randomBytes(PushPreviewCrypto.EVENT_ID_CHARS / 2));
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W10): what a call's wake carries: the call preview under the call's event id, its
+     * ts the time the wake goes, and an hour for the push services (section 4). Without the friend's key or an event
+     * id, the hour alone: the wake goes without a preview.
+     */
+    static Preview forCallWake(final String friendPubkey, final String callEventId)
+    {
+        final Preview hourOnly = new Preview(null, null, CALL_TTL_SECONDS);
+        try
+        {
+            final byte[] key = keyFor(friendPubkey);
+            if ((key == null) || !KhandaqPush.isPreviewId(callEventId))
+            {
+                return hourOnly;
+            }
+            final byte[] json = PushPreviewPayload.call(ownName(), System.currentTimeMillis() / 1000L).toJson();
+            if (json == null)
+            {
+                return hourOnly;
+            }
+            final String sealed = PushPreviewCrypto.seal(key, json);
+            return KhandaqPush.isPreview(sealed) ? new Preview(sealed, callEventId, CALL_TTL_SECONDS) : hourOnly;
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "forCallWake:EE:" + e.getClass().getSimpleName());
+            return hourOnly;
         }
     }
 

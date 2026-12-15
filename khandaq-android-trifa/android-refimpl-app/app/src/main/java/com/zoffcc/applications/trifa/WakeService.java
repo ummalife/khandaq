@@ -82,6 +82,9 @@ final class WakeService
         /** The preview of the text of ours sent at {@code sentMs} to the contact, or null. */
         PushPreviewSender.Preview textPreview(String key, long sentMs);
 
+        /** KHANDAQ (W10): the call preview for the contact under the call's event id, or null. */
+        PushPreviewSender.Preview callPreview(String key, String callEventId);
+
         /** One request, blocking: the relay's status, or -1 for none (network, timeout, TLS, the network held). */
         int send(String address, PushPreviewSender.Preview preview);
 
@@ -158,6 +161,8 @@ final class WakeService
 
     // On the loop's thread only.
     private final Map<String, Long> calls = new HashMap<>();
+    /** W10: the event id of each Wait and call, one for all its wakes. */
+    private final Map<String, String> callIds = new HashMap<>();
     private final Map<String, String> addresses = new HashMap<>();
     private final Map<String, Long> waiting = new HashMap<>();
     private final Set<String> inFlight = new HashSet<>();
@@ -199,8 +204,10 @@ final class WakeService
         {
             return;
         }
+        final String callId = PushPreviewSender.newCallEventId();
         loop.post(() -> {
             calls.put(key, world.now());
+            callIds.put(key, callId);
             check();
         });
     }
@@ -213,11 +220,27 @@ final class WakeService
             return;
         }
         loop.post(() -> {
+            callIds.remove(key);
             if (calls.remove(key) != null)
             {
                 check();
             }
         });
+    }
+
+    /**
+     * KHANDAQ (NOT-03, docs/WAKE.md W10): a call that starts to the contact while they are online wakes their phone
+     * once, at once, with the call preview under an event id of its own: outside the plan, held by W3, W7 and W8 and
+     * not by their being online.
+     */
+    void wakeForCall(final String key)
+    {
+        if (key == null)
+        {
+            return;
+        }
+        final String callId = PushPreviewSender.newCallEventId();
+        wakeOnce(key, () -> world.callPreview(key, callId));
     }
 
     /** One wake outside the plan (a file, a reaction, a group's message, a call), its preview made when it goes. */
@@ -423,9 +446,12 @@ final class WakeService
             final Long since = waiting.get(key);
             final long sentMs = (since == null) ? 0L : since;
             final Long call = calls.get(key);
-            // A text's wake shows it (docs/PUSH_PREVIEWS.md); Wait and call's shows nothing, as on iOS.
+            // The newest thing that waits shows (docs/PUSH_PREVIEWS.md): a text, or Wait and call's call (W10), with
+            // one event id for all the wakes of that wait.
             final boolean text = (sentMs > 0L) && (sentMs >= ((call == null) ? 0L : call));
-            send(key, text ? () -> world.textPreview(key, sentMs) : null, now);
+            final String callId = callIds.get(key);
+            send(key, text ? () -> world.textPreview(key, sentMs)
+                           : (callId != null) ? () -> world.callPreview(key, callId) : null, now);
         }
         return 0L;
     }
@@ -600,6 +626,12 @@ final class WakeService
         public PushPreviewSender.Preview textPreview(final String key, final long sentMs)
         {
             return PushPreviewSender.forMessageWake(key, sentMs);
+        }
+
+        @Override
+        public PushPreviewSender.Preview callPreview(final String key, final String callEventId)
+        {
+            return PushPreviewSender.forCallWake(key, callEventId);
         }
 
         @Override

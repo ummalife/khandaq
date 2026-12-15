@@ -93,7 +93,6 @@ import static com.zoffcc.applications.trifa.HelperFiletransfer.copy_outgoing_fil
 import static com.zoffcc.applications.trifa.HelperFiletransfer.insert_into_filetransfer_db;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.queue_and_try_send_outgoing_file;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.update_filetransfer_db_full;
-import static com.zoffcc.applications.trifa.HelperFriend.friend_call_push_url;
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_name_from_pubkey;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
@@ -4376,8 +4375,9 @@ public class MessageListActivity extends KqActivity
                                     final String friend_pk = Callstate.friend_pubkey;
                                     if (call_res == 1)
                                     {
-                                        // KHANDAQ (0.2.64): a call's wake carries no message preview.
-                                        friend_call_push_url(friend_pk, System.currentTimeMillis(), false);
+                                        // KHANDAQ (NOT-03, docs/WAKE.md W10): their phone is woken once with the
+                                        // call preview, though they are online: it may sleep while its link lasts.
+                                        WakeService.get().wakeForCall(friend_pk);
                                         // KHANDAQ (redesign, E9): the entry is written as the call ends.
                                         HelperCall.callBegins(friend_pk, false);
                                     }

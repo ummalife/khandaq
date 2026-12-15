@@ -49,7 +49,7 @@ constexpr std::array<qint64, 10> slotsMs{{0,         45000,    120000,    300000
                                          1800000, 3600000, 7200000, 14400000, 21600000}};
 /** W5: a wake that got through this recently makes another useless; the relay coalesces them. */
 constexpr qint64 coalesceMs = 45000;
-/** W7: no answer came; the same slot again after this. */
+/** W7: no answer came; the same slot again after this, doubling at each one in a row, at most backoffMaxMs. */
 constexpr qint64 retryMs = 60000;
 constexpr qint64 backoffFirstMs = 60000;
 constexpr qint64 backoffMaxMs = 7200000;
@@ -113,8 +113,14 @@ enum class Meaning
 Meaning meaningOf(int status);
 QString meaningCode(Meaning meaning);
 
-/** 1 min for the first refusal, doubling, at most 2 h (Android's PushBackoffPolicy). */
+/** 1 min for the first refusal, doubling, at most 2 h (Android's WakePlan.backoffMs). */
 qint64 backoffMs(int strikes);
+
+/**
+ * W7: how long the address waits after no answer, counting those in a row: 1 min, doubling, at most 2 h. A relay out
+ * of reach for hours (blocked where the user is) is not asked once a minute for every contact that waits.
+ */
+qint64 missMs(int misses);
 
 /** The last slot reached since newestMs, never one missed before it; -1 for none (Android's slotToSend). */
 int slotToSend(qint64 newestMs, qint64 nowMs, int nextSlot);
@@ -166,10 +172,13 @@ private:
     {
         qint64 newestMs = 0;
         int nextSlot = 0;
-        qint64 retryAtMs = 0;
         qint64 lastThroughMs = -1;
+        // The address's waits (W7): a new message does not end them; an answer or a new packet 181 does.
         int strikes = 0;
         qint64 blockedUntilMs = 0;
+        /** No answer, in a row. */
+        int misses = 0;
+        qint64 retryAtMs = 0;
         bool inFlight = false;
     };
 

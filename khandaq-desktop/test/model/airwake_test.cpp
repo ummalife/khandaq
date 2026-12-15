@@ -189,6 +189,7 @@ private slots:
     void aContactInFlightIsNotWokenTwice();
     void aSlotInsideTheWindowOfTheLastWakeIsUsedWithoutOne();
     void theBackoffDoublesToTwoHours();
+    void noAnswerWaitsOneMinuteDoublingToTwoHours();
     void theNextCheckWaitsForWhatHoldsAWake();
 
 private:
@@ -337,6 +338,38 @@ void TestAirWake::theBackoffDoublesToTwoHours()
     QCOMPARE(backoffMs(7), qint64{3840000});
     QCOMPARE(backoffMs(8), backoffMaxMs);
     QCOMPARE(backoffMs(1000), backoffMaxMs);
+}
+
+void TestAirWake::noAnswerWaitsOneMinuteDoublingToTwoHours()
+{
+    // W7: a relay out of reach for hours is asked ever less often, at least every 2 h; the schedules hold the rest.
+    QCOMPARE(missMs(1), retryMs);
+    QCOMPARE(missMs(2), qint64{120000});
+    QCOMPARE(missMs(7), qint64{3840000});
+    QCOMPARE(missMs(8), backoffMaxMs);
+    QCOMPARE(missMs(1000), backoffMaxMs);
+
+    Plan plan;
+    plan.setNodeOnline(true);
+    const qint64 now = 1765700000000;
+    Plan::Facts fact;
+    fact.key = QStringLiteral("A");
+    fact.waitingMs = now;
+    fact.usable = true;
+    QCOMPARE(plan.next(now, {fact}), QStringLiteral("A"));
+    plan.answered(QStringLiteral("A"), Meaning::None, now);
+    QCOMPARE(plan.nextCheckMs(now, {fact}), now + 60000);
+    // A new message waits for it too: the wait is the address's, as 429's.
+    fact.waitingMs = now + 30000;
+    QVERIFY(plan.next(now + 30000, {fact}).isEmpty());
+    QCOMPARE(plan.next(now + 60000, {fact}), QStringLiteral("A"));
+    plan.answered(QStringLiteral("A"), Meaning::None, now + 60000);
+    QCOMPARE(plan.nextCheckMs(now + 60000, {fact}), now + 180000);
+    // A new packet 181 ends it, and the count with it.
+    plan.addressChanged(QStringLiteral("A"));
+    QCOMPARE(plan.next(now + 70000, {fact}), QStringLiteral("A"));
+    plan.answered(QStringLiteral("A"), Meaning::None, now + 70000);
+    QCOMPARE(plan.nextCheckMs(now + 70000, {fact}), now + 130000);
 }
 
 void TestAirWake::theNextCheckWaitsForWhatHoldsAWake()

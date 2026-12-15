@@ -335,6 +335,12 @@ qint64 backoffMs(int strikes)
     return std::min(backoffFirstMs << shift, backoffMaxMs);
 }
 
+qint64 missMs(int misses)
+{
+    const int shift = std::min(std::max(misses, 1) - 1, 20);
+    return std::min(retryMs << shift, backoffMaxMs);
+}
+
 int slotToSend(qint64 newestMs, qint64 nowMs, int nextSlot)
 {
     const int count = static_cast<int>(slotsMs.size());
@@ -375,6 +381,8 @@ void Plan::addressChanged(const QString& key)
     Contact& contact = contacts[key];
     contact.strikes = 0;
     contact.blockedUntilMs = 0;
+    contact.misses = 0;
+    contact.retryAtMs = 0;
 }
 
 void Plan::forget(const QString& key)
@@ -388,13 +396,11 @@ qint64 Plan::openEpisode(Contact& contact, const Facts& facts)
     if (facts.online || newest == 0) {
         contact.newestMs = 0;
         contact.nextSlot = 0;
-        contact.retryAtMs = 0;
         return 0;
     }
     if (newest > contact.newestMs) {
         contact.newestMs = newest;
         contact.nextSlot = 0;
-        contact.retryAtMs = 0;
     }
     return newest;
 }
@@ -435,6 +441,11 @@ void Plan::answered(const QString& key, Meaning meaning, qint64 nowMs)
     }
     Contact& contact = *found;
     contact.inFlight = false;
+    if (meaning != Meaning::None) {
+        // An answer: the relay is there, the waits of no answer end.
+        contact.misses = 0;
+        contact.retryAtMs = 0;
+    }
     switch (meaning) {
     case Meaning::Through:
         ++contact.nextSlot;
@@ -457,7 +468,9 @@ void Plan::answered(const QString& key, Meaning meaning, qint64 nowMs)
         // The caller marks the address dead; nothing goes to it until a new one comes.
         break;
     case Meaning::None:
-        contact.retryAtMs = nowMs + retryMs;
+        // The address's, as 429's: a new message waits for it too.
+        ++contact.misses;
+        contact.retryAtMs = nowMs + missMs(contact.misses);
         break;
     }
 }
@@ -483,7 +496,7 @@ qint64 Plan::nextCheckMs(qint64 nowMs, const QVector<Facts>& facts) const
             continue;
         }
         qint64 at = from + slotsMs[static_cast<size_t>(slot)];
-        at = std::max({at, fresh ? 0 : contact.retryAtMs, contact.blockedUntilMs, authUntilMs, nowMs + 1});
+        at = std::max({at, contact.retryAtMs, contact.blockedUntilMs, authUntilMs, nowMs + 1});
         best = best < 0 ? at : std::min(best, at);
     }
     return best;

@@ -507,6 +507,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airphotomarkup.cpp
   src/model/air/airphotomarkup.h
   # KHANDAQ (task 16, stage 3): the chat wallpapers, the port of derive.py's backgrounds.
+  src/model/air/airpushpreview.cpp
+  src/model/air/airpushpreview.h
   src/model/air/airwake.cpp
   src/model/air/airwake.h
   src/model/air/airwallpaper.cpp

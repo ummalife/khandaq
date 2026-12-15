@@ -64,6 +64,13 @@ void WakeService::addressChanged(const QString& key)
 void WakeService::forget(const QString& key)
 {
     plan.forget(key);
+    once.erase(std::remove_if(once.begin(), once.end(), [&key](const Once& o) { return o.key == key; }), once.end());
+}
+
+void WakeService::wakeOnce(const QString& key, std::function<Air::Wake::Preview()> preview)
+{
+    once.append(Once{key, std::move(preview)});
+    poke();
 }
 
 void WakeService::poke()
@@ -108,6 +115,10 @@ void WakeService::check()
         return;
     }
     const QVector<Air::Wake::Plan::Facts> facts = source.facts(now);
+    if (startOnce(now, facts)) {
+        arm(now + startGapMs, now);
+        return;
+    }
     const QString key = plan.next(now, facts);
     if (key.isEmpty()) {
         arm(plan.nextCheckMs(now, facts), now);
@@ -116,8 +127,9 @@ void WakeService::check()
     lastStartMs = now;
     Air::Wake::Address address;
     const bool held = source.address(key, &address);
+    const Air::Wake::Preview preview = held && source.preview ? source.preview(key) : Air::Wake::Preview();
     const bool sent = held
-                      && relay->send(address, source.sender(),
+                      && relay->send(address, source.sender(), preview,
                                      [this, key](int status, QNetworkReply::NetworkError) { answered(key, status); });
     if (!sent) {
         plan.answered(key, Meaning::None, now);
@@ -126,6 +138,38 @@ void WakeService::check()
     }
     // The next contact due goes a second later (W8).
     arm(now + startGapMs, now);
+}
+
+bool WakeService::startOnce(qint64 nowMs, const QVector<Air::Wake::Plan::Facts>& facts)
+{
+    for (int i = 0; i < once.size();) {
+        const QString key = once.at(i).key;
+        const auto fact = std::find_if(facts.cbegin(), facts.cend(),
+                                       [&key](const Air::Wake::Plan::Facts& f) { return f.key == key; });
+        if (fact != facts.cend() && plan.inFlight(key)) {
+            // One wake of a contact in flight at a time (W8): this one goes after its answer.
+            ++i;
+            continue;
+        }
+        const Once pending = once.takeAt(i);
+        if (fact == facts.cend() || fact->online || !plan.mayWakeOutsideThePlan(*fact, nowMs)) {
+            continue;
+        }
+        Air::Wake::Address address;
+        if (!source.address(key, &address)) {
+            continue;
+        }
+        plan.beginWakeOutsideThePlan(key);
+        lastStartMs = nowMs;
+        const Air::Wake::Preview preview = pending.preview ? pending.preview() : Air::Wake::Preview();
+        if (!relay->send(address, source.sender(), preview,
+                         [this, key](int status, QNetworkReply::NetworkError) { answered(key, status); })) {
+            plan.answered(key, Meaning::None, nowMs);
+            qInfo() << "Wake: not sent, the proxy in the settings has no address or port";
+        }
+        return true;
+    }
+    return false;
 }
 
 void WakeService::answered(const QString& key, int status)

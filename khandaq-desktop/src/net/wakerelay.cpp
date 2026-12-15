@@ -159,7 +159,8 @@ WakeRelay::~WakeRelay()
     }
 }
 
-QNetworkRequest WakeRelay::request(const Air::Wake::Address& address, const QString& sender, QByteArray* body) const
+QNetworkRequest WakeRelay::request(const Air::Wake::Address& address, const QString& sender, QByteArray* body,
+                                   const Air::Wake::Preview& preview) const
 {
     QNetworkRequest request(setup.url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json; charset=utf-8"));
@@ -183,12 +184,18 @@ QNetworkRequest WakeRelay::request(const Air::Wake::Address& address, const QStr
         request.setRawHeader("X-Khandaq-Ts", QByteArray::number(ts));
     }
     if (body) {
-        *body = Air::Wake::body(address, sender);
+        *body = Air::Wake::body(address, sender, preview);
     }
     return request;
 }
 
 bool WakeRelay::send(const Air::Wake::Address& address, const QString& sender, Done done)
+{
+    return send(address, sender, Air::Wake::Preview(), std::move(done));
+}
+
+bool WakeRelay::send(const Air::Wake::Address& address, const QString& sender, const Air::Wake::Preview& preview,
+                     Done done)
 {
     QNetworkProxy proxy;
     if (!UpdateNetwork::route(setup.proxy ? setup.proxy() : QNetworkProxy(QNetworkProxy::NoProxy), proxy)) {
@@ -197,7 +204,7 @@ bool WakeRelay::send(const Air::Wake::Address& address, const QString& sender, D
     manager.setProxy(proxy);
 
     QByteArray body;
-    const QNetworkRequest made = request(address, sender, &body);
+    const QNetworkRequest made = request(address, sender, &body, preview);
     QNetworkReply* const reply = manager.post(made, body);
     ++running;
 

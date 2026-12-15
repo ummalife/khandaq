@@ -190,6 +190,8 @@ private slots:
     void aSlotInsideTheWindowOfTheLastWakeIsUsedWithoutOne();
     void theBackoffDoublesToTwoHours();
     void noAnswerWaitsOneMinuteDoublingToTwoHours();
+    void theBodyCarriesAPreviewWithItsEventIdOrNone();
+    void aWakeOutsideThePlanMovesNoSlotButKeepsTheWaits();
     void theNextCheckWaitsForWhatHoldsAWake();
 
 private:
@@ -338,6 +340,60 @@ void TestAirWake::theBackoffDoublesToTwoHours()
     QCOMPARE(backoffMs(7), qint64{3840000});
     QCOMPARE(backoffMs(8), backoffMaxMs);
     QCOMPARE(backoffMs(1000), backoffMaxMs);
+}
+
+void TestAirWake::theBodyCarriesAPreviewWithItsEventIdOrNone()
+{
+    // docs/PUSH_PREVIEWS.md, "The wake request": preview and pid after the address's fields, both or neither.
+    Address address;
+    address.route = true;
+    address.id = QStringLiteral("0123456789abcdef0123456789abcdef");
+    address.cap = QStringLiteral("Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0");
+    const QString sender = QStringLiteral("7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334");
+    Preview preview;
+    preview.sealed = QStringLiteral("AQABAgMEBQYHCAkKC0cuZhE-761wu62F31Cw");
+    preview.pid = QStringLiteral("f7c7d2c8db7e2f187cad5b14889dfd07");
+    QCOMPARE(body(address, sender, preview),
+             QByteArray("{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F6071"
+                        "8293A4B5C6D7E8F901122334\",\"cap\":\"Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0\",\"preview\":\""
+                        "AQABAgMEBQYHCAkKC0cuZhE-761wu62F31Cw\",\"pid\":\"f7c7d2c8db7e2f187cad5b14889dfd07\"}"));
+    Preview half = preview;
+    half.pid.clear();
+    QCOMPARE(body(address, sender, half), body(address, sender));
+    QVERIFY(!body(address, sender).contains("preview"));
+}
+
+void TestAirWake::aWakeOutsideThePlanMovesNoSlotButKeepsTheWaits()
+{
+    Plan plan;
+    plan.setNodeOnline(true);
+    const qint64 now = 1765700000000;
+    Plan::Facts fact;
+    fact.key = QStringLiteral("A");
+    fact.waitingMs = now;
+    fact.usable = true;
+    QCOMPARE(plan.next(now, {fact}), QStringLiteral("A"));
+    QVERIFY(!plan.mayWakeOutsideThePlan(fact, now));
+    plan.answered(QStringLiteral("A"), Meaning::Through, now);
+    // A reaction at 50 s: it goes, and its answer leaves the 45 s slot due.
+    QVERIFY(plan.mayWakeOutsideThePlan(fact, now + 50000));
+    plan.beginWakeOutsideThePlan(QStringLiteral("A"));
+    QVERIFY(plan.inFlight(QStringLiteral("A")));
+    QVERIFY(plan.next(now + 50000, {fact}).isEmpty());
+    plan.answered(QStringLiteral("A"), Meaning::Used, now + 50000);
+    QCOMPARE(plan.next(now + 50000, {fact}), QStringLiteral("A"));
+    plan.answered(QStringLiteral("A"), Meaning::Through, now + 50000);
+    // No answer to a wake outside the plan holds the address as any (W7).
+    plan.beginWakeOutsideThePlan(QStringLiteral("A"));
+    plan.answered(QStringLiteral("A"), Meaning::None, now + 60000);
+    QVERIFY(!plan.mayWakeOutsideThePlan(fact, now + 119999));
+    QVERIFY(plan.mayWakeOutsideThePlan(fact, now + 120000));
+    // Nor while our node is offline, nor to an address that cannot be used.
+    plan.setNodeOnline(false);
+    QVERIFY(!plan.mayWakeOutsideThePlan(fact, now + 120000));
+    plan.setNodeOnline(true);
+    fact.usable = false;
+    QVERIFY(!plan.mayWakeOutsideThePlan(fact, now + 120000));
 }
 
 void TestAirWake::noAnswerWaitsOneMinuteDoublingToTwoHours()

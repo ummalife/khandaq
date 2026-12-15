@@ -113,6 +113,7 @@ private slots:
     void onlyWhenSomeoneMentionsYouIsEachProfiles();
     void theMembersHiddenBeforeStayHidden();
     void theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt();
+    void theKeyOfAPhonesPreviewsAndItsGroupsAreKeptWithTheContactAndGoWithIt();
     void aProxyOnTheCommandLineThatCannotBeUsedIsRefused();
 
 private:
@@ -1340,6 +1341,43 @@ void TestSettings::theAddressOfAPhoneIsKeptWithTheContactAndGoesWithIt()
     QVERIFY(saveProfile(settings, QStringLiteral("wakes")));
     QVERIFY(openProfile(settings, QStringLiteral("wakes"), false));
     QVERIFY(settings.getFriendWakeAddress(bilal).url.isEmpty());
+}
+
+void TestSettings::theKeyOfAPhonesPreviewsAndItsGroupsAreKeptWithTheContactAndGoWithIt()
+{
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): what the contact's phone gave the previews of its wakes (190/01, 02, 03).
+    const ToxPk bilal(QString(64, QLatin1Char('B')));
+    const QByteArray key = QByteArray::fromHex("76437c9f9a1e86d7731ab94a0b7329c55129122bd40e4f05c71c22a7b3d88e75");
+    const QByteArray other = QByteArray::fromHex("9f033743ff83e9574563245fe61fac74");
+    const QVector<QByteArray> hashes{other, QByteArray(16, '\x01')};
+    Settings settings(messages);
+    QVERIFY(openProfile(settings, QStringLiteral("previews"), true));
+    QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
+    QVERIFY(!settings.setFriendPushPreviewKey(bilal, key.left(31)));
+    QVERIFY(settings.setFriendPushPreviewKey(bilal, key));
+    // The same key again, as their phone sends it each time it comes online, writes nothing.
+    QVERIFY(!settings.setFriendPushPreviewKey(bilal, key));
+    QVERIFY(settings.setFriendGroupPresence(bilal, hashes));
+    QVERIFY(!settings.setFriendGroupPresence(bilal, hashes));
+    QVERIFY(settings.setFriendGroupWake(bilal, {other}));
+    QVERIFY(saveProfile(settings, QStringLiteral("previews")));
+    QVERIFY(openProfile(settings, QStringLiteral("other"), true));
+    QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
+    QVERIFY(openProfile(settings, QStringLiteral("previews"), false));
+    QCOMPARE(settings.getFriendPushPreviewKey(bilal), key);
+    QCOMPARE(settings.getFriendGroupPresence(bilal), hashes);
+    QCOMPARE(settings.getFriendGroupWake(bilal), QVector<QByteArray>{other});
+    // An empty set replaces the one kept.
+    QVERIFY(settings.setFriendGroupWake(bilal, {}));
+    QVERIFY(settings.getFriendGroupWake(bilal).isEmpty());
+    // The contact gone, all of it goes with them.
+    settings.removeFriendSettings(bilal);
+    QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
+    QVERIFY(settings.getFriendGroupPresence(bilal).isEmpty());
+    QVERIFY(saveProfile(settings, QStringLiteral("previews")));
+    QVERIFY(openProfile(settings, QStringLiteral("previews"), false));
+    QVERIFY(settings.getFriendPushPreviewKey(bilal).isEmpty());
+    QVERIFY(settings.getFriendGroupPresence(bilal).isEmpty());
 }
 
 int main(int argc, char* argv[])

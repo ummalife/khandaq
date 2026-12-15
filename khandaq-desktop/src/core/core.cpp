@@ -32,6 +32,7 @@
 #include "src/core/toxoptions.h"
 #include "src/core/toxstring.h"
 #include "src/core/khandaqlimits.h"
+#include "src/model/air/airpushpreview.h"
 #include "src/model/air/airwake.h"
 #include "src/model/air/airgroup.h"
 #include "src/model/air/airgroupfilerepair.h"
@@ -1912,6 +1913,12 @@ void Core::onLosslessPacket(Tox* tox, uint32_t friendId,
     // shape: the window reads it, and drops one it cannot.
     if (length > 0 && data[0] == Air::Wake::packetId) {
         core->handleWakeAddressPacket(friendId, data, length);
+        return;
+    }
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): what a friend's phone gives the previews of its wakes (190/01 its key,
+    // 190/02 and 190/03 its groups), of any shape: the window keeps it, from a friend only.
+    if (length > 0 && data[0] == Air::PushPreview::packetId) {
+        core->handlePushPreviewPacket(friendId, data, length);
         return;
     }
     // KHANDAQ (29.11.2026): a friend's whole ID (161), of any shape, stops here too.
@@ -7862,6 +7869,19 @@ void Core::handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t 
         return;
     }
     emit friendAddressKnown(friendId, QString::fromLatin1(address.toHex().toUpper()));
+}
+
+void Core::handlePushPreviewPacket(uint32_t friendId, const uint8_t* data, size_t length)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const ToxPk friendPk = getFriendPublicKey(friendId);
+    if (friendPk.isEmpty() || length < 1) {
+        return;
+    }
+    // Nothing of it is logged, not even in part: it holds the key of the friend's previews.
+    emit friendPushPreviewPacketReceived(friendPk, QByteArray(reinterpret_cast<const char*>(data),
+                                                              static_cast<int>(length)));
 }
 
 void Core::handleWakeAddressPacket(uint32_t friendId, const uint8_t* data, size_t length)

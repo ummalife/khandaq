@@ -271,7 +271,7 @@ bool read(const QByteArray& bytes, Address* out, Refusal* why)
     return true;
 }
 
-QByteArray body(const Address& address, const QString& sender)
+QByteArray body(const Address& address, const QString& sender, const Preview& preview)
 {
     QByteArray out("{");
     out += address.route ? "\"r\":" : "\"token\":";
@@ -279,6 +279,10 @@ QByteArray body(const Address& address, const QString& sender)
     out += ",\"sender\":" + jsonString(sender);
     if (!address.cap.isEmpty()) {
         out += ",\"cap\":" + jsonString(address.cap);
+    }
+    if (!preview.isEmpty()) {
+        out += ",\"preview\":" + jsonString(preview.sealed);
+        out += ",\"pid\":" + jsonString(preview.pid);
     }
     return out + "}";
 }
@@ -441,6 +445,9 @@ void Plan::answered(const QString& key, Meaning meaning, qint64 nowMs)
     }
     Contact& contact = *found;
     contact.inFlight = false;
+    // A wake outside the plan uses no slot (W4); what it says of the address and the profile counts as any (W5, W7).
+    const bool outside = contact.outside;
+    contact.outside = false;
     if (meaning != Meaning::None) {
         // An answer: the relay is there, the waits of no answer end.
         contact.misses = 0;
@@ -448,13 +455,17 @@ void Plan::answered(const QString& key, Meaning meaning, qint64 nowMs)
     }
     switch (meaning) {
     case Meaning::Through:
-        ++contact.nextSlot;
+        if (!outside) {
+            ++contact.nextSlot;
+        }
         contact.lastThroughMs = nowMs;
         contact.strikes = 0;
         authStrikes = 0;
         break;
     case Meaning::Used:
-        ++contact.nextSlot;
+        if (!outside) {
+            ++contact.nextSlot;
+        }
         break;
     case Meaning::AddressBackoff:
         ++contact.strikes;
@@ -500,6 +511,20 @@ qint64 Plan::nextCheckMs(qint64 nowMs, const QVector<Facts>& facts) const
         best = best < 0 ? at : std::min(best, at);
     }
     return best;
+}
+
+bool Plan::mayWakeOutsideThePlan(const Facts& fact, qint64 nowMs) const
+{
+    const Contact contact = contacts.value(fact.key);
+    return node && fact.usable && !contact.inFlight && nowMs >= authUntilMs && nowMs >= contact.blockedUntilMs
+           && nowMs >= contact.retryAtMs;
+}
+
+void Plan::beginWakeOutsideThePlan(const QString& key)
+{
+    Contact& contact = contacts[key];
+    contact.inFlight = true;
+    contact.outside = true;
 }
 
 bool Plan::inFlight(const QString& key) const

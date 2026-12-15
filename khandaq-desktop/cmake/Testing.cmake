@@ -109,6 +109,9 @@ auto_test(net wakerelay "" "")
 target_compile_definitions(test_wakerelay PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}"
   KHANDAQ_WAKE_TLS_SERVER="${CMAKE_SOURCE_DIR}/test/net/wake_tls_server.py")
 auto_test(net wakeservice "" "")
+# KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): what a wake says of its event, sealed for the phone, against the
+# contract's cases.
+auto_test(model airpushpreview "" "")
 auto_test(chatlog chatlinestorage "" "")
 # KHANDAQ (wave 1, 30.11.2026): the messages chosen in a conversation.
 auto_test(chatlog chatselection "" "")

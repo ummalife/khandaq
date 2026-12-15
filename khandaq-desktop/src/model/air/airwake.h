@@ -93,8 +93,26 @@ struct Address
 /** Whether the bytes after the id of a packet 181 are an address: then it is in out; why says it when not. */
 bool read(const QByteArray& bytes, Address* out = nullptr, Refusal* why = nullptr);
 
-/** The JSON body of POST /wake: the route or the token, our key, the capability; nothing else. */
-QByteArray body(const Address& address, const QString& sender);
+/**
+ * What a wake says of its event (docs/PUSH_PREVIEWS.md): the preview sealed for the contact's phone and the relay's
+ * event id, both or neither (Air::PushPreview makes them).
+ */
+struct Preview
+{
+    QString sealed;
+    QString pid;
+
+    bool isEmpty() const
+    {
+        return sealed.isEmpty() || pid.isEmpty();
+    }
+};
+
+/**
+ * The JSON body of POST /wake: the route or the token, our key, the capability, and a preview with its event id when
+ * there is one; nothing else.
+ */
+QByteArray body(const Address& address, const QString& sender, const Preview& preview = Preview());
 
 /** The relay's signature: lowercase hex HMAC-SHA256 of "id \n sender \n ts" under the build's secret. */
 QByteArray signature(const QByteArray& secret, const Address& address, const QString& sender, qint64 ts);
@@ -161,6 +179,14 @@ public:
     QString next(qint64 nowMs, const QVector<Facts>& facts);
     /** The answer of the wake of key. */
     void answered(const QString& key, Meaning meaning, qint64 nowMs);
+    /**
+     * Whether a wake outside the plan (a reaction, a group's message, a file that waits) may go to the contact of fact
+     * now: our node online, a usable address, no backoff of the address or of the profile, no wait after no answer, and
+     * no wake of theirs in flight.
+     */
+    bool mayWakeOutsideThePlan(const Facts& fact, qint64 nowMs) const;
+    /** Such a wake goes: it is in flight (W8) until answered, which moves no slot for it but keeps W5 and W7. */
+    void beginWakeOutsideThePlan(const QString& key);
     /** When a check could next wake somebody, -1 for not until something changes. */
     qint64 nextCheckMs(qint64 nowMs, const QVector<Facts>& facts) const;
     bool inFlight(const QString& key) const;
@@ -180,6 +206,8 @@ private:
         int misses = 0;
         qint64 retryAtMs = 0;
         bool inFlight = false;
+        /** The wake in flight is outside the plan: its answer moves no slot. */
+        bool outside = false;
     };
 
     /** The newest thing that waits for them, or 0 when their schedule ends (W6). */

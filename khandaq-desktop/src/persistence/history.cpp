@@ -1588,6 +1588,29 @@ void History::setMessageText(const ChatId& chatId, const ToxPk& author, const QD
     db->execLater(queries);
 }
 
+void History::setGroupTextWritten(const ChatId& chatId, const ToxPk& author,
+                                  const QByteArray& messageId, qint64 writtenMs)
+{
+    if (historyAccessBlocked() || author.isEmpty() || messageId.size() != 4 || writtenMs <= 0) {
+        return;
+    }
+    // The newest text of the chat its author's peer handed over live with that id: only such a
+    // row keeps a first-hand mark of theirs (ChatHistory::liveMark), a relayed one none.
+    QVector<QByteArray> boundParams{author.getByteArray(), messageId};
+    QString queryString =
+        QStringLiteral("UPDATE text_messages SET sent_at = %1 WHERE id = ("
+                       "SELECT history.id FROM history "
+                       "JOIN text_messages ON text_messages.id = history.id "
+                       "JOIN first_hand_marks ON first_hand_marks.id = history.id "
+                       "WHERE first_hand_marks.own = 0 AND first_hand_marks.author = ? "
+                       "AND first_hand_marks.message_id = ? AND text_messages.sent_at IS NULL "
+                       "AND history.message_type = 'T' AND history.chat_id = ")
+            .arg(writtenMs);
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(" ORDER BY history.id DESC LIMIT 1);");
+    db->execLater(RawDatabase::Query(queryString, boundParams));
+}
+
 void History::reopenFileMessage(const ChatId& chatId, const QByteArray& fileId,
                                 ToxFile::FileDirection direction)
 {
@@ -2539,7 +2562,7 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
             "SELECT history.id, history.timestamp, history.message_type, first_hand_marks.own, "
             "first_hand_marks.message_id, first_hand_marks.author, aliases.display_name, "
             "text_messages.message, file_transfers.file_name, file_transfers.file_path, "
-            "file_transfers.file_size, file_transfers.sent_at, file_transfers.file_hash "
+            "file_transfers.file_size, file_transfers.sent_at, file_transfers.file_hash, text_messages.sent_at "
             "FROM first_hand_marks "
             "JOIN history ON history.id = first_hand_marks.id "
             "LEFT JOIN text_messages ON text_messages.id = history.id "
@@ -2595,8 +2618,13 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
                          if (said > 0 && said < kept.timeMs) {
                              kept.timeMs = said;
                          }
+                         kept.shownMs = kept.timeMs;
                      } else {
                          kept.text = QString::fromUtf8(row[7].toByteArray());
+                         // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 6):
+                         // a member's text that waited goes on with when it was written.
+                         const qint64 written = row[13].isNull() ? 0 : row[13].toLongLong();
+                         kept.shownMs = written > 0 && written < kept.timeMs ? written : kept.timeMs;
                      }
                      rows.append(kept);
                  }});

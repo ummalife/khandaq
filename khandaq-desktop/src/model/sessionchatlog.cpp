@@ -861,6 +861,33 @@ int SessionChatLog::confirmAuthor(const ToxPk& sender, const QByteArray& wireId,
     return confirmed;
 }
 
+bool SessionChatLog::dateText(const ToxPk& sender, const QByteArray& wireId,
+                              const QDateTime& sentAt,
+                              const std::function<bool(const Message&)>& takes)
+{
+    if (wireId.isEmpty() || !sentAt.isValid() || !takes) {
+        return false;
+    }
+    for (auto it = items.rbegin(); it != items.rend(); ++it) {
+        ChatLogItem& item = it->second;
+        if (item.getSender() != sender
+            || item.getContentType() != ChatLogItem::ContentType::message) {
+            continue;
+        }
+        ChatLogMessage& entry = item.getContentAsMessage();
+        if (entry.message.wireId != wireId) {
+            continue;
+        }
+        if (!takes(entry.message)) {
+            return false;
+        }
+        entry.message.sentAt = sentAt;
+        emit itemUpdated(it->first);
+        return true;
+    }
+    return false;
+}
+
 int SessionChatLog::nameAuthor(const ToxPk& sender, const QString& name)
 {
     const QString key = sender.toString();

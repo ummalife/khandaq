@@ -127,6 +127,7 @@
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
@@ -1615,7 +1616,9 @@ void Widget::onCoreChanged(Core& core_)
             for (const History::FirstHandRow& row :
                  history->firstHandRows(GroupId(chatId), fromMs, untilMs, newest)) {
                 NewMemberHistoryService::ServedRow served;
-                served.timeMs = row.timeMs;
+                // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 6): with the
+                // moment it is dated by here; the entry keeps the time on its row (below).
+                served.timeMs = row.shownMs;
                 served.author = row.author.getByteArray();
                 served.authorName = row.authorName;
                 served.isFile = row.file;
@@ -1680,6 +1683,22 @@ void Widget::onCoreChanged(Core& core_)
     }
     connect(core, &Core::groupDeliveryReceiptReceived, this,
             &Widget::onGroupDeliveryReceiptReceived);
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a member's text that
+    // waited on their device was written (02 69): their text in that group takes it.
+    connect(core, &Core::groupWrittenTimeReceived, this,
+            [this](int groupnumber, const ToxPk& sender, const QByteArray& packet) {
+                Air::WrittenTime::Written written;
+                if (!Air::WrittenTime::read(packet, &written)) {
+                    return;
+                }
+                const GroupId groupId = groupList->id2Key(static_cast<uint32_t>(groupnumber));
+                const auto chatLog =
+                    std::static_pointer_cast<ChatHistory>(groupChatLogs.value(groupId));
+                if (groupId.isEmpty() || !chatLog) {
+                    return;
+                }
+                chatLog->takeWrittenTime(sender, written, QDateTime::currentMSecsSinceEpoch());
+            });
     connect(core, &Core::friendMessageEffect, this, &Widget::onFriendMessageEffect);
     connect(core, &Core::friendSeenReceived, this, &Widget::onFriendSeenReceived);
     connect(core, &Core::groupMessageEffect, this, &Widget::onGroupMessageEffect);

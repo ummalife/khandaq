@@ -321,6 +321,13 @@ public:
          * setFileFinished); unknown (-1) for one kept before that.
          */
         ToxFile::Stamp fileStamp;
+        /**
+         * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 6): the moment the row
+         * is served with, the one it is dated by here: a member's text that said when it was
+         * written (02 69, text_messages.sent_at) by that time, never later than timeMs; timeMs
+         * otherwise. timeMs stays the time on the row, which names its entry.
+         */
+        qint64 shownMs = 0;
     };
 
 public:
@@ -551,6 +558,14 @@ public:
      */
     void setMessageText(const ChatId& chatId, const ToxPk& author, const QDateTime& time,
                         const QString& current, const QString& text);
+    /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the text of a group that came
+     * live from author with the id the group gave it (its first-hand mark, 4 bytes) says from now
+     * on when it was written (text_messages.sent_at, in ms), its packet 02 69 said; one that says a
+     * time already keeps it. The row keeps its time, and its place by it.
+     */
+    void setGroupTextWritten(const ChatId& chatId, const ToxPk& author, const QByteArray& messageId,
+                             qint64 writtenMs);
     /**
      * KHANDAQ (01.12.2026): whether the chat keeps an entry of the file with this Tox file id that
      * author sent here, whatever became of it: finished, stopped, cancelled or waiting for Accept.

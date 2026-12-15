@@ -30,3 +30,10 @@ ToxPk ICoreGroupMessageSender::getGroupSelfPublicKey(int groupId) const
     std::ignore = groupId;
     return ToxPk();
 }
+
+bool ICoreGroupMessageSender::sendGroupCustomPacket(int groupId, const QByteArray& packet)
+{
+    std::ignore = groupId;
+    std::ignore = packet;
+    return false;
+}

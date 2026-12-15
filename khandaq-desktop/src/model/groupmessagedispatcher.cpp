@@ -20,6 +20,7 @@
 #include "groupmessagedispatcher.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/model/names/namerules.h"
 
 #include <QtCore>
@@ -84,6 +85,34 @@ GroupMessageDispatcher::GroupMessageDispatcher(Group& g_, MessageProcessor proce
 std::pair<DispatchedMessageId, DispatchedMessageId>
 GroupMessageDispatcher::sendMessage(bool isAction, QString const& content)
 {
+    return sendParts(isAction, content, QDateTime());
+}
+
+std::pair<DispatchedMessageId, DispatchedMessageId>
+GroupMessageDispatcher::resendMessage(const Message& message)
+{
+    if (!message.extensionSet.none()) {
+        return sendExtendedMessage(message.content, message.extensionSet);
+    }
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a text that waited here over a
+    // restart (ChatHistory::dispatchUnsentMessages) keeps when it was written, which its own row
+    // says, and says it to the members once it goes. toxcore gives it an id of its own again.
+    return sendParts(message.isAction, message.content, message.timestamp);
+}
+
+void GroupMessageDispatcher::setWallClock(std::function<qint64()> now)
+{
+    wallClock = std::move(now);
+}
+
+qint64 GroupMessageDispatcher::wallNowMs() const
+{
+    return wallClock ? wallClock() : QDateTime::currentMSecsSinceEpoch();
+}
+
+std::pair<DispatchedMessageId, DispatchedMessageId>
+GroupMessageDispatcher::sendParts(bool isAction, const QString& content, const QDateTime& writtenAt)
+{
     const auto firstMessageId = nextMessageId;
     auto lastMessageId = firstMessageId;
 
@@ -95,6 +124,9 @@ GroupMessageDispatcher::sendMessage(bool isAction, QString const& content)
 
     using SendResult = ICoreGroupMessageSender::SendResult;
     for (auto message : processor.processOutgoingMessage(isAction, content, ExtensionSet())) {
+        if (writtenAt.isValid()) {
+            message.timestamp = writtenAt;
+        }
         auto messageId = nextMessageId++;
         lastMessageId = messageId;
         // Behind a text that waits, the next one waits too: they go in the order written, as
@@ -177,6 +209,15 @@ ICoreGroupMessageSender::SendResult GroupMessageDispatcher::send(Message& messag
     // What the members' reactions to it will point at.
     if (result == ICoreGroupMessageSender::SendResult::Sent && wireId != 0) {
         message.wireId = Air::groupWireId(wireId);
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 2): one toxcore took
+        // more than 10 s after it was written, as a text that waited here, says when, right after
+        // it, each part of a long text by its own id; the members date it so. Its words never
+        // change, and the clients before this drop the packet.
+        const qint64 writtenMs =
+            message.timestamp.isValid() ? message.timestamp.toMSecsSinceEpoch() : 0;
+        if (Air::WrittenTime::goes(writtenMs, wallNowMs())) {
+            messageSender.sendGroupCustomPacket(groupId, Air::WrittenTime::packet(wireId, writtenMs));
+        }
         // KHANDAQ (inbox #74): what proves it ours when, after a leave and a rejoin, a member
         // relays it back under the key it went under: its bytes as they went, the reply header
         // and the mentions in them.

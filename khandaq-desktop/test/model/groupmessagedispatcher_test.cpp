@@ -24,6 +24,7 @@
 #include "src/model/message.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airownsent.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/persistence/settings.h"
 #include "src/friendlist.h"
 #include "util/interface.h"
@@ -50,6 +51,14 @@ public:
 
     void sendGroupDeliveryReceipt(int groupId, const ToxPk& author, uint32_t messageId) override;
 
+    /** KHANDAQ (MSG-35): a packet to the group, kept with how many texts went before it. */
+    bool sendGroupCustomPacket(int groupId, const QByteArray& packet) override
+    {
+        std::ignore = groupId;
+        packets.emplace_back(sentTexts.size(), packet);
+        return true;
+    }
+
     ToxPk getGroupSelfPublicKey(int groupId) const override
     {
         std::ignore = groupId;
@@ -68,6 +77,8 @@ public:
     /** The texts handed to toxcore, in the order they went. */
     std::vector<QString> sentTexts;
     std::vector<Receipt> receipts;
+    /** KHANDAQ (MSG-35): the packets to the group, each with the count of texts that went before. */
+    std::vector<std::pair<size_t, QByteArray>> packets;
     /** The id toxcore gives the next message, as tox_group_send_message hands it back. */
     uint32_t nextWireId = 0x0A0B0C0D;
     /** Whether the group takes a text now, as Core asks toxcore (Air::groupTakesText). */
@@ -171,6 +182,10 @@ private slots:
     void eachPartThatGoesIsKeptForTheLedgerAsItWent();
     void aTextThatWaitsIsKeptForTheLedgerOnceItGoes();
     void aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToTell();
+    void aTextThatWaitedMoreThanTenSecondsSaysWhenItWasWritten();
+    void aTextThatWentWithinTenSecondsSaysNothingMore();
+    void aTextKeptFromAnEarlierStartGoesWithTheTimeItWasWritten();
+    void aCaptionThatWaitedForItsFileSaysWhenItWasWritten();
 
     void onMessageSent(DispatchedMessageId id, Message message)
     {
@@ -1406,6 +1421,113 @@ void TestGroupMessageDispatcher::aTextRelayedUnderAKeyWeHadIsToldForTheLedgerToT
     QCOMPARE(synced, size_t{0});
     QVERIFY(receivedMessages.empty());
     QVERIFY(messageSender->receipts.empty());
+}
+
+/**
+ * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 2): two texts written while
+ * nobody else was in the group go when a member came, more than 10 s later: each says when it was
+ * written (02 69) right after it, by the id toxcore gave it; the words go as they were written.
+ */
+void TestGroupMessageDispatcher::aTextThatWaitedMoreThanTenSecondsSaysWhenItWasWritten()
+{
+    qint64 later = 0;
+    groupMessageDispatcher->setWallClock(
+        [&later] { return QDateTime::currentMSecsSinceEpoch() + later; });
+    groupQuery->setAsEmptyGroup();
+    g->regeneratePeerList();
+    messageSender->ready = false;
+    groupMessageDispatcher->sendMessage(false, "First");
+    groupMessageDispatcher->sendMessage(false, "Second");
+    QCOMPARE(sentMessages.size(), size_t{2});
+    QVERIFY(messageSender->packets.empty());
+
+    later = Air::WrittenTime::waitMs + 1;
+    memberJoins(*groupQuery, *g, *messageSender);
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts.size(), size_t{2}, waitMs);
+    QCOMPARE(messageSender->sentTexts, texts({"First", "Second"}));
+    QCOMPARE(messageSender->packets.size(), size_t{2});
+    QCOMPARE(messageSender->packets[0].first, size_t{1});
+    QCOMPARE(messageSender->packets[0].second,
+             Air::WrittenTime::packet(0x0A0B0C0D, sentMessages[0].timestamp.toMSecsSinceEpoch()));
+    QCOMPARE(messageSender->packets[1].first, size_t{2});
+    QCOMPARE(messageSender->packets[1].second,
+             Air::WrittenTime::packet(0x0A0B0C0E, sentMessages[1].timestamp.toMSecsSinceEpoch()));
+}
+
+/**
+ * KHANDAQ (MSG-35, rule 2): a text that goes at once, or within 10 s of its writing (the grace of a
+ * member who came), says nothing more: the network carries nothing for it.
+ */
+void TestGroupMessageDispatcher::aTextThatWentWithinTenSecondsSaysNothingMore()
+{
+    qint64 later = 0;
+    groupMessageDispatcher->setWallClock(
+        [&later] { return QDateTime::currentMSecsSinceEpoch() + later; });
+    groupMessageDispatcher->sendMessage(false, "At once");
+    QCOMPARE(messageSender->sentTexts, texts({"At once"}));
+
+    groupQuery->setAsEmptyGroup();
+    g->regeneratePeerList();
+    messageSender->ready = false;
+    groupMessageDispatcher->sendMessage(false, "Waited");
+    // A second short of the 10 s, as far as the clock of the test goes.
+    later = Air::WrittenTime::waitMs - 1000;
+    memberJoins(*groupQuery, *g, *messageSender);
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts.size(), size_t{2}, waitMs);
+    QVERIFY(messageSender->packets.empty());
+}
+
+/**
+ * KHANDAQ (MSG-35): a text of ours kept pending over a restart (ChatHistory::dispatchUnsentMessages)
+ * goes with the time it was written, its row's, and says it once it goes; one with no time goes as
+ * a text written now.
+ */
+void TestGroupMessageDispatcher::aTextKeptFromAnEarlierStartGoesWithTheTimeItWasWritten()
+{
+    const QDateTime written =
+        QDateTime::fromMSecsSinceEpoch(QDateTime::currentMSecsSinceEpoch() - 3600 * 1000);
+    const Message kept{false, QStringLiteral("Salam"), written, ExtensionSet(), {}, QByteArray(),
+                       QDateTime()};
+    const auto ids = groupMessageDispatcher->resendMessage(kept);
+    QCOMPARE(ids.first, ids.second);
+    QCOMPARE(messageSender->sentTexts, texts({"Salam"}));
+    QCOMPARE(sentMessages.size(), size_t{1});
+    QCOMPARE(sentMessages[0].timestamp, written);
+    QVERIFY(outgoingMessages.empty());
+    QCOMPARE(messageSender->packets.size(), size_t{1});
+    QCOMPARE(messageSender->packets[0].first, size_t{1});
+    QCOMPARE(messageSender->packets[0].second,
+             Air::WrittenTime::packet(0x0A0B0C0D, written.toMSecsSinceEpoch()));
+
+    const qint64 before = QDateTime::currentMSecsSinceEpoch();
+    const Message timeless{false, QStringLiteral("Again"), QDateTime(), ExtensionSet(), {},
+                           QByteArray(), QDateTime()};
+    groupMessageDispatcher->resendMessage(timeless);
+    QCOMPARE(messageSender->sentTexts, texts({"Salam", "Again"}));
+    QVERIFY(sentMessages[1].timestamp.toMSecsSinceEpoch() >= before);
+    QCOMPARE(messageSender->packets.size(), size_t{1});
+}
+
+/**
+ * KHANDAQ (MSG-35, rule 2): the caption of a file that waited for the offer of its file more than
+ * 10 s says when it was written too, right after it.
+ */
+void TestGroupMessageDispatcher::aCaptionThatWaitedForItsFileSaysWhenItWasWritten()
+{
+    qint64 later = 0;
+    groupMessageDispatcher->setWallClock(
+        [&later] { return QDateTime::currentMSecsSinceEpoch() + later; });
+    const QByteArray file = QByteArrayLiteral("file-1");
+    groupMessageDispatcher->sendCaption(false, "Our trip", file);
+    QVERIFY(messageSender->sentTexts.empty());
+
+    later = 60 * 1000;
+    groupMessageDispatcher->fileOffered(file);
+    QCOMPARE(messageSender->sentTexts, texts({"Our trip"}));
+    QCOMPARE(messageSender->packets.size(), size_t{1});
+    QCOMPARE(messageSender->packets[0].first, size_t{1});
+    QCOMPARE(messageSender->packets[0].second,
+             Air::WrittenTime::packet(0x0A0B0C0D, sentMessages[0].timestamp.toMSecsSinceEpoch()));
 }
 
 // Cannot be guiless due to a settings instance in GroupMessageDispatcher

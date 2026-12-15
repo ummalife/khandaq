@@ -790,7 +790,7 @@ public slots:
      * reaction (Air::groupReactionPacket). False when toxcore refused it: the group is gone or not
      * connected, or we only observe there.
      */
-    bool sendGroupCustomPacket(int groupId, const QByteArray& packet);
+    bool sendGroupCustomPacket(int groupId, const QByteArray& packet) override;
     /**
      * KHANDAQ (task 31, docs/AUTO-DELETE.md section 6, rule 2): a lossless custom packet to one
      * member of a group alone, by their key there; false when they are not online or toxcore
@@ -908,6 +908,12 @@ signals:
      */
     void groupAutoDeleteReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet,
                                  bool privately);
+    /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a text of sender that
+     * waited on their device was written (02 69, Air::WrittenTime), from sender itself to the whole
+     * group, read while the peer number is still theirs: its text takes it from its author only.
+     */
+    void groupWrittenTimeReceived(int groupnumber, const ToxPk& sender, const QByteArray& packet);
     /**
      * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8 rule 1, version 2.1): a row of the history
      * the member server serves us comes next (right before its own signal): a text by its message

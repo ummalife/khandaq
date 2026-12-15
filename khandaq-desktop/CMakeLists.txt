@@ -484,6 +484,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/aircamerashot.h
   src/model/air/airwordsafterfile.cpp
   src/model/air/airwordsafterfile.h
+  src/model/air/airwrittentime.cpp
+  src/model/air/airwrittentime.h
   src/model/air/aircircleencoder.cpp
   src/model/air/aircircleencoder.h
   src/model/air/airmp4boxes.h

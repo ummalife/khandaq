@@ -44,6 +44,7 @@
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airautodelete.h"
+#include "src/model/air/airwrittentime.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airnewmemberhistory.h"
 #include "src/model/groupinvite.h"
@@ -1676,6 +1677,17 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
                                                QByteArray(reinterpret_cast<const char*>(data),
                                                           static_cast<int>(length)),
                                                false);
+        }
+        return;
+    }
+    // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): when a member's text that waited
+    // on their device was written (02 69), first hand: the window binds it to that member's text.
+    if (Air::WrittenTime::isWritten(reinterpret_cast<const char*>(data), length)) {
+        const ToxPk sender = core->getGroupPeerPk(static_cast<int>(groupId), static_cast<int>(peerId));
+        if (!sender.isEmpty() && length == static_cast<size_t>(Air::WrittenTime::length)) {
+            emit core->groupWrittenTimeReceived(static_cast<int>(groupId), sender,
+                                                QByteArray(reinterpret_cast<const char*>(data),
+                                                           static_cast<int>(length)));
         }
         return;
     }

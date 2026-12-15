@@ -125,6 +125,8 @@ static int64_t OCTWakeWallClockMs(void)
 @property (nonatomic, strong, readwrite) OCTWakeAddressBook *book;
 /// Wait and call: contact key -> since (Unix ms).
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *calls;
+/// W10: the event id of each Wait and call, one for all its wakes.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *callIds;
 /// What the last check read of each contact, and its address.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, OCTWakeFacts *> *lastFacts;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, OCTWakeAddress *> *addresses;
@@ -148,6 +150,7 @@ static int64_t OCTWakeWallClockMs(void)
     _plan = [OCTWakePlan new];
     _book = book;
     _calls = [NSMutableDictionary dictionary];
+    _callIds = [NSMutableDictionary dictionary];
     _lastFacts = [NSMutableDictionary dictionary];
     _addresses = [NSMutableDictionary dictionary];
     _facts = ^NSArray<OCTWakeFacts *> *(NSSet<NSString *> *keys) {
@@ -312,10 +315,15 @@ static int64_t OCTWakeWallClockMs(void)
 {
     OCTWakeFacts *fact = self.lastFacts[key];
     NSDictionary<NSString *, NSString *> *fields = nil;
-    // A text's wake shows it (docs/PUSH_PREVIEWS.md); Wait and call's shows nothing.
+    // The newest thing that waits shows (docs/PUSH_PREVIEWS.md): a text, or Wait and call's call (W10), one event id
+    // for all the wakes of that wait.
     if (fact.waitingSince > 0 && fact.waitingSince >= self.calls[key].longLongValue && fact.waitingText.length > 0
         && self.previewFields != nil) {
         fields = self.previewFields(key, fact.waitingText, fact.waitingHash);
+    }
+    else if (self.calls[key] != nil && self.calls[key].longLongValue > fact.waitingSince && self.callIds[key] != nil
+             && self.callPreviewFields != nil) {
+        fields = self.callPreviewFields(key, self.callIds[key]);
     }
     [self sendWakeToKey:key address:self.addresses[key] fields:fields route:route at:now outside:NO];
 }
@@ -390,6 +398,7 @@ static int64_t OCTWakeWallClockMs(void)
         return;
     }
     self.calls[key] = @(self.now());
+    self.callIds[key] = [OCTPushPreview newCallEventId];
     [self poke];
 }
 
@@ -406,6 +415,7 @@ static int64_t OCTWakeWallClockMs(void)
         return;
     }
     [self.calls removeObjectForKey:key];
+    [self.callIds removeObjectForKey:key];
     [self poke];
 }
 
@@ -478,6 +488,14 @@ static BOOL OCTWakeFieldIsPlain(NSString *value)
     if (sender.length == 64 && OCTWakeFieldIsPlain(preview) && OCTWakeFieldIsPlain(pid)) {
         [body deleteCharactersInRange:NSMakeRange(body.length - 1, 1)];
         [body appendFormat:@",\"preview\":\"%@\",\"pid\":\"%@\"}", preview, pid];
+    }
+    // docs/WAKE.md section 4, W10: and last, the hour a call's wake asks the push services for.
+    NSString *ttl = fields[kOCTPushPreviewWakeFieldTtl];
+    NSCharacterSet *notDigits = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet];
+    if (ttl.length > 0 && ttl.length <= 6 && [ttl rangeOfCharacterFromSet:notDigits].location == NSNotFound
+        && ttl.integerValue > 0) {
+        [body deleteCharactersInRange:NSMakeRange(body.length - 1, 1)];
+        [body appendFormat:@",\"ttl\":%ld}", (long)ttl.integerValue];
     }
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:OCTWakeRules.wakeURL]
                                                            cachePolicy:NSURLRequestReloadIgnoringLocalAndRemoteCacheData

@@ -150,6 +150,9 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
     func stopWakingForCall(in chat: OCTChat!) {
     }
 
+    func wakeForCall(in chat: OCTChat!) {
+    }
+
     func canWake(_ friend: OCTFriend!) -> Bool {
         return false
     }

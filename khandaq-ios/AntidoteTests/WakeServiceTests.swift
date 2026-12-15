@@ -29,6 +29,8 @@ final class WakeServiceTests: XCTestCase {
         var lines: [String] = []
         var timers: [(at: Int64, block: () -> Void)] = []
         var previews: [(key: String, text: String, hash: String?)] = []
+        /// The call previews a wake asked for (W10): the contact and the call's event id.
+        var calls: [(key: String, id: String)] = []
         /// Contacts the facts no longer hold (removed): the app's facts return nothing of them.
         var gone: Set<String> = []
         let book: OCTWakeAddressBook
@@ -58,6 +60,10 @@ final class WakeServiceTests: XCTestCase {
             service.previewFields = { [unowned self] key, text, hash in
                 self.previews.append((key, text, hash))
                 return ["preview": "c2VhbGVkLXByZXZpZXc", "pid": "0123456789abcdef"]
+            }
+            service.callPreviewFields = { [unowned self] key, id in
+                self.calls.append((key, id))
+                return ["preview": "Y2FsbA", "pid": id]
             }
             service.send = { [unowned self] request, route, answered in
                 self.sent.append((request, route, answered))
@@ -245,12 +251,56 @@ final class WakeServiceTests: XCTestCase {
         bed.service.startCall(forKey: "A")
         bed.settle()
         XCTAssertEqual(bed.sent.count, 1)
-        XCTAssertFalse(bed.bodies[0].contains("preview"), "a call's wake shows nothing")
+        // W10: its wakes carry the call, one event id for the whole wait.
+        XCTAssertEqual(bed.calls.count, 1)
+        let id = bed.calls[0].id
+        XCTAssertNotNil(id.range(of: "^[0-9a-f]{32}$", options: .regularExpression), id)
+        XCTAssertTrue(bed.bodies[0].hasSuffix(",\"preview\":\"Y2FsbA\",\"pid\":\"\(id)\"}"), bed.bodies[0])
+        bed.answer(200)
+        bed.advance(to: WakeServiceTests.t0 + 46_000)
+        XCTAssertEqual(bed.sent.count, 1, "its 45 s slot")
+        XCTAssertEqual(bed.calls.last?.id, id)
         bed.answer(200)
         bed.service.stopCall(forKey: "A")
         bed.settle()
         bed.advance(to: WakeServiceTests.t0 + 3_600_000)
         XCTAssertTrue(bed.sent.isEmpty, "a wake after the wait ended")
+        // A new wait is a new call.
+        bed.service.startCall(forKey: "A")
+        bed.settle()
+        XCTAssertEqual(bed.sent.count, 1)
+        XCTAssertNotEqual(bed.calls.last?.id, id)
+    }
+
+    /// W10: a newer text's wake shows the text, not the call.
+    func testANewerTextShowsItselfAndAnOlderOneTheCall() {
+        let bed = Bed()
+        bed.facts["A"] = WakeServiceTests.fact("A", waiting: WakeServiceTests.t0 - 60_000)
+        bed.service.startCall(forKey: "A")
+        bed.settle()
+        XCTAssertEqual(bed.sent.count, 1)
+        XCTAssertEqual(bed.calls.count, 1, "the call began after the text")
+        XCTAssertTrue(bed.previews.isEmpty)
+        bed.answer(200)
+        // A text 30 s later: its slots start again; W5 uses the first, the 45 s one shows it.
+        bed.advance(to: WakeServiceTests.t0 + 30_000)
+        bed.facts["A"] = WakeServiceTests.fact("A", waiting: WakeServiceTests.t0 + 30_000)
+        bed.service.poke()
+        bed.settle()
+        bed.advance(to: WakeServiceTests.t0 + 76_000)
+        XCTAssertEqual(bed.sent.count, 1)
+        XCTAssertEqual(bed.previews.count, 1, "the newer text")
+        XCTAssertEqual(bed.calls.count, 1)
+    }
+
+    /// W10: a call's wake goes though they are online: the service holds it by W3, W7 and W8 only.
+    func testACallsWakeGoesThoughTheyAreOnline() {
+        let bed = Bed()
+        bed.facts["A"] = WakeServiceTests.fact("A", waiting: 0, online: true)
+        let fields = ["preview": "Y2FsbA", "pid": "fedcba9876543210fedcba9876543210"]
+        bed.service.wakeOnceKey("A", address: WakeServiceTests.address, previewFields: fields)
+        XCTAssertEqual(bed.sent.count, 1)
+        XCTAssertTrue(bed.bodies[0].hasSuffix(",\"preview\":\"Y2FsbA\",\"pid\":\"fedcba9876543210fedcba9876543210\"}"))
     }
 
     /// A contact removed while Wait and call waited for them: the wait's wakes end with them (the chat that would have

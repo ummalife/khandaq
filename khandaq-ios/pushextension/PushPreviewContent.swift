@@ -811,6 +811,8 @@ enum PushPreviewText {
         let emojiHidden: String
         /// KHANDAQ (task 18 R1): what a call's preview says at every level but Off.
         let incomingCall: String
+        /// KHANDAQ (NOT-03): what it says when it came more than 90 s after its ts.
+        let missedCall: String
     }
 
     static func strings(_ language: String) -> Strings {
@@ -832,7 +834,8 @@ enum PushPreviewText {
                        location: "\u{1F4CD} " + words("push_preview_location"),
                        reactedLocation: words("push_preview_reacted_location"),
                        emojiHidden: words("push_preview_emoji_hidden"),
-                       incomingCall: words("air_call_incoming"))
+                       incomingCall: words("air_call_incoming"),
+                       missedCall: words("air_call_missed"))
     }
 
     /// KHANDAQ (media albums, DESIGN-media-albums.md 1.5): what an album of `count` items, `videos` of them videos,
@@ -930,9 +933,12 @@ enum PushPreviewText {
     /// KHANDAQ (task 18, I6; docs/DESIGN-spaces.md 9.2): by the level (NotifyLevel), `showsContent` being the switch
     /// before the levels (on Normal, off No text). At Off the extension cannot hide a push it got (10): it says only
     /// "Khandaq", "New message", as a wake without a preview does.
+    /// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): `late`, a call's preview that came more than
+    /// `callRings` after its ts, says "Missed call" in place of "Incoming call".
     static func content(for preview: PushPreview, showsContent: Bool, language: String,
                         names: PushNamesRecord? = nil, senderKey: String? = nil,
-                        hidesLivingBeings: Bool = false, level: NotifyLevel? = nil) -> (title: String, body: String) {
+                        hidesLivingBeings: Bool = false, level: NotifyLevel? = nil,
+                        late: Bool = false) -> (title: String, body: String) {
         let s = strings(language)
         let isGroup = preview.groupId != nil
         let senderName = names?.contactName(senderKey) ?? preview.senderName
@@ -969,7 +975,7 @@ enum PushPreviewText {
             case .newFile:
                 return (title, s.newFile)
             case .incomingCall:
-                return (title, s.incomingCall)
+                return (title, late ? s.missedCall : s.incomingCall)
             case .text, .reaction, .fileKind:
                 break
         }
@@ -1046,6 +1052,9 @@ enum PushPreviewPresenter {
 
     /// A preview older than this is old news: the relay's own text stays.
     static let maxAge: TimeInterval = 48 * 3600
+    /// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): a call's wake that comes more than this after its ts is a
+    /// missed call. It waited in the push service; the 90 s hold the clocks of two devices apart.
+    static let callRings: TimeInterval = 90
 
     /// Replaces the relay's generic text with what the sealed preview in `userInfo` says, when it comes from
     /// a contact on the allowed list and opens with this device's key. On anything else the content is left
@@ -1085,7 +1094,9 @@ enum PushPreviewPresenter {
         // At a level without names the extension uses none it keeps (the app keeps none there for it either).
         let shown = PushPreviewText.content(for: preview, showsContent: resolved == .normal, language: language,
                                             names: resolved.showsNames && !inSecond ? names : nil, senderKey: sender,
-                                            hidesLivingBeings: hidesLivingBeings, level: resolved)
+                                            hidesLivingBeings: hidesLivingBeings, level: resolved,
+                                            late: preview.kind == .call
+                                                && now.timeIntervalSince1970 - preview.sentAt > callRings)
         content.title = shown.title
         content.body = shown.body
         content.threadIdentifier = preview.groupId ?? sender.uppercased()

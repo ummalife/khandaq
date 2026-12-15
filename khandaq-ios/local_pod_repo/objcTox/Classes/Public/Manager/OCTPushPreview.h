@@ -16,6 +16,8 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewKindVideo;
 FOUNDATION_EXPORT NSString *const kOCTPushPreviewKindPhoto;
 FOUNDATION_EXPORT NSString *const kOCTPushPreviewKindFile;
 FOUNDATION_EXPORT NSString *const kOCTPushPreviewKindReaction;
+/// KHANDAQ (NOT-03, docs/WAKE.md W10): a call, who calls and when.
+FOUNDATION_EXPORT NSString *const kOCTPushPreviewKindCall;
 
 /// Keychain service of this device's own preview items: the master key (account `master`), the allowed
 /// senders (account `allow`), and the settings the notification service extension reads (accounts `show`
@@ -25,6 +27,8 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewKeychainService;
 /// The `/wake` body fields a sealed preview travels in.
 FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPreview;
 FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
+/// KHANDAQ (NOT-03, docs/WAKE.md section 4 and W10): a call's wake's hour for the push services, whole seconds.
+FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 
 /**
  * KHANDAQ (0.2.64): end-to-end encrypted push previews (docs/PUSH_PREVIEWS.md).
@@ -218,6 +222,15 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldPid;
 /// sent us a key (an older client: its wake stays the generic one).
 + (nullable NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
                                                                           fields:(NSDictionary<NSString *, id> *)fields;
+
+/// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): the same under the event id `pid` (32 lowercase hex): a call's,
+/// random once per call and the same for its retries. Nil as above, or for a pid of another shape.
++ (nullable NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
+                                                                          fields:(NSDictionary<NSString *, id> *)fields
+                                                                             pid:(NSString *)pid;
+
+/// KHANDAQ (NOT-03): a new call's event id, 32 random lowercase hex characters.
++ (NSString *)newCallEventId;
 
 #pragma mark - Albums (DESIGN-media-albums.md, section 5.6)
 

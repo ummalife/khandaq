@@ -17,9 +17,11 @@ NSString *const kOCTPushPreviewKindVideo = @"video";
 NSString *const kOCTPushPreviewKindPhoto = @"photo";
 NSString *const kOCTPushPreviewKindFile = @"file";
 NSString *const kOCTPushPreviewKindReaction = @"reaction";
+NSString *const kOCTPushPreviewKindCall = @"call";
 NSString *const kOCTPushPreviewKeychainService = @"org.khandaq.push.preview";
 NSString *const kOCTPushPreviewWakeFieldPreview = @"preview";
 NSString *const kOCTPushPreviewWakeFieldPid = @"pid";
+NSString *const kOCTPushPreviewWakeFieldTtl = @"ttl";
 
 static NSString *const kOCTPushPreviewMasterAccount = @"master";
 /// The contacts this device handed its K to and still has, their public keys, 32 bytes each: the only senders
@@ -1171,6 +1173,24 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
 + (NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
                                                                  fields:(NSDictionary<NSString *, id> *)fields
 {
+    return [self wakeFieldsForFriendPublicKey:publicKeyHex fields:fields pidOrNil:nil];
+}
+
++ (NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
+                                                                 fields:(NSDictionary<NSString *, id> *)fields
+                                                                    pid:(NSString *)pid
+{
+    NSCharacterSet *notHex = [[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdef"] invertedSet];
+    if (pid.length != kOCTPushPreviewPidLength * 2 || [pid rangeOfCharacterFromSet:notHex].location != NSNotFound) {
+        return nil;
+    }
+    return [self wakeFieldsForFriendPublicKey:publicKeyHex fields:fields pidOrNil:pid];
+}
+
++ (NSDictionary<NSString *, NSString *> *)wakeFieldsForFriendPublicKey:(NSString *)publicKeyHex
+                                                                 fields:(NSDictionary<NSString *, id> *)fields
+                                                               pidOrNil:(NSString *)pid
+{
     NSData *key = [self peerKeyForFriendPublicKey:publicKeyHex];
     if (key == nil) {
         return nil;
@@ -1183,8 +1203,13 @@ static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(
     NSString *eventKey = [fields[@"h"] isKindOfClass:[NSString class]] ? fields[@"h"] : nil;
     return @{
         kOCTPushPreviewWakeFieldPreview : preview,
-        kOCTPushPreviewWakeFieldPid : [self pidForEventKey:eventKey key:key],
+        kOCTPushPreviewWakeFieldPid : pid ?: [self pidForEventKey:eventKey key:key],
     };
+}
+
++ (NSString *)newCallEventId
+{
+    return [self pidForEventKey:nil key:[NSData data]];
 }
 
 @end

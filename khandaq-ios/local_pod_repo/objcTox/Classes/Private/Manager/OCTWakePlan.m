@@ -23,6 +23,7 @@ static const int64_t kRetryMs = 60 * kSecond;
 static const int64_t kBackoffFirstMs = kMinute;
 static const int64_t kBackoffMaxMs = 2 * kHour;
 static const int64_t kAddressDays = 180;
+static const int64_t kCallTtlSeconds = 3600;
 
 @interface OCTWakeAddress ()
 
@@ -175,6 +176,11 @@ static NSString *OCTWakeJSONString(NSString *text)
 + (int64_t)addressDays
 {
     return kAddressDays;
+}
+
++ (int64_t)callTtlSeconds
+{
+    return kCallTtlSeconds;
 }
 
 + (NSUInteger)maxBytes

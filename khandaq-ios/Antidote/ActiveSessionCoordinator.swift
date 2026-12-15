@@ -1455,6 +1455,10 @@ private extension ActiveSessionCoordinator {
                 submanagerCalls: toxManager.calls,
                 submanagerObjects: toxManager.objects)
         callCoordinator.delegate = self
+        let chats = toxManager.chats
+        callCoordinator.callStarted = { [weak chats] chat in
+            chats?.wakeForCall(in: chat)
+        }
     }
 
     func showFriendRequest(_ request: OCTFriendRequest) {

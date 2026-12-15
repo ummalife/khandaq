@@ -45,6 +45,38 @@ final class LaunchScreenThemeTests: XCTestCase {
                    "the dark launch screen is not the plate of the dark theme")
     }
 
+    /// The logo of the placeholder stands where the launch screen left it, light and dark: at the size of the launch
+    /// screen's picture and in the middle of the whole window, so it does not move as the app takes over (16.12.2026:
+    /// it stood 36 points higher and 240 points wide, and jumped up and shrank at every start). The spinner and the
+    /// words come under it.
+    func testTheLogoOfThePlaceholderStaysWhereTheLaunchScreenLeftIt() throws {
+        let launch = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any],
+                                   "no launch screen in Info.plist")
+        XCTAssertEqual(launch["UIImageRespectsSafeAreaInsets"] as? Bool, false,
+                       "the launch screen centres its picture in the safe area, the placeholder in the whole window")
+        let pictureName = try XCTUnwrap(launch["UIImageName"] as? String)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let name = style == .dark ? "dark" : "light"
+            let placeholder = try showPlaceholder(in: style)
+            let bounds = try XCTUnwrap(window).bounds
+            let picture = try XCTUnwrap(UIImage(named: pictureName, in: Bundle.main,
+                                                compatibleWith: UITraitCollection(userInterfaceStyle: style)))
+            let logo = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UIImageView }.first,
+                                     "no logo in the placeholder")
+            let frame = logo.convert(logo.bounds, to: nil)
+            XCTAssertEqual(frame.width, picture.size.width, accuracy: 0.5, "the logo's width in a \(name) window")
+            XCTAssertEqual(frame.height, picture.size.height, accuracy: 0.5, "the logo's height in a \(name) window")
+            XCTAssertEqual(frame.midX, bounds.midX, accuracy: 0.5, "the logo off the middle across in a \(name) window")
+            XCTAssertEqual(frame.midY, bounds.midY, accuracy: 0.5, "the logo off the middle down in a \(name) window")
+            let spinner = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UIActivityIndicatorView }.first)
+            let label = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UILabel }.first)
+            XCTAssertGreaterThanOrEqual(spinner.frame.minY, logo.frame.maxY,
+                                        "the spinner over the logo in a \(name) window")
+            XCTAssertGreaterThanOrEqual(label.frame.minY, spinner.frame.maxY,
+                                        "the words over the spinner in a \(name) window")
+        }
+    }
+
     /// The placeholder takes the appearance of the window it is shown in, whatever UIScreen.main says of the phone.
     func testThePlaceholderIsInTheAppearanceOfItsWindow() throws {
         for style in [UIUserInterfaceStyle.dark, .light] {

@@ -5,6 +5,7 @@
 import UIKit
 
 class LaunchPlaceholderController: UIViewController {
+    // The picture of the launch screen (Info.plist, UILaunchScreen > UIImageName).
     private let logoView = UIImageView(image: UIImage(named: "login-logo"))
     private let spinner: UIActivityIndicatorView = {
         if #available(iOS 13.0, *) {
@@ -33,12 +34,16 @@ class LaunchPlaceholderController: UIViewController {
         view.addSubview(spinner)
         view.addSubview(statusLabel)
 
+        // SET-05: the logo stays where the launch screen leaves it, so nothing moves as the app takes over. iOS
+        // draws the picture of UILaunchScreen at its own size in the middle of the whole screen
+        // (UIImageRespectsSafeAreaInsets off), and so does the placeholder; the spinner and the words come under it.
+        // It stood 36 points higher and 240 points wide, and jumped up and shrank at every start.
+        let logoSize = logoView.image?.size ?? .zero
         NSLayoutConstraint.activate([
             logoView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            logoView.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: -36),
-            // KHANDAQ design: wide wordmark lockup (not a square badge).
-            logoView.widthAnchor.constraint(equalToConstant: 240),
-            logoView.heightAnchor.constraint(equalToConstant: 96),
+            logoView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            logoView.widthAnchor.constraint(equalToConstant: logoSize.width),
+            logoView.heightAnchor.constraint(equalToConstant: logoSize.height),
 
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             spinner.topAnchor.constraint(equalTo: logoView.bottomAnchor, constant: 28),

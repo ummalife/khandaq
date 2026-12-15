@@ -720,6 +720,7 @@
     <string name="air_group_contact_request_words">قبلتُ طلبك من مجموعتنا</string>
     <string name="air_group_member_key_title">المفتاح في هذه المجموعة</string>
     <string name="air_group_member_key_note">هذا المفتاح خاص بهذه المجموعة فقط ولا يضيفه إلى جهات الاتصال. استخدم «إضافة إلى جهات الاتصال».</string>
+    <string name="air_group_member_kept_link">كان هذا العضو مرتبطًا بإحدى جهات اتصالك. سيعود الارتباط عندما تؤكده جهة الاتصال تلك في إصدار حديث من Khandaq.</string>
     <string name="air_nc_verdict_member_format">هذا مفتاح %1$s في المجموعة %2$s، وليس معرّفًا</string>
     <string name="air_nc_verdict_member_unnamed_format">هذا مفتاح %1$s في إحدى مجموعاتك، وليس معرّفًا</string>
     <string name="air_nc_send_member_request">أرسل طلب اتصال عبر المجموعة</string>

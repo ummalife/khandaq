@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Ortak grubumuzdan gelen isteğinizi kabul ettim</string>
     <string name="air_group_member_key_title">Bu gruptaki anahtar</string>
     <string name="air_group_member_key_note">Bu anahtar kişiye yalnızca bu grupta aittir ve onu kişi olarak eklemez. “Kişilere ekle” komutunu kullanın.</string>
+    <string name="air_group_member_kept_link">Bu üye kişilerinizden biriyle bağlantılıydı. O kişi bağlantıyı Khandaq’ın güncel sürümünde onayladığında bağlantı geri gelir.</string>
     <string name="air_nc_verdict_member_format">Bu, %1$s adlı üyenin “%2$s” grubundaki anahtarı, bir ID değil</string>
     <string name="air_nc_verdict_member_unnamed_format">Bu, %1$s adlı üyenin gruplarınızdan birindeki anahtarı, bir ID değil</string>
     <string name="air_nc_send_member_request">Grup üzerinden kişi isteği gönder</string>

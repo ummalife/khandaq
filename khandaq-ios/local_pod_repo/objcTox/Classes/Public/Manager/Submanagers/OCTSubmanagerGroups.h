@@ -642,6 +642,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 - (nullable NSString *)contactAddressForMemberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat;
 
 /**
+ * KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): whether this member's link to one of your
+ * contacts, kept before the proof, waits for that contact to confirm it, while that contact is still yours. NO for a
+ * link, for a claim made since and for none. It names no contact.
+ */
+- (BOOL)keptLinkWaitsForMemberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(keptLinkWaits(forMemberPublicKeyHex:in:));
+
+/**
  * KHANDAQ (inbox #81): every member of this group behind whom contactPublicKeyForMemberPublicKeyHex:inChat: finds a
  * contact, in one read of the links: the member's key to the contact's, both 64 hex, upper case. Empty when there is
  * none.

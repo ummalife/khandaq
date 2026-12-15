@@ -600,6 +600,7 @@ const Source sources[] = {
     {Text::GroupContactWords, QT_TRANSLATE_NOOP3("Air", "I accepted your request from the group «%1»", "the words of the contact request that accepts the offer of a member: %1 is the group")},
     {Text::GroupMemberKeyTitle, QT_TRANSLATE_NOOP3("Air", "Key in this group", "a member's private messages: the title over the member's key in the group")},
     {Text::GroupMemberKeyNote, QT_TRANSLATE_NOOP3("Air", "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.", "a member's private messages: under the member's key in the group")},
+    {Text::GroupMemberKeptLink, QT_TRANSLATE_NOOP3("Air", "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.", "a member's own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact")},
     {Text::CmdMemberTitle, QT_TRANSLATE_NOOP3("Air", "«%1» in the group «%2»", "row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group")},
     {Text::CmdMemberNote, QT_TRANSLATE_NOOP3("Air", "Send a contact request", "row over the list and New contact: sends the member the offer to become contacts")},
     {Text::MentionListName, QT_TRANSLATE_NOOP3("Air", "Members to mention", "the list of members over the field after @")},

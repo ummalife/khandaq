@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">আমাদের গ্রুপ থেকে আসা আপনার অনুরোধ আমি গ্রহণ করেছি</string>
     <string name="air_group_member_key_title">এই গ্রুপে পাবলিক কি</string>
     <string name="air_group_member_key_note">এই কি-টি শুধু এই গ্রুপেই তাঁর, এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।</string>
+    <string name="air_group_member_kept_link">এই সদস্য আপনার একজন কন্টাক্টের সঙ্গে যুক্ত ছিলেন। সেই কন্টাক্ট হালনাগাদ Khandaq-এ এটি নিশ্চিত করলে সংযোগটি ফিরে আসবে।</string>
     <string name="air_nc_verdict_member_format">এটি “%2$s” গ্রুপে %1$s-এর পাবলিক কি, ID নয়</string>
     <string name="air_nc_verdict_member_unnamed_format">এটি আপনার কোনো একটি গ্রুপে %1$s-এর পাবলিক কি, ID নয়</string>
     <string name="air_nc_send_member_request">গ্রুপের মাধ্যমে কন্টাক্ট অনুরোধ পাঠান</string>

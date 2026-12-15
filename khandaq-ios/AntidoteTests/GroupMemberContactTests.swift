@@ -609,6 +609,44 @@ final class GroupContactLookupTests: XCTestCase {
         XCTAssertEqual(bed.groups.memberPublicKeysByChatIdHex(forContactPublicKeyHex: "B3B4"), [:], "a piece of a key is found")
     }
 
+    /// KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): a link kept before the proof waits for its
+    /// contact while that contact is still yours; a claim made since, a link and a member of no record say nothing.
+    func testALinkKeptBeforeTheProofWaitsForItsContactWhileTheyAreYours() throws {
+        let (bed, store) = try bookClub()
+        let chatId = try XCTUnwrap(bed.chat.groupChatIdHex).lowercased()
+        // As a client of before kept Bilal: a row of kqgclink without the mark of the proof.
+        _ = bed.realmManager.setNgcValue("{\"c\":\"\(bilalContactKey)\",\"a\":\"\"}",
+                                         forKey: "kqgclink|\(chatId)|\(bilalMemberKey.lowercased())")
+        XCTAssertFalse(bed.groups.keptLinkWaits(forMemberPublicKeyHex: bilalMemberKey, in: bed.chat),
+                       "a link to someone who is no contact of yours")
+        try addContact(bilalContactKey, to: bed.realmManager)
+        XCTAssertTrue(bed.groups.keptLinkWaits(forMemberPublicKeyHex: bilalMemberKey, in: bed.chat))
+        XCTAssertTrue(bed.groups.keptLinkWaits(forMemberPublicKeyHex: bilalMemberKey.lowercased(), in: bed.chat))
+        XCTAssertNil(bed.groups.contactPublicKey(forMemberPublicKeyHex: bilalMemberKey, in: bed.chat), "it is no link")
+
+        // A claim made since, of the same contact: nothing, an impostor's included.
+        let claim = try GroupTestBed.appClass("OCTGroupContactClaim", as: OCTGroupContactClaim.Type.self)
+            .init(groupChatIdHex: chatId, memberPublicKeyHex: chenMemberKey.lowercased(),
+                  contactPublicKeyHex: bilalContactKey, contactAddressHex: nil, memberName: "Chen",
+                  nonceHex: "0102030405060708", acceptWaits: false, madeByExchange: false, since: 1000,
+                  confirmed: false, selfKeyHex: "")
+        XCTAssertTrue(store.save(claim, at: 1000))
+        XCTAssertFalse(bed.groups.keptLinkWaits(forMemberPublicKeyHex: chenMemberKey, in: bed.chat),
+                       "a claim made since")
+        // A link to a contact, and a member of no record.
+        store.saveLink(try link(to: danaContactKey), forMember: danaMemberKey.lowercased(), inGroup: chatId)
+        try addContact(danaContactKey, to: bed.realmManager)
+        XCTAssertFalse(bed.groups.keptLinkWaits(forMemberPublicKeyHex: danaMemberKey, in: bed.chat), "a link")
+        XCTAssertFalse(bed.groups.keptLinkWaits(forMemberPublicKeyHex: bilalHikingKey, in: bed.chat), "no record")
+
+        // Bilal confirms it: a link, the line goes.
+        let kept = try XCTUnwrap(store.claims(ofContact: bilalContactKey).first { $0.since == 0 })
+        store.confirm(kept, selfKeyHex: nil)
+        XCTAssertFalse(bed.groups.keptLinkWaits(forMemberPublicKeyHex: bilalMemberKey, in: bed.chat))
+        XCTAssertEqual(bed.groups.contactPublicKey(forMemberPublicKeyHex: bilalMemberKey, in: bed.chat),
+                       bilalContactKey.uppercased())
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager on a bed with its group «Book club», and the store of the exchange on the same profile.

@@ -2287,6 +2287,11 @@
         <translation>Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>An haɗa wannan memba da ɗaya daga cikin abokan hulɗarku. Haɗin zai dawo idan wannan abokin hulɗa ya tabbatar da shi a sabuwar sigar Khandaq.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%1” a rukunin “%2”</translation>

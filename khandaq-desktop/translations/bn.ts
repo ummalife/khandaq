@@ -2287,6 +2287,11 @@
         <translation>এই কি-টি শুধু এই গ্রুপেই তাঁর: এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>এই সদস্য আপনার একজন কন্টাক্টের সঙ্গে যুক্ত ছিলেন। সেই কন্টাক্ট হালনাগাদ Khandaq-এ এটি নিশ্চিত করলে সংযোগটি ফিরে আসবে।</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%2” গ্রুপে “%1”</translation>

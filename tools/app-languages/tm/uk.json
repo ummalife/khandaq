@@ -2225,6 +2225,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Цей ключ належить людині лише в цій групі: він не додає її в контакти. Скористайтеся «Додати в контакти».",
   "This link needs a newer version of Khandaq. Update the app.": "Для цього посилання потрібна новіша версія Khandaq. Оновіть застосунок.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Це посилання відкриває файл на вашому комп’ютері або в мережі:\n\n{1}\n\nЙого відкриття може запустити програму на вашому комп’ютері. Посилання в повідомленнях надходять від інших людей.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Цей учасник був пов’язаний з одним із ваших контактів. Зв’язок повернеться, коли цей контакт підтвердить його в актуальній версії Khandaq.",
   "This message cannot be edited": "Це повідомлення не можна змінити",
   "This message is in a form this app cannot show yet": "Це повідомлення у форматі, який цей застосунок поки не може показати",
   "This message is not on this device": "Цього повідомлення немає на цьому пристрої",

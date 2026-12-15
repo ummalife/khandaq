@@ -613,6 +613,7 @@
     <string name="air_group_contact_request_words">Saya telah menerima permintaan anda daripada kumpulan kita</string>
     <string name="air_group_member_key_title">Kunci dalam kumpulan ini</string>
     <string name="air_group_member_key_note">Kunci ini milik mereka dalam kumpulan ini sahaja dan tidak menambah mereka sebagai kenalan. Gunakan “Tambah ke kenalan”.</string>
+    <string name="air_group_member_kept_link">Ahli ini pernah dipautkan dengan salah seorang kenalan anda. Pautan akan kembali apabila kenalan itu mengesahkannya dalam Khandaq versi terkini.</string>
     <string name="air_nc_verdict_member_format">Ini kunci %1$s dalam kumpulan %2$s, bukan ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Ini kunci %1$s dalam salah satu kumpulan anda, bukan ID</string>
     <string name="air_nc_send_member_request">Hantar permintaan kenalan melalui kumpulan</string>

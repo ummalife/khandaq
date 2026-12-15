@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">ከቡድናችን የላኩትን ጥያቄ ተቀብያለሁ</string>
     <string name="air_group_member_key_title">በዚህ ቡድን ውስጥ ያለ ቁልፍ</string>
     <string name="air_group_member_key_note">ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።</string>
+    <string name="air_group_member_kept_link">ይህ አባል ከእውቂያዎችዎ ከአንዱ ጋር ተያይዞ ነበር። ያ እውቂያ የዘመነ Khandaq ላይ ሲያረጋግጠው ግንኙነቱ ይመለሳል።</string>
     <string name="air_nc_verdict_member_format">ይህ በ%2$s ቡድን ውስጥ ያለ የ%1$s ቁልፍ ነው እንጂ ID አይደለም</string>
     <string name="air_nc_verdict_member_unnamed_format">ይህ ከቡድኖችዎ በአንዱ ውስጥ ያለ የ%1$s ቁልፍ ነው እንጂ ID አይደለም</string>
     <string name="air_nc_send_member_request">በቡድኑ በኩል የእውቂያ ጥያቄ ላክ</string>

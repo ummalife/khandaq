@@ -1050,6 +1050,7 @@
 "air_group_contact_failed" = "The request did not go out: try again";
 "air_group_member_key_title" = "Key in this group";
 "air_group_member_key_note" = "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.";
+"air_group_member_kept_link" = "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.";
 "air_group_contact_accept_message_format" = "I accepted your request from the group «%@»";
 "air_group_member_mute" = "Mute in this group";
 "air_group_member_unmute" = "Unmute in this group";

@@ -2287,6 +2287,11 @@
         <translation>ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے: ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>ایہہ ممبر تہاڈے کسے رابطے نال جُڑیا ہویا سی۔ جدوں اوہ رابطہ نویں Khandaq وچ ایہدی تصدیق کرے گا تاں جوڑ واپس آ جاوے گا۔</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>گروپ “%2” وچ “%1”</translation>

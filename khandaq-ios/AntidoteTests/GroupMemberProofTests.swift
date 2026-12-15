@@ -145,6 +145,23 @@ final class GroupMemberProofTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (inbox #161, sections 6 and 8): a claim kept before the proof has the line on the member's own page; a
+    /// link, a claim made since and no record have none.
+    func testOnlyALinkKeptBeforeTheProofHasItsLine() throws {
+        let all = try XCTUnwrap(try Self.vectors()["shown"] as? [[String: Any]])
+        XCTAssertEqual(all.count, 5)
+        for one in all {
+            let name = one["name"] as? String ?? ""
+            let exists = one["exists"] as? Bool ?? false
+            let confirmed = one["confirmed"] as? Bool ?? false
+            let since = (one["sinceMs"] as? Double ?? -1) / 1000
+            let expect = try XCTUnwrap(one["expect"] as? [String: Any], name)
+            XCTAssertEqual(OCTGroupMemberProof.keptLine(exists: exists, confirmed: confirmed, since: since),
+                           expect["keptLine"] as? Bool, name)
+            XCTAssertEqual(exists && confirmed, expect["contact"] as? Bool, name)
+        }
+    }
+
     func testALinkOffersSilentlyOnceOurKeyChanged() throws {
         let all = try XCTUnwrap(try Self.vectors()["reoffers"] as? [[String: Any]])
         XCTAssertEqual(all.count, 5)

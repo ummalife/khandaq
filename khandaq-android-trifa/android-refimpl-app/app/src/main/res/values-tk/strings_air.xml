@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Umumy toparymyzdan gelen haýyşyňyzy kabul etdim</string>
     <string name="air_group_member_key_title">Bu topardaky açary</string>
     <string name="air_group_member_key_note">Bu açar onuňky diňe şu toparda we ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.</string>
+    <string name="air_group_member_kept_link">Bu agza kontaktlaryňyzyň biri bilen baglanyşdyrylypdy. Şol kontakt Khandaq-yň täze wersiýasynda muny tassyklanda, baglanyşyk yzyna geler.</string>
     <string name="air_nc_verdict_member_format">Bu ID däl-de, %1$s agzanyň “%2$s” toparyndaky açary</string>
     <string name="air_nc_verdict_member_unnamed_format">Bu ID däl-de, %1$s agzanyň toparlaryňyzyň birindäki açary</string>
     <string name="air_nc_send_member_request">Kontakt haýyşyny topar arkaly iber</string>

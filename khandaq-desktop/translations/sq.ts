@@ -2287,6 +2287,11 @@
         <translation>Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>„%1“ në grupin „%2“</translation>

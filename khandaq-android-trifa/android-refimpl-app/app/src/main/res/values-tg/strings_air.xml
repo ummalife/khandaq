@@ -613,6 +613,7 @@
     <string name="air_group_contact_request_words">Ман дархости шуморо аз гурӯҳи мо қабул кардам</string>
     <string name="air_group_member_key_title">Калид дар ин гурӯҳ</string>
     <string name="air_group_member_key_note">Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.</string>
+    <string name="air_group_member_kept_link">Ин аъзо бо яке аз мухотабони шумо пайваст буд. Вақте ки он мухотаб инро дар Khandaq-и навтарин тасдиқ мекунад, пайванд бармегардад.</string>
     <string name="air_nc_verdict_member_format">Ин калиди %1$s дар гурӯҳи %2$s аст, на ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Ин калиди %1$s дар яке аз гурӯҳҳои шумост, на ID</string>
     <string name="air_nc_send_member_request">Фиристодани дархости тамос тавассути гурӯҳ</string>

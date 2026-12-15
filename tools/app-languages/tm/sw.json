@@ -2185,6 +2185,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.",
   "This link needs a newer version of Khandaq. Update the app.": "Kiungo hiki kinahitaji toleo jipya zaidi la Khandaq. Sasisha programu.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Kiungo hiki hufungua faili kwenye kompyuta yako au mtandao wako:\n\n{1}\n\nKuifungua kunaweza kuendesha programu kwenye kompyuta yako. Viungo vilivyo kwenye jumbe hutoka kwa watu wengine.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Mwanachama huyu aliunganishwa na mmoja wa waasiliani wako. Muunganisho utarudi mwasiliani huyo atakapouthibitisha katika toleo jipya la Khandaq.",
   "This message cannot be edited": "Ujumbe huu hauwezi kuhaririwa",
   "This message is in a form this app cannot show yet": "Ujumbe huu uko katika muundo ambao programu hii bado haiwezi kuonyesha",
   "This message is not on this device": "Ujumbe huu haupo kwenye kifaa hiki",

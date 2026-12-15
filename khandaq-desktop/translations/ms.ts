@@ -2271,6 +2271,11 @@
         <translation>Kunci ini milik mereka dalam kumpulan ini sahaja: ia tidak menambah mereka sebagai kenalan. Gunakan “Tambah ke kenalan”.</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>Ahli ini pernah dipautkan dengan salah seorang kenalan anda. Pautan akan kembali apabila kenalan itu mengesahkannya dalam Khandaq versi terkini.</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%1” dalam kumpulan “%2”</translation>

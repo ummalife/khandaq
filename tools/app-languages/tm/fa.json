@@ -2180,6 +2180,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "این کلید فقط در این گروه متعلق به اوست: او را به مخاطبان اضافه نمی‌کند. از «افزودن به مخاطبان» استفاده کنید.",
   "This link needs a newer version of Khandaq. Update the app.": "این لینک به نسخهٔ جدیدتری از Khandaq نیاز دارد. برنامه را به‌روزرسانی کنید.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "این لینک فایلی را روی کامپیوتر یا شبکهٔ شما باز می‌کند:\n\n{1}\n\nباز کردن آن ممکن است برنامه‌ای را روی کامپیوتر شما اجرا کند. لینک‌های داخل پیام‌ها از طرف دیگران می‌آیند.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "این عضو به یکی از مخاطبان شما پیوند داشت. وقتی آن مخاطب آن را در Khandaq به‌روز تأیید کند، پیوند برمی‌گردد.",
   "This message cannot be edited": "این پیام قابل ویرایش نیست",
   "This message is in a form this app cannot show yet": "این پیام قالبی دارد که این برنامه هنوز نمی‌تواند نشان دهد",
   "This message is not on this device": "این پیام روی این دستگاه نیست",

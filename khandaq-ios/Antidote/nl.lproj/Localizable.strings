@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Sleutel in deze groep";
 
 "air_group_member_key_note" = "Deze sleutel hoort alleen in deze groep bij deze persoon: hij voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.";
+"air_group_member_kept_link" = "Dit lid was gekoppeld aan een van je contacten. De koppeling komt terug zodra dat contact die bevestigt in een actuele Khandaq.";
 
 "air_group_contact_accept_message_format" = "Ik heb je verzoek uit de groep “%@” geaccepteerd";
 

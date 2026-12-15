@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Ортақ тобымыздан келген сұрауыңызды қабылдадым</string>
     <string name="air_group_member_key_title">Осы топтағы кілті</string>
     <string name="air_group_member_key_note">Бұл кілт оған тек осы топта тиесілі және оны контакт ретінде қоспайды. «Контактілерге қосу» әрекетін пайдаланыңыз.</string>
+    <string name="air_group_member_kept_link">Бұл қатысушы контактілеріңіздің бірімен байланыстырылған еді. Сол контакт Khandaq-тың жаңа нұсқасында растағанда, байланыс қайта оралады.</string>
     <string name="air_nc_verdict_member_format">Бұл ID емес, «%2$s» тобындағы %1$s кілті</string>
     <string name="air_nc_verdict_member_unnamed_format">Бұл ID емес, топтарыңыздың біріндегі %1$s кілті</string>
     <string name="air_nc_send_member_request">Топ арқылы контакт сұрауын жіберу</string>

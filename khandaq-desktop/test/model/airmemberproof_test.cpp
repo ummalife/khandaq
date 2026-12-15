@@ -130,6 +130,7 @@ private slots:
     void aQuestionGoesOnceAConnectionWhileOnline();
     void aDeniedClaimWaitsADay();
     void aLinkOffersSilentlyOnceOurKeyChanged();
+    void onlyALinkKeptBeforeTheProofHasItsLine();
     void atMostThirtyAnswersAMinute();
     void aClaimIsNoLink();
     void aClaimBecomesALinkOnlyByItsContactsYes();
@@ -320,6 +321,28 @@ void TestAirMemberProof::aDeniedClaimWaitsADay()
         const QJsonValue ago = one.value(QStringLiteral("deniedMsAgo"));
         QVERIFY2(MemberProof::keptOnArrival(ago.isNull() ? -1 : static_cast<qint64>(ago.toDouble()))
                      == one.value(QStringLiteral("expect")).toBool(),
+                 qPrintable(one.value(QStringLiteral("name")).toString()));
+    }
+}
+
+/**
+ * KHANDAQ (inbox #161, sections 6 and 8): every `shown` case: a claim kept before the proof has the
+ * line on the member's own page; a link, a claim made since and no record have none.
+ */
+void TestAirMemberProof::onlyALinkKeptBeforeTheProofHasItsLine()
+{
+    const QJsonArray all = cases("shown");
+    QCOMPARE(all.size(), 5);
+    for (const QJsonValue value : all) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
+        const bool exists = one.value(QStringLiteral("exists")).toBool();
+        const bool confirmed = one.value(QStringLiteral("confirmed")).toBool();
+        const auto since = static_cast<qint64>(one.value(QStringLiteral("sinceMs")).toDouble());
+        QVERIFY2(MemberProof::keptLine(exists, confirmed, since)
+                     == expect.value(QStringLiteral("keptLine")).toBool(),
+                 qPrintable(one.value(QStringLiteral("name")).toString()));
+        QVERIFY2((exists && confirmed) == expect.value(QStringLiteral("contact")).toBool(),
                  qPrintable(one.value(QStringLiteral("name")).toString()));
     }
 }

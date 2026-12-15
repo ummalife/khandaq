@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Ortaq qrupumuzdan gələn sorğunuzu qəbul etdim</string>
     <string name="air_group_member_key_title">Bu qrupdakı açar</string>
     <string name="air_group_member_key_note">Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.</string>
+    <string name="air_group_member_kept_link">Bu üzv kontaktlarınızdan biri ilə əlaqələndirilmişdi. Həmin kontakt Khandaq-ın yeni versiyasında bunu təsdiqləyəndə əlaqə geri qayıdacaq.</string>
     <string name="air_nc_verdict_member_format">Bu, ID deyil, %1$s adlı üzvün «%2$s» qrupundakı açarıdır</string>
     <string name="air_nc_verdict_member_unnamed_format">Bu, ID deyil, %1$s adlı üzvün qruplarınızdan birindəki açarıdır</string>
     <string name="air_nc_send_member_request">Qrup vasitəsilə kontakt sorğusu göndər</string>

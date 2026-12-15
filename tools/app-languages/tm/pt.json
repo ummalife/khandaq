@@ -2233,6 +2233,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Esta chave é da pessoa só neste grupo: ela não a adiciona como contato. Use “Adicionar aos contatos”.",
   "This link needs a newer version of Khandaq. Update the app.": "Este link precisa de uma versão mais nova do Khandaq. Atualize o app.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Este link abre um arquivo no seu computador ou na sua rede:\n\n{1}\n\nAbri-lo pode executar um programa no seu computador. Os links nas mensagens vêm de outras pessoas.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Este membro estava vinculado a um dos seus contatos. O vínculo volta quando esse contato o confirmar em um Khandaq atualizado.",
   "This message cannot be edited": "Esta mensagem não pode ser editada",
   "This message is in a form this app cannot show yet": "Esta mensagem está em um formato que este app ainda não consegue mostrar",
   "This message is not on this device": "Esta mensagem não está neste dispositivo",

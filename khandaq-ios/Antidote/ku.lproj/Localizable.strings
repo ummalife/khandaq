@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Kilîl di vê komê de";
 
 "air_group_member_key_note" = "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.";
+"air_group_member_kept_link" = "Ev endam bi yek ji têkiliyên we ve girêdayî bû. Girêdan dê vegere gava ew têkilî wê bi guhertoyeke nû ya Khandaq piştrast bike.";
 
 "air_group_contact_accept_message_format" = "Min daxwaza we ya ji koma «%@» qebûl kir";
 

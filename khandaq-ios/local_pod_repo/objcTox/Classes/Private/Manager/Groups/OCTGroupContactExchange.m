@@ -456,6 +456,11 @@ static BOOL OCTGroupMemberProofKnowsWhy(uint8_t why)
     return deniedAgo < 0 || deniedAgo >= kOCTGroupMemberProofQuietInterval;
 }
 
++ (BOOL)keptLineExists:(BOOL)exists confirmed:(BOOL)confirmed since:(NSTimeInterval)since
+{
+    return exists && ! confirmed && since == 0;
+}
+
 + (BOOL)reofferLinked:(BOOL)linked
               contact:(BOOL)contact
           keptSelfKey:(NSString *)keptSelfKey

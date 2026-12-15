@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Kunci dalam kumpulan ini";
 
 "air_group_member_key_note" = "Kunci ini milik mereka dalam kumpulan ini sahaja: ia tidak menambah mereka sebagai kenalan. Gunakan “Tambah ke kenalan”.";
+"air_group_member_kept_link" = "Ahli ini pernah dipautkan dengan salah seorang kenalan anda. Pautan akan kembali apabila kenalan itu mengesahkannya dalam Khandaq versi terkini.";
 
 "air_group_contact_accept_message_format" = "Saya telah menerima permintaan anda daripada kumpulan “%@”";
 

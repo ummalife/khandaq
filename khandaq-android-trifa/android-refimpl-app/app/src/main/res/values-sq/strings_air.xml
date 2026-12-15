@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">E pranova kërkesën tuaj nga grupi ynë</string>
     <string name="air_group_member_key_title">Çelësi në këtë grup</string>
     <string name="air_group_member_key_note">Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.</string>
+    <string name="air_group_member_kept_link">Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.</string>
     <string name="air_nc_verdict_member_format">Ky është çelësi që ka %1$s në grupin „%2$s“, jo një ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Ky është çelësi që ka %1$s në një nga grupet tuaja, jo një ID</string>
     <string name="air_nc_send_member_request">Dërgo një kërkesë kontakti përmes grupit</string>

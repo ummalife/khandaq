@@ -682,6 +682,24 @@ final class GroupContactExchange
                && HelperFriend.lookup_friendlist_by_pubkey(key) != null ? key : null;
     }
 
+    /**
+     * KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): whether the member's link to one of our
+     * contacts, kept before the proof, waits for that contact to confirm it, while that contact is still ours. False
+     * for a link, for a claim made since and for none. It names no contact.
+     */
+    static boolean keptLinkWaits(@Nullable final String groupId, @Nullable final String memberKey)
+    {
+        final String gid = GroupInviteMembers.cleanGroupId(groupId);
+        final String member = ContactIds.cleanKey(memberKey);
+        if (gid == null || member == null || !ROWS.ready())
+        {
+            return false;
+        }
+        final Claim record = recordOf(gid, member);
+        return record != null && GroupMemberProof.keptLine(true, record.confirmed, record.since)
+               && HelperFriend.lookup_friendlist_by_pubkey(record.contactKey) != null;
+    }
+
     /** The member's whole Tox ID from the exchange, when they are a contact we traded IDs with; else null. */
     @Nullable
     static String addressOfMember(@Nullable final String groupId, @Nullable final String memberKey)
@@ -1349,6 +1367,20 @@ final class GroupContactExchange
                          string(row, FIELD_NAME), string(row, FIELD_NONCE).toLowerCase(Locale.ROOT),
                          flag(row, FIELD_ACCEPT_WAITS), flag(row, FIELD_MADE), number(row, FIELD_SINCE),
                          isConfirmed(row), string(row, FIELD_SELF).toUpperCase(Locale.ROOT));
+    }
+
+    /** The claim or the link of that member, a claim made since first; null for none. */
+    @Nullable
+    private static Claim recordOf(final String gid, final String member)
+    {
+        final String claim = claimSlot(gid, member);
+        final Claim made = claimOf(claim, ROWS.get(claim), false);
+        if (made != null)
+        {
+            return made;
+        }
+        final String kept = memberSlot(gid, member);
+        return claimOf(kept, ROWS.get(kept), true);
     }
 
     /** The group and the member a row of CLAIM_KEY is kept for: "kq_group_contact_claim:<group id>:<KEY>". */

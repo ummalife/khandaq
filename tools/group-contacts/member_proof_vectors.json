@@ -1877,5 +1877,57 @@
     true
    ]
   }
+ ],
+ "shown": [
+  {
+   "name": "no record of the member",
+   "exists": false,
+   "confirmed": false,
+   "sinceMs": 0,
+   "expect": {
+    "contact": false,
+    "keptLine": false
+   }
+  },
+  {
+   "name": "a link",
+   "exists": true,
+   "confirmed": true,
+   "sinceMs": 1797260400000,
+   "expect": {
+    "contact": true,
+    "keptLine": false
+   }
+  },
+  {
+   "name": "a link kept before the contract that its contact confirmed since",
+   "exists": true,
+   "confirmed": true,
+   "sinceMs": 0,
+   "expect": {
+    "contact": true,
+    "keptLine": false
+   }
+  },
+  {
+   "name": "a claim kept before the contract: the line, nothing of the contact",
+   "exists": true,
+   "confirmed": false,
+   "sinceMs": 0,
+   "expect": {
+    "contact": false,
+    "keptLine": true
+   }
+  },
+  {
+   "name": "a claim made since: nothing at all",
+   "exists": true,
+   "confirmed": false,
+   "sinceMs": 1797260400000,
+   "expect": {
+    "contact": false,
+    "keptLine": false
+   }
+  }
  ]
 }

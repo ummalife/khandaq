@@ -2271,6 +2271,11 @@
         <translation>この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>このメンバーは、あなたの連絡先のひとりとつながっていました。その連絡先が最新のKhandaqで確認すると、つながりが戻ります。</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>グループ「%2」の「%1」</translation>

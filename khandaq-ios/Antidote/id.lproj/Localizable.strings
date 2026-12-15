@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Kunci di grup ini";
 
 "air_group_member_key_note" = "Kunci ini hanya berlaku untuknya di grup ini: kunci ini tidak menambahkannya sebagai kontak. Gunakan “Tambahkan ke kontak”.";
+"air_group_member_kept_link" = "Anggota ini pernah ditautkan dengan salah satu kontak Anda. Tautan akan kembali saat kontak tersebut mengonfirmasinya di Khandaq versi terbaru.";
 
 "air_group_contact_accept_message_format" = "Saya menerima permintaan Anda dari grup “%@”";
 

@@ -613,6 +613,7 @@
     <string name="air_group_contact_request_words">Saya menerima permintaan Anda dari grup kita</string>
     <string name="air_group_member_key_title">Kunci di grup ini</string>
     <string name="air_group_member_key_note">Kunci ini hanya berlaku untuknya di grup ini dan tidak menambahkannya sebagai kontak. Gunakan “Tambahkan ke kontak”.</string>
+    <string name="air_group_member_kept_link">Anggota ini pernah ditautkan dengan salah satu kontak Anda. Tautan akan kembali saat kontak tersebut mengonfirmasinya di Khandaq versi terbaru.</string>
     <string name="air_nc_verdict_member_format">Ini kunci %1$s di grup %2$s, bukan ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Ini kunci %1$s di salah satu grup Anda, bukan ID</string>
     <string name="air_nc_send_member_request">Kirim permintaan kontak lewat grup</string>

@@ -216,6 +216,28 @@ public class GroupMemberProofVectorsTest
         }
     }
 
+    /**
+     * KHANDAQ (inbox #161, sections 6 and 8): a claim kept before the proof has the line on the member's own page; a
+     * link, a claim made since and no record have none.
+     */
+    @Test
+    public void only_a_link_kept_before_the_proof_has_its_line() throws IOException
+    {
+        final JsonArray all = vectors().getAsJsonArray("shown");
+        assertEquals(5, all.size());
+        for (final JsonElement e : all)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final String name = one.get("name").getAsString();
+            final boolean exists = one.get("exists").getAsBoolean();
+            final boolean confirmed = one.get("confirmed").getAsBoolean();
+            final JsonObject expect = one.getAsJsonObject("expect");
+            assertEquals(name, expect.get("keptLine").getAsBoolean(),
+                         GroupMemberProof.keptLine(exists, confirmed, one.get("sinceMs").getAsLong()));
+            assertEquals(name, expect.get("contact").getAsBoolean(), exists && confirmed);
+        }
+    }
+
     @Test
     public void a_link_offers_silently_once_our_key_changed() throws IOException
     {

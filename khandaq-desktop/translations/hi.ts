@@ -2287,6 +2287,11 @@
         <translation>यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है: इससे वे संपर्क के रूप में नहीं जुड़ते। “संपर्कों में जोड़ें” इस्तेमाल करें।</translation>
     </message>
     <message>
+        <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
+        <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
+        <translation>यह सदस्य आपके किसी संपर्क से जुड़ा था। जब वह संपर्क Khandaq के नए वर्शन में इसकी पुष्टि करेगा, तो जुड़ाव वापस आ जाएगा।</translation>
+    </message>
+    <message>
         <source>«%1» in the group «%2»</source>
         <comment>row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group</comment>
         <translation>“%2” ग्रुप में “%1”</translation>

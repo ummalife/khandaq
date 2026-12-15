@@ -613,6 +613,7 @@
     <string name="air_group_contact_request_words">共通のグループからのリクエストを承認しました</string>
     <string name="air_group_member_key_title">このグループでの公開鍵</string>
     <string name="air_group_member_key_note">この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。</string>
+    <string name="air_group_member_kept_link">このメンバーは、あなたの連絡先のひとりとつながっていました。その連絡先が最新のKhandaqで確認すると、つながりが戻ります。</string>
     <string name="air_nc_verdict_member_format">これはIDではなく、グループ「%2$s」での%1$sの公開鍵です</string>
     <string name="air_nc_verdict_member_unnamed_format">これはIDではなく、あなたのグループのひとつでの%1$sの公開鍵です</string>
     <string name="air_nc_send_member_request">グループ経由で連絡先リクエストを送信</string>

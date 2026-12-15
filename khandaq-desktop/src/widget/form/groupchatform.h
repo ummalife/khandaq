@@ -373,6 +373,11 @@ private:
     QVector<Air::GroupMember> shownMembers() const;
     Air::LocalStore::MemberContact contactOf(const QString& memberKey) const;
     /**
+     * KHANDAQ (inbox #161): whether the member's link to a contact, kept before the proof, waits
+     * for that contact (docs/DESIGN-group-member-proof.md section 8).
+     */
+    bool keptLinkOf(const QString& memberKey) const;
+    /**
      * KHANDAQ (GRP-10, docs/GROUP-SETTINGS.md section 4, rule 9.4): while the join after Enter
      * password waits for an invitation, the line that asks for one; empty otherwise.
      */

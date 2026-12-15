@@ -733,6 +733,48 @@ class AirGroupModelTests: XCTestCase {
     /// The inviter's side of DESIGN-group-invite-members.md §2: the key is kept, our invitation that waits for that
     /// contact and group goes, and "«name» is already in the group" is due for why 02 within two minutes of toxcore
     /// taking our invitation (at once, or once it waited for the contact to be online), once.
+    /// KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): the member's own page says that their link to
+    /// one of your contacts, kept before the proof, waits for that contact, naming nobody, and shows their key as for
+    /// anyone who is not a contact; a contact's page and another member's say nothing of it.
+    func testAMembersPageSaysALinkKeptBeforeTheProofWaitsForItsContact() throws {
+        let groups = ExchangeGroups()
+        let world = try dossierWorld(privacy: .public, role: .user, groups: groups)
+        try addMember(1, name: "Amina in the group", to: world)
+        try addMember(2, name: "Bilal in the group", to: world)
+        try addContact(key(2), number: 12, name: "Bilal", online: true, to: world)
+        groups.links[memberKey(2).uppercased()] = key(2)
+        let realm: RLMRealm = world.realmManager.realm
+        func page(_ number: Int) throws -> UIViewController {
+            let member = try XCTUnwrap(AirGroupMembers.load(chat: world.chat, submanagerGroups: groups)
+                .first { $0.publicKey.lowercased() == memberKey(number) })
+            let page = AirGroupMemberPageController(theme: ThemeAppearance.resolvedTheme(),
+                                                    chat: world.chat,
+                                                    member: member,
+                                                    submanagerGroups: groups,
+                                                    submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                                    submanagerFriends: OCTSubmanagerFriendsMock())
+            page.loadViewIfNeeded()
+            return page
+        }
+        func shown(_ identifier: String, on page: UIViewController) -> UIView? {
+            return subviews(of: page.view).first { $0.accessibilityIdentifier == identifier }
+        }
+
+        XCTAssertNil(shown("air.group.memberPage.keptLink", on: try page(1)), "a member of no such link")
+        groups.kept = [memberKey(1).uppercased(), memberKey(2).uppercased()]
+        let amina = try page(1)
+        let line = try XCTUnwrap(shown("air.group.memberPage.keptLink", on: amina) as? UILabel)
+        XCTAssertEqual(line.text, String(localized: "air_group_member_kept_link"))
+        XCTAssertNotNil(shown("air.group.memberPage.key", on: amina), "the key as for anyone who is not a contact")
+        XCTAssertNotNil(shown("air.group.memberPage.copyKey", on: amina))
+        let texts = subviews(of: amina.view).compactMap { ($0 as? UILabel)?.text }
+        XCTAssertFalse(texts.contains { $0.contains("Bilal") }, "the page names a contact")
+        // A contact's page: no key and no line.
+        let bilal = try page(2)
+        XCTAssertNil(shown("air.group.memberPage.keptLink", on: bilal))
+        XCTAssertNil(shown("air.group.memberPage.key", on: bilal))
+    }
+
     func testAContactInTheGroupAlreadyIsToldOnlyRightAfterOurInvitationWent() {
         let store = AirLocalStore()
         let date = Date(timeIntervalSince1970: now)
@@ -2087,12 +2129,18 @@ private extension AirGroupModelTests {
 }
 
 /// The groups of the dossier with the links of the group exchange the test gives (a member's key in upper case to the
-/// key of their contact), in place of the demo's rule that a member who is a contact has their ID for their key.
+/// key of their contact), in place of the demo's rule that a member who is a contact has their ID for their key, and
+/// the members whose link kept before the proof waits for its contact (inbox #161), by their key in upper case.
 private final class ExchangeGroups: OCTSubmanagerGroupsMock {
     var links: [String: String] = [:]
+    var kept: Set<String> = []
 
     override func contactPublicKey(forMemberPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> String? {
         return links[memberPublicKeyHex.uppercased()]
+    }
+
+    override func keptLinkWaits(forMemberPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> Bool {
+        return kept.contains(memberPublicKeyHex.uppercased())
     }
 }
 

@@ -180,6 +180,11 @@ bool keptOnArrival(qint64 deniedMsAgo)
     return deniedMsAgo < 0 || deniedMsAgo >= quietMs;
 }
 
+bool keptLine(bool exists, bool confirmed, qint64 sinceMs)
+{
+    return exists && !confirmed && sinceMs == 0;
+}
+
 Reoffer reoffer(bool linked, bool contact, const QString& keptSelfKey, const QString& selfKeyNow)
 {
     Reoffer out;

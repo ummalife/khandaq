@@ -221,6 +221,11 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return nil
     }
 
+    /// KHANDAQ (inbox #161): the demo world keeps no link from before the proof.
+    func keptLinkWaits(forMemberPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> Bool {
+        return false
+    }
+
     /// KHANDAQ (inbox #81): the members the group lists or keeps by key behind whom contactPublicKey finds a contact.
     func contactPublicKeysByMemberPublicKeyHex(in chat: OCTChat) -> [String: String] {
         guard realm != nil, !chat.isInvalidated else {

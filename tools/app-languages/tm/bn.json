@@ -2178,6 +2178,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "এই কি-টি শুধু এই গ্রুপেই তাঁর: এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।",
   "This link needs a newer version of Khandaq. Update the app.": "এই লিংকের জন্য Khandaq-এর নতুন সংস্করণ দরকার। অ্যাপটি আপডেট করুন।",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "এই লিংকটি আপনার কম্পিউটার বা নেটওয়ার্কের একটি ফাইল খোলে:\n\n{1}\n\nএটি খুললে আপনার কম্পিউটারে কোনো প্রোগ্রাম চলতে পারে। মেসেজের লিংক অন্য মানুষের কাছ থেকে আসে।",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "এই সদস্য আপনার একজন কন্টাক্টের সঙ্গে যুক্ত ছিলেন। সেই কন্টাক্ট হালনাগাদ Khandaq-এ এটি নিশ্চিত করলে সংযোগটি ফিরে আসবে।",
   "This message cannot be edited": "এই মেসেজটি সম্পাদনা করা যাবে না",
   "This message is in a form this app cannot show yet": "এই মেসেজটি এমন রূপে আছে যা এই অ্যাপ এখনো দেখাতে পারে না",
   "This message is not on this device": "এই মেসেজটি এই ডিভাইসে নেই",

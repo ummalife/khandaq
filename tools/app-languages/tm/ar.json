@@ -2401,6 +2401,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال. استخدم «إضافة إلى جهات الاتصال».",
   "This link needs a newer version of Khandaq. Update the app.": "هذا الرابط يتطلب إصدارًا أحدث من Khandaq. حدّث التطبيق.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "يفتح هذا الرابط ملفًا على حاسوبك أو على الشبكة:\n\n{1}\n\nقد يؤدي فتحه إلى تشغيل برنامج على حاسوبك. الروابط في الرسائل يرسلها أشخاص آخرون.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "كان هذا العضو مرتبطًا بإحدى جهات اتصالك. سيعود الارتباط عندما تؤكده جهة الاتصال تلك في إصدار حديث من Khandaq.",
   "This message cannot be edited": "لا يمكن تعديل هذه الرسالة",
   "This message is in a form this app cannot show yet": "هذه الرسالة بصيغة لا يستطيع التطبيق عرضها بعد",
   "This message is not on this device": "هذه الرسالة غير موجودة على هذا الجهاز",

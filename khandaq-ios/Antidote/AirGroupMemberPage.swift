@@ -8,9 +8,10 @@ import UIKit
 /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 5): Key and link, the member's own page (Android's
 /// GroupPeerInfoActivity, which iOS takes as it is), titled Group member: their name; their role, presence and "muted" in
 /// one line, as their row in the dossier says them; Link while toxcore lists them online, in the words of a contact's
-/// dossier; their key in this group in groups of four with its sentence and Copy key while they are not a contact
-/// (AirGroupMemberMenu.pageShowsKey); then the items of rule 2 but Key and link, in their order and on their
-/// conditions. It follows the member while it is open.
+/// dossier; the line of docs/DESIGN-group-member-proof.md section 8 while their link to a contact, kept before the
+/// proof, waits for that contact (inbox #161); their key in this group in groups of four with its sentence and Copy key
+/// while they are not a contact (AirGroupMemberMenu.pageShowsKey); then the items of rule 2 but Key and link, in their
+/// order and on their conditions. It follows the member while it is open.
 final class AirGroupMemberPageController: AirScrollController {
     var onOpenFriend: ((OCTFriend) -> Void)?
 
@@ -135,6 +136,15 @@ final class AirGroupMemberPageController: AirScrollController {
                 text.accessibilityIdentifier = "air.group.memberPage.link"
                 addSection(String(localized: "air_dossier_link_title"), views: [text])
             }
+        }
+
+        // KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): a link kept before the proof waits for its
+        // contact: the page says so, naming nobody, and shows the key as for anyone who is not a contact.
+        if !facts.contact, !member.publicKey.isEmpty,
+           submanagerGroups.keptLinkWaits(forMemberPublicKeyHex: member.publicKey, in: chat) {
+            let kept = AirKit.note(String(localized: "air_group_member_kept_link"))
+            kept.accessibilityIdentifier = "air.group.memberPage.keptLink"
+            addSection(nil, views: [kept])
         }
 
         // Their key in this group, with what it is not, and Copy key; KHANDAQ (GRP-02, rule 5): not for a contact,

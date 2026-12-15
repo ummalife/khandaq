@@ -1841,6 +1841,7 @@
 "air_group_member_key_title" = "Ufunguo kwenye kikundi hiki";
 
 "air_group_member_key_note" = "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.";
+"air_group_member_kept_link" = "Mwanachama huyu aliunganishwa na mmoja wa waasiliani wako. Muunganisho utarudi mwasiliani huyo atakapouthibitisha katika toleo jipya la Khandaq.";
 
 "air_group_contact_accept_message_format" = "Nimekubali ombi lako kutoka kikundi “%@”";
 

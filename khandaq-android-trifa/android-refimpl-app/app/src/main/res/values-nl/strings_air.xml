@@ -627,6 +627,7 @@
     <string name="air_group_contact_request_words">Ik heb je verzoek uit onze groep geaccepteerd</string>
     <string name="air_group_member_key_title">Sleutel in deze groep</string>
     <string name="air_group_member_key_note">Deze sleutel hoort alleen in deze groep bij deze persoon en voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.</string>
+    <string name="air_group_member_kept_link">Dit lid was gekoppeld aan een van je contacten. De koppeling komt terug zodra dat contact die bevestigt in een actuele Khandaq.</string>
     <string name="air_nc_verdict_member_format">Dit is de sleutel van %1$s in de groep %2$s, geen ID</string>
     <string name="air_nc_verdict_member_unnamed_format">Dit is de sleutel van %1$s in een van je groepen, geen ID</string>
     <string name="air_nc_send_member_request">Contactverzoek via de groep versturen</string>

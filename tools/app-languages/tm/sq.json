@@ -2203,6 +2203,7 @@
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.",
   "This link needs a newer version of Khandaq. Update the app.": "Kjo lidhje kërkon një version më të ri të Khandaq. Përditësoni aplikacionin.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Kjo lidhje hap një skedar në kompjuterin ose rrjetin tuaj:\n\n{1}\n\nHapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazhe vijnë nga njerëz të tjerë.",
+  "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.": "Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.",
   "This message cannot be edited": "Ky mesazh nuk mund të redaktohet",
   "This message is in a form this app cannot show yet": "Ky mesazh është në një formë që ky aplikacion ende nuk mund ta shfaqë",
   "This message is not on this device": "Ky mesazh nuk ndodhet në këtë pajisje",

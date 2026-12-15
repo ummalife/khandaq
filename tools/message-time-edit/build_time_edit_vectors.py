@@ -16,6 +16,9 @@ its kind, the time it says it was sent and when it came here) and say the one mo
 shown and in the head of a reply to it (section 2.4). Version 5 (GRP-24, inbox #141): a group's file says the time it
 was sent, the `created` of its packets (docs/LARGE-FILES.md section 12, whole seconds), and is dated by it as a text of
 a group's history is (s12 to s16).
+Version 6 (section 2.5): a text of a group that waited on its author's device says when it was written in a packet of
+its own, `02 69`; "written" cases hold the packet, the packets a reader drops, whether a text of ours sends it and
+what a text is dated by once it came (and s17 to s21 of "shown").
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -44,6 +47,15 @@ SHOWN_FACTS = {"chat", "ours", "kind", "sentMs", "arrivedMs"}
 SHOWN_KINDS = ("text", "file", "call")
 # 14.12.2026 15:00 UTC, the day of the testers' report's answer.
 AT = 1_797_260_400_000
+# Version 6: the packet 02 69 (section 2.5).
+MAGIC = bytes.fromhex("667788113435")
+WRITTEN_ID = 0x69
+WRITTEN_LENGTH = 48
+WRITTEN_WAIT_MS = 10 * 1000
+WRITTEN_HOLD_MS = 60 * 1000
+WRITTEN_HELD = 64
+WRITTEN_OLDEST_MS = 30 * 24 * HOUR_MS
+TAKES_FACTS = {"authorKey", "messageId", "arrivedMs", "sentMs", "fromKey", "anchorId", "writtenMs"}
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -255,6 +267,126 @@ def shown_cases():
                chat="group", ours=False, kind="file", sentMs=came - 2 * minute, arrivedMs=came)
 
 
+def written_packet(anchor_id, written_ms):
+    """The packet 02 69 (section 2.5, 1): the header of a Khandaq NGC packet under version 2, the text's message id
+    and 28 zero bytes, the time it was written in Unix milliseconds."""
+    return (MAGIC + bytes([0x02, WRITTEN_ID]) + int(anchor_id, 16).to_bytes(4, "big") + bytes(28)
+            + written_ms.to_bytes(8, "big"))
+
+
+def read_written(data):
+    """What a reader takes of a packet (section 2.5, 1 and 5): the message id and the time, or None to drop it."""
+    if len(data) != WRITTEN_LENGTH or data[:6] != MAGIC or data[6] != 0x02 or data[7] != WRITTEN_ID:
+        return None
+    anchor = data[8:40]
+    if anchor == bytes(32) or any(anchor[4:]):
+        return None
+    written = int.from_bytes(data[40:48], "big")
+    if written == 0:
+        return None
+    return {"anchorId": anchor[:4].hex().upper(), "writtenMs": written}
+
+
+def goes(facts):
+    """Whether a text of ours sends its 02 69 (section 2.5, 2): toxcore took it more than 10 s after it was written."""
+    return facts["wentMs"] - facts["writtenMs"] > WRITTEN_WAIT_MS
+
+
+def takes(facts):
+    """What a text of the group is dated by once a packet 02 69 came (section 2.5, 3 to 5): taken only from the text's
+    own author, for its message id, by a text that says no time of its own, and never more than 30 days back."""
+    arrived, own = facts["arrivedMs"], facts["sentMs"]
+    taken = (facts["fromKey"].upper() == facts["authorKey"].upper()
+             and facts["anchorId"].upper() == facts["messageId"].upper()
+             and own is None
+             and arrived - facts["writtenMs"] <= WRITTEN_OLDEST_MS)
+    if taken:
+        return {"taken": True, "shownMs": min(facts["writtenMs"], arrived)}
+    return {"taken": False, "shownMs": arrived if own is None else min(own, arrived)}
+
+
+def written_cases():
+    """Version 6 (section 2.5): the packet, its drops, when it goes and what it dates."""
+    minute = MINUTE_MS
+    written, came = AT + 33 * minute, AT + 36 * minute
+    author = "D" * 64
+    other = "C" * 64
+
+    def packet(name, anchor_id, written_ms):
+        data = written_packet(anchor_id, written_ms)
+        return {"name": name, "fields": {"anchorId": anchor_id, "writtenMs": written_ms},
+                "hex": data.hex().upper(), "read": read_written(data)}
+
+    def drop(name, data, why):
+        return {"name": name, "hex": data.hex().upper(), "why": why, "read": read_written(data)}
+
+    def go(name, written_ms, went_ms):
+        facts = {"writtenMs": written_ms, "wentMs": went_ms}
+        return {"name": name, "facts": facts, "expect": {"goes": goes(facts)}}
+
+    def take(name, **facts):
+        return {"name": name, "facts": facts, "expect": takes(facts)}
+
+    good = written_packet("0A1B2C3D", written)
+    packets = [packet("w1 a text that waited three minutes", "0A1B2C3D", written),
+               packet("w2 a message id with its high bit", "F00000FF", written)]
+    drops = [drop("x1 a byte short", good[:-1], "length"),
+             drop("x2 a byte more", good + b"\x00", "length"),
+             drop("x3 version 1", good[:6] + b"\x01" + good[7:], "version"),
+             drop("x4 the id of an end of auto-delete", good[:7] + b"\x68" + good[8:], "id"),
+             drop("x5 another magic", b"\x66\x77\x88\x11\x34\x36" + good[6:], "magic"),
+             drop("x6 an anchor of zero bytes", good[:8] + bytes(32) + good[40:], "anchor"),
+             drop("x7 a byte of the anchor's tail not zero", good[:39] + b"\x01" + good[40:], "anchor"),
+             drop("x8 written 0", good[:40] + bytes(8), "written")]
+    goes_ = [go("g1 a text that went at once", written, written + 300),
+             go("g2 a text that went with the desktop's 2 s after a member came", written, written + 2000),
+             go("g3 exactly 10 s: no packet", written, written + WRITTEN_WAIT_MS),
+             go("g4 a millisecond more than 10 s", written, written + WRITTEN_WAIT_MS + 1),
+             go("g5 three minutes, the hand pass of 15.12.2026", written, came),
+             go("g6 a day", written, written + 24 * HOUR_MS)]
+    base = {"authorKey": author, "messageId": "0A1B2C3D", "arrivedMs": came, "sentMs": None,
+            "fromKey": author, "anchorId": "0A1B2C3D", "writtenMs": written}
+
+    def with_(**changes):
+        facts = dict(base)
+        facts.update(changes)
+        return facts
+
+    takes_ = [take("t1 its author's packet: when it was written", **base),
+              take("t2 from another member, never believed: when it came", **with_(fromKey=other)),
+              take("t3 for another text of the author: when it came", **with_(anchorId="0A1B2C3E")),
+              take("t4 the author's clock ahead, written after it came: when it came",
+                   **with_(writtenMs=came + 3 * minute)),
+              take("t5 written 29 days before it came: then", **with_(writtenMs=came - 29 * 24 * HOUR_MS)),
+              take("t6 written 31 days before it came: when it came", **with_(writtenMs=came - 31 * 24 * HOUR_MS)),
+              take("t7 a row of the history, which says its own time: its record's",
+                   **with_(sentMs=written - minute)),
+              take("t8 the keys in lower case", **with_(fromKey=author.lower(), anchorId="0a1b2c3d"))]
+
+    def shown_case(name, shown_ms, **facts):
+        return {"name": name, "facts": facts, "expect": {"shownMs": shown_ms}}
+
+    # The moments (section 2.4 with 2.5), in a list of their own so that a client reads them in the commit that gives it
+    # the packet: the reference is shown() itself.
+    waited_cases = []
+    # Version 6 (section 2.5): a text of a group that waited, its sentMs the written of its 02 69.
+    waited, went = written, came
+    waited_cases.append(shown_case("s17 a text of a group that waited: written 21:33, its 02 69, came 21:36: 21:33",
+                                   waited,
+               chat="group", ours=False, kind="text", sentMs=waited, arrivedMs=went))
+    waited_cases.append(shown_case("s18 the same text of an author whose client sends no 02 69: when it came", went,
+               chat="group", ours=False, kind="text", sentMs=None, arrivedMs=went))
+    waited_cases.append(shown_case("s19 its 02 69 dated after it came: when it came", went,
+               chat="group", ours=False, kind="text", sentMs=went + 3 * minute, arrivedMs=went))
+    waited_cases.append(shown_case("s20 a text of ours that waited in the queue of the group: when it was written",
+                                   waited,
+               chat="group", ours=True, kind="text", sentMs=waited, arrivedMs=None))
+    waited_cases.append(shown_case("s21 that text served to a newcomer by a member that dated it by its 02 69: 21:33",
+                                   waited,
+               chat="group", ours=False, kind="text", sentMs=waited, arrivedMs=went + 20 * minute))
+    return {"packet": packets, "drops": drops, "goes": goes_, "takes": takes_, "shown": waited_cases}
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # The check.
 
@@ -289,10 +421,40 @@ def wrong_cases(cases):
             yield "%s: ours, and only ours, has no time it came" % case["name"]
         if shown(facts) != case["expect"]["shownMs"]:
             yield "%s: the reference says %s" % (case["name"], shown(facts))
+    written = cases["written"]
+    for case in written["packet"]:
+        data = written_packet(case["fields"]["anchorId"], case["fields"]["writtenMs"])
+        if data.hex().upper() != case["hex"] or len(data) != WRITTEN_LENGTH:
+            yield "%s: the reference writes %s" % (case["name"], data.hex().upper())
+        if read_written(bytes.fromhex(case["hex"])) != case["read"] or case["read"] is None:
+            yield "%s: the reference reads %s" % (case["name"], read_written(bytes.fromhex(case["hex"])))
+    for case in written["drops"]:
+        if read_written(bytes.fromhex(case["hex"])) is not None or case["read"] is not None:
+            yield "%s: the reference takes it" % case["name"]
+    for case in written["goes"]:
+        if goes(case["facts"]) != case["expect"]["goes"]:
+            yield "%s: the reference says %s" % (case["name"], goes(case["facts"]))
+    for case in written["shown"]:
+        facts = case["facts"]
+        if set(facts) != SHOWN_FACTS or facts["chat"] != "group" or facts["kind"] != "text":
+            yield "%s: unknown fact, chat or kind" % case["name"]
+        elif facts["ours"] != (facts["arrivedMs"] is None):
+            yield "%s: ours, and only ours, has no time it came" % case["name"]
+        if shown(facts) != case["expect"]["shownMs"]:
+            yield "%s: the reference says %s" % (case["name"], shown(facts))
+    for case in written["takes"]:
+        if set(case["facts"]) != TAKES_FACTS:
+            yield "%s: unknown facts" % case["name"]
+        if takes(case["facts"]) != case["expect"]:
+            yield "%s: the reference says %s" % (case["name"], takes(case["facts"]))
     for kind in ("cycle", "clock", "edit", "forward", "shown"):
         names = [case["name"] for case in cases[kind]]
         if len(names) != len(set(names)):
             yield "%s: two cases with one name" % kind
+    for family, listed in written.items():
+        names = [case["name"] for case in listed]
+        if len(names) != len(set(names)):
+            yield "written %s: two cases with one name" % family
 
 
 def main(argv):
@@ -300,13 +462,16 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [
         str(Path(__file__).with_name("time_edit_vectors.json"))]
     cases = {"cycle": list(cycle_cases()), "clock": list(clock_cases()), "edit": list(edit_cases()),
-             "forward": list(forward_cases()), "shown": list(shown_cases())}
+             "forward": list(forward_cases()), "shown": list(shown_cases()), "written": written_cases()}
     wrong = list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
     text = json.dumps({"rule": RULE, "cycles": list(CYCLES), "states": STATES, "hows": list(HOWS),
-                       "windowMs": WINDOW_MS, "cases": cases}, ensure_ascii=False, indent=1) + "\n"
+                       "windowMs": WINDOW_MS,
+                       "written": {"waitMs": WRITTEN_WAIT_MS, "holdMs": WRITTEN_HOLD_MS, "held": WRITTEN_HELD,
+                                   "oldestMs": WRITTEN_OLDEST_MS, "length": WRITTEN_LENGTH},
+                       "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:
             try:
@@ -320,8 +485,9 @@ def main(argv):
         else:
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
-    print("%d cycle, %d clock, %d edit, %d forward, %d shown cases" % tuple(
-        len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "shown")))
+    print("%d cycle, %d clock, %d edit, %d forward, %d shown cases; written: %d packet, %d drops, %d goes, %d takes, "
+          "%d shown" % (tuple(len(cases[k]) for k in ("cycle", "clock", "edit", "forward", "shown"))
+                        + tuple(len(cases["written"][k]) for k in ("packet", "drops", "goes", "takes", "shown"))))
     return 0
 
 

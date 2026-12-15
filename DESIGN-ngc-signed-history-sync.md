@@ -162,7 +162,8 @@ Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live vide
 and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
 `0x60` to `0x66` are the history for new members (docs/DESIGN-history-new-members.md, section 4): request,
 answer, preview, voice note, voice part, end, and the founder's setting. `0x68` is the end of a message under its author's
-auto-delete timer (docs/AUTO-DELETE.md, section 4).
+auto-delete timer (docs/AUTO-DELETE.md, section 4). `0x69` is the time a text of the group that waited on its author's
+device was written (docs/MESSAGE-TIME-AND-EDITS.md, section 2.5).
 
 That makes the rollout safe in both directions:
 

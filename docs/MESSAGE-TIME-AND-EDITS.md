@@ -11,7 +11,10 @@ is never edited, ours and a note of Saved Messages too (section 3.1, 1; the five
 cases, and the time the head of a reply carries. Version 5, 15.12.2026 (GRP-24, inbox #141): a group's file says the
 time it was sent and is dated by it as a text of the group's history is (section 2.4, the `shown` cases s12 to s16).
 This is the one change on the wire of this document: the 4 bytes of a group's file that every client wrote 0 into
-(docs/LARGE-FILES.md section 12).
+(docs/LARGE-FILES.md section 12). Version 6, 15.12.2026 (main, after the hand pass of MSG-34): a text of a group that
+waited on its author's device and went later says when it was written, in a packet of its own, `02 69`, that every
+shipped client drops (section 2.5, the `written` cases, its own `shown` among them); the words of the text are
+never touched.
 
 | File | What |
 |---|---|
@@ -20,6 +23,7 @@ This is the one change on the wire of this document: the 4 bytes of a group's fi
 | `tools/message-time-edit/time_edit_vectors.json` | the vectors the clients' tests read; `python3 -I tools/message-time-edit/build_time_edit_vectors.py --check` checks them |
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "edits" | section 6: the reference (`words_now`, by the rules of replies the file holds) and its cases; `python3 -I tools/replies/build_reply_vectors.py --check` checks them |
 | `tools/large-files/build_large_file_vectors.py`, `tools/large-files/large_file_vectors.json` `createdWrite`, `createdRead`, `singleCreated`, `beginCreated` | version 5: the time of a group's file in its packets (docs/LARGE-FILES.md section 12); `python3 -I tools/large-files/build_large_file_vectors.py --check` checks them |
+| `tools/message-time-edit/time_edit_vectors.json` `written` | version 6: the packet `02 69`, when it goes, which text it names and what it dates (section 2.5) |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -93,10 +97,12 @@ of a reply to it (design/DESIGN.md "Replies, forwards, reactions"):
 1. **Ours:** when we sent it, as each client keeps it today (a text that waited in transit says when it was written).
 2. **Another's:** when its author sent it, as the message itself says: the time of the msgV3 trailer of a text to a
    person, the time of the record of a text of a group's history, the `created` of a group's file (version 5,
-   docs/LARGE-FILES.md section 12); **never later than it came here**, so a clock of the author's that runs ahead never
-   dates it after its arrival.
+   docs/LARGE-FILES.md section 12), the `written` of the packet `02 69` of a text of a group that waited (version 6,
+   section 2.5); **never later than it came here**, so a clock of the author's that runs ahead never dates it after
+   its arrival.
 3. **A message that says no such time** (a file of a person, a group's file of an older sender, whose `created` is 0,
-   a call line, a text of a group that came live, a text of an older client without the trailer): when it came here.
+   a call line, a text of a group that came live and did not wait, or whose author's client sends no `02 69`, a text
+   of an older client without the trailer): when it came here.
 
 So a text written while its person was away, which came an hour later, says when it was written, in its bubble and
 in the row of the list alike; a clock of the author's that runs behind dates it that far back (the coordinator,
@@ -132,6 +138,70 @@ ours) and the moment it is dated by (`shownMs`). A client's test puts each case 
 moment back through the function its screens call; and the row of a chat whose last message is a case shows that
 moment. A group's file (s12 to s16) says as `sentMs` its `created` × 1000, null for 0; a client's test makes its row
 from the packet of `tools/large-files/large_file_vectors.json` where it can, as the receiver does.
+
+### 2.5 A text of a group that waited (version 6)
+
+Version 6 (main, 15.12.2026, after the hand pass of MSG-34 that day). A text of a group goes as toxcore takes it, live,
+to the members connected then, and says no time: each of them dates it by when it came (2.4, 3). When the group takes
+no text, its author's device keeps it until it does (the desktop while no other member is confirmed,
+D `Air::groupTakesText`, and sends it 2 s after one comes, D `GroupMessageDispatcher::sendWaiting`; the phones in their
+own queue of the group), and it goes minutes or days later: its author's bubble says when it was written (2.4, 1),
+every other device when it went. So one message had two times: a text written at 21:33 while its author was alone in
+the group showed 21:36 on the phone that came then, and on iOS 19:44 for a text of 19:43. A text that waited now says
+when it was written, in a packet of its own; its words never change, so a client without this section shows it as
+before.
+
+1. **The packet `02 69`**, an NGC custom packet with the header of every Khandaq NGC packet under **version `0x02`**,
+   which every shipped client drops without a word (DESIGN-ngc-signed-history-sync.md section 5; the id is in its
+   registry, section 5.1), 48 bytes, big-endian as every number of these packets:
+
+   ```
+   magic(6) 66 77 88 11 34 35 | 02 | 69 | anchor(32) | written u64
+   ```
+
+   - `anchor`: the text's message id as toxcore gives it, 4 bytes, then 28 zero bytes: how docs/AUTO-DELETE.md
+     (`02 68` of kind 1) and the edits of a group name a text of a group.
+   - `written`: Unix milliseconds, the moment its author's own row of the text is dated by (2.4, 1).
+2. **When it goes.** The author's device sends it for a text of its own that toxcore took **more than 10 s** after it
+   was written, right after the text, to the group, lossless; one for each part of a text that goes in parts (each part
+   has a message id of its own), each with the same `written`. Never for a text that went within 10 s, a private
+   message of a group (toxcore gives it no message id), or a row of the history (its record says its own time).
+   **Why 10 s:** a text that does not wait is in toxcore within a second of its writing, and the shortest wait there is,
+   the desktop's 2 s after a member comes, is far below 10 s, so a text that did not wait never takes the packet and the
+   network carries nothing more for it; and 10 s is far below a minute, the smallest unit a time is written in (2.2), so
+   a text that waited less shows on another device at most one minute apart from its author's bubble, and only when a
+   minute turns within those seconds.
+3. **Which text it names.** The receiver takes it only from the text's own author (the peer that sent the packet is the
+   peer that sent the text, first hand: a member who passes it on is never believed), and binds it to the text of that
+   author whose message id the anchor holds. **Why the message id** and not the order of one member's lossless packets,
+   which binds the end of a private message of a group (docs/AUTO-DELETE.md section 6, rule 3a): a private message has
+   no id, a text of the group always has one, given to its author by toxcore when it sends it and to every member with
+   the text; the id names the one text whatever else came between, while an order names only the newest text without a
+   time, and a text in parts, or two texts that leave one queue together, would date the wrong one. toxcore hands one
+   member's lossless packets on in the order they were sent, so the packet comes after its text; one that comes first
+   waits for its text 60 s, at most 64 for a group, and is then forgotten.
+4. **What it dates.** The text is dated by `written`, never later than it came: min(`written`, when it came), in every
+   place of 2.3 and in the head of a reply to it, as a text of the history is (2.4, 2). It stays where it came in the
+   log and in the list, by when it came, as a group's file (version 5) does. A text that says a time already (a record of
+   the history) keeps it, and a second packet for the same text changes nothing.
+5. **What it drops**, without a word: a packet of another length or a wrong magic, version or id; an anchor of zero
+   bytes or with any of its last 28 bytes not zero; `written` 0; a `written` more than 30 days before the text came
+   (the text is then dated by when it came). **Why 30 days:** far longer than any queue of a group holds a text in use
+   (a member comes back within days or the group is gone), and short enough that a clock set years back, as a phone
+   that lost its time, is not believed. A `written` after the text came is no fault: the text is dated by when it came.
+6. **The history.** A member that serves the text to a newcomer writes in its record (`01 02`,
+   DESIGN-ngc-signed-history-sync.md section 5.1) the moment it dates the text by, so the time the author's packet
+   said goes on with it, as a group's file's does (docs/LARGE-FILES.md section 12).
+7. **Older clients** drop `02 69` and date the text by when it came, as before; a newer device dates a text of an older
+   author that waited by when it came (2.4, 3).
+
+The `written` cases of `tools/message-time-edit/time_edit_vectors.json` hold the packet (`packet`: `anchorId`, an
+8-digit hex, and `writtenMs` give `hex`, which a reader reads back), the packets a reader drops (`drops`: `hex`, `why`),
+whether a text of ours sends it (`goes`: `writtenMs`, `wentMs`), and what a text is dated by once its packet came
+(`takes`: the text's `authorKey`, `messageId`, `arrivedMs` and the time it says of its own, `sentMs`, null for none,
+and the packet's `fromKey`, `anchorId` and `writtenMs`; whether it is taken and `shownMs`), and the moments in a list
+of its own (`shown`, s17 to s21, the facts of 2.4.2), so that a client reads them in the commit that gives it the
+packet.
 
 ## 3. When a text of ours may be edited
 
@@ -199,7 +269,8 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
 ## 4. Cases
 
 `tools/message-time-edit/time_edit_vectors.json`, made by `tools/message-time-edit/build_time_edit_vectors.py`
-(4 cycle, 10 clock, 23 edit, 5 forward and 11 shown cases):
+(4 cycle, 10 clock, 23 edit, 5 forward and 16 shown cases, and the `written` cases of version 6: 2 packets, 8 drops,
+6 goes, 8 takes and 5 shown):
 
 - `cycle`: the system's `setting` (`24`, `12` or `auto`) and the `regionDefault` (`h23` or `h12`); the clock, `h23` or
   `h12`. A client's test feeds its own reading of the setting (Android `is24HourFormat` with a stubbed setting, iOS a
@@ -214,6 +285,12 @@ docs/PARITY.md MSG-03 and MSG-31 follow each client's commit.
   `ageMs`; whether Edit is offered (`editable`) and `how` (`local`, `inPlace`, `packet`).
 - `forward` (version 3): edit cases of a forwarded text, `forwarded` true, none editable, in a list of their own so
   that a client reads them in the commit that gives it the rule.
+- `written` (version 6): the packet `02 69` and what a reader takes of it (`packet`), the packets it drops (`drops`,
+  each with its `why`), whether a text of ours sends one (`goes`) and what a text of the group is dated by once one
+  came (`takes`) and the moments of such texts (`shown`), section 2.5; the numbers of the section under the top-level
+  `written` (`waitMs`, `holdMs`, `held`,
+  `oldestMs`, `length`). A client's test reads the `hex` with its own reader, writes the `packet` cases with its own
+  writer, and feeds `takes` to the function that dates a text of a group.
 - `shown` (version 4): the moment a message is dated by (section 2.4), in a list of its own for the same reason. A client's test also reads `forwarded` off a row of
   its own whose words open with a header line, and off one that only has the mark further on.
 

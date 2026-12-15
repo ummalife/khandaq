@@ -257,6 +257,8 @@ private slots:
     void everyCaseOfTheLines();
     void everyCaseOfTheFiles();
     void theSearchOfAChatFindsWhatTheRuleSaysOfEachFile();
+    void everyCaseOfTheAlerts();
+    void theSameRowAgainAlertsAsBeforeAndAPairIsForgotten();
 };
 
 void TestAirForward::initTestCase()
@@ -580,6 +582,81 @@ void TestAirForward::everyCaseOfTheFiles()
         ++cases;
     }
     QVERIFY(cases >= 13);
+}
+
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Notifications): every case of the alerts
+ * through FileLine::AlertGate as the widget passes the rows to it: a person's file and text with
+ * their ids; a group's file at its offer, which always alerts, and its text, a place aside; a
+ * private message of a group alerts on a path of its own and passes no gate.
+ */
+void TestAirForward::everyCaseOfTheAlerts()
+{
+    int cases = 0;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("alerts")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString what = one.value(QStringLiteral("what")).toString();
+        const bool group = one.value(QStringLiteral("where")).toString() == QLatin1String("group");
+        const QJsonObject alerts = one.value(QStringLiteral("alerts")).toObject();
+        FileLine::AlertGate gate;
+        for (const QJsonValue& r : one.value(QStringLiteral("rows")).toArray()) {
+            const QJsonObject row = r.toObject();
+            const QString number = QString::number(row.value(QStringLiteral("row")).toInt());
+            const bool file = row.value(QStringLiteral("kind")).toString() != QLatin1String("text");
+            const QString author = row.value(QStringLiteral("author")).toString();
+            const qint64 ms = static_cast<qint64>(row.value(QStringLiteral("ms")).toDouble());
+            const QByteArray id =
+                QByteArray::fromHex(row.value(QStringLiteral("id")).toString().toLatin1());
+            const QString text = row.value(QStringLiteral("text")).toString();
+            bool alerted = true;
+            if (!group) {
+                alerted = file ? gate.personFile(QStringLiteral("C"), author, id, ms)
+                               : gate.personText(QStringLiteral("C"), author, id, ms);
+            } else if (file) {
+                gate.groupFile(QStringLiteral("G"), author, id, ms);
+            } else if (!row.value(QStringLiteral("private")).toBool()) {
+                alerted = gate.groupText(QStringLiteral("G"), author,
+                                         row.value(QStringLiteral("place")).toBool(), text, ms);
+            }
+            QVERIFY2(alerted == alerts.value(number).toBool(),
+                     qPrintable(what + QStringLiteral(": row ") + number));
+        }
+        ++cases;
+    }
+    QVERIFY(cases >= 15);
+}
+
+/**
+ * KHANDAQ (15.12.2026): the same row again (its entry made, then written) alerts as it did the
+ * first time, the file first or its line; a pair is forgotten 30 minutes after the last of the two
+ * came.
+ */
+void TestAirForward::theSameRowAgainAlertsAsBeforeAndAPairIsForgotten()
+{
+    const QByteArray forward = QByteArray::fromHex("0102030405060708");
+    const QByteArray file = FileLine::makeTag(forward, FileLine::fileIndex);
+    const QByteArray line = FileLine::makeTag(forward, FileLine::lineIndex);
+    const QString chat = QStringLiteral("C");
+    FileLine::AlertGate gate;
+    QVERIFY(gate.personFile(chat, chat, file, 0));
+    QVERIFY(gate.personFile(chat, chat, file, 10));
+    QVERIFY(!gate.personText(chat, chat, line, 20));
+    QVERIFY(!gate.personText(chat, chat, line, 30));
+    QVERIFY(gate.personFile(chat, chat, file, 40));
+    // Another author, another chat: another pair.
+    QVERIFY(gate.personText(QStringLiteral("D"), QStringLiteral("D"), line, 50));
+    QVERIFY(!gate.personFile(QStringLiteral("D"), QStringLiteral("D"), file, 60));
+    // Half an hour after the last of the two, each alerts as any message.
+    const qint64 later = 40 + FileLine::AlertGate::forgetMs + 1;
+    QVERIFY(gate.personText(chat, chat, line, later));
+    // An album's line is its caption: the album's gate takes it, never this one.
+    const QByteArray album =
+        QByteArray::fromHex("4B514101A1A2A3A4A5A6A7A801020003") + QByteArray(16, '\0');
+    QVERIFY(FileLine::readTag(album).kind == FileLine::Tag::Kind::Album);
+    QVERIFY(FileLine::readTag(album).forwarded);
+    QVERIFY(!FileLine::alertsWithItsLine(album));
+    QVERIFY(FileLine::alertsWithItsLine(file));
+    QVERIFY(!FileLine::alertsWithItsLine(line));
 }
 
 /**

@@ -220,7 +220,23 @@ Messages forwarded to people goes with the header a text of Saved Messages write
 file, then "Forwarded from" and the name over the words; a photo's caption with a header is a text of its own there,
 or its caption with the header in its words on a client older than the rule of section 5.
 
-The cases: `tools/forwards` (`tags`, `lines`, `files`).
+**Notifications** (15.12.2026). A file that says a line follows and its line alert once, as an album and its caption do
+(DESIGN-media-albums.md 5.5): of the two, joined by the rule above, the first to come alerts and the other alerts
+nobody. The file comes first as it goes first: it alerts as a file does, and its line alerts nobody when it comes. A
+line that comes first, which only a person's can (by its tag, whenever each comes), alerts as a forwarded text does, and
+its file alerts nobody. Android brings the chat's notification up to date without a sound when the second comes: the
+file's words, then "Forwarded from" and the name as the line over the file says them, then the words after the header (a
+picture's caption); iOS and the desktop leave the alert of the first as it is. A file and its line are remembered for 30
+minutes after the last of the two came; after that each alerts as any message. An album's line is its caption, which
+DESIGN-media-albums.md 5.5 folds. Rows that alert nobody anyway (a muted chat, Only when someone mentions you, a hidden
+member) fold nothing either.
+
+**Unread** (15.12.2026). A file and its line count as one unread message, as an album with its caption does
+(DESIGN-media-albums.md 5.5): of the unread rows of a chat, a line whose file is unread too, joined by the rule above,
+counts with its file, once; a line that comes after its file was read counts, as the news of that file. Opening the
+chat reads both at once. The desktop counts what alerts, so its gate of the notifications counts the pair once.
+
+The cases: `tools/forwards` (`tags`, `lines`, `files`, `alerts`, `unread`).
 
 ## 6. After Send
 

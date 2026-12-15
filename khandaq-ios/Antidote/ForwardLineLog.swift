@@ -147,3 +147,46 @@ final class ForwardLineLog {
                                aside: aside)
     }
 }
+
+extension ForwardLineLog {
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): of `messages`, the unread rows of one chat that
+    /// count, how many are the line of a forwarded file among them, which counts with its file once.
+    static func linesCountedWithTheirFiles(_ messages: [OCTMessageAbstract], isGroup: Bool,
+                                           withheld: (OCTMessageAbstract) -> Bool) -> Int {
+        let files = messages.contains { message in
+            !message.isInvalidated && message.messageFile != nil
+                && ForwardLineAlertGate.alertsWithItsLine(idOf(message, isGroup: isGroup))
+        }
+        guard files else {
+            return 0
+        }
+        let ordered = messages.filter { !$0.isInvalidated }
+            .sorted { ($0.sortTimestamp, $0.dateInterval) < ($1.sortTimestamp, $1.dateInterval) }
+        let rows = ordered.map { row(of: $0, isGroup: isGroup, withheld: withheld) }
+        return ForwardLine.linesCountedWithTheirFiles(rows, isGroup: isGroup)
+    }
+}
+
+extension ForwardLineAlertGate {
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): whether a new row of someone else alerts, as far as the
+    /// line of a forwarded file goes: a person's file and text by their ids, a group's file at its offer (which always
+    /// alerts) and its text, a private message or a place aside. Its author as an album's gate names them.
+    func alerts(for message: OCTMessageAbstract, isGroup: Bool, nowMs: Int64) -> Bool {
+        guard !message.isInvalidated else {
+            return true
+        }
+        let row = ForwardLineLog.row(of: message, isGroup: isGroup, withheld: { _ in false })
+        let chat = message.chatUniqueIdentifier
+        if row.isFile {
+            if isGroup {
+                groupFile(chat: chat, author: row.author, id: row.id, nowMs: nowMs)
+                return true
+            }
+            return personFile(chat: chat, author: row.author, id: row.id, nowMs: nowMs)
+        }
+        if isGroup {
+            return groupText(chat: chat, author: row.author, aside: row.aside, text: row.text, nowMs: nowMs)
+        }
+        return personText(chat: chat, author: row.author, id: row.id, nowMs: nowMs)
+    }
+}

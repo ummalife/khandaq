@@ -2615,6 +2615,860 @@
    }
   }
  ],
+ "forgetMs": 1800000,
+ "alerts": [
+  {
+   "what": "To a person: the photo alerts; its line alerts nobody, its name and words folded.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea this morning"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": "The sea this morning"
+    }
+   }
+  },
+  {
+   "what": "To a person: the line came first and alerts; its photo alerts nobody.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "ms": 0,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "ms": 9000,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": "The sea"
+    }
+   }
+  },
+  {
+   "what": "To a person: a voice note and its line, which has no words.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": ""
+    }
+   }
+  },
+  {
+   "what": "To a person: a circle forwarded and its line, by the forward id in its tag.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "circle",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51560100001B58028001001112131415161718000000000000000000000000"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146011112131415161718FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": ""
+    }
+   }
+  },
+  {
+   "what": "To a person: a line of another forward alerts as a text.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146010807060504030201FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "To a person: a file with no forward tag and a forwarded text after it alert each.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "To a person: a line more than 30 minutes after its file alerts again.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 1800001,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "To a person: two forwards, each file with its line.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 3,
+     "kind": "voice",
+     "author": "A",
+     "ms": 400,
+     "id": "4B51460108070605040302010000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": "4B5146010807060504030201FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Bilal"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false,
+    "3": true,
+    "4": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": "The sea"
+    },
+    "4": {
+     "with": 3,
+     "line": {
+      "shows": "said",
+      "name": "Bilal"
+     },
+     "words": ""
+    }
+   }
+  },
+  {
+   "what": "In a group: the first text of its author within 5 s that opens with a header alerts nobody; another member's text between alerts.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "ms": 100,
+     "id": null,
+     "text": "Hello"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true,
+    "3": false
+   },
+   "folds": {
+    "3": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": "The sea"
+    }
+   }
+  },
+  {
+   "what": "In a group: the first text of its author has no header: it alerts, as does the next.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "Look"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "In a group: 5 s on the dot is still the line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 5000,
+     "id": null,
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": ""
+    }
+   }
+  },
+  {
+   "what": "In a group: later than 5 s, the text alerts.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 5001,
+     "id": null,
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "In a group: a private message and a place alert and are passed over to the line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 100,
+     "id": null,
+     "text": "↪ Forwarded from Amina",
+     "private": true
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": null,
+     "text": "khandaq-location:41.00000,29.00000",
+     "place": true
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false
+   },
+   "folds": {
+    "4": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": ""
+    }
+   }
+  },
+  {
+   "what": "In a group: a file with no forward tag; the forwarded text after it alerts.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": true
+   },
+   "folds": {}
+  },
+  {
+   "what": "In a group: two forwards, each file with its line right after it.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 3,
+     "kind": "circle",
+     "author": "A",
+     "ms": 400,
+     "id": "4B51560100001B58028001001112131415161718000000000000000000000000"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": null,
+     "text": "↪ Forwarded from Bilal"
+    }
+   ],
+   "alerts": {
+    "1": true,
+    "2": false,
+    "3": true,
+    "4": false
+   },
+   "folds": {
+    "2": {
+     "with": 1,
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "words": "The sea"
+    },
+    "4": {
+     "with": 3,
+     "line": {
+      "shows": "said",
+      "name": "Bilal"
+     },
+     "words": ""
+    }
+   }
+  }
+ ],
+ "unread": [
+  {
+   "what": "To a person: a photo and its line count once.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "counts": 1
+  },
+  {
+   "what": "To a person: the photo was read, its line came after: the line counts.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "read": true
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "counts": 1
+  },
+  {
+   "what": "To a person: the line came first and was read: the photo counts.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "ms": 0,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "read": true
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "ms": 9000,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    }
+   ],
+   "counts": 1
+  },
+  {
+   "what": "To a person: a photo with its line and a text count twice.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 900,
+     "id": null,
+     "text": "Salam"
+    }
+   ],
+   "counts": 2
+  },
+  {
+   "what": "To a person: two forwards count twice.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": "4B5146010102030405060708FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    },
+    {
+     "row": 3,
+     "kind": "voice",
+     "author": "A",
+     "ms": 400,
+     "id": "4B51460108070605040302010000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": "4B5146010807060504030201FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Bilal"
+    }
+   ],
+   "counts": 2
+  },
+  {
+   "what": "To a person: a line of another forward counts on its own.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146010807060504030201FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "counts": 2
+  },
+  {
+   "what": "To a person: a circle forwarded and its line count once.",
+   "where": "person",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "circle",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51560100001B58028001001112131415161718000000000000000000000000"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": "4B5146011112131415161718FF00404142434445464748494A4B4C4D4E4F5051",
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "counts": 1
+  },
+  {
+   "what": "In a group: a photo, another member's text and the photo's line count twice.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "B",
+     "ms": 100,
+     "id": null,
+     "text": "Hello"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "counts": 2
+  },
+  {
+   "what": "In a group: the first text of its author says no header: every row counts.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "Look"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea"
+    }
+   ],
+   "counts": 3
+  },
+  {
+   "what": "In a group: later than 5 s the text is no line and counts.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 5001,
+     "id": null,
+     "text": "↪ Forwarded from Amina"
+    }
+   ],
+   "counts": 2
+  },
+  {
+   "what": "In a group: an album's line is its caption, which the album's rule counts: here every row.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B514101A1A2A3A4A5A6A7A80002000300000000000000000000000000000000"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "ms": 100,
+     "id": "4B514101A1A2A3A4A5A6A7A80102000300000000000000000000000000000000"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nOur trip"
+    }
+   ],
+   "counts": 3
+  }
+ ],
  "glue": [
   {
    "letter": "cases",
@@ -2875,6 +3729,40 @@
     ],
     "ios": []
    }
+  },
+  {
+   "letter": "unread",
+   "says": "Every case of the unread, through the client's own count: a file and its line count once in the list of chats, an album by its own rule, and opening a chat reads both; the desktop counts what alerts (the glue \"alert\").",
+   "tests": {
+    "android": [
+     "every_case_of_the_unread",
+     "the_list_counts_a_file_with_its_line_once_and_opening_the_chat_reads_both"
+    ],
+    "desktop": [],
+    "ios": [
+     "testEveryCaseOfTheUnread",
+     "testTheListCountsAFileWithItsLineOnceAndReadingReadsBoth"
+    ]
+   }
+  },
+  {
+   "letter": "alert",
+   "says": "Every case of the alerts, through the client's own gate as its notifications pass it: of a file that says a line follows and its line, the first to come alerts and the other nobody; on Android the second brings the chat's notification up to date, silently, with what it folds.",
+   "tests": {
+    "android": [
+     "every_case_of_the_alerts",
+     "a_notification_passes_the_gate_of_the_line_after_the_album"
+    ],
+    "desktop": [
+     "everyCaseOfTheAlerts",
+     "theSameRowAgainAlertsAsBeforeAndAPairIsForgotten"
+    ],
+    "ios": [
+     "testEveryCaseOfTheAlerts",
+     "testTheSameRowAgainAlertsAsBeforeAndAPairIsForgotten",
+     "testTheAppKeepsTheLineOfAForwardedFileSilent"
+    ]
+   }
   }
  ],
  "testFiles": {
@@ -2883,7 +3771,8 @@
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardOriginTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineVectorsTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineUiTest.java",
-   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardSendTest.java"
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardSendTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineAlertsTest.java"
   ],
   "desktop": [
    "khandaq-desktop/test/model/airforward_test.cpp",

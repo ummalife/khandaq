@@ -196,8 +196,9 @@ public class MediaAlbumWiringTest
         final String alerts = java("HelperMsgNotification.java");
         assertInOrder(alerts, "finalMediaAlbumAlerts.Shownalbum=MediaAlbumAlerts.of(context_s,key,group_peer_key,"
                               + "event,shown_text);",
-                      "show_msg_notification(notification_title,(album!=null)?album.text:shown_text,key,"
-                      + "sent_at_ms,group_peer_key,(album!=null)?album.event:event);");
+                      "finalStringtext=(album!=null)?album.text:(line!=null)?line.text:shown_text;",
+                      "show_msg_notification(notification_title,text,key,sent_at_ms,group_peer_key,"
+                      + "(album!=null)?album.event:(line!=null)?line.event:event);");
         assertTrue(alerts.contains("if(already_alerted||(last_key_shown==null)||"));
     }
 

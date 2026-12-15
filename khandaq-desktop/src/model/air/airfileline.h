@@ -22,6 +22,7 @@
 #include "airforward.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 #include <QVector>
 
@@ -144,6 +145,65 @@ int lineOf(const QVector<Row>& rows, int at, bool group);
 
 /** The same for every row at once, in one pass each way: the index of its line, -1 for none. */
 QVector<int> linesOf(const QVector<Row>& rows, bool group);
+
+// ---- the alerts (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Notifications) ----
+
+/** A file whose alert takes its line with it: a single file's forward tag, a circle forwarded. */
+bool alertsWithItsLine(const QByteArray& fileId);
+
+/**
+ * KHANDAQ (15.12.2026, the cases are tools/forwards "alerts"): a forwarded file and its line alert
+ * once, as an album and its caption do (Air::Album::AlertGate): of the two, joined by the rule of
+ * the line, the first to come alerts and the other alerts nobody, the first alert staying as it
+ * is. An album's line is its caption, which the album's gate takes. The same row again (its entry
+ * made, then written) answers as it did the first time. A pair is remembered for forgetMs after
+ * the last of the two came.
+ */
+class AlertGate
+{
+public:
+    static constexpr qint64 forgetMs = 30 * 60 * 1000;
+
+    /** A file of a person came with its id: whether it alerts. */
+    bool personFile(const QString& chat, const QString& author, const QByteArray& fileId,
+                    qint64 nowMs);
+    /** A text of a person came with its msgV3 id: whether it alerts. */
+    bool personText(const QString& chat, const QString& author, const QByteArray& textId,
+                    qint64 nowMs);
+    /**
+     * A file of a group came, its entry made at its offer: its author's next text may be its line.
+     */
+    void groupFile(const QString& chat, const QString& author, const QByteArray& fileId,
+                   qint64 nowMs);
+    /**
+     * A text of a group came: whether it alerts. Not when it is the line of its author's file:
+     * their first text after it, not aside (a private message or a place, passed over), 0 to
+     * lineMs after the file, that opens with header lines.
+     */
+    bool groupText(const QString& chat, const QString& author, bool aside, const QString& text,
+                   qint64 nowMs);
+
+private:
+    struct Pair
+    {
+        /** The id of the row that came first, which alerted. */
+        QByteArray first;
+        qint64 lastMs = 0;
+    };
+
+    struct Waiting
+    {
+        QByteArray fileId;
+        qint64 ms = 0;
+    };
+
+    void forget(qint64 nowMs);
+    bool pairAlerts(const QString& chat, const QString& author, const QByteArray& forwardId,
+                    const QByteArray& id, qint64 nowMs);
+
+    QHash<QString, Pair> pairs;
+    QHash<QString, Waiting> waiting;
+};
 
 } // namespace FileLine
 } // namespace Air

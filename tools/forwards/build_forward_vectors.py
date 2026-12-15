@@ -57,6 +57,18 @@ follows), and what each file
 "shows": the "side", the "line" as "reads" has it, and the "caption" under a photo, a video or an album (null for
 the others).
 
+The notifications of a forwarded file (docs/DESIGN-forward-multi.md 5.1, Notifications): a file that says a line follows
+(the forward tag of a file, a circle forwarded; an album folds its line as its caption) and its line, joined by the
+rule of "files", alert once: the first of the two to come alerts and the other alerts nobody, for "forgetMs" after the
+last of the two came. "alerts" are chats whose "rows" come in order, as "files" has them: which rows alert ("alerts",
+true or false), and what each row that alerts nobody folds into the notification of its file on Android ("folds"): the
+row of the other of its pair ("with"), the "line" over the file as "files" shows it and the "words" after the header
+of the line, a picture's caption ("" for none).
+
+The unread count (docs/DESIGN-forward-multi.md 5.1, Unread): a file and its line count as one unread message, as an
+album with its caption does. "unread" are chats whose rows are unread but those marked "read", and how many of them
+count ("counts"): every unread row, but a line whose file is unread too, joined by the rule of "files".
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -77,7 +89,7 @@ ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com
 TEST_FILES = {
     "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java",
                 ANDROID_TESTS + "ForwardLineVectorsTest.java", ANDROID_TESTS + "ForwardLineUiTest.java",
-                ANDROID_TESTS + "AirForwardSendTest.java"],
+                ANDROID_TESTS + "AirForwardSendTest.java", ANDROID_TESTS + "ForwardLineAlertsTest.java"],
     "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
                 "khandaq-desktop/test/model/airforwardtargets_test.cpp", "khandaq-desktop/test/widget/notesform_test.cpp"],
     "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"],
@@ -671,7 +683,7 @@ def line_cases():
     ]
 
 
-def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=False):
+def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=False, read=False):
     one = {"row": row, "kind": kind, "author": author, "ms": ms, "id": tag.hex().upper() if tag else None}
     if text is not None:
         one["text"] = text
@@ -679,6 +691,8 @@ def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=Fa
         one["private"] = True
     if place:
         one["place"] = True
+    if read:
+        one["read"] = True
     return one
 
 
@@ -750,6 +764,261 @@ def file_cases():
             file_row(1, "circle", "A", 0, circle),
             file_row(2, "text", "A", 300, circle_line, header.rstrip("\n"))], {"1": 2}),
     ]
+
+
+FORGET_MS = 30 * 60 * 1000
+
+
+def says_a_line_follows(tag):
+    """A file whose line the notifications fold: one with the forward tag of a file, or a circle forwarded. An album
+    forwarded folds its line as its caption (DESIGN-media-albums.md 5.5)."""
+    return (tag["kind"] == "forward" and tag["index"] == FILE_INDEX) or (tag["kind"] == "circle" and tag["forwarded"])
+
+
+def fold_of(text, other):
+    """What a line folds into the notification of its file: the other row of the pair ("with"), whom the line names, as
+    the line over the file shows it, and the words after its header ("" for none; only the line of a picture has them,
+    its caption)."""
+    forward = parse_line(text)
+    if forward is None:
+        return {"with": other, "line": None, "words": ""}
+    return {"with": other, "line": said(forward["names"][0]),
+            "words": "" if blank(forward["words"]) else forward["words"]}
+
+
+def alerts_of(rows, where):
+    """Which rows alert as they come, in order, and what a row that alerts nobody folds into the notification of its
+    file on Android (docs/DESIGN-forward-multi.md 5.1, Notifications): of a file that says a line follows and its line,
+    joined by the rule of the line, the first to come alerts and the other alerts nobody; every other row alerts."""
+    alerts, folds = {}, {}
+    pairs = {}
+    waiting = {}
+    for row in rows:
+        key = str(row["row"])
+        tag = read_tag(bytes.fromhex(row["id"])) if row.get("id") else read_tag(b"")
+        alerts[key] = True
+        if where == "person":
+            if row["kind"] == "text":
+                if tag["kind"] != "forward" or tag["index"] != LINE_INDEX:
+                    continue
+                pair_key = (row["author"], tag["forwardId"])
+                pair = pairs.get(pair_key)
+                if pair is not None and row["ms"] - pair["ms"] <= FORGET_MS and pair["file"] is not None \
+                        and pair["text"] is None:
+                    alerts[key] = False
+                    folds[key] = fold_of(row["text"], pair["file"])
+                    pair.update(text=row["text"], ms=row["ms"])
+                else:
+                    pairs[pair_key] = {"file": None, "line": row["row"], "text": row["text"], "ms": row["ms"]}
+            elif says_a_line_follows(tag):
+                pair_key = (row["author"], tag["forwardId"])
+                pair = pairs.get(pair_key)
+                if pair is not None and row["ms"] - pair["ms"] <= FORGET_MS and pair["text"] is not None \
+                        and pair["file"] is None:
+                    alerts[key] = False
+                    folds[key] = fold_of(pair["text"], pair["line"])
+                    pair.update(file=row["row"], ms=row["ms"])
+                else:
+                    pairs[pair_key] = {"file": row["row"], "line": None, "text": None, "ms": row["ms"]}
+            continue
+        if row["kind"] != "text":
+            if says_a_line_follows(tag):
+                waiting[row["author"]] = row
+            continue
+        if row.get("private") or row.get("place"):
+            continue
+        file = waiting.pop(row["author"], None)
+        if file is not None and 0 <= row["ms"] - file["ms"] <= CAPTION_MS and parse_line(row["text"]) is not None:
+            alerts[key] = False
+            folds[key] = fold_of(row["text"], file["row"])
+    return {"alerts": alerts, "folds": folds}
+
+
+def alert_case(what, where, rows, alerts, folds):
+    """A chat whose rows come in order and, written by hand, which of them alert and what each that alerts nobody
+    folds into the notification of its file on Android."""
+    return {"what": what, "where": where, "rows": rows, "expected": {"alerts": alerts, "folds": folds}}
+
+
+def alert_cases():
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    line_tag = forward_tag(FORWARD_ID, LINE_INDEX, RANDOM18)
+    second = bytes.fromhex("0807060504030201")
+    second_file = forward_tag(second, FILE_INDEX, RANDOM18)
+    other_line = forward_tag(second, LINE_INDEX, RANDOM18)
+    header = MARK + "Forwarded from Amina\n"
+    amina = {"shows": "said", "name": "Amina"}
+    circle = bytes.fromhex("4B515601") + (7000).to_bytes(4, "big") + (640).to_bytes(2, "big") + bytes([0x01, 0]) + \
+        bytes.fromhex("1112131415161718") + bytes(12)
+    circle_line = forward_tag(bytes.fromhex("1112131415161718"), LINE_INDEX, RANDOM18)
+    return [
+        alert_case("To a person: the photo alerts; its line alerts nobody, its name and words folded.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea this morning")],
+            {"1": True, "2": False}, {"2": {"with": 1, "line": amina, "words": "The sea this morning"}}),
+        alert_case("To a person: the line came first and alerts; its photo alerts nobody.", "person", [
+            file_row(1, "text", "A", 0, line_tag, header + "The sea"),
+            file_row(2, "photo", "A", 9000, file_tag)],
+            {"1": True, "2": False}, {"2": {"with": 1, "line": amina, "words": "The sea"}}),
+        alert_case("To a person: a voice note and its line, which has no words.", "person", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, line_tag, header.rstrip("\n"))],
+            {"1": True, "2": False}, {"2": {"with": 1, "line": amina, "words": ""}}),
+        alert_case("To a person: a circle forwarded and its line, by the forward id in its tag.", "person", [
+            file_row(1, "circle", "A", 0, circle),
+            file_row(2, "text", "A", 300, circle_line, header.rstrip("\n"))],
+            {"1": True, "2": False}, {"2": {"with": 1, "line": amina, "words": ""}}),
+        alert_case("To a person: a line of another forward alerts as a text.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, other_line, header + "The sea")],
+            {"1": True, "2": True}, {}),
+        alert_case("To a person: a file with no forward tag and a forwarded text after it alert each.", "person", [
+            file_row(1, "photo", "A", 0, bytes(range(32))),
+            file_row(2, "text", "A", 300, None, header + "The sea")],
+            {"1": True, "2": True}, {}),
+        alert_case("To a person: a line more than 30 minutes after its file alerts again.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", FORGET_MS + 1, line_tag, header + "The sea")],
+            {"1": True, "2": True}, {}),
+        alert_case("To a person: two forwards, each file with its line.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, line_tag, header + "The sea"),
+            file_row(3, "voice", "A", 400, second_file),
+            file_row(4, "text", "A", 600, other_line, MARK + "Forwarded from Bilal")],
+            {"1": True, "2": False, "3": True, "4": False},
+            {"2": {"with": 1, "line": amina, "words": "The sea"},
+             "4": {"with": 3, "line": {"shows": "said", "name": "Bilal"}, "words": ""}}),
+        alert_case("In a group: the first text of its author within 5 s that opens with a header alerts nobody; "
+                   "another member's text between alerts.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "B", 100, None, "Hello"),
+            file_row(3, "text", "A", 400, None, header + "The sea")],
+            {"1": True, "2": True, "3": False}, {"3": {"with": 1, "line": amina, "words": "The sea"}}),
+        alert_case("In a group: the first text of its author has no header: it alerts, as does the next.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, None, "Look"),
+            file_row(3, "text", "A", 600, None, header + "The sea")],
+            {"1": True, "2": True, "3": True}, {}),
+        alert_case("In a group: 5 s on the dot is still the line.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 5000, None, header.rstrip("\n"))],
+            {"1": True, "2": False}, {"2": {"with": 1, "line": amina, "words": ""}}),
+        alert_case("In a group: later than 5 s, the text alerts.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 5001, None, header.rstrip("\n"))],
+            {"1": True, "2": True}, {}),
+        alert_case("In a group: a private message and a place alert and are passed over to the line.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 100, None, header.rstrip("\n"), private=True),
+            file_row(3, "text", "A", 200, None, "khandaq-location:41.00000,29.00000", place=True),
+            file_row(4, "text", "A", 300, None, header.rstrip("\n"))],
+            {"1": True, "2": True, "3": True, "4": False}, {"4": {"with": 1, "line": amina, "words": ""}}),
+        alert_case("In a group: a file with no forward tag; the forwarded text after it alerts.", "group", [
+            file_row(1, "photo", "A", 0, bytes(range(32))),
+            file_row(2, "text", "A", 300, None, header + "The sea")],
+            {"1": True, "2": True}, {}),
+        alert_case("In a group: two forwards, each file with its line right after it.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, None, header + "The sea"),
+            file_row(3, "circle", "A", 400, circle),
+            file_row(4, "text", "A", 600, None, MARK + "Forwarded from Bilal")],
+            {"1": True, "2": False, "3": True, "4": False},
+            {"2": {"with": 1, "line": amina, "words": "The sea"},
+             "4": {"with": 3, "line": {"shows": "said", "name": "Bilal"}, "words": ""}}),
+    ]
+
+
+def unread_of(rows, where):
+    """How many of the unread rows of a chat count (docs/DESIGN-forward-multi.md 5.1, Unread): every unread row, but a
+    line whose file is unread too, joined by the rule of "files", counts with its file, once. An album with its caption
+    counts once by its own rule (DESIGN-media-albums.md 5.5), which these cases leave out."""
+    count = sum(1 for row in rows if not row.get("read"))
+    for at, row in enumerate(rows):
+        if row["kind"] == "text" or row.get("read"):
+            continue
+        tag = read_tag(bytes.fromhex(row["id"])) if row.get("id") else read_tag(b"")
+        line = line_of(rows, at, where) if says_a_line_follows(tag) else None
+        if line is not None and not next(one for one in rows if one["row"] == line).get("read"):
+            count -= 1
+    return count
+
+
+def unread_case(what, where, rows, counts):
+    """A chat whose rows are unread but those marked "read" and, written by hand, how many of them count."""
+    return {"what": what, "where": where, "rows": rows, "expected": counts}
+
+
+def unread_cases():
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    line_tag = forward_tag(FORWARD_ID, LINE_INDEX, RANDOM18)
+    second = bytes.fromhex("0807060504030201")
+    second_file = forward_tag(second, FILE_INDEX, RANDOM18)
+    other_line = forward_tag(second, LINE_INDEX, RANDOM18)
+    header = MARK + "Forwarded from Amina\n"
+    circle = bytes.fromhex("4B515601") + (7000).to_bytes(4, "big") + (640).to_bytes(2, "big") + bytes([0x01, 0]) + \
+        bytes.fromhex("1112131415161718") + bytes(12)
+    circle_line = forward_tag(bytes.fromhex("1112131415161718"), LINE_INDEX, RANDOM18)
+    album_first = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([0, 2, 0, 0x03]) + bytes(16)
+    album_item = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([1, 2, 0, 0x03]) + bytes(16)
+    return [
+        unread_case("To a person: a photo and its line count once.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea")], 1),
+        unread_case("To a person: the photo was read, its line came after: the line counts.", "person", [
+            file_row(1, "photo", "A", 0, file_tag, read=True),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea")], 1),
+        unread_case("To a person: the line came first and was read: the photo counts.", "person", [
+            file_row(1, "text", "A", 0, line_tag, header + "The sea", read=True),
+            file_row(2, "photo", "A", 9000, file_tag)], 1),
+        unread_case("To a person: a photo with its line and a text count twice.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea"),
+            file_row(3, "text", "A", 900, None, "Salam")], 2),
+        unread_case("To a person: two forwards count twice.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, line_tag, header + "The sea"),
+            file_row(3, "voice", "A", 400, second_file),
+            file_row(4, "text", "A", 600, other_line, MARK + "Forwarded from Bilal")], 2),
+        unread_case("To a person: a line of another forward counts on its own.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, other_line, header + "The sea")], 2),
+        unread_case("To a person: a circle forwarded and its line count once.", "person", [
+            file_row(1, "circle", "A", 0, circle),
+            file_row(2, "text", "A", 300, circle_line, header.rstrip("\n"))], 1),
+        unread_case("In a group: a photo, another member's text and the photo's line count twice.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "B", 100, None, "Hello"),
+            file_row(3, "text", "A", 400, None, header + "The sea")], 2),
+        unread_case("In a group: the first text of its author says no header: every row counts.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, None, "Look"),
+            file_row(3, "text", "A", 600, None, header + "The sea")], 3),
+        unread_case("In a group: later than 5 s the text is no line and counts.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 5001, None, header.rstrip("\n"))], 2),
+        unread_case("In a group: an album's line is its caption, which the album's rule counts: here every row.",
+                    "group", [
+            file_row(1, "photo", "A", 0, album_first),
+            file_row(2, "photo", "A", 100, album_item),
+            file_row(3, "text", "A", 300, None, header + "Our trip")], 3),
+    ]
+
+
+def wrong_unread_cases(all_unread):
+    for case in all_unread:
+        expected = case.pop("expected")
+        case["counts"] = unread_of(case["rows"], case["where"])
+        if case["counts"] != expected:
+            yield "unread: %s: %s, the reference %s" % (case["what"], expected, case["counts"])
+
+
+def wrong_alert_cases(all_alerts):
+    for case in all_alerts:
+        expected = case.pop("expected")
+        reference = alerts_of(case["rows"], case["where"])
+        case.update(reference)
+        if reference != expected:
+            yield "alert: %s: %s, the reference %s" % (case["what"], expected, reference)
 
 
 def wrong_file_cases(all_tags, all_lines, all_files):
@@ -860,6 +1129,19 @@ def glues():
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",
                      android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"],
                      desktop=["aForwardedFileGoesWithTheLineItsRowWrites"]),
+        replies.glue("unread", "Every case of the unread, through the client's own count: a file and its line count "
+                     "once in the list of chats, an album by its own rule, and opening a chat reads both; the desktop "
+                     "counts what alerts (the glue \"alert\").",
+                     android=["every_case_of_the_unread",
+                              "the_list_counts_a_file_with_its_line_once_and_opening_the_chat_reads_both"],
+                     ios=["testEveryCaseOfTheUnread", "testTheListCountsAFileWithItsLineOnceAndReadingReadsBoth"]),
+        replies.glue("alert", "Every case of the alerts, through the client's own gate as its notifications pass it: "
+                     "of a file that says a line follows and its line, the first to come alerts and the other nobody; "
+                     "on Android the second brings the chat's notification up to date, silently, with what it folds.",
+                     android=["every_case_of_the_alerts", "a_notification_passes_the_gate_of_the_line_after_the_album"],
+                     desktop=["everyCaseOfTheAlerts", "theSameRowAgainAlertsAsBeforeAndAPairIsForgotten"],
+                     ios=["testEveryCaseOfTheAlerts", "testTheSameRowAgainAlertsAsBeforeAndAPairIsForgotten",
+                          "testTheAppKeepsTheLineOfAForwardedFileSilent"]),
     ]
 
 
@@ -877,8 +1159,11 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("forward_vectors.json"))]
     all_reads, all_writes, all_glue = list(reads()), list(writes()), glues()
     all_tags, all_lines, all_files = tag_cases(), line_cases(), file_cases()
+    all_alerts, all_unread = alert_cases(), unread_cases()
     wrong = list(wrong_cases(all_reads, all_writes)) + list(wrong_words()) + list(missing_tests(all_glue))
     wrong += list(wrong_file_cases(all_tags, all_lines, all_files))
+    wrong += list(wrong_alert_cases(all_alerts))
+    wrong += list(wrong_unread_cases(all_unread))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -887,8 +1172,9 @@ def main(argv):
                        "nobody": NOBODY, "wireLanguages": WIRE_LANGUAGES, "unknownWords": replies.UNKNOWN_WORDS,
                        "selfWords": replies.SELF_WORDS,
                        "keys": KEYS, "reads": all_reads, "writes": all_writes, "tags": all_tags,
-                       "lines": all_lines, "files": all_files, "glue": all_glue,
-                       "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
+                       "lines": all_lines, "files": all_files, "forgetMs": FORGET_MS, "alerts": all_alerts,
+                       "unread": all_unread,
+                       "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:
             with open(path, encoding="utf-8") as handle:

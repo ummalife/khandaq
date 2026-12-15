@@ -240,6 +240,96 @@ final class ForwardLineUi
         return (line == null) ? null : shown(m, line);
     }
 
+    // ---- the unread count (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread) ----
+
+    /**
+     * The unread count of a person, {@code total} unread rows, a file and its line once: the unread files that say a
+     * line follows and the unread lines, found by their tags (ForwardLine.linesCountedWithTheirFiles).
+     */
+    static int countedFriendUnread(final String friendPubkey, final int total)
+    {
+        if ((total < 2) || (TrifaToxService.orma == null))
+        {
+            return total;
+        }
+        try
+        {
+            final List<ForwardLine.Row> rows = new ArrayList<>();
+            for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
+                    .is_newEq(true).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+            {
+                if (ForwardLineAlerts.saysALineFollows(ForwardLine.read(m.ft_id_anchor_hex)))
+                {
+                    rows.add(rowOf(m));
+                }
+            }
+            if (rows.isEmpty())
+            {
+                return total;
+            }
+            for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
+                    .is_newEq(true).msg_idv3_hashLike(ForwardLine.TAG_PREFIX_HEX + "%").toList())
+            {
+                rows.add(rowOf(m));
+            }
+            return Math.max(0, total - ForwardLine.linesCountedWithTheirFiles(rows, false));
+        }
+        catch (Exception e)
+        {
+            return total;
+        }
+    }
+
+    /**
+     * The unread count of a group, {@code total} unread rows, a file and its line once: the unread files that say a
+     * line follows and the unread texts that may be their lines, at most 5 s after one of them, in their order.
+     */
+    static int countedGroupUnread(final String groupIdentifierLower, final int total)
+    {
+        if ((total < 2) || (TrifaToxService.orma == null))
+        {
+            return total;
+        }
+        try
+        {
+            final List<ForwardLine.Row> rows = new ArrayList<>();
+            long first = Long.MAX_VALUE;
+            long last = Long.MIN_VALUE;
+            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+            {
+                final ForwardLine.Row row = rowOf(g);
+                if ((row != null) && ForwardLineAlerts.saysALineFollows(ForwardLine.read(row.id)))
+                {
+                    rows.add(row);
+                    first = Math.min(first, row.ms);
+                    last = Math.max(last, row.ms);
+                }
+            }
+            if (rows.isEmpty())
+            {
+                return total;
+            }
+            for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
+                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).toList())
+            {
+                final ForwardLine.Row row = rowOf(g);
+                if ((row != null) && (row.ms >= first) && (row.ms <= last + ForwardLine.LINE_MS))
+                {
+                    rows.add(row);
+                }
+            }
+            Collections.sort(rows, (a, b) -> Long.compare(a.ms, b.ms));
+            return Math.max(0, total - ForwardLine.linesCountedWithTheirFiles(rows, true));
+        }
+        catch (Exception e)
+        {
+            return total;
+        }
+    }
+
     /** The row id of the line of the file {@code id} of the chat or the group on screen, -1 for none. */
     static long lineIdOf(final boolean group, final long id)
     {

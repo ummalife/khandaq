@@ -279,5 +279,92 @@ QVector<int> linesOf(const QVector<Row>& rows, bool group)
     return out;
 }
 
+bool alertsWithItsLine(const QByteArray& fileId)
+{
+    const Tag tag = readTag(fileId);
+    return (tag.kind == Tag::Kind::Forward && tag.index == fileIndex)
+           || (tag.kind == Tag::Kind::Circle && tag.forwarded && !tag.forwardId.isEmpty());
+}
+
+void AlertGate::forget(qint64 nowMs)
+{
+    for (auto it = pairs.begin(); it != pairs.end();) {
+        const qint64 apart = nowMs - it->lastMs;
+        if (apart < 0 || apart > forgetMs) {
+            it = pairs.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    // A file waits for its line only lineMs (isLineOfGroupFile); it is let go with the pairs.
+    for (auto it = waiting.begin(); it != waiting.end();) {
+        const qint64 apart = nowMs - it->ms;
+        if (apart < 0 || apart > forgetMs) {
+            it = waiting.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+bool AlertGate::pairAlerts(const QString& chat, const QString& author, const QByteArray& forwardId,
+                           const QByteArray& id, qint64 nowMs)
+{
+    forget(nowMs);
+    const QString key = chat.toLower() + QLatin1Char('|') + author.toLower() + QLatin1Char('|')
+                        + QString::fromLatin1(forwardId.toHex());
+    Pair& pair = pairs[key];
+    if (pair.first.isEmpty()) {
+        pair.first = id;
+    }
+    pair.lastMs = nowMs;
+    return pair.first == id;
+}
+
+bool AlertGate::personFile(const QString& chat, const QString& author, const QByteArray& fileId,
+                           qint64 nowMs)
+{
+    if (!alertsWithItsLine(fileId)) {
+        return true;
+    }
+    return pairAlerts(chat, author, readTag(fileId).forwardId, fileId, nowMs);
+}
+
+bool AlertGate::personText(const QString& chat, const QString& author, const QByteArray& textId,
+                           qint64 nowMs)
+{
+    if (!isLineTag(textId)) {
+        return true;
+    }
+    return pairAlerts(chat, author, readTag(textId).forwardId, textId, nowMs);
+}
+
+void AlertGate::groupFile(const QString& chat, const QString& author, const QByteArray& fileId,
+                          qint64 nowMs)
+{
+    forget(nowMs);
+    if (alertsWithItsLine(fileId)) {
+        Waiting file;
+        file.fileId = fileId;
+        file.ms = nowMs;
+        waiting.insert(chat.toLower() + QLatin1Char('|') + author.toLower(), file);
+    }
+}
+
+bool AlertGate::groupText(const QString& chat, const QString& author, bool aside,
+                          const QString& text, qint64 nowMs)
+{
+    forget(nowMs);
+    if (aside) {
+        return true;
+    }
+    const QString key = chat.toLower() + QLatin1Char('|') + author.toLower();
+    if (!waiting.contains(key)) {
+        return true;
+    }
+    const Waiting file = waiting.take(key);
+    return !isLineOfGroupFile(file.fileId, file.ms, nowMs, text);
+}
+
 } // namespace FileLine
 } // namespace Air

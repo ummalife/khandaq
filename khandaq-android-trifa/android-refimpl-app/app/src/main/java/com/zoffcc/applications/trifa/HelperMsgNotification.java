@@ -590,8 +590,14 @@ public class HelperMsgNotification
                                       : HelperLocationMessage.previewText(context_s, notification_text);
             // KHANDAQ (owner task 4): one notification per media album, in its words (MediaAlbumAlerts).
             final MediaAlbumAlerts.Shown album = MediaAlbumAlerts.of(context_s, key, group_peer_key, event, shown_text);
-            show_msg_notification(notification_title, (album != null) ? album.text : shown_text, key, sent_at_ms,
-                                  group_peer_key, (album != null) ? album.event : event);
+            // KHANDAQ (15.12.2026): a forwarded file and its line alert once, the second folded into the notification
+            // of the first (ForwardLineAlerts, docs/DESIGN-forward-multi.md 5.1).
+            final ForwardLineAlerts.Shown line = (album != null) ? null
+                                                 : ForwardLineAlerts.of(context_s, key, group_peer_key, event,
+                                                                        notification_text, shown_text);
+            final String text = (album != null) ? album.text : (line != null) ? line.text : shown_text;
+            show_msg_notification(notification_title, text, key, sent_at_ms, group_peer_key,
+                                  (album != null) ? album.event : (line != null) ? line.event : event);
         }
         else if (action == NOTIFICATION_EDIT_ACTION_REMOVE.value)
         {

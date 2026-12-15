@@ -263,3 +263,109 @@ enum ForwardLine {
         return out
     }
 }
+
+extension ForwardLine {
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread; the cases are tools/forwards "unread"): of
+    /// `rows`, the unread rows of a chat in their order, how many are the line of a file among them that says a line
+    /// follows on its own (a single file's forward tag, a circle forwarded): each counts with its file, once. An
+    /// album's line is its caption, which the album's count takes (MediaAlbumLog.unreadCount).
+    static func linesCountedWithTheirFiles(_ rows: [Row?], isGroup: Bool) -> Int {
+        let lines = linesOf(rows, isGroup: isGroup)
+        return rows.indices.filter { index in
+            guard let row = rows[index], row.isFile, lines[index] != nil else {
+                return false
+            }
+            return ForwardLineAlertGate.alertsWithItsLine(row.id)
+        }.count
+    }
+}
+
+/// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Notifications; the cases are tools/forwards "alerts"): a
+/// forwarded file and its line alert once, as an album and its caption do (MediaAlbumAlertGate): of the two, joined by
+/// the rule of the line, the first to come alerts and the other alerts nobody, the first alert staying as it is. An
+/// album's line is its caption, which the album's gate takes. The same row again answers as it did the first time. A
+/// pair is remembered for `forgetMs` after the last of the two came. Main queue.
+final class ForwardLineAlertGate {
+    static let forgetMs: Int64 = 30 * 60 * 1000
+
+    private struct Pair {
+        /// The id of the row that came first, which alerted.
+        let first: String
+        var lastMs: Int64
+    }
+
+    private struct Waiting {
+        let fileId: String
+        let ms: Int64
+    }
+
+    /// A person's pairs, by chat, author and forward id.
+    private var pairs: [String: Pair] = [:]
+    /// In a group: the file whose line is its author's next text within `ForwardLine.lineMs`, by chat and author.
+    private var waiting: [String: Waiting] = [:]
+
+    /// A file whose alert takes its line with it: a single file's forward tag, or a circle forwarded.
+    static func alertsWithItsLine(_ hex: String?) -> Bool {
+        let tag = ForwardLine.readTag(hex: hex)
+        return (tag.kind == .forward && tag.index == ForwardLine.fileIndex)
+            || (tag.kind == .circle && tag.forwarded && tag.forwardId != nil)
+    }
+
+    /// A file of a person came with its id: whether it alerts.
+    func personFile(chat: String, author: String, id: String?, nowMs: Int64) -> Bool {
+        guard let id = id, ForwardLineAlertGate.alertsWithItsLine(id),
+              let forwardId = ForwardLine.readTag(hex: id).forwardId else {
+            return true
+        }
+        return pairAlerts(chat: chat, author: author, forwardId: forwardId, id: id, nowMs: nowMs)
+    }
+
+    /// A text of a person came with its msgV3 id: whether it alerts.
+    func personText(chat: String, author: String, id: String?, nowMs: Int64) -> Bool {
+        guard let id = id, ForwardLine.isLineTag(id), let forwardId = ForwardLine.readTag(hex: id).forwardId else {
+            return true
+        }
+        return pairAlerts(chat: chat, author: author, forwardId: forwardId, id: id, nowMs: nowMs)
+    }
+
+    /// A file of a group came: its author's next text may be its line.
+    func groupFile(chat: String, author: String, id: String?, nowMs: Int64) {
+        forget(nowMs)
+        guard let id = id, ForwardLineAlertGate.alertsWithItsLine(id) else {
+            return
+        }
+        waiting[ForwardLineAlertGate.key(chat, author)] = Waiting(fileId: id, ms: nowMs)
+    }
+
+    /// A text of a group came: whether it alerts. Not when it is the line of its author's file: their first text after
+    /// it, not `aside` (a private message or a place, passed over), 0 to `ForwardLine.lineMs` after the file, that
+    /// opens with header lines.
+    func groupText(chat: String, author: String, aside: Bool, text: String?, nowMs: Int64) -> Bool {
+        forget(nowMs)
+        guard !aside, let file = waiting.removeValue(forKey: ForwardLineAlertGate.key(chat, author)) else {
+            return true
+        }
+        return !ForwardLine.isLineOfGroupFile(fileHex: file.fileId, fileMs: file.ms, textMs: nowMs, text: text)
+    }
+
+    private func pairAlerts(chat: String, author: String, forwardId: String, id: String, nowMs: Int64) -> Bool {
+        forget(nowMs)
+        let key = ForwardLineAlertGate.key(chat, author) + "|" + forwardId.uppercased()
+        var pair = pairs[key] ?? Pair(first: id.uppercased(), lastMs: nowMs)
+        pair.lastMs = nowMs
+        pairs[key] = pair
+        return pair.first == id.uppercased()
+    }
+
+    private func forget(_ nowMs: Int64) {
+        pairs = pairs.filter {
+            nowMs - $0.value.lastMs >= 0 && nowMs - $0.value.lastMs <= ForwardLineAlertGate.forgetMs
+        }
+        // A file waits for its line only `ForwardLine.lineMs` (isLineOfGroupFile); it is let go with the pairs.
+        waiting = waiting.filter { nowMs - $0.value.ms >= 0 && nowMs - $0.value.ms <= ForwardLineAlertGate.forgetMs }
+    }
+
+    private static func key(_ chat: String, _ author: String) -> String {
+        return chat.lowercased() + "|" + author.lowercased()
+    }
+}

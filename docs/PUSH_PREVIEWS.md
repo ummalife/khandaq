@@ -212,9 +212,11 @@ a call to it rings nowhere, so a call that starts to someone online wakes their 
   above) and "Incoming call"; at No sender name "Khandaq" and "Incoming call". It is an ordinary notification on
   the chat's place: never a ringing screen, a full-screen intent, CallKit or an Answer button. Opening it opens the
   chat; the call connects only if the caller is still waiting when the app comes online.
-* A call's wake that comes more than 90 s after its `ts`, by the recipient's clock as it comes, is a missed call:
-  "Missed call" in place of "Incoming call", the rest as above (nothing at Off). It waited in the push service while
-  the phone was out of reach, and says what happened rather than call; the 90 s hold the clocks of two devices apart.
+* A call's wake asks the relay for an hour (`"ttl":3600`, WAKE.md section 4): a push service drops it once the
+  phone has been out of reach that long. One that comes more than 90 s after its `ts`, by the recipient's clock as
+  it comes, is a missed call: "Missed call" in place of "Incoming call", the rest as above (nothing at Off). It
+  waited in the push service while the phone was out of reach, and says what happened rather than call; the 90 s
+  hold the clocks of two devices apart.
 * A call's wake from a contact whose call already rings or goes on in the app shows nothing: the call is there.
   Android always; iOS while the app is in front (behind it, the system shows the alert before the app can say).
 * A client before R1 does not know the kind, cannot read the preview and shows the relay's generic text, which is

@@ -19,6 +19,7 @@
  "backoffFirstMs": 60000,
  "backoffMaxMs": 7200000,
  "addressDays": 180,
+ "callTtlS": 3600,
  "testSecret": "khandaq wake test secret",
  "tests": {
   "desktop": "khandaq-desktop/test/model/airwake_test.cpp",
@@ -366,6 +367,30 @@
    "body": "{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\"}",
    "authorization": "Bearer c13afc37dc3db60448268b062c41f01981ef80e3fe07569381004749011bc251",
    "preimage": "0123456789abcdef0123456789abcdef\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  },
+  {
+   "says": "W10: a call's wake with its preview asks for an hour",
+   "text": "https://push.khandaq.org/wake?r=0123456789abcdef0123456789abcdef&cap=Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "preview": "AQABAgMEBQYHCAkKC0cuZhE-AbCdEfGh",
+   "pid": "0123456789abcdef0123456789abcdef",
+   "ttl": 3600,
+   "body": "{\"r\":\"0123456789abcdef0123456789abcdef\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\",\"cap\":\"Qk3vN0b1Xc8sY2pL7tR5wE9uI4oA6zD1fG3hJ5kM7n0\",\"preview\":\"AQABAgMEBQYHCAkKC0cuZhE-AbCdEfGh\",\"pid\":\"0123456789abcdef0123456789abcdef\",\"ttl\":3600}",
+   "authorization": "Bearer c13afc37dc3db60448268b062c41f01981ef80e3fe07569381004749011bc251",
+   "preimage": "0123456789abcdef0123456789abcdef\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
+  },
+  {
+   "says": "W10: a call's wake without a preview asks for its hour all the same",
+   "text": "https://push.khandaq.org/toxfcm/fcm.php?type=1&id=fT3x9aQ_Rk-2:APA91bH.example-token_0123456789",
+   "sender": "7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334",
+   "ts": 1765700000,
+   "url": "https://push.khandaq.org/wake",
+   "ttl": 3600,
+   "body": "{\"token\":\"fT3x9aQ_Rk-2:APA91bH.example-token_0123456789\",\"sender\":\"7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\",\"ttl\":3600}",
+   "authorization": "Bearer 070009726e33f64ca1c19027eafab27ff3c3f32e794f10fca4b7ac11d3c6799a",
+   "preimage": "fT3x9aQ_Rk-2:APA91bH.example-token_0123456789\n7E5A6B1C2D3E4F50617283940A1B2C3D4E5F60718293A4B5C6D7E8F901122334\n1765700000"
   }
  ],
  "answers": [

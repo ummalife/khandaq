@@ -47,6 +47,7 @@ RETRY_MS = 60 * SECOND
 BACKOFF_FIRST_MS = MINUTE
 BACKOFF_MAX_MS = 2 * HOUR
 ADDRESS_DAYS = 180
+CALL_TTL_S = 3600     # W10: what a call's wake asks the push services to keep it for (section 4)
 
 T0 = 1_765_700_000_000  # 14 December 2026, 08:13:20 UTC: the clock of every schedule starts here
 TEST_SECRET = "khandaq wake test secret"
@@ -129,11 +130,17 @@ def percent_decoded(value):
 
 # ---------------------------------------------------------------------------------------------- the request
 
-def body(address, sender):
+def body(address, sender, preview="", pid="", ttl=0):
+    """Section 4: the address, our key, the capability; the preview and its event id when there are both
+    (PUSH_PREVIEWS.md); the lifetime of a call's wake (W10) when there is one."""
     first = '"r"' if address["kind"] == "route" else '"token"'
     text = "{" + first + ":" + json.dumps(address["id"]) + ',"sender":' + json.dumps(sender)
     if address["cap"]:
         text += ',"cap":' + json.dumps(address["cap"])
+    if preview and pid:
+        text += ',"preview":' + json.dumps(preview) + ',"pid":' + json.dumps(pid)
+    if ttl:
+        text += ',"ttl":' + str(ttl)
     return (text + "}").encode("utf-8")
 
 
@@ -433,18 +440,27 @@ def address_vectors():
 
 def request_vectors():
     out = []
-    for says, text, sender in [
-        ("a route with its capability", ROUTE_PREFIX + "r=" + ROUTE + "&cap=" + CAP, OUR_KEY),
-        ("a route without one", ROUTE_PREFIX + "r=" + ROUTE, OUR_KEY),
-        ("a token with its capability", TOKEN_PREFIX + "type=1&id=" + TOKEN + "&cap=" + CAP, OUR_KEY),
-        ("a from= of the address is not the sender", ROUTE_PREFIX + "r=" + ROUTE + "&from=" + "AB" * 32, OUR_KEY),
+    preview = "AQABAgMEBQYHCAkKC0cuZhE-AbCdEfGh"  # what the relay keeps as a preview: 24 to 1400 of base64url
+    pid = "0123456789abcdef0123456789abcdef"
+    for says, text, sender, extra in [
+        ("a route with its capability", ROUTE_PREFIX + "r=" + ROUTE + "&cap=" + CAP, OUR_KEY, {}),
+        ("a route without one", ROUTE_PREFIX + "r=" + ROUTE, OUR_KEY, {}),
+        ("a token with its capability", TOKEN_PREFIX + "type=1&id=" + TOKEN + "&cap=" + CAP, OUR_KEY, {}),
+        ("a from= of the address is not the sender", ROUTE_PREFIX + "r=" + ROUTE + "&from=" + "AB" * 32, OUR_KEY, {}),
+        ("W10: a call's wake with its preview asks for an hour", ROUTE_PREFIX + "r=" + ROUTE + "&cap=" + CAP, OUR_KEY,
+         {"preview": preview, "pid": pid, "ttl": CALL_TTL_S}),
+        ("W10: a call's wake without a preview asks for its hour all the same", TOKEN_PREFIX + "type=1&id=" + TOKEN,
+         OUR_KEY, {"ttl": CALL_TTL_S}),
     ]:
         address, _ = read_address(text.encode("utf-8"))
         ts = 1765700000
-        out.append({"says": says, "text": text, "sender": sender, "ts": ts, "url": WAKE_URL,
-                    "body": body(address, sender).decode("utf-8"),
-                    "authorization": "Bearer " + signature(TEST_SECRET, address, sender, ts),
-                    "preimage": address["id"] + "\n" + sender + "\n" + str(ts)})
+        case = {"says": says, "text": text, "sender": sender, "ts": ts, "url": WAKE_URL}
+        case.update(extra)
+        case.update({"body": body(address, sender, extra.get("preview", ""), extra.get("pid", ""),
+                                  extra.get("ttl", 0)).decode("utf-8"),
+                     "authorization": "Bearer " + signature(TEST_SECRET, address, sender, ts),
+                     "preimage": address["id"] + "\n" + sender + "\n" + str(ts)})
+        out.append(case)
     return out
 
 
@@ -587,6 +603,7 @@ def build():
         "backoffFirstMs": BACKOFF_FIRST_MS,
         "backoffMaxMs": BACKOFF_MAX_MS,
         "addressDays": ADDRESS_DAYS,
+        "callTtlS": CALL_TTL_S,
         "testSecret": TEST_SECRET,
         "tests": TEST_FILES,
         "addresses": address_vectors(),

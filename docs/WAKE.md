@@ -116,7 +116,7 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
   id of its own: outside the plan, it moves no slot, and it is the one wake that goes to someone online (W2 does not
   hold it); W3, W7 and W8 do, and one that cannot go then is dropped. A wake of the plan whose newest thing (W1) is
   Wait and call carries the call preview too, one event id for the whole wait; a newer text's carries the text's. A
-  group call wakes nobody.
+  group call wakes nobody. Every call's wake asks the push services to keep it an hour (`"ttl":3600`, section 4).
 
 Previews, reactions, groups and files follow PUSH_PREVIEWS.md on every client, the desktop's since 15.12.2026: a
 text's wake carries its preview when the contact's key of 190/01 is known (Wait and call's, the call's: W10); a
@@ -131,7 +131,11 @@ section 4 and adds the fields of PUSH_PREVIEWS.md.
 
 - Body, in this order, no spaces: `{"r":"<route id>","sender":"<64 hex>","cap":"<cap>"}` for a route address,
   `{"token":"<id>","sender":"<64 hex>","cap":"<cap>"}` for a token address; `cap` only when the address has one.
-  `sender` is our own public key in upper-case hex (D2): iOS ends its wake by it and opens the chat it names.
+  `sender` is our own public key in upper-case hex (D2): iOS ends its wake by it and opens the chat it names. Then
+  `,"preview":"…","pid":"…"` when the wake carries a preview (PUSH_PREVIEWS.md), and last, for a call's wake (W10),
+  `,"ttl":3600`: the push services keep it an hour for a phone out of reach, then drop it, as an "Incoming call"
+  later than that calls nobody (the relay hands it on as `android.ttl` and `apns-expiration`, PUSH_RELAY.md; one
+  that does not take it yet ignores it). A call's wake asks for its hour with a preview or without one.
 - `Content-Type: application/json; charset=utf-8`; `User-Agent` the phones'
   (`Mozilla/5.0 (Windows NT 6.1; rv:60.0) Gecko/20100101 Firefox/60.0`), so that the relay's log does not tell a
   desktop from a phone; `Accept-Language: *`; no cookie, no cache, no redirect followed, at most 8 KiB of the answer
@@ -247,7 +251,8 @@ keeps addresses in a plain file, as it keeps its history.
 
 - `addresses`: the bytes of a packet 181 after its id, and what is kept of them (kind, id, capability) or the code of
   the rule that refuses them;
-- `requests`: the body and the signature of a wake under the test secret, byte for byte;
+- `requests`: the body and the signature of a wake under the test secret, byte for byte, a call's with its preview
+  and its `ttl` too (W10);
 - `answers`: what each status means (W7);
 - `schedules`: profiles in time, their events and answers, and the wakes they give; an event `"ring"` is a call that
   starts to the contact (W10).

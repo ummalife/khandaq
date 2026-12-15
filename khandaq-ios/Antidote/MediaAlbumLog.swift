@@ -329,25 +329,28 @@ final class MediaAlbumLog {
     // MARK: - Counting
 
     /// KHANDAQ (media albums, section 5.5): of `messages`, the unread rows of one chat, those that count: an album with
-    /// its caption counts once. `countsAsUnread` says which rows count at all, `withheld` what build's does.
+    /// its caption counts once, and so does a forwarded file with its line (docs/DESIGN-forward-multi.md 5.1).
+    /// `countsAsUnread` says which rows count at all, `withheld` what build's does.
     static func unreadCount(of messages: [OCTMessageAbstract], isGroup: Bool,
                             countsAsUnread: (OCTMessageAbstract) -> Bool,
                             withheld: (OCTMessageAbstract) -> Bool) -> Int {
         let counted = messages.filter { !$0.isInvalidated && countsAsUnread($0) }
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): and a forwarded file with its line once.
+        let lines = ForwardLineLog.linesCountedWithTheirFiles(counted, isGroup: isGroup, withheld: withheld)
         let tagged = counted.contains { message in
             let id = message.messageFile.flatMap { isGroup ? $0.groupMsgIdHashHex : $0.fileIdHex }
                 ?? (isGroup ? nil : message.messageText?.msgv3HashHex)
             return id?.uppercased().hasPrefix(tagPrefix) == true
         }
         guard tagged else {
-            return counted.count
+            return counted.count - lines
         }
         let ordered = counted.sorted { ($0.sortTimestamp, $0.dateInterval) < ($1.sortTimestamp, $1.dateInterval) }
         let rows = ordered.enumerated().map { place, message in
             row(of: message, n: place, isGroup: isGroup, motion: MediaAlbumMotion(), withheld: withheld)
         }
         let assembly = MediaAlbum.assemble(personChat: !isGroup, nowMs: 0, rows: rows)
-        return counted.count - assembly.hidden.count
+        return counted.count - assembly.hidden.count - lines
     }
 
     /// KHANDAQ (media albums, section 5.5): what the list of chats says of `message`, the last of its chat, when it is a

@@ -138,6 +138,59 @@ public class ForwardLineAlertsTest
         assertNull(ForwardLineAlerts.of(gate, ForwardLineAlerts.ENGLISH, CHAT, null, null, "x", "x", 0L));
     }
 
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): every case of "unread", the unread rows of each
+     * chat in their order as the count reads them: a file and its line count once.
+     */
+    @Test
+    public void every_case_of_the_unread()
+    {
+        int cases = 0;
+        for (final JsonElement one : vectors().getAsJsonArray("unread"))
+        {
+            final JsonObject c = one.getAsJsonObject();
+            final boolean group = c.get("where").getAsString().equals("group");
+            final java.util.List<ForwardLine.Row> unread = new java.util.ArrayList<>();
+            for (final JsonElement r : c.getAsJsonArray("rows"))
+            {
+                final JsonObject row = r.getAsJsonObject();
+                if (row.has("read") && row.get("read").getAsBoolean())
+                {
+                    continue;
+                }
+                unread.add(new ForwardLine.Row(!row.get("kind").getAsString().equals("text"),
+                                               row.get("author").getAsString(), row.get("ms").getAsLong(),
+                                               row.get("id").isJsonNull() ? null : row.get("id").getAsString(),
+                                               row.has("text") ? row.get("text").getAsString() : null,
+                                               (row.has("private") && row.get("private").getAsBoolean())
+                                               || (row.has("place") && row.get("place").getAsBoolean())));
+            }
+            assertEquals(c.get("what").getAsString(), c.get("counts").getAsInt(),
+                         unread.size() - ForwardLine.linesCountedWithTheirFiles(unread, group));
+            cases++;
+        }
+        assertTrue(cases >= 11);
+    }
+
+    /**
+     * KHANDAQ (15.12.2026): the list of chats counts a file and its line once, after an album with its caption; and
+     * opening a chat reads every row of it at once, the line with its file.
+     */
+    @Test
+    public void the_list_counts_a_file_with_its_line_once_and_opening_the_chat_reads_both()
+    {
+        final String list = bare(read(JAVA + "ChatListUiHelper.java"));
+        assertInOrder(list, "count=MediaAlbumUi.countedFriendUnread(friendPubkey,count);",
+                      "count=ForwardLineUi.countedFriendUnread(friendPubkey,count);");
+        assertInOrder(list, "count=MediaAlbumUi.countedGroupUnread(lower,count);",
+                      "count=ForwardLineUi.countedGroupUnread(lower,count);");
+        assertTrue(bare(read(JAVA + "MessageListFragment.java"))
+                           .contains("orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(false).execute();"));
+        assertTrue(bare(read(JAVA + "GroupMessageListFragment.java"))
+                           .contains("orma.updateGroupMessage().group_identifierEq(current_group_id.toLowerCase())"
+                                     + ".is_new(false).execute();"));
+    }
+
     /** The words of the notification of a file of {@code kind}, as the app puts a label on a file. */
     private static String label(final String kind)
     {

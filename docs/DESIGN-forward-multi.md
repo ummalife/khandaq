@@ -231,7 +231,12 @@ minutes after the last of the two came; after that each alerts as any message. A
 DESIGN-media-albums.md 5.5 folds. Rows that alert nobody anyway (a muted chat, Only when someone mentions you, a hidden
 member) fold nothing either.
 
-The cases: `tools/forwards` (`tags`, `lines`, `files`, `alerts`).
+**Unread** (15.12.2026). A file and its line count as one unread message, as an album with its caption does
+(DESIGN-media-albums.md 5.5): of the unread rows of a chat, a line whose file is unread too, joined by the rule above,
+counts with its file, once; a line that comes after its file was read counts, as the news of that file. Opening the
+chat reads both at once. The desktop counts what alerts, so its gate of the notifications counts the pair once.
+
+The cases: `tools/forwards` (`tags`, `lines`, `files`, `alerts`, `unread`).
 
 ## 6. After Send
 

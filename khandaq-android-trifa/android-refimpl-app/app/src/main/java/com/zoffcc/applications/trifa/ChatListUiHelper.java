@@ -68,6 +68,8 @@ final class ChatListUiHelper
             count = AutoDeleteFriend.unread(friendPubkey, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
             count = MediaAlbumUi.countedFriendUnread(friendPubkey, count);
+            // KHANDAQ (15.12.2026): and a forwarded file with its line (docs/DESIGN-forward-multi.md 5.1, Unread).
+            count = ForwardLineUi.countedFriendUnread(friendPubkey, count);
         }
         catch (Exception ignored)
         {
@@ -98,6 +100,8 @@ final class ChatListUiHelper
             count = AutoDeleteGroup.unread(lower, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
             count = MediaAlbumUi.countedGroupUnread(lower, count);
+            // KHANDAQ (15.12.2026): and a forwarded file with its line (docs/DESIGN-forward-multi.md 5.1, Unread).
+            count = ForwardLineUi.countedGroupUnread(lower, count);
         }
         catch (Exception ignored)
         {

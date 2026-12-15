@@ -30,6 +30,8 @@ final class ForwardLine
     static final int LINE = 0xFF;
     /** How far after its file the line of a group's file may be dated (the caption's 5 s, tools/replies). */
     static final long LINE_MS = 5_000L;
+    /** KHANDAQ (15.12.2026): the start of every forward tag in hex, "KQF" and version 1, as a query looks for one. */
+    static final String TAG_PREFIX_HEX = "4B514601";
 
     private static final byte[] MAGIC = {0x4B, 0x51, 0x46};
     private static final byte[] ALBUM_MAGIC = {0x4B, 0x51, 0x41};
@@ -315,6 +317,27 @@ final class ForwardLine
             }
         }
         return out;
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): of {@code unread}, the unread rows of a chat in
+     * their order, how many are the line of a file among them that says a line follows on its own (the forward tag of a
+     * file, a circle forwarded): each counts with its file, once. An album's line is its caption, which the album's
+     * rule counts (MediaAlbum.countedUnread).
+     */
+    static int linesCountedWithTheirFiles(final java.util.List<Row> unread, final boolean group)
+    {
+        final int[] lines = linesOf(unread, group);
+        int counted = 0;
+        for (int i = 0; i < unread.size(); i++)
+        {
+            final Row row = unread.get(i);
+            if ((row != null) && row.file && (lines[i] >= 0) && ForwardLineAlerts.saysALineFollows(read(row.id)))
+            {
+                counted++;
+            }
+        }
+        return counted;
     }
 
     /** Whether {@code idHex}, the id a text travels with, is the forward tag of a line. */

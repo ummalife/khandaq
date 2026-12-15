@@ -844,6 +844,86 @@ final class ForwardVectorsTests: XCTestCase {
                        "the line alerts, the photo does not, or the plain text is kept silent")
     }
 
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): every case of "unread", the unread rows of each
+    /// chat in their order as the count reads them: a file and its line count once.
+    func testEveryCaseOfTheUnread() throws {
+        let cases = try XCTUnwrap(try Self.vectors()["unread"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 11)
+        var wrong: [String] = []
+        for one in cases {
+            let isGroup = one["where"] as? String == "group"
+            var unread = one
+            unread["rows"] = (one["rows"] as? [[String: Any]] ?? []).filter { $0["read"] as? Bool != true }
+            let rows = Self.fileRows(unread).rows
+            let counted = rows.count - ForwardLine.linesCountedWithTheirFiles(rows, isGroup: isGroup)
+            if counted != (one["counts"] as? NSNumber)?.intValue {
+                wrong.append("\(one["what"] as? String ?? ""): \(counted)")
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (15.12.2026): the count of the list of chats (ChatListContent.unreadCount) counts a person's forwarded
+    /// photo with its line once, and the line alone once its photo was read; reading the chat to its end, as opening it
+    /// does, reads both.
+    func testTheListCountsAFileWithItsLineOnceAndReadingReadsBoth() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("line-unread-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(
+            databaseFileURL: folder.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "3C7C", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let start = Date().timeIntervalSince1970 - 100
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        let photo = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "sea.jpg"
+        file.fileType = .ready
+        file.fileIdHex = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex)
+        photo.messageFile = file
+        let line = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = ForwardHeaders.mark + "Forwarded from Bilal\nThe sea"
+        text.msgv3HashHex = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex)
+        line.messageText = text
+        let plain = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let words = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        words.text = "Salam"
+        plain.messageText = words
+        for (index, message) in [photo, line, plain].enumerated() {
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            message.dateInterval = start + TimeInterval(index * 10)
+            message.sortTimestamp = message.dateInterval
+            realm.add(message)
+        }
+        chat.lastReadDateInterval = start - 10
+        try realm.commitWriteTransaction()
+        XCTAssertEqual(ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: objects), 2,
+                       "the photo with its line and the text")
+        realm.beginWriteTransaction()
+        chat.lastReadDateInterval = start + 5
+        try realm.commitWriteTransaction()
+        XCTAssertEqual(ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: objects), 2,
+                       "the line, which came after its photo was read, and the text")
+        realm.beginWriteTransaction()
+        chat.lastReadDateInterval = start + 30
+        try realm.commitWriteTransaction()
+        XCTAssertEqual(ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: objects), 0)
+    }
+
     /// The rows of a case of the files, their numbers and their kinds.
     private static func fileRows(_ one: [String: Any]) -> (rows: [ForwardLine.Row?], numbers: [Int], kinds: [String]) {
         var rows: [ForwardLine.Row?] = []

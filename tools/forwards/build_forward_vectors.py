@@ -65,6 +65,10 @@ true or false), and what each row that alerts nobody folds into the notification
 row of the other of its pair ("with"), the "line" over the file as "files" shows it and the "words" after the header
 of the line, a picture's caption ("" for none).
 
+The unread count (docs/DESIGN-forward-multi.md 5.1, Unread): a file and its line count as one unread message, as an
+album with its caption does. "unread" are chats whose rows are unread but those marked "read", and how many of them
+count ("counts"): every unread row, but a line whose file is unread too, joined by the rule of "files".
+
 "glue" is what a client does round the functions, in words, with the tests that hold each client to it: none in a
 client that has no port of the rule yet. What a case comes to is written by hand and must be what the reference says,
 and a test that is named must be in a file of its client.
@@ -679,7 +683,7 @@ def line_cases():
     ]
 
 
-def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=False):
+def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=False, read=False):
     one = {"row": row, "kind": kind, "author": author, "ms": ms, "id": tag.hex().upper() if tag else None}
     if text is not None:
         one["text"] = text
@@ -687,6 +691,8 @@ def file_row(row, kind, author, ms, tag=None, text=None, private=False, place=Fa
         one["private"] = True
     if place:
         one["place"] = True
+    if read:
+        one["read"] = True
     return one
 
 
@@ -922,6 +928,90 @@ def alert_cases():
     ]
 
 
+def unread_of(rows, where):
+    """How many of the unread rows of a chat count (docs/DESIGN-forward-multi.md 5.1, Unread): every unread row, but a
+    line whose file is unread too, joined by the rule of "files", counts with its file, once. An album with its caption
+    counts once by its own rule (DESIGN-media-albums.md 5.5), which these cases leave out."""
+    count = sum(1 for row in rows if not row.get("read"))
+    for at, row in enumerate(rows):
+        if row["kind"] == "text" or row.get("read"):
+            continue
+        tag = read_tag(bytes.fromhex(row["id"])) if row.get("id") else read_tag(b"")
+        line = line_of(rows, at, where) if says_a_line_follows(tag) else None
+        if line is not None and not next(one for one in rows if one["row"] == line).get("read"):
+            count -= 1
+    return count
+
+
+def unread_case(what, where, rows, counts):
+    """A chat whose rows are unread but those marked "read" and, written by hand, how many of them count."""
+    return {"what": what, "where": where, "rows": rows, "expected": counts}
+
+
+def unread_cases():
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    line_tag = forward_tag(FORWARD_ID, LINE_INDEX, RANDOM18)
+    second = bytes.fromhex("0807060504030201")
+    second_file = forward_tag(second, FILE_INDEX, RANDOM18)
+    other_line = forward_tag(second, LINE_INDEX, RANDOM18)
+    header = MARK + "Forwarded from Amina\n"
+    circle = bytes.fromhex("4B515601") + (7000).to_bytes(4, "big") + (640).to_bytes(2, "big") + bytes([0x01, 0]) + \
+        bytes.fromhex("1112131415161718") + bytes(12)
+    circle_line = forward_tag(bytes.fromhex("1112131415161718"), LINE_INDEX, RANDOM18)
+    album_first = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([0, 2, 0, 0x03]) + bytes(16)
+    album_item = bytes.fromhex("4B514101") + bytes.fromhex("A1A2A3A4A5A6A7A8") + bytes([1, 2, 0, 0x03]) + bytes(16)
+    return [
+        unread_case("To a person: a photo and its line count once.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea")], 1),
+        unread_case("To a person: the photo was read, its line came after: the line counts.", "person", [
+            file_row(1, "photo", "A", 0, file_tag, read=True),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea")], 1),
+        unread_case("To a person: the line came first and was read: the photo counts.", "person", [
+            file_row(1, "text", "A", 0, line_tag, header + "The sea", read=True),
+            file_row(2, "photo", "A", 9000, file_tag)], 1),
+        unread_case("To a person: a photo with its line and a text count twice.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 400, line_tag, header + "The sea"),
+            file_row(3, "text", "A", 900, None, "Salam")], 2),
+        unread_case("To a person: two forwards count twice.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 200, line_tag, header + "The sea"),
+            file_row(3, "voice", "A", 400, second_file),
+            file_row(4, "text", "A", 600, other_line, MARK + "Forwarded from Bilal")], 2),
+        unread_case("To a person: a line of another forward counts on its own.", "person", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, other_line, header + "The sea")], 2),
+        unread_case("To a person: a circle forwarded and its line count once.", "person", [
+            file_row(1, "circle", "A", 0, circle),
+            file_row(2, "text", "A", 300, circle_line, header.rstrip("\n"))], 1),
+        unread_case("In a group: a photo, another member's text and the photo's line count twice.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "B", 100, None, "Hello"),
+            file_row(3, "text", "A", 400, None, header + "The sea")], 2),
+        unread_case("In a group: the first text of its author says no header: every row counts.", "group", [
+            file_row(1, "photo", "A", 0, file_tag),
+            file_row(2, "text", "A", 300, None, "Look"),
+            file_row(3, "text", "A", 600, None, header + "The sea")], 3),
+        unread_case("In a group: later than 5 s the text is no line and counts.", "group", [
+            file_row(1, "voice", "A", 0, file_tag),
+            file_row(2, "text", "A", 5001, None, header.rstrip("\n"))], 2),
+        unread_case("In a group: an album's line is its caption, which the album's rule counts: here every row.",
+                    "group", [
+            file_row(1, "photo", "A", 0, album_first),
+            file_row(2, "photo", "A", 100, album_item),
+            file_row(3, "text", "A", 300, None, header + "Our trip")], 3),
+    ]
+
+
+def wrong_unread_cases(all_unread):
+    for case in all_unread:
+        expected = case.pop("expected")
+        case["counts"] = unread_of(case["rows"], case["where"])
+        if case["counts"] != expected:
+            yield "unread: %s: %s, the reference %s" % (case["what"], expected, case["counts"])
+
+
 def wrong_alert_cases(all_alerts):
     for case in all_alerts:
         expected = case.pop("expected")
@@ -1039,6 +1129,12 @@ def glues():
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",
                      android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"],
                      desktop=["aForwardedFileGoesWithTheLineItsRowWrites"]),
+        replies.glue("unread", "Every case of the unread, through the client's own count: a file and its line count "
+                     "once in the list of chats, an album by its own rule, and opening a chat reads both; the desktop "
+                     "counts what alerts (the glue \"alert\").",
+                     android=["every_case_of_the_unread",
+                              "the_list_counts_a_file_with_its_line_once_and_opening_the_chat_reads_both"],
+                     ios=["testEveryCaseOfTheUnread", "testTheListCountsAFileWithItsLineOnceAndReadingReadsBoth"]),
         replies.glue("alert", "Every case of the alerts, through the client's own gate as its notifications pass it: "
                      "of a file that says a line follows and its line, the first to come alerts and the other nobody; "
                      "on Android the second brings the chat's notification up to date, silently, with what it folds.",
@@ -1063,10 +1159,11 @@ def main(argv):
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("forward_vectors.json"))]
     all_reads, all_writes, all_glue = list(reads()), list(writes()), glues()
     all_tags, all_lines, all_files = tag_cases(), line_cases(), file_cases()
-    all_alerts = alert_cases()
+    all_alerts, all_unread = alert_cases(), unread_cases()
     wrong = list(wrong_cases(all_reads, all_writes)) + list(wrong_words()) + list(missing_tests(all_glue))
     wrong += list(wrong_file_cases(all_tags, all_lines, all_files))
     wrong += list(wrong_alert_cases(all_alerts))
+    wrong += list(wrong_unread_cases(all_unread))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
@@ -1076,6 +1173,7 @@ def main(argv):
                        "selfWords": replies.SELF_WORDS,
                        "keys": KEYS, "reads": all_reads, "writes": all_writes, "tags": all_tags,
                        "lines": all_lines, "files": all_files, "forgetMs": FORGET_MS, "alerts": all_alerts,
+                       "unread": all_unread,
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:
         if check:

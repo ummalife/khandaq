@@ -264,6 +264,22 @@ enum ForwardLine {
     }
 }
 
+extension ForwardLine {
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread; the cases are tools/forwards "unread"): of
+    /// `rows`, the unread rows of a chat in their order, how many are the line of a file among them that says a line
+    /// follows on its own (a single file's forward tag, a circle forwarded): each counts with its file, once. An
+    /// album's line is its caption, which the album's count takes (MediaAlbumLog.unreadCount).
+    static func linesCountedWithTheirFiles(_ rows: [Row?], isGroup: Bool) -> Int {
+        let lines = linesOf(rows, isGroup: isGroup)
+        return rows.indices.filter { index in
+            guard let row = rows[index], row.isFile, lines[index] != nil else {
+                return false
+            }
+            return ForwardLineAlertGate.alertsWithItsLine(row.id)
+        }.count
+    }
+}
+
 /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Notifications; the cases are tools/forwards "alerts"): a
 /// forwarded file and its line alert once, as an album and its caption do (MediaAlbumAlertGate): of the two, joined by
 /// the rule of the line, the first to come alerts and the other alerts nobody, the first alert staying as it is. An

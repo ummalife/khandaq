@@ -28,6 +28,9 @@ public class PushPreviewPayloadTest
     private static final String THUMBS_UP = "\uD83D\uDC4D";
     private static final String HASH = repeat("ab", 32);
     private static final String CHAT_ID = repeat("0f", 32);
+    /** U+1D49C: one character of 4 bytes of UTF-8, as the vectors of docs/PUSH_PREVIEWS.md write it (A). */
+    private static final String SCRIPT_A = "\uD835\uDC9C";
+    private static final String VECTOR_GID = "0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20";
 
     // ---- the bytes ----
 
@@ -218,21 +221,120 @@ public class PushPreviewPayloadTest
     }
 
     @Test
-    public void the_names_give_way_after_the_text()
+    public void the_name_of_the_sender_is_never_cut()
     {
-        // 48 families of 25 bytes each are 1200 bytes: the text goes, the group name goes, the name is cut.
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md "Over 900 bytes"): 48 families of 25 bytes each are 1200 bytes:
+        // the text goes, the group name goes, the name stays whole, and a preview that still does not fit is not sent.
         final PushPreviewPayload p = PushPreviewPayload.text("hello", HASH, repeat(FAMILY, 48), 1L)
                                                        .inGroup(repeat(FAMILY, 48), CHAT_ID);
-        final byte[] json = p.toJson();
-        assertNotNull(json);
-        assertTrue(json.length <= PushPreviewPayload.MAX_PLAINTEXT_BYTES);
+        assertNull(p.toJson());
         assertNull(p.body);
         assertNull(p.groupName);
-        assertEquals(0, p.senderName.length() % FAMILY.length());
-        assertTrue(p.senderName.length() > 0);
+        assertEquals(repeat(FAMILY, 48), p.senderName);
+    }
+
+    // ---- a forwarded file (docs/PUSH_PREVIEWS.md, Test vectors) ----
+
+    @Test
+    public void the_wake_of_a_forwarded_file_says_whom_its_line_names_and_its_words()
+    {
+        final PushPreviewPayload p = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, "dunes.png", HASH, "Isa",
+                                                             1763571600L)
+                                                       .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
+        assertEquals("Amina", p.forwardName);
+        assertEquals("The sea at dawn", p.forwardCaption);
+        final byte[] json = p.toJson();
+        assertTrue(new String(json, StandardCharsets.UTF_8).endsWith(",\"fn\":\"Amina\",\"fc\":\"The sea at dawn\"}"));
         final PushPreviewPayload read = PushPreviewPayload.parse(json);
-        assertEquals(p.senderName, read.senderName);
-        assertEquals(repeat("0F", 32), read.groupId);
+        assertEquals("Amina", read.forwardName);
+        assertEquals("The sea at dawn", read.forwardCaption);
+    }
+
+    @Test
+    public void a_line_that_names_nobody_says_so_and_a_text_that_is_no_line_says_nothing()
+    {
+        final PushPreviewPayload nobody = PushPreviewPayload.file(PushPreviewPayload.KIND_VOICE, null, HASH, "Isa", 1L)
+                                                            .forwardedWith("\u21AA Forwarded");
+        assertEquals("", nobody.forwardName);
+        assertNull(nobody.forwardCaption);
+        final byte[] json = nobody.toJson();
+        assertTrue(new String(json, StandardCharsets.UTF_8).endsWith(",\"fn\":\"\"}"));
+        assertEquals("", PushPreviewPayload.parse(json).forwardName);
+        final PushPreviewPayload plain = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, HASH, "Isa", 1L)
+                                                           .forwardedWith("The sea at dawn");
+        assertNull(plain.forwardName);
+        assertFalse(new String(plain.toJson(), StandardCharsets.UTF_8).contains("\"fn\""));
+        assertNull(PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, HASH, "Isa", 1L).forwardedWith(null)
+                                     .forwardName);
+    }
+
+    @Test
+    public void a_forwarded_album_keeps_its_words_in_ac_and_whom_its_line_names_in_fn()
+    {
+        final MediaAlbum.Tag tag = MediaAlbum.readTag("4B514101" + "0102030405060708" + "00030001" + repeat("A0", 16),
+                                                      MediaAlbum.Where.FILE);
+        assertNotNull(tag);
+        final PushPreviewPayload p = PushPreviewPayload.file(PushPreviewPayload.KIND_PHOTO, null, HASH, "Isa", 1L)
+                                                       .inAlbum(tag, "The sea at dawn")
+                                                       .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
+        assertEquals("Amina", p.forwardName);
+        assertNull(p.forwardCaption);
+        final PushPreviewPayload read = PushPreviewPayload.parse(p.toJson());
+        assertEquals("The sea at dawn", read.albumCaption);
+        assertEquals("Amina", read.forwardName);
+        assertNull(read.forwardCaption);
+    }
+
+    @Test
+    public void a_long_person_s_file_drops_its_words_and_cuts_its_name_the_names_stay_whole()
+    {
+        // Test vectors, "a person's file": 1641 bytes; fc dropped, b cut to 96 characters: 897 bytes.
+        final PushPreviewPayload p = PushPreviewPayload.file(PushPreviewPayload.KIND_FILE, repeat(SCRIPT_A, 140),
+                                                             repeat("AB", 32), repeat(SCRIPT_A, 48), 1763571600L);
+        p.forwardName = repeat(SCRIPT_A, 48);
+        p.forwardCaption = repeat(SCRIPT_A, 140);
+        final byte[] json = p.toJson();
+        assertNotNull(json);
+        assertEquals(897, json.length);
+        assertNull(p.forwardCaption);
+        assertEquals(repeat(SCRIPT_A, 96), p.body);
+        assertEquals(repeat(SCRIPT_A, 48), p.senderName);
+        assertEquals(repeat(SCRIPT_A, 48), p.forwardName);
+    }
+
+    @Test
+    public void a_long_group_s_album_drops_its_caption_the_names_stay_whole()
+    {
+        // Test vectors, "a group's album": 1386 bytes; ac dropped: 818 bytes.
+        final MediaAlbum.Tag tag = MediaAlbum.readTag("4B514101" + "0102030405060708" + "00030001" + repeat("A0", 16),
+                                                      MediaAlbum.Where.FILE);
+        final PushPreviewPayload p = PushPreviewPayload.groupFile(PushPreviewPayload.KIND_PHOTO, null, repeat("CD", 32),
+                                                                  repeat(SCRIPT_A, 48), 1763571600L)
+                                                       .inGroup(repeat(SCRIPT_A, 48), VECTOR_GID)
+                                                       .inAlbum(tag, repeat(SCRIPT_A, 140));
+        p.forwardName = repeat(SCRIPT_A, 48);
+        final byte[] json = p.toJson();
+        assertNotNull(json);
+        assertEquals(818, json.length);
+        assertNull(p.albumCaption);
+        assertEquals(repeat(SCRIPT_A, 48), p.senderName);
+        assertEquals(repeat(SCRIPT_A, 48), p.groupName);
+        assertEquals(repeat(SCRIPT_A, 48), p.forwardName);
+    }
+
+    @Test
+    public void a_long_group_s_text_cuts_its_text_the_names_stay_whole()
+    {
+        // Test vectors, "a group's text": 1155 bytes; b cut to 76 characters: 899 bytes.
+        final PushPreviewPayload p = PushPreviewPayload.groupText(repeat(SCRIPT_A, 140), 0xABCDL, repeat("A1", 32),
+                                                                  repeat(SCRIPT_A, 48), 1763571600L)
+                                                       .inGroup(repeat(SCRIPT_A, 48), VECTOR_GID);
+        final byte[] json = p.toJson();
+        assertNotNull(json);
+        assertEquals(899, json.length);
+        assertEquals(repeat(SCRIPT_A, 76), p.body);
+        assertEquals(repeat(SCRIPT_A, 48), p.senderName);
+        assertEquals(repeat(SCRIPT_A, 48), p.groupName);
     }
 
     @Test

@@ -62,6 +62,14 @@ final class PushPreviewPayload
     int albumCount;
     int albumVideos;
     String albumCaption;
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md, DESIGN-forward-multi.md 5.1): the wake of a forwarded file, which its
+     * line does not wake: fn whom the line names ("" for nobody; first 48 characters), fc its words (first 140
+     * characters, cut as b is; an album's words are its ac). Optional fields an old receiver ignores; forwardName null
+     * for any other event.
+     */
+    String forwardName;
+    String forwardCaption;
 
     private PushPreviewPayload(final String kind)
     {
@@ -178,6 +186,24 @@ final class PushPreviewPayload
             albumVideos = tag.videos;
             albumCaption = nonEmpty(firstCharacters(caption, TEXT_CHARACTERS));
         }
+        return this;
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the same file forwarded with {@code line}: fn whom the line names
+     * (the person its outer header names, without a group it may add; "" for nobody) and fc its words, which an album
+     * keeps in ac instead. Nothing for a text that is no line of a forward.
+     */
+    PushPreviewPayload forwardedWith(final String line)
+    {
+        final AirForward forward = AirForward.ofLine(line);
+        if ((forward == null) || forward.said.isEmpty())
+        {
+            return this;
+        }
+        forwardName = firstCharacters(forward.said.get(0).name, NAME_CHARACTERS);
+        forwardCaption = (albumId != null) ? null
+                                           : nonEmpty(firstCharacters(forward.words.trim(), TEXT_CHARACTERS));
         return this;
     }
 
@@ -299,27 +325,36 @@ final class PushPreviewPayload
     // ---- JSON ----
 
     /**
-     * The compact JSON, at most 900 bytes: the text is shortened first, then the group name, then the sender's name,
-     * a whole character at a time, and a field with nothing left goes. Null when it still does not fit.
+     * The compact JSON, at most 900 bytes. KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md "Over 900 bytes"): fc goes whole
+     * first, then ac whole, then the text is shortened, then the group name, a whole character at a time, and a field
+     * with nothing left goes; n, fn and k are never cut. Null when it still does not fit.
      */
     byte[] toJson()
     {
         byte[] json = serialize();
+        if ((json.length > MAX_PLAINTEXT_BYTES) && (forwardCaption != null))
+        {
+            forwardCaption = null;
+            json = serialize();
+        }
+        if ((json.length > MAX_PLAINTEXT_BYTES) && (albumCaption != null))
+        {
+            albumCaption = null;
+            json = serialize();
+        }
         if (json.length <= MAX_PLAINTEXT_BYTES)
         {
             return json;
         }
-        albumCaption = shortenToFit(Field.ALBUM_CAPTION);
         body = shortenToFit(Field.BODY);
         groupName = shortenToFit(Field.GROUP_NAME);
-        senderName = shortenToFit(Field.SENDER_NAME);
         json = serialize();
         return json.length <= MAX_PLAINTEXT_BYTES ? json : null;
     }
 
     private enum Field
     {
-        BODY, GROUP_NAME, SENDER_NAME, ALBUM_CAPTION
+        BODY, GROUP_NAME
     }
 
     /** The longest whole-character prefix of the field with which the JSON fits, or null when none does. */
@@ -355,35 +390,18 @@ final class PushPreviewPayload
 
     private String get(final Field field)
     {
-        switch (field)
-        {
-            case BODY:
-                return body;
-            case GROUP_NAME:
-                return groupName;
-            case ALBUM_CAPTION:
-                return albumCaption;
-            default:
-                return senderName;
-        }
+        return (field == Field.BODY) ? body : groupName;
     }
 
     private void set(final Field field, final String value)
     {
-        switch (field)
+        if (field == Field.BODY)
         {
-            case BODY:
-                body = value;
-                break;
-            case GROUP_NAME:
-                groupName = value;
-                break;
-            case ALBUM_CAPTION:
-                albumCaption = value;
-                break;
-            default:
-                senderName = value;
-                break;
+            body = value;
+        }
+        else
+        {
+            groupName = value;
         }
     }
 
@@ -411,6 +429,11 @@ final class PushPreviewPayload
             json.append(",\"an\":").append(albumCount);
             json.append(",\"av\":").append(albumVideos);
             appendString(json, "ac", albumCaption);
+        }
+        if (forwardName != null)
+        {
+            appendString(json, "fn", forwardName);
+            appendString(json, "fc", forwardCaption);
         }
         json.append('}');
         return json.toString().getBytes(StandardCharsets.UTF_8);
@@ -544,6 +567,13 @@ final class PushPreviewPayload
             p.albumVideos = (int) (long) (Long) av;
             p.albumCaption = string(fields, "ac");
         }
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line, fn "" for one that names nobody.
+        final Object fn = fields.get("fn");
+        if ((fn instanceof String) && !KIND_TEXT.equals(k) && !KIND_REACTION.equals(k))
+        {
+            p.forwardName = (String) fn;
+            p.forwardCaption = string(fields, "fc");
+        }
         if (KIND_CALL.equals(k))
         {
             // A call says who calls and nothing else: no words, and a group call does not wake, so whatever a
@@ -553,6 +583,8 @@ final class PushPreviewPayload
             p.groupId = null;
             p.groupPeerKey = null;
             p.albumId = null;
+            p.forwardName = null;
+            p.forwardCaption = null;
         }
         return p;
     }

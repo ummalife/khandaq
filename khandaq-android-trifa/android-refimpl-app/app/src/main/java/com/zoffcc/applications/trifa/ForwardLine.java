@@ -3,7 +3,10 @@ package com.zoffcc.applications.trifa;
 import androidx.annotation.Nullable;
 
 import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171; the cases are tools/forwards "tags", "lines" and
@@ -40,6 +43,21 @@ final class ForwardLine
     private static final int ALBUM_FORWARDED = 0x02;
     private static final int CIRCLE_FORWARDED = 0x01;
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int MAX_LINES = 64;
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the lines of the files and circles forwarded in this run, by forward
+     * id: the wake of the file carries whom the line names and its words (fn, fc), as an album's item 0 carries its
+     * caption (MediaAlbumSend).
+     */
+    private static final Map<String, String> LINES = Collections.synchronizedMap(
+            new LinkedHashMap<String, String>()
+            {
+                @Override
+                protected boolean removeEldestEntry(final Map.Entry<String, String> eldest)
+                {
+                    return size() > MAX_LINES;
+                }
+            });
 
     /** What an id says of a forward. */
     static final class Tag
@@ -150,6 +168,30 @@ final class ForwardLine
                            forwarded);
         }
         return NONE;
+    }
+
+    /** KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): keeps {@code line} for the wake of the file of {@code forwardId}. */
+    static void keepLine(final byte[] forwardId, @Nullable final String line)
+    {
+        if ((line != null) && (forwardId != null) && (forwardId.length == 8))
+        {
+            LINES.put(hex(forwardId), line);
+        }
+    }
+
+    /**
+     * The line kept for the file that goes with {@code fileIdHex}, the forward tag of a file or a circle forwarded,
+     * in this run; null for any other id and for a line not kept.
+     */
+    @Nullable
+    static String keptLineOf(@Nullable final String fileIdHex)
+    {
+        final Tag tag = read(fileIdHex);
+        if ((tag.forwardId == null) || (tag.kind.equals("forward") && (tag.index != FILE)))
+        {
+            return null;
+        }
+        return LINES.get(tag.forwardId);
     }
 
     /** Whether a file that goes with {@code fileIdHex} says its line follows. */

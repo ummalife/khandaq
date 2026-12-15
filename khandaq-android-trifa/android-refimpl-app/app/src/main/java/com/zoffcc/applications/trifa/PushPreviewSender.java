@@ -187,6 +187,8 @@ final class PushPreviewSender
                       ? PushPreviewPayload.file(PushPreviewPayload.albumKind(album), null, anchor, ownName(), ts)
                                           .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
                       : PushPreviewPayload.file(messageKind(m), shownFileName(name), anchor, ownName(), ts);
+            // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
+            payload.forwardedWith(lineOfForwardedFile(anchor, album));
         }
         else
         {
@@ -396,7 +398,22 @@ final class PushPreviewSender
                                     .inAlbum(album, MediaAlbumSend.captionOf(album.albumId))
                 : PushPreviewPayload.groupFile(messageKind(g), shownFileName(g.file_name), g.msg_id_hash, ownName(),
                                                System.currentTimeMillis() / 1000L);
+        // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a forwarded file's line wakes nobody; its wake says it.
+        payload.forwardedWith(lineOfForwardedFile(g.msg_id_hash, album));
         wakeGroupMembers(g.group_identifier, ownPeerKey, payload, payload.eventKey, null);
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md, DESIGN-forward-multi.md 5.1): the line that follows the file of
+     * {@code fileIdHex} when it was forwarded in this run, an album's being its caption; null for any other file.
+     */
+    static String lineOfForwardedFile(final String fileIdHex, final MediaAlbum.Tag album)
+    {
+        if (!ForwardLine.saysALineFollows(fileIdHex))
+        {
+            return null;
+        }
+        return (album != null) ? MediaAlbumSend.keptCaptionOf(album.albumId) : ForwardLine.keptLineOf(fileIdHex);
     }
 
     /**

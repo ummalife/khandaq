@@ -392,6 +392,13 @@ public final class PushPreviewReceiver
             }
 
             @Override
+            public String forwardedFrom(final String name)
+            {
+                return name.isEmpty() ? context.getString(R.string.chat_forwarded_noname)
+                                      : context.getString(R.string.chat_forwarded_from_format, name);
+            }
+
+            @Override
             public String newMessage()
             {
                 return context.getString(R.string.push_preview_new_message);

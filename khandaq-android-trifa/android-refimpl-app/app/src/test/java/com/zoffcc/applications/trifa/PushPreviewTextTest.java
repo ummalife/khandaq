@@ -336,6 +336,48 @@ public class PushPreviewTextTest
         assertEquals("New message", PushPreviewText.select(inGroup, null, null, false, NOW, EN).body);
     }
 
+    // ---- a forwarded file (docs/PUSH_PREVIEWS.md, Test vectors, 15.12.2026) ----
+
+    @Test
+    public void a_forwarded_photo_shows_its_line_and_its_words_under_it()
+    {
+        final PushPreviewText.Shown shown = show(file(PushPreviewPayload.KIND_PHOTO, null)
+                .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn"));
+        assertEquals("Isa", shown.title);
+        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Amina\u2069\nThe sea at dawn", shown.body);
+    }
+
+    @Test
+    public void a_forwarded_voice_note_in_a_group_whose_line_names_nobody_says_forwarded()
+    {
+        final PushPreviewText.Shown shown = show(file(PushPreviewPayload.KIND_VOICE, null)
+                .inGroup("Line walk", repeat("0f", 32)).forwardedWith("\u21AA Forwarded"));
+        assertEquals("Line walk", shown.title);
+        assertEquals("\u2068Isa\u2069: \uD83C\uDFA4 Voice message\nForwarded", shown.body);
+    }
+
+    @Test
+    public void a_forwarded_album_shows_its_line_before_its_words()
+    {
+        final MediaAlbum.Tag tag = MediaAlbum.readTag("4B514101" + "0102030405060708" + "00030003" + repeat("A0", 16),
+                                                      MediaAlbum.Where.FILE);
+        final PushPreviewText.Shown shown = show(file(PushPreviewPayload.KIND_PHOTO, null)
+                .inAlbum(tag, "The sea at dawn").forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn"));
+        // EN says an album as its photo; the app's own words say "Album: 3 photos" (MediaAlbum.alertText).
+        assertEquals("\uD83D\uDCF7 Photo\nForwarded from \u2068Amina\u2069\nThe sea at dawn", shown.body);
+        final PushPreviewText.Shown plain = show(file(PushPreviewPayload.KIND_PHOTO, null)
+                .inAlbum(tag, "The sea at dawn"));
+        assertEquals("\uD83D\uDCF7 Photo\nThe sea at dawn", plain.body);
+    }
+
+    @Test
+    public void the_line_of_a_forwarded_file_says_nothing_at_no_text()
+    {
+        final PushPreviewPayload p = file(PushPreviewPayload.KIND_PHOTO, null)
+                .forwardedWith("\u21AA Forwarded from Amina\nThe sea at dawn");
+        assertEquals("New file", PushPreviewText.selectAt(p, null, null, NotifyLevel.NO_TEXT, NOW, EN).body);
+    }
+
     private static PushPreviewText.Shown show(final PushPreviewPayload p)
     {
         return PushPreviewText.select(p, null, true, NOW, EN);

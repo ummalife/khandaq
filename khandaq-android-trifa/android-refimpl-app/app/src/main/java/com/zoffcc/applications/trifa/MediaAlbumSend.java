@@ -224,6 +224,15 @@ final class MediaAlbumSend
         return (tag == null) || (tag.index == 0);
     }
 
+    /**
+     * KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): the caption of an album sent in this run as it went, the line of a
+     * forwarded album with its header; null for none.
+     */
+    static String keptCaptionOf(final String albumId)
+    {
+        return (albumId == null) ? null : CAPTIONS.get(albumId);
+    }
+
     /** The caption of an album sent in this run, or null. */
     static String captionOf(final String albumId)
     {

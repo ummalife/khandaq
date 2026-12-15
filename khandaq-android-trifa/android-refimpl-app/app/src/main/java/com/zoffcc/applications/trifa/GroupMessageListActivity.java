@@ -3950,8 +3950,27 @@ public class GroupMessageListActivity extends KqActivity
             airPanel.searchHoldsTheField(takes);
         }
         // The bar of a reply or an edit begun stands over the field, out of its view: it waits under the search
-        // with the field, and comes back with it.
-        ChatReplyPreviewController.searchHoldsTheField(takes);
+        // with the field, and comes back with it. A reply or an edit chosen under the search closes it.
+        ChatReplyPreviewController.searchHoldsTheField(takes, this::closeSearchForTheField);
+    }
+
+    /**
+     * KHANDAQ (MSG-13, the owner's word of 15.12.2026, as Telegram): Reply or Edit chosen while the search is open
+     * closes it as its X on an empty query does, and the field comes back at once with the bar
+     * (ChatReplyPreviewController.closeTheSearch).
+     */
+    private void closeSearchForTheField()
+    {
+        if (messageSearchView != null)
+        {
+            messageSearchView.setQuery("", false);
+            // Folded, its close listener leaves the search (exitGroupSearchMode).
+            messageSearchView.setIconified(true);
+        }
+        if (searchTookComposer)
+        {
+            exitGroupSearchMode();
+        }
     }
 
     /** KHANDAQ (MSG-13): the log changed and settled: an open search looks again (GroupMessageListFragment). */

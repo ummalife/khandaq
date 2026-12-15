@@ -57,6 +57,14 @@ final class ChatReplyPreviewController
      * the search closes; one begun while the search is open waits the same.
      */
     private static boolean searchHolds;
+    /**
+     * KHANDAQ (MSG-13, the owner's word of 15.12.2026, as Telegram): closes the search that holds the field, as its X
+     * does; given by the chat with the hold (searchHoldsTheField), null while no search holds it. A reply or an edit
+     * chosen under the search closes it (closeTheSearch): the field comes back at once with the bar, where it waited
+     * out of sight before and the one who chose it saw nothing happen.
+     */
+    @Nullable
+    private static Runnable closesTheSearch;
 
     private ChatReplyPreviewController()
     {
@@ -76,6 +84,7 @@ final class ChatReplyPreviewController
         applyTheme(activity);
         // A chat screen opens with no search of its own open.
         searchHolds = false;
+        closesTheSearch = null;
         hideBar();
     }
 
@@ -162,6 +171,7 @@ final class ChatReplyPreviewController
         pendingEditGroup = null;
         pendingEditIsCaption = false;
         searchHolds = false;
+        closesTheSearch = null;
         bar = null;
         headerView = null;
         previewView = null;
@@ -280,6 +290,8 @@ final class ChatReplyPreviewController
             applyTheme(context);
             headerView.setText(context.getString(R.string.chat_edit_header));
             previewView.setText(MessageReplyHelper.previewForDisplay(context, body, 120));
+            // An edit is chosen, never restored: under an open search it closes the search, the field back with it.
+            closeTheSearch();
             bar.setVisibility(searchHolds ? View.GONE : View.VISIBLE);
         }
         if (inputField != null)
@@ -595,6 +607,11 @@ final class ChatReplyPreviewController
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
         CircleQuote.bind(bar, quotedRow);
+        // A reply chosen (focus) closes an open search, the field back with it; one a draft restores closes nothing.
+        if (focus)
+        {
+            closeTheSearch();
+        }
         bar.setVisibility(searchHolds ? View.GONE : View.VISIBLE);
         if (focus && (inputField != null))
         {
@@ -614,9 +631,10 @@ final class ChatReplyPreviewController
      * KHANDAQ (MSG-13): the search of the chat takes the place of the field, or gives it back: the bar of a reply or
      * an edit begun goes out of sight with the field, and comes back with it (searchHolds). Main thread.
      */
-    static void searchHoldsTheField(final boolean holds)
+    static void searchHoldsTheField(final boolean holds, @Nullable final Runnable closer)
     {
         searchHolds = holds;
+        closesTheSearch = holds ? closer : null;
         if (holds)
         {
             hideBar();
@@ -624,6 +642,16 @@ final class ChatReplyPreviewController
         else if ((bar != null) && ((pendingReply != null) || isEditActive()))
         {
             bar.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** KHANDAQ (MSG-13): the search that holds the field closes as its X does (closesTheSearch). Main thread. */
+    private static void closeTheSearch()
+    {
+        final Runnable close = closesTheSearch;
+        if (searchHolds && (close != null))
+        {
+            close.run();
         }
     }
 

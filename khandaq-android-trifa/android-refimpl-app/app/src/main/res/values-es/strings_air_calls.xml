@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">desactivado</string>
     <string name="air_call_flip">Girar</string>
     <string name="air_call_flip_camera">Girar la cámara</string>
+    <string name="air_call_camera">Cámara</string>
+    <string name="air_call_camera_on">activado</string>
+    <string name="air_call_camera_off">desactivado</string>
     <string name="air_call_self_view">Tu cámara</string>
     <string name="air_call_their_view">Video de la otra persona</string>
     <string name="air_call_swap_views">Intercambiar las imágenes</string>

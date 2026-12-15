@@ -427,6 +427,76 @@ final class AirCallStage
         return !audioCall && (cameraOpened || cameraOpening);
     }
 
+    // ---- Task 33 (15.12.2026): their video in any call, our camera switched on and off in the middle of one ----
+
+    /** toxav's flags of the other side of a call (TOXAV_FRIEND_CALL_STATE). */
+    static final int CALL_STATE_ERROR = 1;
+    static final int CALL_STATE_FINISHED = 2;
+    static final int CALL_STATE_SENDING_V = 8;
+
+    /**
+     * Task 33: a frame of theirs goes on the stage when it is from the person of the call, the screen is on (the
+     * proximity sensor turns it off at the ear) and their video is on as the last state of the call said
+     * (theySendVideo), whatever the call began as: the stage turns to it with the first one (personInMiddle). It was
+     * dropped while our side went with sound alone, so the video of a video call answered with Answer, and the camera
+     * an iPhone turned on in an audio call, never showed while the sound went on.
+     */
+    static boolean showsTheirFrame(final boolean ofTheCall, final boolean screenOn, final boolean theirVideoOn)
+    {
+        return ofTheCall && screenOn && theirVideoOn;
+    }
+
+    /** Task 33: a state of a call that goes on: neither empty nor ended nor failed. Only such a state says of video. */
+    static boolean callGoesOn(final int callState)
+    {
+        return (callState != 0) && ((callState & (CALL_STATE_FINISHED | CALL_STATE_ERROR)) == 0);
+    }
+
+    /**
+     * Task 33: a state of a call that goes on says whether they send video (SENDING_V). When it says no, their picture
+     * comes off the stage, the person back in the middle (R9), and frames still on their way are dropped until a state
+     * says yes again: a stopped camera of theirs stayed frozen on the stage, and a last frame decoded after the stop put
+     * it back. A call answered with Answer gets no state until they change something, so their video counts as on until
+     * a state says otherwise.
+     */
+    static boolean theySendVideo(final int callState)
+    {
+        return (callState & CALL_STATE_SENDING_V) != 0;
+    }
+
+    /**
+     * Task 33: Camera, the switch of our camera, stands in the row of every call once it is answered, ours or
+     * theirs, as on iOS and the desktop: on in a video call, off in one that goes with sound alone (an audio call, a
+     * video call answered with Answer), where it starts our picture in the middle of the call. Not while a call
+     * rings: that row is Decline, With video and Answer.
+     */
+    static boolean cameraSwitchShown(final boolean ringing)
+    {
+        return !ringing;
+    }
+
+    /**
+     * Task 33: toxav takes a video rate of the settings or of its own suggestions only while our camera is on; with the
+     * camera off the rate is kept for it. zoff's toxav flips the video capability the other side reads with every rate
+     * of 0 (an XOR), and the encoder's minimum (TOXAV_ENCODER_VIDEO_MIN_BITRATE, set as every call starts) raises a
+     * rate of 0 without telling them, so a rate of 0 given to a call that goes with sound alone told them we send video.
+     */
+    static boolean givesVideoRate(final boolean cameraOn)
+    {
+        return cameraOn;
+    }
+
+    /**
+     * Task 33: the video rates toxav is given, in this order, to start our picture in the middle of a call. A rate given
+     * straight onto a rate the encoder's minimum raised never tells the other side; 0 first leaves the call's rate at 0
+     * (flipping the capability on, or leaving a rate of 0 as it is), and the call's rate after it turns the capability
+     * on, from any start.
+     */
+    static long[] cameraOnRates(final long callVideoBitRate)
+    {
+        return new long[]{0, Math.max(1, callVideoBitRate)};
+    }
+
     /** R9: the tile of an audio call, dp. */
     static int avatarDp(final int smallestScreenWidthDp)
     {

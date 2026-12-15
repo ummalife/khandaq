@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">өчүк</string>
     <string name="air_call_flip">Буруу</string>
     <string name="air_call_flip_camera">Камераны буруу</string>
+    <string name="air_call_camera">Камера</string>
+    <string name="air_call_camera_on">күйүк</string>
+    <string name="air_call_camera_off">өчүк</string>
     <string name="air_call_self_view">Сиздин камера</string>
     <string name="air_call_their_view">Анын видеосу</string>
     <string name="air_call_swap_views">Сүрөттөрдүн ордун алмаштыруу</string>

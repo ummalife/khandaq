@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 33): the camera switch while our camera is off, kq_ic_video struck through, in the same stroke, as
+     air_call_ic_mic_off is the microphone's. Its stroke is the token's white (no fill): the switch tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5.5,6h8a2.5,2.5 0 0,1 2.5,2.5v7a2.5,2.5 0 0,1 -2.5,2.5h-8a2.5,2.5 0 0,1 -2.5,-2.5v-7a2.5,2.5 0 0,1 2.5,-2.5zM16 10.5l5-3v9l-5-3zM4.5 4.5l15 15"
+        android:strokeWidth="1.7"
+        android:strokeColor="?attr/kqFixedWhite"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

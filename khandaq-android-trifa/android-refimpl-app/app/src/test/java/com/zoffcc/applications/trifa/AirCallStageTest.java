@@ -450,4 +450,68 @@ public class AirCallStageTest
         assertEquals(0, AirCallStage.avatarSide(294, 167, 168));
         assertEquals(0, AirCallStage.avatarSide(294, -40, 168));
     }
+
+    // ---- Task 33 (15.12.2026): their video in any call, our camera switched in the middle of one ----
+
+    @Test
+    public void theirFrameShowsWhateverTheCallBeganAs()
+    {
+        assertTrue(AirCallStage.showsTheirFrame(true, true, true));
+        // The proximity sensor has the screen off at the ear.
+        assertFalse(AirCallStage.showsTheirFrame(true, false, true));
+        // A state of the call said they stopped their video: a frame still on its way stays off the stage.
+        assertFalse(AirCallStage.showsTheirFrame(true, true, false));
+        // Another person's frame never shows.
+        assertFalse(AirCallStage.showsTheirFrame(false, true, true));
+    }
+
+    @Test
+    public void onlyAStateOfACallThatGoesOnSaysOfTheirVideo()
+    {
+        // 60: sending sound and video, taking both; 52: the same without sending video.
+        assertTrue(AirCallStage.callGoesOn(60));
+        assertTrue(AirCallStage.callGoesOn(52));
+        assertTrue(AirCallStage.callGoesOn(AirCallStage.CALL_STATE_SENDING_V));
+        assertFalse(AirCallStage.callGoesOn(0));
+        assertFalse(AirCallStage.callGoesOn(AirCallStage.CALL_STATE_FINISHED));
+        assertFalse(AirCallStage.callGoesOn(AirCallStage.CALL_STATE_ERROR));
+        assertFalse(AirCallStage.callGoesOn(52 | AirCallStage.CALL_STATE_FINISHED));
+        assertTrue(AirCallStage.theySendVideo(60));
+        assertTrue(AirCallStage.theySendVideo(AirCallStage.CALL_STATE_SENDING_V));
+        assertFalse(AirCallStage.theySendVideo(52));
+        assertFalse(AirCallStage.theySendVideo(4));
+    }
+
+    @Test
+    public void theCameraSwitchStandsInEveryAnsweredCallButNotWhileItRings()
+    {
+        assertTrue(AirCallStage.cameraSwitchShown(false));
+        assertFalse(AirCallStage.cameraSwitchShown(true));
+    }
+
+    @Test
+    public void toxavTakesAVideoRateOnlyWhileOurCameraIsOn()
+    {
+        assertTrue(AirCallStage.givesVideoRate(true));
+        assertFalse(AirCallStage.givesVideoRate(false));
+    }
+
+    @Test
+    public void ourCameraStartsWithARateOf0AndThenTheCallsRate()
+    {
+        // zoff's toxav: 0 flips the video capability, a rate onto a rate the encoder's minimum raised says nothing.
+        assertArrayEquals(new long[]{0, 600}, AirCallStage.cameraOnRates(600));
+        assertArrayEquals(new long[]{0, 1}, AirCallStage.cameraOnRates(0));
+        assertArrayEquals(new long[]{0, 1}, AirCallStage.cameraOnRates(-5));
+    }
+
+    @Test
+    public void theFlagsAreToxavs()
+    {
+        assertEquals(ToxVars.TOXAV_FRIEND_CALL_STATE.TOXAV_FRIEND_CALL_STATE_ERROR.value, AirCallStage.CALL_STATE_ERROR);
+        assertEquals(ToxVars.TOXAV_FRIEND_CALL_STATE.TOXAV_FRIEND_CALL_STATE_FINISHED.value,
+                     AirCallStage.CALL_STATE_FINISHED);
+        assertEquals(ToxVars.TOXAV_FRIEND_CALL_STATE.TOXAV_FRIEND_CALL_STATE_SENDING_V.value,
+                     AirCallStage.CALL_STATE_SENDING_V);
+    }
 }

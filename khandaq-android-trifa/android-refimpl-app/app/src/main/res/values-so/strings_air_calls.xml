@@ -16,6 +16,9 @@
     <string name="air_call_speaker_off">dansan</string>
     <string name="air_call_flip">Rog</string>
     <string name="air_call_flip_camera">Rog kamarada</string>
+    <string name="air_call_camera">Kamarad</string>
+    <string name="air_call_camera_on">shidan</string>
+    <string name="air_call_camera_off">dansan</string>
     <string name="air_call_self_view">Kamaradaada</string>
     <string name="air_call_their_view">Muuqaalka qofka kale</string>
     <string name="air_call_swap_views">Isku beddel sawirrada</string>

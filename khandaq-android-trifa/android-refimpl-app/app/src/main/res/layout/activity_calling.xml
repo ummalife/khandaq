@@ -577,6 +577,7 @@
 
                 <ImageButton
                     android:id="@+id/mute_button"
+                    style="@style/Widget.KQ.Air.CallSwitchGlyph"
                     android:layout_width="@dimen/kq_space_64"
                     android:layout_height="@dimen/kq_space_64"
                     android:background="@drawable/air_call_bg_switch"
@@ -584,8 +585,7 @@
                     android:foreground="@drawable/air_ripple_on_lock"
                     android:keepScreenOn="true"
                     android:scaleType="center"
-                    android:src="@drawable/kq_ic_mic"
-                    app:tint="@color/air_call_switch_glyph" />
+                    android:src="@drawable/kq_ic_mic" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -612,6 +612,7 @@
                      floating one of the video overlay stays hidden (#246). -->
                 <ImageButton
                     android:id="@+id/audio_speaker_button"
+                    style="@style/Widget.KQ.Air.CallSwitchGlyph"
                     android:layout_width="@dimen/kq_space_64"
                     android:layout_height="@dimen/kq_space_64"
                     android:background="@drawable/air_call_bg_switch"
@@ -619,8 +620,7 @@
                     android:foreground="@drawable/air_ripple_on_lock"
                     android:keepScreenOn="true"
                     android:scaleType="center"
-                    android:src="@drawable/air_call_ic_speaker"
-                    app:tint="@color/air_call_switch_glyph" />
+                    android:src="@drawable/air_call_ic_speaker" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -635,6 +635,42 @@
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
+            <!-- KHANDAQ (task 33): Camera, the switch of our camera in every answered call, as on iOS: it starts
+                 our picture in a call that goes with sound alone and stops it in a video call. -->
+            <LinearLayout
+                android:id="@+id/air_call_camera_switch_column"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/camera_switch_button"
+                    style="@style/Widget.KQ.Air.CallSwitchGlyph"
+                    android:layout_width="@dimen/kq_space_64"
+                    android:layout_height="@dimen/kq_space_64"
+                    android:background="@drawable/air_call_bg_switch"
+                    android:contentDescription="@string/air_call_camera"
+                    android:foreground="@drawable/air_ripple_on_lock"
+                    android:keepScreenOn="true"
+                    android:scaleType="center"
+                    android:src="@drawable/air_call_ic_video_off" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_8"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:text="@string/air_call_camera"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="?attr/kqFixedWhite" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/air_call_camera_column"
                 android:layout_width="0dp"
@@ -645,6 +681,7 @@
 
                 <ImageButton
                     android:id="@+id/camera_toggle_button"
+                    style="@style/Widget.KQ.Air.CallSwitchGlyph"
                     android:layout_width="@dimen/kq_space_64"
                     android:layout_height="@dimen/kq_space_64"
                     android:background="@drawable/air_call_bg_switch"
@@ -652,8 +689,7 @@
                     android:foreground="@drawable/air_ripple_on_lock"
                     android:keepScreenOn="true"
                     android:scaleType="center"
-                    android:src="@drawable/air_call_ic_switch_camera"
-                    app:tint="@color/air_call_switch_glyph" />
+                    android:src="@drawable/air_call_ic_switch_camera" />
 
                 <TextView
                     android:layout_width="match_parent"

@@ -238,19 +238,21 @@ public class HelperFiletransfer
 
     public static String get_incoming_filetransfer_local_filename(String incoming_filename, String friend_pubkey_str)
     {
-        // KHANDAQ (docs/NAMES.md §8): the name on disk, and so the type and icon taken from it, is the display-safe
-        // one: "invoice<U+202E>fdp.exe" is kept and shown as "invoicefdp.exe", never drawn as "invoiceexe.pdf".
-        String result = TrifaSetPatternActivity.filter_out_specials_from_filepath(
-                NameRules.sanitizeDisplayText(incoming_filename));
-        String wanted_full_filename_path = VFS_PREFIX + VFS_FILE_DIR + "/" + friend_pubkey_str;
+        final String wanted_full_filename_path = VFS_PREFIX + VFS_FILE_DIR + "/" + friend_pubkey_str;
+        return incoming_local_name(incoming_filename, name -> new info.guardianproject.iocipher.File(
+                wanted_full_filename_path + "/" + name).exists());
+    }
 
-        // Log.i(TAG, "check_auto_accept_incoming_filetransfer:start=" + incoming_filename + " " + result + " " +
-        //           wanted_full_filename_path);
+    /**
+     * KHANDAQ (P0, 0.2.112): the name a file that came is kept under in its folder: cleaned_incoming_name, with a
+     * random part before its extension when {@code taken} says a file of that name is there already.
+     */
+    static String incoming_local_name(final String incoming_filename,
+                                      final java.util.function.Predicate<String> taken)
+    {
+        String result = cleaned_incoming_name(incoming_filename);
 
-        info.guardianproject.iocipher.File f1 = new info.guardianproject.iocipher.File(
-                wanted_full_filename_path + "/" + result);
-
-        if (f1.exists())
+        if (taken.test(result))
         {
             Random random = new Random();
             long new_random_log = (long) random.nextInt() + (1L << 31);
@@ -285,6 +287,25 @@ public class HelperFiletransfer
         }
 
         return result;
+    }
+
+    /**
+     * KHANDAQ (P0, 0.2.112): the name a file that came from someone else is kept under, never the text that came. It
+     * is the display-safe one (docs/NAMES.md §8): "invoice<U+202E>fdp.exe" is kept and shown as "invoicefdp.exe",
+     * never drawn as "invoiceexe.pdf", and so are the type and icon taken from it; and it is always one part of a path
+     * (is_one_part_of_a_path), "_" when nothing of it is left.
+     */
+    static String cleaned_incoming_name(final String incoming_filename)
+    {
+        final String cleaned = TrifaSetPatternActivity.filter_out_specials_from_filepath(
+                NameRules.sanitizeDisplayText(incoming_filename));
+        return is_one_part_of_a_path(cleaned) ? cleaned : "_";
+    }
+
+    /** KHANDAQ (P0, 0.2.112): whether a stored name is one part of a path (the rule of path_inside_dir_or_null). */
+    static boolean is_one_part_of_a_path(final String name)
+    {
+        return path_inside_dir_or_null("/", name) != null;
     }
 
     /**
@@ -334,11 +355,12 @@ public class HelperFiletransfer
      *
      * The assembly already carries the sanitised form; fall back to sanitising in place if it does not.
      * Display is unaffected — the original name stays in the message text.
+     * KHANDAQ (P0, 0.2.112): the name of the assembly only when it is one part of a path, else cleaned_incoming_name.
      */
     static String sanitised_stored_filename(final NgcGroupFileTransfer.IncomingAssembly asm,
                                             final String display_name)
     {
-        if ((asm != null) && (asm.filename != null) && !asm.filename.isEmpty())
+        if ((asm != null) && is_one_part_of_a_path(asm.filename))
         {
             return asm.filename;
         }
@@ -346,7 +368,7 @@ public class HelperFiletransfer
         {
             return "file.bin";
         }
-        return TrifaSetPatternActivity.filter_out_specials_from_filepath(display_name);
+        return cleaned_incoming_name(display_name);
     }
 
     /**
@@ -373,6 +395,70 @@ public class HelperFiletransfer
         }
         final String base = dir.endsWith("/") ? dir : dir + "/";
         return base + file_name;
+    }
+
+    /**
+     * KHANDAQ (P0, 0.2.112): path_inside_dir_or_null for a stored file that is read or deleted, and a log line when a
+     * name is refused, saying where; never the name, which may have come from someone else.
+     */
+    static String stored_path_or_null(final String dir, final String file_name, final String where)
+    {
+        final String path = path_inside_dir_or_null(dir, file_name);
+        if ((path == null) && (dir != null) && (file_name != null) && !file_name.isEmpty())
+        {
+            Log.w(TAG, "stored_path_or_null:refused at " + where);
+        }
+        return path;
+    }
+
+    /**
+     * KHANDAQ (P0, 0.2.112): the name of the stored file of a row of a group in path_name: its file_name, or, for a row
+     * an earlier version wrote with a name that is refused, the last part of filename_fullpath when that stands in
+     * path_name (the file a member's file is kept in); null when neither is safe.
+     */
+    static String stored_name_of(final String path_name, final String file_name, final String filename_fullpath,
+                                 final String where)
+    {
+        if (stored_path_or_null(path_name, file_name, where) != null)
+        {
+            return file_name;
+        }
+        if ((path_name == null) || (filename_fullpath == null))
+        {
+            return null;
+        }
+        final String base = path_name.endsWith("/") ? path_name : path_name + "/";
+        final int slash = filename_fullpath.lastIndexOf('/');
+        if ((slash < 0) || !filename_fullpath.substring(0, slash + 1).replaceAll("/+", "/")
+                                             .equals(base.replaceAll("/+", "/")))
+        {
+            return null;
+        }
+        final String kept = filename_fullpath.substring(slash + 1);
+        return path_inside_dir_or_null(path_name, kept) != null ? kept : null;
+    }
+
+    /**
+     * KHANDAQ (P0, 0.2.112): the file a member's file that resumes goes on in, the one its row names
+     * (filename_fullpath), when that is one part of a path in the group's folder dir (its id in either case); null
+     * when the row names none, and when it names another place, then with a log line saying where.
+     */
+    static String kept_full_path_in_dir_or_null(final String dir, final String filename_fullpath, final String where)
+    {
+        if ((dir == null) || (filename_fullpath == null) || filename_fullpath.isEmpty())
+        {
+            return null;
+        }
+        final String base = dir.endsWith("/") ? dir : dir + "/";
+        final int slash = filename_fullpath.lastIndexOf('/');
+        if ((slash >= 0) && filename_fullpath.substring(0, slash + 1).replaceAll("/+", "/")
+                                             .equalsIgnoreCase(base.replaceAll("/+", "/"))
+            && is_one_part_of_a_path(filename_fullpath.substring(slash + 1)))
+        {
+            return filename_fullpath;
+        }
+        Log.w(TAG, "stored_path_or_null:refused at " + where);
+        return null;
     }
 
     public static long get_filetransfer_id_from_friendnum_and_filenum(long friend_number, long file_number)
@@ -4248,16 +4334,22 @@ public class HelperFiletransfer
 
     static long get_vfs_file_length(String path_name, String file_name)
     {
+        // KHANDAQ (P0, 0.2.112): a stored file is read only in its folder.
+        final String path = stored_path_or_null(path_name, file_name, "get_vfs_file_length");
+        if (path == null)
+        {
+            return -1L;
+        }
         try
         {
             if (MainActivity.VFS_ENCRYPT)
             {
-                info.guardianproject.iocipher.File f = new info.guardianproject.iocipher.File(path_name + "/" + file_name);
+                info.guardianproject.iocipher.File f = new info.guardianproject.iocipher.File(path);
                 return f.length();
             }
             else
             {
-                java.io.File f = new java.io.File(path_name + "/" + file_name);
+                java.io.File f = new java.io.File(path);
                 return f.length();
             }
         }

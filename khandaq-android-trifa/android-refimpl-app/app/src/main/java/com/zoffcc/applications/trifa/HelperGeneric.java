@@ -1127,11 +1127,17 @@ public class HelperGeneric
 
     static void delete_vfs_file(String vfs_path_name, String vfs_file_name)
     {
+        // KHANDAQ (P0, 0.2.112): a stored file is deleted only in its folder.
+        final String path = HelperFiletransfer.stored_path_or_null(vfs_path_name, vfs_file_name, "delete_vfs_file");
+        if (path == null)
+        {
+            return;
+        }
         info.guardianproject.iocipher.File f1 = null;
 
         try
         {
-            f1 = new info.guardianproject.iocipher.File(vfs_path_name + "/" + vfs_file_name);
+            f1 = new info.guardianproject.iocipher.File(path);
 
             if (f1.length() > 0)
             {
@@ -1386,14 +1392,20 @@ public class HelperGeneric
 
     static String copy_vfs_file_to_real_file(String src_path_name, String src_file_name, String dst_path_name, String appl)
     {
+        // KHANDAQ (P0, 0.2.112): a stored file is read only in its folder.
+        final String src = HelperFiletransfer.stored_path_or_null(src_path_name, src_file_name,
+                                                                  "copy_vfs_file_to_real_file");
+        if (src == null)
+        {
+            return null;
+        }
         String uniq_temp_filename = null;
 
         try
         {
             if (MainActivity.VFS_ENCRYPT)
             {
-                info.guardianproject.iocipher.File f_real = new info.guardianproject.iocipher.File(
-                        src_path_name + "/" + src_file_name);
+                info.guardianproject.iocipher.File f_real = new info.guardianproject.iocipher.File(src);
                 uniq_temp_filename = get_uniq_tmp_filename(f_real.getAbsolutePath(), f_real.length()) + appl;
                 //Log.i(TAG,
                 //      "copy_vfs_file_to_real_file:" + src_path_name + "/" + src_file_name + " -> " + dst_path_name +

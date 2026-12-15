@@ -329,10 +329,18 @@ public class NamesDisplayTest
                 + "HelperFiletransfer.java").toPath()), StandardCharsets.UTF_8);
         final int at = code.indexOf("public static String get_incoming_filetransfer_local_filename(");
         assertTrue(at >= 0);
-        final String head = code.substring(at, code.indexOf("wanted_full_filename_path", at));
-        assertTrue(head, head.contains("filter_out_specials_from_filepath(\n                NameRules.sanitizeDisplayText(incoming_filename))"));
-        assertEquals("invoicefdp.exe", TrifaSetPatternActivity.filter_out_specials_from_filepath(
-                NameRules.sanitizeDisplayText("invoice" + RLO + "fdp.exe")));
+        final String head = code.substring(at, code.indexOf("static String incoming_local_name(", at));
+        assertTrue(head, head.contains("return incoming_local_name(incoming_filename, "));
+        final int local = code.indexOf("static String incoming_local_name(");
+        final String first = code.substring(local, code.indexOf("if (taken.test(result))", local));
+        assertTrue(first, first.contains("String result = cleaned_incoming_name(incoming_filename);"));
+        final int cleaned = code.indexOf("static String cleaned_incoming_name(final String incoming_filename)");
+        final String call = "filter_out_specials_from_filepath(\n"
+                            + "                NameRules.sanitizeDisplayText(incoming_filename))";
+        assertTrue(code.substring(cleaned, code.indexOf("return ", cleaned)).contains(call));
+        assertEquals("invoicefdp.exe", HelperFiletransfer.cleaned_incoming_name("invoice" + RLO + "fdp.exe"));
+        assertEquals("invoicefdp.exe", HelperFiletransfer.incoming_local_name("invoice" + RLO + "fdp.exe",
+                                                                               name -> false));
     }
 
     @Test

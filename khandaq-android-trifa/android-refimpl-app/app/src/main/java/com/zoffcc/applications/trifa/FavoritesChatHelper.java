@@ -1220,13 +1220,21 @@ final class FavoritesChatHelper
             }
         }
 
-        return resolveStoredFileSource(message.path_name, message.file_name, message.filesize);
+        // KHANDAQ (P0, 0.2.112): only in its folder (HelperFiletransfer.stored_name_of).
+        final String name = HelperFiletransfer.stored_name_of(message.path_name, message.file_name,
+                                                              message.filename_fullpath, "forward");
+        return (name == null) ? null : resolveStoredFileSource(message.path_name, name, message.filesize);
     }
 
     private static LocalFileSource resolveStoredFileSource(final String pathName, final String fileName,
                                                            final long expectedSize)
     {
         if (TextUtils.isEmpty(pathName) || TextUtils.isEmpty(fileName))
+        {
+            return null;
+        }
+        // KHANDAQ (P0, 0.2.112): a stored file is read only in its folder.
+        if (HelperFiletransfer.stored_path_or_null(pathName, fileName, "resolveStoredFileSource") == null)
         {
             return null;
         }

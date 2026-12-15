@@ -1755,9 +1755,13 @@ public final class NgcGroupFileTransfer
         final String vfsDir = VFS_PREFIX + VFS_FILE_DIR + "/" + groupId + "/";
         String outPath = vfsDir + localName;
 
-        if (dbMessage != null && dbMessage.filename_fullpath != null && !dbMessage.filename_fullpath.isEmpty())
+        // KHANDAQ (P0, 0.2.112): a file that resumes goes on in the file its row names, only in the group's folder.
+        final String keptPath = (dbMessage == null) ? null
+                                : HelperFiletransfer.kept_full_path_in_dir_or_null(vfsDir, dbMessage.filename_fullpath,
+                                                                                   "createAssembly");
+        if (keptPath != null)
         {
-            outPath = dbMessage.filename_fullpath;
+            outPath = keptPath;
         }
 
         if (!isIocipherVirtualPath(outPath))
@@ -1803,7 +1807,9 @@ public final class NgcGroupFileTransfer
 
         final IncomingAssembly asm = new IncomingAssembly();
         asm.displayFilename = displayFilename;
-        asm.filename = localName;
+        // KHANDAQ (P0, 0.2.112): the name of the file it is written to, which its row keeps: for a file that resumes,
+        // the one it had (its own name taken by itself, localName has a random part and names no file).
+        asm.filename = outPath.substring(outPath.lastIndexOf('/') + 1);
         asm.totalSize = totalSize;
         asm.totalChunks = totalChunks;
         asm.chunkPayload = chunkPayload;
@@ -4058,7 +4064,8 @@ public final class NgcGroupFileTransfer
         {
             if ((g.path_name != null) && (g.file_name != null) && !g.file_name.isEmpty())
             {
-                path = g.path_name.endsWith("/") ? g.path_name + g.file_name : g.path_name + "/" + g.file_name;
+                // KHANDAQ (P0, 0.2.112): only in its folder.
+                path = HelperFiletransfer.stored_path_or_null(g.path_name, g.file_name, "openOutgoingFileSource");
             }
         }
 

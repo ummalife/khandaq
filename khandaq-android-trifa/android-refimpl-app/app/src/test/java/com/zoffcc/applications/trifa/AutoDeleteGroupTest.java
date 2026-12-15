@@ -209,12 +209,17 @@ public class AutoDeleteGroupTest
         return m;
     }
 
-    /** A row as the history sync stores it: brought by the serve of {@code server}, stored now. */
-    private static GroupMessage served(final GroupMessage m, final String server)
+    /**
+     * A row as the history sync stores it: brought by the serve of {@code server}, stored at the test's {@code now}.
+     * The window of a relayed end runs from that time to the end's arrival, which each test gives on the same clock;
+     * the system's clock read here was later by the time the test took to come here, so under load an end 1 ms past
+     * the window fell inside it.
+     */
+    private GroupMessage served(final GroupMessage m, final String server)
     {
         m.was_synced = true;
         m.tox_group_peer_pubkey_syncer_01 = server;
-        m.rcvd_timestamp = System.currentTimeMillis();
+        m.rcvd_timestamp = now;
         return m;
     }
 

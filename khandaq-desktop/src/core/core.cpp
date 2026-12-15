@@ -5643,7 +5643,13 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             if (Air::Community::isCommunity(getGroupPersistentId(groupId).getByteArray())) {
                 tail.poster.clear();
             }
-            Air::BeginTail::Kept::keep(msgId, tail);
+            // KHANDAQ (15.12.2026): for its group and the member who began it, whose BEGIN
+            // alone says it again; a member that cannot be named yet, by the number of its peer.
+            const QByteArray member = beginSender.isEmpty()
+                                          ? QByteArray("peer ") + QByteArray::number(peerId)
+                                          : beginSender.getByteArray();
+            Air::BeginTail::Kept::keep(
+                msgId, tail, getGroupPersistentId(groupId).getByteArray() + member);
         }
 
         // KHANDAQ (audit F-5): RE-BINDING LIVES HERE, not in the CHUNK path. The msgId is broadcast, so any

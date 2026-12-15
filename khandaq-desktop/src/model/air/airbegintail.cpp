@@ -79,6 +79,8 @@ struct Store
 {
     QMutex lock;
     QHash<QByteArray, Tail> theirs;
+    /** Who began each of theirs (Kept::keep). */
+    QHash<QByteArray, QByteArray> from;
     QHash<QByteArray, QByteArray> ours;
     std::deque<QByteArray> order;
 
@@ -86,6 +88,7 @@ struct Store
     {
         while (static_cast<int>(order.size()) > Kept::limit) {
             theirs.remove(order.front());
+            from.remove(order.front());
             ours.remove(order.front());
             order.pop_front();
         }
@@ -290,14 +293,21 @@ QByteArray ofFile(const QString& path, const QString& name)
 }
 
 namespace Kept {
-void keep(const QByteArray& fileId, const Tail& tail)
+void keep(const QByteArray& fileId, const Tail& tail, const QByteArray& from)
 {
-    if (fileId.size() != 32 || !tail.valid) {
+    if (fileId.size() != 32) {
         return;
     }
     Store& kept = store();
     QMutexLocker locker(&kept.lock);
-    kept.theirs.insert(fileId, tail);
+    const auto began = kept.from.constFind(fileId);
+    if (began != kept.from.constEnd() && began.value() != from) {
+        return;
+    }
+    kept.from.insert(fileId, from);
+    if (tail.valid) {
+        kept.theirs.insert(fileId, tail);
+    }
     kept.noted(fileId);
 }
 
@@ -331,6 +341,7 @@ void clear()
     Store& kept = store();
     QMutexLocker locker(&kept.lock);
     kept.theirs.clear();
+    kept.from.clear();
     kept.ours.clear();
     kept.order.clear();
 }

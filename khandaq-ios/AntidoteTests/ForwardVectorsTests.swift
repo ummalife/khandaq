@@ -729,6 +729,121 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, wrong.prefix(20).joined(separator: "\n"))
     }
 
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Notifications): every case of the alerts through
+    /// ForwardLineAlertGate as the app passes the rows to it: a person's file and text by their ids; a group's file at
+    /// its offer, which always alerts, and its text, a private message and a place aside.
+    func testEveryCaseOfTheAlerts() throws {
+        let cases = try XCTUnwrap(try Self.vectors()["alerts"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 15)
+        var wrong: [String] = []
+        for one in cases {
+            let what = one["what"] as? String ?? ""
+            let isGroup = one["where"] as? String == "group"
+            let alerts = one["alerts"] as? [String: Bool] ?? [:]
+            let gate = ForwardLineAlertGate()
+            let (rows, numbers, _) = Self.fileRows(one)
+            for (at, row) in rows.enumerated() {
+                guard let row = row else {
+                    continue
+                }
+                let key = String(numbers[at])
+                let alerted: Bool
+                if !isGroup {
+                    alerted = row.isFile ? gate.personFile(chat: "C", author: row.author, id: row.id, nowMs: row.ms)
+                        : gate.personText(chat: "C", author: row.author, id: row.id, nowMs: row.ms)
+                }
+                else if row.isFile {
+                    gate.groupFile(chat: "G", author: row.author, id: row.id, nowMs: row.ms)
+                    alerted = true
+                }
+                else {
+                    alerted = gate.groupText(chat: "G", author: row.author, aside: row.aside, text: row.text,
+                                             nowMs: row.ms)
+                }
+                if alerts[key] != alerted {
+                    wrong.append("\(what): row \(key) alerts \(alerted)")
+                }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (15.12.2026): the same row again alerts as it did the first time, the file first or its line; a pair is
+    /// forgotten 30 minutes after the last of the two came; an album's line is its caption, which this gate never
+    /// takes.
+    func testTheSameRowAgainAlertsAsBeforeAndAPairIsForgotten() throws {
+        let forward: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8]
+        let file = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let line = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex))
+        let gate = ForwardLineAlertGate()
+        XCTAssertTrue(gate.personFile(chat: "C", author: "A", id: file, nowMs: 0))
+        XCTAssertTrue(gate.personFile(chat: "C", author: "A", id: file, nowMs: 10))
+        XCTAssertFalse(gate.personText(chat: "C", author: "A", id: line, nowMs: 20))
+        XCTAssertFalse(gate.personText(chat: "C", author: "A", id: line.lowercased(), nowMs: 30))
+        XCTAssertTrue(gate.personFile(chat: "C", author: "A", id: file, nowMs: 40))
+        XCTAssertTrue(gate.personText(chat: "D", author: "D", id: line, nowMs: 50), "another chat is another pair")
+        XCTAssertFalse(gate.personFile(chat: "D", author: "D", id: file, nowMs: 60))
+        XCTAssertTrue(gate.personText(chat: "C", author: "A", id: line, nowMs: 40 + ForwardLineAlertGate.forgetMs + 1))
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        XCTAssertFalse(ForwardLineAlertGate.alertsWithItsLine(ForwardLine.forwardedAlbum(plan.itemIds[0])))
+        XCTAssertTrue(ForwardLineAlertGate.alertsWithItsLine(file))
+        XCTAssertFalse(ForwardLineAlertGate.alertsWithItsLine(line))
+    }
+
+    /// KHANDAQ (15.12.2026): the app's own path, what a change of the messages passes (NotificationCoordinator
+    /// .passAlbumGate): a person's forwarded photo alerts and its line, which comes in the same change, comes back
+    /// silent; a text of no forward alerts.
+    func testTheAppKeepsTheLineOfAForwardedFileSilent() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("line-alerts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(
+            databaseFileURL: folder.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        let notifications = NotificationCoordinator(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: objects)
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "3C7C", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let now = Date().timeIntervalSince1970
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        let photo = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "sea.jpg"
+        file.fileType = .waitingConfirmation
+        file.fileIdHex = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex)
+        photo.messageFile = file
+        let line = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = ForwardHeaders.mark + "Forwarded from Bilal\nThe sea"
+        text.msgv3HashHex = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex)
+        line.messageText = text
+        let plain = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let words = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        words.text = "Salam"
+        plain.messageText = words
+        for (index, message) in [photo, line, plain].enumerated() {
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            message.dateInterval = now + TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            realm.add(message)
+        }
+        try realm.commitWriteTransaction()
+        let messages = objects.messages().sortedResultsUsingProperty("dateInterval", ascending: false)
+        // Newest first: the plain text, the line, the photo.
+        XCTAssertEqual(messages.object(at: 1)?.uniqueIdentifier, line.uniqueIdentifier)
+        XCTAssertEqual(notifications.passAlbumGate(rows: [0, 1, 2], of: messages), [1],
+                       "the line alerts, the photo does not, or the plain text is kept silent")
+    }
+
     /// The rows of a case of the files, their numbers and their kinds.
     private static func fileRows(_ one: [String: Any]) -> (rows: [ForwardLine.Row?], numbers: [Int], kinds: [String]) {
         var rows: [ForwardLine.Row?] = []

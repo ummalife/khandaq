@@ -187,6 +187,8 @@ class NotificationCoordinator: NSObject {
     fileprivate var pushTextMarkMatches = PushTextMarkMatches()
     /// KHANDAQ (media albums, DESIGN-media-albums.md 5.6): one alert for an album, and what it says, by message id.
     fileprivate let albumGate = MediaAlbumAlertGate()
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): one alert for a forwarded file and its line.
+    fileprivate let lineGate = ForwardLineAlertGate()
     fileprivate var albumVerdicts = [String: MediaAlbumAlertGate.Verdict]()
 
     // KHANDAQ (#H3): when the app last became active. On foreground Realm flushes the backlog of
@@ -771,8 +773,13 @@ private extension NotificationCoordinator {
         return NotificationFreshness.arrivedJustNow(sentAt: message.tssent, becameActive: lastBecameActiveDate, now: Date())
     }
 
+}
+
+// KHANDAQ (15.12.2026): what a change of the messages passes, which the tests take as the app does.
+extension NotificationCoordinator {
     /// KHANDAQ (media albums, DESIGN-media-albums.md 2.6 and 5.6): the new `rows` (newest first) of an album move, and
-    /// those of someone else pass the album gate, oldest first; the rows it keeps silent come back.
+    /// those of someone else pass the album gate, oldest first, then the gate of the line of a forwarded file
+    /// (docs/DESIGN-forward-multi.md 5.1); the rows they keep silent come back.
     func passAlbumGate(rows: [Int], of messages: Results<OCTMessageAbstract>) -> Set<Int> {
         var silent = Set<Int>()
         let nowMs = MediaAlbumMotion.shared.now()
@@ -800,10 +807,17 @@ private extension NotificationCoordinator {
                 }
                 albumVerdicts[id] = verdict
             }
+            // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file and its line alert once, the
+            // first of the two to come.
+            else if !lineGate.alerts(for: message, isGroup: isGroup, nowMs: nowMs) {
+                silent.insert(row)
+            }
         }
         return silent
     }
+}
 
+private extension NotificationCoordinator {
     /// KHANDAQ (media albums): the album a message alerts for, as the gate saw it; nil for any other.
     func albumVerdict(of message: OCTMessageAbstract) -> MediaAlbumAlertGate.Verdict? {
         guard !message.isInvalidated, let id = message.uniqueIdentifier else {

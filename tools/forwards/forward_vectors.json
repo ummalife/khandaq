@@ -3450,7 +3450,11 @@
      "everyCaseOfTheAlerts",
      "theSameRowAgainAlertsAsBeforeAndAPairIsForgotten"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheAlerts",
+     "testTheSameRowAgainAlertsAsBeforeAndAPairIsForgotten",
+     "testTheAppKeepsTheLineOfAForwardedFileSilent"
+    ]
    }
   }
  ],

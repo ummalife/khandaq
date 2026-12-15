@@ -99,6 +99,15 @@ ParameterSearch SearchSettingsForm::getParameterSearch()
     return ps;
 }
 
+void SearchSettingsForm::turnOptionsOff()
+{
+    // setChecked tells nothing: only a click does (onRegisterClicked and the others).
+    ui->registerCheckBox->setChecked(false);
+    ui->wordsOnlyRadioButton->setChecked(false);
+    ui->regularRadioButton->setChecked(false);
+    isUpdate = false;
+}
+
 void SearchSettingsForm::reloadTheme()
 {
     ui->choiceDateButton->setStyleSheet(style.getStylesheet(QStringLiteral("chatForm/buttons.css"), settings));

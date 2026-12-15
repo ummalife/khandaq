@@ -342,6 +342,11 @@ target_compile_definitions(test_airmediaclean PRIVATE
 auto_test(model airlargefiles "" "")
 target_compile_definitions(test_airlargefiles PRIVATE
   KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
+# KHANDAQ (inbox #114, MSG-13): the search of a conversation, on every case of chat_search_vectors.json
+# (docs/CHAT-SEARCH.md).
+auto_test(model airchatsearch "" "")
+target_compile_definitions(test_airchatsearch PRIVATE
+  KHANDAQ_CHAT_SEARCH_VECTORS="${CMAKE_SOURCE_DIR}/../tools/chat-search/chat_search_vectors.json")
 # KHANDAQ (inbox #170 and #177): the box of a photo or a video alone in its bubble, on every case
 # of media_box_vectors.json (docs/MEDIA-BOX.md).
 auto_test(model airmediabox "" "")
@@ -662,6 +667,9 @@ auto_test(widget chatreplycaption "${${PROJECT_NAME}_RESOURCES};test/model/fixtu
 target_compile_definitions(test_chatreplycaption PRIVATE KHANDAQ_REPLY_VECTORS="${KHANDAQ_REPLY_VECTORS}")
 # KHANDAQ (30.11.2026, inbox #72, K-01 rule f): a group shows a relayed row at its time.
 auto_test(widget chatdisplayorder "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (inbox #114, docs/CHAT-SEARCH.md): the search of a conversation, its bar and its transcript: a step a
+# message, the counter, Nothing found, a file by its name, the places standing out, the desktop's own options.
+auto_test(widget chatsearch "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (01.12.2026, inbox #102): a message stands in the selected tint while its menu is open.
 auto_test(widget chatmenutint "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (task 16, stage 3): the wallpaper of every chat under the log, and the conversation on each.

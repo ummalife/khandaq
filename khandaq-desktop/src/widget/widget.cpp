@@ -10619,6 +10619,16 @@ void Widget::runShotScript(const QString& path)
                         break;
                     }
                 }
+                // KHANDAQ (inbox #114): or a plain line, the field of the search of a conversation
+                // (searchLine), whatever letters it takes.
+                QLineEdit* plain = nullptr;
+                for (QLineEdit* candidate :
+                     findChildren<QLineEdit*>(rest.section('|', 0, 0).trimmed())) {
+                    if (!field && !secret && candidate->isVisible()) {
+                        plain = candidate;
+                        break;
+                    }
+                }
                 if (field) {
                     field->edit()->setFocus();
                     field->edit()->selectAll();
@@ -10627,6 +10637,10 @@ void Widget::runShotScript(const QString& path)
                     secret->edit()->setFocus();
                     secret->edit()->selectAll();
                     secret->edit()->insert(rest.section('|', 1));
+                } else if (plain) {
+                    plain->setFocus();
+                    plain->selectAll();
+                    plain->insert(rest.section('|', 1));
                 } else {
                     qWarning() << "No field to fill:" << rest;
                 }

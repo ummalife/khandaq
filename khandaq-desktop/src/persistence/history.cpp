@@ -1338,6 +1338,20 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
                                                            const QDateTime& from,
                                                            const QDateTime& to, size_t count)
 {
+    return entriesAmongFirst(chatId, count,
+                             QStringLiteral("AND history.timestamp BETWEEN %1 AND %2 ")
+                                 .arg(from.toMSecsSinceEpoch())
+                                 .arg(to.toMSecsSinceEpoch()));
+}
+
+QList<History::DatedEntry> History::getEntriesAmongFirst(const ChatId& chatId, size_t count)
+{
+    return entriesAmongFirst(chatId, count, QString());
+}
+
+QList<History::DatedEntry> History::entriesAmongFirst(const ChatId& chatId, size_t count,
+                                                      const QString& timeClause)
+{
     if (historyAccessBlocked() || count == 0) {
         return {};
     }
@@ -1376,11 +1390,8 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
         "LEFT JOIN authors ON aliases.owner = authors.id "
         "WHERE history.chat_id = ");
     addChatIdSubQuery(queryString, boundParams, chatId);
-    queryString += QStringLiteral(" AND history.message_type IN ('T', 'F') "
-                                  "AND history.timestamp BETWEEN %1 AND %2 "
-                                  "AND history.id <= (SELECT id FROM history WHERE chat_id = ")
-                       .arg(from.toMSecsSinceEpoch())
-                       .arg(to.toMSecsSinceEpoch());
+    queryString += QStringLiteral(" AND history.message_type IN ('T', 'F') ") + timeClause
+                   + QStringLiteral("AND history.id <= (SELECT id FROM history WHERE chat_id = ");
     addChatIdSubQuery(queryString, boundParams, chatId);
     queryString +=
         QStringLiteral(" ORDER BY id LIMIT 1 OFFSET %1) ORDER BY history.id;").arg(count - 1);

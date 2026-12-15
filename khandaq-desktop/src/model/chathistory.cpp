@@ -1502,6 +1502,62 @@ qint64 ChatHistory::newestTimeIn(ChatLogIdx first, ChatLogIdx end) const
     return newest;
 }
 
+IChatLog::SearchSource ChatHistory::searchSource() const
+{
+    SearchSource source{std::max(historyBase, sessionChatLog.getFirstIdx()), {}};
+    // KHANDAQ (parity GRP-06): since a clear every entry is held.
+    if (!canUseHistory() || source.held <= historyBase) {
+        return source;
+    }
+    // What rowShown and hidesAuthor ask, copied for the thread that reads: the rows taken back
+    // here or failed, and the members hidden here.
+    QSet<int64_t> rowsNotShown = cancelledHistoryRows;
+    for (const QueueEntry& entry : queue) {
+        if (entry.message.failed && entry.historyId.get() >= 0) {
+            rowsNotShown.insert(entry.historyId.get());
+        }
+    }
+    const QSet<ToxPk> hidden = friendChat ? QSet<ToxPk>() : hiddenAuthors;
+    History* const keeper = history;
+    const ChatIdPtr chatId(chat.getPersistentId().clone());
+    const size_t count = source.held.get();
+    source.unheld = [keeper, chatId, count, rowsNotShown,
+                     hidden](const std::function<bool()>& cancelled) {
+        QVector<Air::ChatSearch::Entry> entries;
+        const QList<History::DatedEntry> rows = keeper->getEntriesAmongFirst(*chatId, count);
+        entries.reserve(rows.size());
+        int read = 0;
+        for (const History::DatedEntry& row : rows) {
+            if (++read % 256 == 0 && cancelled && cancelled()) {
+                break;
+            }
+            // As entriesDated gives them: not one deleted by its author (as the conversation loads
+            // it), taken back here, failed, or of a member hidden here (GRP-09).
+            const bool erased = row.file ? row.fileName.isEmpty() && row.filePath.isEmpty()
+                                         : row.text.isEmpty();
+            if (erased || rowsNotShown.contains(row.id.get())
+                || (!row.sender.isEmpty() && hidden.contains(row.sender))) {
+                continue;
+            }
+            Air::ChatSearch::Entry entry;
+            entry.timeMs = timeMsOf(row.timestamp);
+            entry.order = row.id.get();
+            entry.held = false;
+            if (row.file) {
+                entry.words = row.fileName;
+            } else {
+                // A text as the conversation loads it (datedItem), an action without its prefix.
+                QString content = row.text;
+                handleActionPrefix(content);
+                entry.words = Air::entryWords(content);
+            }
+            entries.append(entry);
+        }
+        return entries;
+    };
+    return source;
+}
+
 ChatLogIdx ChatHistory::firstHeldIdx() const
 {
     return sessionChatLog.getFirstIdx();

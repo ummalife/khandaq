@@ -803,6 +803,11 @@
         <translation>Chat durchsuchen</translation>
     </message>
     <message>
+        <source>%1 of %2</source>
+        <comment>the counter of the search in a conversation, beside its up and down buttons: %1 is the place of the message it stands at, counted from the newest found, %2 how many messages it finds; as chat_search_counter_format on iOS</comment>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
         <source>Call</source>
         <comment>accessible name of the audio call button in the conversation header</comment>
         <translation>Anrufen</translation>
@@ -8565,10 +8570,6 @@ Das Öffnen kann ein Programm auf Ihrem Computer ausführen. Links in Nachrichte
 </context>
 <context>
     <name>SearchForm</name>
-    <message>
-        <source>The text could not be found.</source>
-        <translation>Der Text wurde nicht gefunden.</translation>
-    </message>
     <message>
         <source>Start</source>
         <translation>Starten</translation>

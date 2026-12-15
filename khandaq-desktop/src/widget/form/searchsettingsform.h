@@ -38,6 +38,11 @@ public:
 
     ParameterSearch getParameterSearch();
     void reloadTheme();
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 5): the case, whole words and a regular
+     * expression off, as at the start of a search; nothing is told (updateSettings).
+     */
+    void turnOptionsOff();
 
 private:
     Ui::SearchSettingsForm *ui;

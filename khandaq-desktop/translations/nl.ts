@@ -803,6 +803,11 @@
         <translation>Zoeken in het gesprek</translation>
     </message>
     <message>
+        <source>%1 of %2</source>
+        <comment>the counter of the search in a conversation, beside its up and down buttons: %1 is the place of the message it stands at, counted from the newest found, %2 how many messages it finds; as chat_search_counter_format on iOS</comment>
+        <translation>%1 van %2</translation>
+    </message>
+    <message>
         <source>Call</source>
         <comment>accessible name of the audio call button in the conversation header</comment>
         <translation>Bellen</translation>
@@ -8565,10 +8570,6 @@ Als je het opent, kan er een programma op je computer worden uitgevoerd. Links i
 </context>
 <context>
     <name>SearchForm</name>
-    <message>
-        <source>The text could not be found.</source>
-        <translation>De tekst is niet gevonden.</translation>
-    </message>
     <message>
         <source>Start</source>
         <translation>Begin</translation>

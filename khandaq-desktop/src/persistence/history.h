@@ -502,6 +502,12 @@ public:
     QList<DatedEntry> getEntriesForChatDated(const ChatId& chatId, const QDateTime& from,
                                              const QDateTime& to, size_t count);
     /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): the texts and files among the first
+     * count messages of the chat (getMessagesForChat), whatever their time, in their order; any
+     * thread may ask (RawDatabase::execNow), as the search of a conversation does off the main one.
+     */
+    QList<DatedEntry> getEntriesAmongFirst(const ChatId& chatId, size_t count);
+    /**
      * KHANDAQ (parity MSG-14): the files of the chat before place, count at most, the newest first
      * (Air::standsBefore); one its sender deleted, or the person did, is none.
      */
@@ -806,6 +812,12 @@ private:
     generateNewFileTransferQueries(const ChatId& chatId, const ToxPk& sender, const QDateTime& time,
                                    const QString& dispName, const FileDbInsertionData& insertionData);
     bool historyAccessBlocked();
+    /**
+     * KHANDAQ (inbox #114): the texts and files among the first count messages of the chat, in
+     * their order, of the time timeClause asks ("AND history.timestamp ..."; empty for any).
+     */
+    QList<DatedEntry> entriesAmongFirst(const ChatId& chatId, size_t count,
+                                        const QString& timeClause);
     static QVector<RawDatabase::Query> generateRemoveMessages(const ChatId& chatId);
     static QVector<RawDatabase::Query> generateRemoveUnusedAuthors();
     void dropErasedSystemMessages();

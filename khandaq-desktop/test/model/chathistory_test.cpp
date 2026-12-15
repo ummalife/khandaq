@@ -19,6 +19,7 @@
 
 #include "src/model/chathistory.h"
 #include "src/chatlog/chatalbums.h"
+#include "src/chatlog/chatsearchstepper.h"
 #include "src/chatlog/chatwidget.h"
 #include "src/chatlog/displayorder.h"
 #include "src/core/core.h"
@@ -473,6 +474,8 @@ private slots:
     void aFileAnotherMemberRelayedNamesNobodyAfterARestartToo();
     void aPlaceFiveThousandBackIsFoundWithoutLoadingTheHistory();
     void theFileOfAnEntryAtItsEndIsLetGoBeforeItGoes();
+    void theSearchLooksThroughTheHistoryNotLoaded();
+    void aSearchOfTwentyThousandLooksOffTheMainThread();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -1049,6 +1052,191 @@ void TestChatHistory::theFileOfAnEntryAtItsEndIsLetGoBeforeItGoes()
     end.anchor = theirs;
     chatHistory->autoDeleteLetGo(end, letGo);
     QVERIFY2(named.isEmpty(), "a text was named");
+}
+
+/**
+ * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md sections 2 and 4): the search of a conversation looks
+ * through the whole of it, the history it has not loaded too (ChatHistory::searchSource, read off
+ * the main thread), and loads nothing for it: a text by the words its entry shows (an action
+ * without its prefix), a file by its name, never one its author deleted nor one of a member hidden
+ * here. The counter counts them all; a step to one not loaded brings up its index, and the history
+ * comes down to it then. A message that comes while the search is open is counted, the steps
+ * standing where they stood.
+ */
+void TestChatHistory::theSearchLooksThroughTheHistoryNotLoaded()
+{
+    const ChatId& chatId = group->getPersistentId();
+    const ToxPk bilal{QByteArray(ToxPk::size, 'b')};
+    constexpr qint64 step = 60LL * 1000;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - 400 * step;
+    const auto at = [start](int i) { return QDateTime::fromMSecsSinceEpoch(start + i * step); };
+    for (int i = 0; i < 300; ++i) {
+        const ToxPk& author = i == 40 || i == 270 ? bilal : i % 2 == 0 ? maryam : yusuf;
+        const QString name = i == 40 || i == 270 ? QStringLiteral("Bilal")
+                             : i % 2 == 0        ? QStringLiteral("Maryam")
+                                                 : QStringLiteral("Yusuf");
+        QString words = QStringLiteral("Line %1").arg(i);
+        if (i == 10 || i == 260) {
+            const QString fileName = i == 10 ? QStringLiteral("Needle plan.pdf") : QStringLiteral("needle.png");
+            history->addNewFileMessage(chatId, QByteArray(32, static_cast<char>('a' + i % 20)), fileName,
+                                       QStringLiteral("/files/") + fileName, 10, author, at(i), name,
+                                       ToxFile::RECEIVING);
+            continue;
+        }
+        switch (i) {
+        case 20:
+            words = QStringLiteral("An old NEEDLE");
+            break;
+        case 30:
+            words = QStringLiteral("A needle its author deleted");
+            break;
+        case 40:
+        case 270:
+            words = QStringLiteral("A needle of a member hidden here");
+            break;
+        case 50:
+            words = QStringLiteral("/me threads a needle");
+            break;
+        case 250:
+            words = QStringLiteral("A new needle");
+            break;
+        default:
+            break;
+        }
+        history->addNewMessage(chatId, words, author, at(i), true, ExtensionSet(), name);
+    }
+    history->eraseTextAt(chatId, maryam, at(30));
+    // Shown again whatever this test comes to: the settings serve the tests after it.
+    struct ShownAgain
+    {
+        Settings& kept;
+        ~ShownAgain()
+        {
+            kept.setHiddenMembers({});
+        }
+    } shownAgain{*settings};
+    settings->setHiddenMembers({bilal.toString()});
+    open();
+    QCOMPARE(chatHistory->firstHeldIdx(), ChatLogIdx(200));
+
+    // Not one of the 200 rows it has not loaded is loaded: the erased and the hidden are not there.
+    const IChatLog::SearchSource source = chatHistory->searchSource();
+    QCOMPARE(source.held, ChatLogIdx(200));
+    QVERIFY(source.unheld);
+    const QVector<Air::ChatSearch::Entry> unheld = source.unheld({});
+    QCOMPARE(chatHistory->firstHeldIdx(), ChatLogIdx(200));
+    QCOMPARE(unheld.size(), 198);
+    QStringList words;
+    for (const Air::ChatSearch::Entry& entry : unheld) {
+        QVERIFY(!entry.held);
+        words.append(entry.words);
+    }
+    QCOMPARE(words.at(10), QStringLiteral("Needle plan.pdf"));
+    QVERIFY(words.contains(QStringLiteral("threads a needle")));
+    QVERIFY(!words.contains(QStringLiteral("A needle its author deleted")));
+    QVERIFY(!words.contains(QStringLiteral("A needle of a member hidden here")));
+    QCOMPARE(chatHistory->searchEntries(ChatLogIdx(200), chatHistory->getNextIdx()).size(), 99);
+
+    // As the transcript of a group has it (ChatWidget).
+    ChatSearchStepper stepper(*chatHistory, true);
+    connect(chatHistory.get(), &IChatLog::itemUpdated, &stepper, &ChatSearchStepper::entryChanged);
+    std::vector<ChatLogIdx> broughtUp;
+    connect(&stepper, &ChatSearchStepper::bringUp, this,
+            [&broughtUp](ChatLogIdx idx) { broughtUp.push_back(idx); });
+    stepper.start(QStringLiteral(" NEEDLE "));
+    QVERIFY(stepper.steps().looking);
+    QTRY_VERIFY(!stepper.steps().looking);
+    QCOMPARE(stepper.shownQuery(), QStringLiteral(" NEEDLE "));
+    // needle.png, A new needle, threads a needle, An old NEEDLE, Needle plan.pdf.
+    QCOMPARE(stepper.steps().count, 5);
+    QCOMPARE(stepper.steps().current, 0);
+    QCOMPARE(broughtUp, std::vector<ChatLogIdx>{ChatLogIdx(260)});
+    QCOMPARE(chatHistory->firstHeldIdx(), ChatLogIdx(200));
+
+    const std::vector<size_t> older{250, 50, 20, 10};
+    for (const size_t idx : older) {
+        stepper.stepOlder();
+        QCOMPARE(broughtUp.back(), ChatLogIdx(idx));
+    }
+    QCOMPARE(stepper.steps().current, 4);
+    QVERIFY(!stepper.steps().canGoOlder());
+    // What the steps stand at is the entry of the conversation, once the history comes down to it.
+    QCOMPARE(chatHistory->at(ChatLogIdx(10)).getContentAsFile().file.fileName,
+             QStringLiteral("Needle plan.pdf"));
+    QCOMPARE(chatHistory->at(ChatLogIdx(50)).getContentAsMessage().message.content,
+             QStringLiteral("threads a needle"));
+    // Up at the oldest stands still.
+    stepper.stepOlder();
+    QCOMPARE(broughtUp.size(), size_t{5});
+    QCOMPARE(stepper.steps().current, 4);
+    stepper.stepNewer();
+    QCOMPARE(broughtUp.back(), ChatLogIdx(20));
+    QCOMPARE(stepper.steps().current, 3);
+
+    // A message that comes is counted; the steps stay at the one they stood at, and nothing moves.
+    dispatcher->onMessageReceived(maryam, false, QStringLiteral("Another needle"), 77);
+    QTRY_COMPARE(stepper.steps().count, 6);
+    QCOMPARE(stepper.steps().current, 4);
+    QCOMPARE(broughtUp.size(), size_t{6});
+    ChatLogIdx standing{0};
+    QVERIFY(stepper.standsAt(&standing));
+    QCOMPARE(standing, ChatLogIdx(20));
+}
+
+/**
+ * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a conversation of twenty thousand messages is looked
+ * through off the main thread: a look asks the main thread only for the hundred it holds, the history is read and
+ * folded once, and the next query reads nothing again. The times are said, as iOS's are; nothing is loaded.
+ */
+void TestChatHistory::aSearchOfTwentyThousandLooksOffTheMainThread()
+{
+    const ChatId& chatId = group->getPersistentId();
+    constexpr int count = 20000;
+    constexpr qint64 step = 1000;
+    const qint64 start = QDateTime::currentMSecsSinceEpoch() - (count + 1) * step;
+    for (int i = 0; i < count; ++i) {
+        // Texts of 40 to 200 letters, one in a thousand with the needle.
+        const QString words = (i % 1000 == 500 ? QStringLiteral("A needle in line %1. ") : QStringLiteral("Line %1. "))
+                                  .arg(i)
+                              + QStringLiteral("Words of the day, ").repeated(1 + i % 9);
+        history->addNewMessage(chatId, words, i % 2 == 0 ? maryam : yusuf, QDateTime::fromMSecsSinceEpoch(start + i * step),
+                               true, ExtensionSet(), i % 2 == 0 ? QStringLiteral("Maryam") : QStringLiteral("Yusuf"));
+    }
+    open();
+    const ChatLogIdx held = chatHistory->firstHeldIdx();
+    QCOMPARE(held, ChatLogIdx(count - 100));
+
+    ChatSearchStepper stepper(*chatHistory, true);
+    QElapsedTimer onMain;
+    QElapsedTimer whole;
+    stepper.start(QStringLiteral("NEEDLE"));
+    onMain.start();
+    whole.start();
+    stepper.lookNow();
+    const qint64 firstOnMain = onMain.elapsed();
+    QTRY_VERIFY_WITH_TIMEOUT(!stepper.steps().looking, 60000);
+    const qint64 first = whole.elapsed();
+    QCOMPARE(stepper.steps().count, count / 1000);
+    QCOMPARE(stepper.steps().current, 0);
+
+    stepper.start(QStringLiteral("line 1999"));
+    onMain.restart();
+    whole.restart();
+    stepper.lookNow();
+    const qint64 nextOnMain = onMain.elapsed();
+    QTRY_VERIFY_WITH_TIMEOUT(!stepper.steps().looking, 60000);
+    const qint64 next = whole.elapsed();
+    // Line 1999 and the 1999x of line 19990 to 19999.
+    QCOMPARE(stepper.steps().count, 11);
+    QCOMPARE(chatHistory->firstHeldIdx(), held);
+    qInfo().noquote() << QStringLiteral("%1 messages: the first look %2 ms (%3 ms on the main thread), the next %4 ms "
+                                        "(%5 ms on the main thread)")
+                             .arg(count)
+                             .arg(first)
+                             .arg(firstOnMain)
+                             .arg(next)
+                             .arg(nextOnMain);
+    QVERIFY2(firstOnMain < 250 && nextOnMain < 250, "the main thread waited for the history");
 }
 
 /**

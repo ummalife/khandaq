@@ -221,6 +221,7 @@ const Source sources[] = {
     {Text::ChatList, QT_TRANSLATE_NOOP3("Air", "Chats", "accessible name of the list of chats")},
     {Text::DeliverySending, QT_TRANSLATE_NOOP3("Air", "sending", "state of our message: the person is online and it is leaving right now")},
     {Text::ChatSearch, QT_TRANSLATE_NOOP3("Air", "Search the conversation", "button in the conversation header")},
+    {Text::ChatSearchCounter, QT_TRANSLATE_NOOP3("Air", "%1 of %2", "the counter of the search in a conversation, beside its up and down buttons: %1 is the place of the message it stands at, counted from the newest found, %2 how many messages it finds; as chat_search_counter_format on iOS")},
     {Text::ChatCall, QT_TRANSLATE_NOOP3("Air", "Call", "accessible name of the audio call button in the conversation header")},
     {Text::ChatVideo, QT_TRANSLATE_NOOP3("Air", "Video call", "accessible name of the video call button in the conversation header")},
     {Text::ChatDossierHint, QT_TRANSLATE_NOOP3("Air", "Opens the dossier: link, notifications, key", "tooltip of the name in the conversation header")},
@@ -2781,6 +2782,11 @@ QString composeHintText(const Air::ComposeHint& hint)
 QString composeCounterText(int left)
 {
     return left >= 0 ? text(Text::BytesLeft, left) : text(Text::BytesOverParts, -left);
+}
+
+QString chatSearchCounterText(int place, int count)
+{
+    return appDigits(text(Text::ChatSearchCounter).arg(place).arg(count));
 }
 
 QString trayHeadText(int count)

@@ -121,6 +121,13 @@ public:
      */
     qint64 newestTimeIn(ChatLogIdx first, ChatLogIdx end) const override;
     /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): those the conversation does not hold
+     * yet are read from the history (History::getEntriesAmongFirst) off the main thread, as
+     * entriesDated would give them: not one deleted by its author, taken back here, failed or of a
+     * member hidden here; nothing is loaded.
+     */
+    SearchSource searchSource() const override;
+    /**
      * KHANDAQ (29.11.2026, owner item 2): the first entry the conversation holds; at() loads those
      * before it from the history, entriesDated reads them without.
      */

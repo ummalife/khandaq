@@ -19,6 +19,7 @@
 
 #include "searchform.h"
 #include "form/searchsettingsform.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/style.h"
 
 #include <QVBoxLayout>
@@ -42,17 +43,19 @@ SearchForm::SearchForm(Settings& settings_, Style& style_, QWidget* parent)
 {
     QVBoxLayout* layout = new QVBoxLayout();
     QHBoxLayout* layoutNavigation = new QHBoxLayout();
-    QHBoxLayout* layoutMessage = new QHBoxLayout();
-    QSpacerItem *lSpacer = new QSpacerItem(20, 20, QSizePolicy::Expanding, QSizePolicy::Ignored);
-    QSpacerItem *rSpacer = new QSpacerItem(20, 20, QSizePolicy::Expanding, QSizePolicy::Ignored);
     searchLine = new LineEdit();
+    searchLine->setObjectName(QStringLiteral("searchLine"));
     searchSettingsForm = new SearchSettingsForm(settings, style);
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): what the search says stands beside its
+    // up and down buttons, in place of a line under the bar: the counter "%1 of %2", or Nothing
+    // found in its place.
     messageLabel = new QLabel();
+    messageLabel->setObjectName(QStringLiteral("searchCounter"));
 
     searchSettingsForm->setVisible(false);
     messageLabel->setProperty("state", QStringLiteral("red"));
     messageLabel->setStyleSheet(style.getStylesheet(QStringLiteral("chatForm/labels.css"),settings));
-    messageLabel->setText(tr("The text could not be found."));
+    messageLabel->setText(AirStrings::text(AirStrings::Text::EmptyNoMatchTitle));
     messageLabel->setVisible(false);
 
     settingsButton = createButton("searchSettingsButton", "green");
@@ -65,6 +68,7 @@ SearchForm::SearchForm(Settings& settings_, Style& style_, QWidget* parent)
     layoutNavigation->setMargin(0);
     layoutNavigation->addWidget(settingsButton);
     layoutNavigation->addWidget(searchLine);
+    layoutNavigation->addWidget(messageLabel);
     layoutNavigation->addWidget(startButton);
     layoutNavigation->addWidget(upButton);
     layoutNavigation->addWidget(downButton);
@@ -72,11 +76,6 @@ SearchForm::SearchForm(Settings& settings_, Style& style_, QWidget* parent)
 
     layout->addLayout(layoutNavigation);
     layout->addWidget(searchSettingsForm);
-
-    layoutMessage->addSpacerItem(lSpacer);
-    layoutMessage->addWidget(messageLabel);
-    layoutMessage->addSpacerItem(rSpacer);
-    layout->addLayout(layoutMessage);
 
     startButton->setHidden(true);
 
@@ -121,6 +120,16 @@ void SearchForm::setFocusEditor()
 void SearchForm::insertEditor(const QString &text)
 {
     searchLine->insert(text);
+}
+
+void SearchForm::turnOptionsOff()
+{
+    searchSettingsForm->turnOptionsOff();
+    if (isActiveSettings) {
+        // The panel closes: what it says is not asked any more (getAndCheckParametrSearch).
+        clickedSearch();
+    }
+    useBeginState();
 }
 
 void SearchForm::reloadTheme()
@@ -192,12 +201,8 @@ void SearchForm::changedSearchPhrase(const QString& text)
         return;
     }
 
-    QString l = text.right(1);
-    if (!l.isEmpty() && l != " " && l[0].isSpace()) {
-        searchLine->setText(searchPhrase);
-        return;
-    }
-
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 2, rule 1): white space of any kind may be
+    // typed, an ideographic space inside a query among it; the search leaves it out at the ends.
     searchPhrase = text;
     isChangedPhrase = true;
     if (isActiveSettings) {
@@ -307,6 +312,36 @@ void SearchForm::showMessageNotFound(SearchDirection direction)
     } else {
         setStateName(downButton, ToolButtonState::Disabled);
     }
+    // KHANDAQ (inbox #114): the words of the phones, in the language of the app.
+    showMessage(AirStrings::text(AirStrings::Text::EmptyNoMatchTitle), true);
+}
+
+void SearchForm::showSteps(const Air::ChatSearch::Steps& steps)
+{
+    // While the query is looked for nothing is said yet, and up and down look for it at once.
+    const bool looking = steps.hasQuery && steps.looking;
+    setStateName(upButton, looking || steps.canGoOlder() ? ToolButtonState::Common
+                                                         : ToolButtonState::Disabled);
+    setStateName(downButton, looking || steps.canGoNewer() ? ToolButtonState::Common
+                                                           : ToolButtonState::Disabled);
+    if (steps.current >= 0) {
+        showMessage(AirStrings::chatSearchCounterText(steps.current + 1, steps.count), false);
+    } else if (steps.saysNothingFound()) {
+        showMessage(AirStrings::text(AirStrings::Text::EmptyNoMatchTitle), true);
+    } else {
+        messageLabel->setVisible(false);
+    }
+}
+
+void SearchForm::showMessage(const QString& words, bool nothingFound)
+{
+    const QString state = nothingFound ? QStringLiteral("red") : QString();
+    if (messageLabel->property("state").toString() != state) {
+        messageLabel->setProperty("state", state);
+        messageLabel->setStyleSheet(
+            style.getStylesheet(QStringLiteral("chatForm/labels.css"), settings));
+    }
+    messageLabel->setText(words);
     messageLabel->setVisible(true);
 }
 

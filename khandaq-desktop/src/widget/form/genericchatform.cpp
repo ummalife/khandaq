@@ -597,8 +597,17 @@ GenericChatForm::GenericChatForm(const Core& core_, const Chat* chat, IChatLog& 
     connect(searchForm, &SearchForm::searchInBegin, chatWidget, &ChatWidget::startSearch);
     connect(searchForm, &SearchForm::searchUp, chatWidget, &ChatWidget::onSearchUp);
     connect(searchForm, &SearchForm::searchDown, chatWidget, &ChatWidget::onSearchDown);
-    connect(searchForm, &SearchForm::visibleChanged, chatWidget, &ChatWidget::removeSearchPhrase);
+    // KHANDAQ (inbox #114): the search ends as its bar closes, not as the window comes back with
+    // it open.
+    connect(searchForm, &SearchForm::visibleChanged, chatWidget, [this] {
+        if (searchForm->isHidden()) {
+            chatWidget->removeSearchPhrase();
+        }
+    });
     connect(chatWidget, &ChatWidget::messageNotFoundShow, searchForm, &SearchForm::showMessageNotFound);
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): the counter, Nothing found, the steps.
+    connect(chatWidget, &ChatWidget::searchStepsChanged, searchForm,
+            [this] { searchForm->showSteps(chatWidget->searchSteps()); });
 
     // KHANDAQ (01.12.2026, inbox #104): one who writes is at work in the chat.
     connect(msgEdit, &ChatTextEdit::textChanged, chatWidget, &ChatWidget::noteTouch);
@@ -2305,6 +2314,9 @@ void GenericChatForm::copyLink()
 void GenericChatForm::searchFormShow()
 {
     if (searchForm->isHidden()) {
+        // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 5): the desktop's own options are off
+        // at the start of a search.
+        searchForm->turnOptionsOff();
         searchForm->show();
         searchForm->setFocusEditor();
     }

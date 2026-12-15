@@ -232,6 +232,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
         entry.show(fileModel, fill: AirBubbleFill.of(side: fileModel.side, isPrivate: false, mentionsYou: false))
         bubbleView.bindReplyQuote(fileModel.replyMeta, theme: theme, inGroup: fileModel.inGroup)
         bubbleView.onReplyQuoteTap = fileModel.onReplyQuoteTap
+        // KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, over it as over a forwarded text.
+        bubbleView.showForwarded(fileModel.forwardedLine)
 
         // KHANDAQ: the caption sent with a photo, under it in the same bubble; none for a voice note.
         // KHANDAQ (task 27): as drawn, without the emoji the rules hide; a caption with nothing left goes.
@@ -661,6 +663,10 @@ private extension ChatGenericFileCell {
         var value: [String] = []
         if let marks = transcriptMarksSpoken {
             value.append(marks)
+        }
+        // KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, as over a forwarded text.
+        if let line = model.forwardedLine {
+            value.append(line)
         }
         // KHANDAQ (28.11.2026): a file sent as a reply says whom and what it answers first, as a text reply does.
         if let quote = MessageReplyHelper.spokenQuote(model.replyMeta) {

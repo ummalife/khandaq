@@ -1142,6 +1142,23 @@ final class TransitEntriesTests: XCTestCase {
                                                         isGroup: true), 2)
     }
 
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file waiting with its line is one
+    /// message, the line tied to it by its tag however late it goes, and in a group as the group draws it.
+    func testAForwardedFileWaitingWithItsLineIsOneMessage() throws {
+        let forward: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8]
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let lineTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex))
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0, fileId: fileTag),
+                                try text("\u{21AA} Forwarded from Amina\nThe sea", at: 30, msgv3: lineTag)]), 1)
+        XCTAssertEqual(entries([try file("photo.jpg", at: 0, fileId: fileTag),
+                                try text("\u{21AA} Forwarded from Amina", at: 0.3)]), 2,
+                       "a line of another forward is a message of its own")
+        XCTAssertEqual(AirListDataSource.transitEntries([try file("voice_1.file.m4a", at: 0, groupId: fileTag),
+                                                         try text("\u{21AA} Forwarded from Amina", at: 0.4)], isGroup: true), 1)
+        XCTAssertEqual(AirListDataSource.transitEntries([try file("voice_1.file.m4a", at: 0, groupId: fileTag),
+                                                         try text("\u{21AA} Forwarded from Amina", at: 5.001)], isGroup: true), 2)
+    }
+
     func testAnAlbumIsOneMessageWithItsCaption() throws {
         let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
         var rows: [OCTMessageAbstract] = []

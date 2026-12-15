@@ -47,6 +47,8 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (media albums): the albums of the feed (refreshAlbumLog), the check of the moment one turns quiet, and the
     /// rows of albums the feed had when last read (nil before the first reading).
     var albumLog = MediaAlbumLog.empty
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the lines of the forwarded files of the feed.
+    var lineLog = ForwardLineLog.empty
     var albumQuietTimer: Timer?
     var albumRowsSeen: Set<String>?
     /// KHANDAQ (inbox #10, 27.11): a reply to a message deleted here says so.
@@ -1391,6 +1393,35 @@ class ChatGroupController: PortraitChatController {
 }
 
 extension ChatGroupController {
+    /// KHANDAQ (15.12.2026, inbox #171): whether `line` is the line of a forwarded photo or video with words, which
+    /// stand under it as its caption.
+    func isPictureLine(_ line: OCTMessageAbstract) -> Bool {
+        guard let file = lineLog.file(ofLine: line), let name = file.messageFile?.fileName,
+              !VideoMessage.isCircle(file, isGroup: true),
+              [.photo, .video].contains(VideoMessage.kindOfName(name)),
+              let text = MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text,
+              let words = ForwardHeaders.parseLine(text)?.words else {
+            return false
+        }
+        return !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// KHANDAQ (15.12.2026, inbox #171): how the group shows the line `line` of the file `file`: the line over the file
+    /// and the words of its caption, its author named as over a forward (shownForward).
+    func shownLine(_ line: OCTMessageAbstract,
+                   of file: OCTMessageAbstract) -> (line: String?, side: ForwardHeaders.Side, words: String) {
+        let text = MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text ?? ""
+        let authorKey = AirGroupTranscript.authorKey(of: file).uppercased()
+        return ForwardHeaders.shownLine(
+            text,
+            inSavedMessages: false,
+            outgoing: file.isOutgoing(),
+            authorName: AirGroupTranscript.authorName(of: file),
+            authorLabel: authorKey.count == 64
+                ? KhandaqNames.shownFallbackLabel(publicKey: authorKey, role: .member, language: NameDisplay.language) : "",
+            withholdsAuthor: withholdsAuthor(of: file))
+    }
+
     /// KHANDAQ (#iOS forward): one forwarded line at display. KHANDAQ (02.12.2026, inbox #113): by the rule of every
     /// client; a member by the name they gave themselves, or the label of their key when nobody confirmed them or they
     /// gave none, where an older client wrote its word for them over a message of their own; whom a header names in
@@ -1846,6 +1877,14 @@ extension ChatGroupController: UITableViewDelegate {
     /// the author and the time, so a line the history brought with another member's key and the second of their photo
     /// stood under that photo as theirs, without "Author not confirmed".
     func isCaption(_ caption: OCTMessageAbstract, forFile file: OCTMessageAbstract) -> Bool {
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file forwarded with its line takes its
+        // caption from the line, never from another text after it, and the line of a file is no other picture's.
+        if ForwardLine.saysALineFollows(file.messageFile?.groupMsgIdHashHex) {
+            return lineLog.line(of: file)?.uniqueIdentifier == caption.uniqueIdentifier && isPictureLine(caption)
+        }
+        if lineLog.hides(caption) {
+            return false
+        }
         // Set on a text of ours alone, as it goes out (markMessageAsCaption:): its photo is ours.
         if caption.isCaption {
             return isByTheAuthor(of: file, caption: caption)
@@ -1915,6 +1954,10 @@ extension ChatGroupController: UITableViewDelegate {
         if let album = albumLog.album(containing: file) {
             return album.anchor.uniqueIdentifier == file.uniqueIdentifier ? album.caption : nil
         }
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded photo or video, the words of its line.
+        if let line = lineLog.line(of: file) {
+            return isPictureLine(line) ? line : nil
+        }
         // KHANDAQ (task 26): a circle has no caption; the text after it is a message of its own.
         guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: true), isFileDisplayedInline(file) else {
             return nil
@@ -1938,7 +1981,8 @@ extension ChatGroupController: UITableViewDelegate {
         }
         let message = messages[storageIndex]
         // KHANDAQ (media albums): the rows an album draws in its entry have none of their own.
-        if albumLog.hides(message) {
+        // KHANDAQ (15.12.2026, inbox #171): nor does the line of a forwarded file, which its file draws.
+        if albumLog.hides(message) || lineLog.hides(message) {
             return true
         }
         guard message.messageText?.text?.isEmpty == false else {
@@ -2209,7 +2253,10 @@ private extension ChatGroupController {
             let captionMsg = (idx >= 0 && idx < messages.count) ? captionMessage(forFileAtStorageIndex: idx) : nil
             // KHANDAQ (#52): strip reply/mention wire markup so a reply sent as a media caption shows
             // its clean body, not the raw "[KQ|…][KQ/end]" header.
-            model.caption = captionMsg.flatMap { MessageReplyHelper.plainBody(for: $0) }
+            // KHANDAQ (15.12.2026, inbox #171): the line's words, without its header, which stands over the file.
+            model.caption = captionMsg.flatMap { caption in
+                lineLog.hides(caption) ? shownLine(caption, of: message).words : MessageReplyHelper.plainBody(for: caption)
+            }
             model.captionEdited = captionMsg?.edited ?? false
         }
         else {
@@ -2227,6 +2274,8 @@ private extension ChatGroupController {
             in: replyHeadsChat(for: message),
             ourReply: message.isOutgoing())
         attachReplyQuoteHandler(to: model, of: message, messages: messages)
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): whom a forwarded file came from.
+        model.forwardedLine = lineLog.line(of: message).flatMap { shownLine($0, of: message).line }
 
         let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName,
                                                         filePath: messageFile.filePath())

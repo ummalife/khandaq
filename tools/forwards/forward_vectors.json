@@ -2795,7 +2795,9 @@
     "desktop": [
      "everyCaseOfTheTags"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheTags"
+    ]
    }
   },
   {
@@ -2808,7 +2810,9 @@
     "desktop": [
      "everyCaseOfTheLines"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheLines"
+    ]
    }
   },
   {
@@ -2823,7 +2827,10 @@
      "everyCaseOfTheFiles",
      "theSearchOfAChatFindsWhatTheRuleSaysOfEachFile"
     ],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheFiles",
+     "testTheSearchOfAChatFindsWhatTheRuleSaysOfEachFile"
+    ]
    }
   },
   {

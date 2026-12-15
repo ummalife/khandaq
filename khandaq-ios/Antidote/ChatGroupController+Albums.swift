@@ -31,6 +31,8 @@ extension ChatGroupController {
             }
         }
         albumRowsSeen = seen
+        // KHANDAQ (15.12.2026, inbox #171): and the lines of the forwarded files, read with them.
+        lineLog = ForwardLineLog.build(messages: messages, isGroup: true, withheld: withholdsAuthor)
         albumQuietTimer?.invalidate()
         albumQuietTimer = nil
         if let quietAtMs = albumLog.quietAtMs {
@@ -66,6 +68,12 @@ extension ChatGroupController {
         model.holds = MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
         model.count = album.grid.shape.count
         model.caption = album.captionText
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded album's caption is its line: its words under it, the line over it.
+        if let caption = album.caption, album.isForwarded {
+            let shown = shownLine(caption, of: anchor)
+            model.caption = shown.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : shown.words
+            model.forwardedLine = shown.line
+        }
         // KHANDAQ (task 24): an edited caption says so.
         model.captionEdited = album.caption?.edited ?? false
         model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON },

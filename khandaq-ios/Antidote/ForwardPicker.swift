@@ -598,7 +598,7 @@ extension MessageForwarder {
                         return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                     }
                     return message.messageFile != nil
-                case .picture(let message, _):
+                case .picture(let message, _), .lined(let message, _):
                     return !message.isInvalidated && message.messageFile != nil
             }
         }
@@ -615,7 +615,7 @@ extension MessageForwarder {
                         || forwardableItems(of: album, manager: manager).count != album.items.count {
                         return false
                     }
-                case .message(let message), .picture(let message, _):
+                case .message(let message), .picture(let message, _), .lined(let message, _):
                     if message.messageFile != nil && !fileHere(message, manager: manager) {
                         return false
                     }
@@ -642,7 +642,7 @@ extension MessageForwarder {
             switch entry {
                 case .album(let album):
                     return ForwardTargets.Fact(kind: .album, gone: forwardableItems(of: album, manager: manager).isEmpty)
-                case .message(let message), .picture(let message, _):
+                case .message(let message), .picture(let message, _), .lined(let message, _):
                     if message.isInvalidated {
                         return ForwardTargets.Fact(kind: .text, gone: true)
                     }
@@ -719,16 +719,17 @@ extension MessageForwarder {
                         case .text, .file:
                             let entry = picked.indices.contains(send.message) ? picked[send.message] : nil
                             let went: Bool
-                            if case .message(let message)? = entry {
+                            if case .message(let message)? = entry, message.messageFile == nil {
                                 went = forward(message, to: chat, manager: manager, failed: failed, unprepared: keep)
                             }
-                            else if case .picture(let message, let caption)? = entry {
-                                // KHANDAQ (inbox #153): with its caption right after it.
+                            else if case let (message, caption, line)? = Self.fileParts(entry) {
+                                // KHANDAQ (inbox #153): with its caption right after it. KHANDAQ (15.12.2026, inbox
+                                // #171): a file with its line, which says whom it came from and holds that caption.
                                 let next = index
                                 let waits = chat.isGroup && next < one.sends.count
                                 let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
-                                went = forward(message, caption: caption, to: chat, manager: manager, failed: failed,
-                                               unprepared: keep, then: rest)
+                                went = forwardWithLine(message, line: line, caption: caption, to: chat, manager: manager,
+                                                       failed: failed, unprepared: keep, then: rest)
                                 if waits {
                                     if went {
                                         handed = true
@@ -807,6 +808,21 @@ extension MessageForwarder {
         }
     }
 
+    /// KHANDAQ (15.12.2026, inbox #171): the file of an entry picked, with the caption under it and the line it came
+    /// with (nil for none); nil for an entry that is no file.
+    static func fileParts(_ entry: Picked?) -> (OCTMessageAbstract, OCTMessageAbstract?, OCTMessageAbstract?)? {
+        switch entry {
+            case .message(let message)? where message.messageFile != nil:
+                return (message, nil, nil)
+            case .picture(let message, let caption)?:
+                return (message, caption, nil)
+            case .lined(let message, let line)?:
+                return (message, nil, line)
+            default:
+                return nil
+        }
+    }
+
     /// KHANDAQ (task 14, part 2): the steps that keep the sends of a forward in Saved Messages, in their order, whether
     /// any went, and the words of a file or an album that could not.
     static func savedSteps(_ sends: [ForwardTargets.Send], picked: [Picked], to chat: OCTChat,
@@ -828,12 +844,14 @@ extension MessageForwarder {
                 case .text, .file:
                     let message: OCTMessageAbstract
                     var caption: OCTMessageAbstract?
+                    var line: OCTMessageAbstract?
                     if case .message(let one)? = entry {
                         message = one
                     }
-                    else if case .picture(let one, let words)? = entry {
+                    else if case let (one, words, lined)? = Self.fileParts(entry) {
                         message = one
                         caption = words
+                        line = lined
                     }
                     else {
                         continue
@@ -848,9 +866,11 @@ extension MessageForwarder {
                         }
                         continue
                     }
-                    // KHANDAQ (inbox #153): a picture with its caption, a note right after its copy.
-                    let kept = caption.map { savedSteps(of: message, caption: $0, to: chat, manager: manager) }
-                        ?? savedSteps(of: message, to: chat, manager: manager)
+                    // KHANDAQ (inbox #153): a picture with its caption, a note right after its copy. KHANDAQ (inbox
+                    // #171): a file with its line, a note after its copy too, under the tag of its forward.
+                    let kept = message.messageFile != nil
+                        ? savedStepsWithLine(of: message, line: line, caption: caption, to: chat, manager: manager)
+                        : savedSteps(of: message, to: chat, manager: manager)
                     if let more = kept {
                         steps += more
                         handed = true

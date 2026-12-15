@@ -131,8 +131,10 @@ enum ReplyTargetMatcher {
         guard message.messageFile != nil, let caption = captionOf?(message), !caption.isInvalidated else {
             return own
         }
+        // KHANDAQ (15.12.2026, inbox #171): of the line of a forwarded picture or album, the words under it.
+        let words = row(caption, authors: authors).words.map { ForwardHeaders.lineWords($0) }
         return Row(rowId: own.rowId, sentMs: own.sentMs, receivedMs: own.receivedMs, authorTail: own.authorTail,
-                   words: row(caption, authors: authors).words, wordsEdited: caption.edited)
+                   words: words, wordsEdited: caption.edited)
     }
 
     /// The index in `rows` of the message the quote names, nil when the chat holds none.

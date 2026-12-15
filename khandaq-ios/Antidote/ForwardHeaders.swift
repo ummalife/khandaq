@@ -172,8 +172,18 @@ enum ForwardHeaders {
     /// names us (an older version wrote "You" over a message of its own) is ours, with no line. The side of a row of a
     /// conversation is decided here alone (ChatPrivateController.rowSide(of:)).
     static func rowSide(text: String, inSavedMessages: Bool, outgoing: Bool) -> RowSide {
+        return rowSide(text: text, forward: parse(text), inSavedMessages: inSavedMessages, outgoing: outgoing)
+    }
+
+    /// KHANDAQ (15.12.2026, inbox #171): as `rowSide`, for the line of a forwarded file, which may have no words: the
+    /// side of the file, the line over it and the words of its caption.
+    static func lineSide(text: String, inSavedMessages: Bool, outgoing: Bool) -> RowSide {
+        return rowSide(text: text, forward: parseLine(text), inSavedMessages: inSavedMessages, outgoing: outgoing)
+    }
+
+    private static func rowSide(text: String, forward: Forward?, inSavedMessages: Bool, outgoing: Bool) -> RowSide {
         let ours = inSavedMessages || outgoing
-        guard let forward = parse(text) else {
+        guard let forward = forward else {
             return RowSide(side: ours ? .own : .other, line: nil, words: text, showsAuthor: !inSavedMessages)
         }
         let outer = forward.names[0]
@@ -209,17 +219,38 @@ enum ForwardHeaders {
         guard let line = row.line else {
             return row.words
         }
-        let said: String
+        return said(line, authorName: authorName, authorLabel: authorLabel, withholdsAuthor: withholdsAuthor) + "\n"
+            + row.words
+    }
+
+    /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): how a chat shows the line `text` of a
+    /// forwarded file: the line over the file in the words of this device, without the mark that opens it on the wire
+    /// (nil for none, as over a file of ours in Saved Messages), its side, and the words of its caption.
+    static func shownLine(_ text: String,
+                          inSavedMessages: Bool,
+                          outgoing: Bool,
+                          authorName: String?,
+                          authorLabel: String,
+                          withholdsAuthor: Bool = false) -> (line: String?, side: Side, words: String) {
+        let row = lineSide(text: text, inSavedMessages: inSavedMessages, outgoing: outgoing)
+        let line = row.line.map {
+            String(said($0, authorName: authorName, authorLabel: authorLabel, withholdsAuthor: withholdsAuthor)
+                .dropFirst(mark.count))
+        }
+        return (line, row.side, row.words)
+    }
+
+    /// The line of `line` as this device shows it, with the mark that opens it.
+    private static func said(_ line: Line, authorName: String?, authorLabel: String, withholdsAuthor: Bool) -> String {
         switch line {
             case .said(let name, let group):
-                said = lineText(name: name, group: group)
+                return lineText(name: name, group: group)
             case .author:
                 let own = ownName(authorName)
-                said = lineText(name: withholdsAuthor || own.isEmpty ? authorLabel : own, group: nil)
+                return lineText(name: withholdsAuthor || own.isEmpty ? authorLabel : own, group: nil)
             case .you:
-                said = lineText(name: String(localized: "chat_reply_self_name"), group: nil)
+                return lineText(name: String(localized: "chat_reply_self_name"), group: nil)
         }
-        return said + "\n" + row.words
     }
 
     /// The forwarded line as this device shows it: "Forwarded from" and the name, isolated, with its group; "Forwarded"
@@ -295,6 +326,80 @@ enum ForwardHeaders {
             ? AppStrings.string("chat_forwarded_noname", language: words)
             : String(format: AppStrings.string("chat_forwarded_from_format", language: words), oneLine(name))
         return mark + said + (group.map { dot + oneLine($0) } ?? "")
+    }
+
+    // MARK: - The line of a forwarded file (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171)
+
+    /// The line of a forwarded file `text` is: its header lines and the words after them, which may be none, the last
+    /// header line ending where the text does; nil for a text that opens with no header line (ForwardLine).
+    static func parseLine(_ text: String) -> Forward? {
+        if let forward = parse(text) {
+            return forward
+        }
+        let scalars = Array(text.unicodeScalars)
+        var names: [Named] = []
+        var at = 0
+        while names.count < maxHeaders {
+            guard let start = afterMark(scalars, at) else {
+                break
+            }
+            let end = scalars[start...].firstIndex(of: "\n") ?? scalars.count
+            guard end - start <= headerMaxChars else {
+                break
+            }
+            let label = trimmedAsJava(scalars[start..<end])
+            if label.isEmpty {
+                break
+            }
+            names.append(nameIn(label))
+            at = min(end + 1, scalars.count)
+        }
+        guard !names.isEmpty, isBlank(String(String.UnicodeScalarView(scalars[at...]))) else {
+            return nil
+        }
+        return Forward(names: names, words: "")
+    }
+
+    /// The words a caption shows: those after the header lines of the line of a forwarded file (parseLine), all of
+    /// them for a caption that is no line.
+    static func lineWords(_ text: String) -> String {
+        return parseLine(text)?.words ?? text
+    }
+
+    /// What the line of a forward of a file sends (tools/forwards "lines"): the header a forward of a text of its row
+    /// writes (`goes`), from `line`, the line the file has here (nil for none), and `words`, the caption of a picture or an
+    /// album ("" for none). Nil when nothing goes: a file of ours into Saved Messages with no words; a Goes without a
+    /// header is the words of a caption alone, no line.
+    static func lineGoes(line: String?, words: String, ours: Bool, authorName: String?, confirmed: Bool, group: String?,
+                         toSaved: Bool) -> Goes? {
+        var head = ""
+        if let line = line, let forward = parseLine(line) {
+            let scalars = Array(line.unicodeScalars)
+            head = String(String.UnicodeScalarView(scalars[0..<(scalars.count - forward.words.unicodeScalars.count)]))
+            if !head.hasSuffix("\n") {
+                head += "\n"
+            }
+        }
+        // The header of the line it has here takes the place of the text of the row, its words a character that is no
+        // space, which goes keeps after the header it writes.
+        guard let goes = goes(text: head + "\u{2063}", ours: ours, authorName: authorName, confirmed: confirmed,
+                              group: group, toSaved: toSaved) else {
+            return nil
+        }
+        if goes.header == nil && isBlank(words) {
+            return nil
+        }
+        return Goes(header: goes.header, words: isBlank(words) ? "" : words)
+    }
+
+    /// The text of a line as it goes, in the words of this device (`headerLine`): the header, then the words on the
+    /// lines after it, or the header alone.
+    static func lineText(_ goes: Goes, label: String, language: String = AppLanguage.current) -> String? {
+        guard let header = goes.header else {
+            return nil
+        }
+        let said = headerLine(header, label: label, language: language)
+        return isBlank(goes.words) ? said : said + "\n" + goes.words
     }
 
     // MARK: - Helpers

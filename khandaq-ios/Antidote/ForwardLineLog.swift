@@ -1,0 +1,149 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import Foundation
+
+/// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the lines of the forwarded files of one chat's
+/// log (ForwardLine), read from the stored ids whenever the log changes. Nothing of it is stored. A file says "Forwarded
+/// from" and the name over itself from its line; the row of the line is drawn by its file, the way a merged caption is,
+/// and its words are the caption of a photo or a video. An album draws its own: its caption is its line
+/// (MediaAlbumLog). Main queue.
+final class ForwardLineLog {
+    static let empty = ForwardLineLog(lines: [:], files: [:])
+
+    /// The line of each file, by the unique identifier of the file.
+    private let lineOfFile: [String: OCTMessageAbstract]
+    /// The file of each line, by the unique identifier of the line.
+    private let fileOfLine: [String: OCTMessageAbstract]
+    /// What the lines are made of, to tell a change of them from a change of what their rows show.
+    let signature: String
+
+    private init(lines: [String: OCTMessageAbstract], files: [String: OCTMessageAbstract]) {
+        lineOfFile = lines
+        fileOfLine = files
+        signature = lines.keys.sorted().map { file in
+            let line = lines[file]
+            let text = line.flatMap { $0.isInvalidated ? nil : $0.messageText?.text } ?? ""
+            return file + ":" + (line?.uniqueIdentifier ?? "") + ":" + text
+        }.joined(separator: ";")
+    }
+
+    var isEmpty: Bool {
+        return lineOfFile.isEmpty
+    }
+
+    /// The line `file` was forwarded with; nil for none.
+    func line(of file: OCTMessageAbstract) -> OCTMessageAbstract? {
+        guard !file.isInvalidated, let id = file.uniqueIdentifier, let line = lineOfFile[id], !line.isInvalidated else {
+            return nil
+        }
+        return line
+    }
+
+    /// The file whose line `message` is; nil for a row that is no line.
+    func file(ofLine message: OCTMessageAbstract) -> OCTMessageAbstract? {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier, let file = fileOfLine[id], !file.isInvalidated else {
+            return nil
+        }
+        return file
+    }
+
+    /// Whether the row of `message` is the line of a file, which that file draws.
+    func hides(_ message: OCTMessageAbstract) -> Bool {
+        return file(ofLine: message) != nil
+    }
+
+    // MARK: - Reading the rows
+
+    /// The lines among `messages`, a chat's log sorted as the log is (newest first). `isGroup` reads the group's ids and
+    /// its rule; `byTime`, the rule of a group in a chat whose texts keep no tag, Saved Messages (its notes are written
+    /// right after their files); `withheld` says of a row of a group whether nobody confirmed its author.
+    static func build(messages: Results<OCTMessageAbstract>, isGroup: Bool, byTime: Bool = false,
+                      withheld: (OCTMessageAbstract) -> Bool) -> ForwardLineLog {
+        let timed = isGroup || byTime
+        let forward = ForwardLine.tagPrefixHex
+        let circle = VideoMessage.tagPrefixHex
+        let id = isGroup ? "messageFile.groupMsgIdHashHex" : "messageFile.fileIdHex"
+        let files = messages.objects(with: NSPredicate(format: "%K BEGINSWITH[c] %@ OR %K BEGINSWITH[c] %@",
+                                                       id, forward, id, circle))
+        var picked: [OCTMessageAbstract] = []
+        var seen = Set<String>()
+        var windows: [(from: TimeInterval, to: TimeInterval)] = []
+        for message in files.allObjects().reversed() {
+            guard !message.isInvalidated, let id = message.uniqueIdentifier,
+                  ForwardLine.saysALineFollows(idOf(message, isGroup: isGroup)), seen.insert(id).inserted else {
+                continue
+            }
+            picked.append(message)
+            windows.append((message.dateInterval, message.dateInterval + TimeInterval(ForwardLine.lineMs) / 1000))
+        }
+        guard !picked.isEmpty else {
+            return .empty
+        }
+        let texts: Results<OCTMessageAbstract>
+        if timed {
+            // A group's line has no tag: the texts within 5 s after a forwarded file are what may be one.
+            let within = windows.map { window in
+                NSPredicate(format: "dateInterval >= %@ AND dateInterval <= %@", NSNumber(value: window.from),
+                            NSNumber(value: window.to))
+            }
+            texts = messages.objects(with: NSCompoundPredicate(andPredicateWithSubpredicates: [
+                NSPredicate(format: "messageText != nil"),
+                NSCompoundPredicate(orPredicateWithSubpredicates: within),
+            ]))
+        }
+        else {
+            texts = messages.objects(with: NSPredicate(format: "messageText.msgv3HashHex BEGINSWITH[c] %@", forward))
+        }
+        for message in texts.allObjects().reversed() {
+            guard !message.isInvalidated, let id = message.uniqueIdentifier, seen.insert(id).inserted else {
+                continue
+            }
+            picked.append(message)
+        }
+        // In the order the log reads them, oldest first.
+        let ordered = picked.sorted { lhs, rhs in
+            let left = (lhs.sortTimestamp > 0 ? lhs.sortTimestamp : lhs.dateInterval, lhs.dateInterval)
+            let right = (rhs.sortTimestamp > 0 ? rhs.sortTimestamp : rhs.dateInterval, rhs.dateInterval)
+            return left < right
+        }
+        let rows = ordered.map { row(of: $0, isGroup: isGroup, withheld: withheld) }
+        let lines = ForwardLine.linesOf(rows, isGroup: timed)
+        var lineOfFile: [String: OCTMessageAbstract] = [:]
+        var fileOfLine: [String: OCTMessageAbstract] = [:]
+        for (index, line) in lines.enumerated() {
+            guard let line = line, let fileId = ordered[index].uniqueIdentifier,
+                  let lineId = ordered[line].uniqueIdentifier else {
+                continue
+            }
+            lineOfFile[fileId] = ordered[line]
+            fileOfLine[lineId] = ordered[index]
+        }
+        return ForwardLineLog(lines: lineOfFile, files: fileOfLine)
+    }
+
+    /// The id `message` travels with: a file's to a person or in a group, a person's text's msgV3 id; nil for none.
+    static func idOf(_ message: OCTMessageAbstract, isGroup: Bool) -> String? {
+        if let file = message.messageFile {
+            return isGroup ? file.groupMsgIdHashHex : file.fileIdHex
+        }
+        return isGroup ? nil : message.messageText?.msgv3HashHex
+    }
+
+    /// How `message` reads as a row of the search.
+    static func row(of message: OCTMessageAbstract, isGroup: Bool,
+                    withheld: (OCTMessageAbstract) -> Bool) -> ForwardLine.Row {
+        let ms = Int64((message.dateInterval * 1000).rounded())
+        let author = MediaAlbumLog.author(of: message, isGroup: isGroup, withheld: withheld)
+        if message.messageFile != nil {
+            return ForwardLine.Row(isFile: true, author: author, ms: ms, id: idOf(message, isGroup: isGroup), text: nil,
+                                   aside: false)
+        }
+        let text = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text
+        let aside = message.groupPrivateMessage || message.groupSystemMessage
+            || message.messageText?.type == .action || PushPreviewText.isLocation(text ?? "")
+        return ForwardLine.Row(isFile: false, author: author, ms: ms, id: idOf(message, isGroup: isGroup), text: text,
+                               aside: aside)
+    }
+}

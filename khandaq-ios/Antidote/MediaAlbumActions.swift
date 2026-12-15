@@ -189,6 +189,13 @@ extension MessageForwarder {
             return false
         }
         guard chat.isSavedMessages else {
+            // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): with its line, "Forwarded from" and
+            // the name, its caption after it, under the tags of a new album that say so.
+            let words = album.captionText.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
+            if let line = forwardedLine(of: album.anchor, lineText: album.isForwarded ? album.lineText : nil, words: words,
+                                        toSaved: false, manager: manager) {
+                return forwardAlbum(items, caption: line, isLine: true, to: chat, manager: manager, unprepared: unprepared)
+            }
             return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, unprepared: unprepared)
         }
         let steps = savedSteps(of: album, to: chat, manager: manager)
@@ -199,13 +206,17 @@ extension MessageForwarder {
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `album` in Saved Messages: its
     /// files, copied off the main thread one at a time, then its caption. KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md
     /// section 5): the caption as a note of its own words, without the line of a forward, so that it stays the caption
-    /// of what it came with: a forwarded text is never a caption.
+    /// of what it came with: a forwarded text is never a caption. KHANDAQ (inbox #171): an album that came forwarded
+    /// too, its words without its line: Saved Messages keep no album, and the line of its files would name nobody's.
     static func savedSteps(of album: MediaAlbumLog.Album, to chat: OCTChat,
                            manager: OCTManager) -> [SavedMessagesQueue.Step] {
         let items = forwardableItems(of: album, manager: manager).filter { !$0.isInvalidated }.flatMap { row in
             savedSteps(of: row, to: chat, manager: manager) ?? []
         }
-        guard !items.isEmpty, let words = album.caption.flatMap({ captionWords(of: $0) }) else {
+        let kept = album.isForwarded
+            ? album.captionText.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
+            : album.caption.flatMap { captionWords(of: $0) }
+        guard !items.isEmpty, let words = kept else {
             return items
         }
         return items + [.text {
@@ -230,16 +241,20 @@ extension MessageForwarder {
 
     /// Sends `items` to `chat` as a new album with `caption`; one item alone goes as a file, and its caption after it.
     /// True when anything went.
+    /// KHANDAQ (task 27): the caption goes without the removed emoji; one with nothing left goes as none. KHANDAQ
+    /// (15.12.2026, inbox #171): `isLine`, the caption is the line of a forward (its words without them already): the
+    /// tags of the album say so (flags bit 1) and the wake says the words alone. A line longer than one message goes after
+    /// the album, as a caption does, the album then no forward's.
     @discardableResult
-    /// KHANDAQ (task 27): the caption goes without the removed emoji; one with nothing left goes as none.
-    static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, to chat: OCTChat,
-                             manager: OCTManager, unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
-        let caption = original.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
+    static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, isLine: Bool = false,
+                             to chat: OCTChat, manager: OCTManager,
+                             unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
+        let caption = isLine ? original : original.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
         let files = stagedCopies(of: items)
         let videos = files.filter { $0.isVideo }.count
         let fits = caption.map { MediaAlbum.captionFits($0) } ?? false
         guard files.count == items.count,
-              let plan = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
+              let shaped = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
             var handed = false
             for item in items {
                 handed = forward(item, to: chat, manager: manager, unprepared: unprepared) || handed
@@ -249,7 +264,13 @@ extension MessageForwarder {
             }
             return handed
         }
-        OCTPushPreview.setAlbumCaption(fits ? caption : nil, forAlbumIdHex: plan.shape.album)
+        var plan = shaped
+        if isLine && fits {
+            plan.itemIds = plan.itemIds.map { ForwardLine.forwardedAlbum($0) }
+            plan.captionId = plan.captionId.map { ForwardLine.forwardedAlbum($0) }
+        }
+        let wakeWords = isLine ? caption.map(ForwardHeaders.lineWords).flatMap { EmojiRules.isBlank($0) ? nil : $0 } : caption
+        OCTPushPreview.setAlbumCaption(fits ? wakeWords : nil, forAlbumIdHex: plan.shape.album)
 
         if chat.isGroup {
             let steps = GroupMediaBatch.Steps(stage: { index, _, staged, settled in

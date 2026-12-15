@@ -37,14 +37,34 @@ final class MediaAlbumLog {
             return items.compactMap { $0 }
         }
 
-        /// The caption's words, without reply or mention markup; nil for none.
+        /// The caption's words, without reply or mention markup; nil for none. KHANDAQ (15.12.2026, inbox #171): those
+        /// after the line of an album that came forwarded, whose caption is its line (`lineText`).
         var captionText: String? {
+            guard let text = lineText else {
+                return nil
+            }
+            let words = (isForwarded ? ForwardHeaders.parseLine(text)?.words ?? text : text)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return words.isEmpty ? nil : words
+        }
+
+        /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the album came forwarded: its tags say
+        /// so (flags bit 1), and its caption is its line, "Forwarded from" and the name, then its words.
+        var isForwarded: Bool {
+            guard !anchor.isInvalidated, let file = anchor.messageFile else {
+                return false
+            }
+            return ForwardLine.readTag(hex: file.fileIdHex).forwarded
+                || ForwardLine.readTag(hex: file.groupMsgIdHashHex).forwarded
+        }
+
+        /// The text of the caption without reply or mention markup, the line of a forwarded album whole; nil for none.
+        var lineText: String? {
             guard let caption = caption, !caption.isInvalidated else {
                 return nil
             }
-            let words = (MessageReplyHelper.plainBody(for: caption) ?? caption.messageText?.text ?? "")
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            return words.isEmpty ? nil : words
+            let text = MessageReplyHelper.plainBody(for: caption) ?? caption.messageText?.text ?? ""
+            return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
         }
     }
 

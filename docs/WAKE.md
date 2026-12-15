@@ -111,9 +111,12 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
 - W9. The schedule lives in memory. After a start, a contact with messages still waiting from before is woken for the
   last slot their newest message has reached, once our node is online: one wake for a queue older than 6 h.
 
-Not in this contract yet: files (the desktop keeps no queue of files for someone offline), reactions, groups and
-previews (they need the key of 190/01, which the desktop does not take), a call to someone online, `"k": "call"`
-(R2). A client that sends a preview keeps the request of section 4 and adds the fields of PUSH_PREVIEWS.md.
+Previews, reactions, groups and files follow PUSH_PREVIEWS.md on every client, the desktop's since 15.12.2026: a
+text's wake carries its preview when the contact's key of 190/01 is known (Wait and call's none); a reaction, a
+group's text or file, and a file whose transfer waits wake once each, outside the plan, held by W2, W3, W7 and W8, and
+not when the contact is online by the time it would go. The desktop keeps no queue of files for someone offline, so a
+file of its wakes only when its transfer was cut. A client that sends a preview keeps the request of section 4 and
+adds the fields of PUSH_PREVIEWS.md. Not in this contract yet: a call to someone online, `"k": "call"` (R2).
 
 ## 4. The request
 

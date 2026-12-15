@@ -52,9 +52,11 @@ receiving side needs only `M` and the sender's public key, which every wake alre
 |---|---|
 | iOS | Keychain generic password, service `org.khandaq.push.preview.peer`, account = friend public key (64 uppercase hex), `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, app's own access group |
 | Android | SharedPreferences `khandaq_push_preview_peers`, key = friend public key (64 uppercase hex), value = `K` (64 lowercase hex) |
+| Desktop | the friend's entry in the profile's file, beside their alias, note and push address: `pushPreviewKey` (64 lowercase hex), encrypted exactly when the profile is (since 15.12.2026) |
 
-Clients that do not know packet 190 ignore it (Android, iOS and the desktop all drop unknown
-lossless packets), so the packet can be sent to everyone.
+On every client `K` goes with the friend (deleted or blocked), never into a backup, and no log names it or any part
+of it. A client takes packet 190 only from a friend; from anyone else it is dropped. Clients that do not know packet
+190 ignore it (as every client did before it), so the packet can be sent to everyone.
 
 ## Preview plaintext
 
@@ -211,7 +213,7 @@ is locked, and so offline) cannot ring: a Tox call needs both sides online. The 
 
 | Event | Sender behaviour |
 |---|---|
-| Direct text or file to an offline friend | the existing wake (same triggers and retries) now carries a preview when the friend's `K` is known |
+| Direct text or file to an offline friend | the existing wake (same triggers and retries) now carries a preview when the friend's `K` is known. The desktop keeps no queue of files for someone offline: a file of its wakes once, with a preview, when its transfer was cut and waits for them (a moment later, if they are still away) |
 | Reaction **added** to a friend's (incoming) message while the friend is offline | **one** wake with a reaction preview; no retry loop. Removing a reaction never wakes |
 | Reaction added to a group message whose author maps to an offline contact | one wake to that contact with a group reaction preview |
 | Text or file to a group | one wake to each away contact who is a member and listed the group in its 190/03 set (see "Group message wakes"); no retry loop |
@@ -244,8 +246,11 @@ per group:
 |---|---|
 | iOS | `UserDefaults.standard`, key `khandaq.groupPresence.<friend pubkey>` → array of 32-hex strings |
 | Android | SharedPreferences `khandaq_group_presence`, key = friend pubkey, value = comma-joined 32-hex |
+| Desktop | the friend's entry in the profile's file: `groupPresence`, comma-joined 32-hex (since 15.12.2026) |
 
-The desktop has no push and neither sends nor needs these packets.
+The desktop has no push: it sends none of 190/01, 190/02 and 190/03 and is never woken. Since 15.12.2026 it takes
+them from its friends' phones and wakes them as a phone does: a text's wake with its preview, a reaction, a group's
+message (below).
 
 ## Group message wakes (packet 190, subtype 0x03)
 
@@ -279,6 +284,7 @@ More than 64 groups: the first 64. The set replaces the one stored for that frie
 |---|---|
 | iOS | `UserDefaults.standard`, key `khandaq.groupWake.<friend pubkey>` → array of 32-hex strings |
 | Android | SharedPreferences `khandaq_group_wake`, key = friend pubkey, value = comma-joined 32-hex |
+| Desktop | the friend's entry in the profile's file: `groupWake`, comma-joined 32-hex (since 15.12.2026) |
 
 The set goes with the friend (deleted or blocked), as the presence set does. A friend that never sent
 190/03 (a client before 0.2.69) is never woken for a group message: it could not tell a muted group

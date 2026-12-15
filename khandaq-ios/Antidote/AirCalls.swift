@@ -251,8 +251,69 @@ protocol AirCallCameraPreview: AnyObject {
     var sensorFrame: CGSize? { get }
     /// The turn the preview gives its frames now, clockwise in degrees; nil while it has no connection to a camera.
     var shownRotationAngle: CGFloat? { get }
-    /// Turns the preview's frames by `angle` (clockwise, in degrees) where the connection takes it.
+    /// Turns the preview's frames by `angle` (clockwise, in degrees): by its connection where that takes it, else by the
+    /// preview's own layer (task 33, AirCallCamera.turn).
     func turnPreview(to angle: CGFloat)
+}
+
+/// KHANDAQ (task 33, 15.12.2026): what the call screen asks of the connection of a camera's preview, so that a test can
+/// give one that refuses a turn, as AVCaptureConnection can on some iPhones on iOS 17 and later.
+protocol AirCallPreviewConnection: AnyObject {
+    /// The turn the connection gives the frames now, clockwise in degrees.
+    var previewTurn: CGFloat { get }
+    /// Whether the connection mirrors the frames, as it does the front camera's: the mirror stands inside the layer.
+    var mirrorsPreview: Bool { get }
+    /// Turns the frames by `angle` with videoRotationAngle of iOS 17 and later, where the connection takes that angle.
+    func turnByAngle(_ angle: CGFloat) -> Bool
+    /// Turns the frames by `angle` with videoOrientation of before iOS 17, where the connection still takes one.
+    func turnByOrientation(_ angle: CGFloat) -> Bool
+}
+
+extension AVCaptureConnection: AirCallPreviewConnection {
+    var previewTurn: CGFloat {
+        if #available(iOS 17.0, *) {
+            return videoRotationAngle
+        }
+        return AirCallCamera.rotationAngle(of: videoOrientation)
+    }
+
+    var mirrorsPreview: Bool {
+        return isVideoMirrored
+    }
+
+    func turnByAngle(_ angle: CGFloat) -> Bool {
+        if #available(iOS 17.0, *), isVideoRotationAngleSupported(angle) {
+            videoRotationAngle = angle
+            return true
+        }
+        return false
+    }
+
+    func turnByOrientation(_ angle: CGFloat) -> Bool {
+        guard isVideoOrientationSupported else {
+            return false
+        }
+        videoOrientation = AirCallCamera.videoOrientation(forRotationAngle: angle)
+        return true
+    }
+}
+
+extension CALayer {
+    /// KHANDAQ (task 33): the turn the call screen gave this layer itself, clockwise in degrees (0 or a quarter's
+    /// multiple), where its connection took none (AirCallCamera.turn); 0 when none.
+    var airPreviewLayerTurn: CGFloat {
+        get {
+            return (value(forKey: AirCallCamera.layerTurnKey) as? NSNumber).map { CGFloat($0.doubleValue) } ?? 0
+        }
+        set {
+            // At once: a preview layer is no view's own, and its turn would otherwise spin for a quarter of a second.
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            setValue(NSNumber(value: Double(newValue)), forKey: AirCallCamera.layerTurnKey)
+            setAffineTransform(newValue == 0 ? .identity : CGAffineTransform(rotationAngle: newValue * .pi / 180))
+            CATransaction.commit()
+        }
+    }
 }
 
 extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
@@ -272,24 +333,14 @@ extension AVCaptureVideoPreviewLayer: AirCallCameraPreview {
         guard let connection = connection else {
             return nil
         }
-        if #available(iOS 17.0, *) {
-            return connection.videoRotationAngle
-        }
-        return AirCallCamera.rotationAngle(of: connection.videoOrientation)
+        return AirCallCamera.shownAngle(connection, layer: self)
     }
 
     func turnPreview(to angle: CGFloat) {
         guard let connection = connection else {
             return
         }
-        if #available(iOS 17.0, *) {
-            if connection.isVideoRotationAngleSupported(angle) {
-                connection.videoRotationAngle = angle
-            }
-        }
-        else if connection.isVideoOrientationSupported {
-            connection.videoOrientation = AirCallCamera.videoOrientation(forRotationAngle: angle)
-        }
+        AirCallCamera.turn(connection, layer: self, to: angle)
     }
 }
 
@@ -340,6 +391,60 @@ enum AirCallCamera {
             return nil
         }
         return CGSize(width: image.width, height: image.height)
+    }
+
+    /// Task 33: the key under which a layer keeps the turn the call screen gave it itself (airPreviewLayerTurn).
+    static let layerTurnKey = "khandaq.previewLayerTurn"
+
+    /// Task 33 (15.12.2026): turns a camera's preview by `angle`, clockwise in degrees: by its connection with
+    /// videoRotationAngle where it takes the angle (iOS 17 and later), else with the videoOrientation of before iOS 17
+    /// where it still takes one, else by turning the layer itself by what the connection's own turn lacks. The owner's
+    /// iPhone (iOS 26, 1.4.41) showed his own picture turned on the call screen, and task 23 turned the preview only
+    /// where the connection took the angle, doing nothing otherwise. A way counts only once the connection says it
+    /// turns the frames so (iOS 17 may keep its angle under the old orientation). The connection mirrors a picture (the
+    /// front camera's) inside the layer and the layer turns outside it, so for a mirrored picture the layer turns the
+    /// other way: on the screen's coordinates (y down) the front camera's picture is to go (x, y) -> (y, x), a quarter
+    /// clockwise and then the mirror; the mirror and then a quarter of the layer clockwise give (-y, -x), the picture
+    /// upside down, and a quarter counterclockwise gives (y, x).
+    static func turn(_ connection: AirCallPreviewConnection, layer: CALayer, to angle: CGFloat) {
+        let wanted = quarterTurn(angle)
+        if took(connection.turnByAngle(wanted), connection, wanted)
+            || took(connection.turnByOrientation(wanted), connection, wanted) {
+            layer.airPreviewLayerTurn = 0
+            return
+        }
+        let lacking = wanted - connection.previewTurn
+        layer.airPreviewLayerTurn = quarterTurn(connection.mirrorsPreview ? -lacking : lacking)
+    }
+
+    /// Task 33: a way of turning the connection took, and the connection says it turns the frames by `wanted` now.
+    private static func took(_ taken: Bool, _ connection: AirCallPreviewConnection, _ wanted: CGFloat) -> Bool {
+        return taken && quarterTurn(connection.previewTurn) == wanted
+    }
+
+    /// Task 33: the turn a preview shows: its connection's and its layer's own, the layer's the other way for a mirrored
+    /// picture (turn).
+    static func shownAngle(_ connection: AirCallPreviewConnection, layer: CALayer) -> CGFloat {
+        let own = layer.airPreviewLayerTurn
+        return quarterTurn(connection.previewTurn + (connection.mirrorsPreview ? -own : own))
+    }
+
+    /// Task 33: a turn as one of 0, 90, 180 and 270.
+    static func quarterTurn(_ angle: CGFloat) -> CGFloat {
+        return CGFloat(((Int((angle / 90).rounded()) % 4 + 4) % 4) * 90)
+    }
+
+    /// Task 33: puts a layer over `rect`; a layer the call screen turned itself a quarter (airPreviewLayerTurn) has its
+    /// sides swapped, so that the turn shows it over `rect`.
+    static func place(_ layer: CALayer, in rect: CGRect) {
+        let turn = layer.airPreviewLayerTurn
+        guard turn != 0 else {
+            layer.frame = rect
+            return
+        }
+        let sideways = Int((turn / 90).rounded()) % 2 != 0
+        layer.bounds = CGRect(origin: .zero, size: sideways ? CGSize(width: rect.height, height: rect.width) : rect.size)
+        layer.position = CGPoint(x: rect.midX, y: rect.midY)
     }
 
     /// The turn of an orientation of AVCaptureConnection before iOS 17.
@@ -411,6 +516,14 @@ enum AirCallAccess {
 
     /// The camera for a video call: asks once, then answers on the main queue.
     static func requestCamera(_ completion: @escaping (Bool) -> Void) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA sends a drawn picture and opens no camera, so it asks
+        // for none (CallQAMedia).
+        if CallQAMedia.isOn {
+            completion(true)
+            return
+        }
+        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
             case .authorized:
                 completion(true)
@@ -640,7 +753,8 @@ final class AirCallVideoSlot: UIView {
         if let videoLayer = videoLayer {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            videoLayer.frame = rect
+            // Task 33: a preview turned by its own layer stands over `rect` with its sides swapped.
+            AirCallCamera.place(videoLayer, in: rect)
             CATransaction.commit()
         }
     }

@@ -581,6 +581,12 @@ extension CallCoordinator {
 
     private func configureAudioSessionForAnswer(enableVideo: Bool) {
         callSessionTakenUp = true
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA sets up no audio session (CallQAMedia).
+        if CallQAMedia.isOn {
+            return
+        }
+        #endif
         let session = AVAudioSession.sharedInstance()
         let mode = enableVideo ? AVAudioSessionModeVideoChat : AVAudioSessionModeVoiceChat
         var options: AVAudioSessionCategoryOptions = [.allowBluetooth]
@@ -607,6 +613,12 @@ extension CallCoordinator {
     /// headphones, as a ringtone does, and without the microphone until the call is answered
     /// (configureAudioSessionForAnswer). The waiting tone mixes with the call that is on.
     private func configureAudioSessionForRinging(waiting: Bool) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA sets up no audio session (CallQAMedia).
+        if CallQAMedia.isOn {
+            return
+        }
+        #endif
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(AVAudioSessionCategoryPlayback, with: waiting ? [.mixWithOthers] : [])
@@ -618,6 +630,13 @@ extension CallCoordinator {
     }
 
     private func ensureMicrophonePermission(_ completion: @escaping (Bool) -> Void) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA opens no microphone, so it asks for none (CallQAMedia).
+        if CallQAMedia.isOn {
+            completion(true)
+            return
+        }
+        #endif
         let session = AVAudioSession.sharedInstance()
         let permission = session.recordPermission()
 
@@ -821,3 +840,31 @@ extension CallCoordinator {
         return callObserver.calls.contains { !$0.hasEnded && $0.uuid != incomingCallKitUUID }
     }
 }
+
+#if DEBUG
+// KHANDAQ (task 33): what a walk reads of the call screen (QaCommandHandler, call_state).
+extension CallCoordinator {
+    func qaCallState() -> String {
+        let framesIn = submanagerCalls?.receivedVideoFrameCount() ?? 0
+        guard let activeCall = activeCall, !activeCall.call.isInvalidated else {
+            return "call=none frames_in=\(framesIn)"
+        }
+        let call = activeCall.call
+        let screen = activeCall.navigation.topViewController
+        let stage = screen as? CallActiveController
+        return "status=\(call.status.rawValue) video_out=\(call.videoIsEnabled ? 1 : 0)"
+            + " friend_sends_video=\(call.friendSendingVideo ? 1 : 0) frames_in=\(framesIn)"
+            + " feed=\(stage?.videoFeed != nil ? 1 : 0) preview=\(stage?.videoPreviewLayer != nil ? 1 : 0)"
+            + " screen=\(screen.map { String(describing: type(of: $0)) } ?? "none")"
+    }
+
+    /// The camera button of the call screen, pressed to `on`: false when no call screen stands.
+    func qaCamera(on: Bool) -> Bool {
+        guard let stage = activeCall?.navigation.topViewController as? CallActiveController else {
+            return false
+        }
+        callActiveController(stage, outgoingVideo: on)
+        return true
+    }
+}
+#endif

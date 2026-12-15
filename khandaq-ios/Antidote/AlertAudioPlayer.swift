@@ -38,6 +38,12 @@ final class AlertAudioPlayer {
     /// Plays the sound of `decision` now, from the file of its set; message_in and notification count for the burst
     /// limit.
     func play(_ decision: ChatSoundDecision) {
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA plays nothing on the computer (CallQAMedia).
+        if CallQAMedia.isOn {
+            return
+        }
+        #endif
         guard let name = decision.resourceName else {
             return
         }

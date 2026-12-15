@@ -38,6 +38,12 @@ static const OSType kPixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRan
 // Whether this engine asked UIDevice for orientation notifications; main thread.
 @property (nonatomic, assign) BOOL generatesOrientationNotifications;
 #endif
+#if DEBUG
+// KHANDAQ (task 33): the drawn camera of a walk (qaCallMediaOn): its timer, set and cleared on the processing queue and
+// read by isSendingVideo from any thread, and the number of the next picture (processing queue).
+@property (atomic, strong) dispatch_source_t qaFrameTimer;
+@property (nonatomic, assign) NSUInteger qaFrameNumber;
+#endif
 
 @end
 
@@ -266,6 +272,12 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     [self setGeneratesOrientationNotifications:YES];
 
     dispatch_async(self.processingQueue, ^{
+#if DEBUG
+        if ([OCTVideoEngine qaCallMediaOn]) {
+            [self qaStartFrames];
+            return;
+        }
+#endif
         if ([self isSendingVideo]) {
             return;
         }
@@ -279,6 +291,9 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
     [self setGeneratesOrientationNotifications:NO];
 
     dispatch_async(self.processingQueue, ^{
+#if DEBUG
+        [self qaStopFrames];
+#endif
 
         if (! [self isSendingVideo]) {
             return;
@@ -291,6 +306,11 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
 - (BOOL)isSendingVideo
 {
     OCTLogVerbose(@"isSendingVideo");
+#if DEBUG
+    if (self.qaFrameTimer) {
+        return YES;
+    }
+#endif
     return self.captureSession.isRunning;
 }
 
@@ -551,6 +571,136 @@ static NSString *const kOCTCallVideoResolutionHD = @"hd";
         OCTLogWarn(@"error:%@ width:%zu height:%zu", error, frameWidth, frameHeight);
     }
 }
+
+#if DEBUG
+#pragma mark - KHANDAQ (task 33) the drawn camera of a walk, Debug builds only
+
+// The pictures of the drawn camera a second, as a camera gives them.
+static const int64_t kOCTQAFramesPerSecond = 30;
+
+/// KHANDAQ (task 33): KHANDAQ_QA_CALL_MEDIA=1 in the environment of a Debug build: a call takes nothing of the computer
+/// the simulator runs on, no camera, microphone or speaker (the simulator has no camera of its own). This engine sends
+/// a drawn picture in place of the camera's, 30 a second, through the steps every camera buffer takes
+/// (captureOutput:didOutputSampleBuffer:fromConnection:), and OCTAudioEngine sends silence and plays nothing. A Release
+/// build never reads it (scripts/check-ios-qa-hooks.py).
++ (BOOL)qaCallMediaOn
+{
+    static BOOL on = NO;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        on = [[NSProcessInfo processInfo].environment[@"KHANDAQ_QA_CALL_MEDIA"] isEqualToString:@"1"];
+    });
+    return on;
+}
+
+/// The drawn picture number `number` as the camera hands one over (420v), or NULL: 480x640, the Standard size an
+/// upright phone sends once the connection turned it. Red at the top left, blue at the top right and green at the
+/// bottom left, so a turn or a mirror on the way shows at once; a white band that moves to the right; and noise behind,
+/// so the encoder has a camera's work at the rate.
++ (CVPixelBufferRef)qaCopyFrameNumber:(NSUInteger)number
+{
+    const size_t width = 480, height = 640, band = width / 8, side = width / 4;
+    CVPixelBufferRef buffer = NULL;
+    NSDictionary *attrs = @{(__bridge NSString *)kCVPixelBufferIOSurfacePropertiesKey: @{}};
+    if (CVPixelBufferCreate(kCFAllocatorDefault, width, height, kPixelFormat, (__bridge CFDictionaryRef)attrs, &buffer)
+            != kCVReturnSuccess) {
+        return NULL;
+    }
+    CVPixelBufferLockBaseAddress(buffer, 0);
+    uint8_t *luma = CVPixelBufferGetBaseAddressOfPlane(buffer, 0);
+    const size_t lumaStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 0);
+    uint8_t *chroma = CVPixelBufferGetBaseAddressOfPlane(buffer, 1);
+    const size_t chromaStride = CVPixelBufferGetBytesPerRowOfPlane(buffer, 1);
+    static uint32_t noise = 2463534242u; // the processing queue only
+    for (size_t row = 0; row < height; ++row) {
+        uint8_t *line = luma + row * lumaStride;
+        for (size_t col = 0; col < width; ++col) {
+            noise ^= noise << 13;
+            noise ^= noise >> 17;
+            noise ^= noise << 5;
+            line[col] = ((col + number * 4) % width) < band ? 235 : (uint8_t)(40 + noise % 41);
+        }
+    }
+    for (size_t row = 0; row < height / 2; ++row) {
+        memset(chroma + row * chromaStride, 128, width);
+    }
+    // Y, Cb and Cr of each corner (BT.601, video range).
+    const struct { size_t x, y; uint8_t luma, cb, cr; } corners[] = {
+        {0, 0, 81, 90, 240},                     // red, top left
+        {width - side, 0, 41, 240, 110},         // blue, top right
+        {0, height - side, 145, 54, 34},         // green, bottom left
+    };
+    for (size_t c = 0; c < sizeof(corners) / sizeof(corners[0]); ++c) {
+        for (size_t row = corners[c].y; row < corners[c].y + side; ++row) {
+            memset(luma + row * lumaStride + corners[c].x, corners[c].luma, side);
+        }
+        for (size_t row = corners[c].y / 2; row < (corners[c].y + side) / 2; ++row) {
+            uint8_t *line = chroma + row * chromaStride + corners[c].x;
+            for (size_t col = 0; col < side / 2; ++col) {
+                line[col * 2] = corners[c].cb;
+                line[col * 2 + 1] = corners[c].cr;
+            }
+        }
+    }
+    CVPixelBufferUnlockBaseAddress(buffer, 0);
+    return buffer;
+}
+
+/// On the processing queue: the drawn camera starts, unless it runs.
+- (void)qaStartFrames
+{
+    if (self.qaFrameTimer) {
+        return;
+    }
+    dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, self.processingQueue);
+    dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), NSEC_PER_SEC / kOCTQAFramesPerSecond,
+                              NSEC_PER_MSEC);
+    __weak OCTVideoEngine *weakSelf = self;
+    dispatch_source_set_event_handler(timer, ^{
+        [weakSelf qaSendFrame];
+    });
+    self.qaFrameTimer = timer;
+    dispatch_resume(timer);
+    OCTLogInfo(@"QA call media: the drawn camera starts");
+}
+
+/// On the processing queue: the drawn camera stops, if it runs.
+- (void)qaStopFrames
+{
+    dispatch_source_t timer = self.qaFrameTimer;
+    if (! timer) {
+        return;
+    }
+    dispatch_source_cancel(timer);
+    self.qaFrameTimer = nil;
+    OCTLogInfo(@"QA call media: the drawn camera stops after %lu pictures", (unsigned long)self.qaFrameNumber);
+}
+
+/// On the processing queue: the next drawn picture goes the way of a camera buffer.
+- (void)qaSendFrame
+{
+    CVPixelBufferRef buffer = [OCTVideoEngine qaCopyFrameNumber:self.qaFrameNumber];
+    self.qaFrameNumber += 1;
+    if (! buffer) {
+        return;
+    }
+    CMVideoFormatDescriptionRef format = NULL;
+    CMSampleBufferRef sample = NULL;
+    CMSampleTimingInfo timing = {kCMTimeInvalid, CMClockGetTime(CMClockGetHostTimeClock()), kCMTimeInvalid};
+    if (CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault, buffer, &format) == noErr
+            && CMSampleBufferCreateReadyWithImageBuffer(kCFAllocatorDefault, buffer, format, &timing, &sample) == noErr) {
+        [self captureOutput:self.dataOutput didOutputSampleBuffer:sample fromConnection:nil];
+    }
+    if (sample) {
+        CFRelease(sample);
+    }
+    if (format) {
+        CFRelease(format);
+    }
+    CVPixelBufferRelease(buffer);
+}
+
+#endif
 
 #pragma mark - Private
 

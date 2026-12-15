@@ -92,6 +92,14 @@
                            uStride:(OCTToxAVStrideData)uStride
                            vStride:(OCTToxAVStrideData)vStride
                       friendNumber:(OCTToxFriendNumber)friendNumber;
+
+#if DEBUG
+/**
+ * KHANDAQ (task 33): whether the calls of this Debug process take their media from no device of the computer: the
+ * drawn camera of this engine, and silence from OCTAudioEngine, which plays nothing. Absent from Release builds.
+ */
++ (BOOL)qaCallMediaOn;
+#endif
 @end
 
 #if ! TARGET_OS_IPHONE

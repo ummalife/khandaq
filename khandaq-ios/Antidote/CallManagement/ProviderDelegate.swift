@@ -95,6 +95,14 @@ class ProviderDelegate: NSObject {
                             completion: ((NSError?) -> Void)?) {
 
         os_log("ProviderDelegate:reportIncomingCall")
+        #if DEBUG
+        // KHANDAQ (task 33): a walk with KHANDAQ_QA_CALL_MEDIA rings through no CallKit, whose ring and audio session
+        // would be the computer's: the call rings in the app, as when CallKit cannot report it (CallQAMedia).
+        if CallQAMedia.isOn {
+            completion?(NSError(domain: "KhandaqQACallMedia", code: 1, userInfo: nil))
+            return
+        }
+        #endif
 
         // prepare update to send to system
         let update = ProviderDelegate.incomingCallUpdate(callerKey: callerKey, callerName: callerName, hasVideo: hasVideo)

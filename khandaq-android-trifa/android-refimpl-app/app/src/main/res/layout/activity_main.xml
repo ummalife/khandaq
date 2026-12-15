@@ -7,13 +7,16 @@
     android:background="@color/tg_chat_bg_deep"
     android:fitsSystemWindows="true">
 
+    <!-- KHANDAQ (inbox #220): gone until the main screen is set up (MainActivity.updateMainToolbarForTab shows it over
+         You and Settings): while the database opens at a start, no frame shows the header of the old tabs. -->
     <LinearLayout
         android:id="@+id/main_header_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:background="@color/tg_chat_bg"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:visibility="gone">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
@@ -81,12 +84,16 @@
 
     </LinearLayout>
 
+    <!-- KHANDAQ (inbox #220): the old tabs (Contacts, Chats, Settings, Profile) are never shown: Air has no tab bar
+         (MainActivity.setupBottomNavigation). Gone from the start, so the frames drawn while the database opens do not
+         show them either. -->
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_navigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:background="@color/tg_chat_bg"
+        android:visibility="gone"
         app:elevation="8dp"
         app:itemIconTint="@color/bottom_nav_item_color"
         app:itemTextColor="@color/bottom_nav_item_color"
@@ -170,5 +177,17 @@
 
         </FrameLayout>
     </FrameLayout>
+
+    <!-- KHANDAQ (inbox #220): the start's waiting picture, as the launcher draws it (splash_bg: the wordmark on the
+         background of the form, light or dark), over everything until the main screen is set up
+         (MainActivity.setupBottomNavigation): at a start the database opens first, on a slow phone for a second. -->
+    <View
+        android:id="@+id/main_start_cover"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/splash_bg"
+        android:clickable="true"
+        android:focusable="false"
+        android:importantForAccessibility="no" />
 
 </RelativeLayout>

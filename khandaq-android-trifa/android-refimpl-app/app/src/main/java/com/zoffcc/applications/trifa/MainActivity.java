@@ -10784,6 +10784,13 @@ public class MainActivity extends KqActivity
         ProfileTabConnectionIndicator.updateAsync();
         MainHeaderBrandingHelper.update(this);
         ProfileTabAvatarHelper.updateAsync();
+        // KHANDAQ (inbox #220): the start's waiting picture goes once the screen is set up, after the transaction of
+        // the tabs above (posted before this), so the next frame is the main screen itself.
+        final View startCover = findViewById(R.id.main_start_cover);
+        if (startCover != null)
+        {
+            startCover.post(() -> startCover.setVisibility(View.GONE));
+        }
     }
 
     private void setupChatFilterTabs()

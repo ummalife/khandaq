@@ -1,0 +1,532 @@
+{
+ "contract": "docs/CHAT-SEARCH.md",
+ "version": 1,
+ "unicode": "15.1.0",
+ "words": {
+  "nothing": "Nothing found",
+  "counter": "%1 of %2"
+ },
+ "whiteSpace": [
+  9,
+  10,
+  11,
+  12,
+  13,
+  32,
+  133,
+  160,
+  5760,
+  8192,
+  8193,
+  8194,
+  8195,
+  8196,
+  8197,
+  8198,
+  8199,
+  8200,
+  8201,
+  8202,
+  8232,
+  8233,
+  8239,
+  8287,
+  12288
+ ],
+ "fold": [
+  {
+   "a": "Привет",
+   "b": "ПРИВЕТ",
+   "same": true
+  },
+  {
+   "a": "ёлка",
+   "b": "ЁЛКА",
+   "same": true
+  },
+  {
+   "a": "I",
+   "b": "i",
+   "same": true
+  },
+  {
+   "a": "İ",
+   "b": "i",
+   "same": false
+  },
+  {
+   "a": "İ",
+   "b": "İ",
+   "same": true
+  },
+  {
+   "a": "ı",
+   "b": "I",
+   "same": false
+  },
+  {
+   "a": "ı",
+   "b": "ı",
+   "same": true
+  },
+  {
+   "a": "K",
+   "b": "k",
+   "same": true
+  },
+  {
+   "a": "K",
+   "b": "K",
+   "same": true
+  },
+  {
+   "a": "ß",
+   "b": "ss",
+   "same": false
+  },
+  {
+   "a": "ẞ",
+   "b": "ß",
+   "same": true
+  },
+  {
+   "a": "STRASSE",
+   "b": "straße",
+   "same": false
+  },
+  {
+   "a": "Σ",
+   "b": "σ",
+   "same": true
+  },
+  {
+   "a": "ς",
+   "b": "σ",
+   "same": true
+  },
+  {
+   "a": "ς",
+   "b": "Σ",
+   "same": true
+  },
+  {
+   "a": "É",
+   "b": "é",
+   "same": true
+  },
+  {
+   "a": "é",
+   "b": "e",
+   "same": false
+  },
+  {
+   "a": "Ա",
+   "b": "ա",
+   "same": true
+  },
+  {
+   "a": "ꭰ",
+   "b": "Ꭰ",
+   "same": true
+  },
+  {
+   "a": "𐐀",
+   "b": "𐐨",
+   "same": true
+  },
+  {
+   "a": "مرحبا",
+   "b": "مرحبا",
+   "same": true
+  },
+  {
+   "a": "مَرحبا",
+   "b": "مرحبا",
+   "same": false
+  }
+ ],
+ "match": [
+  {
+   "name": "a word",
+   "query": "the",
+   "words": "Sent you the route plan",
+   "places": [
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "in any case",
+   "query": "THE",
+   "words": "Sent you the route plan",
+   "places": [
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "white space at its ends goes",
+   "query": "  the  ",
+   "words": "Sent you the route plan",
+   "places": [
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "Unicode's white space too: a no-break space and an ideographic space",
+   "query": " the　",
+   "words": "Sent you the route plan",
+   "places": [
+    [
+     9,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "white space inside stays",
+   "query": "the  route",
+   "words": "Sent you the route plan",
+   "places": []
+  },
+  {
+   "name": "nothing typed looks for nothing",
+   "query": "",
+   "words": "Sent you the route plan",
+   "places": null
+  },
+  {
+   "name": "white space alone looks for nothing",
+   "query": "   ",
+   "words": "Sent you the route plan",
+   "places": null
+  },
+  {
+   "name": "each place after the one before",
+   "query": "an",
+   "words": "banana",
+   "places": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "never overlapping",
+   "query": "aa",
+   "words": "aaaa",
+   "places": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "Cyrillic in any case",
+   "query": "привет",
+   "words": "Привет, ПРИВЕТ!",
+   "places": [
+    [
+     0,
+     6
+    ],
+    [
+     8,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "a capital I with a dot is folded to nothing else",
+   "query": "istanbul",
+   "words": "İstanbul",
+   "places": []
+  },
+  {
+   "name": "a dotless i is only itself",
+   "query": "ı",
+   "words": "IŞIK ışık",
+   "places": [
+    [
+     5,
+     1
+    ],
+    [
+     7,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "the Kelvin sign is a k",
+   "query": "k",
+   "words": "K and k",
+   "places": [
+    [
+     0,
+     1
+    ],
+    [
+     6,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "a sharp s is not ss",
+   "query": "ß",
+   "words": "Straße STRASSE",
+   "places": [
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "ss is not a sharp s",
+   "query": "strasse",
+   "words": "STRASSE Straße",
+   "places": [
+    [
+     0,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "a capital sharp s is a sharp s",
+   "query": "ß",
+   "words": "STRAẞE",
+   "places": [
+    [
+     4,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "every sigma is one",
+   "query": "σ",
+   "words": "ΟΔΥΣΣΕΥΣ οδυσσευς",
+   "places": [
+    [
+     3,
+     1
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     7,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     16,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "past the Basic Multilingual Plane, counted in UTF-16",
+   "query": "𐐨",
+   "words": "𐐀𐐨",
+   "places": [
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "an e with its accent in one is not an e",
+   "query": "e",
+   "words": "café",
+   "places": []
+  },
+  {
+   "name": "an e and its accent apart: no normalization",
+   "query": "e",
+   "words": "café",
+   "places": [
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "marks count",
+   "query": "مرحبا",
+   "words": "مَرحبا مرحبا",
+   "places": [
+    [
+     7,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "an emoji, whatever follows it",
+   "query": "👍",
+   "words": "nice 👍🏽",
+   "places": [
+    [
+     5,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "nothing found",
+   "query": "zz",
+   "words": "Sent you the route plan",
+   "places": []
+  }
+ ],
+ "steps": [
+  {
+   "name": "found the newest first, a file by its name, never a line of the service",
+   "query": "the",
+   "messages": [
+    {
+     "kind": "text",
+     "words": "Thanks, I will take a look"
+    },
+    {
+     "kind": "text",
+     "words": "We meet here at the north exit"
+    },
+    {
+     "kind": "file",
+     "words": "the-route.pdf"
+    },
+    {
+     "kind": "text",
+     "words": "Sent you the route plan"
+    },
+    {
+     "kind": "service",
+     "words": "Bilal added the photo"
+    },
+    {
+     "kind": "text",
+     "words": "The end"
+    }
+   ],
+   "expect": {
+    "found": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "counter": [
+     "1 of 4",
+     "2 of 4",
+     "3 of 4",
+     "4 of 4"
+    ]
+   }
+  },
+  {
+   "name": "a file's name",
+   "query": "route",
+   "messages": [
+    {
+     "kind": "text",
+     "words": "Thanks, I will take a look"
+    },
+    {
+     "kind": "file",
+     "words": "the-route.pdf"
+    },
+    {
+     "kind": "text",
+     "words": "Sent you the route plan"
+    }
+   ],
+   "expect": {
+    "found": [
+     1,
+     2
+    ],
+    "counter": [
+     "1 of 2",
+     "2 of 2"
+    ]
+   }
+  },
+  {
+   "name": "nothing found",
+   "query": "zzqxj",
+   "messages": [
+    {
+     "kind": "text",
+     "words": "Thanks, I will take a look"
+    },
+    {
+     "kind": "file",
+     "words": "the-route.pdf"
+    }
+   ],
+   "expect": "nothing"
+  },
+  {
+   "name": "the service alone has the words",
+   "query": "added",
+   "messages": [
+    {
+     "kind": "service",
+     "words": "Bilal added the photo"
+    },
+    {
+     "kind": "text",
+     "words": "Thanks"
+    }
+   ],
+   "expect": "nothing"
+  },
+  {
+   "name": "nothing typed",
+   "query": "   ",
+   "messages": [
+    {
+     "kind": "text",
+     "words": "Thanks, I will take a look"
+    }
+   ],
+   "expect": null
+  }
+ ]
+}

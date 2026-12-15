@@ -224,6 +224,10 @@ docs/**
 # KHANDAQ (inbox #170 and #177, 15.12.2026): the box of a photo or a video alone in its bubble, the same on every
 # client, with tools/media-box/ (the reference and the vectors); it travels with the code, like the other contracts.
 !docs/MEDIA-BOX.md
+# KHANDAQ (inbox #114, MSG-13, 15.12.2026): the search in a conversation, the same on every client, with
+# tools/chat-search/ (the folding, the reference and the vectors); it travels with the code, like the other
+# contracts.
+!docs/CHAT-SEARCH.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

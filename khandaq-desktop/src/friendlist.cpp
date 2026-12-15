@@ -18,6 +18,7 @@
 */
 
 #include "friendlist.h"
+#include "src/model/air/airpushpreview.h"
 #include "src/model/friend.h"
 #include "src/persistence/settings.h"
 #include "src/core/chatid.h"
@@ -66,6 +67,20 @@ void FriendList::removeFriend(const ToxPk& friendPk, Settings& settings, bool fa
             settings.removeFriendSettings(f_it.value()->getPublicKey());
         friendList.erase(f_it);
     }
+}
+
+bool FriendList::takePushPreviewPacket(const ToxPk& sender, const QByteArray& packet, Settings& settings)
+{
+    Air::PushPreview::FriendKept kept{settings.getFriendPushPreviewKey(sender), settings.getFriendGroupPresence(sender),
+                                      settings.getFriendGroupWake(sender)};
+    if (!Air::PushPreview::take(packet, findFriend(sender) != nullptr, &kept)) {
+        return false;
+    }
+    settings.setFriendPushPreviewKey(sender, kept.key);
+    settings.setFriendGroupPresence(sender, kept.presence);
+    settings.setFriendGroupWake(sender, kept.groupWake);
+    settings.saveFriendSettings(sender);
+    return true;
 }
 
 void FriendList::clear()

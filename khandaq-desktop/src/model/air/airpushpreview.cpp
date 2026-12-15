@@ -196,6 +196,38 @@ bool hashesFromPacket(const QByteArray& packet, unsigned char subtype, QVector<Q
     return true;
 }
 
+bool take(const QByteArray& packet, bool fromFriend, FriendKept* kept)
+{
+    if (!fromFriend || kept == nullptr || packet.size() < 2) {
+        return false;
+    }
+    QVector<QByteArray> hashes;
+    switch (static_cast<unsigned char>(packet.at(1))) {
+    case subtypeKey: {
+        const QByteArray key = keyFromPacket(packet);
+        if (key.isEmpty() || key == kept->key) {
+            return false;
+        }
+        kept->key = key;
+        return true;
+    }
+    case subtypePresence:
+        if (!hashesFromPacket(packet, subtypePresence, &hashes) || hashes == kept->presence) {
+            return false;
+        }
+        kept->presence = hashes;
+        return true;
+    case subtypeGroupWake:
+        if (!hashesFromPacket(packet, subtypeGroupWake, &hashes) || hashes == kept->groupWake) {
+            return false;
+        }
+        kept->groupWake = hashes;
+        return true;
+    default:
+        return false;
+    }
+}
+
 QByteArray presenceHash(const QByteArray& chatId, const QByteArray& peerKey)
 {
     if (chatId.size() != chatIdBytes || peerKey.size() != peerKeyBytes) {

@@ -609,6 +609,9 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 @end
 
 @interface OCTSubmanagerGroupsImpl : NSObject
+// 16.12.2026: whether the file of a row at its end may be removed (AutoDeleteGroupTests).
++ (BOOL)removableFileAtPath:(nullable NSString *)path home:(nonnull NSString *)home
+    NS_SWIFT_NAME(removableFile(atPath:home:));
 // X-5 (10.12.2026): the row of a file the history sync of a group brings; in Khandaq Community one that waits for a tap.
 - (nullable OCTMessageAbstract *)addSyncedGroupFileInChat:(nonnull OCTChat *)chat
                                                  fileName:(nonnull NSString *)fileName

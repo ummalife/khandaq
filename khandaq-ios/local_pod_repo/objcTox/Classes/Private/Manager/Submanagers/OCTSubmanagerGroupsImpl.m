@@ -13094,6 +13094,17 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 /// The rows of a group at their end, as a delete for this device goes there: the files the app holds for them, then
 /// the rows, with the mark that keeps them deleted against a serve (section 7).
++ (BOOL)removableFileAtPath:(NSString *)path home:(NSString *)home
+{
+    if (path.length == 0 || home.length == 0) {
+        return NO;
+    }
+    // As LoginCoordinator removes a handed copy: inside the home, its links resolved, never the home itself.
+    NSString *inside = [[home stringByResolvingSymlinksInPath] stringByAppendingString:@"/"];
+    NSString *resolved = [path stringByResolvingSymlinksInPath];
+    return [resolved hasPrefix:inside] && ! [resolved.pathComponents containsObject:@".."];
+}
+
 - (void)removeGroupMessagesAtTheirEnd:(NSArray<OCTMessageAbstract *> *)messages inChat:(OCTChat *)chat
 {
     NSString *home = NSHomeDirectory();
@@ -13113,8 +13124,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
             }
         }
         NSString *path = message.isInvalidated ? nil : [message.messageFile filePath];
-        if (path.length > 0 && [path hasPrefix:home]) {
-            [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+        // KHANDAQ (16.12.2026): only a file inside the app's home (removableFileAtPath:home:).
+        if ([OCTSubmanagerGroupsImpl removableFileAtPath:path home:home]) {
+            [[NSFileManager defaultManager] removeItemAtPath:[path stringByResolvingSymlinksInPath] error:nil];
         }
     }
     [self removeGroupMessages:messages inChat:chat];

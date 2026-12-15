@@ -542,6 +542,34 @@ final class AutoDeleteGroupTests: XCTestCase {
             }
         }
     }
+
+    /// KHANDAQ (16.12.2026): a row of a group at its end removes its file only inside the app's home, its links
+    /// resolved: never a path that steps out of it, one of a folder whose name only starts as the home's, the home
+    /// itself, or a file through a link that leads out of it.
+    func testTheFileOfARowAtItsEndIsRemovedOnlyInsideTheHome() throws {
+        let home = "/h/app"
+        let removable = { (path: String?) in OCTSubmanagerGroupsImpl.removableFile(atPath: path, home: home) }
+        XCTAssertTrue(removable("/h/app/Documents/photo.jpg"))
+        for path in ["/h/app", "/h/app/", "/h/appX/photo.jpg", "/h/app/../other/photo.jpg",
+                     "/h/app/Documents/../../other/photo.jpg", "/other/photo.jpg", "", nil] as [String?] {
+            XCTAssertFalse(removable(path), path ?? "nil")
+        }
+        // A file through a link inside the home to a folder out of it: the system's own /etc.
+        let real = NSHomeDirectory()
+        let folder = (NSTemporaryDirectory() as NSString).appendingPathComponent("removable-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(atPath: folder)
+        }
+        let kept = (folder as NSString).appendingPathComponent("kept.jpg")
+        XCTAssertTrue(FileManager.default.createFile(atPath: kept, contents: Data([1, 2, 3])))
+        XCTAssertTrue(OCTSubmanagerGroupsImpl.removableFile(atPath: kept, home: real))
+        let link = (folder as NSString).appendingPathComponent("out")
+        try FileManager.default.createSymbolicLink(atPath: link, withDestinationPath: "/etc")
+        let outside = (link as NSString).appendingPathComponent("hosts")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: outside), "the link leads to a file out of the home")
+        XCTAssertFalse(OCTSubmanagerGroupsImpl.removableFile(atPath: outside, home: real))
+    }
 }
 
 /// The packets toxcore takes for the group, for a delete for everyone.

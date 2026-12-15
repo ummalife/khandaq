@@ -1570,9 +1570,12 @@ bool GenericChatForm::startReply(ChatLogIdx idx, const QString& words, const QSt
     Air::ReplyMeta meta;
     meta.authorKey = author.key.isEmpty() ? QString() : author.key.toString();
     // KHANDAQ (inbox #198, docs/MESSAGE-TIME-AND-EDITS.md 2.4): the moment its bubble shows, when a
-    // text of a person says it was sent, which the device of its author finds it by.
+    // text of a person says it was sent, which the device of its author finds it by. KHANDAQ
+    // (GRP-24): and when a file of a member says it was sent.
     meta.timeMs = (item.getContentType() == ChatLogItem::ContentType::message
                        ? shownTime(item.getContentAsMessage().message)
+                   : item.getContentType() == ChatLogItem::ContentType::fileTransfer
+                       ? shownTime(item.getContentAsFile())
                        : item.getTimestamp())
                       .toMSecsSinceEpoch();
     meta.authorName = author.name;

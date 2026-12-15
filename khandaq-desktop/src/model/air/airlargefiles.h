@@ -331,6 +331,31 @@ QByteArray noticeHash(const QString& noticeText);
 QByteArray beginV2(const QByteArray& msgId, const QString& name, qint64 sizeBytes,
                    const QByteArray& fileSha256, const QByteArray& noticeHash, quint32 flags);
 
+// ---- KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the time a group's file was sent ----
+
+/** Where created stands in a 01 11 and a 01 12: right after the message id. */
+constexpr int createdOffset = 6 + 1 + 1 + 32;
+/** The header of a 01 11 before the file's bytes: magic, version, id, msgId, created, name. */
+constexpr int singleHeader = createdOffset + 4 + nameField;
+/** A BEGIN of v1 without the tail of section 11.3: the header, size, chunkPayload, chunks. */
+constexpr int beginV1Length = singleHeader + 8 + 4 + 4;
+
+/**
+ * What a sender writes in created of every packet that starts a file of a group: the whole seconds
+ * of the moment its own row of the file is dated by (sentMs); 0, no time, before 1970 or past what
+ * four bytes hold. A forward is a new row, so it carries the time of the forward (vectors
+ * createdWrite).
+ */
+quint32 createdOf(qint64 sentMs);
+
+/**
+ * The time a group's file says it was sent, in milliseconds, 0 for none (vectors createdRead): the
+ * created of a 01 11 holding one byte of file at least, or of a BEGIN of v1 of its 315 bytes or
+ * more. A CHUNK, a REQUEST, a BEGIN of v2, whose offset 40 holds its flags, and a packet cut short
+ * say none; so does 0, an older sender's.
+ */
+qint64 createdSentMs(const QByteArray& packet);
+
 /** A v2 BEGIN as it came; valid is false for a packet that is not one or that the rules refuse. */
 struct BeginV2
 {

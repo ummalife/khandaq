@@ -1713,7 +1713,7 @@ void Widget::onCoreChanged(Core& core_)
     });
     connect(core, &Core::groupFileSent, this,
             [this](int groupnumber, const QString& fileName, const QString&, qint64, const QByteArray& fileId,
-                   const QString&) {
+                   const QString&, qint64) {
                 wakeForGroupFile(core->getGroupPersistentId(static_cast<uint32_t>(groupnumber)), fileName, fileId);
             });
     connect(core, &Core::friendLinkChanged, this, [this](uint32_t friendId, int toxConnection) {
@@ -1745,26 +1745,26 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileReceived, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName,
                    const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
-                   const QByteArray& fileId, bool authorProved) {
+                   const QByteArray& fileId, bool authorProved, qint64 sentMs) {
                 Air::GroupFileBytes bytes;
                 bytes.data = fileData;
                 bytes.size = fileData.size();
                 // KHANDAQ (05.12.2026, K-01): one relayed by another member than its author names
                 // nobody (ToxFile::authorUnconfirmed).
                 takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
-                              wasSynced && !authorProved);
+                              wasSynced && !authorProved, sentMs);
             });
     // KHANDAQ (task 14, desktop part 2): one of more than one packet comes by the file the core
     // put it together in, never read into memory.
     connect(core, &Core::groupFileArrived, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName,
                    const QString& path, qint64 fileSize, const QDateTime& timestamp,
-                   const QByteArray& fileId) {
+                   const QByteArray& fileId, qint64 sentMs) {
                 Air::GroupFileBytes bytes;
                 bytes.path = path;
                 bytes.size = fileSize;
                 takeGroupFile(groupnumber, sender, fileName, bytes, timestamp, false, fileId,
-                              false);
+                              false, sentMs);
             });
     connect(core, &Core::groupFileSent, this, &Widget::onGroupFileSent);
     connect(core, &Core::groupFileSendStarted, this, &Widget::onGroupFileSendStarted);
@@ -1775,24 +1775,26 @@ void Widget::onCoreChanged(Core& core_)
     connect(core, &Core::groupFileSendFailed, this, &Widget::onGroupFileSendFailed);
     connect(core, &Core::groupFileArrivalStarted, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
-                   const QByteArray& fileId) {
+                   const QByteArray& fileId, qint64 sentMs) {
                 // KHANDAQ (30.11.2026, DESIGN-media-albums.md §0.3.1): a file not coming yet shows
                 // at once, at the place and the time of its BEGIN. One coming already, by its
                 // BEGIN again or by another member's under its id, goes in its turn, after what
-                // came of it before (onGroupFileArrivalStarted).
+                // came of it before (onGroupFileArrivalStarted). KHANDAQ (GRP-24): dated by when
+                // its BEGIN says it was sent (sentMs).
                 if (!groupFileArrivals.contains(fileId)) {
                     if (groupFileShownBefore(groupnumber, sender, fileId)) {
                         core->dropGroupFileArrival(groupnumber, fileId);
                     } else {
                         startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false,
-                                            false);
+                                            false, false, QDateTime(), false, sentMs);
                     }
                     return;
                 }
                 const GroupId cameIn = groupList->id2Key(groupnumber);
                 groupFiles->then([=]() {
                     if (groupList->id2Key(groupnumber) == cameIn) {
-                        onGroupFileArrivalStarted(groupnumber, sender, fileName, fileSize, fileId);
+                        onGroupFileArrivalStarted(groupnumber, sender, fileName, fileSize, fileId,
+                                                  sentMs);
                     }
                 });
             });
@@ -1812,7 +1814,7 @@ void Widget::onCoreChanged(Core& core_)
     core->setHiddenGroupMembers(settings.getHiddenMembers());
     connect(core, &Core::groupFileWaitsTap, this,
             [this](int groupnumber, const ToxPk& sender, const QString& fileName, qint64 fileSize,
-                   const QByteArray& fileId) {
+                   const QByteArray& fileId, qint64 sentMs) {
                 // Its entry made already waits, or moves; one the history keeps is shown already,
                 // and a tap fetches it there.
                 if (waitingGroupFiles.contains(fileId) || groupFileArrivals.contains(fileId)
@@ -1820,7 +1822,7 @@ void Widget::onCoreChanged(Core& core_)
                     return;
                 }
                 startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false,
-                                    true);
+                                    true, QDateTime(), false, sentMs);
             });
     // KHANDAQ (MED-17, X-5): a file relayed from the history that the rule leaves to a tap waits
     // in an entry at the time on its row, as one taken would stand.
@@ -6298,11 +6300,12 @@ void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sende
 
 void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& fileName,
                            const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                           bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed)
+                           bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
+                           qint64 sentMs)
 {
     // KHANDAQ (X-5, MED-17): one the downloads rule leaves to a tap waits for it.
     if (leaveGroupFileForTap(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
-                             authorUnconfirmed)) {
+                             authorUnconfirmed, sentMs)) {
         return;
     }
     // One that came with no BEGIN, whole in one packet or relayed from the history. One that is
@@ -6313,13 +6316,13 @@ void Widget::takeGroupFile(int groupnumber, const ToxPk& sender, const QString& 
             return;
         }
         startGroupFileEntry(groupnumber, sender, fileName, bytes.size, fileId, true, wasSynced,
-                            false, timestamp, authorUnconfirmed);
+                            false, timestamp, authorUnconfirmed, sentMs);
     }
     const GroupId cameIn = groupList->id2Key(groupnumber);
     groupFiles->then([=]() {
         if (groupList->id2Key(groupnumber) == cameIn) {
             onGroupFileReceived(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
-                                authorUnconfirmed);
+                                authorUnconfirmed, sentMs);
         } else {
             dropGroupFileBytes(bytes);
         }
@@ -6339,7 +6342,8 @@ void Widget::dropGroupFileBytes(const Air::GroupFileBytes& bytes)
 
 void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
-                                 bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed)
+                                 bool wasSynced, const QByteArray& fileId, bool authorUnconfirmed,
+                                 qint64 sentMs)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // 0.2.57: the entry its offer made (startGroupFileEntry) goes on as this file's; where no
@@ -6379,7 +6383,7 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     // (in Khandaq Community every file of others) keeps nothing.
     if (!asked
         && leaveGroupFileForTap(groupnumber, sender, fileName, bytes, timestamp, wasSynced, fileId,
-                                authorUnconfirmed)) {
+                                authorUnconfirmed, sentMs)) {
         return;
     }
 
@@ -6427,6 +6431,9 @@ void Widget::onGroupFileReceived(int groupnumber, const ToxPk& sender, const QSt
     if (wasSynced) {
         file.relayedTime = timestamp;
         file.authorUnconfirmed = authorUnconfirmed;
+    } else if (sentMs > 0) {
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a live one when it says it was sent.
+        file.sentTime = QDateTime::fromMSecsSinceEpoch(sentMs);
     }
     const GroupId writtenIn = groupId;
     groupFiles->read([this, folder, bytes, writtenIn, sender, fileName, file, wasSynced,
@@ -6508,7 +6515,7 @@ QString Widget::heldFilesFolder() const
 bool Widget::leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QString& fileName,
                                   const Air::GroupFileBytes& bytes, const QDateTime& timestamp,
                                   bool wasSynced, const QByteArray& fileId,
-                                  bool authorUnconfirmed)
+                                  bool authorUnconfirmed, qint64 sentMs)
 {
     // A relayed file (history sync) is never ours, whatever key it names.
     const bool ours = !wasSynced
@@ -6535,14 +6542,14 @@ bool Widget::leaveGroupFileForTap(int groupnumber, const ToxPk& sender, const QS
     if (!waitingGroupFiles.contains(fileId) && !groupFileShownBefore(groupnumber, sender, fileId)) {
         qDebug() << "A file of a member waits for a tap," << bytes.size << "bytes";
         startGroupFileEntry(groupnumber, sender, fileName, bytes.size, fileId, true, wasSynced,
-                            true, timestamp, authorUnconfirmed);
+                            true, timestamp, authorUnconfirmed, sentMs);
     }
     return true;
 }
 
 void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
                              qint64 fileSize, const QByteArray& fileId,
-                             const QString& replyHeader)
+                             const QString& replyHeader, qint64 sentMs)
 {
     // A file whose chunks went: its entry is there since the first of them.
     const auto sending = groupFileSends.find(fileId);
@@ -6572,6 +6579,11 @@ void Widget::onGroupFileSent(int groupnumber, const QString& fileName, const QSt
     file.resumeFileId = fileId;
     // KHANDAQ (28.11.2026): the quote of the reply it went as, which the history keeps for it.
     file.replyHeader = replyHeader;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): its entry stands at when it was sent, the
+    // time its packet says.
+    if (sentMs > 0) {
+        file.sentTime = QDateTime::fromMSecsSinceEpoch(sentMs);
+    }
 
     dispatchGroupFileToChatLog(groupId, core->getSelfPublicKey(), file);
 }
@@ -6597,7 +6609,7 @@ void Widget::onSentGroupFileWanted(int groupnumber, const QByteArray& chatId,
                                               QString())
                          : QString();
             core->restoreSentGroupFile(groupnumber, chatId, fileId, sent.fileName, sent.filePath,
-                                       sent.size, replyHeader);
+                                       sent.size, replyHeader, sent.sentMs);
             return;
         }
         if (!sent.filePath.isEmpty()) {
@@ -6644,6 +6656,9 @@ void Widget::sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry)
     // The file that went, by the rule a member's request for it again follows
     // (onSentGroupFileWanted): where it went from, as long, and not changed since.
     bool same = false;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the time of its row, which the file sent
+    // again under its id says again.
+    qint64 sentMs = 0;
     if (History* const history = profile.getHistory()) {
         const History::SentFile sent = history->sentFile(groupId, fileId);
         const QFileInfo file(entry.filePath);
@@ -6651,13 +6666,14 @@ void Widget::sendGroupFileAgain(const GroupId& groupId, const ToxFile& entry)
                && Air::sentFileServable(file.isFile(), file.size(),
                                         file.lastModified().toMSecsSinceEpoch(), sent.size,
                                         sent.sentMs);
+        sentMs = sent.sentMs;
     }
     const int number = static_cast<int>(group->getId());
     bool queued = false;
     if (same) {
         resentGroupFiles.insert(fileId);
         queued = core->queueGroupAlbumItem(number, entry.fileName, entry.filePath,
-                                           entry.replyHeader, fileId);
+                                           entry.replyHeader, fileId, sentMs);
         if (!queued) {
             resentGroupFiles.remove(fileId);
         }
@@ -6720,7 +6736,8 @@ void Widget::resumeWaitingGroupFiles(const GroupId& groupId)
 
 void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
                                     const QString& localPath, qint64 fileSize,
-                                    const QByteArray& fileId, const QString& replyHeader)
+                                    const QByteArray& fileId, const QString& replyHeader,
+                                    qint64 sentMs)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // KHANDAQ (task 14): one sent again goes on in its entry of before (sendGroupFileAgain).
@@ -6735,6 +6752,11 @@ void Widget::onGroupFileSendStarted(int groupnumber, const QString& fileName,
     file.resumeFileId = fileId;
     // KHANDAQ (28.11.2026): the quote of the reply it goes as, which the history keeps for it.
     file.replyHeader = replyHeader;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): its entry stands at when it was sent, the
+    // time its packets say; one sent again keeps the entry of before, of that time.
+    if (sentMs > 0) {
+        file.sentTime = QDateTime::fromMSecsSinceEpoch(sentMs);
+    }
     // INITIALIZING creates the history record, or opens that of before again for one sent again;
     // TRANSMITTING shows the bar, which the chunks move.
     file.status = ToxFile::INITIALIZING;
@@ -6812,7 +6834,7 @@ void Widget::onGroupFileSendFailed(const QByteArray& fileId)
 
 void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
                                        const QString& fileName, qint64 fileSize,
-                                       const QByteArray& fileId)
+                                       const QByteArray& fileId, qint64 sentMs)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     const auto known = groupFileArrivals.find(fileId);
@@ -6829,13 +6851,14 @@ void Widget::onGroupFileArrivalStarted(int groupnumber, const ToxPk& sender,
         stopGroupFileArrival(fileId);
         stoppedGroupFileArrivals.remove(fileId);
     }
-    startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false);
+    startGroupFileEntry(groupnumber, sender, fileName, fileSize, fileId, false, false, false,
+                        QDateTime(), false, sentMs);
 }
 
 void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QString& fileName,
                                  qint64 fileSize, const QByteArray& fileId, bool whole,
                                  bool relayed, bool waitsTap, const QDateTime& relayedTime,
-                                 bool authorUnconfirmed)
+                                 bool authorUnconfirmed, qint64 sentMs)
 {
     const GroupId& groupId = groupList->id2Key(groupnumber);
     // No entry for a file whose sender toxcore cannot name yet, nor one its sender deleted:
@@ -6856,6 +6879,10 @@ void Widget::startGroupFileEntry(int groupnumber, const ToxPk& sender, const QSt
         file.relayedTime = relayedTime;
         // KHANDAQ (05.12.2026, K-01): and names nobody when another member relayed it.
         file.authorUnconfirmed = authorUnconfirmed;
+    } else if (sentMs > 0) {
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a live one is dated by when its first
+        // packet says it was sent, never later than it came, and stands at when it came.
+        file.sentTime = QDateTime::fromMSecsSinceEpoch(sentMs);
     }
     // One that stopped coming before has its entry of then back, as its BEGIN comes again. A whole
     // one makes its own, as it did once written: a member's copy relayed from the history never

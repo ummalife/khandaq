@@ -3268,7 +3268,8 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
     case ChatLogItem::ContentType::fileTransfer: {
         const auto& file = item.getContentAsFile();
         if (!renderAlbum(idx, look, item, chatMessage)) {
-            renderFile(look, file.file, item.getTimestamp(), chatLog.shownMarks(file.marks),
+            // KHANDAQ (GRP-24): a file of a member says when it was sent (shownTime).
+            renderFile(look, file.file, shownTime(file), chatLog.shownMarks(file.marks),
                        chatMessage);
             tellSender(item, look.who, chatMessage);
         }
@@ -5637,8 +5638,9 @@ Air::ReplyRow ChatWidget::replyRowOf(const ChatLogItem& item, const ToxPk& self,
     }
     row.localId = replyLocalId(item);
     // The desktop dates an entry once: when it came, or one a group relays from its history when
-    // it was sent.
-    const QDateTime time = item.getTimestamp();
+    // it was sent. KHANDAQ (GRP-24): a file of a member when it says it was sent (datedTime), the
+    // time the head of a reply to it carries on every device.
+    const QDateTime time = datedTime(item);
     row.sentMs = time.isValid() ? time.toMSecsSinceEpoch() : 0;
     // A reply names us by the key the group knows us by, with a person by the key of our profile
     // (GroupChatForm::replyAuthorOf, ChatForm::replyAuthorOf).
@@ -5689,7 +5691,9 @@ bool ChatWidget::replyTargetIdx(const IChatLog& log, Kind kind, ChatLogIdx reply
         const QString quoted = head.words;
         best = bestOf(Air::replySameWordsMs, Air::replySameWordsMs,
                       [timeMs, &quoted](const ChatLogItem& item) -> bool {
-                          const qint64 later = item.getTimestamp().toMSecsSinceEpoch() - timeMs;
+                          // KHANDAQ (GRP-24): by the time it was looked for by above (datedTime):
+                          // a file of a member that came late stands near the time of its head.
+                          const qint64 later = datedTime(item).toMSecsSinceEpoch() - timeMs;
                           if (later >= -Air::replySameTimeMs && later <= captionsMs) {
                               return true;
                           }
@@ -6258,7 +6262,9 @@ bool ChatWidget::renderAlbum(ChatLogIdx idx, const ChatMessage::AirLook& look,
     drawn->setConversation(!personChat, personName, personOnline, network);
     drawn->setAlbum(cells, caption);
     if (!chatMessage) {
-        chatMessage = ChatMessage::createAlbumMessage(albumLook, drawn, item.getTimestamp(), merged,
+        // KHANDAQ (GRP-24): the album of a member says when its first file was sent (shownTime).
+        chatMessage = ChatMessage::createAlbumMessage(albumLook, drawn,
+                                                      shownTime(item.getContentAsFile()), merged,
                                                       replyHeader, documentCache, smileyPack,
                                                       settings, style);
     } else if (fresh) {

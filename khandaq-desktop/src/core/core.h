@@ -387,19 +387,22 @@ public:
      * KHANDAQ (29.11.2026): the packets a file of ours goes into a group as, built as they go to
      * toxcore: the 0x11 of a file of one packet, else its BEGIN and then its chunks. Empty when
      * the file cannot be read. Public so that the tests can hold them against the bytes the
-     * receivers of the phones read.
+     * receivers of the phones read. KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the 0x11 and
+     * the BEGIN say sentMs, when the row of the file says it was sent, as their created.
      */
     static QList<QByteArray> groupFilePackets(const QByteArray& fileId, const QString& fileName,
-                                              const QString& localPath);
+                                              const QString& localPath, qint64 sentMs = 0);
     /**
      * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): one packet of a file of
      * ours that goes in chunks, as it goes to toxcore: its BEGIN (chunk -1) or a chunk, of version
      * 1 or 2; a BEGIN of v2 names the hash of the file and that of the notice. Empty when the file
      * cannot be read. Public so that the tests can hold them against what the receivers read.
+     * KHANDAQ (GRP-24): a BEGIN of v1 says sentMs as its created.
      */
     static QByteArray groupFilePacket(const QByteArray& fileId, const QString& fileName,
                                       const QString& localPath, int chunk, quint8 version,
-                                      const QByteArray& fileSha256, const QByteArray& noticeHash);
+                                      const QByteArray& fileSha256, const QByteArray& noticeHash,
+                                      qint64 sentMs = 0);
     /**
      * KHANDAQ (task 14, desktop part 2, section 3): what a file of ours over 200 MiB needs from the
      * window: the notice for old members in the language of the app, by its name and size
@@ -658,15 +661,19 @@ public slots:
      * files of the group under fileId, its tag, a file of one packet too, so that the items go one
      * after another in the order of their index. As sendGroupFileFromPath otherwise: false, and
      * nothing sent, when the file cannot be read or the group would refuse its packets now.
+     * sentMs: KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), of a file sent again under its id,
+     * when its row says it was sent, which its packets say again; 0 for a new one, sent now.
      */
     bool queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
-                             const QString& replyHeader, const QByteArray& fileId);
+                             const QString& replyHeader, const QByteArray& fileId,
+                             qint64 sentMs = 0);
     /**
      * KHANDAQ (MED-19, 13.12.2026): a file of ours that a run before did not send whole, as the
      * history keeps it (History::waitingSentFiles), into the queue of the group's files again
      * under fileId, its id of before: a circle under its tag. Only while the file is the one that
      * was sent (Air::sentFileServable: there, as long, and not changed since sentMs); false, and
-     * nothing queued, otherwise or as queueGroupAlbumItem refuses.
+     * nothing queued, otherwise or as queueGroupAlbumItem refuses. Its packets say sentMs again
+     * (GRP-24).
      */
     bool queueWaitingGroupFile(int groupId, const QString& fileName, const QString& localPath,
                                qint64 size, qint64 sentMs, const QString& replyHeader,
@@ -675,11 +682,12 @@ public slots:
      * KHANDAQ (0.2.60): the answer of the history to sentGroupFileWanted. A file of ours that the
      * group with that number and chat id has: kept again for the members that ask for chunks of
      * it, and the requests that waited for it are answered. KHANDAQ (28.11.2026): replyHeader, the
-     * reply it went as, goes again after each BEGIN that goes to a member alone.
+     * reply it went as, goes again after each BEGIN that goes to a member alone. sentMs: KHANDAQ
+     * (GRP-24), when its row says it was sent, which each such BEGIN says again.
      */
     void restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const QByteArray& fileId,
                               const QString& fileName, const QString& localPath, qint64 size,
-                              const QString& replyHeader = QString());
+                              const QString& replyHeader = QString(), qint64 sentMs = 0);
     /** KHANDAQ (0.2.60): the history keeps no file of ours with that id that can go again. */
     void sentGroupFileUnknown(const QByteArray& fileId);
     /**
@@ -1116,18 +1124,21 @@ signals:
     // KHANDAQ (inbox #137, 05.12.2026): authorProved, of a synced file, says whether the member who
     // relayed it is the author it names (Air::relayProvesAuthor), as for a relayed text; a file
     // another member relayed shows under "Author not confirmed". Always true for a live one.
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): sentMs, of a live one, when its packet
+    // says it was sent, never later than it came; 0 for none, and for a relayed one.
     void groupFileReceived(int groupnumber, ToxPk sender, const QString& fileName,
                            const QByteArray& fileData, const QDateTime& timestamp, bool wasSynced,
-                           const QByteArray& fileId, bool authorProved);
+                           const QByteArray& fileId, bool authorProved, qint64 sentMs);
     /**
      * KHANDAQ (task 14, desktop part 2): a file of more than one packet came whole, live, and is
      * handed over by the file its chunks were put together in, at path, of fileSize bytes, never
      * read into memory (a file of a group may be of 2 GiB). The receiver of the signal owns that
-     * file from now on: it moves it where the file goes, or deletes it.
+     * file from now on: it moves it where the file goes, or deletes it. sentMs: as its BEGIN said
+     * (groupFileArrivalStarted).
      */
     void groupFileArrived(int groupnumber, ToxPk sender, const QString& fileName,
                           const QString& path, qint64 fileSize, const QDateTime& timestamp,
-                          const QByteArray& fileId);
+                          const QByteArray& fileId, qint64 sentMs);
     /**
      * KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): a v2 BEGIN of sender named
      * the notice for old members its sender sends with it, by its hash (8 bytes): that text is
@@ -1145,17 +1156,19 @@ signals:
      * 0.2.57: a file of more than one packet comes into the group: its BEGIN came, and its chunks
      * come from now on (groupFileArrivalProgress). It ends as groupFileReceived with the same id,
      * or as groupFileArrivalFailed once it is given up. sender is empty while toxcore cannot say
-     * whose the BEGIN is.
+     * whose the BEGIN is. sentMs: KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), when the BEGIN
+     * says the file was sent, never later than it came; 0 for none.
      */
     void groupFileArrivalStarted(int groupnumber, const ToxPk& sender, const QString& fileName,
-                                 qint64 fileSize, const QByteArray& fileId);
+                                 qint64 fileSize, const QByteArray& fileId, qint64 sentMs);
     /**
      * KHANDAQ (inbox #106, task 14): the BEGIN of a file of a member came that the downloads rule
      * does not take by itself (setGroupFileRule): nothing of it is kept, and its entry waits for a
-     * tap (fetchGroupFile). Each BEGIN of it says so again.
+     * tap (fetchGroupFile). Each BEGIN of it says so again. sentMs: as groupFileArrivalStarted
+     * gives it, of its BEGIN or of its one packet.
      */
     void groupFileWaitsTap(int groupnumber, const ToxPk& sender, const QString& fileName,
-                           qint64 fileSize, const QByteArray& fileId);
+                           qint64 fileSize, const QByteArray& fileId, qint64 sentMs);
     /**
      * KHANDAQ (MED-17, X-5, docs/LARGE-FILES.md section 2): a file of a member relayed whole from
      * the history of the group (history sync, the history for new members) that the downloads rule
@@ -1175,10 +1188,12 @@ signals:
      * A file of more than one packet that we send into the group: its chunks go from now on.
      * KHANDAQ (29.11.2026): or a file of one packet that waits for a member (sendGroupFile).
      * replyHeader: KHANDAQ (28.11.2026), the reply it goes as, which its entry shows; or none.
+     * sentMs: KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12), when it was sent, which its entry
+     * is dated by and its packets say.
      */
     void groupFileSendStarted(int groupnumber, const QString& fileName, const QString& localPath,
                               qint64 fileSize, const QByteArray& fileId,
-                              const QString& replyHeader);
+                              const QString& replyHeader, qint64 sentMs);
     /**
      * KHANDAQ (inbox #44): the BEGIN of our file went to the group, from which the members draw its
      * entry: the words sent with it, its caption, go now (GroupMessageDispatcher::fileOffered). Each
@@ -1196,9 +1211,13 @@ signals:
     void groupFileSendWaiting(const QByteArray& fileId, bool waiting);
     /** The file stopped before its last chunk: the group is gone, or refused it, or the file. */
     void groupFileSendFailed(const QByteArray& fileId);
-    /** Every packet of the file went to toxcore. replyHeader: as groupFileSendStarted gives it. */
+    /**
+     * Every packet of the file went to toxcore. replyHeader and sentMs: as groupFileSendStarted
+     * gives them; a file of one packet that went at once has its entry made by this.
+     */
     void groupFileSent(int groupnumber, const QString& fileName, const QString& localPath,
-                       qint64 fileSize, const QByteArray& fileId, const QString& replyHeader);
+                       qint64 fileSize, const QByteArray& fileId, const QString& replyHeader,
+                       qint64 sentMs);
     /**
      * KHANDAQ (0.2.60): a member asks for chunks of a file of the group that we do not hold: one
      * of ours from before a restart, maybe, or one kept too long. The window answers with
@@ -1312,10 +1331,10 @@ private:
     bool sendsGroupFileTo(const OutgoingGroupFile& send) const;
     bool queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
                         qint64 size, const QString& replyHeader, const QByteArray& data,
-                        QByteArray* queuedId, const QByteArray& fileId = QByteArray());
+                        QByteArray* queuedId, const QByteArray& fileId = QByteArray(),
+                        qint64 sentMs = 0);
     bool sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
-                             const QString& fileName, const QByteArray& fileData,
-                             const QString& replyHeader);
+                             const OutgoingGroupFile& send);
     bool sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId);
     bool sendGroupFileChunk(OutgoingGroupFile& send, const QByteArray& fileId, int chunk);
     void sendGroupFileChunks();
@@ -1594,6 +1613,9 @@ private:
         QString noticeText;
         QByteArray noticeHash;
         bool noticeDue = false;
+        // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when its row says it was sent, in ms;
+        // every packet that starts it says so (created), a resend's and one after a restart too.
+        qint64 sentMs = 0;
     };
     // 0.2.56: the files we send into groups, by file id; their order and their pace. Under
     // coreLoopLock: sendGroupFileFromPath adds them, process() sends their packets.
@@ -1635,9 +1657,18 @@ private:
         quint8 version = 1;
         QByteArray fileSha256;
         QByteArray noticeHash;
+        // KHANDAQ (GRP-24): when the row of the file says it was sent, which its BEGIN says.
+        qint64 sentMs = 0;
     };
     QList<GroupFileResend> groupFileResends;
     Air::ResendBudget groupFileResendBudget;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the packets that start a file of ours, as
+    // they go to toxcore, each with created, when the row of the file says it was sent: the 0x11
+    // of a file of one packet (sendGroupFilePacket), its BEGIN (sendGroupFileBegin) and a BEGIN
+    // to a member that asked (sendGroupFileResend).
+    static QByteArray groupFileSingleOf(const OutgoingGroupFile& send, const QByteArray& fileId);
+    static QByteArray groupFileBeginOf(const OutgoingGroupFile& send, const QByteArray& fileId);
+    static QByteArray groupFileBeginOf(const GroupFileResend& resend);
     // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): whether files over 200
     // MiB go, as v2 (Air::LargeFiles::groupV2Send; the tests turn it on for their own core), the
     // words of their notice and what went of it (setGroupFileNotices). Under coreLoopLock.

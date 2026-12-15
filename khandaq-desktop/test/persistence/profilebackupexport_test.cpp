@@ -18,6 +18,7 @@
 */
 
 #include "src/core/toxencrypt.h"
+#include "src/core/toxfile.h"
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/persistence/appearancedocument.h"
@@ -361,6 +362,7 @@ private slots:
     void aBackupForTheOtherClients();
     void autoDeleteComesBackAndWhatEndedDoesNot();
     void gotItOnTheCommunityCardGoesWithTheBackup();
+    void theTimeAFileOfAMemberSaidGoesWithTheBackup();
 };
 
 void TestProfileBackupExport::aBackupHoldsTheProfileAndEachFileOnce()
@@ -626,6 +628,89 @@ void TestProfileBackupExport::autoDeleteComesBackAndWhatEndedDoesNot()
                                    [&others](const QVector<QVariant>& row) { others = row[0].toInt(); }));
     QCOMPARE(gone, 0);
     QCOMPARE(others, 1);
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): the line of a file of a member of a group carries sentAt, when it said
+ * it was sent, before t, when it came; a restore writes it into file_transfers.sent_at of the new schema, the file
+ * standing at t. A line without it, from a backup made before, comes back without one, by t; ours never has one.
+ */
+void TestProfileBackupExport::theTimeAFileOfAMemberSaidGoesWithTheBackup()
+{
+    // What the history of a file gives its line.
+    ToxFile theirs(1, 0, QStringLiteral("voice.opus"), QString(), 6, ToxFile::RECEIVING);
+    theirs.sentTime = QDateTime::fromMSecsSinceEpoch(t0 + 4000 - 3600000);
+    QJsonObject line;
+    putFileSentAt(line, theirs, t0 + 4000);
+    QCOMPARE(line.value(QStringLiteral("sentAt")).toDouble(), double(t0 + 4000 - 3600000));
+    line = QJsonObject();
+    putFileSentAt(line, theirs, t0 + 4000 - 3600000);
+    QVERIFY(!line.contains(QStringLiteral("sentAt")));
+    ToxFile ours(2, 0, QStringLiteral("talk.m4a"), QString(), 6, ToxFile::SENDING);
+    ours.sentTime = theirs.sentTime;
+    putFileSentAt(line, ours, t0 + 4000);
+    QVERIFY(!line.contains(QStringLiteral("sentAt")));
+    ToxFile older(3, 0, QStringLiteral("old.pdf"), QString(), 6, ToxFile::RECEIVING);
+    putFileSentAt(line, older, t0 + 4000);
+    QVERIFY(!line.contains(QStringLiteral("sentAt")));
+
+    Fixture fixture;
+    QJsonObject said = Fixture::fileLine(t0 + 4500, person("member"), QStringLiteral("voice.opus"), 6, 7);
+    said.insert(QStringLiteral("name"), QStringLiteral("Hafsa"));
+    said.insert(QStringLiteral("sentAt"), double(t0 + 4500 - 3600000));
+    fixture.snapshot.chats[1].lines.append(said);
+    QJsonObject before = Fixture::fileLine(t0 + 4600, person("member"), QStringLiteral("old.pdf"), 9, 8);
+    before.insert(QStringLiteral("name"), QStringLiteral("Hafsa"));
+    fixture.snapshot.chats[1].lines.append(before);
+    QBuffer out;
+    QVERIFY(!fixture.write(&out, Choice()).refusal.refused());
+    Collected collected;
+    QVERIFY(!readBack(out.data(), &collected).refused());
+    int carried = 0;
+    for (const QJsonObject& message : collected.messages) {
+        if (message.contains(QStringLiteral("sentAt"))) {
+            ++carried;
+            QCOMPARE(message.value(QStringLiteral("sentAt")).toDouble(), double(t0 + 4500 - 3600000));
+        }
+    }
+    QCOMPARE(carried, 1);
+
+    QTemporaryDir computer;
+    const QString backup = computer.path() + QStringLiteral("/backup.kbk");
+    writeBytes(backup, out.data());
+    Place place;
+    place.profilesDir = computer.path() + QStringLiteral("/profiles/");
+    place.photosRoot = computer.path() + QStringLiteral("/wallpapers");
+    place.filesFolder = computer.path() + QStringLiteral("/Downloads");
+    place.screenLongest = 1920;
+    QDir().mkpath(place.profilesDir);
+    Request request;
+    request.path = backup;
+    request.backupPassword = password;
+    request.profileName = QStringLiteral("Amina");
+    const Outcome outcome = ProfileBackup::restore(place, request, nullptr);
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    RawDatabase db(place.profilesDir + QStringLiteral("Amina.db"), QString(), QByteArray());
+    int version = 0;
+    db.execNow(RawDatabase::Query(QStringLiteral("PRAGMA user_version;"),
+                                  [&version](const QVector<QVariant>& row) { version = row[0].toInt(); }));
+    QCOMPARE(version, 22);
+    const auto rowOf = [&db](const char* name) {
+        QPair<qint64, QVariant> found{-1, QVariant()};
+        db.execNow(RawDatabase::Query(QStringLiteral("SELECT history.timestamp, file_transfers.sent_at FROM history "
+                                                     "JOIN file_transfers ON file_transfers.id = history.id "
+                                                     "WHERE file_transfers.file_name = ?;"),
+                                      {QByteArray(name)}, [&found](const QVector<QVariant>& row) {
+                                          found = qMakePair(row[0].toLongLong(), row[1]);
+                                      }));
+        return found;
+    };
+    const QPair<qint64, QVariant> voice = rowOf("voice.opus");
+    QCOMPARE(voice.first, t0 + 4500);
+    QCOMPARE(voice.second.toLongLong(), t0 + 4500 - 3600000);
+    const QPair<qint64, QVariant> old = rowOf("old.pdf");
+    QCOMPARE(old.first, t0 + 4600);
+    QVERIFY(old.second.isNull());
 }
 
 /**

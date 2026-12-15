@@ -30,6 +30,8 @@
 
 #include <functional>
 
+struct ToxFile;
+
 class Profile;
 class Settings;
 class QIODevice;
@@ -124,6 +126,12 @@ Made write(const Snapshot& snapshot, const Choice& choice, QIODevice* out, const
            const std::function<bool(double)>& progress, const QByteArray& salt = QByteArray(),
            const QByteArray& prefix = QByteArray(), std::uint32_t passes = writePasses,
            std::uint32_t memoryKib = writeMemoryKib);
+
+/**
+ * KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): of the line of a file of a member of a group (gather), sentAt, when the
+ * file said it was sent (ToxFile::sentTime), before t, when it came, where the line stands; nothing for any other.
+ */
+void putFileSentAt(QJsonObject& line, const ToxFile& file, qint64 t);
 
 /** The name a backup is offered under: khandaq-backup-YYYY-MM-DD.kbk, the date of the backup (7.5). */
 QString fileName(const QDate& date);

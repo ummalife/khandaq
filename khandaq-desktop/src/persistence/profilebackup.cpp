@@ -618,6 +618,12 @@ bool readMessage(const QByteArray& line, ChatKind chat, QJsonObject* out, bool* 
     if (chat != ChatKind::Saved && json.integer(expires, 1, safeInteger)) {
         made.insert(QStringLiteral("expires"), json.value(expires));
     }
+    // KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): when a file of a member of a group said it was
+    // sent, kept when it reads (1 to t), else left out.
+    const int sentAt = json.member(root, "sentAt");
+    if (group && !ours && kind == Is::File && json.integer(sentAt, 1, json.integerOf(t))) {
+        made.insert(QStringLiteral("sentAt"), json.value(sentAt));
+    }
     *out = made;
     return true;
 }

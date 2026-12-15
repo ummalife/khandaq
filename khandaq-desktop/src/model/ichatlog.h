@@ -443,7 +443,8 @@ protected:
     {
         for (ChatLogIdx i = first; i < end; ++i) {
             const ChatLogItem& item = at(i);
-            const QDateTime time = item.getTimestamp();
+            // KHANDAQ (GRP-24): a file of a member by when it says it was sent (datedTime).
+            const QDateTime time = datedTime(item);
             if (item.getContentType() == ChatLogItem::ContentType::systemMessage
                 || !time.isValid() || time.toMSecsSinceEpoch() < fromMs
                 || time.toMSecsSinceEpoch() > toMs || !isShown(i) || !keep(item)) {

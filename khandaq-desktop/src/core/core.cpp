@@ -4320,6 +4320,9 @@ struct NgcIncomingAssembly {
     // BEGIN gave (empty until a BEGIN gave one).
     uint8_t version = NGC_VERSION;
     QByteArray fileSha256;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when its BEGIN says the file was sent, in
+    // ms, never later than it came; 0 for none.
+    qint64 sentMs = 0;
 };
 
 QHash<QString, NgcIncomingAssembly> ngcIncomingAssemblies;
@@ -4398,14 +4401,20 @@ uint64_t ngcReadU64Be(const uint8_t* p)
     return v;
 }
 
-/** KHANDAQ (29.11.2026): a file of ours of one packet (pkt 0x11), whole. */
-QByteArray ngcFilePacket(const QByteArray& fileId, const QString& fileName, const QByteArray& data)
+/**
+ * KHANDAQ (29.11.2026): a file of ours of one packet (pkt 0x11), whole. KHANDAQ (GRP-24,
+ * docs/LARGE-FILES.md section 12): created, when its row says it was sent
+ * (Air::LargeFiles::createdOf).
+ */
+QByteArray ngcFilePacket(const QByteArray& fileId, const QString& fileName, const QByteArray& data,
+                         quint32 created)
 {
     QByteArray packet(static_cast<int>(NGC_FILE_HEADER_SIZE) + data.size(), 0);
     uint8_t* const p = reinterpret_cast<uint8_t*>(packet.data());
     ngcPutMagic(p);
     p[7] = NGC_PKT_FILE;
     memcpy(p + 8, fileId.constData(), 32);
+    ngcPutU32Be(p + Air::LargeFiles::createdOffset, created);
     ngcPutFilename(p + 44, fileName);
     memcpy(p + NGC_FILE_HEADER_SIZE, data.constData(), static_cast<size_t>(data.size()));
     return packet;
@@ -4413,15 +4422,18 @@ QByteArray ngcFilePacket(const QByteArray& fileId, const QString& fileName, cons
 
 /**
  * The BEGIN of a file of ours that goes in chunks (pkt 0x12), with the tail of a photo or a video
- * made for it (KHANDAQ task 24, D1, docs/LARGE-FILES.md section 11.3; groupFileTailed).
+ * made for it (KHANDAQ task 24, D1, docs/LARGE-FILES.md section 11.3; groupFileTailed). KHANDAQ
+ * (GRP-24, section 12): created, when its row says it was sent, the same in every BEGIN of it.
  */
-QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qint64 size)
+QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qint64 size,
+                          quint32 created)
 {
     QByteArray packet(static_cast<int>(NGC_FILE_BEGIN_SIZE), 0);
     uint8_t* const p = reinterpret_cast<uint8_t*>(packet.data());
     ngcPutMagic(p);
     p[7] = NGC_PKT_FILE_BEGIN;
     memcpy(p + 8, fileId.constData(), 32);
+    ngcPutU32Be(p + Air::LargeFiles::createdOffset, created);
     ngcPutFilename(p + 44, fileName);
     ngcPutU64Be(p + 299, static_cast<uint64_t>(size));
     ngcPutU32Be(p + 307, static_cast<uint32_t>(NGC_CHUNK_PAYLOAD_MAX));
@@ -4432,14 +4444,14 @@ QByteArray ngcBeginPacket(const QByteArray& fileId, const QString& fileName, qin
 /**
  * The BEGIN of a file of ours of version (pkt 0x12): of v1, or of v2 with the hash of the file and
  * that of its notice (KHANDAQ task 14, docs/LARGE-FILES.md section 3). Empty for a v2 one without
- * its hashes.
+ * its hashes. created: of a v1 one (GRP-24); a v2 one has its flags there.
  */
 QByteArray ngcBeginPacketOf(const QByteArray& fileId, const QString& fileName, qint64 size,
                             quint8 version, const QByteArray& fileSha256,
-                            const QByteArray& noticeHash)
+                            const QByteArray& noticeHash, quint32 created)
 {
     if (version != Air::LargeFiles::versionV2) {
-        return ngcBeginPacket(fileId, fileName, size);
+        return ngcBeginPacket(fileId, fileName, size, created);
     }
     if (fileSha256.size() != 32 || noticeHash.size() != Air::LargeFiles::noticeHashBytes) {
         return {};
@@ -5420,7 +5432,7 @@ bool Core::deliverHistoryFile(int group, const ToxPk& author, const QString& fil
                                       fromAuthor);
         return true;
     }
-    emit groupFileReceived(group, author, fileName, data, time, true, fileId, fromAuthor);
+    emit groupFileReceived(group, author, fileName, data, time, true, fileId, fromAuthor, 0);
     return true;
 }
 
@@ -5462,6 +5474,19 @@ void Core::historySessionKept(uint32_t groupId, qint64 time, qint64 bytes)
     }
     emit historySessionRowTaken(static_cast<int>(groupId), session, time, bytes);
 }
+
+namespace {
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when a packet that starts a file of a group
+ * says the file was sent, in ms, never later than now, as it comes; 0 for none.
+ */
+qint64 ngcFileSentMs(const uint8_t* data, size_t length)
+{
+    const qint64 said = Air::LargeFiles::createdSentMs(
+        QByteArray::fromRawData(reinterpret_cast<const char*>(data), static_cast<int>(length)));
+    return said > 0 ? std::min(said, QDateTime::currentMSecsSinceEpoch()) : 0;
+}
+} // namespace
 
 /**
  * @brief Parse an incoming NGC custom packet; handle TRIfA-style file transfers.
@@ -5518,14 +5543,16 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // KHANDAQ (MED-17, X-5, docs/LARGE-FILES.md section 2): a file of one packet follows the
         // downloads rule as one of chunks does: one it leaves to a tap keeps nothing, and its
         // entry waits for the tap, which asks its sender.
+        // KHANDAQ (GRP-24): dated by when it says it was sent.
+        const qint64 sentMs = ngcFileSentMs(data, length);
         if (wholeGroupFileWaitsTap(groupId, fileName, fileData.size(), msgId)) {
             emit groupFileWaitsTap(static_cast<int>(groupId), sender, fileName, fileData.size(),
-                                   msgId);
+                                   msgId, sentMs);
             return;
         }
         // Live: toxcore authenticated this peer, and `sender` is that peer.
         emit groupFileReceived(static_cast<int>(groupId), sender, fileName, fileData,
-                               QDateTime::currentDateTime(), false, msgId, true);
+                               QDateTime::currentDateTime(), false, msgId, true, sentMs);
         return;
     }
 
@@ -5694,7 +5721,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                                                static_cast<qint64>(totalSize)))) {
                 qDebug() << "NGC chunked file waits for a tap:" << fileName << totalSize << "bytes";
                 emit groupFileWaitsTap(static_cast<int>(groupId), beginSender, fileName,
-                                       static_cast<qint64>(totalSize), msgId);
+                                       static_cast<qint64>(totalSize), msgId,
+                                       ngcFileSentMs(data, length));
                 return;
             }
         }
@@ -5738,6 +5766,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         asm_.received = QVector<bool>(static_cast<int>(totalChunks), false);
         asm_.version = version;
         asm_.fileSha256 = fileSha256;
+        // KHANDAQ (GRP-24): when the BEGIN that opens it says the file was sent.
+        asm_.sentMs = ngcFileSentMs(data, length);
 
         // KHANDAQ (audit F-5): this BEGIN has now passed every check, so it may finally displace the
         // stalled assembly it re-declares. The scratch path is derived from the msgId, so the fresh
@@ -5766,7 +5796,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         // 0.2.57: its entry shows from now on, as under way, so that a file whose chunks do not
         // come is not missing from the conversation: it ends as received, or as not come.
         emit groupFileArrivalStarted(static_cast<int>(groupId), beginSender, fileName,
-                                     static_cast<qint64>(totalSize), msgId);
+                                     static_cast<qint64>(totalSize), msgId, asm_.sentMs);
         return;
     }
 
@@ -5878,6 +5908,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
         const QString displayName = asm_.fileName;
         const uint8_t wholeVersion = asm_.version;
         const QByteArray wholeSha256 = asm_.fileSha256;
+        const qint64 wholeSentMs = asm_.sentMs;
         // KHANDAQ (audit F-5): attribute the file to the pk recorded at BEGIN, not to whoever holds
         // peerId now — toxcore reuses peer ids after a rejoin, so re-resolving can name another member.
         const ToxPk sender = asm_.senderPk;
@@ -5914,7 +5945,8 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
             const QPointer<Core> self(this);
             std::ignore = QtConcurrent::run(&Air::fileReads(), [self, wholePath, wholeSha256,
                                                                  groupId, sender, displayName,
-                                                                 wholeSize, cameAt, msgId] {
+                                                                 wholeSize, cameAt, msgId,
+                                                                 wholeSentMs] {
                 const bool same = !wholeSha256.isEmpty()
                                   && Air::LargeFiles::fileSha256(wholePath) == wholeSha256;
                 if (!same) {
@@ -5932,14 +5964,14 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                 }
                 qDebug() << "NGC chunked file of v2 complete and checked:" << wholeSize << "bytes";
                 emit core->groupFileArrived(static_cast<int>(groupId), sender, displayName,
-                                            wholePath, wholeSize, cameAt, msgId);
+                                            wholePath, wholeSize, cameAt, msgId, wholeSentMs);
             });
             return;
         }
         qDebug() << "NGC chunked file complete:" << displayName << wholeSize << "bytes";
         // Live, reassembled from chunks — same authentication as the single-packet case above.
         emit groupFileArrived(static_cast<int>(groupId), sender, displayName, wholePath, wholeSize,
-                              cameAt, msgId);
+                              cameAt, msgId, wholeSentMs);
         return;
     }
 
@@ -6029,7 +6061,7 @@ void Core::handleNgcFileTransferPacket(uint32_t groupId, uint32_t peerId, const 
                                           fileData.size(), msgId, when, authorProved);
         } else {
             emit groupFileReceived(static_cast<int>(groupId), origSender, fileName, fileData, when,
-                                   true, msgId, authorProved);
+                                   true, msgId, authorProved, 0);
         }
         if (ofSession) {
             historySessionKept(groupId, tsSecs, fileBytes);
@@ -6166,11 +6198,6 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
 
     QByteArray msgId(32, 0);
     QRandomGenerator::system()->fillRange(reinterpret_cast<quint32*>(msgId.data()), 8);
-    if (!sendGroupFilePacket(static_cast<uint32_t>(groupId), msgId, fileName, fileData,
-                             replyHeader)) {
-        return false;
-    }
-    ngcFileMsgIdSeen(msgId);
     // KHANDAQ (X-5): kept for a member who asks for it again (keepSentGroupFile).
     OutgoingGroupFile kept;
     kept.group = groupId;
@@ -6180,8 +6207,16 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
     kept.size = fileData.size();
     kept.replyHeader = replyHeader;
     kept.data = fileData;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): sent now, which its entry and its packet
+    // say.
+    kept.sentMs = QDateTime::currentMSecsSinceEpoch();
+    if (!sendGroupFilePacket(static_cast<uint32_t>(groupId), msgId, kept)) {
+        return false;
+    }
+    ngcFileMsgIdSeen(msgId);
     keepSentGroupFile(msgId, kept, monotonicMs());
-    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader);
+    emit groupFileSent(groupId, fileName, localPath, fileData.size(), msgId, replyHeader,
+                       kept.sentMs);
     return true;
 }
 
@@ -6189,11 +6224,28 @@ bool Core::sendGroupFile(int groupId, const QString& fileName, const QString& lo
  * @brief KHANDAQ (29.11.2026): a file of one packet (pkt 0x11), whole, and the reply it goes as
  * right after it. False when the group refuses the packet. Called with coreLoopLock held.
  */
-bool Core::sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
-                               const QString& fileName, const QByteArray& fileData,
-                               const QString& replyHeader)
+QByteArray Core::groupFileSingleOf(const OutgoingGroupFile& send, const QByteArray& fileId)
 {
-    const QByteArray packet = ngcFilePacket(fileId, fileName, fileData);
+    return ngcFilePacket(fileId, send.fileName, send.data, Air::LargeFiles::createdOf(send.sentMs));
+}
+
+QByteArray Core::groupFileBeginOf(const OutgoingGroupFile& send, const QByteArray& fileId)
+{
+    return ngcBeginPacketOf(fileId, send.fileName, send.size, send.version, send.fileSha256,
+                            send.noticeHash, Air::LargeFiles::createdOf(send.sentMs));
+}
+
+QByteArray Core::groupFileBeginOf(const GroupFileResend& resend)
+{
+    return ngcBeginPacketOf(resend.fileId, resend.fileName, resend.size, resend.version,
+                            resend.fileSha256, resend.noticeHash,
+                            Air::LargeFiles::createdOf(resend.sentMs));
+}
+
+bool Core::sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
+                               const OutgoingGroupFile& send)
+{
+    const QByteArray packet = groupFileSingleOf(send, fileId);
     Tox_Err_Group_Send_Custom_Packet error;
     tox_group_send_custom_packet(tox.get(), groupNumber, true,
                                  reinterpret_cast<const uint8_t*>(packet.constData()),
@@ -6204,22 +6256,23 @@ bool Core::sendGroupFilePacket(uint32_t groupNumber, const QByteArray& fileId,
         return false;
     }
     // KHANDAQ (28.11.2026): the reply it goes as, right after it (SPEC 28.11, item 2).
-    sendGroupFileReply(groupNumber, fileId, replyHeader);
+    sendGroupFileReply(groupNumber, fileId, send.replyHeader);
     return true;
 }
 
 QList<QByteArray> Core::groupFilePackets(const QByteArray& fileId, const QString& fileName,
-                                         const QString& localPath)
+                                         const QString& localPath, qint64 sentMs)
 {
+    const quint32 created = Air::LargeFiles::createdOf(sentMs);
     QFile source(localPath);
     if (fileId.size() != 32 || !source.open(QIODevice::ReadOnly) || source.size() <= 0) {
         return {};
     }
     const qint64 size = source.size();
     if (static_cast<uint64_t>(size) <= NGC_SINGLE_PKT_MAX_FILESIZE) {
-        return {ngcFilePacket(fileId, fileName, source.readAll())};
+        return {ngcFilePacket(fileId, fileName, source.readAll(), created)};
     }
-    QList<QByteArray> packets{ngcBeginPacket(fileId, fileName, size)};
+    QList<QByteArray> packets{ngcBeginPacket(fileId, fileName, size, created)};
     for (int chunk = 0; chunk < Air::GroupFileQueue::chunkCount(size); ++chunk) {
         const QByteArray packet = ngcChunkPacket(source, fileId, size, chunk);
         if (packet.isEmpty()) {
@@ -6232,7 +6285,8 @@ QList<QByteArray> Core::groupFilePackets(const QByteArray& fileId, const QString
 
 QByteArray Core::groupFilePacket(const QByteArray& fileId, const QString& fileName,
                                  const QString& localPath, int chunk, quint8 version,
-                                 const QByteArray& fileSha256, const QByteArray& noticeHash)
+                                 const QByteArray& fileSha256, const QByteArray& noticeHash,
+                                 qint64 sentMs)
 {
     QFile source(localPath);
     if (fileId.size() != 32 || !source.open(QIODevice::ReadOnly) || source.size() <= 0) {
@@ -6240,7 +6294,8 @@ QByteArray Core::groupFilePacket(const QByteArray& fileId, const QString& fileNa
     }
     const qint64 size = source.size();
     if (chunk < 0) {
-        return ngcBeginPacketOf(fileId, fileName, size, version, fileSha256, noticeHash);
+        return ngcBeginPacketOf(fileId, fileName, size, version, fileSha256, noticeHash,
+                                Air::LargeFiles::createdOf(sentMs));
     }
     return ngcChunkPacket(source, fileId, size, chunk, version);
 }
@@ -6295,7 +6350,8 @@ bool Core::sendGroupFileFromPath(int groupId, const QString& fileName, const QSt
 }
 
 bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QString& localPath,
-                               const QString& replyHeader, const QByteArray& fileId)
+                               const QString& replyHeader, const QByteArray& fileId,
+                               qint64 sentMs)
 {
     QMutexLocker ml{&coreLoopLock};
     if (fileId.size() != 32) {
@@ -6325,7 +6381,7 @@ bool Core::queueGroupAlbumItem(int groupId, const QString& fileName, const QStri
         return false;
     }
     return queueGroupFile(groupId, wireName, localPath, fileSize, replyHeader, data, nullptr,
-                          fileId);
+                          fileId, sentMs);
 }
 
 bool Core::queueWaitingGroupFile(int groupId, const QString& fileName, const QString& localPath,
@@ -6338,7 +6394,7 @@ bool Core::queueWaitingGroupFile(int groupId, const QString& fileName, const QSt
                                   kept.lastModified().toMSecsSinceEpoch(), size, sentMs)) {
         return false;
     }
-    return queueGroupAlbumItem(groupId, fileName, localPath, replyHeader, fileId);
+    return queueGroupAlbumItem(groupId, fileName, localPath, replyHeader, fileId, sentMs);
 }
 
 /**
@@ -6352,10 +6408,13 @@ bool Core::queueWaitingGroupFile(int groupId, const QString& fileName, const QSt
  */
 bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& localPath,
                           qint64 size, const QString& replyHeader, const QByteArray& data,
-                          QByteArray* queuedId, const QByteArray& fileId)
+                          QByteArray* queuedId, const QByteArray& fileId, qint64 sentMs)
 {
     OutgoingGroupFile send;
     send.group = groupId;
+    // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): when its row says it was sent: now, or for
+    // one sent again under its id, its row's time; every packet that starts it says so.
+    send.sentMs = sentMs > 0 ? sentMs : QDateTime::currentMSecsSinceEpoch();
     send.chatId = groupChatId(tox.get(), static_cast<uint32_t>(groupId));
     send.fileName = fileName;
     send.localPath = localPath;
@@ -6416,7 +6475,7 @@ bool Core::queueGroupFile(int groupId, const QString& fileName, const QString& l
     if (queuedId != nullptr) {
         *queuedId = msgId;
     }
-    emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader);
+    emit groupFileSendStarted(groupId, fileName, localPath, size, msgId, replyHeader, send.sentMs);
     if (v2) {
         hashGroupFile(msgId, localPath, size);
     } else if (tailed) {
@@ -6608,8 +6667,7 @@ bool Core::sendGroupFileBegin(OutgoingGroupFile& send, const QByteArray& fileId)
 
     // KHANDAQ (task 14, desktop part 2, docs/LARGE-FILES.md section 3): of v2 for a file over
     // 200 MiB, naming its hash and that of its notice.
-    const QByteArray beginPkt = ngcBeginPacketOf(fileId, send.fileName, send.size, send.version,
-                                                 send.fileSha256, send.noticeHash);
+    const QByteArray beginPkt = groupFileBeginOf(send, fileId);
     if (beginPkt.isEmpty()) {
         qWarning() << "sendGroupFileBegin: a file of v2 without its hashes";
         return false;
@@ -6759,8 +6817,7 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
     bool went = false;
     if (onePacket) {
         went = sendsGroupFileTo(send)
-               && sendGroupFilePacket(static_cast<uint32_t>(send.group), packet.fileId,
-                                      send.fileName, send.data, send.replyHeader);
+               && sendGroupFilePacket(static_cast<uint32_t>(send.group), packet.fileId, send);
     } else {
         went = begin ? sendGroupFileBegin(send, packet.fileId)
                      : sendGroupFileChunk(send, packet.fileId, packet.chunk);
@@ -6781,7 +6838,7 @@ bool Core::sendQueuedGroupFilePacket(const Air::GroupFileQueue::Packet& packet, 
         // (restoreSentGroupFile).
         keepSentGroupFile(packet.fileId, done, nowMs);
         emit groupFileSent(done.group, done.fileName, done.localPath, done.size, packet.fileId,
-                           done.replyHeader);
+                           done.replyHeader, done.sentMs);
     } else if (nowMs - send.toldMs >= groupFileProgressMs) {
         send.toldMs = nowMs;
         emit groupFileSendProgress(packet.fileId, groupFileQueue.bytesSent(packet.fileId));
@@ -6930,12 +6987,13 @@ void Core::answerGroupFileRequest(uint32_t groupId, uint32_t peerId, const uint8
     resend.version = known.version;
     resend.fileSha256 = known.fileSha256;
     resend.noticeHash = known.noticeHash;
+    resend.sentMs = known.sentMs;
     groupFileResends.append(resend);
 }
 
 void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const QByteArray& fileId,
                                 const QString& fileName, const QString& localPath, qint64 size,
-                                const QString& replyHeader)
+                                const QString& replyHeader, qint64 sentMs)
 {
     QMutexLocker ml{&coreLoopLock};
     const QList<Air::SentFileLookups::Request> requests = sentGroupFileLookups.found(fileId);
@@ -6946,6 +7004,7 @@ void Core::restoreSentGroupFile(int groupnumber, const QByteArray& chatId, const
     kept.localPath = localPath;
     kept.size = size;
     kept.replyHeader = replyHeader;
+    kept.sentMs = sentMs;
     // KHANDAQ (X-5): a file of one packet too, which goes again as a BEGIN and one chunk.
     if (size <= 0 || size > Air::LargeFiles::groupSendCap(groupV2SendOn) || chatId.isEmpty()
         || !sendsGroupFileTo(kept) || outgoingGroupFiles.contains(fileId)) {
@@ -7202,8 +7261,7 @@ void Core::sendGroupFileResend(int index, qint64 nowMs, bool relayed)
     }
     const QByteArray packet =
         resend.plan.begin
-            ? ngcBeginPacketOf(resend.fileId, resend.fileName, resend.size, resend.version,
-                               resend.fileSha256, resend.noticeHash)
+            ? groupFileBeginOf(resend)
             : ngcChunkPacket(*resend.file, resend.fileId, resend.size,
                              resend.plan.chunks.at(resend.plan.next), resend.version);
     if (packet.isEmpty()) {

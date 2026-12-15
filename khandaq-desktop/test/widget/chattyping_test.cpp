@@ -29,6 +29,7 @@
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airstart.h"
 #include "src/model/friend.h"
+#include "src/model/group.h"
 #include "src/model/message.h"
 #include "src/model/notes.h"
 #include "src/model/sessionchatlog.h"
@@ -48,6 +49,7 @@
 #include "src/widget/style.h"
 #include "src/widget/tool/chattextedit.h"
 #include "src/widget/tool/imessageboxmanager.h"
+
 
 #include <QApplication>
 #include <QDir>
@@ -151,6 +153,7 @@ private slots:
     void theTitleSaysTypingWhenTheChatOpensWhileTheyType();
     void theListSaysTypingOnlyWhileTheyAreLinkedToUs();
     void theRowSaysWhenTheLastTextWasSent();
+    void theRowOfAGroupSaysWhenTheLastFileOfAMemberWasSent();
     void theWordsOfAPictureWaitForItsOffer();
     void theWordsOfAPictureWaitForItsEntry();
     void theLineOfAForwardedPictureWaitsForItsEntry();
@@ -504,6 +507,44 @@ void TestChatTyping::theRowSaysWhenTheLastTextWasSent()
     QCOMPARE(row.timeText, AirStrings::messageTimeText(written.time(), locale));
     QVERIFY(row.timeText != AirStrings::messageTimeText(came.time(), locale));
     QVERIFY(row.activity >= came.toMSecsSinceEpoch());
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the row of a group whose last message is a voice
+ * note of a member says when its packet says it was sent, as its bubble does, never later than it
+ * came; the row keeps its place by when it came.
+ */
+void TestChatTyping::theRowOfAGroupSaysWhenTheLastFileOfAMemberWasSent()
+{
+    Core& core = profile->getCore();
+    // A log of one entry, which the file fills.
+    auto chatLog = std::make_shared<SessionChatLog>(ChatLogIdx(1), core, *friendList, groupList);
+    const QDateTime came(QDate::currentDate(), QTime(16, 30));
+    const QDateTime sent(QDate::currentDate(), QTime(15, 19));
+    ToxFile voice(1, 0, QStringLiteral("voice.opus"), QString(), 6, ToxFile::RECEIVING);
+    voice.resumeFileId = QByteArray(32, '\x31');
+    voice.status = ToxFile::INITIALIZING;
+    voice.sentTime = sent;
+    chatLog->insertFileAtIdx(ChatLogIdx(0), personKey, QStringLiteral("Maryam"),
+                             ChatLogFile{came, voice, Air::EntryMarks()});
+    const GroupId groupId(QByteArray(GroupId::size, 'g'));
+    Group* const group = groupList.addGroup(core, 7, groupId, QStringLiteral("Family"), false,
+                                            QStringLiteral("me"), *friendList);
+    QVERIFY(group);
+    AirSource source(core, *profile, *settings, *friendList, groupList);
+    source.watchGroup(*group, chatLog);
+    Air::Entry row;
+    for (const Air::Entry& entry : source.entries()) {
+        if (entry.id == AirSource::groupEntryId(groupId)) {
+            row = entry;
+        }
+    }
+    const QString code = settings->getTranslation();
+    const QLocale locale = code.isEmpty() ? QLocale::system() : QLocale(code);
+    QCOMPARE(row.timeText, AirStrings::messageTimeText(sent.time(), locale));
+    QVERIFY(row.timeText != AirStrings::messageTimeText(came.time(), locale));
+    QVERIFY(row.activity >= came.toMSecsSinceEpoch());
+    groupList.removeGroup(groupId, true);
 }
 
 void TestChatTyping::theTitleSaysTypingWhenTheChatOpensWhileTheyType()

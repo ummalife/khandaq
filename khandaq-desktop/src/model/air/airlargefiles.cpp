@@ -31,12 +31,14 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 namespace Air {
 namespace LargeFiles {
 
 namespace {
 const char magic[6] = {'\x66', '\x77', '\x88', '\x11', '\x34', '\x35'};
+constexpr quint8 pktSingle = 0x11;
 constexpr quint8 pktBegin = 0x12;
 
 qint64 ceilDiv(qint64 a, qint64 b)
@@ -403,6 +405,29 @@ QByteArray beginV2(const QByteArray& msgId, const QString& name, qint64 sizeByte
     out.replace(315, 32, fitted(fileSha256, 32));
     out.replace(347, noticeHashBytes, fitted(noticeHashBytesIn, noticeHashBytes));
     return out;
+}
+
+quint32 createdOf(qint64 sentMs)
+{
+    if (sentMs < 0 || sentMs / 1000 > static_cast<qint64>(std::numeric_limits<quint32>::max())) {
+        return 0;
+    }
+    return static_cast<quint32>(sentMs / 1000);
+}
+
+qint64 createdSentMs(const QByteArray& packet)
+{
+    if (packet.size() < 8 || !packet.startsWith(QByteArray(magic, sizeof(magic)))
+        || static_cast<quint8>(packet.at(6)) != versionV1) {
+        return 0;
+    }
+    const quint8 id = static_cast<quint8>(packet.at(7));
+    const bool single = id == pktSingle && packet.size() > singleHeader;
+    const bool begin = id == pktBegin && packet.size() >= beginV1Length;
+    if (!single && !begin) {
+        return 0;
+    }
+    return static_cast<qint64>(readU32(packet, createdOffset)) * 1000;
 }
 
 BeginV2 parseBeginV2(const QByteArray& data)

@@ -53,8 +53,13 @@ struct Attachment
 {
     /** Where it came in the conversation: greater for one that came later. */
     qint64 order = 0;
-    /** Its time, in milliseconds since 1970. */
+    /** Its time, in milliseconds since 1970: where it stands among the others. */
     qint64 timeMs = 0;
+    /**
+     * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): the moment its line says: of a file of a
+     * member of a group when it says it was sent, never later than timeMs; else timeMs.
+     */
+    qint64 shownMs = 0;
     /** As it came: shown through Names. */
     QString name;
     qint64 size = 0;

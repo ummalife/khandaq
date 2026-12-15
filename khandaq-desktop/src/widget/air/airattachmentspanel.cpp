@@ -689,8 +689,10 @@ void AirAttachmentsPanel::clearRows()
 
 void AirAttachmentsPanel::insertRow(int at, const Air::Attachment& file)
 {
-    // KHANDAQ (parity MSG-31): the time as a bubble writes it, on the system's clock.
-    const QString meta = AirStrings::attachmentMetaText(file.size, file.timeMs,
+    // KHANDAQ (parity MSG-31): the time as a bubble writes it, on the system's clock. KHANDAQ
+    // (GRP-24): of a file of a member, when it says it was sent.
+    const qint64 shownMs = file.shownMs > 0 ? file.shownMs : file.timeMs;
+    const QString meta = AirStrings::attachmentMetaText(file.size, shownMs,
                                                         QDateTime::currentDateTime(),
                                                         Translator::locale());
     QWidget* row = nullptr;

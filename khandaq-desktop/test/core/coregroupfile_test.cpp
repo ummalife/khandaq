@@ -30,6 +30,9 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QFuture>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QImage>
 #include <QMutexLocker>
 #include <QSignalSpy>
@@ -199,6 +202,8 @@ private slots:
     void aFileOfOursOfV2FromTheHistoryIsReadAgainForItsHash();
     void aFileOfOursOfOnePacketIsKeptForAMemberWhoAsks();
     void aPhotoOfOursCarriesItsTailAndATailOfTheirsIsKept();
+    void everyPacketThatStartsAFileOfOursSaysTheTimeOfItsRow();
+    void aFileOfAMemberSaysWhenItWasSentNeverAfterItCame();
 
 private:
     ToxCorePtr makeCore();
@@ -1695,6 +1700,191 @@ void TestCoreGroupFile::aPhotoOfOursCarriesItsTailAndATailOfTheirsIsKept()
          false);
     QVERIFY(!Air::BeginTail::Kept::of(pdfId).valid);
     Air::BeginTail::Kept::clear();
+}
+
+namespace {
+/** KHANDAQ (GRP-24): a case of tools/large-files/large_file_vectors.json. */
+QJsonObject largeFileVector(const char* name)
+{
+    QFile file(QStringLiteral(KHANDAQ_LARGE_FILE_VECTORS));
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QJsonObject();
+    }
+    return QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String(name)).toObject();
+}
+
+qint64 numberIn(const QJsonObject& object, const char* name)
+{
+    return static_cast<qint64>(object.value(QLatin1String(name)).toDouble());
+}
+
+QByteArray hexIn(const QJsonObject& object, const char* name)
+{
+    return QByteArray::fromHex(object.value(QLatin1String(name)).toString().toLatin1());
+}
+
+/** The created a packet that starts a file says, in seconds. */
+quint32 createdIn(const QByteArray& packet)
+{
+    return qFromBigEndian<quint32>(packet.constData() + Air::LargeFiles::createdOffset);
+}
+} // namespace
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): every packet that starts a file of ours says
+ * when its row says it was sent, byte for byte as the vectors (singleCreated, beginCreated) lay it
+ * out: its 0x11, its BEGIN, a BEGIN to a member who asked; the same time in the BEGIN of the file
+ * when it goes, when it is sent again under its id and when the history gives it back after a
+ * restart, never the moment a packet goes.
+ */
+void TestCoreGroupFile::everyPacketThatStartsAFileOfOursSaysTheTimeOfItsRow()
+{
+    const QJsonObject single = largeFileVector("singleCreated");
+    const QJsonObject begin = largeFileVector("beginCreated");
+    QVERIFY2(!single.isEmpty() && !begin.isEmpty(), KHANDAQ_LARGE_FILE_VECTORS);
+    Core::OutgoingGroupFile voice;
+    voice.fileName = single.value(QStringLiteral("name")).toString();
+    voice.data = hexIn(single, "dataHex");
+    voice.size = voice.data.size();
+    voice.sentMs = numberIn(single, "sentMs");
+    QCOMPARE(Core::groupFileSingleOf(voice, hexIn(single, "msgIdHex")).toHex(),
+             single.value(QStringLiteral("expectHex")).toString().toLatin1());
+
+    Core::OutgoingGroupFile lesson;
+    lesson.fileName = begin.value(QStringLiteral("name")).toString();
+    lesson.size = numberIn(begin, "size");
+    lesson.version = 1;
+    lesson.sentMs = numberIn(begin, "sentMs");
+    const QByteArray lessonId = hexIn(begin, "msgIdHex");
+    const QByteArray lessonBegin = Core::groupFileBeginOf(lesson, lessonId);
+    // Its 315 bytes; a tail of section 11.3 a test before kept for this id may follow them.
+    QCOMPARE(lessonBegin.left(static_cast<int>(NGC_FILE_BEGIN_SIZE)).toHex(),
+             begin.value(QStringLiteral("expectHex")).toString().toLatin1());
+    Core::GroupFileResend asked;
+    asked.fileId = lessonId;
+    asked.fileName = lesson.fileName;
+    asked.size = lesson.size;
+    asked.version = 1;
+    asked.sentMs = lesson.sentMs;
+    QCOMPARE(Core::groupFileBeginOf(asked), lessonBegin);
+    // The static packets the tests read say the same.
+    const QString voicePath = dir.filePath(QStringLiteral("created-voice.opus"));
+    {
+        QFile out(voicePath);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(voice.data), static_cast<qint64>(voice.data.size()));
+    }
+    QCOMPARE(Core::groupFilePackets(hexIn(single, "msgIdHex"), voice.fileName, voicePath,
+                                    voice.sentMs),
+             QList<QByteArray>{Core::groupFileSingleOf(voice, hexIn(single, "msgIdHex"))});
+
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    const QByteArray chatId = core->getGroupPersistentId(static_cast<uint32_t>(group)).getByteArray();
+    QSignalSpy started(core.get(), &Core::groupFileSendStarted);
+    // A file chosen now: its entry and its packets say when it was chosen.
+    const QString talk = writeFile(QStringLiteral("created-talk.m4a"), 2 * payload);
+    QByteArray queued;
+    const qint64 before = QDateTime::currentMSecsSinceEpoch();
+    QVERIFY(core->sendGroupFileFromPath(group, QStringLiteral("talk.m4a"), talk, QString(),
+                                        &queued));
+    const qint64 after = QDateTime::currentMSecsSinceEpoch();
+    QCOMPARE(started.count(), 1);
+    const qint64 chosen = started.at(0).at(6).toLongLong();
+    QVERIFY(chosen >= before && chosen <= after);
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        const Core::OutgoingGroupFile& send = core->outgoingGroupFiles[queued];
+        QCOMPARE(send.sentMs, chosen);
+        QCOMPARE(createdIn(Core::groupFileBeginOf(send, queued)), Air::LargeFiles::createdOf(chosen));
+    }
+    // Sent again under its id an hour after its row: the time of the row.
+    const qint64 anHourAgo = before - 3600 * 1000;
+    const QString again = writeFile(QStringLiteral("created-again.m4a"), 2 * payload);
+    const QByteArray againId(32, '\x5a');
+    QVERIFY(core->queueGroupAlbumItem(group, QStringLiteral("again.m4a"), again, QString(), againId,
+                                      anHourAgo));
+    QCOMPARE(started.count(), 2);
+    QCOMPARE(started.at(1).at(6).toLongLong(), anHourAgo);
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        const Core::OutgoingGroupFile& send = core->outgoingGroupFiles[againId];
+        QCOMPARE(createdIn(Core::groupFileBeginOf(send, againId)),
+                 Air::LargeFiles::createdOf(anHourAgo));
+    }
+    // Given back by the history after a restart, for a member who asks for it: the time of its row.
+    const QString kept = writeFile(QStringLiteral("created-kept.m4a"), 2 * payload);
+    const QByteArray keptId(32, '\x6b');
+    core->restoreSentGroupFile(group, chatId, keptId, QStringLiteral("kept.m4a"), kept, 2 * payload,
+                               QString(), anHourAgo);
+    {
+        QMutexLocker ml{&core->coreLoopLock};
+        QVERIFY(core->sentGroupFiles.contains(keptId));
+        QCOMPARE(core->sentGroupFiles.value(keptId).sentMs, anHourAgo);
+        QCOMPARE(createdIn(Core::groupFileBeginOf(core->sentGroupFiles.value(keptId), keptId)),
+                 Air::LargeFiles::createdOf(anHourAgo));
+    }
+}
+
+/**
+ * KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file of a member is told with when its first
+ * packet says it was sent, never later than it came (sentMs): from its 0x11, from its BEGIN, from
+ * one that waits for a tap; 0 for a packet that says none, and a clock of the sender's that runs
+ * ahead is taken as now.
+ */
+void TestCoreGroupFile::aFileOfAMemberSaysWhenItWasSentNeverAfterItCame()
+{
+    ToxCorePtr core = makeCore();
+    QVERIFY(core);
+    const int group = core->createGroup(QStringLiteral("Files"), TOX_GROUP_PRIVACY_STATE_PUBLIC);
+    QVERIFY(group >= 0);
+    Tox_Err_Group_Self_Query selfError;
+    const uint32_t peer =
+        tox_group_self_get_peer_id(core->getTox(), static_cast<uint32_t>(group), &selfError) + 1;
+    QSignalSpy received(core.get(), &Core::groupFileReceived);
+    QSignalSpy started(core.get(), &Core::groupFileArrivalStarted);
+    QSignalSpy waits(core.get(), &Core::groupFileWaitsTap);
+    const qint64 sentSeconds = QDateTime::currentSecsSinceEpoch() - 71 * 60;
+    const auto said = [](QByteArray packet, qint64 seconds) {
+        qToBigEndian(static_cast<quint32>(seconds), packet.data() + Air::LargeFiles::createdOffset);
+        return packet;
+    };
+
+    hand(*core, group, peer,
+         said(filePacket(QByteArray(32, 'a'), QStringLiteral("voice.opus"), fileBytes(6)),
+              sentSeconds),
+         false);
+    QCOMPARE(received.count(), 1);
+    QCOMPARE(received.at(0).at(8).toLongLong(), sentSeconds * 1000);
+    hand(*core, group, peer,
+         said(beginPacket(QByteArray(32, 'b'), QStringLiteral("talk.m4a"), 3 * payload), sentSeconds),
+         false);
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(started.at(0).at(5).toLongLong(), sentSeconds * 1000);
+    // An older sender's 0 says no time.
+    hand(*core, group, peer, filePacket(QByteArray(32, 'c'), QStringLiteral("old.txt"), fileBytes(9)),
+         false);
+    QCOMPARE(received.count(), 2);
+    QCOMPARE(received.at(1).at(8).toLongLong(), qint64{0});
+    // A sender's clock ten minutes ahead: never later than it came.
+    const qint64 before = QDateTime::currentMSecsSinceEpoch();
+    hand(*core, group, peer,
+         said(beginPacket(QByteArray(32, 'd'), QStringLiteral("ahead.m4a"), 3 * payload),
+              QDateTime::currentSecsSinceEpoch() + 600),
+         false);
+    QCOMPARE(started.count(), 2);
+    const qint64 ahead = started.at(1).at(5).toLongLong();
+    QVERIFY(ahead >= before && ahead <= QDateTime::currentMSecsSinceEpoch());
+    // One left to a tap says it too.
+    core->setGroupFileRule(Air::AttachmentMode::Never, Air::smallAttachmentDefault);
+    hand(*core, group, peer,
+         said(filePacket(QByteArray(32, 'e'), QStringLiteral("note.pdf"), fileBytes(1000)),
+              sentSeconds),
+         false);
+    QCOMPARE(waits.count(), 1);
+    QCOMPARE(waits.at(0).at(5).toLongLong(), sentSeconds * 1000);
 }
 
 QTEST_GUILESS_MAIN(TestCoreGroupFile)

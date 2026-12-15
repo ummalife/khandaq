@@ -689,7 +689,7 @@ History::generateNewFileTransferQueries(const ChatId& chatId, const ToxPk& sende
                                "INSERT INTO file_transfers "
                                "    (id, message_type, sender_alias, "
                                "    file_restart_id, file_name, file_path, "
-                               "    file_hash, file_size, direction, file_state) "
+                               "    file_hash, file_size, direction, file_state, sent_at) "
                                "VALUES ( "
                                "    last_insert_rowid(), "
                                "    'F', "
@@ -708,10 +708,12 @@ History::generateNewFileTransferQueries(const ChatId& chatId, const ToxPk& sende
     boundParams += insertionData.authorUnconfirmed          ? unconfirmedFileRecord()
                    : insertionData.stamp == ToxFile::Stamp() ? QByteArray()
                                                              : stampRecord(insertionData.stamp);
-    queryString += QStringLiteral(", %1, %2, %3);")
+    // KHANDAQ (GRP-24, schema 22): when a file of a member says it was sent; NULL for none.
+    queryString += QStringLiteral(", %1, %2, %3, NULLIF(%4, 0));")
                         .arg(insertionData.size)
                         .arg(insertionData.direction)
-                        .arg(ToxFile::CANCELED);
+                        .arg(ToxFile::CANCELED)
+                        .arg(std::max<qint64>(0, insertionData.sentAtMs));
     queries += RawDatabase::Query(queryString, boundParams,
                            [weakThis, fileId](RowId id) {
                                auto pThis = weakThis.lock();
@@ -767,7 +769,7 @@ History::restoredFileQueries(const ChatId& chatId, const QByteArray& fileId, con
                              const QString& filePath, qint64 size, const ToxPk& sender,
                              const QDateTime& time, const QString& dispName,
                              ToxFile::FileDirection direction, ToxFile::FileStatus state,
-                             const QByteArray& fileHash)
+                             const QByteArray& fileHash, const QDateTime& sentAt)
 {
     QVector<RawDatabase::Query> queries;
     queries += generateEnsurePkInChats(chatId);
@@ -777,13 +779,15 @@ History::restoredFileQueries(const ChatId& chatId, const QByteArray& fileId, con
     QVector<QByteArray> boundParams;
     QString queryString = QStringLiteral(
         "INSERT INTO file_transfers (id, message_type, sender_alias, file_restart_id, file_name, "
-        "file_path, file_hash, file_size, direction, file_state) "
+        "file_path, file_hash, file_size, direction, file_state, sent_at) "
         "VALUES (last_insert_rowid(), 'F', (SELECT id FROM aliases WHERE owner=");
     addAuthorIdSubQuery(queryString, boundParams, sender);
-    queryString += QStringLiteral(" AND display_name=?), ?, ?, ?, ?, %1, %2, %3);")
+    // KHANDAQ (GRP-24, schema 22): when a file of a member says it was sent; NULL for none.
+    queryString += QStringLiteral(" AND display_name=?), ?, ?, ?, ?, %1, %2, %3, NULLIF(%4, 0));")
                        .arg(size)
                        .arg(static_cast<int>(direction))
-                       .arg(static_cast<int>(state));
+                       .arg(static_cast<int>(state))
+                       .arg(sentAt.isValid() ? std::max<qint64>(0, sentAt.toMSecsSinceEpoch()) : 0);
     boundParams += dispName.toUtf8();
     boundParams += fileId;
     boundParams += fileName.toUtf8();
@@ -814,7 +818,7 @@ void History::addNewFileMessage(const ChatId& chatId, const QByteArray& fileId,
                                 const QString& fileName, const QString& filePath, int64_t size,
                                 const ToxPk& sender, const QDateTime& time, QString const& dispName,
                                 ToxFile::FileDirection direction, const ToxFile::Stamp& stamp,
-                                bool authorUnconfirmed)
+                                bool authorUnconfirmed, const QDateTime& sentAt)
 {
     if (historyAccessBlocked()) {
         return;
@@ -842,6 +846,7 @@ void History::addNewFileMessage(const ChatId& chatId, const QByteArray& fileId,
     insertionData.direction = direction;
     insertionData.stamp = stamp;
     insertionData.authorUnconfirmed = authorUnconfirmed;
+    insertionData.sentAtMs = sentAt.isValid() ? sentAt.toMSecsSinceEpoch() : 0;
     clearedFiles.remove(fileId);
 
     auto queries = generateNewFileTransferQueries(chatId, sender, time, dispName, insertionData);
@@ -1008,6 +1013,7 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
         constexpr auto msgV3Offset = 20;
         constexpr auto fileHashOffset = 21;
         constexpr auto sentAtOffset = 22;
+        constexpr auto fileSentAtOffset = 23;
 
         auto it = row.begin();
 
@@ -1064,6 +1070,11 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             file.stamp = stampOfRecord(row[fileHashOffset].toByteArray());
             // KHANDAQ (05.12.2026, K-01): another member relayed it, nothing proved its author.
             file.authorUnconfirmed = row[fileHashOffset].toByteArray() == unconfirmedFileRecord();
+            // KHANDAQ (GRP-24, schema 22): when a file of a member says it was sent; a file kept
+            // before has none.
+            if (!row[fileSentAtOffset].isNull()) {
+                file.sentTime = QDateTime::fromMSecsSinceEpoch(row[fileSentAtOffset].toLongLong());
+            }
 
             it = std::next(row.begin(), senderOffset);
             const auto senderKey = ToxPk{(*it++).toByteArray()};
@@ -1100,7 +1111,7 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             "    file_state, authors.public_key as sender_key, aliases.display_name, "
             "    system_messages.system_message_type, system_messages.arg1, system_messages.arg2, "
             "    system_messages.arg3, system_messages.arg4, text_messages.msgv3_id, "
-            "    file_transfers.file_hash, text_messages.sent_at "
+            "    file_transfers.file_hash, text_messages.sent_at, file_transfers.sent_at "
             "FROM history "
             "LEFT JOIN text_messages ON history.id = text_messages.id "
             "LEFT JOIN file_transfers ON history.id = file_transfers.id "
@@ -1338,8 +1349,14 @@ QList<History::DatedEntry> History::getEntriesForChatDated(const ChatId& chatId,
                                                            const QDateTime& from,
                                                            const QDateTime& to, size_t count)
 {
+    // KHANDAQ (GRP-24): a file of a member by the moment it is shown at, when it says it was sent,
+    // never later than it came (ChatLogFile's shownTime): the head of a reply names it so. The
+    // rows stay in their order, by when they came (entriesAmongFirst), as the search reads them.
     return entriesAmongFirst(chatId, count,
-                             QStringLiteral("AND history.timestamp BETWEEN %1 AND %2 ")
+                             QStringLiteral("AND (CASE WHEN file_transfers.sent_at > 0 "
+                                            "AND file_transfers.sent_at < history.timestamp "
+                                            "THEN file_transfers.sent_at ELSE history.timestamp END) "
+                                            "BETWEEN %1 AND %2 ")
                                  .arg(from.toMSecsSinceEpoch())
                                  .arg(to.toMSecsSinceEpoch()));
 }
@@ -1372,6 +1389,10 @@ QList<History::DatedEntry> History::entriesAmongFirst(const ChatId& chatId, size
         entry.msgV3Id = row[10].toByteArray();
         entry.fileAuthorUnconfirmed =
             entry.file && row[11].toByteArray() == unconfirmedFileRecord();
+        // KHANDAQ (GRP-24, schema 22): a file of a member when it says it was sent.
+        if (entry.file && !row[12].isNull()) {
+            entry.fileSentAt = QDateTime::fromMSecsSinceEpoch(row[12].toLongLong());
+        }
         entries += entry;
     };
 
@@ -1381,7 +1402,7 @@ QList<History::DatedEntry> History::entriesAmongFirst(const ChatId& chatId, size
         "SELECT history.id, history.message_type, history.timestamp, text_messages.message, "
         "    file_name, file_path, file_transfers.direction, authors.public_key, "
         "    aliases.display_name, file_restart_id, text_messages.msgv3_id, "
-        "    file_transfers.file_hash "
+        "    file_transfers.file_hash, file_transfers.sent_at "
         "FROM history "
         "LEFT JOIN text_messages ON history.id = text_messages.id "
         "LEFT JOIN file_transfers ON history.id = file_transfers.id "
@@ -1416,6 +1437,11 @@ QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
         ToxFile file(0, 0, nameOf(row[2]), nameOf(row[3]), row[4].toULongLong(),
                      static_cast<ToxFile::FileDirection>(row[5].toLongLong()));
         file.status = static_cast<ToxFile::FileStatus>(row[6].toLongLong());
+        // KHANDAQ (GRP-24, schema 22): when a file of a member says it was sent, which its line
+        // says.
+        if (!row[8].isNull()) {
+            file.sentTime = QDateTime::fromMSecsSinceEpoch(row[8].toLongLong());
+        }
         attachments.append(Air::attachmentOf(row[0].toLongLong(), row[1].toLongLong(),
                                              ToxPk{row[7].toByteArray()}.toString(), file));
     };
@@ -1424,7 +1450,7 @@ QVector<Air::Attachment> History::getAttachments(const ChatId& chatId,
     QString queryString = QStringLiteral(
         "SELECT history.id, history.timestamp, file_transfers.file_name, "
         "    file_transfers.file_path, file_transfers.file_size, file_transfers.direction, "
-        "    file_transfers.file_state, authors.public_key "
+        "    file_transfers.file_state, authors.public_key, file_transfers.sent_at "
         "FROM history "
         "JOIN file_transfers ON file_transfers.id = history.id "
         "JOIN aliases ON aliases.id = file_transfers.sender_alias "
@@ -2505,7 +2531,7 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
             "SELECT history.id, history.timestamp, history.message_type, first_hand_marks.own, "
             "first_hand_marks.message_id, first_hand_marks.author, aliases.display_name, "
             "text_messages.message, file_transfers.file_name, file_transfers.file_path, "
-            "file_transfers.file_size "
+            "file_transfers.file_size, file_transfers.sent_at "
             "FROM first_hand_marks "
             "JOIN history ON history.id = first_hand_marks.id "
             "LEFT JOIN text_messages ON text_messages.id = history.id "
@@ -2554,6 +2580,12 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
                          kept.fileName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
                          kept.filePath = QString::fromUtf8(row[9].toByteArray().replace('\0', ""));
                          kept.fileSize = row[10].toLongLong();
+                         // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file passed on
+                         // carries the moment it is dated by: when it said it was sent.
+                         const qint64 said = row[11].isNull() ? 0 : row[11].toLongLong();
+                         if (said > 0 && said < kept.timeMs) {
+                             kept.timeMs = said;
+                         }
                      } else {
                          kept.text = QString::fromUtf8(row[7].toByteArray());
                      }

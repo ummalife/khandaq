@@ -41,6 +41,9 @@ add_subdirectory(test/dbutility)
 auto_test(core core "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupleave "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupfile "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+# KHANDAQ (GRP-24): the packets that start a file of ours, byte for byte against the vectors.
+target_compile_definitions(test_coregroupfile PRIVATE
+  KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
 auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (parity GRP-05): the settings the founder changes, on toxcore.

@@ -101,6 +101,8 @@ struct Preview
 {
     QString sealed;
     QString pid;
+    /** W10: how long the push services keep a call's wake, in seconds (section 4); 0 for any other wake. */
+    int ttl = 0;
 
     bool isEmpty() const
     {
@@ -108,9 +110,12 @@ struct Preview
     }
 };
 
+/** W10: what a call's wake asks the push services to keep it for, in seconds (section 4). */
+constexpr int callTtlSeconds = 3600;
+
 /**
- * The JSON body of POST /wake: the route or the token, our key, the capability, and a preview with its event id when
- * there is one; nothing else.
+ * The JSON body of POST /wake: the route or the token, our key, the capability, a preview with its event id when
+ * there is one, and last the lifetime of a call's wake; nothing else.
  */
 QByteArray body(const Address& address, const QString& sender, const Preview& preview = Preview());
 

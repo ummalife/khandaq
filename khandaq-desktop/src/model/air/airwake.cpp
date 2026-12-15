@@ -284,6 +284,9 @@ QByteArray body(const Address& address, const QString& sender, const Preview& pr
         out += ",\"preview\":" + jsonString(preview.sealed);
         out += ",\"pid\":" + jsonString(preview.pid);
     }
+    if (preview.ttl > 0) {
+        out += ",\"ttl\":" + QByteArray::number(preview.ttl);
+    }
     return out + "}";
 }
 

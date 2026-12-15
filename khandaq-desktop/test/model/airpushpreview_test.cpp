@@ -50,6 +50,8 @@ private slots:
     void quotesBackslashesAndControlsAreEscapedAsPythonDoes();
     void aPreviewTooLongForTheRelayIsNotMade();
     void aGroupReactionCarriesTheGroup();
+    void aCallSaysWhoCallsAndWhenNothingElse();
+    void theWakeOfAWaitShowsTheNewestThing();
     void aPacketOfSomeoneWhoIsNotAFriendChangesNothing();
     void aFriendsPacketReplacesWhatTheirPhoneGaveBefore();
     void onlyTheOneClaimantOfAHashIsWoken();
@@ -304,6 +306,30 @@ void TestAirPushPreview::aGroupReactionCarriesTheGroup()
                             "\"g\":\"Team\",\"gid\":\"%1\",\"ts\":1,\"h\":\"r:0000ABCD%2:👍\"}")
                  .arg(chat.toUpper(), QString(56, QLatin1Char('0')))
                  .toUtf8());
+}
+
+void TestAirPushPreview::aCallSaysWhoCallsAndWhenNothingElse()
+{
+    // KHANDAQ (NOT-03, docs/WAKE.md W10; docs/PUSH_PREVIEWS.md, A call): the bytes the phones read.
+    QCOMPARE(Payload::call(QStringLiteral("Isa"), 1763571600).serialize(),
+             QByteArray("{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":1763571600}"));
+    QCOMPARE(Payload::call(QString(), 1763571600).toJson(),
+             QByteArray("{\"v\":1,\"k\":\"call\",\"ts\":1763571600}"));
+    // Sealed as every preview, so the phones open it with K.
+    Payload call = Payload::call(QStringLiteral("Isa"), 1763571600);
+    const QString sealed = seal(key, call.toJson());
+    QCOMPARE(open(key, sealed), call.serialize());
+}
+
+void TestAirPushPreview::theWakeOfAWaitShowsTheNewestThing()
+{
+    // KHANDAQ (NOT-03, WAKE.md W1 and W10): a text, or Wait and call once it began after the text.
+    QCOMPARE(newestShows(0, 0), Shows::Nothing);
+    QCOMPARE(newestShows(1000, 0), Shows::Text);
+    QCOMPARE(newestShows(0, 1000), Shows::Call);
+    QCOMPARE(newestShows(2000, 1000), Shows::Text);
+    QCOMPARE(newestShows(1000, 1000), Shows::Text);
+    QCOMPARE(newestShows(1000, 1001), Shows::Call);
 }
 
 void TestAirPushPreview::aPacketOfSomeoneWhoIsNotAFriendChangesNothing()

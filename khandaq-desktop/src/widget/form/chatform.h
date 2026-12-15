@@ -123,6 +123,8 @@ signals:
      */
     void reactionAdded(const QByteArray& anchor, const QString& emoji, const QString& reactedKind,
                        const QString& reactedText);
+    /** KHANDAQ (NOT-03, docs/WAKE.md W10): our call to them started (they are online): the window wakes their phone. */
+    void callPlaced();
 
     void incomingNotification(uint32_t friendId);
     void outgoingNotification();

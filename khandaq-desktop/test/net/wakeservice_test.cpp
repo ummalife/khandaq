@@ -116,6 +116,7 @@ private slots:
     void theLogNamesNothingOfAWake();
     void aWakeOfThePlanCarriesThePreviewOfItsContact();
     void aWakeOutsideThePlanGoesOnceAndNeverToSomeoneOnlineOrWithoutAnAddress();
+    void aCallsWakeGoesToSomeoneOnlineOnceAndKeepsTheWaits();
 };
 
 void TestWakeService::init()
@@ -313,6 +314,54 @@ void TestWakeService::aWakeOutsideThePlanGoesOnceAndNeverToSomeoneOnlineOrWithou
     QCOMPARE(made, 1);
     // B online and C without an address went nowhere; nothing of the plan went either.
     QCOMPARE(service.armedForMs(), qint64{-1});
+}
+
+void TestWakeService::aCallsWakeGoesToSomeoneOnlineOnceAndKeepsTheWaits()
+{
+    // KHANDAQ (NOT-03, docs/WAKE.md W10): their being online does not hold a call's wake; W3 and W7 do.
+    WakeServer server;
+    Profile profile;
+    WakeService service(profile.source(), relayTo(server));
+    service.setNodeOnline(true);
+    Air::Wake::Plan::Facts fact;
+    fact.key = QStringLiteral("A");
+    fact.usable = true;
+    fact.online = true;
+    profile.facts.insert(fact.key, fact);
+    int made = 0;
+    const auto call = [&made] {
+        ++made;
+        Air::Wake::Preview preview;
+        preview.sealed = QStringLiteral("AQ");
+        preview.pid = QStringLiteral("fedcba9876543210fedcba9876543210");
+        preview.ttl = Air::Wake::callTtlSeconds;
+        return preview;
+    };
+    service.wakeForCall(QStringLiteral("A"), call);
+    QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 1, 5000);
+    // The preview, then the hour the push services keep it (WAKE.md section 4).
+    QVERIFY(server.requests.first().body.endsWith(
+        ",\"preview\":\"AQ\",\"pid\":\"fedcba9876543210fedcba9876543210\",\"ttl\":3600}"));
+    // Nothing waits for them: no slot follows.
+    QTest::qWait(1500);
+    QCOMPARE(server.requests.size(), 1);
+    QCOMPARE(service.armedForMs(), qint64{-1});
+    // A 429 holds the address a minute: a call meanwhile wakes nobody.
+    server.status = 429;
+    service.wakeForCall(QStringLiteral("A"), call);
+    QTRY_COMPARE_WITH_TIMEOUT(server.requests.size(), 2, 5000);
+    QTest::qWait(1500);
+    service.wakeForCall(QStringLiteral("A"), call);
+    QTest::qWait(1500);
+    QCOMPARE(made, 2);
+    // Our node offline: nobody either.
+    service.setNodeOnline(false);
+    server.status = 200;
+    profile.facts[QStringLiteral("B")] = fact;
+    profile.facts[QStringLiteral("B")].key = QStringLiteral("B");
+    service.wakeForCall(QStringLiteral("B"), call);
+    QTest::qWait(1500);
+    QCOMPARE(made, 2);
 }
 
 QTEST_GUILESS_MAIN(TestWakeService)

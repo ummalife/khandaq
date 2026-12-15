@@ -910,8 +910,13 @@ private:
      * phone (190/01), or their groups (190/02, 190/03), kept in the profile. From a friend only; never logged.
      */
     void onFriendPushPreviewPacket(const ToxPk& friendPk, const QByteArray& packet);
-    /** KHANDAQ (NOT-03): what a wake of the plan to them carries: the newest text that waits, none for Wait and call. */
-    Air::Wake::Preview wakePreviewOfText(const ToxPk& friendPk);
+    /**
+     * KHANDAQ (NOT-03): what a wake of the plan to them carries: the newest thing that waits, a text or Wait and call's
+     * call (WAKE.md W10, one event id for the whole wait).
+     */
+    Air::Wake::Preview wakePreviewOfNewest(const ToxPk& friendPk);
+    /** KHANDAQ (NOT-03, WAKE.md W10): our call to them started: their phone is woken once, with a call of its own. */
+    void wakeForCall(const ToxPk& friendPk);
     /**
      * KHANDAQ (NOT-03): payload sealed for their phone with their key and the relay's id of its event; empty without a
      * key. An event without h takes a random id, the same for its retries: event names it here.

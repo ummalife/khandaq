@@ -137,6 +137,8 @@ struct Payload
     /** A group file: h "gf:" + its 32-byte hash. */
     static Payload groupFile(const QString& fileName, const QString& fileHash, const QString& groupName,
                              const QString& groupId, const QString& senderName, qint64 ts);
+    /** KHANDAQ (NOT-03, WAKE.md W10): a call, who calls and when: no b, no h, no group fields. */
+    static Payload call(const QString& senderName, qint64 ts);
 
     /** The compact JSON exactly as the contract writes it (the fields in its order, no spaces). */
     QByteArray serialize() const;
@@ -146,6 +148,20 @@ struct Payload
      */
     QByteArray toJson();
 };
+
+/** What the wake of a contact for whom something waits shows: the newest thing (docs/PUSH_PREVIEWS.md). */
+enum class Shows
+{
+    Nothing,
+    Text,
+    Call
+};
+
+/**
+ * KHANDAQ (NOT-03, WAKE.md W1 and W10): the newest of our text that waits (ms, 0 for none) and Wait and call (ms since
+ * it began, 0 for none): a text, or the call when it began after the text.
+ */
+Shows newestShows(qint64 textMs, qint64 callMs);
 
 /** What one contact's phone told us of its groups: its 190/02 or its 190/03 hashes. */
 struct Claims

@@ -1684,6 +1684,7 @@ void ChatForm::placeCall(bool video)
     updateCallButtons();
     emit outgoingNotification();
     emit updateFriendActivity(*f);
+    emit callPlaced();
 }
 
 void ChatForm::askToWait(bool video)

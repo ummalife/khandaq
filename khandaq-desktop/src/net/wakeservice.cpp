@@ -69,7 +69,13 @@ void WakeService::forget(const QString& key)
 
 void WakeService::wakeOnce(const QString& key, std::function<Air::Wake::Preview()> preview)
 {
-    once.append(Once{key, std::move(preview)});
+    once.append(Once{key, std::move(preview), false});
+    poke();
+}
+
+void WakeService::wakeForCall(const QString& key, std::function<Air::Wake::Preview()> preview)
+{
+    once.append(Once{key, std::move(preview), true});
     poke();
 }
 
@@ -152,7 +158,9 @@ bool WakeService::startOnce(qint64 nowMs, const QVector<Air::Wake::Plan::Facts>&
             continue;
         }
         const Once pending = once.takeAt(i);
-        if (fact == facts.cend() || fact->online || !plan.mayWakeOutsideThePlan(*fact, nowMs)) {
+        // A call's goes to someone online too (W10); the others not.
+        if (fact == facts.cend() || (fact->online && !pending.evenOnline)
+            || !plan.mayWakeOutsideThePlan(*fact, nowMs)) {
             continue;
         }
         Air::Wake::Address address;

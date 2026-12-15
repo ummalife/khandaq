@@ -32,6 +32,7 @@
 #include "src/chatlog/content/airalbumgrid.h"
 #include "src/core/core.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airmedia.h"
@@ -363,16 +364,24 @@ GenericChatForm::ForwardTaken GenericChatForm::takeForward(const QVector<Air::Fo
             forwardWent = true;
             break;
         case Air::ForwardPiece::Kind::File:
-            // KHANDAQ (inbox #153): a picture with its caption goes as this chat sends one, the
-            // caption right after its file.
-            if (piece.text.trimmed().isEmpty()) {
+            // KHANDAQ (inbox #171, DESIGN-forward-multi.md 5.1): a file with its line, which says
+            // whom it came from and holds the caption of a picture.
+            if (!piece.line.isEmpty()) {
+                sendForwardedWithLine(piece.paths, piece.line, false);
+            } else if (piece.text.trimmed().isEmpty()) {
+                // KHANDAQ (inbox #153): a picture with its caption goes as this chat sends one,
+                // the caption right after its file.
                 sendPreparedFiles(piece.paths);
             } else {
                 sendPreparedAlbum(piece.paths, piece.text, false);
             }
             break;
         case Air::ForwardPiece::Kind::Album:
-            sendPreparedAlbum(piece.paths, piece.text, true);
+            if (!piece.line.isEmpty()) {
+                sendForwardedWithLine(piece.paths, piece.line, true);
+            } else {
+                sendPreparedAlbum(piece.paths, piece.text, true);
+            }
             break;
         }
     }
@@ -959,8 +968,16 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
             forwarded.row = rowOf(chatLog.at(first));
             forwarded.row.text = chatWidget->captionWords(first);
             if (grid.caption >= 0) {
-                taken.insert(ChatLogIdx(static_cast<size_t>(grid.caption)));
+                const ChatLogIdx caption(static_cast<size_t>(grid.caption));
+                taken.insert(caption);
                 forwarded.entries.append(grid.caption);
+                // KHANDAQ (15.12.2026, inbox #171): a forwarded album's caption is its line.
+                if (Air::FileLine::readTag(chatLog.at(first).getContentAsFile().file.resumeFileId)
+                        .forwarded
+                    && chatLog.at(caption).getContentType() == ChatLogItem::ContentType::message) {
+                    forwarded.line = AirStrings::transcriptWords(
+                        chatLog.at(caption).getContentAsMessage().message.content);
+                }
             }
             withFiles = true;
             privateHere = privateHere || repliesElsewhere(first);
@@ -992,6 +1009,17 @@ void GenericChatForm::forwardEntries(const std::vector<ChatLogIdx>& chosen)
                 forwarded.row.text = chatWidget->captionWords(idx);
                 forwarded.entries.append(static_cast<qint64>(caption.get()));
                 taken.insert(caption);
+            }
+            // KHANDAQ (15.12.2026, inbox #171, DESIGN-forward-multi.md 5.1): the line it came
+            // with, which the header of the forward is written from; never a text of its own.
+            ChatLogIdx line{0};
+            if (chatWidget->fileLineOf(idx, &line)) {
+                forwarded.line = AirStrings::transcriptWords(
+                    chatLog.at(line).getContentAsMessage().message.content);
+                if (taken.count(line) == 0) {
+                    forwarded.entries.append(static_cast<qint64>(line.get()));
+                    taken.insert(line);
+                }
             }
         } else {
             // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji.
@@ -1033,6 +1061,12 @@ void GenericChatForm::askToDeleteEntries(const std::vector<ChatLogIdx>& entries)
         ChatLogIdx caption{0};
         if (!chatWidget->albumOf(idx) && chatWidget->captionOf(idx, &caption)) {
             parts.push_back(caption);
+        }
+        // KHANDAQ (15.12.2026, inbox #171): and the line of a forwarded file, which it draws.
+        ChatLogIdx line{0};
+        if (chatWidget->fileLineOf(idx, &line)
+            && std::find(parts.begin(), parts.end(), line) == parts.end()) {
+            parts.push_back(line);
         }
         for (const ChatLogIdx part : parts) {
             if (opensMessageMenu(part)

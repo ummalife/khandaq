@@ -222,7 +222,8 @@ QVector<ForwardFacts> forwardFactsOf(const QVector<ForwardItem>& items,
 
 bool ForwardPiece::operator==(const ForwardPiece& other) const
 {
-    return kind == other.kind && text == other.text && paths == other.paths && names == other.names;
+    return kind == other.kind && text == other.text && paths == other.paths && names == other.names
+           && line == other.line;
 }
 
 QString forwardFileName(const QString& name, const QString& path)
@@ -234,9 +235,27 @@ QString forwardFileName(const QString& name, const QString& path)
     return name;
 }
 
+namespace {
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the line a file or an album
+ * of item goes with, the header its row writes from the line it came with and the words of its
+ * caption; empty for none: one that came from no chat, and one of ours into Saved Messages.
+ */
+QString lineOf(const ForwardItem& item, bool toSaved, const ForwardWords& words)
+{
+    if (item.entries.isEmpty()) {
+        return QString();
+    }
+    const QString line = writeForwardLine(item.row, item.line, item.row.text, toSaved, words);
+    return forwardLineHeaders(line).said.isEmpty() ? QString() : line;
+}
+} // namespace
+
 QVector<ForwardPiece> forwardPieces(const ForwardChatPlan& chat, const QVector<ForwardItem>& items,
                                     const ForwardWords& words)
 {
+    // KHANDAQ (inbox #171): Saved Messages keep the line a file has there.
+    const bool toSaved = forwardRoute(chat.id).kind == ForwardRoute::Kind::Saved;
     QVector<ForwardPiece> pieces;
     for (const ForwardSend& send : chat.sends) {
         ForwardPiece piece;
@@ -266,12 +285,15 @@ QVector<ForwardPiece> forwardPieces(const ForwardChatPlan& chat, const QVector<F
             }
             // KHANDAQ (inbox #153): the caption of a photo or a video, which goes right after it.
             piece.text = item.row.text;
+            piece.line = lineOf(item, toSaved, words);
             break;
         case ForwardSend::Kind::Album:
-            // DESIGN-media-albums.md: one album with a new id and its caption, no header.
+            // DESIGN-media-albums.md: one album with a new id and its caption; KHANDAQ (inbox
+            // #171) its caption its line, which says whom it came from.
             piece.kind = ForwardPiece::Kind::Album;
             piece.text = item.row.text;
             piece.paths = item.albumPaths;
+            piece.line = lineOf(item, toSaved, words);
             break;
         }
         pieces.append(piece);

@@ -52,6 +52,7 @@ class ChatBadgeBook;
 class FileTransferWidget;
 class AirMessagePopup;
 class ChatAlbums;
+class ChatFileLines;
 namespace Air {
 namespace Album {
 struct Grid;
@@ -250,6 +251,11 @@ public:
      * caption then stands for itself).
      */
     bool captionOf(ChatLogIdx idx, ChatLogIdx* caption) const;
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): the entry of the line the
+     * file at idx was forwarded with, into line; false for none (an album's line is its caption).
+     */
+    bool fileLineOf(ChatLogIdx idx, ChatLogIdx* line) const;
     /**
      * KHANDAQ (inbox #153): the words of the caption of the photo or the video at idx, or of its
      * album, by the rule of the transcript (isCaptionOf) whether its line is drawn or not, as the
@@ -653,6 +659,24 @@ private:
      * named again. An action, and a private message in the feed of a group, are no caption.
      */
     bool isCaptionOf(ChatLogIdx fileIdx, ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): how the chat shows the
+     * line of the file of fileItem, the text of lineItem: the side of the file, the line over it
+     * and where the words of its caption start.
+     */
+    Air::ForwardShown fileLineShown(const ChatLogItem& fileItem, const ChatLogItem& lineItem) const;
+    /**
+     * KHANDAQ (inbox #171): the line of the file or the album at idx, as fileLineShown says it; an
+     * empty one (no line) for any other entry.
+     */
+    Air::ForwardShown lineOverFile(ChatLogIdx idx) const;
+    /**
+     * KHANDAQ (inbox #171): whether the entry at idx is the line of a forwarded photo or video with
+     * words, which stand under it as its caption, without the header its file shows.
+     */
+    bool isPictureLine(ChatLogIdx idx) const;
+    /** KHANDAQ (inbox #171): whether the entry at idx is the line of a file that draws nothing. */
+    bool isBareFileLine(ChatLogIdx idx) const;
     ChatMessage::AirLook lookOf(ChatLogIdx idx, const ChatLogItem& item) const;
     /** Who wrote item, as lookOf says it: the name, the tone, the role, what is spoken. */
     void signLook(ChatMessage::AirLook& look, const ChatLogItem& item) const;
@@ -1227,6 +1251,13 @@ private:
     std::unique_ptr<DisplayOrder> searchOrder;
     /** KHANDAQ (30.11.2026): the albums of the log, and when the next one moving turns quiet. */
     std::unique_ptr<ChatAlbums> albums;
+    /** KHANDAQ (15.12.2026, inbox #171): the lines of the forwarded files drawn (ChatFileLines). */
+    std::unique_ptr<ChatFileLines> fileLines;
+    /**
+     * KHANDAQ (inbox #171): in Saved Messages, how a file kept with its line stands, by the id of
+     * the file (isOurs and runKeyOf read it, which know no place of the log).
+     */
+    std::map<QByteArray, Air::ForwardShown> keptLines;
     QTimer* albumsQuiet = nullptr;
 
     std::vector<std::function<void(void)>> renderCompletionFns;

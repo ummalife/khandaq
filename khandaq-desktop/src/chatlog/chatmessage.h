@@ -344,6 +344,11 @@ private:
     bool wholeText = false;
     /** KHANDAQ (#102): textStart(), and the line over the words of a forward (AirLook::forward). */
     int bodyStart = 0;
+    /**
+     * KHANDAQ (15.12.2026, inbox #171): the entry is a file's or an album's, whose line over it
+     * says whom a forwarded one came from (AirLook::forward, from its line), whatever words it has.
+     */
+    bool forwardOfFile = false;
     /** KHANDAQ (X-6): the units of the words shown that Hide the marks took out, in order. */
     QVector<int> hiddenUnits;
     /** KHANDAQ (X-6): the choice of Text formatting the words were drawn in (Settings::StyleType). */

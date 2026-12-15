@@ -23,12 +23,14 @@
 // writes (Air::writeForward), read back with this desktop's own reader; then the words it writes a
 // header in. What the chat and the form give them is test_chatreplycaption's.
 
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airforward.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/names/namerules.h"
 
 #include <QFile>
 #include <QJsonArray>
+#include <QRandomGenerator>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QtTest/QtTest>
@@ -181,6 +183,64 @@ QString describe(const ForwardSaid& said)
 {
     return QStringLiteral("\"%1\" of \"%2\"").arg(said.name, said.group);
 }
+
+/** KHANDAQ (15.12.2026, inbox #171): the kind of a tag in the words of the contract. */
+QString kindWord(FileLine::Tag::Kind kind)
+{
+    switch (kind) {
+    case FileLine::Tag::Kind::Forward:
+        return QStringLiteral("forward");
+    case FileLine::Tag::Kind::Album:
+        return QStringLiteral("album");
+    case FileLine::Tag::Kind::Circle:
+        return QStringLiteral("circle");
+    case FileLine::Tag::Kind::None:
+        break;
+    }
+    return QStringLiteral("none");
+}
+
+/** The rows of a case of the files, as this desktop looks among them. */
+QVector<FileLine::Row> fileRowsOf(const QJsonObject& one, QVector<int>* numbers = nullptr,
+                                  QStringList* kinds = nullptr)
+{
+    QVector<FileLine::Row> rows;
+    for (const QJsonValue& value : one.value(QStringLiteral("rows")).toArray()) {
+        const QJsonObject row = value.toObject();
+        FileLine::Row read;
+        read.file = row.value(QStringLiteral("kind")).toString() != QLatin1String("text");
+        read.author = row.value(QStringLiteral("author")).toString();
+        read.ms = static_cast<qint64>(row.value(QStringLiteral("ms")).toDouble());
+        read.id = QByteArray::fromHex(row.value(QStringLiteral("id")).toString().toLatin1());
+        read.text = row.value(QStringLiteral("text")).toString();
+        read.aside = row.value(QStringLiteral("private")).toBool()
+                     || row.value(QStringLiteral("place")).toBool();
+        rows.append(read);
+        if (numbers) {
+            numbers->append(row.value(QStringLiteral("row")).toInt());
+        }
+        if (kinds) {
+            kinds->append(row.value(QStringLiteral("kind")).toString());
+        }
+    }
+    return rows;
+}
+
+/** Whether the one-pass search of a chat finds for each file what the rule says of it. */
+bool sameLines(const QVector<FileLine::Row>& rows, bool group, QString* wrong)
+{
+    const QVector<int> all = FileLine::linesOf(rows, group);
+    for (int i = 0; i < rows.size(); ++i) {
+        if (all.at(i) != FileLine::lineOf(rows, i, group)) {
+            *wrong = QStringLiteral("row %1: %2, the rule %3")
+                         .arg(i)
+                         .arg(all.at(i))
+                         .arg(FileLine::lineOf(rows, i, group));
+            return false;
+        }
+    }
+    return true;
+}
 } // namespace
 
 class TestAirForward : public QObject
@@ -193,6 +253,10 @@ private slots:
     void theWordsOfTheContractAreTheOnesOfThisPort();
     void aHeaderIsWrittenInWordsEveryClientReads();
     void aWriterInAnotherLanguageWritesTheEnglishWords();
+    void everyCaseOfTheTags();
+    void everyCaseOfTheLines();
+    void everyCaseOfTheFiles();
+    void theSearchOfAChatFindsWhatTheRuleSaysOfEachFile();
 };
 
 void TestAirForward::initTestCase()
@@ -387,6 +451,185 @@ void TestAirForward::aWriterInAnotherLanguageWritesTheEnglishWords()
     QCOMPARE(readableForwardWords(wordsIn("zh"), QStringLiteral("zh_CN")).from, wordsIn("zh").from);
     QCOMPARE(readableForwardWords(wordsIn("ru"), QStringLiteral("uk")).from,
              englishForwardWords().from);
+}
+
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): every tag of the contract
+ * reads as it says, and a tag this desktop makes reads back as one.
+ */
+void TestAirForward::everyCaseOfTheTags()
+{
+    int cases = 0;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("tags")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString what = one.value(QStringLiteral("what")).toString();
+        const QJsonObject reads = one.value(QStringLiteral("reads")).toObject();
+        const QByteArray hex = one.value(QStringLiteral("hex")).toString().toLatin1();
+        const FileLine::Tag tag = FileLine::readTag(QByteArray::fromHex(hex));
+        QVERIFY2(kindWord(tag.kind) == reads.value(QStringLiteral("kind")).toString(),
+                 qPrintable(what));
+        QVERIFY2(QString::fromLatin1(tag.forwardId.toHex().toUpper())
+                     == reads.value(QStringLiteral("forwardId")).toString(),
+                 qPrintable(what));
+        QVERIFY2(tag.index
+                     == (reads.value(QStringLiteral("index")).isNull()
+                             ? -1
+                             : reads.value(QStringLiteral("index")).toInt()),
+                 qPrintable(what));
+        QVERIFY2(tag.forwarded == reads.value(QStringLiteral("forwarded")).toBool(),
+                 qPrintable(what));
+        ++cases;
+    }
+    QVERIFY(cases >= 11);
+    const QByteArray id = FileLine::newForwardId();
+    const FileLine::Tag file = FileLine::readTag(FileLine::makeTag(id, FileLine::fileIndex));
+    const FileLine::Tag line = FileLine::readTag(FileLine::makeTag(id, FileLine::lineIndex));
+    QCOMPARE(file.kind, FileLine::Tag::Kind::Forward);
+    QCOMPARE(file.index, FileLine::fileIndex);
+    QCOMPARE(line.index, FileLine::lineIndex);
+    QCOMPARE(file.forwardId, id);
+    QCOMPARE(line.forwardId, id);
+    QVERIFY(FileLine::makeTag(QByteArray(8, '\0'), FileLine::fileIndex).isEmpty());
+}
+
+/**
+ * KHANDAQ (inbox #171): every line a forward of a file writes, the header a forward of a text of
+ * its row writes and the caption of a picture or an album, read back with this desktop's own
+ * reader.
+ */
+void TestAirForward::everyCaseOfTheLines()
+{
+    const QJsonObject all = vectors();
+    const QJsonObject keys = all.value(QStringLiteral("keys")).toObject();
+    int cases = 0;
+    for (const QJsonValue& value : all.value(QStringLiteral("lines")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString what = one.value(QStringLiteral("what")).toString();
+        const ForwardRow row = rowOf(one, keys);
+        const QString kind = one.value(QStringLiteral("kind")).toString();
+        const bool picture = kind == QLatin1String("photo") || kind == QLatin1String("video")
+                             || kind == QLatin1String("album");
+        const QString written = writeForwardLine(
+            row, one.value(QStringLiteral("line")).toString(),
+            picture ? one.value(QStringLiteral("caption")).toString() : QString(),
+            one.value(QStringLiteral("to")).toString() == QLatin1String("saved"),
+            englishForwardWords());
+        const QJsonObject goes = one.value(QStringLiteral("goes")).toObject();
+        const QString words = goes.value(QStringLiteral("words")).toString();
+        if (goes.value(QStringLiteral("header")).isNull()) {
+            QVERIFY2(words.isEmpty() ? written.isNull() : written == words,
+                     qPrintable(what + QStringLiteral(": ") + written));
+        } else {
+            const ForwardHeaders back = forwardLineHeaders(written);
+            QVERIFY2(!back.said.isEmpty(), qPrintable(what + QStringLiteral(": ") + written));
+            QVERIFY2(back.said.first() == expectedSaid(goes, row.authorLabel),
+                     qPrintable(what + QStringLiteral(": reads back as ")
+                                + describe(back.said.first())));
+            QVERIFY2(written.mid(back.bodyStart) == words,
+                     qPrintable(what + QStringLiteral(": ") + written));
+        }
+        ++cases;
+    }
+    QVERIFY(cases >= 12);
+}
+
+/**
+ * KHANDAQ (inbox #171): which text is the line of which file, on both sides, and what the file
+ * shows: its side, the line over it and the caption under a picture or an album.
+ */
+void TestAirForward::everyCaseOfTheFiles()
+{
+    int cases = 0;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("files")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const QString what = one.value(QStringLiteral("what")).toString();
+        const bool group = one.value(QStringLiteral("where")).toString() == QLatin1String("group");
+        QVector<int> numbers;
+        QStringList kinds;
+        const QVector<FileLine::Row> rows = fileRowsOf(one, &numbers, &kinds);
+        const QJsonObject lineOf = one.value(QStringLiteral("lineOf")).toObject();
+        const QJsonObject shows = one.value(QStringLiteral("shows")).toObject();
+        for (auto it = lineOf.begin(); it != lineOf.end(); ++it) {
+            const int at = numbers.indexOf(it.key().toInt());
+            const int found = FileLine::lineOf(rows, at, group);
+            const int expected = it.value().isNull() ? -1 : numbers.indexOf(it.value().toInt());
+            QVERIFY2(found == expected, qPrintable(what));
+            const QJsonObject show = shows.value(it.key()).toObject();
+            const bool ours = rows.at(at).author == QLatin1String("me");
+            QVERIFY2(show.value(QStringLiteral("side")).toString()
+                         == (ours ? QLatin1String("end") : QLatin1String("start")),
+                     qPrintable(what));
+            if (show.value(QStringLiteral("line")).isNull()) {
+                QVERIFY2(found < 0, qPrintable(what));
+                continue;
+            }
+            const ForwardShown shown =
+                showForwardLine(group ? ForwardWhere::Group : ForwardWhere::Person, ours, true,
+                                rows.at(found).text, [] { return QString(); });
+            QVERIFY2(shown.line.kind == ForwardLine::Kind::Said, qPrintable(what));
+            const QJsonObject line = show.value(QStringLiteral("line")).toObject();
+            QVERIFY2(shown.line.name == line.value(QStringLiteral("name")).toString(),
+                     qPrintable(what));
+            const QString kind = kinds.at(at);
+            const bool picture = kind == QLatin1String("photo") || kind == QLatin1String("video")
+                                 || kind == QLatin1String("album");
+            const QString words = rows.at(found).text.mid(shown.bodyStart);
+            const QString caption = picture && !words.trimmed().isEmpty() ? words : QString();
+            QVERIFY2(caption == show.value(QStringLiteral("caption")).toString(), qPrintable(what));
+        }
+        ++cases;
+    }
+    QVERIFY(cases >= 13);
+}
+
+/**
+ * KHANDAQ (inbox #171): the search of a whole chat at once (FileLine::linesOf, what the chat runs)
+ * finds for each file what the rule says of it: in every case of the files, and in chats made at
+ * random.
+ */
+void TestAirForward::theSearchOfAChatFindsWhatTheRuleSaysOfEachFile()
+{
+    QString wrong;
+    for (const QJsonValue& value : vectors().value(QStringLiteral("files")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const bool group = one.value(QStringLiteral("where")).toString() == QLatin1String("group");
+        QVERIFY2(sameLines(fileRowsOf(one), group, &wrong),
+                 qPrintable(one.value(QStringLiteral("what")).toString() + QStringLiteral(": ")
+                            + wrong));
+    }
+    QRandomGenerator random(171);
+    const QStringList authors = {QStringLiteral("me"), QStringLiteral("A"), QStringLiteral("B")};
+    const QStringList texts = {forwardMark() + QStringLiteral("Forwarded from Amina\nThe sea"),
+                               forwardMark() + QStringLiteral("Amina"), QStringLiteral("Salam"),
+                               forwardMark() + QStringLiteral("\nx")};
+    const QVector<QByteArray> forwards = {QByteArray::fromHex("0102030405060708"),
+                                          QByteArray::fromHex("0807060504030201"),
+                                          QByteArray::fromHex("0909090909090909")};
+    const QByteArray ordinary =
+        QByteArray::fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F");
+    for (int round = 0; round < 2000; ++round) {
+        QVector<FileLine::Row> rows;
+        qint64 ms = 0;
+        for (int i = static_cast<int>(random.bounded(24)); i >= 0; --i) {
+            ms += random.bounded(3000);
+            FileLine::Row row;
+            row.file = random.bounded(2) == 0;
+            row.author = authors.at(static_cast<int>(random.bounded(3)));
+            row.ms = ms;
+            const int kind = static_cast<int>(random.bounded(4));
+            row.id = kind == 0 ? QByteArray()
+                     : kind == 1
+                         ? ordinary
+                         : FileLine::makeTag(forwards.at(static_cast<int>(random.bounded(3))),
+                                             row.file ? FileLine::fileIndex : FileLine::lineIndex);
+            row.text = row.file ? QString() : texts.at(static_cast<int>(random.bounded(4)));
+            row.aside = random.bounded(6) == 0;
+            rows.append(row);
+        }
+        const QString where = QStringLiteral("round %1: ").arg(round);
+        QVERIFY2(sameLines(rows, false, &wrong), qPrintable(where + wrong));
+        QVERIFY2(sameLines(rows, true, &wrong), qPrintable(where + wrong));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirForward)

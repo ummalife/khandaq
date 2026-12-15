@@ -42,6 +42,7 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airforward.h"
 #include "src/model/air/airforwardtargets.h"
 #include "src/widget/air/airlocal.h"
@@ -102,6 +103,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <set>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -233,6 +235,12 @@ protected:
     {
         sent.append((asAlbum ? QStringLiteral("album ") : QStringLiteral("files ")) + paths.join(QLatin1Char(','))
                     + QStringLiteral(" caption ") + caption);
+    }
+    // KHANDAQ (inbox #171): a forwarded file or album with its line.
+    void sendForwardedWithLine(const QStringList& paths, const QString& line, bool asAlbum) override
+    {
+        sent.append((asAlbum ? QStringLiteral("album ") : QStringLiteral("files "))
+                    + paths.join(QLatin1Char(',')) + QStringLiteral(" line ") + line);
     }
 };
 
@@ -495,6 +503,9 @@ private slots:
     void thePlateOfAPinnedPictureSaysItsCaption();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat_data();
     void anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat();
+    void aForwardedFileSaysWhomItCameFromOnBothSides();
+    void inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s();
+    void aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames();
 
 private:
     using Kind = ChatWidget::Kind;
@@ -543,15 +554,18 @@ private:
     void close();
     /** Waits until the view lays its lines out no more: it does so on a timer. */
     void settle();
-    /** The lines drawn, by the places of their entries in the log. */
-    std::map<int, ChatLine::Ptr> lines() const;
+    /**
+     * The lines drawn, by the places of their entries in the log. KHANDAQ (inbox #171):
+     * drawNothing, the places of lines of forwarded files that draw nothing.
+     */
+    std::map<int, ChatLine::Ptr> lines(const std::set<int>& drawNothing = {}) const;
     /** KHANDAQ (inbox #113): what the line over the forward at place says (forwardLineOver). */
     QString forwardLineAt(int place) const;
     /**
      * Whether every photo and video that no album draws shows its picture. One is read once it is
      * drawn on the screen.
      */
-    bool picturesShown() const;
+    bool picturesShown(const std::set<int>& drawNothing = {}) const;
     /** The place of the entry in whose bubble the one at place is shown; -1 while it is in none. */
     int shownBy(int place) const;
     /** The places of the entries whose bubbles are lit. */
@@ -884,7 +898,7 @@ QString TestChatReplyCaption::forwardLineAt(int place) const
     return found == drawn.end() ? QStringLiteral("not drawn") : forwardLineOver(*found->second);
 }
 
-std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines() const
+std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines(const std::set<int>& drawNothing) const
 {
     std::vector<ChatLine::Ptr> drawn;
     for (const ChatLine::Ptr& line : view->spokenLines()) {
@@ -902,7 +916,7 @@ std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines() const
         // A part of an album draws nothing: its anchor draws the album.
         const Air::Album::Grid* const album =
             view->albumOf(ChatLogIdx(static_cast<size_t>(place)));
-        if (album && album->anchor != place) {
+        if ((album && album->anchor != place) || drawNothing.count(place) != 0) {
             continue;
         }
         if (next < drawn.size()) {
@@ -913,9 +927,9 @@ std::map<int, ChatLine::Ptr> TestChatReplyCaption::lines() const
     return next == drawn.size() ? found : std::map<int, ChatLine::Ptr>();
 }
 
-bool TestChatReplyCaption::picturesShown() const
+bool TestChatReplyCaption::picturesShown(const std::set<int>& drawNothing) const
 {
-    const std::map<int, ChatLine::Ptr> drawn = lines();
+    const std::map<int, ChatLine::Ptr> drawn = lines(drawNothing);
     for (const auto& one : drawn) {
         const ChatLogIdx idx(static_cast<size_t>(one.first));
         const ChatLogItem& item = log->at(idx);
@@ -2675,6 +2689,7 @@ void TestChatReplyCaption::aPictureGoesWithItsCaption()
     QCOMPARE(pieces.size(), 1);
     QCOMPARE(pieces.first().kind, Air::ForwardPiece::Kind::File);
     QCOMPARE(pieces.first().text, winter);
+    QCOMPARE(pieces.first().line, headerOf(QStringLiteral("Maryam")) + winter);
     view = nullptr;
 
     TakingForm taking(*core, friendList.findFriend(maryam), *log, dispatcher, *documents, *smileys,
@@ -2683,7 +2698,9 @@ void TestChatReplyCaption::aPictureGoesWithItsCaption()
     file.kind = Air::ForwardPiece::Kind::File;
     file.paths = QStringList{path};
     taking.takeForward({pieces.first(), file});
-    QCOMPARE(taking.sent, (QStringList{QStringLiteral("files ") + path + QStringLiteral(" caption ") + winter,
+    // KHANDAQ (inbox #171): with its line, which names the one it came from and holds its caption.
+    QCOMPARE(taking.sent, (QStringList{QStringLiteral("files ") + path + QStringLiteral(" line ")
+                                           + headerOf(QStringLiteral("Maryam")) + winter,
                                        QStringLiteral("files ") + path}));
 }
 
@@ -2817,6 +2834,180 @@ void TestChatReplyCaption::anAlbumOfUpToTwentyIsOneEntryAsWideAsTheChat()
         last = grid->width();
     }
     view = nullptr;
+}
+
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file says whom it
+ * came from over itself, from its line, joined by its tag between two people wherever it stands;
+ * the line of a photo stands under it as its caption, without its header, and the line of any other
+ * file draws nothing; ours says it too. A forward of it goes on under the header its row writes.
+ * Before, it stood as a message of the sender's own, on both sides, with nothing to say whose it
+ * was.
+ */
+void TestChatReplyCaption::aForwardedFileSaysWhomItCameFromOnBothSides()
+{
+    const QByteArray sea = QByteArray::fromHex("0102030405060708");
+    const QByteArray waves = QByteArray::fromHex("0807060504030201");
+    const QByteArray dune = QByteArray::fromHex("0909090909090909");
+    const QString theSea = QStringLiteral("The sea");
+    makeLog(7);
+    const QString path = photo(QStringLiteral("sea.png"));
+    putFile(0, maryam, start, QStringLiteral("sea.png"), path,
+            Air::FileLine::makeTag(sea, Air::FileLine::fileIndex));
+    putText(1, maryam, start + 300, headerOf(QStringLiteral("Omar")) + theSea,
+            Air::FileLine::makeTag(sea, Air::FileLine::lineIndex));
+    // A voice note whose line came first, a minute before it: its header alone, which draws
+    // nothing.
+    putText(2, maryam, start + minute, Air::forwardMark() + QStringLiteral("Forwarded from Bilal"),
+            Air::FileLine::makeTag(waves, Air::FileLine::lineIndex));
+    // Here, so that a forward takes it (a file still coming goes nowhere).
+    const QString voicePath = files.filePath(QStringLiteral("voice_1A2B3C4D.file.m4a"));
+    {
+        QFile voice(voicePath);
+        QVERIFY(voice.open(QIODevice::WriteOnly));
+        voice.write(QByteArray(2048, 'v'));
+    }
+    putFile(3, maryam, start + 2 * minute, QStringLiteral("voice_1A2B3C4D.file.m4a"), voicePath,
+            Air::FileLine::makeTag(waves, Air::FileLine::fileIndex));
+    // Ours, forwarded from here: the line over it too.
+    const ToxPk self = core->getSelfPublicKey();
+    putFile(*log, 4, self, QStringLiteral("Ibrahim"), start + 3 * minute,
+            QStringLiteral("dune.png"), photo(QStringLiteral("dune.png")),
+            Air::FileLine::makeTag(dune, Air::FileLine::fileIndex));
+    putText(*log, 5, self, QStringLiteral("Ibrahim"), start + 3 * minute + 200,
+            Air::forwardMark() + QStringLiteral("Forwarded from Amina"),
+            Air::FileLine::makeTag(dune, Air::FileLine::lineIndex));
+    // A forwarded text after a photo without a tag stays a text of its own (inbox #153).
+    putText(6, maryam, start + 3 * minute + 400, headerOf(QStringLiteral("Omar")) + seaWords,
+            QByteArray(32, '\x06'));
+    NotesDispatcher dispatcher(nullptr);
+    const std::unique_ptr<NamingForm> form =
+        formOf(friendList.findFriend(maryam), dispatcher, true);
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown({2, 5}), 15000);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    ChatLogIdx line{0};
+    QVERIFY(view->fileLineOf(ChatLogIdx(size_t{0}), &line));
+    QCOMPARE(line, ChatLogIdx(size_t{1}));
+    QVERIFY(view->fileLineOf(ChatLogIdx(size_t{3}), &line));
+    QCOMPARE(line, ChatLogIdx(size_t{2}));
+    QVERIFY(!view->fileLineOf(ChatLogIdx(size_t{6}), &line));
+    ChatLogIdx caption{0};
+    QTRY_VERIFY_WITH_TIMEOUT(view->captionOf(ChatLogIdx(size_t{0}), &caption), 5000);
+    QCOMPARE(caption, ChatLogIdx(size_t{1}));
+    QCOMPARE(view->captionWords(ChatLogIdx(size_t{0})), theSea);
+
+    const std::map<int, ChatLine::Ptr> drawn = lines({2, 5});
+    QCOMPARE(drawn.size(), size_t{5});
+    QCOMPARE(forwardLineOver(*drawn.at(0)), forwardedFrom(QStringLiteral("Omar")));
+    QVERIFY(!drawn.at(0)->isOwn());
+    // The words of its line are its caption, under no second header.
+    QCOMPARE(forwardLineOver(*drawn.at(1)), QString());
+    QCOMPARE(forwardLineOver(*drawn.at(3)), forwardedFrom(QStringLiteral("Bilal")));
+    QCOMPARE(forwardLineOver(*drawn.at(4)), forwardedFrom(QStringLiteral("Amina")));
+    QVERIFY(drawn.at(4)->isOwn());
+    QCOMPARE(forwardLineOver(*drawn.at(6)), forwardedFrom(QStringLiteral("Omar")));
+
+    // A forward of the photo: its line goes with it, never as a text of its own, and the header of
+    // the forward names the one it came from.
+    const QVector<Air::ForwardItem> items = forwardOf(*form, {0});
+    QCOMPARE(items.size(), 1);
+    QCOMPARE(items.first().line, headerOf(QStringLiteral("Omar")) + theSea);
+    QCOMPARE(items.first().row.text, theSea);
+    QCOMPARE(items.first().entries, (QVector<qint64>{0, 1}));
+    const QVector<Air::ForwardItem> voice = forwardOf(*form, {3});
+    QCOMPARE(voice.size(), 1);
+    QCOMPARE(voice.first().entries, (QVector<qint64>{3, 2}));
+    const Air::ForwardPlan plan =
+        Air::forwardPlan({QStringLiteral("f:A1")}, Air::forwardFactsOf(items, nullptr), QString());
+    const QVector<Air::ForwardPiece> pieces =
+        Air::forwardPieces(plan.chats.first(), items, Air::englishForwardWords());
+    QCOMPARE(pieces.size(), 1);
+    QCOMPARE(pieces.first().line, headerOf(QStringLiteral("Maryam")) + theSea);
+    view = nullptr;
+
+    TakingForm taking(*core, friendList.findFriend(maryam), *log, dispatcher, *documents, *smileys,
+                      *settings, style, messages, friendList, groupList);
+    taking.takeForward({pieces.first()});
+    QCOMPARE(taking.sent, QStringList{QStringLiteral("files ") + path + QStringLiteral(" line ")
+                                      + pieces.first().line});
+}
+
+/**
+ * KHANDAQ (inbox #171): in a group a text has no id its sender chose: the line of a file is the
+ * first text of its author dated 0 to 5 s after it that opens with header lines, past another
+ * member's text and a private message, never later than that.
+ */
+void TestChatReplyCaption::inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s()
+{
+    const QByteArray sea = QByteArray::fromHex("0102030405060708");
+    const QByteArray waves = QByteArray::fromHex("0807060504030201");
+    makeLog(5);
+    putFile(*log, 0, maryam, QStringLiteral("Maryam"), start, QStringLiteral("sea.png"),
+            photo(QStringLiteral("sea.png")),
+            Air::FileLine::makeTag(sea, Air::FileLine::fileIndex));
+    putText(*log, 1, yusuf, QStringLiteral("Yusuf"), start + 100, QStringLiteral("Hello"),
+            QByteArray());
+    putText(*log, 2, maryam, QStringLiteral("Maryam"), start + 400,
+            headerOf(QStringLiteral("Omar")) + QStringLiteral("The sea"), QByteArray());
+    putFile(*log, 3, maryam, QStringLiteral("Maryam"), start + minute, QStringLiteral("late.png"),
+            photo(QStringLiteral("late.png")),
+            Air::FileLine::makeTag(waves, Air::FileLine::fileIndex));
+    putText(*log, 4, maryam, QStringLiteral("Maryam"), start + minute + 5001,
+            headerOf(QStringLiteral("Omar")) + QStringLiteral("Too late"), QByteArray());
+    open(Kind::Group);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    ChatLogIdx line{0};
+    QVERIFY(view->fileLineOf(ChatLogIdx(size_t{0}), &line));
+    QCOMPARE(line, ChatLogIdx(size_t{2}));
+    QVERIFY2(!view->fileLineOf(ChatLogIdx(size_t{3}), &line), "5 s and a millisecond after it");
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(forwardLineOver(*drawn.at(0)), forwardedFrom(QStringLiteral("Omar")));
+    // Another's text stands between them: the words of the line stand on their own, its header
+    // over the photo.
+    QCOMPARE(forwardLineOver(*drawn.at(2)), QString());
+    QCOMPARE(forwardLineOver(*drawn.at(3)), QString());
+    QCOMPARE(forwardLineOver(*drawn.at(4)), forwardedFrom(QStringLiteral("Omar")));
+}
+
+/**
+ * KHANDAQ (inbox #171): a file kept in Saved Messages with its line, the note after it, stands at
+ * the side of whom its line names, under the line that names them, with the group; a file of ours
+ * kept there stands at ours.
+ */
+void TestChatReplyCaption::aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames()
+{
+    const ToxPk self = core->getSelfPublicKey();
+    makeLog(4);
+    putFile(*log, 0, self, QStringLiteral("Ibrahim"), start, QStringLiteral("sea.png"),
+            photo(QStringLiteral("sea.png")),
+            Air::FileLine::makeTag(QByteArray::fromHex("0102030405060708"),
+                                   Air::FileLine::fileIndex));
+    putText(*log, 1, self, QStringLiteral("Ibrahim"), start + 200,
+            headerOf(QStringLiteral("Amina"), QStringLiteral("Lessons"))
+                + QStringLiteral("The sea"),
+            QByteArray());
+    putFile(*log, 2, self, QStringLiteral("Ibrahim"), start + minute, QStringLiteral("dune.png"),
+            photo(QStringLiteral("dune.png")), QByteArray());
+    putText(*log, 3, self, QStringLiteral("Ibrahim"), start + minute + 200, QStringLiteral("Dates"),
+            QByteArray());
+    open(Kind::Notes);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(picturesShown(), 15000);
+    const std::map<int, ChatLine::Ptr> drawn = lines();
+    QCOMPARE(drawn.size(), size_t{4});
+    QVERIFY(!drawn.at(0)->isOwn());
+    QCOMPARE(forwardLineOver(*drawn.at(0)),
+             forwardedFrom(QStringLiteral("Amina")) + Air::forwardDot()
+                 + Names::isolate(QStringLiteral("Lessons")));
+    QVERIFY(drawn.at(2)->isOwn());
+    QCOMPARE(forwardLineOver(*drawn.at(2)), QString());
 }
 
 int main(int argc, char* argv[])

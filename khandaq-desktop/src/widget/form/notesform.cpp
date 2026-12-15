@@ -22,6 +22,7 @@
 #include "src/chatlog/chatwidget.h"
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
@@ -119,6 +120,11 @@ void NotesForm::sendPreparedAlbum(const QStringList& paths, const QString& capti
     saveFiles(paths, caption, asAlbum);
 }
 
+void NotesForm::sendForwardedWithLine(const QStringList& paths, const QString& line, bool asAlbum)
+{
+    saveFiles(paths, line, asAlbum, QByteArray(), true);
+}
+
 void NotesForm::sendCircle(const QString& path, const QByteArray& tag)
 {
     saveFiles(QStringList{path}, QString(), false, tag);
@@ -130,7 +136,7 @@ bool NotesForm::offersCircles() const
 }
 
 void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool asAlbum,
-                          const QByteArray& circleTag)
+                          const QByteArray& circleTag, bool forwardLine)
 {
     // A circle is one file of ours with its tag: nothing else comes with it.
     const bool circle = !circleTag.isEmpty() && paths.size() == 1;
@@ -185,12 +191,27 @@ void NotesForm::saveFiles(const QStringList& paths, const QString& caption, bool
         names.append(file.name);
     }
     // KHANDAQ (DESIGN-forward-multi.md, G5 and G6): an album is kept as an album, under new ids.
-    const Air::Album::Plan album = asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
+    Air::Album::Plan album = asAlbum ? Air::Album::plan(names, caption) : Air::Album::Plan();
     const bool grouped = album.itemIds.size() == going.size() && !going.isEmpty();
+    // KHANDAQ (inbox #171, DESIGN-forward-multi.md 5.1): a forward kept with its line: an album
+    // under tags that say so, a file alone under the forward tag of a new forward id; its line is
+    // the note after it, as the caption of an album here is.
+    QByteArray forwardTag;
+    if (forwardLine && grouped) {
+        for (QByteArray& item : album.itemIds) {
+            item = Air::FileLine::forwardedAlbum(item);
+        }
+    } else if (forwardLine && going.size() == 1) {
+        forwardTag =
+            Air::FileLine::makeTag(Air::FileLine::newForwardId(), Air::FileLine::fileIndex);
+    }
     for (int i = 0; i < going.size(); ++i) {
         const QString path = going.at(i).path;
         const QString name = grouped ? album.names.at(i) : going.at(i).name;
-        QByteArray fileId = grouped ? album.itemIds.at(i) : circle ? circleTag : QByteArray();
+        QByteArray fileId = grouped           ? album.itemIds.at(i)
+                            : circle          ? circleTag
+                            : !forwardTag.isEmpty() ? forwardTag
+                                              : QByteArray();
         if (fileId.isEmpty()) {
             fileId.resize(32);
             auto* const words = reinterpret_cast<quint32*>(fileId.data());

@@ -34,6 +34,8 @@
 #include "src/grouplist.h"
 #include "src/core/khandaqlimits.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
+#include "src/model/names/namerules.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airforward.h"
 #include "src/model/air/airforwardtargets.h"
@@ -476,6 +478,7 @@ private slots:
     void aSendSaysOnceThatItWent();
     void filesForwardedIntoSavedMessagesAreKeptAsCopies();
     void aForwardedFileIsKeptUnderTheNameItCameWith();
+    void aForwardedFileIsKeptWithItsLineAndItsTag();
     void aSavedNoteJustHeardIsDeletedWithItsFile();
     void aLongSavedNoteIsDeletedAtOnceWhileItIsRead();
     void aReplyToAnEntryWhoseAuthorNothingProvedNamesNobody();
@@ -1557,6 +1560,59 @@ void TestNotesForm::aForwardedFileIsKeptUnderTheNameItCameWith()
     QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 2));
     QCOMPARE(log->at(ChatLogIdx(start.get() + 1)).getContentAsFile().file.fileName,
              QStringLiteral("voice_00A1B2C3.file (1).m4a"));
+}
+
+/**
+ * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a forwarded file is kept in
+ * Saved Messages with its line as the note after it, under the forward tag of a new forward id; an
+ * album under tags of a new album that say it was forwarded, its line its caption.
+ */
+void TestNotesForm::aForwardedFileIsKeptWithItsLineAndItsTag()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    dispatcher->setSavedFolder(dir.filePath(QStringLiteral("me.saved")));
+    const auto write = [&dir](const QString& name) {
+        const QString path = dir.filePath(name);
+        QFile out(path);
+        const bool written = out.open(QIODevice::WriteOnly)
+                             && out.write(QByteArray(3000, 'x')) == 3000;
+        return written ? path : QString();
+    };
+    const QString voice = write(QStringLiteral("voice_1A2B3C4D.file.m4a"));
+    const QString first = write(QStringLiteral("gate.jpg"));
+    const QString second = write(QStringLiteral("pond.jpg"));
+    QVERIFY(!voice.isEmpty() && !first.isEmpty() && !second.isEmpty());
+    const QString amina = Air::forwardMark() + QStringLiteral("Forwarded from ")
+                          + Names::isolate(QStringLiteral("Amina")) + Air::forwardDot()
+                          + Names::isolate(QStringLiteral("Lessons"));
+
+    const ChatLogIdx start = log->getNextIdx();
+    Air::ForwardPiece file;
+    file.kind = Air::ForwardPiece::Kind::File;
+    file.paths = QStringList{voice};
+    file.line = amina;
+    Air::ForwardPiece album;
+    album.kind = Air::ForwardPiece::Kind::Album;
+    album.paths = QStringList{first, second};
+    album.text = QStringLiteral("The garden");
+    album.line = amina + QStringLiteral("\nThe garden");
+    QVERIFY(form->takeForward({file, album}).went);
+    QTRY_COMPARE(log->getNextIdx(), ChatLogIdx(start.get() + 5));
+    const auto at = [this, start](size_t n) -> const ChatLogItem& {
+        return log->at(ChatLogIdx(start.get() + n));
+    };
+    const Air::FileLine::Tag tag =
+        Air::FileLine::readTag(at(0).getContentAsFile().file.resumeFileId);
+    QCOMPARE(tag.kind, Air::FileLine::Tag::Kind::Forward);
+    QCOMPARE(tag.index, Air::FileLine::fileIndex);
+    QCOMPARE(at(1).getContentAsMessage().message.content, amina);
+    for (size_t n = 2; n < 4; ++n) {
+        const QByteArray id = at(n).getContentAsFile().file.resumeFileId;
+        QVERIFY(Air::FileLine::readTag(id).forwarded);
+        QVERIFY(Air::Album::readTag(id, Air::Album::Where::File));
+    }
+    QCOMPARE(at(4).getContentAsMessage().message.content, album.line);
 }
 
 void TestNotesForm::filesForwardedIntoSavedMessagesAreKeptAsCopies()

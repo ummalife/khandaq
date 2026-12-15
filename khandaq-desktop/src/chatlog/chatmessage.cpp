@@ -414,6 +414,15 @@ ChatMessage::Ptr ChatMessage::createFileTransferMessage(
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    // KHANDAQ (15.12.2026, inbox #171, docs/DESIGN-forward-multi.md 5.1): and the line of a
+    // forward, which says whom a forwarded file came from, from its line.
+    auto* const forward = new AirForwardLine(QString());
+    forward->setUse(AirTokens::TypeUse::ForwardLine, settings);
+    msg->addColumn(forward, ColumnFormat());
+    msg->setForwardPart(msg->getColumnCount() - 1);
+    msg->forwardOfFile = true;
+    msg->forwardLine = look.forward;
+    msg->showForward();
     msg->updateBubble(look.own);
 
     return msg;
@@ -456,6 +465,15 @@ ChatMessage::Ptr ChatMessage::createAlbumMessage(const AirLook& look, QWidget* g
     msg->addColumn(new AirEntryNotes(reactions, reactionPictures(smileyPack, settings)),
                    ColumnFormat());
     msg->setEntryParts(quote, quote + 1);
+    // KHANDAQ (15.12.2026, inbox #171, docs/DESIGN-forward-multi.md 5.1): and the line of a
+    // forward, which says whom a forwarded file came from, from its line.
+    auto* const forward = new AirForwardLine(QString());
+    forward->setUse(AirTokens::TypeUse::ForwardLine, settings);
+    msg->addColumn(forward, ColumnFormat());
+    msg->setForwardPart(msg->getColumnCount() - 1);
+    msg->forwardOfFile = true;
+    msg->forwardLine = look.forward;
+    msg->showForward();
     msg->updateBubble(look.own);
     return msg;
 }
@@ -690,7 +708,9 @@ bool ChatMessage::showForward()
 {
     auto* const line = qobject_cast<AirForwardLine*>(forwardPart());
     // KHANDAQ (inbox #113): a header that names us in Saved Messages is hidden with no line.
-    const QString words = bodyStart > 0 ? AirStrings::forwardLine(forwardLine) : QString();
+    // KHANDAQ (inbox #171): a file's or an album's line is its line's (AirLook::forward).
+    const QString words =
+        bodyStart > 0 || forwardOfFile ? AirStrings::forwardLine(forwardLine) : QString();
     if (!line || line->getSpokenText() == words) {
         return false;
     }

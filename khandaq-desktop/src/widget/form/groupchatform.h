@@ -224,6 +224,8 @@ protected:
     qint64 menuExpires(ChatLogIdx idx) const override;
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+    void sendForwardedWithLine(const QStringList& paths, const QString& line,
+                               bool asAlbum) override;
     /**
      * KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 4): a circle goes as a v1 group file whose
      * id is its tag, through the queue of the group's files as an item of an album goes.
@@ -490,8 +492,12 @@ private:
     void setPushToTalk(AirPushToTalk::Mic mic);
     /** KHANDAQ (30.11.2026): whether any of the files went, or waits in the queue to. */
     bool sendFilesToGroup(const QStringList& paths);
-    /** An album, or files and the words after them, into the group (sendPreparedAlbum). */
-    void sendAlbumToGroup(const QStringList& paths, const QString& caption, bool asAlbum);
+    /**
+     * An album, or files and the words after them, into the group (sendPreparedAlbum).
+     * forwardLine: KHANDAQ (inbox #171), caption is the line of a forward (sendForwardedWithLine).
+     */
+    void sendAlbumToGroup(const QStringList& paths, const QString& caption, bool asAlbum,
+                          bool forwardLine = false);
     /**
      * KHANDAQ (beta ideas 2026-11-20): files chosen, pasted or dropped are listed in a dialog and
      * go on Send (offerFiles); who may not write is not asked, as no file of theirs goes.

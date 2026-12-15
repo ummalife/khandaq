@@ -291,6 +291,8 @@ protected:
     void sendEdit(ChatLogIdx idx, const QString& raw) override;
     void sendPreparedFiles(const QStringList& paths) override;
     void sendPreparedAlbum(const QStringList& paths, const QString& caption, bool asAlbum) override;
+    void sendForwardedWithLine(const QStringList& paths, const QString& line,
+                               bool asAlbum) override;
     /**
      * KHANDAQ (MED-07, design/DESIGN.md "A caption"): the words go once the offer of the file at path went
      * (CoreFile::fileSendStarted), so they come after its entry here and on the person's device, where a phone and
@@ -314,9 +316,10 @@ protected:
      * name of its own, the reply on the first, the caption with its tag after them. caption, not
      * empty, goes once something went: the album's, or words after the last file. fileId:
      * KHANDAQ (task 26), the Tox file id of a file that goes alone, a circle's tag; none by default.
+     * forwardLine: KHANDAQ (inbox #171), caption is the line of a forward (sendForwardedWithLine).
      */
     void sendFilesAsChosen(const QStringList& paths, const QString& caption, bool asAlbum,
-                           const QByteArray& fileId = QByteArray());
+                           const QByteArray& fileId = QByteArray(), bool forwardLine = false);
     /**
      * KHANDAQ (wave 1, 30.11.2026): Delete for Everyone on a message or a file of ours with its
      * 32-byte id, as the phones send it: packet 187 (Air::friendDeletePacket) goes before the

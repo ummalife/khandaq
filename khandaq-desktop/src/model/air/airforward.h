@@ -184,4 +184,31 @@ struct ForwardRow
  */
 QString writeForward(const ForwardRow& row, bool toSaved, const ForwardWords& words);
 
+// ---- the line of a forwarded file (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171) ----
+
+/**
+ * The header lines that open the line of a forwarded file, text: as forwardHeaders reads them, but
+ * the words after them may be none, the last header line ending where the text does. None for a
+ * text that opens with no header line; bodyStart is where its words start, the text's length for
+ * none.
+ */
+ForwardHeaders forwardLineHeaders(const QString& text);
+
+/**
+ * How a chat shows the line text of a file: as showForward shows a text, with no words needed; the
+ * side of the file, the line over it, and bodyStart where the words of its caption start.
+ */
+ForwardShown showForwardLine(ForwardWhere where, bool ours, bool confirmed, const QString& text,
+                             const std::function<QString()>& ownName);
+
+/**
+ * The line a forward of a file of row sends (tools/forwards "lines"): the header writeForward
+ * writes for a text of the row, from the line it has here, line (empty for none), then words, the
+ * caption of a picture or an album (empty for none), or the header alone without the line break
+ * after it. A null string when nothing goes: a file of ours into Saved Messages with no words. A
+ * result that opens with no header line is no line: the words of a caption alone.
+ */
+QString writeForwardLine(const ForwardRow& row, const QString& line, const QString& words,
+                         bool toSaved, const ForwardWords& forwardWords);
+
 } // namespace Air

@@ -78,7 +78,8 @@ TEST_FILES = {
     "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java",
                 ANDROID_TESTS + "ForwardLineVectorsTest.java", ANDROID_TESTS + "ForwardLineUiTest.java",
                 ANDROID_TESTS + "AirForwardSendTest.java"],
-    "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp"],
+    "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
+                "khandaq-desktop/test/model/airforwardtargets_test.cpp", "khandaq-desktop/test/widget/notesform_test.cpp"],
     "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"],
 }
 
@@ -827,29 +828,35 @@ def glues():
                      ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
         replies.glue("tag", "Every case of the tags: the forward tag of a file and of its line, an album and a circle "
                      "forwarded, and an ordinary id (docs/DESIGN-forward-multi.md 5.1).",
-                     android=["every_case_of_the_tags"]),
+                     android=["every_case_of_the_tags"], desktop=["everyCaseOfTheTags"]),
         replies.glue("line", "Every case of the lines: a forward of a file writes the header a forward of a text of "
                      "its row writes, then the caption of a picture or an album, or the header alone.",
-                     android=["every_case_of_the_lines"]),
+                     android=["every_case_of_the_lines"], desktop=["everyCaseOfTheLines"]),
         replies.glue("file", "Every case of the files: the line of a file found by its tag to a person and by its "
                      "tag and the first text of its author within 5 s in a group, on both sides, ours too; what the "
                      "file shows.",
-                     android=["every_case_of_the_files", "the_search_of_a_chat_finds_what_the_rule_says_of_each_file"]),
+                     android=["every_case_of_the_files", "the_search_of_a_chat_finds_what_the_rule_says_of_each_file"],
+                     desktop=["everyCaseOfTheFiles", "theSearchOfAChatFindsWhatTheRuleSaysOfEachFile"]),
         replies.glue("tied", "A forward of a file sends it with the forward tag of a new forward id and its line right "
                      "after it with the tag of the line; a circle with a new circle tag that says so; an album with "
                      "the tags of a new album that say so, its caption its line; a file without a line as before.",
-                     android=["a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"]),
+                     android=["a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"],
+                     desktop=["aForwardedFileIsKeptWithItsLineAndItsTag"]),
         replies.glue("chat", "In the chat the line of a file is drawn by its file, over it on the side of whom sent "
                      "it, its words the caption of a picture; the file takes no other caption; Delete takes the "
                      "line with its file, a quote of the line leads to its file, a reply names a picture by its "
                      "words; a file kept in Saved Messages stands at the side of whom its line names.",
                      android=["a_forwarded_file_says_whom_it_came_from_on_both_sides",
                               "in_a_group_the_line_is_the_first_text_of_its_author_within_5_s",
-                              "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"]),
+                              "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"],
+                     desktop=["aForwardedFileSaysWhomItCameFromOnBothSides",
+                              "inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s",
+                              "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
         replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
                      "ours under our name and into Saved Messages without one; a forward that came under the one it "
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",
-                     android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"]),
+                     android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"],
+                     desktop=["aForwardedFileGoesWithTheLineItsRowWrites"]),
     ]
 
 

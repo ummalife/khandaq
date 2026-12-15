@@ -262,6 +262,7 @@ private slots:
     void startingOverForgetsTheStallsOfTheRelays();
     void aWakeForgetsTheStallsOfTheRelays();
     void aProxyIsLoggedByItsKindAlone();
+    void aDebugBuildTakesTheUdpPortsOfAWalk();
     void aProxyThatCannotBeUsedHoldsTheNetwork_data();
     void aProxyThatCannotBeUsedHoldsTheNetwork();
     void aHeldCoreSendsNothing();
@@ -728,6 +729,40 @@ void TestCoreNetwork::aProxyIsLoggedByItsKindAlone()
     // What toxcore is given stays as it was.
     QCOMPARE(tox_options_get_proxy_type(*socks), TOX_PROXY_TYPE_SOCKS5);
     QCOMPARE(tox_options_get_proxy_type(*tooLong), TOX_PROXY_TYPE_NONE);
+}
+
+/**
+ * KHANDAQ (hand passes, 15.12.2026): a walk's instance takes UDP ports of its own, out of toxcore's
+ * 33445-33545 where a person's own client on the same computer may listen; only a Debug build reads them.
+ */
+void TestCoreNetwork::aDebugBuildTakesTheUdpPortsOfAWalk()
+{
+    using Ports = std::pair<quint16, quint16>;
+    QCOMPARE(ToxOptions::qaUdpPorts(QStringLiteral("33550-33649")), Ports(33550, 33649));
+    QCOMPARE(ToxOptions::qaUdpPorts(QStringLiteral("33600")), Ports(33600, 33600));
+    for (const QString& bad :
+         {QString(), QStringLiteral("x"), QStringLiteral("0"), QStringLiteral("33649-33550"),
+          QStringLiteral("33550-70000"), QStringLiteral("33550-"), QStringLiteral("1-2-3")}) {
+        QCOMPARE(ToxOptions::qaUdpPorts(bad), Ports(0, 0));
+    }
+    MockSettings plain;
+    plain.setProxyType(MockSettings::ProxyType::ptNone);
+    qputenv(toxQaUdpPortsVariable, "33560-33649");
+    const std::unique_ptr<ToxOptions> walk = ToxOptions::makeToxOptions(QByteArray(), plain);
+    qunsetenv(toxQaUdpPortsVariable);
+    const std::unique_ptr<ToxOptions> person = ToxOptions::makeToxOptions(QByteArray(), plain);
+    QVERIFY(walk);
+    QVERIFY(person);
+#ifndef NDEBUG
+    QCOMPARE(tox_options_get_start_port(*walk), quint16(33560));
+    QCOMPARE(tox_options_get_end_port(*walk), quint16(33649));
+#else
+    QCOMPARE(tox_options_get_start_port(*walk), quint16(0));
+    QCOMPARE(tox_options_get_end_port(*walk), quint16(0));
+#endif
+    // Without the variable, toxcore's own range, as in every Release build.
+    QCOMPARE(tox_options_get_start_port(*person), quint16(0));
+    QCOMPARE(tox_options_get_end_port(*person), quint16(0));
 }
 
 void TestCoreNetwork::aProxyThatCannotBeUsedHoldsTheNetwork_data()

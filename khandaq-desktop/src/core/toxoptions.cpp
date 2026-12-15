@@ -28,6 +28,7 @@
 #include <QByteArray>
 #include <QDebug>
 #include <QHostAddress>
+#include <QStringList>
 
 namespace {
 /** What makeToxOptions says of the proxy, in Qt's log. */
@@ -69,6 +70,25 @@ QLatin1String ToxOptions::faultName(ProxyFault fault)
         break;
     }
     return QLatin1String();
+}
+
+std::pair<quint16, quint16> ToxOptions::qaUdpPorts(const QString& text)
+{
+    const QStringList ends = text.split(QLatin1Char('-'));
+    if (ends.size() > 2) {
+        return {0, 0};
+    }
+    bool firstOk = false;
+    bool lastOk = false;
+    const uint first = ends.first().toUInt(&firstOk);
+    const uint last = ends.size() == 2 ? ends.last().toUInt(&lastOk) : first;
+    if (ends.size() == 1) {
+        lastOk = firstOk;
+    }
+    if (!firstOk || !lastOk || first == 0 || last < first || last > 65535) {
+        return {0, 0};
+    }
+    return {static_cast<quint16>(first), static_cast<quint16>(last)};
 }
 
 ToxOptions::ProxyFault ToxOptions::heldFor() const
@@ -208,6 +228,20 @@ std::unique_ptr<ToxOptions> ToxOptions::makeToxOptions(const QByteArray& savedat
     tox_options_set_dht_announcements_enabled(*toxOptions, true);
     tox_options_set_start_port(*toxOptions, 0);
     tox_options_set_end_port(*toxOptions, 0);
+#ifndef NDEBUG
+    // KHANDAQ (hand passes, 15.12.2026): the UDP ports of a walk's instance; a Release build never
+    // reads them.
+    const std::pair<quint16, quint16> qaPorts =
+        qaUdpPorts(qEnvironmentVariable(toxQaUdpPortsVariable));
+    if (qaPorts.first != 0) {
+        tox_options_set_start_port(*toxOptions, qaPorts.first);
+        tox_options_set_end_port(*toxOptions, qaPorts.second);
+        say(QtInfoMsg, QStringLiteral("A Debug build on the UDP ports of %1: %2-%3")
+                           .arg(QLatin1String(toxQaUdpPortsVariable))
+                           .arg(qaPorts.first)
+                           .arg(qaPorts.second));
+    }
+#endif
 
     return toxOptions;
 }

@@ -94,12 +94,15 @@ QByteArray deletionKey(const QByteArray& author, int anchor, const QByteArray& a
  * taken for a hash (32 bytes) nor for the empty one a row begins with.
  */
 const QByteArray stampMark{"KST1"};
+/** KHANDAQ (15.12.2026): the mark of the stamp of a file the person put where they chose. */
+const QByteArray placeChosenStampMark{"KSP1"};
 constexpr int stampRecordSize = 4 + 3 * 8;
 
 ToxFile::Stamp stampOfRecord(const QByteArray& record)
 {
     ToxFile::Stamp stamp;
-    if (record.size() != stampRecordSize || !record.startsWith(stampMark)) {
+    if (record.size() != stampRecordSize
+        || !(record.startsWith(stampMark) || record.startsWith(placeChosenStampMark))) {
         return stamp;
     }
     const char* const values = record.constData() + stampMark.size();
@@ -803,9 +806,9 @@ QVector<RawDatabase::Query> History::restoredSystemQueries(const ChatId& chatId,
     return generateNewSystemMessageQueries(chatId, systemMessage);
 }
 
-QByteArray History::stampRecord(const ToxFile::Stamp& stamp)
+QByteArray History::stampRecord(const ToxFile::Stamp& stamp, bool placeChosen)
 {
-    QByteArray record = stampMark;
+    QByteArray record = placeChosen ? placeChosenStampMark : stampMark;
     for (const qint64 value : {stamp.bornMs, stamp.bytes, stamp.modifiedMs}) {
         char bytes[8];
         qToBigEndian<qint64>(value, bytes);
@@ -1068,6 +1071,10 @@ QList<History::HistMessage> History::getMessagesForChat(const ChatId& chatId, si
             // a restart too (ToxFile::refusedHere). One its sender stopped waits all the same.
             file.refusedHere = direction == ToxFile::RECEIVING && status == ToxFile::CANCELED;
             file.stamp = stampOfRecord(row[fileHashOffset].toByteArray());
+            // KHANDAQ (15.12.2026): the person chose where it goes (ToxFile::placeChosen).
+            const QByteArray record = row[fileHashOffset].toByteArray();
+            file.placeChosen =
+                record.size() == stampRecordSize && record.startsWith(placeChosenStampMark);
             // KHANDAQ (05.12.2026, K-01): another member relayed it, nothing proved its author.
             file.authorUnconfirmed = row[fileHashOffset].toByteArray() == unconfirmedFileRecord();
             // KHANDAQ (GRP-24, schema 22): when a file of a member says it was sent; a file kept
@@ -1605,14 +1612,15 @@ void History::reopenFileMessage(const ChatId& chatId, const QByteArray& fileId,
 }
 
 void History::setFileUnderway(const ChatId& chatId, const QByteArray& fileId,
-                              const QString& filePath, const ToxFile::Stamp& stamp)
+                              const QString& filePath, const ToxFile::Stamp& stamp,
+                              bool placeChosen)
 {
     if (historyAccessBlocked() || erasedFiles.contains(fileId)) {
         return;
     }
     // By the id rather than the row: the row of a new file may not be in yet, and the queue of the
     // database runs this after the insert.
-    QVector<QByteArray> boundParams{filePath.toUtf8(), stampRecord(stamp), fileId};
+    QVector<QByteArray> boundParams{filePath.toUtf8(), stampRecord(stamp, placeChosen), fileId};
     QString queryString =
         QStringLiteral("UPDATE file_transfers SET file_state = %1, file_path = ?, file_hash = ? "
                        "WHERE id = (SELECT max(file_transfers.id) FROM file_transfers "

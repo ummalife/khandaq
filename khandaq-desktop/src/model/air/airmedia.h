@@ -515,6 +515,8 @@ struct OfferFacts
     ToxFile::Stamp shownStamp;
     /** A file that came later goes to that path too (History::laterFileGoesTo). */
     bool laterGoesThere = false;
+    /** KHANDAQ (15.12.2026): the person chose the place of that entry (ToxFile::placeChosen). */
+    bool placeChosen = false;
     /** Where the downloads rule takes it (autoAcceptFolder); empty: it waits for Accept. */
     QString acceptFolder;
     /** That folder is made when it is not there: the one of voice notes (voiceNoteFolder). */
@@ -527,6 +529,11 @@ struct OfferPlan
     FileResume resume;
     /** For FileResume::Step::GoOn: the part it goes on in. */
     QString goOnPath;
+    /**
+     * KHANDAQ (15.12.2026): for FileResume::Step::GoOn, the person chose that place
+     * (OfferFacts::placeChosen): it stays theirs (CoreFile::resumeFileRecv).
+     */
+    bool goOnPlaceChosen = false;
     /** Where the downloads rule takes it (CoreFile::acceptFileRecvRequest); empty: nowhere. */
     QString acceptPath;
 };

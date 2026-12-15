@@ -94,9 +94,10 @@ public:
      * offset before the accept, and what comes is appended to path from there. path is the part
      * it left (or, from an older build, the file under its own name), or a free part beside it
      * (Air::freePartPath) for one that starts again. offerId as for acceptFileRecvRequest.
+     * KHANDAQ (15.12.2026): placeChosen, the person chose that place before (ToxFile::placeChosen).
      */
     void resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset,
-                        const QByteArray& offerId = QByteArray());
+                        const QByteArray& offerId = QByteArray(), bool placeChosen = false);
     /**
      * KHANDAQ (0.2.57): accepts an offer of a file that is all here already from offset, its last
      * byte, so both sides end; nothing is written and nothing is signalled for it. offerId as for

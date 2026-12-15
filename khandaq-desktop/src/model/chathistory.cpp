@@ -411,8 +411,9 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             if (friendChat && file.direction == ToxFile::RECEIVING
                 && underwayFiles.value(file.resumeFileId) != underway) {
                 underwayFiles.insert(file.resumeFileId, underway);
+                // KHANDAQ (15.12.2026): with whether the person chose its place (Save as).
                 history->setFileUnderway(chat.getPersistentId(), file.resumeFileId,
-                                         file.filePath, file.stamp);
+                                         file.filePath, file.stamp, file.placeChosen);
             }
             // KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): a file of a member, once it
             // comes, is in its row as interrupted, once, until its end writes the row again:

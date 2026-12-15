@@ -663,6 +663,7 @@ OfferPlan offerPlan(const OfferFacts& facts)
     }
     if (plan.resume.step == FileResume::Step::GoOn) {
         plan.goOnPath = facts.shownPath;
+        plan.goOnPlaceChosen = facts.placeChosen;
         if (plan.resume.newPath) {
             const auto taken = [](const QString& name) { return QFileInfo::exists(name); };
             plan.goOnPath = freePartPath(facts.shownPath, taken);

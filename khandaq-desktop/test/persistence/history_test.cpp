@@ -153,6 +153,7 @@ private slots:
     void aFileThatGoesOnAfterARestartEndsInItsRow();
     void aFileOfThePersonThatEndedCancelledIsRefusedAfterARestart();
     void anInterruptedFileKeepsWhatTellsItsPartAfterARestart();
+    void anInterruptedFileKeepsThatThePersonChoseItsPlaceAfterARestart();
     void aLaterFileOfAPersonThatGoesToThePathIsKnown();
     void aFileOfOursKeepsWhatItWasWhenItWentAfterARestart();
     void aFileWeSentTheGroupIsFoundAfterARestart();
@@ -682,6 +683,32 @@ void TestHistory::anInterruptedFileKeepsWhatTellsItsPartAfterARestart()
     restart();
     QCOMPARE(storedFile(maryam).status, ToxFile::FINISHED);
     QCOMPARE(storedFile(maryam).stamp, ToxFile::Stamp());
+}
+
+/**
+ * @brief KHANDAQ (15.12.2026): an interrupted file the person put where they chose (Save as) keeps
+ * that with what tells its part, after a restart too; one the app placed does not.
+ */
+void TestHistory::anInterruptedFileKeepsThatThePersonChoseItsPlaceAfterARestart()
+{
+    history->addNewFileMessage(maryam, fileId, QStringLiteral("video.mp4"), QString(), 5000, maryam,
+                               QDateTime::currentDateTime(), QStringLiteral("Maryam"),
+                               ToxFile::RECEIVING);
+    ToxFile::Stamp cut;
+    cut.bornMs = 1700000000123;
+    cut.bytes = 2500;
+    cut.modifiedMs = 1700000004567;
+    history->setFileUnderway(maryam, fileId, filePath, cut, true);
+    letRowsIn();
+    restart();
+    QCOMPARE(storedFile(maryam).status, ToxFile::BROKEN);
+    QCOMPARE(storedFile(maryam).stamp, cut);
+    QVERIFY(storedFile(maryam).placeChosen);
+
+    history->setFileUnderway(maryam, fileId, filePath, cut);
+    restart();
+    QCOMPARE(storedFile(maryam).stamp, cut);
+    QVERIFY(!storedFile(maryam).placeChosen);
 }
 
 /**

@@ -494,7 +494,7 @@ void CoreFile::acceptFileRecvRequest(uint32_t friendId, uint32_t fileId, QString
 }
 
 void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, uint64_t offset,
-                              const QByteArray& offerId)
+                              const QByteArray& offerId, bool placeChosen)
 {
     QMutexLocker locker{coreLoopLock};
 
@@ -509,6 +509,7 @@ void CoreFile::resumeFileRecv(uint32_t friendId, uint32_t fileId, QString path, 
         return;
     }
     file->setFilePath(path);
+    file->placeChosen = placeChosen;
     file->continued = true;
     switch (startReceiving(*file, offset)) {
     case Receiving::Started:

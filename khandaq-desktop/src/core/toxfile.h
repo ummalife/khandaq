@@ -129,8 +129,9 @@ struct ToxFile
     /**
      * KHANDAQ (task 31, the audit of MSG-34, D3): of theirs, the person chose where it goes
      * (Save as), so it is theirs wherever they put it: at the end of its message the app takes it
-     * from nowhere (the owner, 13.12.2026: only a file the app left as it left it goes). For this
-     * run of the app only.
+     * from nowhere (the owner, 13.12.2026: only a file the app left as it left it goes).
+     * KHANDAQ (15.12.2026): an interrupted one keeps it in its row (History::setFileUnderway), also
+     * across a start, and an offer of it again goes on with it (Air::OfferPlan::goOnPlaceChosen).
      */
     bool placeChosen = false;
     /**

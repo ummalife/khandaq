@@ -479,6 +479,7 @@ private slots:
     void theSearchLooksThroughTheHistoryNotLoaded();
     void theSearchStepsALateFileOfAMemberWhereItCame();
     void aSearchOfTwentyThousandLooksOffTheMainThread();
+    void aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -4017,6 +4018,45 @@ void TestChatHistory::aFileAnotherMemberRelayedNamesNobodyAfterARestartToo()
         QCOMPARE(unconfirmed, (QStringList{QStringLiteral("claimed.jpg"),
                                            QStringLiteral("stopped.jpg")}));
     }
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file of a person put where the person chose (Save as) keeps that in its
+ * row while it is interrupted: the conversation opened at the next start finds its entry so, which
+ * an offer of it again goes on with (Air::OfferFacts::placeChosen). One the app placed does not.
+ */
+void TestChatHistory::aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart()
+{
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    const QByteArray chosenId(32, 'c');
+    const QByteArray placedId(32, 'a');
+    {
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                                  groupList, &entryStore);
+        for (const QByteArray& id : {chosenId, placedId}) {
+            const bool chosen = id == chosenId;
+            const QString name = chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3");
+            ToxFile file = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
+            personHistory.onFileUpdated(maryam, file);
+            file.placeChosen = chosen;
+            file.status = ToxFile::TRANSMITTING;
+            personHistory.onFileUpdated(maryam, file);
+            file.status = ToxFile::BROKEN;
+            personHistory.onFileUpdated(maryam, file);
+        }
+        history->sync();
+        QCoreApplication::processEvents();
+    }
+    ChatHistory reopened(person, history.get(), idHandler, *settings, waiting, friendList,
+                         groupList, &entryStore);
+    ToxFile shown;
+    QVERIFY(reopened.findFileEntry(chosenId, ToxFile::RECEIVING, &shown));
+    QCOMPARE(shown.status, ToxFile::BROKEN);
+    QVERIFY(shown.placeChosen);
+    QVERIFY(reopened.findFileEntry(placedId, ToxFile::RECEIVING, &shown));
+    QCOMPARE(shown.status, ToxFile::BROKEN);
+    QVERIFY(!shown.placeChosen);
 }
 
 int main(int argc, char* argv[])

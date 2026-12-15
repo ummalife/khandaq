@@ -241,6 +241,7 @@ private slots:
     void aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource();
     void aGroupFileByItsPathMovesOrGoes();
     void anOfferIsPlannedOnTheThreadsOfTheFiles();
+    void anOfferAgainGoesOnInThePlaceThePersonChoseAsTheirs();
     void aReadThatRunsAsTheApplicationEndsIsWaitedForAndAQueuedOneDropped();
     void aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait();
 };
@@ -847,6 +848,44 @@ void TestAirFileSteps::aReadTheSystemHoldsHoldsTheEndNoLongerThanItsWait()
     QVERIFY2(took >= 150 && took < 2000, qPrintable(QString::number(took)));
     QVERIFY(held.letGo());
 #endif
+}
+
+/**
+ * KHANDAQ (15.12.2026): an offer again of a file the person put where they chose (Save as) goes on
+ * there as theirs, and only such a one; one that waits for Accept again goes on nowhere.
+ */
+void TestAirFileSteps::anOfferAgainGoesOnInThePlaceThePersonChoseAsTheirs()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString part = Air::partFilePath(dir.filePath(QStringLiteral("film.mkv")));
+    QVERIFY(writeBytes(part, QByteArray(1000, 'f')));
+    Air::OfferFacts facts;
+    facts.id = QByteArray(32, 'f');
+    facts.size = 5000;
+    facts.fileName = QStringLiteral("film.mkv");
+    facts.known = true;
+    facts.here.id = facts.id;
+    facts.here.size = facts.size;
+    facts.here.status = ToxFile::BROKEN;
+    facts.here.accepted = true;
+    facts.shownPath = part;
+    facts.shownStamp = Air::fileStampAt(part);
+
+    Air::OfferPlan plan = Air::offerPlan(facts);
+    QVERIFY(plan.resume.step == Air::FileResume::Step::GoOn);
+    QCOMPARE(plan.goOnPath, part);
+    QVERIFY(!plan.goOnPlaceChosen);
+    facts.placeChosen = true;
+    plan = Air::offerPlan(facts);
+    QVERIFY(plan.resume.step == Air::FileResume::Step::GoOn);
+    QCOMPARE(plan.goOnPath, part);
+    QVERIFY(plan.goOnPlaceChosen);
+    facts.continued = true;
+    facts.refused = true;
+    plan = Air::offerPlan(facts);
+    QVERIFY(plan.resume.step != Air::FileResume::Step::GoOn);
+    QVERIFY(!plan.goOnPlaceChosen);
 }
 
 QTEST_GUILESS_MAIN(TestAirFileSteps)

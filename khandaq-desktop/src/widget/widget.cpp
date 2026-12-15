@@ -416,6 +416,7 @@ void knownOffer(const ChatHistory* chatLog, const ToxFile& offer, Air::OfferFact
     here.accepted = shown.status == ToxFile::BROKEN && !shown.filePath.isEmpty();
     facts.shownPath = shown.filePath;
     facts.shownStamp = shown.stamp;
+    facts.placeChosen = shown.placeChosen;
     facts.laterGoesThere = here.accepted && chatLog->laterFileGoesTo(shown);
 }
 
@@ -3101,7 +3102,7 @@ void Widget::dispatchFileInTurn(ToxFile file, const ToxPk& cameFrom, const Air::
             file.continued = true;
             coreFile->resumeFileRecv(file.friendId, file.fileNum, plan->goOnPath,
                                      static_cast<uint64_t>(plan->resume.offset),
-                                     file.resumeFileId);
+                                     file.resumeFileId, plan->goOnPlaceChosen);
             break;
         case Air::FileResume::Step::WaitInEntry:
             file.continued = true;

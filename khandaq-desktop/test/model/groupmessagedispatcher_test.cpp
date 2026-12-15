@@ -136,6 +136,7 @@ private slots:
     void testSignals();
     void testMessageSending();
     void aTextWaitsWhileNobodyElseIsInTheGroup();
+    void aTextSaysWhenItGoesAtOnceOrBeginsToWait();
     void aMentionOfUsNeedsTheHandleOurNameGives();
     void testSelfReceive();
     void messagesCarryTheIdsToxcoreGaveThem();
@@ -421,6 +422,33 @@ void TestGroupMessageDispatcher::messagesCarryTheIdsToxcoreGaveThem()
     QTRY_COMPARE_WITH_TIMEOUT(assignedWireIds.size(), size_t{1}, waitMs);
     QCOMPARE(assignedWireIds[0].first, alone.first);
     QCOMPARE(assignedWireIds[0].second, QByteArray::fromHex("0a0b0c0e"));
+}
+
+/**
+ * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Group message wakes"): a text that goes as it is written says so with the id
+ * toxcore gave it, and one that has to wait says it begins to wait; when it finally goes it says nothing, since it
+ * woke the members away as it began to wait.
+ */
+void TestGroupMessageDispatcher::aTextSaysWhenItGoesAtOnceOrBeginsToWait()
+{
+    std::vector<QByteArray> wentAtOnce;
+    std::vector<QString> beganToWait;
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::textWentAtOnce, this,
+            [&wentAtOnce](const Message& message) { wentAtOnce.push_back(message.wireId); });
+    connect(groupMessageDispatcher.get(), &GroupMessageDispatcher::textBeganToWait, this,
+            [&beganToWait](const Message& message) { beganToWait.push_back(message.content); });
+    groupMessageDispatcher->sendMessage(false, "Now");
+    QCOMPARE(wentAtOnce.size(), size_t{1});
+    QCOMPARE(wentAtOnce[0], QByteArray::fromHex("0a0b0c0d"));
+    QVERIFY(beganToWait.empty());
+
+    messageSender->ready = false;
+    groupMessageDispatcher->sendMessage(false, "Later");
+    QCOMPARE(beganToWait, std::vector<QString>{QStringLiteral("Later")});
+    memberJoins(*groupQuery, *g, *messageSender);
+    QTRY_COMPARE_WITH_TIMEOUT(messageSender->sentTexts.size(), size_t{2}, waitMs);
+    QCOMPARE(wentAtOnce.size(), size_t{1});
+    QCOMPARE(beganToWait.size(), size_t{1});
 }
 
 /**

@@ -269,7 +269,9 @@ the plaintext, the seal and the event id, by the cases of the contract byte for 
 `Core::handlePushPreviewPacket` and `Widget::onFriendPushPreviewPacket` (from a friend only, never logged), the key and
 the group hashes of a friend's phone in `Settings` (`getFriendPushPreviewKey`, `getFriendGroupPresence`,
 `getFriendGroupWake`); a wake of the plan carries the preview of the newest text that waits
-(`Widget::wakePreviewOfText`), and a wake outside the plan goes by `WakeService::wakeOnce`.
+(`Widget::wakePreviewOfText`); a reaction, a group's text or file and a file whose transfer was cut wake once each by
+`WakeService::wakeOnce` (`Widget::wakeForReaction`, `wakeForGroupReaction`, `wakeForGroupText`, `wakeForGroupFile`,
+`onFileSendCut`; whom a group message wakes: `Air::PushPreview::groupWakeTargets`).
 
 ## 9. iOS
 

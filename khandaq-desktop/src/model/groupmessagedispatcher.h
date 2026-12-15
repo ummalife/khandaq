@@ -178,6 +178,15 @@ public:
      */
     void setAfterSend(std::function<void(const Message& message)> after);
 
+signals:
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "Group message wakes"): a text of ours went as it was written, with the id
+     * toxcore gave it (wireId), or began to wait for a member; the window may wake the members away. A text that
+     * waited says nothing when it finally goes.
+     */
+    void textWentAtOnce(const Message& message);
+    void textBeganToWait(const Message& message);
+
 private:
     std::function<void(const Message& message)> afterSend;
     struct WaitingText

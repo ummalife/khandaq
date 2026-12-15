@@ -34,6 +34,7 @@
 #include "src/model/air/airfileline.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airpushpreview.h"
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airreplyheads.h"
@@ -947,6 +948,14 @@ void ChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
     key.prepend(static_cast<char>(anchor == Air::MessageEffect::Anchor::Text ? 1 : 2));
     pendingReactions.insert(key, PendingReaction{anchor, id, own});
     sendPendingReactions();
+    const ChatLogItem& item = chatLog.at(idx);
+    if (!own.isEmpty() && item.getSender() == f->getPublicKey()) {
+        const bool file = anchor == Air::MessageEffect::Anchor::File;
+        emit reactionAdded(id, own,
+                           file ? Air::PushPreview::fileKind(item.getContentAsFile().file.fileName)
+                                : QStringLiteral("text"),
+                           file ? QString() : Air::plainMessageBody(item.getContentAsMessage().message.content).trimmed());
+    }
 }
 
 bool ChatForm::canEdit(ChatLogIdx idx) const

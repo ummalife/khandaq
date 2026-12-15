@@ -46,6 +46,7 @@
 #include <QString>
 #include <QSvgRenderer>
 #include <QTime>
+#include <QUuid>
 #include <QVBoxLayout>
 #include <QWindow>
 #include <QtConcurrent/QtConcurrentRun>
@@ -126,6 +127,7 @@
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmention.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airautodeletepeople.h"
@@ -880,6 +882,7 @@ void Widget::init()
     connect(coreFile, &CoreFile::fileTransferPaused, this, &Widget::dispatchFile, Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileTransferRemotePausedUnpaused, this, &Widget::dispatchFileWithBool, Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileTransferBrokenUnbroken, this, &Widget::dispatchFileWithBool, Qt::QueuedConnection);
+    connect(coreFile, &CoreFile::fileSendCut, this, &Widget::onFileSendCut, Qt::QueuedConnection);
     connect(coreFile, &CoreFile::fileSendFailed, this, &Widget::dispatchFileSendFailed, Qt::QueuedConnection);
     // KHANDAQ (task 14): a file over the cap, an earlier Khandaq of the person, no room, a failed
     // write: said instead of nothing.
@@ -1699,6 +1702,20 @@ void Widget::onCoreChanged(Core& core_)
     }
     connect(core, &Core::friendWakeAddressReceived, this, &Widget::onFriendWakeAddress);
     connect(core, &Core::friendPushPreviewPacketReceived, this, &Widget::onFriendPushPreviewPacket);
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): a file of ours to a group wakes its members away at its first offer, or
+    // (a file of one packet) as it goes, unless it woke them already as it began to wait.
+    connect(core, &Core::groupFileOffered, this, [this](int groupnumber, const QByteArray& fileId) {
+        const auto sending = groupFileSends.constFind(fileId);
+        if (sending != groupFileSends.constEnd()) {
+            wakeForGroupFile(sending->groupId, sending->file.fileName, fileId);
+        }
+        std::ignore = groupnumber;
+    });
+    connect(core, &Core::groupFileSent, this,
+            [this](int groupnumber, const QString& fileName, const QString&, qint64, const QByteArray& fileId,
+                   const QString&) {
+                wakeForGroupFile(core->getGroupPersistentId(static_cast<uint32_t>(groupnumber)), fileName, fileId);
+            });
     connect(core, &Core::friendLinkChanged, this, [this](uint32_t friendId, int toxConnection) {
         wakeLinks.insert(friendId, toxConnection);
         if (wakeService) {
@@ -2039,10 +2056,221 @@ Air::Wake::Preview Widget::wakePreviewOfText(const ToxPk& friendPk)
     }
     const QString hash = newest.msgV3Id.size() == 32 ? QString::fromLatin1(newest.msgV3Id.toHex()) : QString();
     return sealWakePreview(friendPk,
-                           Air::PushPreview::Payload::text(newest.text, hash,
+                           Air::PushPreview::Payload::text(Air::plainMessageBody(newest.text).trimmed(), hash,
                                                            Names::sanitizeIncomingName(core->getUsername()),
                                                            newest.timestamp.toSecsSinceEpoch()),
                            QStringLiteral("text ") + QString::number(newest.timestamp.toMSecsSinceEpoch()));
+}
+
+bool Widget::wakeContactAway(const ToxPk& friendPk) const
+{
+    const Friend* const f = friendList ? friendList->findFriend(friendPk) : nullptr;
+    return f && !Status::isOnline(f->getStatus()) && wakeLinks.value(f->getId(), 0) == 0;
+}
+
+QVector<Air::PushPreview::Claims> Widget::groupClaims(bool presence) const
+{
+    QVector<Air::PushPreview::Claims> claims;
+    if (!friendList) {
+        return claims;
+    }
+    for (const Friend* const f : friendList->getAllFriends()) {
+        const ToxPk pk = f->getPublicKey();
+        Air::PushPreview::Claims claim;
+        claim.contact = pk.toString();
+        claim.hashes = presence ? settings.getFriendGroupPresence(pk) : settings.getFriendGroupWake(pk);
+        if (!claim.hashes.isEmpty()) {
+            claims.append(claim);
+        }
+    }
+    return claims;
+}
+
+void Widget::wakeForReaction(const ToxPk& friendPk, const QByteArray& anchor, const QString& emoji,
+                             const QString& reactedKind, const QString& reactedText)
+{
+    // A reaction wakes only a friend whose key is known: one without previews would read "New message" for it.
+    if (!wakeService || settings.getFriendPushPreviewKey(friendPk).size() != Air::PushPreview::keyBytes
+        || !wakeContactAway(friendPk)) {
+        return;
+    }
+    const QString anchorHex = QString::fromLatin1(anchor.toHex());
+    const QString name = Names::sanitizeIncomingName(core->getUsername());
+    const qint64 ts = QDateTime::currentSecsSinceEpoch();
+    wakeService->wakeOnce(friendPk.toString(), [this, friendPk, anchorHex, emoji, reactedKind, reactedText, name, ts] {
+        return sealWakePreview(friendPk,
+                               Air::PushPreview::Payload::reaction(emoji, reactedKind, reactedText, anchorHex, name, ts),
+                               QString());
+    });
+}
+
+void Widget::wakeForGroupReaction(const GroupId& groupId, const QByteArray& author, const QByteArray& anchor,
+                                  const QString& emoji, const QString& reactedKind, const QString& reactedText)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    if (!wakeService || !group
+        || author == core->getGroupSelfPublicKey(static_cast<int>(group->getId())).getByteArray()) {
+        return;
+    }
+    const ToxPk contact(Air::PushPreview::onlyClaimant(groupClaims(true),
+                                                       Air::PushPreview::presenceHash(groupId.getByteArray(), author)));
+    if (contact.isEmpty() || settings.getFriendPushPreviewKey(contact).size() != Air::PushPreview::keyBytes
+        || !wakeContactAway(contact)) {
+        return;
+    }
+    const QString anchorHex = QString::fromLatin1(anchor.toHex());
+    const QString groupName = group->getDisplayedName();
+    const QString chat = groupId.toString();
+    const QString name = Names::sanitizeIncomingName(core->getUsername());
+    const qint64 ts = QDateTime::currentSecsSinceEpoch();
+    wakeService->wakeOnce(contact.toString(), [this, contact, emoji, reactedKind, reactedText, anchorHex, groupName,
+                                                 chat, name, ts] {
+        return sealWakePreview(contact,
+                               Air::PushPreview::Payload::groupReaction(emoji, reactedKind, reactedText, anchorHex,
+                                                                        groupName, chat, name, ts),
+                               QString());
+    });
+}
+
+void Widget::wakeForGroupText(const GroupId& groupId, const Message& message, bool waits)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    if (!wakeService || !group) {
+        return;
+    }
+    const int number = static_cast<int>(group->getId());
+    const QString own = core->getGroupSelfPublicKey(number).toString();
+    const QString raw = message.content;
+    const QString words = Air::plainMessageBody(raw).trimmed();
+    const QString groupName = group->getDisplayedName();
+    const QString chat = groupId.toString();
+    const QString name = Names::sanitizeIncomingName(core->getUsername());
+    const qint64 ts = QDateTime::currentSecsSinceEpoch();
+    if (waits) {
+        // A text that waits has no id yet: no h, and gp, our key in the group, in its place.
+        wakeGroupMembers(groupId, [=](const QString& member) {
+            Air::PushPreview::Payload payload =
+                Air::PushPreview::Payload::waitingGroupText(words, own, groupName, chat, name, ts);
+            payload.mention = Air::mentionsKey(raw, member) ? 1 : -1;
+            return payload;
+        });
+        return;
+    }
+    if (message.wireId.size() < 4) {
+        return;
+    }
+    const quint32 id = (static_cast<quint32>(static_cast<unsigned char>(message.wireId.at(0))) << 24)
+                       | (static_cast<quint32>(static_cast<unsigned char>(message.wireId.at(1))) << 16)
+                       | (static_cast<quint32>(static_cast<unsigned char>(message.wireId.at(2))) << 8)
+                       | static_cast<quint32>(static_cast<unsigned char>(message.wireId.at(3)));
+    wakeGroupMembers(groupId, [=](const QString& member) {
+        Air::PushPreview::Payload payload =
+            Air::PushPreview::Payload::groupText(words, id, own, groupName, chat, name, ts);
+        payload.mention = Air::mentionsKey(raw, member) ? 1 : -1;
+        return payload;
+    });
+}
+
+void Widget::wakeForGroupFile(const GroupId& groupId, const QString& fileName, const QByteArray& fileId)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    if (!wakeService || !group || fileId.size() != 32 || groupFilesWoken.contains(fileId)) {
+        return;
+    }
+    // Once a run: its first offer, or its going as one packet, wakes nobody again when it woke as it began to wait.
+    groupFilesWoken.insert(fileId);
+    const QString hash = QString::fromLatin1(fileId.toHex());
+    const QString groupName = group->getDisplayedName();
+    const QString chat = groupId.toString();
+    const QString name = Names::sanitizeIncomingName(core->getUsername());
+    const qint64 ts = QDateTime::currentSecsSinceEpoch();
+    wakeGroupMembers(groupId, [=](const QString&) {
+        return Air::PushPreview::Payload::groupFile(fileName, hash, groupName, chat, name, ts);
+    });
+}
+
+void Widget::wakeGroupMembers(const GroupId& groupId,
+                              std::function<Air::PushPreview::Payload(const QString& member)> payloadFor)
+{
+    const Group* const group = groupList->findGroup(groupId);
+    if (!wakeService || !friendList || !group) {
+        return;
+    }
+    const int number = static_cast<int>(group->getId());
+    const QByteArray chatId = groupId.getByteArray();
+    const QByteArray self = core->getGroupSelfPublicKey(number).getByteArray();
+    // The members it knows there: those there now and the saved ones, not ours.
+    QSet<QByteArray> members;
+    for (const uint32_t peer : core->getGroupPeerList(number)) {
+        const QByteArray key = core->getGroupPeerPk(number, static_cast<int>(peer)).getByteArray();
+        if (key.size() == 32 && key != self) {
+            members.insert(key);
+        }
+    }
+    if (airLocal) {
+        for (const Air::KnownMember& known : airLocal->knownMembers(groupId.toString())) {
+            const QByteArray key = QByteArray::fromHex(known.key.toLatin1());
+            if (key.size() == 32 && key != self) {
+                members.insert(key);
+            }
+        }
+    }
+    const QVector<Air::PushPreview::GroupWakeTarget> targets = Air::PushPreview::groupWakeTargets(
+        chatId, members, groupClaims(false),
+        [this, number](const QByteArray& member) { return core->isGroupMemberOnline(number, ToxPk(member)); },
+        [this](const QString& key) {
+            const ToxPk contact(key);
+            return wakeContactAway(contact)
+                   && settings.getFriendPushPreviewKey(contact).size() == Air::PushPreview::keyBytes
+                   && !settings.getFriendWakeAddress(contact).url.isEmpty();
+        });
+    if (targets.isEmpty()) {
+        return;
+    }
+    // Three seconds later the member and the contact are looked at again; then one wake each, never again.
+    const QString event = QUuid::createUuid().toString();
+    QTimer::singleShot(3000, this, [this, groupId, targets, payloadFor, event] {
+        const Group* const group = groupList->findGroup(groupId);
+        if (!wakeService || !group) {
+            return;
+        }
+        const int number = static_cast<int>(group->getId());
+        for (const Air::PushPreview::GroupWakeTarget& target : targets) {
+            const ToxPk contact(target.contact);
+            if (core->isGroupMemberOnline(number, ToxPk(target.member)) || !wakeContactAway(contact)) {
+                continue;
+            }
+            const QString key = target.contact;
+            const QString member = QString::fromLatin1(target.member.toHex()).toUpper();
+            wakeService->wakeOnce(key, [this, contact, member, payloadFor, event] {
+                return sealWakePreview(contact, payloadFor(member), event);
+            });
+        }
+    });
+}
+
+void Widget::onFileSendCut(ToxFile file)
+{
+    if (!wakeService || file.direction != ToxFile::SENDING || file.resumeFileId.size() != 32) {
+        return;
+    }
+    const ToxPk friendPk = core->getFriendPublicKey(file.friendId);
+    if (friendPk.isEmpty() || settings.getFriendPushPreviewKey(friendPk).size() != Air::PushPreview::keyBytes) {
+        return;
+    }
+    const QString fileName = file.fileName;
+    const QString id = QString::fromLatin1(file.resumeFileId.toHex());
+    // A moment later, if they are still away: a link that comes back at once wakes nobody.
+    QTimer::singleShot(3000, this, [this, friendPk, fileName, id] {
+        if (!wakeService || !wakeContactAway(friendPk)) {
+            return;
+        }
+        const QString name = Names::sanitizeIncomingName(core->getUsername());
+        const qint64 ts = QDateTime::currentSecsSinceEpoch();
+        wakeService->wakeOnce(friendPk.toString(), [this, friendPk, fileName, id, name, ts] {
+            return sealWakePreview(friendPk, Air::PushPreview::Payload::file(fileName, id, name, ts), QString());
+        });
+    });
 }
 
 Air::Wake::Preview Widget::sealWakePreview(const ToxPk& friendPk, Air::PushPreview::Payload payload,
@@ -3049,6 +3277,9 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
                 &WakeService::poke);
         connect(newfriend, &Friend::onlineOfflineChanged, wakes, [wakes] { wakes->poke(); });
         connect(friendForm, &ChatForm::callWaitChanged, wakes, &WakeService::poke);
+        connect(friendForm, &ChatForm::reactionAdded, this,
+                [this, friendPk](const QByteArray& anchor, const QString& emoji, const QString& kind,
+                                 const QString& words) { wakeForReaction(friendPk, anchor, emoji, kind, words); });
     }
     friendForm->setCanWakePhone([this, friendPk] { return canWakePhone(friendPk); });
     friendChatLogs[friendPk] = chatHistory;
@@ -6515,6 +6746,10 @@ void Widget::onGroupFileSendWaiting(const QByteArray& fileId, bool waiting)
     if (sending == groupFileSends.end()) {
         return;
     }
+    if (waiting) {
+        // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md "A file that waits"): it wakes the members away as it begins to wait.
+        wakeForGroupFile(sending->groupId, sending->file.fileName, fileId);
+    }
     ToxFile& file = sending->file;
     if (waiting) {
         // Nobody in the group to send it to: the entry says it waits for someone.
@@ -7201,6 +7436,16 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
     connect(&settings, &Settings::nameColorsChanged, form, &GenericChatForm::setColorizedNames);
     form->setColorizedNames(settings.getEnableGroupChatsColor());
     form->setAir(airLocal, airSource);
+    // KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): our reactions and texts here may wake the members away.
+    connect(form, &GroupChatForm::groupReactionAdded, this,
+            [this, groupId](const QByteArray& author, const QByteArray& anchor, const QString& emoji,
+                            const QString& kind, const QString& words) {
+                wakeForGroupReaction(groupId, author, anchor, emoji, kind, words);
+            });
+    connect(messageDispatcher.get(), &GroupMessageDispatcher::textWentAtOnce, this,
+            [this, groupId](const Message& message) { wakeForGroupText(groupId, message, false); });
+    connect(messageDispatcher.get(), &GroupMessageDispatcher::textBeganToWait, this,
+            [this, groupId](const Message& message) { wakeForGroupText(groupId, message, true); });
     // KHANDAQ (task 31): our own timer here and the line under the menu; none in Khandaq Community.
     if (!Air::Community::isCommunity(groupId.getByteArray())) {
         form->setAutoDelete(autoDelete);

@@ -152,6 +152,11 @@ public:
     static constexpr qint64 offerAgainAfterMs = 2000;
 
 signals:
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md): a file of ours to a friend whose link went waits for them (keepForFriend);
+     * the window may wake their phone once.
+     */
+    void fileSendCut(ToxFile file);
     void fileSendStarted(ToxFile file);
     void fileReceiveRequested(ToxFile file);
     void fileTransferAccepted(ToxFile file);

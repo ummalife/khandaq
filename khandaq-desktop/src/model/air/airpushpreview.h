@@ -20,8 +20,11 @@
 #pragma once
 
 #include <QByteArray>
+#include <QSet>
 #include <QString>
 #include <QVector>
+
+#include <functional>
 
 namespace Air {
 /**
@@ -75,7 +78,7 @@ QString reactionEventKey(const QString& anchor, const QString& emoji);
 QString groupTextEventKey(quint32 messageId, const QString& peerKey);
 QString groupFileEventKey(const QString& fileHash);
 
-/** The kind of a file by its name, as every client tells it: voice, video, photo or file. */
+/** The kind of a file by its name, by the one rule of every client (Air::fileKindOf): voice, video, photo or file. */
 QString fileKind(const QString& fileName);
 
 /** The first maxCharacters user-perceived characters of text, nothing added; a null text stays null. */
@@ -104,6 +107,10 @@ struct Payload
     /** A reaction to a contact's message: rk, e, b the reacted text's first 80 characters for a text. */
     static Payload reaction(const QString& emoji, const QString& reactedKind, const QString& reactedText,
                             const QString& anchor, const QString& senderName, qint64 ts);
+    /** A reaction to a message of a group: as reaction, with g and gid. */
+    static Payload groupReaction(const QString& emoji, const QString& reactedKind, const QString& reactedText,
+                                 const QString& anchor, const QString& groupName, const QString& groupId,
+                                 const QString& senderName, qint64 ts);
     /** A group text that went: h "gt:" + its message id and the sender's key in the group. */
     static Payload groupText(const QString& text, quint32 messageId, const QString& senderPeerKey,
                              const QString& groupName, const QString& groupId, const QString& senderName, qint64 ts);
@@ -122,6 +129,34 @@ struct Payload
      */
     QByteArray toJson();
 };
+
+/** What one contact's phone told us of its groups: its 190/02 or its 190/03 hashes. */
+struct Claims
+{
+    QString contact;
+    QVector<QByteArray> hashes;
+};
+
+/** The one contact whose hashes hold hash; none when no contact or two claim it (one replayed the other's). */
+QString onlyClaimant(const QVector<Claims>& claims, const QByteArray& hash);
+
+/** A contact to wake for a message to a group, and their member there (32 bytes). */
+struct GroupWakeTarget
+{
+    QString contact;
+    QByteArray member;
+};
+
+/**
+ * Who a message of ours to the group of chatId wakes (docs/PUSH_PREVIEWS.md, "Who is woken"): for each member key
+ * known there, the contact who alone claims its presence hash in their 190/03 set, when the member is not connected
+ * in the group and the contact can be woken (away, with a key and an address); each contact once, by key order of
+ * the members.
+ */
+QVector<GroupWakeTarget> groupWakeTargets(const QByteArray& chatId, const QSet<QByteArray>& members,
+                                          const QVector<Claims>& wakeSets,
+                                          const std::function<bool(const QByteArray& member)>& memberConnected,
+                                          const std::function<bool(const QString& contact)>& contactCanBeWoken);
 
 /** base64url(0x01 || nonce || ciphertext || tag) with a fresh random nonce; empty when it cannot be made. */
 QString seal(const QByteArray& key, const QByteArray& plaintext);

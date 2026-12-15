@@ -42,6 +42,7 @@
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
+#include "src/model/air/airpushpreview.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airreplyheads.h"
 #include "src/model/air/airsystemrow.h"
@@ -2448,6 +2449,19 @@ void GroupChatForm::reactTo(ChatLogIdx idx, const QString& emoji)
         Air::groupReactionPacket(anchor, id, author, time, own, !own.isEmpty());
     if (packet.isEmpty() || !core.sendGroupCustomPacket(static_cast<int>(group->getId()), packet)) {
         qDebug() << "Our reaction did not go to group" << group->getId();
+        return;
+    }
+    if (!own.isEmpty()) {
+        // The anchor as the packet carries it: a text's id, big-endian, then zeros to 32 bytes.
+        QByteArray anchor32 = id;
+        anchor32.append(QByteArray(qMax(0, 32 - anchor32.size()), '\0'));
+        const ChatLogItem& item = chatLog.at(idx);
+        const bool file = anchor == Air::MessageEffect::Anchor::File;
+        emit groupReactionAdded(author, anchor32, own,
+                                file ? Air::PushPreview::fileKind(item.getContentAsFile().file.fileName)
+                                     : QStringLiteral("text"),
+                                file ? QString()
+                                     : Air::plainMessageBody(item.getContentAsMessage().message.content).trimmed());
     }
 }
 

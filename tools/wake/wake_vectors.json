@@ -2029,6 +2029,192 @@
      "through"
     ]
    ]
+  },
+  {
+   "says": "W10: a call to someone online wakes their phone once, at once",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "online": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "ring": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "W10: a call while their address waits after no answer wakes nobody; one after the wait does",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "online": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "ring": true
+    },
+    {
+     "t": 1765700030000,
+     "contact": "A",
+     "ring": true
+    },
+    {
+     "t": 1765700090000,
+     "contact": "A",
+     "ring": true
+    }
+   ],
+   "answers": [
+    -1,
+    200,
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700090000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "W10: a call with our node offline wakes nobody",
+   "startMs": 1765700000000,
+   "start": {
+    "node": false,
+    "contacts": {
+     "A": {
+      "online": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "ring": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": []
+  },
+  {
+   "says": "W10: a call to a dead address wakes nobody",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {
+      "online": true,
+      "dead": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "ring": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "wakes": []
+  },
+  {
+   "says": "W10: a call's wake moves no slot, and one that got through counts for W5",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700010000,
+     "contact": "A",
+     "ring": true
+    }
+   ],
+   "answers": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700780000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "through"
+    ],
+    [
+     1765700010000,
+     "A",
+     "through"
+    ],
+    [
+     1765700120000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
+     "A",
+     "through"
+    ],
+    [
+     1765700720000,
+     "A",
+     "through"
+    ]
+   ]
   }
  ]
 }

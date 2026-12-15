@@ -758,6 +758,71 @@
     "expect": {
      "shownMs": 1797261540000
     }
+   },
+   {
+    "name": "s12 a file of a group sent at 15:19 that came at 16:30: 15:19",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "file",
+     "sentMs": 1797261540000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   },
+   {
+    "name": "s13 a file of a group from an older sender, its created 0: when it came",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "file",
+     "sentMs": null,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s14 a file of a group, its sender's clock ten minutes ahead: never after it came",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "file",
+     "sentMs": 1797266400000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265800000
+    }
+   },
+   {
+    "name": "s15 a file of ours in a group that waited in transit: when we sent it",
+    "facts": {
+     "chat": "group",
+     "ours": true,
+     "kind": "file",
+     "sentMs": 1797261540000,
+     "arrivedMs": null
+    },
+    "expect": {
+     "shownMs": 1797261540000
+    }
+   },
+   {
+    "name": "s16 a file forwarded into a group a day after it was sent: the time of the forward",
+    "facts": {
+     "chat": "group",
+     "ours": false,
+     "kind": "file",
+     "sentMs": 1797265680000,
+     "arrivedMs": 1797265800000
+    },
+    "expect": {
+     "shownMs": 1797265680000
+    }
    }
   ]
  }

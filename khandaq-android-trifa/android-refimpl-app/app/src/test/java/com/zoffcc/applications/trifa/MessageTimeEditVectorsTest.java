@@ -109,7 +109,7 @@ public class MessageTimeEditVectorsTest
             }
             cases++;
         }
-        assertEquals(11, cases);
+        assertEquals(16, cases);
     }
 
     /**

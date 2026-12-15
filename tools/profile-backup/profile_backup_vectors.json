@@ -2635,5 +2635,150 @@
     }
    }
   ]
+ },
+ "fileSent": {
+  "lines": [
+   {
+    "case": "a member's voice note sent 71 minutes before it came",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":1765501140000}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal",
+     "sentAt": 1765501140000
+    }
+   },
+   {
+    "case": "said the time it came",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":1765505400000}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal",
+     "sentAt": 1765505400000
+    }
+   },
+   {
+    "case": "a millisecond after it came: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":1765505400001}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "0: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":0}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "as a string: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":\"1765505340000\"}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "as a fraction: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":1765505399999.5}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "on a file of ours: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"me\",\"file\":{\"name\":\"notes.txt\",\"size\":12,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"state\":\"sent\",\"sentAt\":1765505340000}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "me",
+     "file": {
+      "name": "notes.txt",
+      "size": 12,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "state": "sent"
+    }
+   },
+   {
+    "case": "on a member's text: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505400000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"sentAt\":1765505340000}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "on a file of a person: left out",
+    "section": "message",
+    "chat": "person",
+    "line": "{\"t\":1765505400000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"sentAt\":1765505340000}",
+    "reads": {
+     "t": 1765505400000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     }
+    }
+   }
+  ]
  }
 }

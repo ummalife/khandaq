@@ -272,7 +272,7 @@ final class ChatMessageEditRulesTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(AirListDataSource.shownDate(of: chat), name).timeIntervalSince1970, shown,
                            accuracy: 1, name)
         }
-        XCTAssertEqual(cases.count, 11)
+        XCTAssertEqual(cases.count, 16)
     }
 
     /// KHANDAQ (inbox #198): the mark of the day over a text of the person that came after midnight, written before it,

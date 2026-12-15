@@ -339,6 +339,7 @@ them is a kind of a newer version: it is skipped and counted. A line with two is
 | `pinned` | text, file | pinned in the chat |
 | `reactions` | text, file | `[{"e": emoji, "by": [actor, ...]}]`, one entry an emoji, at most 64; at most 1,000 actors an emoji; an actor is `"me"`, a key, or a key by its hash (32 hexadecimal digits in upper case: the first 16 bytes of SHA-256 of the key in upper case, as the desktop and iOS keep actors in their local stores) when the writer holds no more than that |
 | `expires` | person, group | the end of a message under auto-delete, Unix ms (docs/AUTO-DELETE.md 8.3); a backup never holds a message whose end has passed when it is written |
+| `sentAt` | group, theirs, file | since 15.12.2026 (GRP-24, docs/LARGE-FILES.md section 12): the time the file said it was sent, Unix ms, not after `t`, which is when it came and where it stands; written by a client that keeps the two apart (the desktop's `file_transfers.sent_at`, iOS `tssent`); Android keeps the time the file said in `sent_timestamp`, its `t`, and writes none |
 
 Rules of a restore:
 
@@ -356,6 +357,9 @@ Rules of a restore:
   and author): a restore makes them again for the rows it wrote.
 - Keys of a line or a chat line that a client has no place for are left out (`note` on the phones); nothing else of a
   line is optional for a client that has the feature.
+- A group's file of another member with `sentAt` is dated by it, never later than `t`, and stands at `t`; one without
+  it is dated by `t` (docs/LARGE-FILES.md section 12). `sentAt` is kept when it reads (a whole number of 1 to `t`) and
+  left out when it does not, on any other line too: never a refusal.
 - The keys of auto-delete (`autoDeleteDefault`, `autoDelete`, `autoDeleteOwn`, `expires`) are kept when their value
   reads and left out when it does not, as a reader that does not know them leaves them: never a refusal. A restore
   writes no message whose `expires` is past at the moment it runs (an end exactly then is past) and says how many had
@@ -731,6 +735,9 @@ labels, a Tox save made from a secret key here):
   backup (`test_profilebackup`) and restores the backup at `now` (`test_profilebackuprestore`, the moment given by
   `Request::nowMs`): the rows written, their ends and the count; Android reads every line and the backup
   (`BackupV2Test`).
+- `fileSent` (since 15.12.2026, GRP-24): `lines`, 9 message lines with `sentAt` and what a reader keeps of each: a
+  member's file of a group that said a time before it came, or the time it came; after it came, 0, a string, a
+  fraction; on a file of ours, on a member's text, on a file of a person.
 
 `made_by_clients.json`, made by `made_by_clients.py` from files a client wrote (not from plain bytes): each backup
 with its client, password, file, the public key of its ID and what the reference reads from it, in the shape of

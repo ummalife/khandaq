@@ -8,7 +8,10 @@ section 9 found both. Nothing here changes what goes over the wire: an edit is s
 the quote of a reply shows once the message it quotes was edited. Version 3, 14.12.2026 (inbox #154): a forwarded text
 is never edited, ours and a note of Saved Messages too (section 3.1, 1; the five `forward` cases). Version 4,
 14.12.2026 (inbox #198): section 2.4, the one moment a message is dated by on every client and screen, its `shown`
-cases, and the time the head of a reply carries.
+cases, and the time the head of a reply carries. Version 5, 15.12.2026 (GRP-24, inbox #141): a group's file says the
+time it was sent and is dated by it as a text of the group's history is (section 2.4, the `shown` cases s12 to s16).
+This is the one change on the wire of this document: the 4 bytes of a group's file that every client wrote 0 into
+(docs/LARGE-FILES.md section 12).
 
 | File | What |
 |---|---|
@@ -16,6 +19,7 @@ cases, and the time the head of a reply carries.
 | `tools/message-time-edit/build_time_edit_vectors.py` | the reference (Python, standard library) and the cases |
 | `tools/message-time-edit/time_edit_vectors.json` | the vectors the clients' tests read; `python3 -I tools/message-time-edit/build_time_edit_vectors.py --check` checks them |
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "edits" | section 6: the reference (`words_now`, by the rules of replies the file holds) and its cases; `python3 -I tools/replies/build_reply_vectors.py --check` checks them |
+| `tools/large-files/build_large_file_vectors.py`, `tools/large-files/large_file_vectors.json` `createdWrite`, `createdRead`, `singleCreated`, `beginCreated` | version 5: the time of a group's file in its packets (docs/LARGE-FILES.md section 12); `python3 -I tools/large-files/build_large_file_vectors.py --check` checks them |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -88,14 +92,21 @@ of a reply to it (design/DESIGN.md "Replies, forwards, reactions"):
 
 1. **Ours:** when we sent it, as each client keeps it today (a text that waited in transit says when it was written).
 2. **Another's:** when its author sent it, as the message itself says: the time of the msgV3 trailer of a text to a
-   person, the time of the record of a text of a group's history; **never later than it came here**, so a clock of the
-   author's that runs ahead never dates it after its arrival.
-3. **A message that says no such time** (a file, a call line, a text of a group that came live, a text of an older
-   client without the trailer): when it came here.
+   person, the time of the record of a text of a group's history, the `created` of a group's file (version 5,
+   docs/LARGE-FILES.md section 12); **never later than it came here**, so a clock of the author's that runs ahead never
+   dates it after its arrival.
+3. **A message that says no such time** (a file of a person, a group's file of an older sender, whose `created` is 0,
+   a call line, a text of a group that came live, a text of an older client without the trailer): when it came here.
 
 So a text written while its person was away, which came an hour later, says when it was written, in its bubble and
 in the row of the list alike; a clock of the author's that runs behind dates it that far back (the coordinator,
 14.12.2026: accepted).
+
+A group's file (version 5) is dated so from its first packet: the `created` of the single packet or of the first
+BEGIN of it, which every packet starting the same file repeats; a later BEGIN changes nothing of its time. A forward is
+a new message: it says the time of the forward itself, never the time of the file or text it forwards, or it would
+stand at the end of the log with the time of a day long past and the times of the log would no longer run in order
+(main, 15.12.2026).
 
 What 2.4 does not change: the order of the list of chats stays the order of what came last (a message that came late
 lifts its chat, and its row then says the moment of that message, which may be earlier than the row under it); the
@@ -110,6 +121,7 @@ client has them. The row of a chat says the moment of the message it shows.
 | A text of a group's history in the bubble | the record's, even after it came (A `group_message_time_ms`) | the record's, never after it came (objcTox: `MIN(original, now)`) | the record's (D `Air::syncedTextTimeMs`) |
 | The row of the list | the later of sent and came (A AirRepository.java `effectiveTimeMs`, GroupMessageLayoutHelper.java `effectiveSortTimestampMs`) | when the last message came (I AirListDataSource.swift `lastActivityDate`) | the time of its last message (D airsource.cpp `lastTime`) |
 | The head of a reply | when a person's text came, the later of the two for a group (#162) | when it came here (`dateInterval`) | its time in the log |
+| A group's file of another member (version 5) | when its first packet came (A HelperGroup.java `handle_incoming_group_file`, `handle_incoming_group_file_begin`); its sender wrote 0 for its time (`send_group_image`, NgcGroupFileTransfer.java `buildBeginPacket`) | when it came (`dateInterval`); 0 written (objcTox OCTNgcGroupFileTransfer.m `appendCreateTimestampToData:`) | when it came (D core/core.cpp: `QDateTime::currentDateTime()`); 0 written (`ngcBeginPacket`) |
 | Now | `MessageClock.shownMs` everywhere | `shownDate()` of a message everywhere | `Air::shownTimeMs`; a person's text keeps its trailer's time in `text_messages.sent_at` (schema 21) |
 
 #### 2.4.2 Cases
@@ -118,7 +130,8 @@ client has them. The row of a chat says the moment of the message it shows.
 `sentMs`: the time it says it was sent, ours when we sent it, null for none; `arrivedMs`: when it came here, null for
 ours) and the moment it is dated by (`shownMs`). A client's test puts each case on a row of its own and reads the
 moment back through the function its screens call; and the row of a chat whose last message is a case shows that
-moment.
+moment. A group's file (s12 to s16) says as `sentMs` its `created` × 1000, null for 0; a client's test makes its row
+from the packet of `tools/large-files/large_file_vectors.json` where it can, as the receiver does.
 
 ## 3. When a text of ours may be edited
 

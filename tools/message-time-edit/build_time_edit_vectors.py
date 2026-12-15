@@ -13,7 +13,9 @@ how the edit goes: on this device only, in place before the text leaves, or as t
 tools/forwards reads them), which is never edited, in Saved Messages too: a list of their own, so that a client reads
 them once it has the rule. "shown" cases (version 4, inbox #198) take what a client knows of a message (the chat, ours,
 its kind, the time it says it was sent and when it came here) and say the one moment it is dated by, wherever it is
-shown and in the head of a reply to it (section 2.4).
+shown and in the head of a reply to it (section 2.4). Version 5 (GRP-24, inbox #141): a group's file says the time it
+was sent, the `created` of its packets (docs/LARGE-FILES.md section 12, whole seconds), and is dated by it as a text of
+a group's history is (s12 to s16).
 
 What a case comes to is written by hand and must be what the reference says.
 """
@@ -240,6 +242,17 @@ def shown_cases():
                chat="group", ours=False, kind="text", sentMs=came + 3 * minute, arrivedMs=came)
     yield case("s11 a note of Saved Messages: when it was written", written,
                chat="saved", ours=True, kind="text", sentMs=written, arrivedMs=None)
+    # Version 5 (GRP-24, inbox #141): a group's file, its sentMs the `created` of its packets times 1000.
+    yield case("s12 a file of a group sent at 15:19 that came at 16:30: 15:19", written,
+               chat="group", ours=False, kind="file", sentMs=written, arrivedMs=came)
+    yield case("s13 a file of a group from an older sender, its created 0: when it came", came,
+               chat="group", ours=False, kind="file", sentMs=None, arrivedMs=came)
+    yield case("s14 a file of a group, its sender's clock ten minutes ahead: never after it came", came,
+               chat="group", ours=False, kind="file", sentMs=came + 10 * minute, arrivedMs=came)
+    yield case("s15 a file of ours in a group that waited in transit: when we sent it", written,
+               chat="group", ours=True, kind="file", sentMs=written, arrivedMs=None)
+    yield case("s16 a file forwarded into a group a day after it was sent: the time of the forward", came - 2 * minute,
+               chat="group", ours=False, kind="file", sentMs=came - 2 * minute, arrivedMs=came)
 
 
 # ---------------------------------------------------------------------------------------------------------------

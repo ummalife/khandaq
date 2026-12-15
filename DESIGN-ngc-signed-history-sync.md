@@ -148,8 +148,8 @@ Ids observed in use today, under `version=0x01`:
 | `0x01` | history-sync request |
 | `0x02` | history-sync text |
 | `0x03` | history-sync file |
-| `0x11` | group file, single-packet |
-| `0x12` | chunked file BEGIN |
+| `0x11` | group file, single-packet; the u32 at offset 40 is `created`, the time it was sent (docs/LARGE-FILES.md section 12) |
+| `0x12` | chunked file BEGIN; `created` at offset 40, the same |
 | `0x13` | chunked file CHUNK |
 | `0x14` | chunked file REQUEST |
 | `0x21` | live audio |

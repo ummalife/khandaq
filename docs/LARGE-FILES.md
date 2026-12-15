@@ -10,7 +10,9 @@ a person and in a group:
 - a file of theirs before its bytes are here, drawn as media, and why one stopped (section 11, task 24, 6 December
   2026);
 - a send to a group that asks first by the time it takes, not by the size of a file (section 3, task 24, D2, 9 December
-  2026).
+  2026);
+- the time a group's file was sent, in the packets that start it, and the moment every member dates it by (section 12,
+  GRP-24, 15 December 2026).
 
 The rules are given as a reference implementation with vectors in `tools/large-files/build_large_file_vectors.py`. That
 script writes `large_file_vectors.json`, and the tests of each client read that file. Run it with `--check` to compare
@@ -595,3 +597,74 @@ same tail. A voice note, a file and a file of v2 carry none.
 poster fills it blurred under the mark of section 11.1, the length of a video stands on it as on a video that is here,
 until the bytes come; then the picture of the file takes its place. In Khandaq Community the poster is drawn only after
 Show, as everything of a file of another member there; its shape and length may stand before.
+
+## 12. The time a group's file was sent (GRP-24)
+
+Decided on 15 December 2026 (inbox #141, parity GRP-24). A file of a group says when it was sent, and every member
+dates it by that time as it dates a text of the group's history (docs/MESSAGE-TIME-AND-EDITS.md section 2.4): the
+sender's moment, never later than the file came here. Until now each device dated a file of another member by when it
+came: a voice note sent at 15:19 to a member who was away said 16:30 there, and the quote of a file without a caption,
+which finds its file only within 5 s of the time its head carries (tools/replies, `sameTimeMs`, never wider), found
+nothing on a device that took the file more than 5 s apart from the one that replied.
+
+**The field.** The two v1 packets that start a file have held 4 bytes for this since TRIfA, at offset 40, right after
+the message id: `created`, whole seconds since 1970 in UTC, big-endian as every number of these packets. Every shipped
+client writes 0 there and none reads it (Android `HelperGroup.send_group_image` and
+`NgcGroupFileTransfer.buildBeginPacket`; iOS `appendCreateTimestampToData:` of `OCTNgcGroupFileTransfer.m`; the desktop
+`ngcBeginPacket` and the single packet of `core.cpp`).
+
+- **Single packet `01 11`**, a file of 1 to 36,701 bytes:
+
+  ```
+  magic(6) 66 77 88 11 34 35 | 01 | 11 | msgId(32) | created u32 | name(255, zero padded) | the file's bytes
+  ```
+
+  The file's bytes run to the end of the packet, so nothing can follow them.
+- **BEGIN `01 12`**, its 315 bytes and the tail of section 11.3:
+
+  ```
+  magic(6) 66 77 88 11 34 35 | 01 | 12 | msgId(32) | created u32 | name(255, zero padded)
+  | size u64 | chunkPayload u32 | chunks u32 [| the tail of section 11.3]
+  ```
+
+- Nothing else says a time. A CHUNK `01 13` holds its index at offset 40, a REQUEST `01 14` its count, and a BEGIN of
+  v2 `02 12` its `flags` (section 3): a file of v2 is dated by when its BEGIN came. A time for v2 would be a flag of
+  its own, a later version of this section.
+
+**Writing** (vectors `createdWrite`, `singleCreated`, `beginCreated`).
+- The sender writes in `created` the whole seconds of the moment its own row of the file is dated by
+  (docs/MESSAGE-TIME-AND-EDITS.md section 2.4, 1: ours when we sent it), so that it and every member date the file
+  alike.
+- 0, no time, for a moment before 1970 or past what 4 bytes hold (7 February 2106).
+- **One time for one file.** Every packet that starts the same file, under the same message id, carries the same
+  `created`: each BEGIN of it, to a member who comes later too, a resend of it, one after a restart of the app. It is
+  the time of the row, never the moment a packet goes.
+- **A member who passes the file on** through the history of the group (`01 03`, DESIGN-ngc-signed-history-sync.md
+  section 5.1) writes in its `ts` the moment it dates the file by (below): the sender's time, when the file said one,
+  goes on with it.
+- **A forward is a new file.** A file forwarded, to the same group or to another chat, goes under a new message id,
+  and its packets carry the time of the forward itself, never the time of the file it forwards (main, 15 December
+  2026). A forward dated by its original would come at the end of the log with the time of a day long past, among
+  the messages around it, and the times of the log would no longer run in order.
+
+**Reading** (vectors `createdRead`; docs/MESSAGE-TIME-AND-EDITS.md, the `shown` cases s12 to s16).
+- A receiver reads `created` from a `01 11` holding at least one byte of file after its 299 bytes, and from a `01 12`
+  of at least its 315 bytes. Any other packet says no time.
+- 0 says no time: the file is dated by when it came, as before.
+- Otherwise the file is dated by `created` × 1000, never later than it came here: min(`created` × 1000, when it came).
+  A clock of the sender's that runs ahead never dates a file after its arrival; one that runs behind dates it that far
+  back, as it does the sender's texts of the group's history (accepted on 14 December 2026).
+- When it came is the moment the receiver makes the file's row, as today: when its single packet came, or the first
+  BEGIN of it. A later BEGIN of a file whose row is here changes nothing of its time, whatever it says.
+- That moment is the file's wherever it is shown and in the head of a reply to it (docs/MESSAGE-TIME-AND-EDITS.md
+  section 2.4). The rest stays as each client has it: the order of the log and of the list of chats (a file takes its
+  place by when it came, at the end of the log for one that came late, on every client: main, 15 December 2026), the
+  unread mark and count, the notifications, auto-delete, and the days of the log.
+- A backup carries it: `sentAt` of a file's line (docs/PROFILE-BACKUP.md section 4.7), its `t` when it came.
+
+**Older clients.** They pass over `created` as they passed over the zeros: a file of a new sender is dated by when it
+came on an older client, and a file of an older sender, 0, by when it came on a new one. Nothing else in the packets
+changes, so files go between old and new clients both ways as before (section 8).
+
+Vectors: `createdWrite` (what a sender writes for a moment, a forward among them), `createdRead` (what a receiver reads
+from a packet), `singleCreated` and `beginCreated` (every byte of a `01 11` and of a `01 12` with their time).

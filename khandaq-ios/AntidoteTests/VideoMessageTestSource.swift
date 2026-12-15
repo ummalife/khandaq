@@ -225,3 +225,42 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
         return context.createCGImage(image, from: image.extent)
     }
 }
+
+/// KHANDAQ (APP-10, 16.12.2026): frames the test gives one by one (tick), in place of the screen's (CircleFrames).
+final class TestCircleFrames: CircleFrameSource {
+    /// Every source made since the test put this one in (use()).
+    static var made: [TestCircleFrames] = []
+    private var frame: (() -> Void)?
+
+    var running: Bool {
+        return frame != nil
+    }
+
+    /// CircleFrames takes its frames from new sources of this kind until restore().
+    static func use() {
+        made.removeAll()
+        CircleFrames.makeSource = {
+            let source = TestCircleFrames()
+            TestCircleFrames.made.append(source)
+            return source
+        }
+    }
+
+    static func restore() {
+        made.removeAll()
+        CircleFrames.makeSource = { DisplayLinkFrames() }
+    }
+
+    func start(_ frame: @escaping () -> Void) {
+        self.frame = frame
+    }
+
+    func stop() {
+        frame = nil
+    }
+
+    /// One frame of the screen.
+    func tick() {
+        frame?()
+    }
+}

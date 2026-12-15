@@ -541,7 +541,13 @@ final class VideoCircleView: UIView {
             return
         }
         let ms = left ?? content.lengthMs
-        timeLabel.text = AppDigits.local(VideoMessage.lengthText(durationMs: max(ms, 0)))
+        let words = AppDigits.local(VideoMessage.lengthText(durationMs: max(ms, 0)))
+        // KHANDAQ (APP-10, 16.12.2026): told once a frame while it plays, the plate takes new words, and is laid out
+        // again, only when its second changes.
+        guard timeLabel.text != words || timePlate.isHidden == content.here else {
+            return
+        }
+        timeLabel.text = words
         // Before it is here the length stands in the middle.
         timePlate.isHidden = !content.here
         setNeedsLayout()
@@ -656,7 +662,18 @@ final class VideoCirclePlayer {
     private(set) var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
     private var lengthMs = 0
-    private var timeObserver: Any?
+    /// KHANDAQ (APP-10, 16.12.2026): the ring and the time of the circle that plays with sound, once a frame of the
+    /// screen, reading the player's time once a frame, where a time observer stepped them every 50 ms.
+    private lazy var frames = CircleFrames { [weak self] in
+        guard let self = self, self.withSound, !self.isPaused, let player = self.player else {
+            return
+        }
+        self.tick(player.currentTime())
+    }
+    /// Whether its frames step it now: for the tests.
+    var stepsOnceAFrame: Bool {
+        return frames.isRunning
+    }
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
     private var voiceObserver: NSObjectProtocol?
@@ -752,9 +769,7 @@ final class VideoCirclePlayer {
         watchStatus(of: item, id: id)
         let length = CMTimeGetSeconds(item.asset.duration)
         lengthMs = length.isFinite ? Int(length * 1_000) : 0
-        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { [weak self] time in
-            self?.tick(time)
-        }
+        frames.start()
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
             self?.playedToTheEnd(id: id)
         }
@@ -771,11 +786,13 @@ final class VideoCirclePlayer {
         isPaused = !isPaused
         if isPaused {
             player.pause()
+            frames.stop()
             view?.showPlayback(.paused)
         }
         else {
             player.play()
             playingSince = Date()
+            frames.start()
             view?.showPlayback(.withSound)
         }
     }
@@ -802,10 +819,7 @@ final class VideoCirclePlayer {
     func stopAll() {
         let view = self.view
         let wasPlaying = currentId != nil
-        if let observer = timeObserver {
-            player?.removeTimeObserver(observer)
-        }
-        timeObserver = nil
+        frames.stop()
         if let observer = endObserver {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -1178,5 +1192,89 @@ enum VideoCircleImages {
         }
         covers.setObject(made, forKey: name)
         return made
+    }
+}
+
+/// KHANDAQ (APP-10, 16.12.2026): what sends CircleFrames its frames: a CADisplayLink in the app (DisplayLinkFrames),
+/// the tests' own.
+protocol CircleFrameSource: AnyObject {
+    /// Calls `frame` once a frame of the screen, from the next one on, on the main thread, until stop().
+    func start(_ frame: @escaping () -> Void)
+    func stop()
+}
+
+/// KHANDAQ (APP-10, 16.12.2026): a step once a frame of the screen, from the frame after start() until stop(), at the
+/// rate the screen draws at (120 Hz on a screen with ProMotion): the ring of a circle that plays with sound
+/// (VideoCirclePlayer) and of one that records (VideoMessageSession), which a time observer of 50 ms and each picture
+/// of the camera stepped. On the main thread, as Android's CircleFrames steps from the Choreographer.
+final class CircleFrames {
+    /// The source of the frames of a start; the tests put their own.
+    static var makeSource: () -> CircleFrameSource = { DisplayLinkFrames() }
+
+    private let step: () -> Void
+    private var source: CircleFrameSource?
+
+    init(step: @escaping () -> Void) {
+        self.step = step
+    }
+
+    deinit {
+        source?.stop()
+    }
+
+    var isRunning: Bool {
+        return source != nil
+    }
+
+    /// Steps from the next frame on, once a frame; a start while it runs adds nothing.
+    func start() {
+        guard source == nil else {
+            return
+        }
+        let source = CircleFrames.makeSource()
+        self.source = source
+        source.start { [weak self] in
+            self?.frame()
+        }
+    }
+
+    /// No step after this one, also when a step stops it.
+    func stop() {
+        source?.stop()
+        source = nil
+    }
+
+    private func frame() {
+        guard source != nil else {
+            return
+        }
+        step()
+    }
+}
+
+/// The frames of the screen: a CADisplayLink in the common modes of the main run loop, so it steps while the
+/// conversation scrolls too, asking for the highest rate the screen has.
+final class DisplayLinkFrames: NSObject, CircleFrameSource {
+    private var link: CADisplayLink?
+    private var frame: (() -> Void)?
+
+    func start(_ frame: @escaping () -> Void) {
+        stop()
+        self.frame = frame
+        let link = CADisplayLink(target: self, selector: #selector(onFrame))
+        let fastest = Float(max(UIScreen.main.maximumFramesPerSecond, 30))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: fastest, preferred: fastest)
+        link.add(to: .main, forMode: .commonModes)
+        self.link = link
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+        frame = nil
+    }
+
+    @objc private func onFrame() {
+        frame?()
     }
 }

@@ -26,6 +26,7 @@ final class VideoMessageRecordingTests: XCTestCase {
     }
 
     override func tearDown() {
+        TestCircleFrames.restore()
         VideoMessageRecorder.makeSource = { VideoMessageCamera() }
         VideoMessageAccess.statuses = {
             let status = { (status: AVAuthorizationStatus) -> VideoMessageAccess.Status in
@@ -200,6 +201,41 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertEqual(after, .preview, "elapsed \(elapsed)")
         XCTAssertNotNil(session.previewView)
         XCTAssertTrue(source.stopped)
+    }
+
+    /// KHANDAQ (APP-10, 16.12.2026): the ring of a recording steps once a frame of the screen, reading the time
+    /// recorded once a frame, where each picture of the camera stepped it: of a camera, by the clock since its first
+    /// picture, never past the minute. Its frames end with it.
+    func testTheRingOfARecordingStepsOnceAFrameByTheTimeRecorded() throws {
+        TestCircleFrames.use()
+        let source = SyntheticVideoMessageSource(seconds: 6, live: true)
+        VideoMessageRecorder.makeSource = { source }
+        let sent = SentList()
+        kept.append(sent)
+        let (session, _) = try host { sent.items.append($0) }
+        session.recordingBegan()
+        let deadline = Date(timeIntervalSinceNow: 10)
+        while session.recorder?.beganAt == nil && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertTrue(session.recordingFrames.isRunning)
+        let recorder = try XCTUnwrap(session.recorder)
+        let began = try XCTUnwrap(recorder.beganAt)
+        XCTAssertEqual(recorder.recordedMs(now: began + 2.5), max(2_500, recorder.elapsedMs))
+        XCTAssertEqual(recorder.recordedMs(now: began + 75), VideoMessage.Limits.maxMs, "never past the minute")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+        let frames = try XCTUnwrap(TestCircleFrames.made.last)
+        let before = recorder.recordedMs()
+        frames.tick()
+        let after = recorder.recordedMs()
+        let view = try XCTUnwrap(session.recordingView)
+        let shown = Int((view.progress * CGFloat(VideoMessage.Limits.maxMs)).rounded())
+        XCTAssertGreaterThanOrEqual(shown, before - 1)
+        XCTAssertLessThanOrEqual(shown, after + 1)
+        XCTAssertGreaterThan(shown, 0)
+        _ = try end(session, locked: true)
+        XCTAssertFalse(session.recordingFrames.isRunning, "its frames end with it")
+        XCTAssertFalse(frames.running)
     }
 
     func testARecordingUnderASecondSendsNothing() throws {

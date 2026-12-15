@@ -27,6 +27,7 @@ final class VideoMessagePlaybackTests: XCTestCase {
 
     override func tearDown() {
         VideoCirclePlayer.shared.stopAll()
+        TestCircleFrames.restore()
         VideoCircleAutoplay.conditions = { VideoCircleAutoplay.Conditions.now }
         worlds.forEach { $0.close() }
         worlds.removeAll()
@@ -170,6 +171,74 @@ final class VideoMessagePlaybackTests: XCTestCase {
         XCTAssertNotNil(ours.circleView.playerLayer?.player)
         let playing = [ours, theirs].filter { ($0.circleView.playerLayer?.player?.rate ?? 0) > 0 }
         XCTAssertLessThanOrEqual(playing.count, 1)
+    }
+
+    /// KHANDAQ (APP-10, 16.12.2026): CircleFrames steps once a frame from the frame after its start until its stop: one
+    /// source however often it starts, nothing before a frame, none after a stop, also a stop from a step.
+    func testCircleFramesStepOnceAFrameUntilTheyStop() throws {
+        TestCircleFrames.use()
+        var steps = 0
+        let frames = CircleFrames {
+            steps += 1
+        }
+        frames.start()
+        frames.start()
+        XCTAssertEqual(TestCircleFrames.made.count, 1, "one source however often it starts")
+        let source = try XCTUnwrap(TestCircleFrames.made.first)
+        XCTAssertEqual(steps, 0, "nothing before a frame")
+        source.tick()
+        source.tick()
+        XCTAssertEqual(steps, 2, "a step a frame")
+        frames.stop()
+        source.tick()
+        XCTAssertEqual(steps, 2, "none after a stop")
+        XCTAssertFalse(source.running)
+        XCTAssertFalse(frames.isRunning)
+
+        var stopping: CircleFrames?
+        stopping = CircleFrames {
+            steps += 1
+            stopping?.stop()
+        }
+        stopping?.start()
+        let last = try XCTUnwrap(TestCircleFrames.made.last)
+        last.tick()
+        last.tick()
+        XCTAssertEqual(steps, 3, "a step that stops them is the last")
+        stopping = nil
+    }
+
+    /// KHANDAQ (APP-10, 16.12.2026): the ring and the time of a circle that plays with sound step once a frame of the
+    /// screen, reading the player's time, where a time observer stepped them every 50 ms; paused, its frames stop, on
+    /// again they go on, and stopped, none.
+    func testTheRingOfACirclePlayedWithSoundStepsOnceAFrame() throws {
+        TestCircleFrames.use()
+        let world = try open()
+        world.updateAutoplay()
+        let cell = try world.cell(of: world.theirs)
+        try waitFor("here") { cell.playablePath != nil }
+        cell.circleView.onTap?()
+        let player = VideoCirclePlayer.shared
+        XCTAssertTrue(player.playsWithSound(id: world.theirs.uniqueIdentifier))
+        XCTAssertTrue(player.stepsOnceAFrame)
+        let frames = try XCTUnwrap(TestCircleFrames.made.last)
+        XCTAssertTrue(frames.running)
+        try waitFor("played a while", timeout: 10) {
+            CMTimeGetSeconds(player.player?.currentTime() ?? kCMTimeZero) > 0.3
+        }
+        cell.circleView.ring.strokeEnd = 0
+        frames.tick()
+        XCTAssertGreaterThan(cell.circleView.ring.strokeEnd, 0, "a frame puts the ring where it plays")
+        cell.circleView.onTap?()
+        XCTAssertTrue(player.isPaused)
+        XCTAssertFalse(player.stepsOnceAFrame, "paused, no frames")
+        XCTAssertFalse(frames.running)
+        cell.circleView.onTap?()
+        XCTAssertTrue(player.stepsOnceAFrame, "on again")
+        XCTAssertTrue(try XCTUnwrap(TestCircleFrames.made.last).running)
+        player.stopAll()
+        XCTAssertFalse(player.stepsOnceAFrame, "stopped, none")
+        XCTAssertFalse(try XCTUnwrap(TestCircleFrames.made.last).running)
     }
 
     func testATapPlaysItWithSoundGrownWithItsRingAndASecondTapPauses() throws {

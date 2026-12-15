@@ -420,6 +420,31 @@ PREVIEW_PER_MIN = int(os.environ.get("PUSH_PREVIEW_PER_MIN", "20"))
 _PREVIEW_RE = re.compile(r"^[A-Za-z0-9_-]{24,1400}$")   # base64url, no padding
 _PID_RE = re.compile(r"^[0-9a-f]{32}$")
 
+# KHANDAQ (NOT-03, docs/WAKE.md W10): how long the push services keep a wake for a device out of reach, when the
+# sender says so (`ttl` in the body of /wake, whole seconds). A call's wake is the reason: an "Incoming call" that
+# comes an hour late calls nobody. Absent, or not a whole number in range: the services' own (four weeks for FCM),
+# as before. The relay learns no more than that a lifetime was asked for.
+WAKE_TTL_MIN_SECONDS = 1
+WAKE_TTL_MAX_SECONDS = 24 * 3600
+
+
+def _ttl_of(value) -> int:
+    """The lifetime a wake's body asks for, in seconds, or 0 for none: wrong types and values are none, and the wake
+    goes as before (the relay's rule: fail toward delivery)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return 0
+    return value if WAKE_TTL_MIN_SECONDS <= value <= WAKE_TTL_MAX_SECONDS else 0
+
+
+def _with_ttl(payload: dict, ttl: int) -> dict:
+    """An FCM v1 message given its lifetime: `android.ttl` and the APNs `apns-expiration`; as it is for 0."""
+    if ttl <= 0:
+        return payload
+    message = payload["message"]
+    message.setdefault("android", {})["ttl"] = f"{ttl}s"
+    message.setdefault("apns", {}).setdefault("headers", {})["apns-expiration"] = str(int(time.time()) + ttl)
+    return payload
+
 
 def _th(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()[:32]
@@ -1175,7 +1200,7 @@ def _get_access_token() -> str:
     return creds.token
 
 
-def _send_fcm_v1(token: str, sender_pubkey: str = "") -> tuple[bool, str]:
+def _send_fcm_v1(token: str, sender_pubkey: str = "", ttl: int = 0) -> tuple[bool, str]:
     if not FCM_SERVICE_ACCOUNT_FILE or not os.path.isfile(FCM_SERVICE_ACCOUNT_FILE):
         return False, "FCM_SERVICE_ACCOUNT_FILE not configured"
 
@@ -1219,11 +1244,11 @@ def _send_fcm_v1(token: str, sender_pubkey: str = "") -> tuple[bool, str]:
             },
         }
     }
-    return _fcm_v1_post(token, payload)
+    return _fcm_v1_post(token, _with_ttl(payload, ttl))
 
 
 def _preview_payload(token: str, sender_pubkey: str, preview: str, pid: str,
-                     repeat: bool) -> dict:
+                     repeat: bool, ttl: int = 0) -> dict:
     """
     KHANDAQ (0.2.64): the FCM v1 message for a wake that carries an encrypted preview.
 
@@ -1263,17 +1288,17 @@ def _preview_payload(token: str, sender_pubkey: str, preview: str, pid: str,
                 "content-available": 1,
             }},
         }
-    return {"message": {"token": token, "data": data, "android": {"priority": "HIGH"}, "apns": apns}}
+    return _with_ttl({"message": {"token": token, "data": data, "android": {"priority": "HIGH"}, "apns": apns}}, ttl)
 
 
 def _send_preview(token: str, sender_pubkey: str, preview: str, pid: str,
-                  repeat: bool) -> tuple[bool, str]:
+                  repeat: bool, ttl: int = 0) -> tuple[bool, str]:
     """KHANDAQ (0.2.64): deliver a preview wake (or its silent repeat)."""
     if not FCM_SERVICE_ACCOUNT_FILE or not os.path.isfile(FCM_SERVICE_ACCOUNT_FILE):
         # The legacy FCM API has no way to say "data-only for Android, an alert for iOS" in one
         # message. A relay still on it gives the ordinary wake: no preview, nothing lost.
-        return _send_wake(token, sender_pubkey)
-    return _fcm_v1_post(token, _preview_payload(token, sender_pubkey, preview, pid, repeat))
+        return _send_wake(token, sender_pubkey, ttl)
+    return _fcm_v1_post(token, _preview_payload(token, sender_pubkey, preview, pid, repeat, ttl))
 
 
 def _fcm_v1_post(token: str, payload: dict) -> tuple[bool, str]:
@@ -1375,9 +1400,10 @@ def _send_fcm_legacy(token: str, sender_pubkey: str = "") -> tuple[bool, str]:
     return True, "ok"
 
 
-def _send_wake(token: str, sender_pubkey: str = "") -> tuple[bool, str]:
+def _send_wake(token: str, sender_pubkey: str = "", ttl: int = 0) -> tuple[bool, str]:
     if FCM_SERVICE_ACCOUNT_FILE and os.path.isfile(FCM_SERVICE_ACCOUNT_FILE):
-        return _send_fcm_v1(token, sender_pubkey)
+        return _send_fcm_v1(token, sender_pubkey, ttl)
+    # The legacy API, closed by Google: a lifetime is not passed on to it.
     return _send_fcm_legacy(token, sender_pubkey)
 
 
@@ -1862,7 +1888,7 @@ def _route_token(route: str) -> tuple[str, str | None]:
 
 
 def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, cap: str = "", path: str = "wake",
-                  preview: str = "", pid: str = "", route: str = ""):
+                  preview: str = "", pid: str = "", route: str = "", ttl: int = 0):
     """
     The wake path, shared by the legacy query-string endpoint and the JSON one.
 
@@ -1962,7 +1988,7 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
         if decision == "coalesced":
             return jsonify({"success": 1, "coalesced": 1}), 200
         if decision in ("first", "repeat"):
-            ok, detail = _send_preview(token, sender_pubkey, preview, pid, decision == "repeat")
+            ok, detail = _send_preview(token, sender_pubkey, preview, pid, decision == "repeat", ttl)
             if not ok:
                 _release_preview_slot(token, pid, decision, previous_last_ts)
                 for secret_value in (token, preview, pid, route):
@@ -1982,7 +2008,7 @@ def _deliver_wake(token_raw: str, sender_raw: str, *, allow_query_auth: bool, ca
     if not _claim_coalesce_slot(token):
         return jsonify({"success": 1, "coalesced": 1}), 200
 
-    ok, detail = _send_wake(token, sender_pubkey)
+    ok, detail = _send_wake(token, sender_pubkey, ttl)
     if not ok:
         _release_coalesce_slot(token)  # send failed → let the retry through
         # KHANDAQ (audit: keep token redaction in ALL error paths). `detail` can carry up to 200
@@ -2114,8 +2140,11 @@ def wake_json():
     if not isinstance(preview, str) or not isinstance(pid, str):
         preview, pid = "", ""
 
+    # KHANDAQ (NOT-03, docs/WAKE.md W10): how long the push services may keep it; not signed, as the preview is not.
+    ttl = _ttl_of(body.get("ttl"))
+
     return _deliver_wake(token, sender or "", allow_query_auth=False, cap=cap or "",
-                         path="route" if route else "json_post", preview=preview, pid=pid, route=route)
+                         path="route" if route else "json_post", preview=preview, pid=pid, route=route, ttl=ttl)
 
 
 # ---------------------------------------------------------------------------

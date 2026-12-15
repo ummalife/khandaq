@@ -35,6 +35,10 @@ The relay:
   phone); the relay forwards it as FCM data `khq_pv`/`khq_pid`, de-duplicates by a hash of
   (token, pid) for at most six hours, and never logs either. Format and test vectors:
   [PUSH_PREVIEWS.md](PUSH_PREVIEWS.md)
+- May receive a **lifetime** (`ttl`, whole seconds, 1 to 86400) in the `/wake` body: how long the push services keep
+  the wake for a device out of reach (FCM v1 `android.ttl`, APNs `apns-expiration`). A call's wake is what it is for
+  (WAKE.md W10): an "Incoming call" an hour late calls nobody. Another value, or none, leaves the services' own, as
+  before; like the preview it is not signed. It tells the relay no more than that a lifetime was asked for.
 - Does **not** receive full Tox IDs (address + checksum/nospam)
 - May receive an optional **sender public key** (64 hex chars) via `&from=` — forwarded in FCM `data` as `sender_pubkey` / `from` so the app can open the right chat
 - Does **not** receive receiver Tox ID
@@ -58,7 +62,7 @@ address carries it today (the per-contact capability of `/register`, `DESIGN-pus
 | `POST /route` (new route) | `{"token", "cap", "cid", "nonce"}` | `200 {"r", "ttl_days"}`; `403` without a challenge, `400` for a wrong or expired one |
 | `POST /route` (refresh) | `{"token", "cap", "r"}` | `200 {"r", "ttl_days", "refreshed": 1}`: the same route, no challenge |
 | `POST /route/revoke` | `{"cap"}` | `200 {"revoked": 0 or 1}` |
-| `POST /wake` | `{"r", "sender", "cap", "preview", "pid"}`, or the route as `?r=` | as a token wake; `404 {"error": "unknown route"}` for a route the relay does not hold |
+| `POST /wake` | `{"r", "sender", "cap", "preview", "pid", "ttl"}`, or the route as `?r=` | as a token wake; `404 {"error": "unknown route"}` for a route the relay does not hold |
 
 - `cap` in `/route` is the space's **route capability**: 22 to 128 base64url characters (the clients mint 32 random
   bytes), kept by the space and never given to a contact. It owns the route. It is not one of the per-contact

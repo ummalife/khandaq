@@ -20,6 +20,7 @@
 #include "message.h"
 #include "friend.h"
 #include "src/core/core.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airmodel.h"
 
 #include <algorithm>
@@ -171,7 +172,14 @@ Message MessageProcessor::processIncomingCoreMessage(bool isAction, QString cons
         auto sanitizedNameMention = sharedParams.getSanitizedNameMention();
         auto pubKeyMention = sharedParams.getPublicKeyMention();
         // Only the words the author wrote count: a reply's header and quote name whom it answers.
-        const int ownStart = Air::ownWordsStart(ret.content);
+        // KHANDAQ (15.12.2026, inbox #171): and the header lines of a forward name whom it came
+        // from: the line of a forwarded file that named us took the fill of a mention, and so stood
+        // apart from its picture in a group.
+        int ownStart = Air::ownWordsStart(ret.content);
+        const Air::ForwardHeaders forward = Air::forwardLineHeaders(ret.content.mid(ownStart));
+        if (!forward.said.isEmpty()) {
+            ownStart += forward.bodyStart;
+        }
         const QString ownWords = ret.content.mid(ownStart);
 
         for (auto const& mention : {nameMention, sanitizedNameMention, pubKeyMention}) {

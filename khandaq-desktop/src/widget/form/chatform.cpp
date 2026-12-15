@@ -1327,7 +1327,12 @@ void ChatForm::sendWaitedWords(const QVector<Air::WordsAfterFile::Words>& words)
         offeredNotEntered.clear();
     }
     for (const Air::WordsAfterFile::Words& one : words) {
-        messageDispatcher.sendMessage(one.isAction, one.text);
+        if (!one.wireId.isEmpty()) {
+            // KHANDAQ (inbox #171): the line of a forwarded file, under the tag of its line.
+            messageDispatcher.sendAlbumCaption(one.text, one.wireId, one.fileId);
+        } else {
+            messageDispatcher.sendMessage(one.isAction, one.text);
+        }
     }
 }
 
@@ -1450,8 +1455,19 @@ void ChatForm::sendFilesAsChosen(const QStringList& paths, const QString& captio
         if (grouped && !album.captionId.isEmpty()) {
             messageDispatcher.sendAlbumCaption(words, album.captionId, album.itemIds.last());
         } else if (!lineId.isEmpty()) {
-            // The line of a forwarded file, by the tag of its line as its msgV3 id.
-            messageDispatcher.sendAlbumCaption(words, lineId, alone);
+            // The line of a forwarded file, by the tag of its line as its msgV3 id. KHANDAQ (the
+            // pass by hand of 15.12.2026): after the entry of its file, as the words of a Send are
+            // (sendWordsAfterFile), so that it stands under the picture as its caption, here and
+            // on the person's device: it went before the file's offer, and stood over it.
+            Air::WordsAfterFile::Words line;
+            line.text = words;
+            line.wireId = lineId;
+            line.fileId = alone;
+            if (wordsAfterFiles.hold(going.last().path, line)) {
+                wordsAfterWait.start();
+            } else {
+                messageDispatcher.sendAlbumCaption(words, lineId, alone);
+            }
         } else {
             // KHANDAQ (MED-07): after the entry of the last file, which they caption.
             sendWordsAfterFile(false, words, going.last().path);

@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <QByteArray>
 #include <QSet>
 #include <QString>
 #include <QVector>
@@ -40,6 +41,13 @@ public:
     {
         bool isAction = false;
         QString text;
+        /**
+         * KHANDAQ (15.12.2026, inbox #171): the line of a forwarded file goes as words do, after the
+         * entry of its file: wireId, the tag of the line, is its msgV3 id, and fileId the id of its
+         * file (Air::FileLine); both empty for words of a Send.
+         */
+        QByteArray wireId;
+        QByteArray fileId;
     };
 
     /** A Send begins: only its files may hold its words back. */
@@ -48,6 +56,8 @@ public:
     void offered(const QString& path);
     /** The words wait for the file at path; false, and they go at once, when it was not offered. */
     bool hold(const QString& path, bool isAction, const QString& text);
+    /** As above, for words that carry ids of their own (the line of a forwarded file). */
+    bool hold(const QString& path, const Words& words);
     /** The offer of the file at path went: the words that waited for it, in their order. */
     QVector<Words> started(const QString& path);
     /** The offer of a file of that name failed: the words of the first one so named, in their order. */

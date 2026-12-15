@@ -24,6 +24,8 @@
 #include "src/core/toxpk.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airfileline.h"
+#include "src/model/air/airforward.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airstart.h"
 #include "src/model/friend.h"
@@ -90,6 +92,31 @@ public:
     void confirmExecutableOpen(const QFileInfo&) override {}
 };
 
+/** The dispatcher of the test's chat, which keeps the ids each line of a forwarded file went with (inbox #171). */
+class LineDispatcher : public NotesDispatcher
+{
+public:
+    using NotesDispatcher::NotesDispatcher;
+
+    std::pair<DispatchedMessageId, DispatchedMessageId>
+    sendAlbumCaption(const QString& content, const QByteArray& captionId, const QByteArray& lastItemId) override
+    {
+        lines.append({captionId, lastItemId});
+        return NotesDispatcher::sendAlbumCaption(content, captionId, lastItemId);
+    }
+
+    /** The tag of each line and the id of its file, in order. */
+    QVector<QPair<QByteArray, QByteArray>> lines;
+};
+
+/** The chat with the person, whose Forward of a file with its line the test calls (inbox #171). */
+class LineForm : public ChatForm
+{
+public:
+    using ChatForm::ChatForm;
+    using ChatForm::sendForwardedWithLine;
+};
+
 /** A friend number toxcore of the test never gave anyone. */
 constexpr uint32_t personNumber = 7;
 const ToxPk personKey(QByteArray::fromHex(
@@ -126,6 +153,7 @@ private slots:
     void theRowSaysWhenTheLastTextWasSent();
     void theWordsOfAPictureWaitForItsOffer();
     void theWordsOfAPictureWaitForItsEntry();
+    void theLineOfAForwardedPictureWaitsForItsEntry();
 
 private:
     /** What the form asked toxcore to send, in order: true for typing, false for stopped. */
@@ -195,8 +223,8 @@ void TestChatTyping::init()
     person->setName(QStringLiteral("Amina"));
     dialogs.reset(new ContentDialogManager(*friendList));
     log.reset(new SessionChatLog(profile->getCore(), *friendList, groupList));
-    dispatcher.reset(new NotesDispatcher(nullptr));
-    form.reset(new ChatForm(*profile, person, *log, *dispatcher, *documents, *smileys, *camera,
+    dispatcher.reset(new LineDispatcher(nullptr));
+    form.reset(new LineForm(*profile, person, *log, *dispatcher, *documents, *smileys, *camera,
                             *settings, style, messages, *dialogs, *friendList, groupList));
     column.reset(new QWidget());
     columnLayout = new ContentLayout(*settings, style, column.get());
@@ -632,6 +660,50 @@ void TestChatTyping::theWordsOfAPictureWaitForItsEntry()
     // Its own entry: the words go after it.
     log->onFileUpdated(self, offered);
     QTRY_COMPARE(went, QStringList{QStringLiteral("Our garden")});
+    disconnect(listening);
+}
+
+/**
+ * KHANDAQ (inbox #171, the pass by hand of 15.12.2026): the line of a forwarded picture goes after the picture's
+ * entry, as the words of a Send that took it do (MED-07), so that it stands under the picture as its caption, here and
+ * on the person's device: it went before the file's offer and stood over the picture, a text of its own.
+ */
+void TestChatTyping::theLineOfAForwardedPictureWaitsForItsEntry()
+{
+    personComesOnline();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("photo_5a6b7c8d.jpg"));
+    QImage picture(64, 48, QImage::Format_RGB32);
+    picture.fill(Qt::darkCyan);
+    QVERIFY(picture.save(path, "JPG"));
+    QStringList went;
+    const QMetaObject::Connection listening =
+        connect(dispatcher.get(), &IMessageDispatcher::messageSent, this,
+                [&went](DispatchedMessageId, const Message& message) { went.append(message.content); });
+    const QString line = Air::forwardMark() + QStringLiteral("Forwarded from Bilal\nThe sea at dawn");
+    static_cast<LineForm*>(form.get())->sendForwardedWithLine({path}, line, false);
+    // The core of the test knows no such friend and has told the form of a failed offer: that is put away, and the
+    // offer goes as it does with a person who is there.
+    QCoreApplication::removePostedEvents(form.get(), QEvent::MetaCall);
+    QTest::qWait(200);
+    QVERIFY2(went.isEmpty(), "the line went before the offer of its file");
+    CoreFile* const coreFile = profile->getCore().getCoreFile();
+    ToxFile offered(0, personNumber, QFileInfo(path).fileName(), path, static_cast<uint64_t>(QFileInfo(path).size()),
+                    ToxFile::SENDING);
+    offered.resumeFileId = Air::FileLine::makeTag(QByteArray::fromHex("0102030405060708"), Air::FileLine::fileIndex);
+    emit coreFile->fileSendStarted(offered);
+    QTest::qWait(200);
+    QVERIFY2(went.isEmpty(), "the line went before the entry of its file");
+    log->onFileUpdated(profile->getCore().getSelfPublicKey(), offered);
+    QTRY_COMPARE(went, QStringList{line});
+    // Under the tag of the line, the forward id of the file the form sent.
+    const QVector<QPair<QByteArray, QByteArray>>& lines = static_cast<LineDispatcher*>(dispatcher.get())->lines;
+    QCOMPARE(lines.size(), 1);
+    QVERIFY(Air::FileLine::isLineTag(lines.first().first));
+    QVERIFY(Air::FileLine::saysALineFollows(lines.first().second));
+    QCOMPARE(Air::FileLine::readTag(lines.first().first).forwardId,
+             Air::FileLine::readTag(lines.first().second).forwardId);
     disconnect(listening);
 }
 

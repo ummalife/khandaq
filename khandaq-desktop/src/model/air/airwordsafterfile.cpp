@@ -35,13 +35,20 @@ void WordsAfterFile::offered(const QString& path)
 
 bool WordsAfterFile::hold(const QString& path, bool isAction, const QString& text)
 {
+    Words words;
+    words.isAction = isAction;
+    words.text = text;
+    return hold(path, words);
+}
+
+bool WordsAfterFile::hold(const QString& path, const Words& words)
+{
     if (path.isEmpty() || !offeredPaths.contains(path)) {
         return false;
     }
     Held made;
     made.path = path;
-    made.words.isAction = isAction;
-    made.words.text = text;
+    made.words = words;
     held.append(made);
     return true;
 }

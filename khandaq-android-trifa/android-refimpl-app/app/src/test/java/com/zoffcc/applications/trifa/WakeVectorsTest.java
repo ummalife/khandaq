@@ -24,15 +24,14 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 
 import static org.junit.Assert.assertEquals;
 
 /**
  * KHANDAQ (NOT-03, docs/WAKE.md section 6): every vector of tools/wake/wake_vectors.json, read from the repository,
- * against what Android does today. Each case where it still differs is named below and in WAKE.md, section 1, "Next"
- * for Android, and the test is green while the cases that differ are exactly those. A case that comes to agree, or one
- * that starts to differ, turns it red. The addresses agree since 15.12.2026 (WakeAddress, A1 to A7).
+ * against what Android does. Each case where it differs would be named below and in WAKE.md, section 1, and the test is
+ * green while the cases that differ are exactly those; none is left: the addresses agree since 15.12.2026 (WakeAddress,
+ * A1 to A7), the answers and the schedules since 15.12.2026 too (WakePlan, which WakeService runs).
  *
  * <p>What is compared, family by family:
  * <ul>
@@ -42,16 +41,10 @@ import static org.junit.Assert.assertEquals;
  * compared too.</li>
  * <li>requests: the body of KhandaqPush.buildWakeRequest byte for byte, and its signature of the id it read, our key
  * and the time (the private hmacSha256Hex, read by reflection, under the test secret).</li>
- * <li>answers: what Android does with each status (PushBackoffPolicy: wakeAttemptUsed, the backoff of 429, the -1 of a
- * call that got no answer).</li>
- * <li>schedules: the wakes Android's rules give for the profile in time, by the adapter below over its pure parts
- * (PushBackoffPolicy.slotToSend over its WAKE_SLOTS_MS, its 429 backoff per address) and the two loops of
- * TrifaToxService as their code has them, read on 14.12.2026: a text that could not go (the contact offline) wakes
- * once as it is written, or once our node is online (send_or_resend_pending_messages, sent_push below 1); a text that
- * went with its msgV3 id and has no receipt is woken at its slots from its sending, one wake a pass of 5 s for all of a
- * contact's due texts (resend_push_for_v3_messages), whether the contact is online or not, while our node is online;
- * Wait and call wakes once as it starts; the slots used live in the database (they outlive a restart). The loops
- * themselves are not run here.</li>
+ * <li>answers: what a status of the relay means (WakePlan.meaningOf, W7).</li>
+ * <li>schedules: the wakes of the plan Android runs (WakePlan) for the profile in time, driven as the reference's run()
+ * drives its Plan: the events of a moment, then every wake due, each answered at once from the schedule's answers.
+ * How the service gives the plan its facts and sends its wakes is WakeServiceTest's.</li>
  * </ul>
  */
 @RunWith(RobolectricTestRunner.class)
@@ -70,38 +63,8 @@ public class WakeVectorsTest
     {
         DIFFERS.put("addresses", Arrays.asList());
         DIFFERS.put("requests", Arrays.asList());
-        DIFFERS.put("answers", Arrays.asList(
-                "400: used",
-                "401: used",
-                "403: used",
-                "404: used",
-                "410: used"));
-        DIFFERS.put("schedules", Arrays.asList(
-                "A message waits: a wake now, then the slots to 6 h, then nothing: [0s A through]",
-                "They come online at 3 min: the schedule ends: [0s A through]",
-                "Delivered or cancelled at 3 min: nothing waits, nothing more: [0s A through]",
-                "A new message 10 s after a wake: inside 45 s, skipped; its 45 s slot goes: [0s A through, 10s A through]",
-                "A new message 20 min later starts the slots again: [0s A through, 1200s A through]",
-                "Our node offline: nothing; back at 3 min: the last slot reached, not the ones missed: [180s A through]",
-                "Back after 20 min and refused (500): the 12 min slot, then the 30 min slot, never the ones missed: [1200s A used]",
-                "An address that came at 1 min takes the wake then: [60s A through]",
-                "An address older than 180 days wakes nobody: [15552000s A through]",
-                "404: the address is dead, nothing more: [0s A used]",
-                "410 and 400 too: [0s A used, 0s B used]",
-                "A dead address lives again with a new packet 181: [0s A used]",
-                "429: this address waits 1 min, then 2, then 4; the slot is kept: [0s A address_backoff]",
-                "429 of one contact does not hold another: [0s A address_backoff, 0s B through]",
-                "401: our signature, not the address: the whole profile waits, the address stays: [0s A used, 0s B through]",
-                "403 as 401, doubling: [0s A used]",
-                "500: the slot is used: [0s A used]",
-                "No answer: again in 60 s, the slot kept: [0s A none, 0s A none]",
-                "Wait and call wakes as a message does; its end ends it: [0s A through]",
-                "Wait and call while a message already waits: a new thing, a wake now: [0s A through, 600s A through]",
-                "Online contacts are not woken: [15s A through, 45s A through, 120s A through, 300s A through, 720s A through, 1800s A through, 3600s A through]",
-                "They go offline with a message of 5 min without its receipt: its 5 min slot now: [300s A through, 720s A through]",
-                "A restart with a message of 20 min: the 12 min slot at once, then 30 min: [1205s A through]",
-                "The contact removed: nothing more: [0s A through]",
-                "Two contacts keep their own slots: [0s A through, 60s B through]"));
+        DIFFERS.put("answers", Arrays.asList());
+        DIFFERS.put("schedules", Arrays.asList());
     }
 
     private static JsonObject vectors() throws Exception
@@ -258,23 +221,10 @@ public class WakeVectorsTest
 
     // ------------------------------------------------------------------------------------------------- answers
 
-    /** What Android does with a status of the relay, in the words of W7. */
+    /** What Android does with a status of the relay, in the words of W7 (WakePlan.meaningOf). */
     static String androidMeaning(final int status)
     {
-        if (status < 0)
-        {
-            // send_wake_request returns -1: nothing used, the next pass tries again.
-            return "none";
-        }
-        if (status >= 200 && status < 300)
-        {
-            return "through";
-        }
-        if (status == 429)
-        {
-            return "address_backoff";
-        }
-        return PushBackoffPolicy.wakeAttemptUsed(status) ? "used" : "none";
+        return org.khandaq.messenger.WakePlan.meaningOf(status).name;
     }
 
     @Test
@@ -305,51 +255,30 @@ public class WakeVectorsTest
 
     // ------------------------------------------------------------------------------------------------- schedules
 
-    /** One text of ours to a contact, as Android keeps it. */
-    static final class Text
+    /**
+     * The wakes of Android's plan (WakePlan, which WakeService runs) for a schedule, as "time contact meaning", driven
+     * as the reference's run() drives its Plan: the start, then at each moment the events of that moment, then every
+     * wake due, each answered at once from the schedule's answers; then the next moment an event or the plan names.
+     */
+    static List<String> plan(final JsonObject schedule)
     {
-        final long sent;
-        /** It went with its msgV3 id (the contact was online): the slots of resend_push_for_v3_messages. */
-        final boolean withId;
-        int sentPush;
-        boolean done;
-
-        Text(final long sent, final boolean withId)
-        {
-            this.sent = sent;
-            this.withId = withId;
-        }
-    }
-
-    static final class Person
-    {
-        boolean online;
-        boolean address = true;
-        final List<Text> texts = new ArrayList<>();
-    }
-
-    /** Android's rules for a profile in time (see the class comment); the wakes as "time contact meaning". */
-    static List<String> android(final JsonObject schedule)
-    {
-        PushBackoffPolicy.resetAllForTest();
+        final org.khandaq.messenger.WakePlan plan = new org.khandaq.messenger.WakePlan();
         final long startMs = schedule.get("startMs").getAsLong();
         final long endMs = schedule.get("endMs").getAsLong();
         final JsonObject start = schedule.getAsJsonObject("start");
-        final Map<String, Person> people = new TreeMap<>();
-        final boolean[] node = {start.get("node").getAsBoolean()};
+        plan.setNodeOnline(start.get("node").getAsBoolean());
         for (final Map.Entry<String, JsonElement> entry : start.getAsJsonObject("contacts").entrySet())
         {
             final JsonObject state = entry.getValue().getAsJsonObject();
-            final Person person = new Person();
-            person.online = state.has("online") && state.get("online").getAsBoolean();
-            person.address = !state.has("address") || state.get("address").getAsBoolean();
-            if (state.has("waiting") && state.get("waiting").getAsLong() > 0)
+            final String key = entry.getKey();
+            plan.setOnline(key, state.has("online") && state.get("online").getAsBoolean());
+            plan.setWaitingSince(key, state.has("waiting") ? state.get("waiting").getAsLong() : 0L);
+            plan.setCallSince(key, state.has("call") ? state.get("call").getAsLong() : 0L);
+            if (!state.has("address") || state.get("address").getAsBoolean())
             {
-                // Waiting since before the start: it went without its receipt or not, the vectors do not say; a text
-                // that waits at the start is one that could not go.
-                person.texts.add(new Text(state.get("waiting").getAsLong(), false));
+                plan.setAddress(key, state.has("addressAt") ? state.get("addressAt").getAsLong() : startMs,
+                                state.has("dead") && state.get("dead").getAsBoolean());
             }
-            people.put(entry.getKey(), person);
         }
         final List<Integer> answers = new ArrayList<>();
         for (final JsonElement answer : schedule.getAsJsonArray("answers"))
@@ -361,180 +290,76 @@ public class WakeVectorsTest
         {
             events.add(event.getAsJsonObject());
         }
-        events.sort((a, b) -> Long.compare(a.get("t").getAsLong(), b.get("t").getAsLong()));
+        events.sort((x, y) -> Long.compare(x.get("t").getAsLong(), y.get("t").getAsLong()));
         final List<String> wakes = new ArrayList<>();
+        long now = startMs;
         int at = 0;
-        // The loops run every 5 s; the events come at their times, between passes.
-        for (long now = startMs; now <= endMs; now += 5_000L)
+        while (true)
         {
-            while (at < events.size() && events.get(at).get("t").getAsLong() <= now)
+            while (at < events.size() && events.get(at).get("t").getAsLong() == now)
             {
-                final JsonObject event = events.get(at++);
-                final long t = event.get("t").getAsLong();
-                if (event.has("restart"))
-                {
-                    // The slots used are in the database; the backoffs of 429 are in memory.
-                    PushBackoffPolicy.resetAllForTest();
-                    node[0] = false;
-                    continue;
-                }
-                if (event.has("node"))
-                {
-                    node[0] = event.get("node").getAsBoolean();
-                    continue;
-                }
-                final String key = event.get("contact").getAsString();
-                final Person person = people.computeIfAbsent(key, k -> new Person());
-                if (event.has("online"))
-                {
-                    person.online = event.get("online").getAsBoolean();
-                    if (person.online)
-                    {
-                        // What could not go goes now, with its id; its receipt comes back.
-                        for (final Text text : person.texts)
-                        {
-                            if (!text.withId)
-                            {
-                                text.done = true;
-                            }
-                        }
-                    }
-                }
-                if (event.has("waiting"))
-                {
-                    final long waiting = event.get("waiting").getAsLong();
-                    if (waiting == 0)
-                    {
-                        for (final Text text : person.texts)
-                        {
-                            text.done = true;
-                        }
-                    }
-                    else
-                    {
-                        final Text text = new Text(waiting, person.online);
-                        person.texts.add(text);
-                        if (!text.withId && node[0] && person.address)
-                        {
-                            // HelperGeneric.tox_friend_send_message_wrapper: one wake as it is written.
-                            wake(wakes, answers, t, key, text);
-                        }
-                    }
-                }
-                if (event.has("call") && event.get("call").getAsLong() > 0 && person.address && !person.online)
-                {
-                    // Wait and call: once as it starts.
-                    wakeOnce(wakes, answers, t, key);
-                }
-                if (event.has("address"))
-                {
-                    if (event.get("address").getAsBoolean())
-                    {
-                        person.address = true;
-                    }
-                    else
-                    {
-                        people.remove(key);
-                    }
-                }
+                apply(plan, events.get(at));
+                at++;
             }
-            if (!node[0])
+            for (String key = plan.nextDueAt(now); key != null; key = plan.nextDueAt(now))
             {
-                continue;
+                final org.khandaq.messenger.WakePlan.Meaning meaning =
+                        org.khandaq.messenger.WakePlan.meaningOf(answers.remove(0));
+                plan.answer(key, meaning, now);
+                wakes.add(now + " " + key + " " + meaning.name);
             }
-            for (final Map.Entry<String, Person> entry : people.entrySet())
+            long next = plan.nextCheckAfter(now);
+            if (at < events.size())
             {
-                final String key = entry.getKey();
-                final Person person = entry.getValue();
-                if (!person.address)
-                {
-                    continue;
-                }
-                // send_or_resend_pending_messages: a text that could not go and never woke anyone.
-                boolean wokeUnsent = false;
-                for (final Text text : person.texts)
-                {
-                    if (!text.done && !text.withId && !person.online && text.sentPush < 1 && !wokeUnsent)
-                    {
-                        wokeUnsent = true;
-                        wake(wakes, answers, now, key, text);
-                        text.sentPush = 1;
-                    }
-                }
-                // resend_push_for_v3_messages: the texts with an id and no receipt, one wake for the due ones.
-                final List<Text> due = new ArrayList<>();
-                final List<Integer> slots = new ArrayList<>();
-                for (final Text text : person.texts)
-                {
-                    if (text.done || !text.withId || text.sentPush >= PushBackoffPolicy.WAKE_SLOTS_MS.length
-                        || text.sent >= now - PushBackoffPolicy.WAKE_SLOTS_MS[0])
-                    {
-                        continue;
-                    }
-                    final int slot = PushBackoffPolicy.slotToSend(text.sent, now, text.sentPush);
-                    if (slot >= 0)
-                    {
-                        due.add(text);
-                        slots.add(slot);
-                    }
-                }
-                if (!due.isEmpty())
-                {
-                    final String meaning = send(wakes, answers, now, key);
-                    if (meaning != null && !meaning.equals("none") && !meaning.equals("address_backoff"))
-                    {
-                        for (int index = 0; index < due.size(); index++)
-                        {
-                            due.get(index).sentPush = slots.get(index) + 1;
-                        }
-                    }
-                }
+                final long event = events.get(at).get("t").getAsLong();
+                next = (next < 0) ? event : Math.min(next, event);
             }
+            if (next < 0 || next > endMs)
+            {
+                break;
+            }
+            now = next;
         }
         return wakes;
     }
 
-    /** The URL of a contact's address, for the backoff of 429 per address. */
-    static String url(final String key)
+    /** One event of a schedule, as the reference's apply() reads it. */
+    static void apply(final org.khandaq.messenger.WakePlan plan, final JsonObject event)
     {
-        return KhandaqPush.ROUTE_URL_PREFIX + "0123456789abcdef0123456789abcd" + Integer.toHexString(key.hashCode() & 0xff);
-    }
-
-    /** A wake for one text as it is written: its slot counted used when the answer uses it. */
-    static void wake(final List<String> wakes, final List<Integer> answers, final long now, final String key,
-                     final Text text)
-    {
-        final String meaning = send(wakes, answers, now, key);
-        if (meaning != null && !meaning.equals("none") && !meaning.equals("address_backoff"))
+        if (event.has("restart"))
         {
-            text.sentPush += 1;
+            plan.restart();
+            return;
         }
-    }
-
-    static void wakeOnce(final List<String> wakes, final List<Integer> answers, final long now, final String key)
-    {
-        send(wakes, answers, now, key);
-    }
-
-    /** send_wake_request: inside a 429 backoff nothing goes (-1); the answer otherwise, as PushBackoffPolicy reads it. */
-    static String send(final List<String> wakes, final List<Integer> answers, final long now, final String key)
-    {
-        if (PushBackoffPolicy.shouldSkip(url(key), now))
+        if (event.has("node"))
         {
-            return null;
+            plan.setNodeOnline(event.get("node").getAsBoolean());
+            return;
         }
-        final int status = answers.isEmpty() ? 200 : answers.remove(0);
-        if (status == 429)
+        final String key = event.get("contact").getAsString();
+        if (event.has("online"))
         {
-            PushBackoffPolicy.recordTooManyRequests(url(key), now);
+            plan.setOnline(key, event.get("online").getAsBoolean());
         }
-        else if (status >= 200 && status < 300)
+        if (event.has("waiting"))
         {
-            PushBackoffPolicy.recordSuccess(url(key));
+            plan.setWaitingSince(key, event.get("waiting").getAsLong());
         }
-        final String meaning = androidMeaning(status);
-        wakes.add(now + " " + key + " " + meaning);
-        return meaning;
+        if (event.has("call"))
+        {
+            plan.setCallSince(key, event.get("call").getAsLong());
+        }
+        if (event.has("address"))
+        {
+            if (event.get("address").getAsBoolean())
+            {
+                plan.addressCameAt(key, event.get("t").getAsLong());
+            }
+            else
+            {
+                plan.removeContact(key);
+            }
+        }
     }
 
     @Test
@@ -551,7 +376,7 @@ public class WakeVectorsTest
                 final JsonArray w = wake.getAsJsonArray();
                 contract.add(w.get(0).getAsLong() + " " + w.get(1).getAsString() + " " + w.get(2).getAsString());
             }
-            final List<String> android = android(item);
+            final List<String> android = plan(item);
             if (!android.equals(contract))
             {
                 final String says = item.get("says").getAsString();

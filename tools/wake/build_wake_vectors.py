@@ -163,6 +163,11 @@ def backoff_ms(strikes):
     return min(BACKOFF_FIRST_MS << min(max(strikes, 1) - 1, 20), BACKOFF_MAX_MS)
 
 
+def miss_ms(misses):
+    """W7: how long the address waits after no answer, counting those in a row: 1 min, doubling, at most 2 h."""
+    return min(RETRY_MS << min(max(misses, 1) - 1, 20), BACKOFF_MAX_MS)
+
+
 def slot_to_send(newest, now, next_slot):
     """The last slot reached since newest, never one missed before it (Android's slotToSend); -1 for none."""
     if next_slot >= len(SLOTS_MS):
@@ -188,10 +193,13 @@ class Contact:
         # In memory only (W9): gone at a restart.
         self.newest = 0
         self.next_slot = 0
-        self.retry_at = 0
         self.last_through = None
+        # The address's waits (W7), as 429's: a new message does not end them; an answer, a new address or a restart
+        # does.
         self.strikes = 0
         self.blocked_until = 0
+        self.misses = 0        # no answer, in a row
+        self.retry_at = 0
 
 
 class Plan:
@@ -205,9 +213,9 @@ class Plan:
 
     def restart(self):
         for c in self.contacts.values():
-            c.newest = c.next_slot = c.retry_at = 0
+            c.newest = c.next_slot = 0
             c.last_through = None
-            c.strikes = c.blocked_until = 0
+            c.strikes = c.blocked_until = c.misses = c.retry_at = 0
         self.auth_strikes = self.auth_until = 0
 
     def usable(self, c, now):
@@ -217,10 +225,10 @@ class Plan:
         """The newest thing that waits for them, or 0 when the schedule ends (W6)."""
         newest = max(c.waiting, c.call)
         if c.online or newest == 0:
-            c.newest = c.next_slot = c.retry_at = 0
+            c.newest = c.next_slot = 0
             return 0
         if newest > c.newest:
-            c.newest, c.next_slot, c.retry_at = newest, 0, 0
+            c.newest, c.next_slot = newest, 0
         return newest
 
     def check(self, now, answers):
@@ -239,6 +247,9 @@ class Plan:
                 continue
             meaning = answer_of(answers.pop(0))
             made.append([now, key, meaning])
+            if meaning != "none":
+                # An answer: the relay is there, the waits of no answer end.
+                c.misses = c.retry_at = 0
             if meaning == "through":
                 c.next_slot, c.last_through, c.strikes = slot + 1, now, 0
                 self.auth_strikes = 0
@@ -253,7 +264,8 @@ class Plan:
             elif meaning == "dead":
                 c.dead = True
             else:
-                c.retry_at = now + RETRY_MS
+                c.misses += 1
+                c.retry_at = now + miss_ms(c.misses)
         return made
 
     def next_check(self, now):
@@ -287,7 +299,8 @@ def apply(plan, event):
         c.call = event["call"]
     if "address" in event:
         if event["address"]:
-            c.address_at, c.dead, c.strikes, c.blocked_until = event["t"], False, 0, 0
+            c.address_at, c.dead = event["t"], False
+            c.strikes = c.blocked_until = c.misses = c.retry_at = 0
         else:
             plan.contacts[event["contact"]] = Contact()
 
@@ -479,8 +492,18 @@ def schedule_cases():
          [401, 200, 200, 200, 200], 3 * MINUTE)
     case("403 as 401, doubling", one, [{"t": 0, "contact": "A", "waiting": 0}], [403, 403, 200, 200], 6 * MINUTE)
     case("500: the slot is used", one, [{"t": 0, "contact": "A", "waiting": 0}], [500, 502, 200], 3 * MINUTE)
-    case("No answer: again in 60 s, the slot kept", one, [{"t": 0, "contact": "A", "waiting": 0}],
+    case("No answer: again in 1 min, then in 2, the slot kept", one, [{"t": 0, "contact": "A", "waiting": 0}],
          [-1, -1, 200, 200], 3 * MINUTE)
+    case("No answer for hours (the relay blocked): the waits double, 1 min to 2 h, and stay at 2 h", one,
+         [{"t": 0, "contact": "A", "waiting": 0}], [-1] * 14, 10 * HOUR)
+    case("An answer ends the doubling: the next no answer waits 1 min again", one,
+         [{"t": 0, "contact": "A", "waiting": 0}], [-1, -1, -1, 500, -1, 200, 200], 20 * MINUTE)
+    case("The waits of no answer are the address's, as 429's: a new message waits for them too", one,
+         [{"t": 0, "contact": "A", "waiting": 0}, {"t": 2 * MINUTE, "contact": "A", "waiting": 2 * MINUTE}],
+         [-1, -1, 200, 200, 200], 5 * MINUTE)
+    case("A new packet 181 ends the waits of no answer", one,
+         [{"t": 0, "contact": "A", "waiting": 0}, {"t": 4 * MINUTE, "contact": "A", "address": True}],
+         [-1, -1, -1, 200, 200], 6 * MINUTE)
     case("Wait and call wakes as a message does; its end ends it", one,
          [{"t": 0, "contact": "A", "call": 0}, {"t": 4 * MINUTE, "contact": "A", "call": None}], [200] * 12, HOUR)
     case("Wait and call while a message already waits: a new thing, a wake now", one,

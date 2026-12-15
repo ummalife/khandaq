@@ -100,7 +100,11 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
   | 401, 403 | profile backoff | our signature, not the address: every wake of the profile waits 1 min, doubling, at most 2 h, and the log says so once per refusal; the address stays alive |
   | 400, 404, 410 | dead | the relay does not know the address: nothing goes to it until a new packet 181 replaces it |
   | other 3xx, 4xx, 5xx | used | the slot is used |
-  | none (network, timeout, TLS refused, an answer over 8 KiB) | none | the same slot again in 60 s |
+  | none (network, timeout, TLS refused, an answer over 8 KiB) | none | this address waits 1 min, doubling at each none in a row, at most 2 h, as for 429 (since 15.12.2026; 60 s each time before); any answer ends the doubling, and so do a new packet 181 and a start; the slot is kept |
+
+  A relay out of reach for hours (blocked where the user is, say) would otherwise be asked once a minute for every
+  contact that waits, at the cost of battery and traffic. The wait is the address's, as 429's: a new message does not
+  end it.
 
 - W8. At most 2 wakes in flight and one started a second for the whole profile; a contact whose wake is in flight
   is not woken again until its answer.

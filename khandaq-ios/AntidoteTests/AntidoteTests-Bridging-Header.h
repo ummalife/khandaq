@@ -54,6 +54,19 @@
 - (void)deleteObject:(OCTObject *)object;
 - (OCTChat *)getOrCreateChatWithFriend:(OCTFriend *)friend;
 - (RLMResults *)objectsWithClass:(Class)class predicate:(NSPredicate *)predicate;
+// MED-18 (15.12.2026): the rows of the files of a group, looked up in the profile: by their id, by their name while
+// they come, and one of ours a member's sync confirms (GroupFileFromDesktopTests).
+- (nullable OCTMessageAbstract *)groupMessageWithGroupMsgIdHashHex:(nonnull NSString *)groupMsgIdHashHex
+                                                              chat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupMessage(withGroupMsgIdHashHex:chat:));
+- (nullable OCTMessageAbstract *)groupIncompleteFileMessageForChat:(nonnull OCTChat *)chat
+                                                            peerId:(uint32_t)peerId
+                                                          fileName:(nonnull NSString *)fileName
+    NS_SWIFT_NAME(groupIncompleteFileMessage(for:peerId:fileName:));
+- (void)recordGroupSyncConfirmationForOutgoingFileWithHashHex:(nonnull NSString *)msgIdHashHex
+                                               ackerPubkeyHex:(nonnull NSString *)ackerPubkeyHex
+                                                       inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(recordGroupSyncConfirmationForOutgoingFile(withHashHex:ackerPubkeyHex:in:));
 - (OCTMessageAbstract *)addMessageWithFileNumber:(OCTToxFileNumber)fileNumber
                                         fileType:(OCTMessageFileType)fileType
                                         fileSize:(OCTToxFileSize)fileSize
@@ -611,6 +624,11 @@ void friendLosslessPacketCallback(void *cTox, uint32_t friendNumber, const uint8
 // GRP-09 (10.12.2026): whether a member is hidden here, and whether a file of a member comes by itself
 // (GroupHiddenMembersTests).
 - (BOOL)isGroupMemberHiddenWithKey:(nonnull NSString *)memberKey;
+// MED-18 (15.12.2026): how far a file of a member came, which its row shows (GroupFileFromDesktopTests).
+- (void)handleIncomingGroupFileProgressWithGroupNumber:(uint32_t)groupNumber
+                                              msgIdHex:(nonnull NSString *)msgIdHex
+                                              progress:(float)progress
+    NS_SWIFT_NAME(handleIncomingGroupFileProgress(withGroupNumber:msgIdHex:progress:));
 - (BOOL)takesIncomingGroupFileWithGroupNumber:(uint32_t)groupNumber
                            senderPublicKeyHex:(nonnull NSString *)senderPublicKeyHex
                                      fileName:(nonnull NSString *)fileName

@@ -552,16 +552,8 @@ final class GroupFileFromDesktopTests: XCTestCase {
     /// The packets of `name` and its caption through the groups submanager of the app, as toxcore hands them over when one
     /// of its runs brings the offer and the caption: the offer's callback, the caption's, then the chunks.
     private func assertTheCaptionStaysUnderThePhoto(named name: String, packets: [Data]) throws {
-        let bed = try GroupTestBed(peerName: "This phone")
-        self.bed = bed
-        let member = MembersTox.Peer(peerId: 1, key: Self.desktopKey, name: "Member", role: .user, online: true)
-        let tox = MembersTox(real: bed.tox, selfKey: String(repeating: "5E", count: 32), peers: [member])
-        let dataSource = MemberPacketsDataSource(tox: tox, realmManager: bed.realmManager, folder: incoming.path)
-        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
-        // The data source is weak: the test keeps it.
-        groups.setValue(dataSource, forKey: "dataSource")
-        self.dataSource = dataSource
-        self.groups = groups
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let member = try XCTUnwrap(tox.peers.first)
 
         let caption = "From the trip"
         groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: member.peerId, data: packets[0])
@@ -710,6 +702,168 @@ final class GroupFileFromDesktopTests: XCTestCase {
                                                                        bed.chat.uniqueIdentifier))
             .sortedResults(using: chatOrder)
         return (0..<messages.count).map { unsafeBitCast(messages.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    // MARK: - The row of a file of a member, found in the profile (MED-17 and MED-18, 15.12.2026)
+
+    /// A file of a member that the downloads rule leaves to a tap gets a row that waits for the tap
+    /// (WaitingConfirmation), and is found by its id. objcTox looked its row up in the default Realm, which holds
+    /// nothing in the app: the row stayed Loading with nothing coming, and its tap only stopped it. The tap asks the
+    /// group for the file; its sender sends it again, its BEGIN and its chunks, and they finish that row, which stays
+    /// the member's: a fetch knows no peer number.
+    func testTheRowOfAFileLeftToATapWaitsForItAndTheTapFetchesIt() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 13, offset: 5, modulus: 251)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let submanager = groups as AnyObject as! OCTSubmanagerGroups
+        submanager.groupFileComesByItself = { _, _, _ in false }
+
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
+        let row = try XCTUnwrap(try fileRows(in: bed).first)
+        XCTAssertEqual(row.messageFile?.fileType, .waitingConfirmation, "the row of a file left to a tap does not wait")
+        let found = bed.realmManager.groupMessage(withGroupMsgIdHashHex: Self.fileIdHex, chat: bed.chat)
+        XCTAssertEqual(found?.uniqueIdentifier, row.uniqueIdentifier, "the row is not found by its id")
+
+        // The tap.
+        try submanager.fetchGroupFile(forMessage: row)
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo)
+    }
+
+    /// A file of a member the person stopped while it came does not come by itself when its sender sends it again
+    /// (for another member, say). Its row not found, the rule of its BEGIN never saw it stopped: the BEGIN was taken,
+    /// and its chunks finished the stopped row.
+    func testAFileStoppedDoesNotComeByItselfWhenItsSenderSendsItAgain() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 19, offset: 7, modulus: 233)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let row = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        let cameByItself = Self.within(seconds: 2) { row.messageFile?.fileType != .canceled }
+        XCTAssertFalse(cameByItself, "a file the person stopped came by itself")
+        XCTAssertEqual(try fileRows(in: bed).count, 1)
+    }
+
+    /// A file of a member the person stopped while it came, asked for again (Download again), comes into its own row,
+    /// which stays the member's. Its row not found, the BEGIN of the fetch made a second row, of no peer (UINT32_MAX,
+    /// stored -1: one of ours by isOutgoing), which nothing finished.
+    func testAFileStoppedAndAskedForAgainComesIntoItsOwnRow() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 77, multiplier: 17, offset: 9, modulus: 241)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let (bed, tox, groups) = try submanagerOfMembers()
+        let row = try stoppedRow(of: packets, bed: bed, tox: tox, groups: groups)
+
+        // Download again; its sender sends the whole file.
+        try (groups as AnyObject as! OCTSubmanagerGroups).fetchGroupFile(forMessage: row)
+        for packet in packets {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        try assertTheFileCame(into: row, of: bed, whole: photo)
+    }
+
+    /// The row of the file of `packets`, which came in part and the person stopped (Cancel).
+    private func stoppedRow(of packets: [Data], bed: GroupTestBed, tox: MembersTox,
+                            groups: OCTSubmanagerGroupsImpl) throws -> OCTMessageAbstract {
+        for packet in packets.prefix(2) {
+            groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: packet)
+        }
+        XCTAssertTrue(Self.within(seconds: 10) { (try? self.fileRows(in: bed).count) == 1 }, "no row for the offer")
+        let row = try XCTUnwrap(try fileRows(in: bed).first)
+        XCTAssertEqual(row.messageFile?.fileType, .loading)
+        try (groups as AnyObject as! OCTSubmanagerGroups).stopGroupFile(forMessage: row)
+        XCTAssertEqual(row.messageFile?.fileType, .canceled)
+        return row
+    }
+
+    /// The lookups of the rows of the files of a group read the profile: a file of a member by its id, and by its name
+    /// while it comes; one of ours that the sync of a member confirms, then delivered. How far a file of a member came
+    /// shows on its row while it comes, and on no row of ours or one that waits for its tap. Each lookup read the
+    /// default Realm, which holds nothing in the app.
+    func testTheRowsOfTheFilesOfAGroupAreLookedUpInTheProfile() throws {
+        let (bed, _, groups) = try submanagerOfMembers()
+        let realmManager = bed.realmManager
+        let theirsId = String(repeating: "A1", count: 32)
+        let waitingId = String(repeating: "C3", count: 32)
+        let oursId = String(repeating: "B2", count: 32)
+        let sendingId = String(repeating: "D4", count: 32)
+        let theirs = try XCTUnwrap(realmManager.addGroupMessage(
+            withFileName: "plan.pdf", fileSize: 4_096, filePath: "", fileType: .loading, chat: bed.chat, peerId: 1,
+            fileUTI: nil, groupMsgIdHashHex: theirsId, groupTransferProgress: 0))
+        let waiting = try XCTUnwrap(realmManager.addGroupMessage(
+            withFileName: "notes.txt", fileSize: 512, filePath: "", fileType: .waitingConfirmation, chat: bed.chat,
+            peerId: 1, fileUTI: nil, groupMsgIdHashHex: waitingId, groupTransferProgress: 0))
+        let ours = try XCTUnwrap(realmManager.addGroupMessage(
+            withFileName: "route.pdf", fileSize: 2_048, filePath: "", fileType: .ready, chat: bed.chat, peerId: 0,
+            fileUTI: nil, groupMsgIdHashHex: oursId, groupTransferProgress: 1))
+        let sending = try XCTUnwrap(realmManager.addGroupMessage(
+            withFileName: "trip.mov", fileSize: 8_192, filePath: "", fileType: .loading, chat: bed.chat, peerId: 0,
+            fileUTI: nil, groupMsgIdHashHex: sendingId, groupTransferProgress: 0.25))
+
+        let byId = realmManager.groupMessage(withGroupMsgIdHashHex: theirsId.lowercased(), chat: bed.chat)
+        XCTAssertEqual(byId?.uniqueIdentifier, theirs.uniqueIdentifier, "a file of a member by its id")
+        let byName = realmManager.groupIncompleteFileMessage(for: bed.chat, peerId: 1, fileName: "PLAN.pdf")
+        XCTAssertEqual(byName?.uniqueIdentifier, theirs.uniqueIdentifier, "a file of a member by its name")
+
+        for id in [theirsId, waitingId, sendingId] {
+            groups.handleIncomingGroupFileProgress(withGroupNumber: UInt32(bed.group), msgIdHex: id, progress: 0.5)
+        }
+        XCTAssertEqual(theirs.messageFile?.groupTransferProgress ?? 0, 0.5, accuracy: 0.001, "a file of a member")
+        XCTAssertEqual(waiting.messageFile?.groupTransferProgress ?? 1, 0, accuracy: 0.001, "a file left to a tap")
+        XCTAssertEqual(sending.messageFile?.groupTransferProgress ?? 0, 0.25, accuracy: 0.001, "a file of ours")
+
+        XCTAssertFalse(ours.messageFile?.isDelivered ?? true)
+        realmManager.recordGroupSyncConfirmationForOutgoingFile(withHashHex: oursId, ackerPubkeyHex: Self.desktopKey,
+                                                               in: bed.chat)
+        XCTAssertEqual(ours.messageFile?.groupSyncConfirmations, 1)
+        XCTAssertTrue(ours.messageFile?.isDelivered ?? false, "a file of ours a member has is not delivered")
+    }
+
+    /// `row` is Ready with `data`, the one row of a file in the group, and still the member's.
+    private func assertTheFileCame(into row: OCTMessageAbstract, of bed: GroupTestBed, whole data: Data,
+                                   file: StaticString = #filePath, line: UInt = #line) throws {
+        let ready = Self.within(seconds: 15) { row.messageFile?.fileType == .ready }
+        XCTAssertTrue(ready, "the file did not come into its row", file: file, line: line)
+        let rows = try fileRows(in: bed)
+        let peers = rows.map { "\($0.groupSenderPeerId)\($0.isOutgoing() ? " (ours)" : "")" }
+        XCTAssertEqual(rows.count, 1, "a second row for the file, of the peers \(peers)", file: file, line: line)
+        XCTAssertEqual(row.groupSenderPeerId, 1, "the row is no longer the member's", file: file, line: line)
+        XCTAssertFalse(row.isOutgoing(), "the file of the member stands as ours", file: file, line: line)
+        let path = try XCTUnwrap(row.messageFile?.filePath(), "the row names no file", file: file, line: line)
+        let stored = FileManager.default.contents(atPath: path)
+        XCTAssertEqual(stored, data, "not the file its sender sent", file: file, line: line)
+    }
+
+    /// A groups submanager of the app on a bed of its own, whose group has one member: the desktop's key, as peer 1.
+    private func submanagerOfMembers() throws -> (GroupTestBed, MembersTox, OCTSubmanagerGroupsImpl) {
+        let bed = try GroupTestBed(peerName: "This phone")
+        self.bed = bed
+        let member = MembersTox.Peer(peerId: 1, key: Self.desktopKey, name: "Member", role: .user, online: true)
+        let tox = MembersTox(real: bed.tox, selfKey: String(repeating: "5E", count: 32), peers: [member])
+        let dataSource = MemberPacketsDataSource(tox: tox, realmManager: bed.realmManager, folder: incoming.path)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        // The data source is weak: the test keeps it.
+        groups.setValue(dataSource, forKey: "dataSource")
+        self.dataSource = dataSource
+        self.groups = groups
+        return (bed, tox, groups)
+    }
+
+    /// The rows of files of the group of `bed`, of the app's copy of the class (OwnCaptionOrderTests says why).
+    private func fileRows(in bed: GroupTestBed) throws -> [OCTMessageAbstract] {
+        let messageClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageFile != nil",
+                                    bed.chat.uniqueIdentifier)
+        let files = try XCTUnwrap(bed.realmManager.objects(with: messageClass, predicate: predicate))
+        return (0 ..< files.count).map { unsafeBitCast(files.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
     }
 
     private struct Entry {

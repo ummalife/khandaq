@@ -10091,6 +10091,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // (a file sent again after a restart, which the transfer no longer remembers; a re-served copy of our own file)
     // added a second, loading row that no completion finished. The test that row is finished is asked of the
     // manager's Realm here; the rest of the lookup stays as it was.
+    // KHANDAQ (15.12.2026, MED-18): the lookup below reads the manager's Realm as well now.
     // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a full picture with the id of a preview this device
     // got as a new member takes its place: the preview's row takes the transfer, as a resumed one does.
     const BOOL replacesPreview = [self isNewMemberHistoryPreviewInChat:chat msgIdHex:msgIdHex];
@@ -10162,8 +10163,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             file.fileType = OCTMessageFileTypeLoading;
             file.groupTransferProgress = 0.0f;
         }];
+        // KHANDAQ (15.12.2026, MED-18): a fetch (a tap, fetchGroupFileForMessage:) opens the assembly with no peer
+        // number, UINT32_MAX, and the row keeps the one of its BEGIN: stored, UINT32_MAX reads -1, and a row of -1 is
+        // one of ours (OCTMessageAbstract isOutgoing), so the file of the member stood as ours.
         [realmManager updateObject:existing withBlock:^(OCTMessageAbstract *abstract) {
-            abstract.groupSenderPeerId = peerId;
+            if (peerId != UINT32_MAX) {
+                abstract.groupSenderPeerId = peerId;
+            }
             abstract.dateInterval = abstract.dateInterval;
         }];
         [self freezeGroupFileSenderOnMessage:existing
@@ -10421,7 +10427,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     OCTChat *chat = [self chatForGroupNumber:groupNumber createIfNeeded:NO];
     OCTMessageAbstract *message = chat ? [realmManager groupMessageWithGroupMsgIdHashHex:msgIdHex chat:chat] : nil;
 
-    if (! message || message.messageFile.fileType == OCTMessageFileTypeReady) {
+    // KHANDAQ (15.12.2026, MED-18): the row of a file of a member that comes. A file of ours tells its row how far it
+    // went itself (the progress of sendFileAtPath:), and nothing comes for a row that waits, was stopped or is here
+    // whole.
+    if (! message || [message isOutgoing] || message.messageFile.fileType != OCTMessageFileTypeLoading) {
         return;
     }
 

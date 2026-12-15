@@ -469,6 +469,7 @@ private slots:
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
+    void aFileOfTheGroupKeepsWhatItWasWhenItEnded();
     void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
     void aFileOfTheHistoryStandsAtItsOwnTime();
     void ourOldFileOfferedAgainMovesItsEntry();
@@ -478,6 +479,7 @@ private slots:
     void theSearchLooksThroughTheHistoryNotLoaded();
     void theSearchStepsALateFileOfAMemberWhereItCame();
     void aSearchOfTwentyThousandLooksOffTheMainThread();
+    void aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -3634,6 +3636,54 @@ QStringList firstHandContents(const QVector<History::FirstHandRow>& rows)
 } // namespace
 
 /**
+ * KHANDAQ (15.12.2026): a file of the group that came whole, and ours that went whole, keep what
+ * they were then (History::FirstHandRow::fileStamp), which a serve of the history checks before it
+ * gives a new member the file.
+ */
+void TestChatHistory::aFileOfTheGroupKeepsWhatItWasWhenItEnded()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 from = now.addSecs(-3600).toMSecsSinceEpoch();
+    const qint64 until = now.addSecs(3600).toMSecsSinceEpoch();
+    const QString theirsPath = dir.filePath(QStringLiteral("photo.jpg"));
+    const QString oursPath = dir.filePath(QStringLiteral("plan.pdf"));
+    for (const QString& path : {theirsPath, oursPath}) {
+        QFile out(path);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(QByteArray(1234, 'k')), qint64{1234});
+    }
+    ToxFile theirs = offeredFile(1, QByteArray(32, 'p'), QStringLiteral("photo.jpg"),
+                                 ToxFile::RECEIVING);
+    theirs.setFilePath(theirsPath);
+    chatHistory->onFileUpdated(maryam, theirs);
+    theirs.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, theirs);
+    ToxFile ours = offeredFile(2, QByteArray(32, 'u'), QStringLiteral("plan.pdf"),
+                               ToxFile::SENDING);
+    ours.setFilePath(oursPath);
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    ours.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    history->sync();
+    QCoreApplication::processEvents();
+
+    QTRY_COMPARE_WITH_TIMEOUT(history->firstHandRows(family, from, until, 0).size(), 2, 5000);
+    int stamped = 0;
+    for (const History::FirstHandRow& row : history->firstHandRows(family, from, until, 0)) {
+        const QString path = row.messageId == QByteArray(32, 'p') ? theirsPath : oursPath;
+        QCOMPARE(row.filePath, path);
+        QVERIFY(row.fileStamp == Air::fileStampAt(path));
+        QCOMPARE(row.fileStamp.bytes, qint64{1234});
+        QVERIFY(row.fileStamp.modifiedMs >= 0);
+        ++stamped;
+    }
+    QCOMPARE(stamped, 2);
+}
+
+/**
  * KHANDAQ (inbox #137, 04.12.2026): what the history keeps first-hand for a serve of the group
  * (docs/DESIGN-history-new-members.md rule 37): a text that came live, under its author and the id
  * the group gave it; ours that toxcore took at once, and a caption that waited for its file once
@@ -3968,6 +4018,45 @@ void TestChatHistory::aFileAnotherMemberRelayedNamesNobodyAfterARestartToo()
         QCOMPARE(unconfirmed, (QStringList{QStringLiteral("claimed.jpg"),
                                            QStringLiteral("stopped.jpg")}));
     }
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file of a person put where the person chose (Save as) keeps that in its
+ * row while it is interrupted: the conversation opened at the next start finds its entry so, which
+ * an offer of it again goes on with (Air::OfferFacts::placeChosen). One the app placed does not.
+ */
+void TestChatHistory::aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart()
+{
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    const QByteArray chosenId(32, 'c');
+    const QByteArray placedId(32, 'a');
+    {
+        ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                                  groupList, &entryStore);
+        for (const QByteArray& id : {chosenId, placedId}) {
+            const bool chosen = id == chosenId;
+            const QString name = chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3");
+            ToxFile file = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
+            personHistory.onFileUpdated(maryam, file);
+            file.placeChosen = chosen;
+            file.status = ToxFile::TRANSMITTING;
+            personHistory.onFileUpdated(maryam, file);
+            file.status = ToxFile::BROKEN;
+            personHistory.onFileUpdated(maryam, file);
+        }
+        history->sync();
+        QCoreApplication::processEvents();
+    }
+    ChatHistory reopened(person, history.get(), idHandler, *settings, waiting, friendList,
+                         groupList, &entryStore);
+    ToxFile shown;
+    QVERIFY(reopened.findFileEntry(chosenId, ToxFile::RECEIVING, &shown));
+    QCOMPARE(shown.status, ToxFile::BROKEN);
+    QVERIFY(shown.placeChosen);
+    QVERIFY(reopened.findFileEntry(placedId, ToxFile::RECEIVING, &shown));
+    QCOMPARE(shown.status, ToxFile::BROKEN);
+    QVERIFY(!shown.placeChosen);
 }
 
 int main(int argc, char* argv[])

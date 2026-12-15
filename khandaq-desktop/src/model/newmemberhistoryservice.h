@@ -20,6 +20,7 @@
 #pragma once
 
 #include "src/core/icorenewmemberhistory.h"
+#include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airnewmemberhistory.h"
 
@@ -71,6 +72,11 @@ public:
         QString fileName;
         QString filePath;
         qint64 fileSize = 0;
+        /**
+         * KHANDAQ (15.12.2026): what the file was when it came whole or went
+         * (History::FirstHandRow::fileStamp); unknown for a row kept before that.
+         */
+        ToxFile::Stamp fileStamp;
         /**
          * KHANDAQ (task 31, docs/AUTO-DELETE.md section 8, rule 1): the end of the row (02 68),
          * which goes privately right before it, as it came; empty for a row without one.

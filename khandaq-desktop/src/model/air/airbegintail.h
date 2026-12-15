@@ -109,7 +109,12 @@ QByteArray ofFile(const QString& path, const QString& name);
  */
 namespace Kept {
 constexpr int limit = 512;
-void keep(const QByteArray& fileId, const Tail& tail);
+/**
+ * KHANDAQ (15.12.2026): from names who began the file (its group and its member, as the core puts
+ * them): the first to begin a file id keeps it, and a tail from anyone else under that id is not
+ * kept. One without a tail keeps the id all the same.
+ */
+void keep(const QByteArray& fileId, const Tail& tail, const QByteArray& from = QByteArray());
 Tail of(const QByteArray& fileId);
 /** The bytes of the tail of one of ours, as its BEGIN carries them; empty for none. */
 void keepOurs(const QByteArray& fileId, const QByteArray& tailBytes);

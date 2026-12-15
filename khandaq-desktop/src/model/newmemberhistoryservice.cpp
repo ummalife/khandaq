@@ -22,6 +22,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 
 #include <QBuffer>
@@ -53,6 +54,20 @@ QByteArray fileBytes(const QString& path, qint64 most)
     }
     const QByteArray bytes = file.readAll();
     return bytes.size() == file.size() ? bytes : QByteArray();
+}
+
+/**
+ * KHANDAQ (15.12.2026): whether the file of a row is still the one it kept: as long as the row
+ * says, and, where its stamp is known, not changed since it came whole or went
+ * (Air::isSameSource). A file changed since, or another one at its path, is not.
+ */
+bool stillItsFile(const NewMemberHistoryService::ServedRow& row)
+{
+    const ToxFile::Stamp now = Air::fileStampAt(row.filePath);
+    if (row.fileStamp.modifiedMs >= 0) {
+        return Air::isSameSource(row.fileStamp, row.fileSize, now);
+    }
+    return now.bytes >= 0 && now.bytes == row.fileSize;
 }
 
 /**
@@ -418,6 +433,9 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
     if (!row.endBefore.isEmpty()) {
         out.append(row.endBefore);
     }
+    // KHANDAQ (15.12.2026): a file that is no longer the one its row kept goes as one that cannot
+    // be read: not at all.
+    const QString path = form == NMH::formText || stillItsFile(row) ? row.filePath : QString();
     switch (form) {
     case NMH::formText: {
         // The desktop does not sign: its own texts go as 01 02 only (rule 37).
@@ -429,7 +447,7 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
         break;
     }
     case NMH::formWhole: {
-        QByteArray bytes = fileBytes(row.filePath, Air::syncFileMaxBytes);
+        QByteArray bytes = fileBytes(path, Air::syncFileMaxBytes);
         // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 1): a photo or a video goes on to a new member clean, as a
         // forward does; one that cannot be cleaned does not go.
         if (Air::MediaClean::isMediaName(row.fileName)) {
@@ -444,7 +462,7 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
         break;
     }
     case NMH::formVoice: {
-        const QByteArray bytes = fileBytes(row.filePath, NMH::voiceMax);
+        const QByteArray bytes = fileBytes(path, NMH::voiceMax);
         if (bytes.isEmpty() || row.fileId.size() != 32) {
             break;
         }
@@ -468,7 +486,7 @@ QVector<QByteArray> NewMemberHistoryService::packetsOf(const Job& job, const Ser
     case NMH::formPreview: {
         int width = 0;
         int height = 0;
-        const QByteArray jpeg = previewOf(row.filePath, &width, &height);
+        const QByteArray jpeg = previewOf(path, &width, &height);
         if (jpeg.isEmpty() || row.fileId.size() != 32) {
             break;
         }

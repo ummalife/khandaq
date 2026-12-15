@@ -316,6 +316,11 @@ public:
         QString fileName;
         QString filePath;
         qint64 fileSize = 0;
+        /**
+         * KHANDAQ (15.12.2026): of a file, what it was when it came whole or went (its end,
+         * setFileFinished); unknown (-1) for one kept before that.
+         */
+        ToxFile::Stamp fileStamp;
     };
 
 public:
@@ -401,9 +406,10 @@ public:
     /**
      * KHANDAQ (0.2.57): what a row keeps of a stamp (ToxFile::Stamp) where an ended file keeps its
      * hash, which nothing reads back: a file of ours that stopped keeps what it was when it went,
-     * for Send again after a restart.
+     * for Send again after a restart. KHANDAQ (15.12.2026): placeChosen, of a file the person put
+     * where they chose, under a mark of its own.
      */
-    static QByteArray stampRecord(const ToxFile::Stamp& stamp);
+    static QByteArray stampRecord(const ToxFile::Stamp& stamp, bool placeChosen = false);
     /**
      * KHANDAQ (PRF-02): the queries a restore of a backup writes a row of a chat with into a new
      * database (src/persistence/profilebackuprestore.cpp), as the rows of addNewMessage,
@@ -443,10 +449,11 @@ public:
      * KHANDAQ (0.2.57): the row of an incoming file that was accepted says interrupted (BROKEN),
      * with the path it goes to and what tells that file (stamp, kept where an ended file keeps its
      * hash), until its end writes it again: after a restart, what came of it is known, and an offer
-     * of it goes on from there.
+     * of it goes on from there. KHANDAQ (15.12.2026): with whether the person chose that place
+     * (placeChosen, ToxFile::placeChosen), read back with the row.
      */
     void setFileUnderway(const ChatId& chatId, const QByteArray& fileId, const QString& filePath,
-                         const ToxFile::Stamp& stamp = ToxFile::Stamp());
+                         const ToxFile::Stamp& stamp = ToxFile::Stamp(), bool placeChosen = false);
     /**
      * KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): the row of a file of a member says how
      * far it got until its end writes it again (setFileFinished). BROKEN while it comes: read after

@@ -411,8 +411,9 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             if (friendChat && file.direction == ToxFile::RECEIVING
                 && underwayFiles.value(file.resumeFileId) != underway) {
                 underwayFiles.insert(file.resumeFileId, underway);
+                // KHANDAQ (15.12.2026): with whether the person chose its place (Save as).
                 history->setFileUnderway(chat.getPersistentId(), file.resumeFileId,
-                                         file.filePath, file.stamp);
+                                         file.filePath, file.stamp, file.placeChosen);
             }
             // KHANDAQ (MED-20, docs/LARGE-FILES.md section 11.2): a file of a member, once it
             // comes, is in its row as interrupted, once, until its end writes the row again:
@@ -448,6 +449,12 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 // KHANDAQ (0.2.57): a file of ours that stopped keeps what it was when it went
                 // instead, so Send again after a restart knows whether it is still that file.
                 kept = History::stampRecord(file.stamp);
+            }
+            // KHANDAQ (15.12.2026): a file of a group that came whole, or went, keeps what it was
+            // then: a serve of the history gives a new member that file and no other
+            // (NewMemberHistoryService).
+            if (isSuccess && !friendChat && !file.filePath.isEmpty()) {
+                kept = History::stampRecord(Air::fileStampAt(file.filePath));
             }
             // KHANDAQ (05.12.2026, K-01): a file another member relayed keeps that mark there.
             if (unconfirmedFile(file)) {

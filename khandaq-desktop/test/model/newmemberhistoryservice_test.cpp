@@ -22,6 +22,7 @@
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
+#include "src/model/air/airmedia.h"
 #include "src/model/air/airmediaclean.h"
 #include "src/model/air/airnewmemberhistory.h"
 
@@ -240,6 +241,7 @@ private slots:
     void aPreviewAndAVoiceNoteStoredCountAsRowsOfTheServe();
     void theSettingIsTheFoundersAloneAndTheirsIsTold();
     void aPhotoGoesToANewMemberClean();
+    void onlyTheFileItsRowKeptGoesToANewMember();
 
 private:
     std::unique_ptr<Air::LocalStore> store;
@@ -820,6 +822,70 @@ void TestNewMemberHistoryService::aPhotoGoesToANewMemberClean()
     QVERIFY(!preview.jpeg.contains("harbour"));
     QVERIFY(!preview.jpeg.contains("KQ-7 Pro"));
     QVERIFY(!preview.jpeg.contains("Exif"));
+}
+
+/**
+ * KHANDAQ (15.12.2026): a file of a serve goes only while it is the file its row kept: one changed
+ * since it came or went (its stamp) does not go, nor, for a row kept before stamps, one that is no
+ * longer as long as the row says; the others go as before.
+ */
+void TestNewMemberHistoryService::onlyTheFileItsRowKeptGoesToANewMember()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto put = [&dir](const QString& name, const QByteArray& bytes) {
+        const QString path = dir.filePath(name);
+        QFile out(path);
+        return out.open(QIODevice::WriteOnly) && out.write(bytes) == bytes.size() ? path
+                                                                                 : QString();
+    };
+    const QString same = put(QStringLiteral("same.txt"), "the plan of the house");
+    const QString changed = put(QStringLiteral("changed.txt"), "the plan of the house");
+    const QString unstamped = put(QStringLiteral("unstamped.txt"), "the plan of the yard");
+    const QString shorter = put(QStringLiteral("shorter.txt"), "the plan of the roof");
+    QVERIFY(!same.isEmpty() && !changed.isEmpty() && !unstamped.isEmpty() && !shorter.isEmpty());
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const auto fileRow = [now](char id, const QString& path, qint64 size) {
+        NewMemberHistoryService::ServedRow row;
+        row.timeMs = now - 3600 * 1000 + id;
+        row.author = key(7);
+        row.authorName = QStringLiteral("Author 7");
+        row.isFile = true;
+        row.fileId = QByteArray(32, id);
+        row.fileName = QStringLiteral("plan.txt");
+        row.filePath = path;
+        row.fileSize = size;
+        return row;
+    };
+    NewMemberHistoryService::ServedRow sameRow = fileRow('a', same, 21);
+    sameRow.fileStamp = Air::fileStampAt(same);
+    NewMemberHistoryService::ServedRow changedRow = fileRow('b', changed, 21);
+    changedRow.fileStamp = Air::fileStampAt(changed);
+    {
+        // Other words of the same length, written a minute later.
+        QFile out(changed);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write("the plan of the barns"), qint64{21});
+        // Written out first: a write the close flushed would make the time of its change now.
+        QVERIFY(out.flush());
+        QVERIFY(out.setFileTime(QDateTime::fromMSecsSinceEpoch(changedRow.fileStamp.modifiedMs)
+                                    .addSecs(60),
+                                QFileDevice::FileModificationTime));
+    }
+    QVERIFY(!(changedRow.fileStamp == Air::fileStampAt(changed)));
+    rows = {sameRow, changedRow, fileRow('c', unstamped, 20), fileRow('d', shorter, 99)};
+    store->holdNewMemberHistory(chatId, NMH::settingVisible);
+    QSignalSpy ended(service.get(), &NewMemberHistoryService::serveEnded);
+    service->onPacket(groupNumber, ToxPk(key(9)),
+                      NMH::request(79, now / 1000 - NMH::windowSeconds, 0, NMH::mostRows, 0),
+                      false);
+    QTRY_COMPARE(ended.count(), 1);
+
+    QStringList served;
+    for (const QByteArray& packet : net->packetsOf(0x03, 0x01)) {
+        served.append(QString::fromLatin1(packet.mid(8, 1)));
+    }
+    QCOMPARE(served, (QStringList{QStringLiteral("a"), QStringLiteral("c")}));
 }
 
 QTEST_GUILESS_MAIN(TestNewMemberHistoryService)

@@ -116,6 +116,7 @@ private slots:
     void filesFromAContactGoToTheirFolder();
     void filesGoToTheChosenFolderElseDownloads();
     void theSaveQuestionOpensInAFolderThatIsThere();
+    void theSaveQuestionSuggestsTheLastPartOfTheNameInItsFolder();
     void neverLeavesFilesWaiting();
     void aNewInstallationDownloadsFilesUpTo200Megabytes();
     void theUpdateTurnsDownloadsOnOnce();
@@ -209,6 +210,26 @@ void TestAirPreferences::theSaveQuestionOpensInAFolderThatIsThere()
     folders.remove(downloads);
     QCOMPARE(Air::saveQuestionFolder(globalFolder, downloads, home, isFolder), home);
     QCOMPARE(Air::saveQuestionFolder(QString(), QString(), home, isFolder), home);
+}
+
+/**
+ * KHANDAQ (15.12.2026): the question where to save a file suggests it in the folder it opens in,
+ * under the last part of the name its sender gave, whatever path that name holds; a name with no
+ * last part of its own suggests the folder alone.
+ */
+void TestAirPreferences::theSaveQuestionSuggestsTheLastPartOfTheNameInItsFolder()
+{
+    const QString plan = downloads + QStringLiteral("/plan.pdf");
+    QCOMPARE(Air::saveQuestionPath(downloads, QStringLiteral("plan.pdf")), plan);
+    QCOMPARE(Air::saveQuestionPath(downloads, QStringLiteral("Plans/2027/plan.pdf")), plan);
+    QCOMPARE(Air::saveQuestionPath(downloads, QStringLiteral("../../Documents/plan.pdf")), plan);
+    QCOMPARE(Air::saveQuestionPath(downloads, QStringLiteral("/files/chosen/plan.pdf")), plan);
+    QCOMPARE(Air::saveQuestionPath(home, QStringLiteral(".plan")),
+             home + QStringLiteral("/.plan"));
+    for (const QString& name : {QString(), QStringLiteral("."), QStringLiteral(".."),
+                                QStringLiteral("../.."), QStringLiteral("Plans/")}) {
+        QCOMPARE(Air::saveQuestionPath(downloads, name), downloads);
+    }
 }
 
 void TestAirPreferences::neverLeavesFilesWaiting()

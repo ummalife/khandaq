@@ -20,6 +20,7 @@
 #include "airpreferences.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QLocale>
 
 namespace Air {
@@ -88,6 +89,15 @@ QString saveQuestionFolder(const QString& globalFolder, const QString& downloads
         return downloads;
     }
     return home;
+}
+
+QString saveQuestionPath(const QString& folder, const QString& fileName)
+{
+    const QString name = QFileInfo(fileName).fileName();
+    if (name.isEmpty() || name == QLatin1String(".") || name == QLatin1String("..")) {
+        return folder;
+    }
+    return QDir(folder).filePath(name);
 }
 
 QString folderLabel(const QString& folder, const QString& downloads, const QString& downloadsName,

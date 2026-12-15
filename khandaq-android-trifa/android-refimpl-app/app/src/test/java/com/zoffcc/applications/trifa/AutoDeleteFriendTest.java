@@ -464,6 +464,31 @@ public class AutoDeleteFriendTest
     }
 
     @Test
+    public void talkback_names_nobody_before_a_service_line_of_the_timer()
+    {
+        // MSG-34 by hand (15.12.2026): a line of their change, a local row of ours as every line is, was heard as
+        // "You, 9:28 PM, Alpha34 set messages to auto-delete after 2 minutes".
+        final Message line = theirs(NOW, NOW);
+        line.direction = 1;
+        line.message_id = -1;
+        line.resend_count = AutoDeleteFriend.LINE_RESEND_COUNT;
+        assertFalse("a service line names nobody", AirTranscript.speaksAuthor(line));
+        final Message ours = theirs(NOW, NOW);
+        ours.direction = 1;
+        assertTrue("a text of ours is said to be ours", AirTranscript.speaksAuthor(ours));
+        assertTrue("a text of theirs is said to be theirs", AirTranscript.speaksAuthor(theirs(NOW, NOW)));
+        final Message call = theirs(NOW, NOW);
+        call.direction = 1;
+        call.message_id = -1;
+        call.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
+        assertFalse("a call line names nobody, as before", AirTranscript.speaksAuthor(call));
+        final Message note = theirs(NOW, NOW);
+        note.tox_friendpubkey = FavoritesChatHelper.CHAT_ID;
+        note.direction = 1;
+        assertFalse("a note of Saved Messages names nobody, as before", AirTranscript.speaksAuthor(note));
+    }
+
+    @Test
     public void ends_that_wait_are_bounded_for_each_contact()
     {
         final long now = System.currentTimeMillis();

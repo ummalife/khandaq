@@ -258,6 +258,8 @@ public class AutoDeleteWiringTest
         has("AirTranscript.java", "look(views, m.id, AirBubbleRow.Side.CENTER, AirBubbleLayout.Kind.LINE,"
                                   + " AirBubbleFill.SERVICE);");
         has("AirTranscript.java", "serviceLine(views, line);");
+        // TalkBack says whose an entry is only of one that has an author (MSG-34 by hand, 15.12.2026).
+        has("AirTranscript.java", "if (speaksAuthor(m))");
         has("AirMessagePopup.java",
             "final boolean callRow = HelperMessageEdit.isLocalCallLogRow(m) || AutoDeleteFriend.isLine(m);");
         has("AirRepository.java", "if (message.direction != 1 || HelperMessageEdit.isLocalCallLogRow(message) ||"

@@ -4077,6 +4077,9 @@ public class MessageListActivity extends KqActivity
         {
             airPanel.searchHoldsTheField(takes);
         }
+        // The bar of a reply or an edit begun stands over the field, out of its view: it waits under the search
+        // with the field, and comes back with it.
+        ChatReplyPreviewController.searchHoldsTheField(takes);
     }
 
     /** KHANDAQ (MSG-13): the log changed and settled: an open search looks again (MessageListFragment). */

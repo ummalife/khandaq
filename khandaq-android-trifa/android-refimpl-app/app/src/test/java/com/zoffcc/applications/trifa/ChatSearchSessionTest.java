@@ -348,6 +348,39 @@ public class ChatSearchSessionTest
         assertTrue(body(screen, "messageSearchView.setOnCloseListener(").contains("exitGroupSearchMode();"));
     }
 
+    /**
+     * The bar of a reply or an edit begun (chat_reply_preview_bar) stands over the field, out of the field's own view:
+     * under an open search it stayed over the bar of the steps (the walk of 15.12.2026). It waits under the search now,
+     * one begun while the search is open too, and comes back with the field.
+     */
+    @Test
+    public void the_bar_of_a_reply_begun_waits_under_the_search_and_comes_back_with_the_field()
+    {
+        final String main = "src/main/java/com/zoffcc/applications/trifa/";
+        for (final String screen : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
+        {
+            final String takes = body(read(main + screen), "private void searchTakesComposer(final boolean takes)");
+            assertTrue(screen, takes.contains("ChatReplyPreviewController.searchHoldsTheField(takes);"));
+        }
+        final String bar = read(main + "ChatReplyPreviewController.java");
+        final String holds = body(bar, "static void searchHoldsTheField(final boolean holds)");
+        assertTrue(holds, holds.contains("searchHolds = holds;"));
+        assertTrue(holds, holds.contains("hideBar();"));
+        assertTrue(holds, holds.contains("((pendingReply != null) || isEditActive())"));
+        // A reply or an edit begun while the search holds keeps its bar out of sight until the search closes.
+        for (final String head : new String[]{"private static void show(", "private static void showEditBar("})
+        {
+            final String shows = body(bar, head);
+            assertTrue(head, shows.contains("bar.setVisibility(searchHolds ? View.GONE : View.VISIBLE);"));
+            assertFalse(head, shows.contains("bar.setVisibility(View.VISIBLE);"));
+        }
+        // Only hideBar, show, showEditBar and searchHoldsTheField set it: no other way shows the bar under a search.
+        assertEquals(4, count(bar, "bar.setVisibility("));
+        // A chat screen opens with no search held, and one that goes leaves none held.
+        assertTrue(body(bar, "static void bind(final Activity activity").contains("searchHolds = false;"));
+        assertTrue(body(bar, "static void unbind(").contains("searchHolds = false;"));
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

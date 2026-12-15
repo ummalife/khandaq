@@ -50,6 +50,13 @@ final class ChatReplyPreviewController
     private static TextView previewView;
     @Nullable
     private static EmojiEditText inputField;
+    /**
+     * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps of a search holds the place of the field
+     * (searchHoldsTheField). The bar of a reply or an edit begun stands over the field, out of the field's own view, and
+     * stayed over the bar of the steps: it waits under the search now, out of sight, and comes back with the field once
+     * the search closes; one begun while the search is open waits the same.
+     */
+    private static boolean searchHolds;
 
     private ChatReplyPreviewController()
     {
@@ -67,6 +74,8 @@ final class ChatReplyPreviewController
             cancel.setOnClickListener(v -> clear());
         }
         applyTheme(activity);
+        // A chat screen opens with no search of its own open.
+        searchHolds = false;
         hideBar();
     }
 
@@ -152,6 +161,7 @@ final class ChatReplyPreviewController
         pendingEditDirect = null;
         pendingEditGroup = null;
         pendingEditIsCaption = false;
+        searchHolds = false;
         bar = null;
         headerView = null;
         previewView = null;
@@ -270,7 +280,7 @@ final class ChatReplyPreviewController
             applyTheme(context);
             headerView.setText(context.getString(R.string.chat_edit_header));
             previewView.setText(MessageReplyHelper.previewForDisplay(context, body, 120));
-            bar.setVisibility(View.VISIBLE);
+            bar.setVisibility(searchHolds ? View.GONE : View.VISIBLE);
         }
         if (inputField != null)
         {
@@ -585,7 +595,7 @@ final class ChatReplyPreviewController
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
         CircleQuote.bind(bar, quotedRow);
-        bar.setVisibility(View.VISIBLE);
+        bar.setVisibility(searchHolds ? View.GONE : View.VISIBLE);
         if (focus && (inputField != null))
         {
             inputField.requestFocus();
@@ -597,6 +607,23 @@ final class ChatReplyPreviewController
         if (bar != null)
         {
             bar.setVisibility(View.GONE);
+        }
+    }
+
+    /**
+     * KHANDAQ (MSG-13): the search of the chat takes the place of the field, or gives it back: the bar of a reply or
+     * an edit begun goes out of sight with the field, and comes back with it (searchHolds). Main thread.
+     */
+    static void searchHoldsTheField(final boolean holds)
+    {
+        searchHolds = holds;
+        if (holds)
+        {
+            hideBar();
+        }
+        else if ((bar != null) && ((pendingReply != null) || isEditActive()))
+        {
+            bar.setVisibility(View.VISIBLE);
         }
     }
 

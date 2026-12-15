@@ -101,8 +101,9 @@ class ChatOutgoingFileCellSnapshotTest: CellSnapshotTest {
         }
     }
 
-    /// A photo far taller than wide is narrower than the narrowest bubble: it stands in the middle of it, on the plate.
-    func testANarrowPhotoStandsInTheMiddleOfItsBubble() {
+    /// A photo far taller than wide takes the box of 3:4, 300 wide, and shows its middle (docs/MEDIA-BOX.md); it stood
+    /// narrower than the narrowest bubble, in the middle of it on the plate.
+    func testANarrowPhotoTakesTheBoxOfThreeByFour() {
         let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "icon.png", bytes: 3_140, uti: kUTTypePNG as String)
         model.delivered = true
         model.previewSize = CGSize(width: 100, height: 1000)

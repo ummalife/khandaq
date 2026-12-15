@@ -1,0 +1,67 @@
+# The box of a photo or a video alone in its bubble
+
+Version 1, 15.12.2026 (inbox #170 and #177). A photo or a video that is not part of an album stands in its bubble in one
+box, the same on Android, iOS and the desktop. Before, iOS and the desktop drew it at most 240 by 300 in its own shape,
+so a picture of a phone's screen stood 138 wide with its caption wrapped every two or three words, while Android drew it
+300 by 400 in a shape held between 3:4 and 16:9 (the owner's decision of 15.12.2026: Android's box, about four fifths of
+a phone's screen, as Telegram draws one).
+
+| File | What it is |
+|---|---|
+| `tools/media-box/build_media_box_vectors.py` | the reference of sections 2 to 4 and its cases |
+| `tools/media-box/media_box_vectors.json` | the vectors every client's tests read; `--check` keeps them as made |
+
+## 1. What it covers
+
+A photo or a video alone in its bubble, ours and theirs, before its bytes too (the box of its kind, docs/LARGE-FILES.md
+section 11.1, PARITY MED-20) and after them. Not an album (DESIGN-media-albums.md), not a circle (MED-19), not a file
+shown by its name.
+
+## 2. The box
+
+Its units are the client's: dp on Android, points on iOS, pixels at the scale of the interface on the desktop.
+
+1. The shape of the picture is its width over its height as it shows, upright (a turn the file asks for applied; a
+   video as it plays). It is held between **3:4** and **16:9**: a taller picture takes 3:4, a wider one 16:9. A picture
+   whose shape is not known yet takes the shape of its kind, 4:3 for a photo and 16:9 for a video (docs/LARGE-FILES.md
+   section 11.1, vectors `fileKind`).
+2. The box is **300** wide and as high as that shape makes it, rounded half up: from 169 (16:9) to 400 (3:4). It is
+   never higher than **400**, which the shapes of rule 1 never reach.
+3. A picture smaller than the box takes the box all the same: the box is by the shape, never by the pixels.
+4. A bubble that may not be 300 wide takes the box down in proportion: as wide as the bubble may be, as high as the
+   shape makes that width, rounded half up.
+
+## 3. The picture in it
+
+The picture fills its box, never stretched or squashed: a picture whose shape rule 1 kept shows whole; a taller one
+shows its middle at 3:4 (its top and its bottom go), a wider one its middle at 16:9 (its sides go). The `cut` of the
+vectors is that part in the picture's pixels, by the shape and not by the box rounded to whole units, so a picture of
+16:9 shows whole in its box of 300 by 169.
+
+The **viewer** (MED-03) shows the whole picture, uncut, at its own shape: what the box leaves out is there.
+
+## 4. The caption under it
+
+A caption in the same bubble is as wide as the box, between the bubble's paddings of **12** on each side: 276 under a
+box of 300. A picture's bubble is as wide as its box.
+
+## 5. The vectors
+
+`media_box_vectors.json`: `widest`, `highest`, `narrowestShape`, `widestShape`, `unknownShape` and `padding` are the
+numbers of sections 2 and 4; each case gives the kind (`kind`: photo or video), the picture (`picture`: width and height
+in pixels, upright; `[0, 0]` while its shape is not known) and how wide its bubble may be (`widest`), and expects the
+box (`box`), the part of the picture it shows (`cut`; null for a picture of no known shape) and the width of a caption
+(`caption`). A client reads all of them in its tests: its box, its cut where it cuts the picture itself, and the width
+its caption wraps at.
+
+## 6. The clients
+
+| Client | The box | Before 15.12.2026 |
+|---|---|---|
+| Android | `MediaBox.box` in dp, set by `AirFileEntry.size`; `AirEntryMetaLayout` takes it down in a narrower bubble; the picture `CENTER_CROP`; a caption with the margins of `AirFileEntry.captionMargins`. Tests: `MediaBoxTest`. | The same box, but a video stood at 16:9 whatever its shape, an upright one cut to a strip of its middle: its shape is read from its header now (`VideoPreview.uprightSize`). |
+| iOS | `MediaBox.box` in points (`LoadingImageView.previewBox`), `MediaBox.within` in `BubbleView`; the picture aspect-filled; a caption within `AirBubbleLayout.inner`. Tests: `MediaBoxTests`. | At most 240 by 300 in the picture's own shape, so a picture of a phone's screen stood 138 wide and its caption 114; a narrower bubble cut the picture's sides. |
+| Desktop | `Air::MediaBox` in pixels at the interface's scale; `FileTransferWidget` reads the part of the picture its box shows and takes it down in a narrower bubble (`previewBox`); a caption within `ChatLine::layoutEntry`. Tests: `test_airmediabox`. | At most 240 by 300 in the picture's own shape, never larger than the picture; before its bytes as wide as a bubble's measure (520). |
+
+An album keeps its own width (DESIGN-media-albums.md section 4.1): 240 points on iOS, the box's 300 dp on Android, the
+width of the conversation on the desktop.
+

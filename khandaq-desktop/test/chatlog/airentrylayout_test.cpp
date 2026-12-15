@@ -42,6 +42,7 @@
 #include "src/model/air/airalbum.h"
 #include "src/model/air/airbegintail.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airmediabox.h"
 #include "src/model/air/airtypescale.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airlocation.h"
@@ -425,7 +426,7 @@ private slots:
     void anAlbumFillsItsBubbleAndItsMetaStandsOverIt();
     void theTimeOverAnAlbumIsAPlateItsCellsKeepClearOf();
     void theCaptionOfAnAlbumStandsInItsBubble();
-    void aNarrowPictureStandsInTheMiddleOfItsBubble();
+    void aNarrowPictureTakesTheBoxOfThreeByFour();
     void theGlyphsOfFilesAndCallsStandOnThePlateOfTheirBubble();
     void aFileEntryKeepsClearOfTheMeta();
     void aFileSentAsAReplyHasItsQuoteAboveTheCard();
@@ -2476,11 +2477,12 @@ void TestAirEntryLayout::theCaptionOfAnAlbumStandsInItsBubble()
 }
 
 /**
- * @brief KHANDAQ (#102): a picture narrower than the least bubble stands in the middle of it on its
- * plate and is cut by its outline; the words under it go on under themselves where the bubble is
- * too narrow for a row of them, and the bubble is no wider than the widest of them needs.
+ * @brief KHANDAQ (#102; inbox #170 and #177, docs/MEDIA-BOX.md): a picture narrower than 3:4 takes
+ * the box of 3:4, 300 wide whatever its pixels, and fills its bubble from edge to edge, its middle
+ * shown; the words under it stand in a row. It stood at its own size in the middle of the least
+ * bubble, on its plate, the words under it one under the other.
  */
-void TestAirEntryLayout::aNarrowPictureStandsInTheMiddleOfItsBubble()
+void TestAirEntryLayout::aNarrowPictureTakesTheBoxOfThreeByFour()
 {
     MockSettings coreSettings;
     MockBootstrapListGenerator noNodes;
@@ -2522,18 +2524,18 @@ void TestAirEntryLayout::aNarrowPictureStandsInTheMiddleOfItsBubble()
         }
     }
     QCOMPARE(actions.size(), size_t{2});
-    QCOMPARE(actions.front()->pos(), QPoint(0, 0));
-    QCOMPARE(actions.back()->pos(), QPoint(0, actions.front()->height()));
-    QCOMPARE(card->width(), std::max<int>(Size::bubbleMin, widest + 2 * Space::s12));
+    QCOMPARE(actions.back()->pos().y(), actions.front()->pos().y());
+    QVERIFY(widest < Air::MediaBox::widest);
+    QCOMPARE(card->width(), Air::MediaBox::widest);
     QCOMPARE(entry->bubbleRect().width(), qreal(card->width()));
-    QCOMPARE(picture->size(), QSize(40, 200));
-    QCOMPARE(picture->pos(), QPoint((card->width() - 40) / 2, 0));
+    QCOMPARE(picture->size(), QSize(Air::MediaBox::widest, Air::MediaBox::highest));
+    QCOMPARE(picture->pos(), QPoint(0, 0));
 
+    // The picture from edge to edge, cut by the outline of its bubble at its corners only.
     const QImage shot = card->grab().toImage();
-    const QRgb plate = AirStyle::instance().color(Color::BubbleOtherPlate).rgba();
     QCOMPARE(shot.pixelColor(0, 0).alpha(), 0);
-    QCOMPARE(shot.pixelColor(4, 100).rgba(), plate);
-    QCOMPARE(shot.pixelColor(shot.width() - 5, 100).rgba(), plate);
+    QCOMPARE(shot.pixelColor(4, 100).rgba(), QColor(Qt::red).rgba());
+    QCOMPARE(shot.pixelColor(shot.width() - 5, 100).rgba(), QColor(Qt::red).rgba());
     QCOMPARE(shot.pixelColor(shot.width() / 2, 100).rgba(), QColor(Qt::red).rgba());
 }
 
@@ -3953,8 +3955,9 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         const auto* const proxy = qobject_cast<ChatLineContentProxy*>(entry->getContent(1));
         return proxy ? qobject_cast<FileTransferWidget*>(proxy->getWidget()) : nullptr;
     };
-    // The height the entry asks for at its width: a box of 240 x 135 for the video of 320 x 180,
-    // 169 x 300 for the one held upright, the line of a file under 120 px.
+    // The height the entry asks for at its width: a box of 300 x 169 for the video of 320 x 180,
+    // 300 x 400 for the one held upright (its middle at 3:4, docs/MEDIA-BOX.md), the line of a file
+    // under 120 px.
     const auto tall = [](FileTransferWidget* card) { return card->heightForWidth(card->width()); };
     const auto blueAt = [](const QImage& image, int x, int y) {
         const QColor colour = image.pixelColor(x, y);
@@ -3973,16 +3976,16 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     layOut(*sent, 560);
     QVERIFY(tall(sentCard) < 120);
     sentCard->grab();
-    QTRY_VERIFY_WITH_TIMEOUT(tall(sentCard) >= 135, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(tall(sentCard) >= 169, 5000);
     layOut(*sent, 560);
     const QImage shot = sentCard->grab().toImage();
     QCOMPARE(shot.devicePixelRatio(), 1.0);
     QVERIFY(blueAt(shot, 30, 60));
     QVERIFY(sandAt(shot, 210, 60));
     // The mark: a white triangle in the middle of a dark disc.
-    const QColor tip = shot.pixelColor(121, 67);
+    const QColor tip = shot.pixelColor(151, 84);
     QVERIFY2(tip.red() > 220 && tip.green() > 220 && tip.blue() > 220, qPrintable(tip.name()));
-    QVERIFY(shot.pixelColor(104, 67).value() < shot.pixelColor(30, 67).value() - 30);
+    QVERIFY(shot.pixelColor(134, 84).value() < shot.pixelColor(30, 84).value() - 30);
     // KHANDAQ (#102): its length at its top start corner, on a plate 6 px from both edges.
     QVERIFY(shot.pixelColor(9, 16).value() < shot.pixelColor(30, 60).value() - 30);
     QVERIFY(blueAt(shot, 3, 16));
@@ -3994,7 +3997,7 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
         QFAIL("The second entry of the video has no card");
     }
     layOut(*again, 560);
-    QVERIFY(tall(againCard) >= 135);
+    QVERIFY(tall(againCard) >= 169);
 
     // Theirs while it comes stands in the box of a video, with nothing of it (task 24,
     // docs/LARGE-FILES.md section 11.1; it was the line of a file); once here, its picture,
@@ -4008,11 +4011,11 @@ void TestAirEntryLayout::aVideoShowsItsFirstPictureWithAPlayMark()
     theirsCard->grab();
     QTest::qWait(200);
     QVERIFY(theirsCard->showsBoxBeforeBytes());
-    QVERIFY(tall(theirsCard) >= 135);
+    QVERIFY(tall(theirsCard) >= 169);
     comes.status = ToxFile::FINISHED;
     theirsCard->onFileTransferUpdate(comes);
     theirsCard->grab();
-    QTRY_VERIFY_WITH_TIMEOUT(tall(theirsCard) >= 300, 5000);
+    QTRY_VERIFY_WITH_TIMEOUT(tall(theirsCard) >= 400, 5000);
 
     // Not a video after all: the line of a file it stays.
     const ChatMessage::Ptr notVideo = entryOf(ours(Air::EntryStatus::Transit), broken);

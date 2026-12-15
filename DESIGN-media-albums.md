@@ -430,8 +430,9 @@ Cells (`x, y, w, h`) in index order, and the canvas:
 Drawn at width `W`: an edge at unit `u` stands at `round(u * W / 600)`, edges and not sizes, so that
 neighbours meet without a seam; then each cell is inset by 1 point (pt, dp, px) on every side that
 touches another cell, for a gap of 2. The outer corners take the bubble's radius. In Arabic the grid
-is mirrored: `x` becomes `600 - x - w`. `W` is the width of a single photo today: 240 pt on iOS
-(`LoadingImageView.swift:131-143`), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
+is mirrored: `x` becomes `600 - x - w`. `W` is the width a single photo had: 240 pt on iOS
+(`MediaAlbumGridView.width`; a single photo has the box of docs/MEDIA-BOX.md, 300 pt, since
+15.12.2026), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
 (`MessageListHolder_file_incoming_state_cancel.java:358`, at most 300 dp).
 
 **On the desktop `W` follows the width of the conversation** (03.12.2026; it was the 240 px box of

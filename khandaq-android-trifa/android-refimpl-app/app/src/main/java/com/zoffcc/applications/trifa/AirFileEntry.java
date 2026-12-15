@@ -98,8 +98,6 @@ final class AirFileEntry
 
     private static final float PHOTO_ASPECT = 4f / 3f;
     private static final float VIDEO_ASPECT = 16f / 9f;
-    private static final float MIN_ASPECT = 3f / 4f;
-    private static final float MAX_ASPECT = 16f / 9f;
     private static final int BAR_MAX = 1000;
     /** From this text size on, the actions stand one under the other so that each keeps its words. */
     private static final float STACKED_ACTIONS_FONT_SCALE = 1.3f;
@@ -1615,23 +1613,27 @@ final class AirFileEntry
             size(frame, preview, known);
             return;
         }
-        size(frame, preview, e.video ? VIDEO_ASPECT : PHOTO_ASPECT);
-        if (e.video || key.isEmpty() || !READING.add(key))
+        // KHANDAQ (inbox #177, docs/MEDIA-BOX.md): a video takes its own shape too, read from its header; it stood at
+        // 16:9 whatever its shape, an upright one cut to a strip of its middle.
+        final float kind = e.video ? VIDEO_ASPECT : PHOTO_ASPECT;
+        size(frame, preview, kind);
+        if (key.isEmpty() || !READING.add(key))
         {
             return;
         }
         final Context app = preview.getContext().getApplicationContext();
+        final boolean video = e.video;
         READER.execute(() -> {
             float read = 0f;
             try
             {
-                read = readAspect(app, key);
+                read = video ? readVideoAspect(app, key) : readAspect(app, key);
             }
             finally
             {
                 READING.remove(key);
             }
-            ASPECTS.put(key, read > 0f ? read : PHOTO_ASPECT);
+            ASPECTS.put(key, read > 0f ? read : kind);
             if (read > 0f)
             {
                 final float found = read;
@@ -1686,23 +1688,16 @@ final class AirFileEntry
     }
 
     /**
-     * The box of a photo, for the frame to fit into its bubble (AirEntryMetaLayout): as large as it always was, and at
-     * least as wide as the least bubble of a picture.
+     * The box of a photo or a video (MediaBox, docs/MEDIA-BOX.md), for the frame to fit into its bubble
+     * (AirEntryMetaLayout), which takes it down in proportion where the bubble is narrower.
      */
     private static void size(@Nullable final AirEntryMetaLayout frame, final View preview, final float shape)
     {
         final View box = boxOf(preview);
-        final Context context = box.getContext();
-        final float aspect = Math.max(MIN_ASPECT, Math.min(MAX_ASPECT, shape));
-        int width = ChatBubbleUiHelper.media_thumb_max_w_px(context);
-        int height = Math.max(1, Math.round(width / aspect));
-        final int highest = ChatBubbleUiHelper.media_thumb_max_h_px(context);
-        if (height > highest)
-        {
-            height = highest;
-            width = Math.max(context.getResources().getDimensionPixelSize(R.dimen.kq_size_bubble_min),
-                             Math.round(height * aspect));
-        }
+        final float density = box.getContext().getResources().getDisplayMetrics().density;
+        final int[] dp = MediaBox.box(shape);
+        final int width = Math.max(1, Math.round(dp[0] * density));
+        final int height = Math.max(1, Math.round(dp[1] * density));
         if (frame != null)
         {
             frame.setPicture(box, width, height);
@@ -1725,6 +1720,13 @@ final class AirFileEntry
     private static float readAspect(final Context context, final String path)
     {
         final int[] size = uprightSize(context, path);
+        return (size == null) ? 0f : ((float) size[0]) / size[1];
+    }
+
+    /** Width over height as the video plays, upright, or 0 when its header cannot be read. */
+    private static float readVideoAspect(final Context context, final String path)
+    {
+        final int[] size = VideoPreview.uprightSize(context, path);
         return (size == null) ? 0f : ((float) size[0]) / size[1];
     }
 

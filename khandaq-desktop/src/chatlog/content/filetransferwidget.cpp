@@ -28,6 +28,7 @@
 #include "src/model/air/airfilesteps.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediabox.h"
 #include "src/model/air/airphoto.h"
 #include "src/model/air/airpreferences.h"
 #include "src/model/air/airvideoframe.h"
@@ -98,13 +99,6 @@ const AirStyle& air()
 {
     return AirStyle::instance();
 }
-
-/**
- * The box of a photo, as on the phones (LoadingImageView.swift): 240 wide at most and 300 high at
- * most, in the photo's own shape. The design system has no token for it yet.
- */
-constexpr int previewMaxWidth = 240;
-constexpr int previewMaxHeight = 300;
 
 /**
  * KHANDAQ (01.12.2026, #102): how wide a file that moves is, whatever its words say now: as wide as
@@ -230,9 +224,11 @@ QCache<QString, KeptPicture>& keptPictures()
     return *pictures;
 }
 
-QString pictureKey(const QString& path, qreal ratio)
+QString pictureKey(const QString& path, qreal ratio, bool cell)
 {
-    return QStringLiteral("%1|%2").arg(ratio).arg(path);
+    return QStringLiteral("%1|%2|%3")
+        .arg(ratio)
+        .arg(cell ? QStringLiteral("cell") : QString(), path);
 }
 
 bool keptPicture(const QString& key, KeptPicture* picture)
@@ -267,16 +263,45 @@ QSize uprightSize(QImageReader& reader)
     return size;
 }
 
-/** The box a picture of that size takes: its own shape, never larger than the picture itself. */
-QSize boxFor(const QSize& picture)
+/**
+ * KHANDAQ (task 14): the picture a cell of an album reads, as a single photo was read before
+ * docs/MEDIA-BOX.md: in its own shape, at most 240 wide and 300 high, never larger than the
+ * picture itself; the cell shows the part of it that fills it (coverOf).
+ */
+constexpr int cellReadWidth = 240;
+constexpr int cellReadHeight = 300;
+
+QSize cellBoxFor(const QSize& picture)
 {
     if (!picture.isValid() || picture.isEmpty()) {
         return QSize();
     }
-    if (picture.width() <= previewMaxWidth && picture.height() <= previewMaxHeight) {
+    if (picture.width() <= cellReadWidth && picture.height() <= cellReadHeight) {
         return picture;
     }
-    return picture.scaled(previewMaxWidth, previewMaxHeight, Qt::KeepAspectRatio);
+    return picture.scaled(cellReadWidth, cellReadHeight, Qt::KeepAspectRatio);
+}
+
+/**
+ * KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md section 3): of a picture read upright, image,
+ * whose size as it shows is upright, the part its box shows (Air::MediaBox::cut) at pixels.
+ */
+QImage cutForBox(const QImage& image, const QSize& upright, const QSize& pixels)
+{
+    const QRect cut = Air::MediaBox::cut(upright);
+    if (image.isNull() || cut.isEmpty() || pixels.isEmpty()) {
+        return QImage();
+    }
+    const qreal across = qreal(image.width()) / upright.width();
+    const qreal down = qreal(image.height()) / upright.height();
+    const QRect part = QRectF(cut.x() * across, cut.y() * down, cut.width() * across,
+                              cut.height() * down)
+                           .toAlignedRect()
+                           .intersected(image.rect());
+    const QImage shown = image.copy(part);
+    return shown.size() == pixels
+               ? shown
+               : shown.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 }
 
 /** Reads the picture at path scaled to pixels (upright), off the main thread. */
@@ -331,19 +356,37 @@ QImage squarePicture(const QString& path, int side)
 }
 
 /**
- * KHANDAQ (0.2.91): the photo at path in the pixels of its box (boxFor), upright; null for none.
- * shape takes the size of the photo, upright (task 14, part 2). Off the main thread.
+ * KHANDAQ (0.2.91): the photo at path in the pixels of its box (Air::MediaBox::box), upright, the
+ * part of it the box shows (inbox #170 and #177); of a cell of an album (cell), the whole photo in
+ * the pixels of cellBoxFor; null for none. shape takes the size of the photo, upright (task 14,
+ * part 2). Off the main thread.
  */
-QImage photoPicture(const QString& path, qreal ratio, QSize* shape)
+QImage photoPicture(const QString& path, qreal ratio, bool cell, QSize* shape)
 {
     QImageReader reader(path);
     const QSize upright = uprightSize(reader);
-    const QSize box = boxFor(upright);
+    if (cell) {
+        const QSize box = cellBoxFor(upright);
+        if (!box.isValid()) {
+            return QImage();
+        }
+        const QImage picture =
+            readPicture(path, QSize(qRound(box.width() * ratio), qRound(box.height() * ratio)));
+        *shape = picture.isNull() ? QSize() : upright;
+        return picture;
+    }
+    const QSize box = Air::MediaBox::box(upright);
     if (!box.isValid()) {
         return QImage();
     }
-    const QImage picture =
-        readPicture(path, QSize(qRound(box.width() * ratio), qRound(box.height() * ratio)));
+    const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
+    // The whole photo at the scale at which the part its box shows covers those pixels.
+    const QRect cut = Air::MediaBox::cut(upright);
+    const qreal scale =
+        qMax(qreal(pixels.width()) / cut.width(), qreal(pixels.height()) / cut.height());
+    const QSize whole(qMax(1, qCeil(upright.width() * scale)),
+                      qMax(1, qCeil(upright.height() * scale)));
+    const QImage picture = cutForBox(readPicture(path, whole), upright, pixels);
     *shape = picture.isNull() ? QSize() : upright;
     return picture;
 }
@@ -353,17 +396,25 @@ QImage photoPicture(const QString& path, qreal ratio, QSize* shape)
  * photo of its shape; null for none. shape takes the size the video plays at, upright (task 14,
  * part 2). Off the main thread.
  */
-QImage videoPicture(const QString& path, qreal ratio, QSize* shape)
+QImage videoPicture(const QString& path, qreal ratio, bool cell, QSize* shape)
 {
-    const QSize most(qRound(previewMaxWidth * ratio), qRound(previewMaxHeight * ratio));
+    // A single video's picture large enough that the part its box shows covers the box, whatever
+    // its shape: the middle at 3:4 of an upright one is 400 high, of a wide one at 16:9 300 wide.
+    const int side = qRound(Air::MediaBox::highest * 16 / 9 * ratio);
+    const QSize most = cell ? QSize(qRound(cellReadWidth * ratio), qRound(cellReadHeight * ratio))
+                            : QSize(side, side);
     const AirVideoFrame::Picture first = AirVideoFrame::firstPicture(path, most);
-    const QSize box = boxFor(first.shape);
+    const QSize box = cell ? cellBoxFor(first.shape) : Air::MediaBox::box(first.shape);
     if (first.image.isNull() || !box.isValid()) {
         return QImage();
     }
     *shape = first.shape;
-    // The box of a photo of that shape, pixel for pixel.
+    // The box of a photo of that shape, pixel for pixel: of a single video the part of the picture
+    // its box shows, of a cell the whole picture.
     const QSize pixels(qRound(box.width() * ratio), qRound(box.height() * ratio));
+    if (!cell) {
+        return cutForBox(first.image, first.shape, pixels);
+    }
     return first.image.size() == pixels
                ? first.image
                : first.image.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
@@ -373,7 +424,8 @@ QImage videoPicture(const QString& path, qreal ratio, QSize* shape)
  * KHANDAQ (0.2.91): the picture of the photo or the video at path (info) as its box shows it: the
  * one kept while the file is the one it was read from, else read now and kept. Off the main thread.
  */
-KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, qreal ratio)
+KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, qreal ratio,
+                       bool cell)
 {
     KeptPicture now;
     if (info.isFile()) {
@@ -381,14 +433,14 @@ KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, q
         const QDateTime modified = info.lastModified();
         now.modifiedMs = modified.isValid() ? modified.toMSecsSinceEpoch() : -1;
     }
-    const QString key = pictureKey(path, ratio);
+    const QString key = pictureKey(path, ratio, cell);
     KeptPicture kept;
     if (now.bytes >= 0 && keptPicture(key, &kept) && kept.bytes == now.bytes
         && kept.modifiedMs == now.modifiedMs) {
         return kept;
     }
-    now.picture = video ? videoPicture(path, ratio, &now.shape)
-                        : photoPicture(path, ratio, &now.shape);
+    now.picture = video ? videoPicture(path, ratio, cell, &now.shape)
+                        : photoPicture(path, ratio, cell, &now.shape);
     now.videoLengthMs = video && !now.picture.isNull() ? Air::videoLengthMs(path) : -1;
     // Only a file that is there is kept: the picture of one that is not goes with its entry.
     if (now.bytes >= 0) {
@@ -405,7 +457,7 @@ KeptPicture boxPicture(const QString& path, const QFileInfo& info, bool video, q
  * for as long as it likes.
  */
 FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, bool finished,
-                              qreal ratio)
+                              qreal ratio, bool cell)
 {
     FileEntryParts::Look look;
     const QFileInfo info(path);
@@ -415,7 +467,8 @@ FileEntryParts::Look readLook(const QString& path, Shows shows, bool incoming, b
     case Shows::Photo:
     case Shows::Video:
         if (here || !incoming) {
-            const KeptPicture found = boxPicture(path, info, shows == Shows::Video, ratio);
+            const KeptPicture found =
+                boxPicture(path, info, shows == Shows::Video, ratio, cell);
             look.picture = found.picture;
             look.videoLengthMs = found.videoLengthMs;
             look.shape = found.shape;
@@ -823,11 +876,10 @@ protected:
         painter.setClipPath(box);
         painter.fillRect(rect(), air().color(ground));
         if (!picture.isNull()) {
-            if (cell) {
-                painter.drawImage(QRectF(rect()), picture, coverOf(picture.size()));
-            } else {
-                painter.drawImage(QRectF(rect()), picture);
-            }
+            // The part of it that fills the box, never stretched: a cell's, and the poster of a video
+            // before its bytes in the box of docs/MEDIA-BOX.md; a single picture read for its box
+            // fills it whole.
+            painter.drawImage(QRectF(rect()), picture, coverOf(picture.size()));
             if (playMark && glyph.isNull()) {
                 if (!placedInCell()) {
                     AirPaint::playMark(painter, QRectF(rect()));
@@ -848,7 +900,7 @@ protected:
         }
     }
 
-    /** KHANDAQ (30.11.2026): the part of a picture of pixels that fills the box of a cell. */
+    /** KHANDAQ (30.11.2026): the part of a picture of pixels that fills the box (a cell's, or its own). */
     QRectF coverOf(const QSize& pixels) const
     {
         const qreal boxShape = qreal(qMax(1, width())) / qMax(1, height());
@@ -1525,8 +1577,7 @@ QSize FileTransferWidget::previewBox(int entryWidth) const
     if (pictureBox.width() <= entryWidth) {
         return pictureBox;
     }
-    return pictureBox.scaled(entryWidth, QWIDGETSIZE_MAX, Qt::KeepAspectRatio)
-        .expandedTo(QSize(1, 1));
+    return Air::MediaBox::within(pictureBox, entryWidth).expandedTo(QSize(1, 1));
 }
 
 bool FileTransferWidget::hasLines() const
@@ -1788,14 +1839,10 @@ void FileTransferWidget::refresh()
         const bool told = tail.valid && tail.kind == before;
         const QSize shape = told && tail.shape.isValid() ? tail.shape
                                                          : Air::LargeFiles::boxBeforeShape(before);
-        // As wide as a bubble's measure; the entry takes it to its own width (pictureSize). A
-        // shape the tail gave that stands taller than 4:3 is held to the height of the box of a
-        // photo, so an upright video is never taller than a photo before its bytes.
-        const QSize most(Size::bubbleMeasure,
-                         qMax(previewMaxHeight, Size::bubbleMeasure * 3 / 4));
-        const QSize wide(Size::bubbleMeasure,
-                         Size::bubbleMeasure * shape.height() / shape.width());
-        pictureBox = wide.scaled(most, Qt::KeepAspectRatio);
+        // KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md): the box it has once its bytes are
+        // here, of the shape the tail gave or of its kind; the entry takes it to its own width
+        // (previewBox).
+        pictureBox = Air::MediaBox::box(shape);
         preview->setFixedSize(pictureBox);
         const bool posterShown =
             told && !tail.poster.isEmpty() && !state.actions.contains(Air::FileAction::Show);
@@ -1954,7 +2001,7 @@ void FileTransferWidget::refreshCircle(const Air::FileFacts& now, const Air::Fil
     if (here && path != circle->path()) {
         // A first picture read before shows at once; the read of the file checks it (boxPicture).
         KeptPicture kept;
-        if (keptPicture(pictureKey(path, qMax<qreal>(1.0, devicePixelRatioF())), &kept)) {
+        if (keptPicture(pictureKey(path, qMax<qreal>(1.0, devicePixelRatioF()), false), &kept)) {
             circle->setFirstPicture(kept.picture);
         }
     }
@@ -2341,9 +2388,11 @@ void FileTransferWidget::readFile()
     const bool incoming = fileInfo.direction == ToxFile::RECEIVING;
     const bool finished = fileInfo.status == ToxFile::FINISHED;
     const qreal ratio = qMax<qreal>(1.0, devicePixelRatioF());
+    // A cell of an album cuts its picture itself; a single photo or video has it cut to its box.
+    const bool cell = cellSize.isValid();
     fileRead.setFuture(
-        QtConcurrent::run(&Air::fileReads(), [path, shows, incoming, finished, ratio]() {
-            return readLook(path, shows, incoming, finished, ratio);
+        QtConcurrent::run(&Air::fileReads(), [path, shows, incoming, finished, ratio, cell]() {
+            return readLook(path, shows, incoming, finished, ratio, cell);
         }));
 }
 
@@ -2382,7 +2431,9 @@ void FileTransferWidget::showKeptPicture(bool video)
     preview->setPicture(QImage());
     preview->setPlayMark(video);
     KeptPicture kept;
-    if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF())), &kept)
+    if (keptPicture(pictureKey(previewPath, qMax<qreal>(1.0, devicePixelRatioF()),
+                               cellSize.isValid()),
+                    &kept)
         && showPicture(kept.picture, kept.videoLengthMs, kept.shape)) {
         // Read before: it shows at once, and the read of the file checks that the file is still
         // the one it was read from (boxPicture).

@@ -1,7 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Build;
 import android.util.Log;
 
@@ -156,6 +158,73 @@ final class VideoPreview
             frame.recycle();
         }
         return scaled;
+    }
+
+    /**
+     * KHANDAQ (inbox #177, docs/MEDIA-BOX.md): the width and the height the video at {@code path} plays at, upright
+     * (the rotation of its header applied), from its header; null when they cannot be read. {@code path} as an entry
+     * knows it: a file of the encrypted store, a content URI or a plain file. Reads the file: off the main thread.
+     */
+    @Nullable
+    static int[] uprightSize(final Context context, final String path)
+    {
+        MediaMetadataRetriever retriever = null;
+        VfsMediaDataSource source = null;
+        try
+        {
+            retriever = retrievers.get();
+            if (path.startsWith("content://"))
+            {
+                retriever.setDataSource(context, Uri.parse(path));
+            }
+            else if (MainActivity.VFS_ENCRYPT && HelperFiletransfer.isIocipherVirtualPath(path))
+            {
+                source = new VfsMediaDataSource(store.open(path));
+                retriever.setDataSource(source);
+            }
+            else
+            {
+                retriever.setDataSource(path);
+            }
+            final long width = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            final long height = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            final long rotation = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+            if (width <= 0 || height <= 0 || width > Integer.MAX_VALUE || height > Integer.MAX_VALUE)
+            {
+                return null;
+            }
+            // A header without a rotation (-1 here) has none.
+            final boolean turned = rotation > 0 && (rotation % 180) != 0;
+            return turned ? new int[]{(int) height, (int) width} : new int[]{(int) width, (int) height};
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "uprightSize:EE:" + e.getMessage());
+            return null;
+        }
+        finally
+        {
+            if (retriever != null)
+            {
+                try
+                {
+                    retriever.release();
+                }
+                catch (Exception ignored)
+                {
+                }
+            }
+            if (source != null)
+            {
+                try
+                {
+                    source.close();
+                }
+                catch (IOException ignored)
+                {
+                }
+            }
+        }
     }
 
     private static long number(@Nullable String text)

@@ -896,7 +896,9 @@ class BubbleView: UIView {
     private func measure(widest: CGFloat) -> AirBubbleLayout {
         var parts = AirBubbleParts()
         if pictureView != nil {
-            parts.picture = CGSize(width: min(pictureSize.width, widest), height: pictureSize.height)
+            // KHANDAQ (docs/MEDIA-BOX.md section 2, rule 4): a bubble narrower than its picture takes it down in
+            // proportion.
+            parts.picture = MediaBox.within(pictureSize, room: widest)
         }
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize

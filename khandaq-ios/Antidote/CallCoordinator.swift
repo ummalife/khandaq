@@ -58,6 +58,8 @@ class CallCoordinator: NSObject {
     fileprivate let theme: Theme
     fileprivate weak var presentingController: UIViewController!
     fileprivate weak var submanagerCalls: OCTSubmanagerCalls!
+    /// KHANDAQ (NOT-03, docs/WAKE.md W10): our call to the chat started; the session wakes their phone once.
+    var callStarted: ((OCTChat) -> Void)?
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
     fileprivate var providerdelegate: ProviderDelegate!
 
@@ -161,6 +163,7 @@ class CallCoordinator: NSObject {
     private func startCallToChat(_ chat: OCTChat, enableVideo: Bool) {
         do {
             let call = try submanagerCalls.call(to: chat, enableAudio: true, enableVideo: enableVideo)
+            callStarted?(chat)
             // KHANDAQ (sounds, 29.11.2026): the ringback plays in the session the call goes on in, to the
             // earpiece or the speaker as the call will, and keeps playing in the background (docs/SOUNDS.md,
             // rules 5 and 6). It used to play in the app's default session, only in front.

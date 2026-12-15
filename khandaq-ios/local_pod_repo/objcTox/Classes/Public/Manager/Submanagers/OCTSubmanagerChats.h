@@ -264,6 +264,13 @@ NS_ASSUME_NONNULL_END
 - (void)stopWakingForCallInChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (NOT-03, docs/WAKE.md W10): our call to the friend of `chat` started while they are online: their phone is
+ * woken once, at once, with the call preview under an event id of its own, held by W3, W7 and W8 and not by their
+ * being online (their app may sleep while its link lasts).
+ */
+- (void)wakeForCallInChat:(OCTChat *)chat;
+
+/**
  * KHANDAQ (NOT-03; docs/WAKE.md W3, 5.6): whether a wake can go to the friend's phone now: an address of the contract
  * that is alive and came within 180 days, and a network that is not held. The words of a wait say a signal goes to
  * their phone only then.

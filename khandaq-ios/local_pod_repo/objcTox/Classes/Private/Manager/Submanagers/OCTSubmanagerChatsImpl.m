@@ -691,6 +691,9 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
     service.previewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *text, NSString *hash) {
         return [weakSelf wakePreviewForFriendKey:key text:text hash:hash];
     };
+    service.callPreviewFields = ^NSDictionary<NSString *, NSString *> *(NSString *key, NSString *callEventId) {
+        return [weakSelf callWakePreviewForFriendKey:key callEventId:callEventId];
+    };
     [self.dataSource.managerGetNotificationCenter addObserver:self
                                                      selector:@selector(wakeFactsChanged:)
                                                          name:kOCTSelfConnectionBecameOnlineNotification
@@ -813,6 +816,36 @@ void KQRecordFileDelivery(NSString *chatId, NSString *messageId, NSTimeInterval 
     if (key.length > 0) {
         [self.wakeService stopCallForKey:key];
     }
+}
+
+/// docs/PUSH_PREVIEWS.md, A call: who calls and when, sealed for the friend's device under the call's event id, and
+/// the hour the push services keep the wake (docs/WAKE.md section 4); without their key, the hour alone.
+- (NSDictionary<NSString *, NSString *> *)callWakePreviewForFriendKey:(NSString *)key
+                                                          callEventId:(NSString *)callEventId
+{
+    NSMutableDictionary<NSString *, NSString *> *fields = [NSMutableDictionary dictionary];
+    NSDictionary<NSString *, NSString *> *preview =
+        [OCTPushPreview wakeFieldsForFriendPublicKey:key
+                                              fields:[self pushPreviewFieldsWithKind:kOCTPushPreviewKindCall]
+                                                 pid:callEventId];
+    if (preview != nil) {
+        [fields addEntriesFromDictionary:preview];
+    }
+    fields[kOCTPushPreviewWakeFieldTtl] = [NSString stringWithFormat:@"%lld", (long long)OCTWakeRules.callTtlSeconds];
+    return fields;
+}
+
+- (void)wakeForCallInChat:(OCTChat *)chat
+{
+    NSString *key = [self wakeKeyOfChat:chat];
+    OCTFriend *friend = key.length > 0 ? [chat.friends firstObject] : nil;
+    if (friend == nil || friend.pushToken.length == 0) {
+        return;
+    }
+    // Though they are online (docs/WAKE.md W10): a call of its own, its own event id.
+    [self.wakeService wakeOnceKey:key
+                          address:friend.pushToken
+                    previewFields:[self callWakePreviewForFriendKey:key callEventId:[OCTPushPreview newCallEventId]]];
 }
 
 - (BOOL)canWakeFriend:(OCTFriend *)friend

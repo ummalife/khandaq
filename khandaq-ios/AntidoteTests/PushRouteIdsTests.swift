@@ -158,6 +158,48 @@ final class PushRouteIdsTests: XCTestCase {
         XCTAssertEqual(content.threadIdentifier, publicKey)
     }
 
+    /// KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): a call's wake that comes more than 90 s after its ts waited in
+    /// the push service: it says "Missed call"; at 90 s it still rings.
+    func testACallThatComesMoreThan90sLateIsAMissedCall() throws {
+        let sealed = try seal(["k": "call", "n": "Isa", "ts": NSNumber(value: Int64(sentAt))])
+        let shown = { (after: TimeInterval, level: NotifyLevel) -> UNMutableNotificationContent in
+            let content = UNMutableNotificationContent()
+            XCTAssertTrue(PushPreviewPresenter.apply(to: content,
+                                                     userInfo: ["khq_pv": sealed, "sender_pubkey": self.publicKey],
+                                                     masterKey: self.masterKey,
+                                                     allowedSenders: data(self.publicKey),
+                                                     level: level,
+                                                     language: "en",
+                                                     names: nil,
+                                                     now: Date(timeIntervalSince1970: self.sentAt + after)))
+            return content
+        }
+        XCTAssertEqual(shown(90, .normal).body, "Incoming call")
+        let late = shown(91, .normal)
+        XCTAssertEqual(late.title, "Isa")
+        XCTAssertEqual(late.body, "Missed call")
+        XCTAssertEqual(shown(91, .noSender).title, "Khandaq")
+        XCTAssertEqual(shown(91, .noSender).body, "Missed call")
+        XCTAssertEqual(shown(91, .noText).body, "Missed call")
+        // A caller's clock ahead of ours: ringing still.
+        XCTAssertEqual(shown(-60, .normal).body, "Incoming call")
+        let preview = try XCTUnwrap(decoded(["k": "call", "n": "Isa"]))
+        XCTAssertEqual(PushPreviewText.content(for: preview, showsContent: true, language: "ru", level: .normal,
+                                               late: true).body, "Пропущенный звонок")
+    }
+
+    /// KHANDAQ (NOT-03, docs/WAKE.md W10): the call preview a call's wake carries, under the call's own event id.
+    func testACallsWakeCarriesTheCallUnderItsEventId() throws {
+        let callId = OCTPushPreview.newCallEventId()
+        XCTAssertEqual(callId.count, 32)
+        XCTAssertNil(callId.range(of: "[^0-9a-f]", options: .regularExpression))
+        XCTAssertNotEqual(callId, OCTPushPreview.newCallEventId())
+        let plaintext = try XCTUnwrap(OCTPushPreview.plaintext(withFields: ["k": kOCTPushPreviewKindCall, "n": "Isa",
+                                                                            "ts": NSNumber(value: 1763571600)]))
+        XCTAssertEqual(String(decoding: plaintext, as: UTF8.self),
+                       "{\"v\":1,\"k\":\"call\",\"n\":\"Isa\",\"ts\":1763571600}")
+    }
+
     func testAnUnknownKindIsStillDropped() {
         XCTAssertNil(decoded(["k": "ring", "n": "Isa"]))
     }

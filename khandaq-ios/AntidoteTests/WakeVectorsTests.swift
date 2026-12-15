@@ -30,6 +30,7 @@ final class WakeVectorsTests: XCTestCase {
         XCTAssertEqual((all["backoffFirstMs"] as? NSNumber)?.int64Value, OCTWakeRules.backoffFirstMs)
         XCTAssertEqual((all["backoffMaxMs"] as? NSNumber)?.int64Value, OCTWakeRules.backoffMaxMs)
         XCTAssertEqual((all["addressDays"] as? NSNumber)?.int64Value, OCTWakeRules.addressDays)
+        XCTAssertEqual((all["callTtlS"] as? NSNumber)?.int64Value, OCTWakeRules.callTtlSeconds)
         XCTAssertEqual((all["maxBytes"] as? NSNumber)?.intValue, Int(OCTWakeRules.maxBytes))
         XCTAssertEqual(all["relay"] as? String, "https://push.khandaq.org")
         XCTAssertEqual(OCTWakeRules.wakeURL, "https://push.khandaq.org/wake")
@@ -77,8 +78,26 @@ final class WakeVectorsTests: XCTestCase {
             let address = try XCTUnwrap(OCTWakeRules.address(fromText: item["text"] as? String, refusal: nil), says)
             let sender = try XCTUnwrap(item["sender"] as? String, says)
             let ts = try XCTUnwrap((item["ts"] as? NSNumber)?.int64Value, says)
-            XCTAssertEqual(String(decoding: OCTWakeRules.body(for: address, sender: sender), as: UTF8.self),
-                           item["body"] as? String, says)
+            // W10, section 4: a call's wake adds its preview and last its hour, as the service sends it.
+            var fields: [String: String] = [:]
+            if let preview = item["preview"] as? String {
+                fields[kOCTPushPreviewWakeFieldPreview] = preview
+            }
+            if let pid = item["pid"] as? String {
+                fields[kOCTPushPreviewWakeFieldPid] = pid
+            }
+            if let ttl = item["ttl"] as? NSNumber {
+                fields[kOCTPushPreviewWakeFieldTtl] = ttl.stringValue
+            }
+            if fields.isEmpty {
+                XCTAssertEqual(String(decoding: OCTWakeRules.body(for: address, sender: sender), as: UTF8.self),
+                               item["body"] as? String, says)
+            }
+            let service = OCTWakeService(book: OCTWakeAddressBook(load: { nil }, save: { _ in }))
+            service.ownKey = { sender }
+            service.secret = ""
+            let request = service.request(for: address, previewFields: fields.isEmpty ? nil : fields)
+            XCTAssertEqual(String(decoding: request.httpBody ?? Data(), as: UTF8.self), item["body"] as? String, says)
             XCTAssertEqual(OCTWakeRules.preimage(for: address, sender: sender, timestamp: ts), item["preimage"] as? String, says)
             XCTAssertEqual("Bearer " + OCTWakeRules.signature(withSecret: secret, address: address, sender: sender,
                                                                timestamp: ts),
@@ -86,7 +105,7 @@ final class WakeVectorsTests: XCTestCase {
             XCTAssertEqual(item["url"] as? String, OCTWakeRules.wakeURL, says)
             checked += 1
         }
-        XCTAssertEqual(checked, 4, "every request of the vectors")
+        XCTAssertEqual(checked, 6, "every request of the vectors")
     }
 
     func testEveryAnswer() throws {
@@ -112,7 +131,7 @@ final class WakeVectorsTests: XCTestCase {
             XCTAssertEqual(try WakeVectorsTests.run(item), wanted, says)
             checked += 1
         }
-        XCTAssertEqual(checked, 31, "every schedule of the vectors")
+        XCTAssertEqual(checked, 36, "every schedule of the vectors")
     }
 
     /// What the schedules do not reach of the waits after no answer (W7): their ceiling far out, a wake outside the plan
@@ -185,8 +204,12 @@ final class WakeVectorsTests: XCTestCase {
         var now = startMs
         var at = 0
         while true {
+            var rings: [String] = []
             while at < events.count, (events[at]["t"] as? NSNumber)?.int64Value == now {
                 apply(events[at], to: plan)
+                if events[at]["ring"] as? Bool == true, let key = events[at]["contact"] as? String {
+                    rings.append(key)
+                }
                 at += 1
             }
             while let key = plan.nextDue(at: now) {
@@ -194,6 +217,18 @@ final class WakeVectorsTests: XCTestCase {
                     XCTFail("more wakes than answers")
                     return wakes
                 }
+                let meaning = OCTWakeRules.meaning(ofStatus: answers.removeFirst())
+                wakes.append("\(now) \(key) \(OCTWakeRules.name(of: meaning))")
+                plan.answer(meaning, forContact: key, at: now)
+            }
+            // W10: a call that started wakes once, outside the plan, after the plan's wakes of the moment, as
+            // -wakeForCallInChat: does; one that cannot go then is dropped.
+            for key in rings where plan.mayWakeOutsideThePlan(key, at: now) {
+                guard !answers.isEmpty else {
+                    XCTFail("more wakes than answers")
+                    return wakes
+                }
+                plan.beginWakeOutsideThePlan(key)
                 let meaning = OCTWakeRules.meaning(ofStatus: answers.removeFirst())
                 wakes.append("\(now) \(key) \(OCTWakeRules.name(of: meaning))")
                 plan.answer(meaning, forContact: key, at: now)

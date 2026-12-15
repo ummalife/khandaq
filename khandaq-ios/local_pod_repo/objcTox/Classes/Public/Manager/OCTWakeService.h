@@ -73,6 +73,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// The sealed preview fields (preview, pid) of a waiting text for the contact, or nil.
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *_Nullable (^previewFields)(NSString *key, NSString *text,
                                                                                             NSString *_Nullable hash);
+/// KHANDAQ (NOT-03, docs/WAKE.md W10): the call preview fields for the contact under the call's event id (sealed, with
+/// the hour of section 4), or nil.
+@property (nonatomic, copy) NSDictionary<NSString *, NSString *> *_Nullable (^callPreviewFields)(NSString *key,
+                                                                                                NSString *callEventId);
 /// One request by `route`; `answered` gets the status, -1 for none (network, timeout, TLS refused, over 8 KiB).
 @property (nonatomic, copy) void (^send)(NSURLRequest *request, KhandaqRelayRoute *route, void (^answered)(NSInteger status));
 @property (nonatomic, copy) int64_t (^now)(void);

@@ -58,6 +58,8 @@ typedef NS_ENUM(NSInteger, OCTWakeMeaning) {
 @property (class, nonatomic, readonly) int64_t backoffFirstMs;
 @property (class, nonatomic, readonly) int64_t backoffMaxMs;
 @property (class, nonatomic, readonly) int64_t addressDays;
+/// W10, section 4: what a call's wake asks the push services to keep it for, in seconds.
+@property (class, nonatomic, readonly) int64_t callTtlSeconds;
 /// The longest address, the limit of a packet 181 after its id.
 @property (class, nonatomic, readonly) NSUInteger maxBytes;
 /// The URL every wake goes to.

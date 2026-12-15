@@ -44,7 +44,6 @@ final class CirclePlayback
     private static final String TAG = "trifa.CirclePlayback";
     /** The share of a circle on screen it needs to autoplay, and to go on playing with sound. */
     static final float SHOWN_SHARE = 0.5f;
-    private static final long TICK_MS = 100L;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ExecutorService OPEN = Executors.newSingleThreadExecutor(r -> {
         final Thread t = new Thread(r, "circle-open");
@@ -75,6 +74,18 @@ final class CirclePlayback
     /** The players made and not released yet: one at most (CirclePlaybackTest). */
     @VisibleForTesting
     static int livePlayers;
+
+    /** Where a player stands, in ms: CirclePlaybackTest gives one of its own, as nothing is decoded there. */
+    interface Playhead
+    {
+        long durationMs();
+
+        long positionMs();
+    }
+
+    @VisibleForTesting
+    static Playhead playheadForTests = null;
+
     /**
      * KHANDAQ (task 29, docs/PLAY-NEXT.md): the circle the chain plays next (PlayNextChain), with sound once at least
      * half of it is on screen, until {@link #nextUntil} (uptime); none: NO_NEXT.
@@ -84,7 +95,11 @@ final class CirclePlayback
     private static boolean nextGroup;
     private static long nextUntil;
 
-    private static final Runnable TICK = CirclePlayback::tick;
+    /**
+     * KHANDAQ (APP-10, 15.12.2026): the ring and the plate of the circle that plays with sound, once a frame of the
+     * screen (CircleFrames), where a timer of 100 ms stepped them 10 times a second.
+     */
+    private static final CircleFrames RING = new CircleFrames(CirclePlayback::tick);
     private static final Runnable UPDATE = CirclePlayback::update;
     /** The time for the next circle to come on screen is up (task 29); not UPDATE, which soon() takes back. */
     private static final Runnable NEXT_TIME_UP = CirclePlayback::update;
@@ -394,7 +409,7 @@ final class CirclePlayback
             {
                 paused = false;
                 player.play();
-                MAIN.post(TICK);
+                RING.start();
                 // KHANDAQ (task 29): on again, it holds the audio focus again (PlaybackFocus).
                 PlaybackFocus.take();
             }
@@ -513,7 +528,7 @@ final class CirclePlayback
         if (withSound)
         {
             tile.setGrown(true, true);
-            MAIN.post(TICK);
+            RING.start();
             // KHANDAQ (task 29, docs/PLAY-NEXT.md section 9): with sound it holds the audio focus (PlaybackFocus).
             PlaybackFocus.take();
         }
@@ -545,29 +560,35 @@ final class CirclePlayback
         }
     }
 
+    /**
+     * Once a frame while a circle plays with sound: the player's position, read once, moves its ring and its plate.
+     * Paused, this frame shows where it stopped and is the last one until it plays on.
+     */
     private static void tick()
     {
         final ExoPlayer p = player;
         final CircleTileView tile = playing;
         if (p == null || tile == null || !sound)
         {
+            RING.stop();
             return;
         }
-        final long duration = p.getDuration();
-        final long position = p.getCurrentPosition();
+        final Playhead fake = playheadForTests;
+        final long duration = (fake != null) ? fake.durationMs() : p.getDuration();
+        final long position = (fake != null) ? fake.positionMs() : p.getCurrentPosition();
         if (duration > 0)
         {
             tile.setPlayed(position / (float) duration, duration - position);
         }
-        if (!paused)
+        if (paused)
         {
-            MAIN.postDelayed(TICK, TICK_MS);
+            RING.stop();
         }
     }
 
     private static void stop()
     {
-        MAIN.removeCallbacks(TICK);
+        RING.stop();
         opening = null;
         final ExoPlayer p = player;
         final CircleTileView tile = playing;

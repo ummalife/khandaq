@@ -209,6 +209,21 @@ public class CircleWiringTest
         assertTrue(stop.contains("android:viewportWidth=\"24\""));
     }
 
+    /**
+     * KHANDAQ (APP-10, 15.12.2026): the ring and the time of a recording step once a frame from its start, which also
+     * holds it to the minute (CircleFramesTest has the steps; begin() needs the camera and the codecs, which the unit
+     * tests lack).
+     */
+    @Test
+    public void a_recording_steps_once_a_frame_from_its_start()
+    {
+        final String recorder = read(JAVA + "CircleRecorder.java");
+        final int begin = recorder.indexOf("private boolean begin(");
+        final int next = recorder.indexOf("void preview(", begin);
+        assertTrue(begin > 0 && next > begin);
+        assertEquals(1, count(recorder.substring(begin, next), "frames.start();"));
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

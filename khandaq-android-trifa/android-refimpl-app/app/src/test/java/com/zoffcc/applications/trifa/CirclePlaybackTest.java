@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -29,6 +30,9 @@ import static org.robolectric.Shadows.shadowOf;
  * player: one circle autoplays at a time, the one nearest the end of the log; another one taking its place stops it
  * first (one player alive); reduced motion and Battery Saver stop it; a tap plays one with sound and no other
  * autoplays meanwhile; one heard to its end is no longer said "not played yet". The files are made-up bytes: the player is only made and released here, nothing is decoded.
+ * KHANDAQ (APP-10, 15.12.2026): the ring of a circle with sound steps once a frame for as long as it plays, so frames
+ * come here only as the clock moves (BubbleRows.framesOnTheClock), or the main thread would never be idle; and as a
+ * layout asked for holds the main thread's messages back until its frame, the tests wait in frames.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -42,6 +46,7 @@ public class CirclePlaybackTest
     @Before
     public void twoCirclesOnScreen() throws Exception
     {
+        BubbleRows.framesOnTheClock();
         CirclePlayback.stopAll();
         CirclePlayback.reducedMotionForTests = false;
         CirclePlayback.powerSaverForTests = false;
@@ -55,7 +60,8 @@ public class CirclePlaybackTest
         log.addView(lower, new LinearLayout.LayoutParams(200, 200));
         activity.setContentView(log, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                 ViewGroup.LayoutParams.MATCH_PARENT));
-        shadowOf(Looper.getMainLooper()).idle();
+        // The first frame lays the log out and puts the circles on screen.
+        BubbleRows.frames(1);
     }
 
     @After
@@ -66,6 +72,7 @@ public class CirclePlaybackTest
         screen.pause().stop().destroy();
         CirclePlayback.reducedMotionForTests = null;
         CirclePlayback.powerSaverForTests = null;
+        CirclePlayback.playheadForTests = null;
     }
 
     private CircleTileView tile(final long row) throws Exception
@@ -88,16 +95,24 @@ public class CirclePlaybackTest
         return t;
     }
 
-    /** The main thread until the player of {@code tile} is made, the file being opened on a thread of its own. */
+    /** Frames until the player of {@code tile} is made, the file being opened on a thread of its own. */
     private static void settle(final CircleTileView tile)
     {
         final long until = System.currentTimeMillis() + 5_000L;
         while (System.currentTimeMillis() < until && !CirclePlayback.isPlaying(tile))
         {
-            shadowOf(Looper.getMainLooper()).idle();
-            Thread.yield();
+            BubbleRows.frames(1);
+            try
+            {
+                Thread.sleep(2L);
+            }
+            catch (InterruptedException e)
+            {
+                Thread.currentThread().interrupt();
+                return;
+            }
         }
-        shadowOf(Looper.getMainLooper()).idle();
+        BubbleRows.frames(1);
     }
 
     @Test
@@ -111,7 +126,7 @@ public class CirclePlaybackTest
         assertEquals("one player", 1, CirclePlayback.livePlayers);
         // The lower one goes off screen: the upper one plays, and the lower one's player went first.
         lower.setVisibility(View.GONE);
-        shadowOf(Looper.getMainLooper()).idle();
+        BubbleRows.frames(1);
         CirclePlayback.update();
         settle(upper);
         assertTrue(CirclePlayback.isPlaying(upper));
@@ -148,6 +163,70 @@ public class CirclePlaybackTest
         assertEquals(1, CirclePlayback.livePlayers);
         // Played with sound, it grows to 280 (at once here: the test's motion is the framework's).
         assertTrue(upper.sidePx() >= 200);
+    }
+
+    /**
+     * KHANDAQ (APP-10, 15.12.2026): the ring of a circle that plays with sound moves on every frame of the screen, the
+     * player's position read once a frame, where a timer of 100 ms stepped it 10 times a second (a step in 6 frames of
+     * 60 Hz, in 12 of 120 Hz). Paused, the frame after the pause is the last that reads it; played on, once a frame
+     * again; stopped, no frame reads it and its ring is at rest. A minute long, it fills well short of its end here.
+     */
+    @Test
+    public void the_ring_of_a_circle_with_sound_moves_on_every_frame_its_player_read_once_a_frame()
+    {
+        final long[] from = {0L};
+        final int[] reads = {0};
+        CirclePlayback.playheadForTests = new CirclePlayback.Playhead()
+        {
+            @Override
+            public long durationMs()
+            {
+                return 60_000L;
+            }
+
+            @Override
+            public long positionMs()
+            {
+                reads[0]++;
+                return SystemClock.uptimeMillis() - from[0];
+            }
+        };
+        from[0] = SystemClock.uptimeMillis();
+        CirclePlayback.tap(upper);
+        settle(upper);
+        assertTrue(CirclePlayback.soundPlays());
+        everyFrame(reads, 12);
+
+        CirclePlayback.tap(upper);
+        assertFalse("paused", CirclePlayback.soundPlays());
+        BubbleRows.frames(1);
+        final int atThePause = reads[0];
+        BubbleRows.frames(12);
+        assertEquals("nothing read while it is paused", atThePause, reads[0]);
+
+        CirclePlayback.tap(upper);
+        assertTrue("played on", CirclePlayback.soundPlays());
+        everyFrame(reads, 6);
+
+        CirclePlayback.stopAll();
+        final int atTheStop = reads[0];
+        BubbleRows.frames(12);
+        assertEquals("nothing read once it stopped", atTheStop, reads[0]);
+        assertEquals("its ring at rest", 0f, upper.ringShare(), 0f);
+    }
+
+    /** {@code count} frames, each reading the player once and moving the ring of the upper circle on. */
+    private void everyFrame(final int[] reads, final int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            final int read = reads[0];
+            final float share = upper.ringShare();
+            BubbleRows.frames(1);
+            assertEquals("the player read once in frame " + i, read + 1, reads[0]);
+            assertTrue("the ring moved on in frame " + i + ": " + share + " to " + upper.ringShare(),
+                       upper.ringShare() > share);
+        }
     }
 
     /**
@@ -193,7 +272,7 @@ public class CirclePlaybackTest
         try
         {
             ChatVoicePlaybackManager.play(note, false);
-            shadowOf(Looper.getMainLooper()).idle();
+            BubbleRows.frames(1);
             assertTrue(ChatVoicePlaybackManager.isPlaying());
             assertFalse("the circle stopped", CirclePlayback.isSounding(upper));
         }

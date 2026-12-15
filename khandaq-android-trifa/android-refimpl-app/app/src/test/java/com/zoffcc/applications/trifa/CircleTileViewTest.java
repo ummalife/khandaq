@@ -1,6 +1,11 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -11,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.ArrayDeque;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -98,6 +104,74 @@ public class CircleTileViewTest
         tile.setRest();
         assertEquals(0f, tile.ringShare(), 1e-6f);
         assertEquals("0:12", tile.plateText().toString());
+    }
+
+    /**
+     * KHANDAQ (APP-10, 15.12.2026): while it plays with sound it is set once a frame (CirclePlayback), and its plate takes
+     * new words only when its second changes, as words set anew lay the conversation out; back at rest and played
+     * again, it shows its time at once.
+     */
+    @Test
+    public void set_once_a_frame_its_plate_takes_new_words_only_when_its_second_changes()
+    {
+        tile.bind(binding(true, false));
+        final AtomicInteger words = new AtomicInteger();
+        plateOf(tile).addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                words.incrementAndGet();
+            }
+        });
+        for (long left = 6_990L; left > 6_000L; left -= 16L)
+        {
+            tile.setPlayed((12_500L - left) / 12_500f, left);
+        }
+        assertEquals("a second of frames, one set of words", 1, words.get());
+        assertEquals("0:07", tile.plateText().toString());
+        assertEquals((12_500L - 6_014L) / 12_500f, tile.ringShare(), 1e-6f);
+        tile.setPlayed(0.52f, 5_990L);
+        assertEquals("the next second", 2, words.get());
+        assertEquals("0:06", tile.plateText().toString());
+        tile.setRest();
+        assertEquals("0:12", tile.plateText().toString());
+        tile.setPlayed(0.52f, 5_990L);
+        assertEquals("played again, its time at once", "0:06", tile.plateText().toString());
+    }
+
+    /** The plate's own view: the words it shows are the very object the tile gives. */
+    private static TextView plateOf(final CircleTileView tile)
+    {
+        final CharSequence words = tile.plateText();
+        final ArrayDeque<View> left = new ArrayDeque<>();
+        left.add(tile);
+        while (!left.isEmpty())
+        {
+            final View v = left.poll();
+            if (v instanceof TextView && ((TextView) v).getText() == words)
+            {
+                return (TextView) v;
+            }
+            if (v instanceof ViewGroup)
+            {
+                for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++)
+                {
+                    left.add(((ViewGroup) v).getChildAt(i));
+                }
+            }
+        }
+        throw new AssertionError("no plate in the tile");
     }
 
     @Test

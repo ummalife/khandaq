@@ -103,6 +103,8 @@ final class CircleTileView extends FrameLayout
     @Nullable
     private ValueAnimator grow;
     private String posterKey = "";
+    /** The second the plate shows while it plays with sound; -1 while it shows anything else. */
+    private long playedSecond = -1L;
 
     CircleTileView(final Context context)
     {
@@ -233,6 +235,7 @@ final class CircleTileView extends FrameLayout
         plate.setVisibility(b.here ? VISIBLE : GONE);
         if (!CirclePlayback.isSounding(this))
         {
+            playedSecond = -1L;
             plate.setText(AirUi.localDigits(c, VideoMessages.lengthText(b.durationMs)));
             ring.setShare(b.transfer >= 0f ? Math.max(0.02f, b.transfer) : 0f);
         }
@@ -311,17 +314,26 @@ final class CircleTileView extends FrameLayout
         }
     }
 
-    /** While it plays with sound: the ring of its progress and the time left on its plate. */
+    /**
+     * While it plays with sound: the ring of its progress and the time left on its plate. KHANDAQ (APP-10): called once
+     * a frame, the plate takes new words only when its second changes, as words set anew lay the conversation out.
+     */
     void setPlayed(final float share, final long leftMs)
     {
         ring.setShare(share);
-        plate.setText(AirUi.localDigits(getContext(), CircleOverlay.timerText(Math.max(0L, leftMs) + 999L)));
+        final long second = (Math.max(0L, leftMs) + 999L) / 1000L;
+        if (second != playedSecond)
+        {
+            playedSecond = second;
+            plate.setText(AirUi.localDigits(getContext(), CircleOverlay.timerText(second * 1000L)));
+        }
     }
 
     /** Back to its length and no ring. */
     void setRest()
     {
         ring.setShare(0f);
+        playedSecond = -1L;
         if (binding != null)
         {
             plate.setText(AirUi.localDigits(getContext(), VideoMessages.lengthText(binding.durationMs)));

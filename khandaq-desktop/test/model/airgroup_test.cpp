@@ -1377,6 +1377,12 @@ void TestAirGroup::theMemberMenuIsWhatTheMenuVectorsSay()
         }
         const QString name = one.value(QStringLiteral("name")).toString();
         QVERIFY2(said == expected, qPrintable(name + QStringLiteral(": ") + said.join(QLatin1Char(','))));
+        // KHANDAQ (GRP-02, rule 5): the member's own page shows their key while they are not a
+        // contact.
+        const QJsonObject page = one.value(QStringLiteral("page")).toObject();
+        QVERIFY2(page.contains(QStringLiteral("keyBox")), qPrintable(name));
+        QVERIFY2(Air::memberPageShowsKey(member) == page.value(QStringLiteral("keyBox")).toBool(),
+                 qPrintable(name));
     }
     Air::MemberAction action = Air::MemberAction::MakeMember;
     QVERIFY(Air::memberItemAction(Air::MemberItem::Remove, &action));

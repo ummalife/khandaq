@@ -246,6 +246,23 @@ public class AirGroupMemberChoicesTest
         assertTrue(actions.contains("AirGroupMemberChoices.sheet(member)"));
     }
 
+    /**
+     * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): the member's page shows their key in the group, its
+     * sentence and Copy by the rule of the page (AirGroupMemberChoices.pageShowsKey), read at each show: a contact's
+     * page had them next to Open the conversation.
+     */
+    @Test
+    public void the_member_screen_shows_the_key_in_the_group_by_the_rule_of_the_page() throws Exception
+    {
+        final String screen = read("GroupPeerInfoActivity.java");
+        final int at = screen.indexOf("private void show(final State s)");
+        assertTrue(at >= 0);
+        final String show = screen.substring(at, screen.indexOf("\n    }\n", at));
+        assertTrue(show.contains("keySection.setVisibility(AirGroupMemberChoices.pageShowsKey(s.facts)"));
+        assertTrue(screen.contains("keySection = AirScreenKit.addSection(column, "
+                                   + "getString(R.string.air_group_member_key_title)"));
+    }
+
     private static String read(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

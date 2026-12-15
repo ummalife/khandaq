@@ -111,6 +111,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     private SwitchCompat muteSwitch;
     private View linkSection;
     private TextView linkText;
+    /** KHANDAQ (GRP-02): their key in this group with its sentence and Copy, while they are not a contact. */
+    private View keySection;
 
     /** What the screen shows, read off the main thread. */
     private static final class State
@@ -430,9 +432,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final String key = peer_pubkey.toUpperCase(Locale.ROOT);
         final View copy = AirScreenKit.iconButton(this, getString(R.string.air_dossier_copy_key), R.drawable.kq_ic_copy);
         copy.setOnClickListener(v -> copyKey(key));
-        AirScreenKit.addSection(column, getString(R.string.air_group_member_key_title),
-                                getString(R.string.air_group_member_key_note),
-                                AirScreenKit.keyText(this, key), AirScreenKit.leading(copy));
+        keySection = AirScreenKit.addSection(column, getString(R.string.air_group_member_key_title),
+                                             getString(R.string.air_group_member_key_note),
+                                             AirScreenKit.keyText(this, key), AirScreenKit.leading(copy));
+        keySection.setVisibility(View.GONE);
     }
 
     private void show(final State s)
@@ -474,6 +477,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             muteSwitch.setOnCheckedChangeListener(this::onMuteTurned);
         }
         actionsSection.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+        // KHANDAQ (GRP-02, section 7, rule 5): a contact's page has Open the conversation and Copy ID in its place.
+        keySection.setVisibility(AirGroupMemberChoices.pageShowsKey(s.facts) ? View.VISIBLE : View.GONE);
 
         final int linkWords;
         if (s.link == ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value)

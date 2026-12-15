@@ -958,12 +958,14 @@ AirMemberPage::~AirMemberPage()
 }
 
 void AirMemberPage::setMember(const Air::GroupMember& member, bool presenceKnown_, bool muted_,
-                              Air::MemberLink link_, const QVector<Air::MemberItem>& items)
+                              Air::MemberLink link_, const QVector<Air::MemberItem>& items,
+                              bool showsKey)
 {
     shown = member;
     presenceKnown = presenceKnown_;
     muted = muted_;
     link = link_;
+    keyShown = showsKey;
     QVector<Air::MemberItem> next;
     for (const Air::MemberItem item : items) {
         // The page is what Key and link opens.
@@ -1020,7 +1022,9 @@ void AirMemberPage::retranslate()
                                                                         : Text::DossierLinkRelay));
     linkTitle->setVisible(reached);
     linkText->setVisible(reached);
-    const bool keyed = !shown.publicKey.isEmpty();
+    // KHANDAQ (GRP-02, rule 5): a contact's page has Open the conversation and Copy ID in its
+    // place.
+    const bool keyed = keyShown && !shown.publicKey.isEmpty();
     keyTitle->setText(AirStrings::text(Text::GroupMemberKeyTitle));
     keyText->setText(keyed ? Air::keyLines(shown.publicKey) : QString());
     keyText->setAccessibleName(AirStrings::text(Text::GroupMemberKeyTitle));

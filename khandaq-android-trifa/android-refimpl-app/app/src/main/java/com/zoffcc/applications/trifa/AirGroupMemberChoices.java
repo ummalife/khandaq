@@ -144,6 +144,17 @@ final class AirGroupMemberChoices
         return choices;
     }
 
+    /**
+     * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): whether the member's own page shows their key in this
+     * group with its sentence and Copy key: while they are not a contact, a contact being a confirmed link
+     * (DESIGN-contact-ids.md section 2, docs/DESIGN-group-member-proof.md section 6), whose page has Open the
+     * conversation and Copy ID of rule 2 in its place. A row with no Key and link (rule 1, or no key) has no page.
+     */
+    static boolean pageShowsKey(final Member m)
+    {
+        return sheet(m).contains(Choice.DETAILS) && !m.contact;
+    }
+
     /** Whether the choice needs the member listed by toxcore when it runs (section 7, rule 4). */
     static boolean needsListed(final Choice choice)
     {

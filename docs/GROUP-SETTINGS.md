@@ -1,6 +1,8 @@
 # Group settings: one contract for every Khandaq client (v2)
 
-Version 2.1, 14.12.2026, against master `ba8e22cf3` (#1531), adds rule 7 of section 2: a group joined by its ID
+Version 2.2, 15.12.2026, against master `119bb08f2` (#1605), says in rule 5 of section 7 that the member's own page shows
+their key in this group only while they are not a contact, a contact being a confirmed link, and the `menu` cases say
+it (`page`). Version 2.1, 14.12.2026, against master `ba8e22cf3` (#1531), adds rule 7 of section 2: a group joined by its ID
 that had not synced is joined again at every start, and what becomes of one an invitation began. Version 2,
 10.12.2026, written against master `ed6dea667` (#1195). It adds an invitation to a group with a password
 (section 4, rule 9: GRP-10 of docs/PARITY.md), what a member and the founder see of the password and the member limit
@@ -15,7 +17,7 @@ privacy of a group (who can join) has its own rules in design/DESIGN.md.
 | `docs/GROUP-SETTINGS.md` | this document |
 | `tools/groups/group_settings_vectors.json` | the 73 vectors of version 1: 41 member limits as typed, 7 full groups, 17 passwords (with the UTF-8 bytes toxcore gets, `utf8`), 8 runs of refusals |
 | `tools/groups/group_settings_vectors_check.py` | their reference (Python, standard library); `python3 -I tools/groups/group_settings_vectors_check.py` checks every vector |
-| `tools/groups/group_settings_v2_vectors.json` | the 87 vectors of version 2: 16 invitations step by step (section 4, rules 8 and 9), 11 views of the password and the limit (section 6), 21 member menus, 19 names of test clients and 11 counts with test clients among the members (section 7 and docs/MEMBERS.md), 9 runs of leaving (section 8); and `words`, the English words of the keys they use |
+| `tools/groups/group_settings_v2_vectors.json` | the 87 vectors of version 2: 16 invitations step by step (section 4, rules 8 and 9), 11 views of the password and the limit (section 6), 21 member menus with what the member's own page shows of their key, 19 names of test clients and 11 counts with test clients among the members (section 7 and docs/MEMBERS.md), 9 runs of leaving (section 8); and `words`, the English words of the keys they use |
 | `tools/groups/build_group_settings_v2.py` | their reference, which takes the password and the waits from the one of version 1, and their cases; `python3 -I tools/groups/build_group_settings_v2.py --check` checks the file against it |
 
 The words MUST / SHOULD are used as usual. Where this contract and the vectors disagree, the vectors
@@ -228,10 +230,14 @@ their key allows is.
    desktop take as it is, the coordinator's decision of 10.12.2026), titled **Group member**: their
    name; their role, presence and "muted" in one line, as their row in the dossier says them; **Link**,
    while toxcore lists them online, in the words of a contact's dossier (**"Direct, with no relay."**
-   or **"Via a relay. It passes on encrypted messages and cannot see what they say."**); **Key in this
-   group** in groups of four with its sentence and **Copy key** (DESIGN-contact-ids.md §2); and the
-   items of rule 2 but Key and link, in their order and on their conditions (Write privately may be a
-   field with Send on the page, as Android has it). It follows the member while it is open.
+   or **"Via a relay. It passes on encrypted messages and cannot see what they say."**); while they
+   are not a contact, **Key in this group** in groups of four with its sentence and **Copy key**
+   (DESIGN-contact-ids.md §2): a contact is a member whose link their contact confirmed
+   (docs/DESIGN-group-member-proof.md §6; a claim alone makes no contact), and their page has Open the
+   conversation and Copy ID of rule 2 in its place, the key box left out (the `page` of the `menu`
+   cases); and the items of rule 2 but Key and link, in their order and on their conditions (Write
+   privately may be a field with Send on the page, as Android has it). It follows the member while it
+   is open.
 6. A name is one of an **automated test client** (Android's `HelperGroup.is_automated_test_name`, the
    `bot` cases) when, with the characters up to U+0020 taken off both ends, it is `tt2` or `uh2` (any
    case), white space and ASCII digits; or holds `TrifaMaterial` or `envsh`; or starts with

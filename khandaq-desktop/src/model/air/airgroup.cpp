@@ -579,6 +579,11 @@ QVector<MemberItem> memberItems(const MemberFacts& member)
     return items;
 }
 
+bool memberPageShowsKey(const MemberFacts& member)
+{
+    return memberItems(member).contains(MemberItem::Details) && !member.contact;
+}
+
 bool memberItemAction(MemberItem item, MemberAction* action)
 {
     switch (item) {

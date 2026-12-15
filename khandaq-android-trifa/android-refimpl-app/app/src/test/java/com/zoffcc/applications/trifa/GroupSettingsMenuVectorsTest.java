@@ -164,6 +164,9 @@ public class GroupSettingsMenuVectorsTest
             {
                 assertTrue(name, GroupPeerInfoActivity.writesHere(member));
             }
+            // KHANDAQ (GRP-02, rule 5): their key in the group while they are not a contact.
+            assertEquals(name, c.getAsJsonObject("page").get("keyBox").getAsBoolean(),
+                         AirGroupMemberChoices.pageShowsKey(member));
         }
     }
 

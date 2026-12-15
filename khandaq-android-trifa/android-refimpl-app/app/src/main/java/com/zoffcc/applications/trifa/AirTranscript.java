@@ -840,12 +840,9 @@ final class AirTranscript
     {
         final Context context = views.text.getContext();
         final boolean outgoing = m.direction == 1;
-        final boolean saved = FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
-        final boolean callNote = HelperMessageEdit.isLocalCallLogRow(m);
-
         // The side and the tint say whose it is, so no name is drawn with one person; TalkBack says it first.
         String fullAuthor = "";
-        if (!saved && !callNote)
+        if (speaksAuthor(m))
         {
             final String name = personName;
             fullAuthor = outgoing ? context.getString(R.string.air_you) : (TextUtils.isEmpty(name) ? "" : name);
@@ -878,6 +875,18 @@ final class AirTranscript
                               && ((Spanned) shown).getSpans(0, shown.length(), ClickableSpan.class).length > 0;
         views.text.setImportantForAccessibility(links ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
                                                       : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    /**
+     * Whether TalkBack says whose an entry of a chat with a person is before its words: not a note of Saved Messages, a
+     * call line or a service line of the auto-delete timer (docs/AUTO-DELETE.md section 5.1 rule 8), which are lines of
+     * nobody. KHANDAQ (MSG-34 by hand, 15.12.2026): a line of the person's own change was heard as "You, 9:28 PM, Amina
+     * set messages to auto-delete after 2 minutes", a local row of ours as every line is.
+     */
+    static boolean speaksAuthor(final Message m)
+    {
+        return m != null && !FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey)
+               && !HelperMessageEdit.isLocalCallLogRow(m) && !AutoDeleteFriend.isLine(m);
     }
 
     /**

@@ -108,6 +108,119 @@ final class SearchCloseRowsTests: XCTestCase {
         XCTAssertTrue(differ.isEmpty, "\(differ.count) differ:\n" + differ.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (MSG-13, the owner's word of 15.12.2026, as Telegram): Reply chosen while the search is open closes it,
+    /// and the field comes back at once with the bar of the reply over it. Under the steps of the search the bar stood
+    /// out of sight and the field took the keyboard unseen: the one who chose Reply saw nothing happen.
+    func testReplyChosenUnderTheSearchClosesItAndTheFieldComesBackWithTheBar() throws {
+        var wrong: [String] = []
+        for kind in Kind.allCases {
+            let says = "\(kind)"
+            let screen = try open(kind)
+            let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view), says)
+            waitUntilStill(table, says)
+            let search = try openSearch(on: screen, says: says)
+            search.searchBar.text = "tea"
+            (screen as? UISearchResultsUpdating)?.updateSearchResults(for: search)
+            settle(for: 0.3)
+            guard let row = (0..<table.numberOfRows(inSection: 0)).last(where: {
+                name(ofRow: $0, of: screen) == "Tea is ready"
+            }) else {
+                wrong.append("\(says): no row says \"Tea is ready\"")
+                close()
+                continue
+            }
+            let reply: ChatReplyController
+            if let group = screen as? ChatGroupController {
+                group.startReply(to: group.messageEntry(atDisplayIndex: row).message)
+                reply = group.replyController
+            }
+            else {
+                let person = try XCTUnwrap(screen as? ChatPrivateController, says)
+                let path = IndexPath(row: row, section: 0)
+                table.scrollToRow(at: path, at: .middle, animated: false)
+                table.layoutIfNeeded()
+                guard let cell = table.cellForRow(at: path) as? ChatMovableDateCell else {
+                    wrong.append("\(says): the row of \"Tea is ready\" has no cell on the screen")
+                    close()
+                    continue
+                }
+                person.chatMovableDateCellReplyPressed(cell)
+                reply = person.replyController
+            }
+            waitUntil("\(says): Reply left the search open") {
+                !search.isActive && screen.navigationItem.searchController == nil
+            }
+            let bar = reply.previewView
+            let field = Self.find(ChatInputView.self, in: screen.view)
+            waitUntil("\(says): the field and the bar of the reply did not come back in sight") {
+                !bar.isHidden && bar.alpha > 0.99 && (field?.alpha ?? 0) > 0.99
+            }
+            if reply.pendingMeta?.previewText != "Tea is ready" {
+                wrong.append("\(says): the bar quotes \(reply.pendingMeta?.previewText ?? "nothing")")
+            }
+            if let steps = Self.find(ChatSearchStepperBar.self, in: screen.view), !steps.isHidden, steps.alpha > 0.01 {
+                wrong.append("\(says): the steps of the search stayed in sight")
+            }
+            close()
+        }
+        XCTAssertTrue(wrong.isEmpty, "\(wrong.count) wrong:\n" + wrong.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (MSG-13, 15.12.2026): every way into a reply and into an edit closes an open search before the bar
+    /// shows, in a chat with a person, Saved Messages and a group: the menu, the swipe, a quote, a caption and the tray
+    /// come through these. An edit is not chosen in the test above: its rules ask for a message the screen of the test
+    /// has none of, so its way is read here.
+    func testEveryReplyAndEditClosesAnOpenSearchBeforeItsBarShows() throws {
+        let app = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent("Antidote")
+        let person = try String(contentsOf: app.appendingPathComponent("ChatPrivateController.swift"), encoding: .utf8)
+        let group = try String(contentsOf: app.appendingPathComponent("ChatGroupController+MessageTools.swift"),
+                               encoding: .utf8)
+        let ways: [(String, String, String, String)] = [
+            ("ChatPrivateController", person, "func chatMovableDateCellReplyPressed(", "replyController.startReply("),
+            ("ChatPrivateController", person, "fileprivate func presentMessageEditor(", "messageEditor.begin("),
+            ("ChatGroupController", group, "func startReply(to message: OCTMessageAbstract, quoting: String? = nil)",
+             "replyController.startReply("),
+            ("ChatGroupController", group, "func presentGroupMessageEditor(", "messageEditor.begin("),
+        ]
+        for (screen, source, head, begins) in ways {
+            let body = try XCTUnwrap(Self.body(of: head, in: source), "\(screen): no \(head)")
+            let closes = try XCTUnwrap(body.range(of: "closeSearchForTheField()"), "\(screen) \(head) closes no search")
+            let starts = try XCTUnwrap(body.range(of: begins), "\(screen) \(head) has no \(begins)")
+            XCTAssertLessThan(closes.lowerBound, starts.lowerBound,
+                              "\(screen) \(head): the bar shows before the search closes")
+        }
+        for (screen, source) in [("ChatPrivateController", person), ("ChatGroupController", group)] {
+            let body = try XCTUnwrap(Self.body(of: "func closeSearchForTheField()", in: source), screen)
+            XCTAssertTrue(body.contains("guard let search = messageSearchController, search.isActive else"), screen)
+            XCTAssertTrue(body.contains("search.isActive = false"), screen)
+        }
+    }
+
+    /// The body of the function whose declaration starts with `head`: from its first brace to the one that closes it.
+    private static func body(of head: String, in source: String) -> String? {
+        guard let at = source.range(of: head), let open = source[at.upperBound...].firstIndex(of: "{") else {
+            return nil
+        }
+        var depth = 0
+        var index = open
+        while index < source.endIndex {
+            if source[index] == "{" {
+                depth += 1
+            }
+            else if source[index] == "}" {
+                depth -= 1
+                if depth == 0 {
+                    return String(source[open...index])
+                }
+            }
+            index = source.index(after: index)
+        }
+        return nil
+    }
+
     // MARK: - The screen
 
     /// What the log shows: its frame, its offset and insets, and each row on the screen with its place.

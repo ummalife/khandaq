@@ -156,6 +156,7 @@ extension ChatGroupController {
         guard groupComposeRight == .write else {
             return
         }
+        closeSearchForTheField()
         // KHANDAQ (inbox #65, 29.11): an entry the chat shows as of an author not confirmed is quoted as of nobody.
         replyController.startReply(to: message, submanagerObjects: submanagerObjects, own: ownReplyAuthor, theme: theme,
                                    withholdsAuthor: !submanagerGroups.isGroupMessageAttributable(message, in: chat),
@@ -285,6 +286,17 @@ extension ChatGroupController {
         }
         visibleMessages = min(messages.count, max(visibleMessages, storageIndex + 30))
         tableView?.reloadData()
+    }
+
+    /// KHANDAQ (MSG-13, the owner's word of 15.12.2026, as Telegram): Reply or Edit chosen while the search is open
+    /// closes it, and the field comes back at once with the bar over it. Under the steps of the search the bar stood
+    /// out of sight and the field took the keyboard unseen (ChatSearchStepper.place): the one who chose it saw
+    /// nothing happen. As Cancel closes it: the steps give the field its place back, and the query goes with it.
+    func closeSearchForTheField() {
+        guard let search = messageSearchController, search.isActive else {
+            return
+        }
+        search.isActive = false
     }
 
     /// KHANDAQ (29.11.2026, review of the tap on a quote): closes the search, so that the log shows every message it
@@ -802,6 +814,7 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         mentionPicker.hide()
+        closeSearchForTheField()
         messageEditor.begin(message, parts: GroupMentionHelper.editableParts(text), isSaved: false, isCaption: isCaption)
     }
 

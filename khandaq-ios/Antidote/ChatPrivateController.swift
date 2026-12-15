@@ -2199,6 +2199,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.1): a reply to an album names its item 0 and quotes the album.
         let album = cell is ChatAlbumCell ? album(anchoredAt: shown) : nil
         let message = album?.replyTarget ?? shown
+        closeSearchForTheField()
         // KHANDAQ (0.2.56): your friend knows you by your profile name and your key.
         // The reply header travels with the name toxcore announces (docs/NAMES.md §3.5).
         let own = ChatReplyController.OwnAuthor(name: submanagerUser?.userName(), publicKey: submanagerUser?.publicKey) // names: raw
@@ -2379,6 +2380,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             AirToast.show(String(localized: "air_tray_edit_unavailable"), in: view, above: replyController.previewView)
             return
         }
+        closeSearchForTheField()
         messageEditor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: chat.isSavedMessages,
                             isCaption: isCaption)
     }
@@ -4354,6 +4356,17 @@ extension ChatPrivateController: UISearchResultsUpdating {
         }
         visibleMessages = min(messages.count, max(visibleMessages, storageIndex + 30))
         tableView?.reloadData()
+    }
+
+    /// KHANDAQ (MSG-13, the owner's word of 15.12.2026, as Telegram): Reply or Edit chosen while the search is open
+    /// closes it, and the field comes back at once with the bar over it. Under the steps of the search the bar stood
+    /// out of sight and the field took the keyboard unseen (ChatSearchStepper.place): the one who chose it saw
+    /// nothing happen. As Cancel closes it: the steps give the field its place back, and the query goes with it.
+    fileprivate func closeSearchForTheField() {
+        guard let search = messageSearchController, search.isActive else {
+            return
+        }
+        search.isActive = false
     }
 
     /// KHANDAQ (29.11.2026, review of the tap on a quote): closes the search, so that the log shows every message it

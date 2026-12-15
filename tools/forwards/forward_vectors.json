@@ -2643,6 +2643,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2677,6 +2678,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2711,6 +2713,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2745,6 +2748,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2874,6 +2878,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2881,6 +2886,7 @@
      "words": "The sea"
     },
     "4": {
+     "with": 3,
      "line": {
       "shows": "said",
       "name": "Bilal"
@@ -2924,6 +2930,7 @@
    },
    "folds": {
     "3": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -2993,6 +3000,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -3073,6 +3081,7 @@
    },
    "folds": {
     "4": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -3150,6 +3159,7 @@
    },
    "folds": {
     "2": {
+     "with": 1,
      "line": {
       "shows": "said",
       "name": "Amina"
@@ -3157,6 +3167,7 @@
      "words": "The sea"
     },
     "4": {
+     "with": 3,
      "line": {
       "shows": "said",
       "name": "Bilal"
@@ -3431,7 +3442,10 @@
    "letter": "alert",
    "says": "Every case of the alerts, through the client's own gate as its notifications pass it: of a file that says a line follows and its line, the first to come alerts and the other nobody; on Android the second brings the chat's notification up to date, silently, with what it folds.",
    "tests": {
-    "android": [],
+    "android": [
+     "every_case_of_the_alerts",
+     "a_notification_passes_the_gate_of_the_line_after_the_album"
+    ],
     "desktop": [],
     "ios": []
    }
@@ -3443,7 +3457,8 @@
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardOriginTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineVectorsTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineUiTest.java",
-   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardSendTest.java"
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/AirForwardSendTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/ForwardLineAlertsTest.java"
   ],
   "desktop": [
    "khandaq-desktop/test/model/airforward_test.cpp",

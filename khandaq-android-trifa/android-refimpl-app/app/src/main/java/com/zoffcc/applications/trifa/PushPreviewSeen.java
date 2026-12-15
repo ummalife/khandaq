@@ -65,6 +65,13 @@ final class PushPreviewSeen
          */
         final String albumWireId;
         final MediaAlbum.Where albumWhere;
+        /**
+         * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): the id the row came with, whatever it says (a file's
+         * id, or a text's msgV3 id between two people), and where it was read; null for none. ForwardLineAlerts reads
+         * the forward tag of a file and of its line in it.
+         */
+        final String wireId;
+        final MediaAlbum.Where where;
         /** KHANDAQ (owner task 4): a plain group text, which may be the caption of its author's album. */
         final boolean groupText;
 
@@ -78,6 +85,8 @@ final class PushPreviewSeen
         {
             this.albumWireId = MediaAlbum.isTag(albumWireId, albumWhere) ? albumWireId : null;
             this.albumWhere = (this.albumWireId != null) ? albumWhere : null;
+            this.wireId = albumWireId;
+            this.where = (albumWireId != null) ? albumWhere : null;
             this.groupText = groupText;
             this.marks = Collections.unmodifiableList(marks);
             this.reaction = reaction;
@@ -108,14 +117,28 @@ final class PushPreviewSeen
     /** KHANDAQ (owner task 4): the event with one more mark, the album's. */
     static Event withAlbumMark(final Event event, final String albumId)
     {
-        final String mark = albumMark(albumId);
+        return withMark(event, albumMark(albumId));
+    }
+
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): the mark of a forwarded file and its line, "fl:" + the
+     * pair (ForwardLineAlerts), which both carry: the first alerts, the second only brings the notification up to date.
+     */
+    static String forwardLineMark(final String pair)
+    {
+        return (pair == null || pair.isEmpty()) ? null : eventMark("fl:" + pair.toLowerCase(Locale.ROOT));
+    }
+
+    /** The event with one more mark; the event itself when it has it, or when there is none. */
+    static Event withMark(final Event event, final String mark)
+    {
         if ((event == null) || (mark == null) || event.marks.contains(mark))
         {
             return event;
         }
         final List<String> list = new ArrayList<>(event.marks);
         list.add(mark);
-        return new Event(list, event.reaction, event.albumWireId, event.albumWhere, event.groupText);
+        return new Event(list, event.reaction, event.wireId, event.where, event.groupText);
     }
 
     static String textMark(final String senderKey, final String text)

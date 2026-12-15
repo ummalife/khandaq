@@ -62,11 +62,15 @@ def relay(tmp_path, monkeypatch):
         module = importlib.import_module("app")
         # Stub the send: these tests are about who is allowed in, not about FCM.
         module.sent = []
-        module._send_wake = lambda token, sender="": (module.sent.append((token, sender)), (True, "ok"))[1]
+        # KHANDAQ (NOT-03, W10): the lifetime each send was handed, in order.
+        module.ttls = []
+        module._send_wake = lambda token, sender="", ttl=0: (module.sent.append((token, sender)),
+                                                             module.ttls.append(ttl), (True, "ok"))[2]
         # KHANDAQ (0.2.64): preview wakes leave by their own sender; record them separately.
         module.sent_previews = []
-        module._send_preview = lambda token, sender, preview, pid, repeat: (
-            module.sent_previews.append((token, sender, preview, pid, repeat)), (True, "ok"))[1]
+        module._send_preview = lambda token, sender, preview, pid, repeat, ttl=0: (
+            module.sent_previews.append((token, sender, preview, pid, repeat)), module.ttls.append(ttl),
+            (True, "ok"))[2]
         module.app.config["TESTING"] = True
         return module
 
@@ -240,7 +244,7 @@ def test_an_fcm_error_tells_the_caller_nothing_about_upstream(relay, caplog):
     The operator still gets the detail, in the log, with the token still redacted there.
     """
     m = relay()
-    m._send_wake = lambda token, sender="": (
+    m._send_wake = lambda token, sender="", ttl=0: (
         False, f"FCM v1 HTTP 400 [INVALID_ARGUMENT]: bad token {token} rejected at /run/secrets/x")
     ts = int(time.time())
     with caplog.at_level("WARNING"):
@@ -1383,12 +1387,12 @@ def test_a_failed_send_releases_the_coalesce_slot(relay):
     m = relay(coalesce="45")
     client = m.app.test_client()
 
-    m._send_wake = lambda token, sender="": (False, "FCM v1 HTTP 503 []: unavailable")
+    m._send_wake = lambda token, sender="", ttl=0: (False, "FCM v1 HTTP 503 []: unavailable")
     ts = int(time.time())
     assert client.get(f"/toxfcm/fcm.php?id={TOKEN}&auth={sign(TOKEN, '', ts)}&ts={ts}").status_code == 502
 
     m.sent = []
-    m._send_wake = lambda token, sender="": (m.sent.append((token, sender)), (True, "ok"))[1]
+    m._send_wake = lambda token, sender="", ttl=0: (m.sent.append((token, sender)), (True, "ok"))[1]
     ts2 = ts + 1
     r = client.get(f"/toxfcm/fcm.php?id={TOKEN}&auth={sign(TOKEN, '', ts2)}&ts={ts2}")
     assert r.get_json().get("coalesced") is None, "the failed attempt must not have claimed the window"
@@ -1555,7 +1559,7 @@ def test_a_failed_preview_send_releases_its_slot(relay):
     assert clock.post(client, body).status_code == 502
 
     m.sent_previews = []
-    m._send_preview = lambda token, sender, preview, pid, repeat: (
+    m._send_preview = lambda token, sender, preview, pid, repeat, ttl=0: (
         m.sent_previews.append((token, sender, preview, pid, repeat)), (True, "ok"))[1]
     r = clock.post(client, body)
     assert r.get_json().get("coalesced") is None
@@ -1564,7 +1568,7 @@ def test_a_failed_preview_send_releases_its_slot(relay):
 
 def test_neither_the_preview_nor_the_event_id_reaches_the_log(relay, caplog):
     m = relay()
-    m._send_preview = lambda token, sender, preview, pid, repeat: (
+    m._send_preview = lambda token, sender, preview, pid, repeat, ttl=0: (
         False, f"FCM v1 HTTP 400 []: echo {token} {preview} {pid}")
     with caplog.at_level("DEBUG"):
         r = _Clock().post(m.app.test_client(),
@@ -2279,7 +2283,7 @@ def test_neither_route_ids_nor_tokens_reach_the_log(relay, caplog):
         _wake_route(m, route)
         _wake_route(m, "1" * 32)
         m.app.test_client().post("/route", json={"token": TOKEN, "cap": ROUTE_CAP_1, "r": route})
-        m._send_wake = lambda token, sender="": (False, f"FCM v1 HTTP 404 [UNREGISTERED]: {token} {route}")
+        m._send_wake = lambda token, sender="", ttl=0: (False, f"FCM v1 HTTP 404 [UNREGISTERED]: {token} {route}")
         failed = _wake_route(m, route)
         m.app.test_client().post("/route/revoke", json={"cap": ROUTE_CAP_1})
     assert failed.status_code == 502
@@ -2315,3 +2319,68 @@ def test_the_legacy_endpoint_takes_no_route(relay):
     r = m.app.test_client().get(f"/toxfcm/fcm.php?r={route}")
     assert r.status_code == 400
     assert m.sent == []
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# KHANDAQ (NOT-03, docs/WAKE.md W10): the lifetime a wake asks the push services for.
+
+def test_a_wake_asks_the_push_services_to_keep_it_only_so_long(relay):
+    m = relay()
+    client, clock = m.app.test_client(), _Clock()
+    assert clock.post(client, {"token": TOKEN, "sender": SENDER, "ttl": 90}).status_code == 200
+    assert clock.post(client, {"token": TOKEN + "x", "sender": SENDER, "preview": PREVIEW, "pid": PID,
+                               "ttl": 90}).status_code == 200
+    assert len(m.sent) == 1 and len(m.sent_previews) == 1
+    assert m.ttls == [90, 90]
+
+
+def test_a_ttl_that_is_not_whole_seconds_in_range_is_none_and_the_wake_still_goes(relay):
+    m = relay(coalesce="0")
+    client, clock = m.app.test_client(), _Clock()
+    for i, ttl in enumerate(["90", 90.5, True, 0, -1, 86401, None, [90]]):
+        r = clock.post(client, {"token": TOKEN + str(i), "sender": SENDER, "ttl": ttl})
+        assert r.status_code == 200, (ttl, r.get_data(as_text=True))
+    r = clock.post(client, {"token": TOKEN + "z", "sender": SENDER})
+    assert r.status_code == 200
+    assert m.ttls == [0] * 9
+    # Its bounds are its own: a second and a day.
+    clock.post(client, {"token": TOKEN + "a", "sender": SENDER, "ttl": 1})
+    clock.post(client, {"token": TOKEN + "b", "sender": SENDER, "ttl": 86400})
+    assert m.ttls[-2:] == [1, 86400]
+
+
+def test_the_ttl_reaches_android_and_apns_and_none_changes_nothing(relay, tmp_path, monkeypatch):
+    m = relay()
+    monkeypatch.setattr(m.time, "time", lambda: 1765700000.5)
+    msg = m._preview_payload(TOKEN, SENDER, PREVIEW, PID, False, 90)["message"]
+    assert msg["android"] == {"priority": "HIGH", "ttl": "90s"}
+    assert msg["apns"]["headers"] == {"apns-priority": "10", "apns-push-type": "alert", "apns-collapse-id": PID,
+                                      "apns-expiration": "1765700090"}
+    repeat = m._preview_payload(TOKEN, SENDER, PREVIEW, PID, True, 90)["message"]
+    assert repeat["android"]["ttl"] == "90s" and repeat["apns"]["headers"]["apns-expiration"] == "1765700090"
+    plain = m._preview_payload(TOKEN, SENDER, PREVIEW, PID, False)["message"]
+    assert plain["android"] == {"priority": "HIGH"} and "apns-expiration" not in plain["apns"]["headers"]
+
+    # The plain wake, over FCM v1.
+    account = tmp_path / "account.json"
+    account.write_text("{}")
+    monkeypatch.setattr(m, "FCM_SERVICE_ACCOUNT_FILE", str(account))
+    posted = []
+    monkeypatch.setattr(m, "_fcm_v1_post", lambda token, payload: (posted.append(payload), (True, "ok"))[1])
+    assert m._send_fcm_v1(TOKEN, SENDER, 90) == (True, "ok")
+    assert m._send_fcm_v1(TOKEN, SENDER) == (True, "ok")
+    timed, untimed = posted[0]["message"], posted[1]["message"]
+    assert timed["android"]["ttl"] == "90s" and timed["android"]["priority"] == "HIGH"
+    assert timed["android"]["notification"] == {"channel_id": "khandaq_fcm_wake", "tag": "khandaq_wake"}
+    assert timed["apns"]["headers"]["apns-expiration"] == "1765700090"
+    assert "ttl" not in untimed["android"] and "apns-expiration" not in untimed["apns"]["headers"]
+
+    # A preview's wake, by the relay's own sender (the module as it comes, without the fixture's fakes).
+    real = importlib.reload(m)
+    monkeypatch.setattr(real.time, "time", lambda: 1765700000.5)
+    monkeypatch.setattr(real, "FCM_SERVICE_ACCOUNT_FILE", str(account))
+    sent = []
+    monkeypatch.setattr(real, "_fcm_v1_post", lambda token, payload: (sent.append(payload), (True, "ok"))[1])
+    assert real._send_preview(TOKEN, SENDER, PREVIEW, PID, False, 90) == (True, "ok")
+    assert sent[0]["message"]["android"]["ttl"] == "90s"
+    assert sent[0]["message"]["apns"]["headers"]["apns-expiration"] == "1765700090"

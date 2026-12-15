@@ -1355,7 +1355,7 @@
    ]
   },
   {
-   "says": "No answer: again in 60 s, the slot kept",
+   "says": "No answer: again in 1 min, then in 2, the slot kept",
    "startMs": 1765700000000,
    "start": {
     "node": true,
@@ -1389,7 +1389,266 @@
      "none"
     ],
     [
-     1765700120000,
+     1765700180000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "No answer for hours (the relay blocked): the waits double, 1 min to 2 h, and stay at 2 h",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "endMs": 1765736000000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700060000,
+     "A",
+     "none"
+    ],
+    [
+     1765700180000,
+     "A",
+     "none"
+    ],
+    [
+     1765700420000,
+     "A",
+     "none"
+    ],
+    [
+     1765700900000,
+     "A",
+     "none"
+    ],
+    [
+     1765701860000,
+     "A",
+     "none"
+    ],
+    [
+     1765703780000,
+     "A",
+     "none"
+    ],
+    [
+     1765707620000,
+     "A",
+     "none"
+    ],
+    [
+     1765714820000,
+     "A",
+     "none"
+    ],
+    [
+     1765722020000,
+     "A",
+     "none"
+    ],
+    [
+     1765729220000,
+     "A",
+     "none"
+    ]
+   ]
+  },
+  {
+   "says": "An answer ends the doubling: the next no answer waits 1 min again",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    -1,
+    500,
+    -1,
+    200,
+    200
+   ],
+   "endMs": 1765701200000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700060000,
+     "A",
+     "none"
+    ],
+    [
+     1765700180000,
+     "A",
+     "none"
+    ],
+    [
+     1765700420000,
+     "A",
+     "used"
+    ],
+    [
+     1765700720000,
+     "A",
+     "none"
+    ],
+    [
+     1765700780000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "The waits of no answer are the address's, as 429's: a new message waits for them too",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700120000,
+     "contact": "A",
+     "waiting": 1765700120000
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    200,
+    200,
+    200
+   ],
+   "endMs": 1765700300000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700060000,
+     "A",
+     "none"
+    ],
+    [
+     1765700180000,
+     "A",
+     "through"
+    ],
+    [
+     1765700240000,
+     "A",
+     "through"
+    ]
+   ]
+  },
+  {
+   "says": "A new packet 181 ends the waits of no answer",
+   "startMs": 1765700000000,
+   "start": {
+    "node": true,
+    "contacts": {
+     "A": {}
+    }
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "contact": "A",
+     "waiting": 1765700000000
+    },
+    {
+     "t": 1765700240000,
+     "contact": "A",
+     "address": true
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    -1,
+    200,
+    200
+   ],
+   "endMs": 1765700360000,
+   "wakes": [
+    [
+     1765700000000,
+     "A",
+     "none"
+    ],
+    [
+     1765700060000,
+     "A",
+     "none"
+    ],
+    [
+     1765700180000,
+     "A",
+     "none"
+    ],
+    [
+     1765700240000,
+     "A",
+     "through"
+    ],
+    [
+     1765700300000,
      "A",
      "through"
     ]

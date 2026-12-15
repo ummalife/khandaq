@@ -6217,14 +6217,10 @@ QString Widget::groupDownloadDir(const Group* g) const
     }
     // KHANDAQ (task 18, D9): the second space's groups keep their files in its own folder.
     base = Spaces::filesFolderOr(base);
-    // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls.
-    QString groupPart = g->getDisplayedName();
-    groupPart.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
-    if (groupPart.isEmpty()) {
-        groupPart = g->getPersistentId().toString().left(16);
-    }
-    // A path of Qt, "/" between its parts, as the folder of downloads it starts with (ngcScratchFolder).
-    return base + QStringLiteral("/Khandaq Groups/") + groupPart;
+    // A folder of the disk: by the name the group shows (NAMES.md §8), never by bidi controls; by
+    // its id when that name is no folder of its own in Khandaq Groups (Air::groupFilesFolder).
+    return Air::groupFilesFolder(base, g->getDisplayedName(),
+                                 g->getPersistentId().toString().left(16));
 }
 
 void Widget::dispatchGroupFileToChatLog(const GroupId& groupId, const ToxPk& sender,

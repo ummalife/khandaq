@@ -24,10 +24,12 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QThread>
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <algorithm>
 #include <tuple>
 #include <utility>
 
@@ -149,6 +151,24 @@ void FileSteps::onRead()
         runStep(finish);
     }
     next();
+}
+
+QString groupFilesFolder(const QString& base, const QString& shownName, const QString& idPart)
+{
+    // A path of Qt, "/" between its parts, as the folder of downloads it starts with
+    // (ngcScratchFolder).
+    const QString groups = base + QStringLiteral("/Khandaq Groups");
+    QString part = shownName;
+    part.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    const bool onlyDotsAndSpaces = std::all_of(part.cbegin(), part.cend(), [](QChar c) {
+        return c == QLatin1Char('.') || c == QLatin1Char(' ');
+    });
+    const QString inside = QDir::cleanPath(groups) + QLatin1Char('/');
+    if (part.isEmpty() || onlyDotsAndSpaces
+        || !QDir::cleanPath(groups + QLatin1Char('/') + part).startsWith(inside)) {
+        part = idPart;
+    }
+    return groups + QLatin1Char('/') + part;
 }
 
 QString freeGroupFilePath(const QString& folder, const QString& fileName)

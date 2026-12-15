@@ -111,6 +111,15 @@ private:
 };
 
 /**
+ * KHANDAQ (15.12.2026): the folder of the files of a group, a path of Qt: base, "Khandaq Groups",
+ * and the name the group shows (shownName), a character a folder cannot have in its name made "_".
+ * A name that is not a folder of its own there takes the folder named idPart: an empty one, one of
+ * nothing but dots and spaces (Windows takes those off the end of a name), and one that does not
+ * stay inside Khandaq Groups once its path is made clean.
+ */
+QString groupFilesFolder(const QString& base, const QString& shownName, const QString& idPart);
+
+/**
  * KHANDAQ (0.2.91): the first path in folder for a file of a group named fileName where nothing is:
  * fileName, then "name (1).ext", "name (2).ext" ... ; fileName itself once 999 are taken. Reads the
  * folder: off the main thread.

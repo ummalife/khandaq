@@ -234,6 +234,7 @@ private slots:
     void whatAStepAsksComesRightAfterItAsACallWould();
     void stepsThatGoWhileTheirReadIsHeldGoAtOnceAndLeaveNothingToRun();
     void aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeName();
+    void theFilesOfAGroupStayInAFolderOfItsOwnInKhandaqGroups();
     void aHeldFileIsWrittenWholeAndOnlyWhereNothingIs();
     void aHeldFileMovesFromTheCacheWholeAndOnlyWhereNothingIs();
     void aCopyIntoSavedMessagesIsWholeBesideWhatIsThereAndLeavesItsSource();
@@ -422,6 +423,42 @@ void TestAirFileSteps::aFileOfAGroupIsWrittenOnTheThreadsOfTheFilesUnderAFreeNam
     QCOMPARE(bytesOf(beside), QByteArray("Another plan."));
     QCOMPARE(bytesOf(written), plan);
 #endif
+}
+
+/**
+ * KHANDAQ (15.12.2026): the files of a group go to a folder of its own in Khandaq Groups, named as
+ * the group shows its name, a character a folder cannot have made "_"; a name that would be no
+ * folder of its own there, the folder of its id.
+ */
+void TestAirFileSteps::theFilesOfAGroupStayInAFolderOfItsOwnInKhandaqGroups()
+{
+    const QString base = QStringLiteral("/Users/me/Downloads");
+    const QString groups = base + QStringLiteral("/Khandaq Groups/");
+    const QString id = QStringLiteral("ab12cd34ef56ab78");
+    QCOMPARE(Air::groupFilesFolder(base, QStringLiteral("Builders"), id),
+             groups + QStringLiteral("Builders"));
+    QCOMPARE(Air::groupFilesFolder(base, QStringLiteral("Plans: 2027/28 <draft>"), id),
+             groups + QStringLiteral("Plans_ 2027_28 _draft_"));
+    QCOMPARE(Air::groupFilesFolder(base, QStringLiteral("..notes. 2"), id),
+             groups + QStringLiteral("..notes. 2"));
+    QCOMPARE(Air::groupFilesFolder(base, QStringLiteral("..\\..\\Desktop"), id),
+             groups + QStringLiteral(".._.._Desktop"));
+    for (const QString& name :
+         {QString(), QStringLiteral("."), QStringLiteral(".."), QStringLiteral("..."),
+          QStringLiteral(". ."), QStringLiteral(".. ."), QStringLiteral(" .. ")}) {
+        QCOMPARE(Air::groupFilesFolder(base, name, id), groups + id);
+    }
+    // Written there, a file of such a group stays inside Khandaq Groups.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Khandaq Groups"))));
+    const QString written =
+        Air::writeGroupFile(Air::groupFilesFolder(dir.path(), QStringLiteral(".."), id),
+                            QStringLiteral("plan.txt"), QByteArray("plan"), false);
+    const QString inItsFolder =
+        dir.filePath(QStringLiteral("Khandaq Groups/") + id + QStringLiteral("/plan.txt"));
+    QCOMPARE(QFileInfo(written).canonicalFilePath(), QFileInfo(inItsFolder).canonicalFilePath());
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("plan.txt"))));
 }
 
 /**

@@ -469,6 +469,7 @@ private slots:
     void theSystemMessagesGoAndTheLaterOnesStay();
     void itsFilesAreThoseOfItsHistoryLoadedOrNot();
     void whatCameLiveAndOursAreFirstHandWhatWasRelayedIsNot();
+    void aFileOfTheGroupKeepsWhatItWasWhenItEnded();
     void ourTextAStartSendsAgainIsFirstHandOnceItGoes();
     void aFileOfTheHistoryStandsAtItsOwnTime();
     void ourOldFileOfferedAgainMovesItsEntry();
@@ -3632,6 +3633,54 @@ QStringList firstHandContents(const QVector<History::FirstHandRow>& rows)
     return out;
 }
 } // namespace
+
+/**
+ * KHANDAQ (15.12.2026): a file of the group that came whole, and ours that went whole, keep what
+ * they were then (History::FirstHandRow::fileStamp), which a serve of the history checks before it
+ * gives a new member the file.
+ */
+void TestChatHistory::aFileOfTheGroupKeepsWhatItWasWhenItEnded()
+{
+    groupSender.selfKeyInGroup = groupSelf;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QDateTime now = QDateTime::currentDateTime();
+    const qint64 from = now.addSecs(-3600).toMSecsSinceEpoch();
+    const qint64 until = now.addSecs(3600).toMSecsSinceEpoch();
+    const QString theirsPath = dir.filePath(QStringLiteral("photo.jpg"));
+    const QString oursPath = dir.filePath(QStringLiteral("plan.pdf"));
+    for (const QString& path : {theirsPath, oursPath}) {
+        QFile out(path);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(QByteArray(1234, 'k')), qint64{1234});
+    }
+    ToxFile theirs = offeredFile(1, QByteArray(32, 'p'), QStringLiteral("photo.jpg"),
+                                 ToxFile::RECEIVING);
+    theirs.setFilePath(theirsPath);
+    chatHistory->onFileUpdated(maryam, theirs);
+    theirs.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(maryam, theirs);
+    ToxFile ours = offeredFile(2, QByteArray(32, 'u'), QStringLiteral("plan.pdf"),
+                               ToxFile::SENDING);
+    ours.setFilePath(oursPath);
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    ours.status = ToxFile::FINISHED;
+    chatHistory->onFileUpdated(idHandler.getSelfPublicKey(), ours);
+    history->sync();
+    QCoreApplication::processEvents();
+
+    QTRY_COMPARE_WITH_TIMEOUT(history->firstHandRows(family, from, until, 0).size(), 2, 5000);
+    int stamped = 0;
+    for (const History::FirstHandRow& row : history->firstHandRows(family, from, until, 0)) {
+        const QString path = row.messageId == QByteArray(32, 'p') ? theirsPath : oursPath;
+        QCOMPARE(row.filePath, path);
+        QVERIFY(row.fileStamp == Air::fileStampAt(path));
+        QCOMPARE(row.fileStamp.bytes, qint64{1234});
+        QVERIFY(row.fileStamp.modifiedMs >= 0);
+        ++stamped;
+    }
+    QCOMPARE(stamped, 2);
+}
 
 /**
  * KHANDAQ (inbox #137, 04.12.2026): what the history keeps first-hand for a serve of the group

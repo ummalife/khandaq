@@ -316,6 +316,11 @@ public:
         QString fileName;
         QString filePath;
         qint64 fileSize = 0;
+        /**
+         * KHANDAQ (15.12.2026): of a file, what it was when it came whole or went (its end,
+         * setFileFinished); unknown (-1) for one kept before that.
+         */
+        ToxFile::Stamp fileStamp;
     };
 
 public:

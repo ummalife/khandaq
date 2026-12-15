@@ -449,6 +449,12 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
                 // instead, so Send again after a restart knows whether it is still that file.
                 kept = History::stampRecord(file.stamp);
             }
+            // KHANDAQ (15.12.2026): a file of a group that came whole, or went, keeps what it was
+            // then: a serve of the history gives a new member that file and no other
+            // (NewMemberHistoryService).
+            if (isSuccess && !friendChat && !file.filePath.isEmpty()) {
+                kept = History::stampRecord(Air::fileStampAt(file.filePath));
+            }
             // KHANDAQ (05.12.2026, K-01): a file another member relayed keeps that mark there.
             if (unconfirmedFile(file)) {
                 kept = History::unconfirmedFileRecord();

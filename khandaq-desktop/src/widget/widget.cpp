@@ -1623,6 +1623,7 @@ void Widget::onCoreChanged(Core& core_)
                     served.fileName = row.fileName;
                     served.filePath = row.filePath;
                     served.fileSize = row.fileSize;
+                    served.fileStamp = row.fileStamp;
                 } else if (row.messageId.size() == 4) {
                     const uchar* const id = reinterpret_cast<const uchar*>(row.messageId.constData());
                     served.messageId = (static_cast<quint32>(id[0]) << 24)

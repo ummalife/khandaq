@@ -2531,7 +2531,7 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
             "SELECT history.id, history.timestamp, history.message_type, first_hand_marks.own, "
             "first_hand_marks.message_id, first_hand_marks.author, aliases.display_name, "
             "text_messages.message, file_transfers.file_name, file_transfers.file_path, "
-            "file_transfers.file_size, file_transfers.sent_at "
+            "file_transfers.file_size, file_transfers.sent_at, file_transfers.file_hash "
             "FROM first_hand_marks "
             "JOIN history ON history.id = first_hand_marks.id "
             "LEFT JOIN text_messages ON text_messages.id = history.id "
@@ -2580,6 +2580,7 @@ QVector<History::FirstHandRow> History::firstHandRows(const ChatId& chatId, qint
                          kept.fileName = QString::fromUtf8(row[8].toByteArray().replace('\0', ""));
                          kept.filePath = QString::fromUtf8(row[9].toByteArray().replace('\0', ""));
                          kept.fileSize = row[10].toLongLong();
+                         kept.fileStamp = stampOfRecord(row[12].toByteArray());
                          // KHANDAQ (GRP-24, docs/LARGE-FILES.md section 12): a file passed on
                          // carries the moment it is dated by: when it said it was sent.
                          const qint64 said = row[11].isNull() ? 0 : row[11].toLongLong();

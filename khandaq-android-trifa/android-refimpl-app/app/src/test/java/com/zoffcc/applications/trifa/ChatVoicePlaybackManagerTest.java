@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Application;
 import android.content.Context;
+import android.media.MediaPlayer;
 import android.os.Looper;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -11,16 +12,21 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowMediaPlayer;
 import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.shadows.util.DataSource;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -28,7 +34,8 @@ import static org.robolectric.Shadows.shadowOf;
  * KHANDAQ (owner, 30.11): the one player of voice notes and audio files (ChatVoicePlaybackManager) moved within a
  * file: on a paused file and on one that plays, before the file ever played, and past its ends; and a change of speed,
  * which keeps the place. The player is Robolectric's MediaPlayer, which plays nothing out loud; the lengths are those
- * of the test files (2 s, 3 min, 1 h).
+ * of the test files (2 s, 3 min, 1 h). KHANDAQ (MSG-34, 15.12.2026): a note let go is stopped for the system before its
+ * player is reset, and a player in error that refuses to stop is reset all the same.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -50,6 +57,7 @@ public class ChatVoicePlaybackManagerTest
         ChatVoicePlaybackManager.releaseAll();
         idle();
         VoicePlaybackSpeed.current = VoicePlaybackSpeed.NORMAL;
+        ShadowMediaPlayer.setCreateListener(null);
     }
 
     @Test
@@ -164,6 +172,48 @@ public class ChatVoicePlaybackManagerTest
         assertEquals(at, ChatVoicePlaybackManager.positionMs(song));
     }
 
+    @Test
+    public void a_note_let_go_is_stopped_for_the_system_before_its_player_is_reset() throws Exception
+    {
+        // KHANDAQ (MSG-34, 15.12.2026): the end of a note's message let its player go with reset() alone, and the
+        // system went on counting it as playing ("started" in dumpsys audio). Robolectric's start tells the system
+        // nothing, so the test tells it as a phone's MediaPlayer.start does (PlayerBase.baseStart).
+        final MediaPlayer[] made = new MediaPlayer[1];
+        ShadowMediaPlayer.setCreateListener((player, shadow) -> made[0] = player);
+        final String note = file("voice_1A2B3C4D.file.m4a", SONG_MS);
+        ChatVoicePlaybackManager.play(note, false);
+        idle();
+        assertNotNull(made[0]);
+        tellSystemStarted(made[0]);
+        assertEquals(playerState("PLAYER_STATE_STARTED"), systemState(made[0]));
+
+        ChatVoicePlaybackManager.stopAndForget(note);
+
+        assertEquals("the system is told it stopped", playerState("PLAYER_STATE_STOPPED"), systemState(made[0]));
+        assertEquals(ShadowMediaPlayer.State.IDLE, shadowOf(made[0]).getState());
+        assertFalse(ChatVoicePlaybackManager.isPlaying());
+        assertFalse(ChatVoicePlaybackManager.isActivePath(note));
+    }
+
+    @Test
+    @Config(shadows = RefusingStop.class)
+    public void a_note_whose_player_failed_is_taken_back_though_it_cannot_stop()
+    {
+        final MediaPlayer[] made = new MediaPlayer[1];
+        ShadowMediaPlayer.setCreateListener((player, shadow) -> made[0] = player);
+        final String note = file("voice_5E6F7A8B.file.m4a", SONG_MS);
+        ChatVoicePlaybackManager.play(note, false);
+        idle();
+        final ShadowMediaPlayer player = shadowOf(made[0]);
+        player.setState(ShadowMediaPlayer.State.ERROR);
+
+        player.invokeErrorListener(MediaPlayer.MEDIA_ERROR_UNKNOWN, 0);
+
+        assertEquals("reset() took the player back", ShadowMediaPlayer.State.IDLE, player.getState());
+        assertFalse(ChatVoicePlaybackManager.isActivePath(note));
+        assertFalse(ChatVoicePlaybackManager.isPlaying());
+    }
+
     // ------------------------------------------------------------------------------------------------ helpers
 
     private String file(final String name, final int durationMs)
@@ -173,6 +223,47 @@ public class ChatVoicePlaybackManagerTest
         ShadowMediaPlayer.addMediaInfo(DataSource.toDataSource(path), new ShadowMediaPlayer.MediaInfo(durationMs, 0));
         files.add(path);
         return path;
+    }
+
+    /**
+     * A phone's MediaPlayer in error refuses stop() with IllegalStateException; Robolectric's ignores it, or asserts
+     * (an AssertionError, which no app catches).
+     */
+    @Implements(MediaPlayer.class)
+    public static class RefusingStop extends ShadowMediaPlayer
+    {
+        @Implementation
+        @Override
+        protected void _stop()
+        {
+            if (getState() == State.ERROR)
+            {
+                throw new IllegalStateException("stop() in error");
+            }
+            super._stop();
+        }
+    }
+
+    /** What a phone's MediaPlayer.start tells the system (PlayerBase.baseStart), which Robolectric's start leaves out. */
+    private static void tellSystemStarted(final MediaPlayer player) throws Exception
+    {
+        final Method start = Class.forName("android.media.PlayerBase").getDeclaredMethod("baseStart", int.class);
+        start.setAccessible(true);
+        start.invoke(player, 0);
+    }
+
+    /** The player's state as the system was told it (PlayerBase.mState). */
+    private static int systemState(final MediaPlayer player) throws Exception
+    {
+        final Field state = Class.forName("android.media.PlayerBase").getDeclaredField("mState");
+        state.setAccessible(true);
+        return state.getInt(player);
+    }
+
+    /** A state of AudioPlaybackConfiguration, which the SDK keeps for the system. */
+    private static int playerState(final String name) throws Exception
+    {
+        return Class.forName("android.media.AudioPlaybackConfiguration").getField(name).getInt(null);
     }
 
     private static void idle()

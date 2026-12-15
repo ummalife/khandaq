@@ -295,15 +295,26 @@ public final class ChatVoicePlaybackManager
     {
         if (path != null && path.equals(activePath))
         {
-            try
+            if (mp != null)
             {
-                if (mp != null)
+                // KHANDAQ (MSG-34, 15.12.2026): stop() first, which tells the system the player stopped
+                // (PlayerBase.baseStop); reset() alone silences it but leaves it counted as playing (dumpsys audio
+                // said "started" after the note had gone). A player that cannot stop, idle or in error, refuses with
+                // IllegalStateException, and reset() takes it back all the same.
+                try
+                {
+                    mp.stop();
+                }
+                catch (IllegalStateException ignored)
+                {
+                }
+                try
                 {
                     mp.reset();
                 }
-            }
-            catch (Exception ignored)
-            {
+                catch (Exception ignored)
+                {
+                }
             }
             activePath = null;
             prepared = false;

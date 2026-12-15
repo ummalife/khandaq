@@ -360,10 +360,11 @@ public class ChatSearchSessionTest
         for (final String screen : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             final String takes = body(read(main + screen), "private void searchTakesComposer(final boolean takes)");
-            assertTrue(screen, takes.contains("ChatReplyPreviewController.searchHoldsTheField(takes);"));
+            assertTrue(screen, takes.contains(
+                    "ChatReplyPreviewController.searchHoldsTheField(takes, this::closeSearchForTheField);"));
         }
         final String bar = read(main + "ChatReplyPreviewController.java");
-        final String holds = body(bar, "static void searchHoldsTheField(final boolean holds)");
+        final String holds = body(bar, "static void searchHoldsTheField(final boolean holds, @Nullable final Runnable closer)");
         assertTrue(holds, holds.contains("searchHolds = holds;"));
         assertTrue(holds, holds.contains("hideBar();"));
         assertTrue(holds, holds.contains("((pendingReply != null) || isEditActive())"));
@@ -379,6 +380,50 @@ public class ChatSearchSessionTest
         // A chat screen opens with no search held, and one that goes leaves none held.
         assertTrue(body(bar, "static void bind(final Activity activity").contains("searchHolds = false;"));
         assertTrue(body(bar, "static void unbind(").contains("searchHolds = false;"));
+    }
+
+    /**
+     * Reply or Edit chosen while the search is open closes it, as Telegram does (the owner's word of 15.12.2026): the
+     * field comes back at once with the bar, where it waited out of sight and the one who chose it saw nothing happen.
+     * A reply a draft restores when the chat opens closes nothing.
+     */
+    @Test
+    public void reply_or_edit_chosen_under_the_search_closes_it_and_the_field_comes_back_with_the_bar()
+    {
+        final String main = "src/main/java/com/zoffcc/applications/trifa/";
+        for (final String[] chat : new String[][]{{"MessageListActivity.java", "exitChatSearchMode();"},
+                {"GroupMessageListActivity.java", "exitGroupSearchMode();"}})
+        {
+            final String screen = read(main + chat[0]);
+            // Closed as its X closes it on an empty query, and left by hand if the close listener did not.
+            final String close = body(screen, "private void closeSearchForTheField()");
+            assertTrue(chat[0], close.indexOf("messageSearchView.setIconified(true);")
+                                > close.indexOf("messageSearchView.setQuery(\"\", false);"));
+            assertTrue(chat[0], close.indexOf(chat[1]) > close.indexOf("if (searchTookComposer)"));
+        }
+        final String bar = read(main + "ChatReplyPreviewController.java");
+        final String closes = body(bar, "private static void closeTheSearch()");
+        assertTrue(closes, closes.contains("if (searchHolds && (close != null))"));
+        assertTrue(closes, closes.contains("close.run();"));
+        // The search closes before the bar is shown, so the bar shows with the field.
+        final String show = body(bar, "private static void show(");
+        assertTrue(show, show.indexOf("closeTheSearch();") > show.indexOf("if (focus)"));
+        assertTrue(show, show.indexOf("closeTheSearch();") < show.indexOf("bar.setVisibility("));
+        final String edit = body(bar, "private static void showEditBar(");
+        assertTrue(edit, edit.indexOf("closeTheSearch();") >= 0);
+        assertTrue(edit, edit.indexOf("closeTheSearch();") < edit.indexOf("bar.setVisibility("));
+        // A reply restored with a draft is no reply chosen: it closes no search.
+        assertTrue(body(bar, "static void restoreReply(").contains("show(context, meta, false);"));
+        for (final String chosen : new String[]{"static void startReplyToMessage(", "static void startReplyToGroupMessage(",
+                "static void startReplyToPlainText("})
+        {
+            assertTrue(chosen, body(bar, chosen).contains("show(context, meta, true);"));
+        }
+        // The closer goes with the hold, with a new chat screen and with one that goes.
+        final String holds = body(bar, "static void searchHoldsTheField(final boolean holds, @Nullable final Runnable closer)");
+        assertTrue(holds, holds.contains("closesTheSearch = holds ? closer : null;"));
+        assertTrue(body(bar, "static void bind(final Activity activity").contains("closesTheSearch = null;"));
+        assertTrue(body(bar, "static void unbind(").contains("closesTheSearch = null;"));
     }
 
     private static int count(final String text, final String part)

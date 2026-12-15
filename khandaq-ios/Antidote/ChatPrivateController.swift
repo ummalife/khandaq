@@ -1248,6 +1248,8 @@ extension ChatPrivateController {
         if !model.incoming {
             model.delivered = album.itemsHere.allSatisfy { $0.messageFile?.isDelivered == true || $0.messageFile?.fileType == .ready }
             model.seen = album.itemsHere.allSatisfy { hasFriendSeen($0) }
+            // KHANDAQ (15.12.2026): an album kept in Saved Messages has no mark, as a file kept there.
+            model.isSaved = chat.isSavedMessages
         }
         model.openHandle = model.tiles.first { $0.state == .done }?.openHandle
         return model
@@ -3762,6 +3764,8 @@ private extension ChatPrivateController {
             outgoingModel.delivered = (message.messageFile?.isDelivered ?? false)
                 || (message.messageFile?.fileType == .ready)
             outgoingModel.seen = hasFriendSeen(message)
+            // KHANDAQ (15.12.2026): none in Saved Messages, a copy kept at the side of whom its line names too.
+            outgoingModel.isSaved = chat.isSavedMessages
         }
         if isVoice {
             model.fileName = VoiceMessageHelper.displayFileName(for: NameDisplay.fileName(message.messageFile?.fileName))

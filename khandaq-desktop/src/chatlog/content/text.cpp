@@ -163,6 +163,25 @@ void Text::deselectText()
     update();
 }
 
+void Text::setSearchPlaces(const QVector<QPair<int, int>>& places)
+{
+    if (places == foundPlaces) {
+        return;
+    }
+    foundPlaces = places;
+    // A document out of view went back to the cache: the next one is filled with them.
+    if (doc) {
+        dirty = true;
+        regenerate();
+        update();
+    }
+}
+
+QVector<QPair<int, int>> Text::searchPlaces() const
+{
+    return foundPlaces;
+}
+
 void Text::setWidth(float w)
 {
     const qreal asked = static_cast<qreal>(w);
@@ -762,6 +781,24 @@ void Text::fillDocument(qreal at)
         for (QTextBlock block = doc->begin(); block.isValid() && leftAligned;
              block = block.next()) {
             leftAligned = block.textDirection() == Qt::LeftToRight;
+        }
+
+        // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the places of a search stand out,
+        // as a selection of the search did.
+        if (!foundPlaces.isEmpty()) {
+            QTextCharFormat place;
+            place.setBackground(QBrush(style.getColor(Style::ColorPalette::SearchHighlighted)));
+            const int last = std::max(0, doc->characterCount() - 1);
+            for (const QPair<int, int>& found : foundPlaces) {
+                const int from = qBound(0, found.first, last);
+                const int to = qBound(from, found.first + found.second, last);
+                if (from < to) {
+                    QTextCursor cursor(doc);
+                    cursor.setPosition(from);
+                    cursor.setPosition(to, QTextCursor::KeepAnchor);
+                    cursor.mergeCharFormat(place);
+                }
+            }
         }
 
         filledEmoji = shownEmojiSide();

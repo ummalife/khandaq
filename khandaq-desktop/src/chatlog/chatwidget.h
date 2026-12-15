@@ -53,6 +53,7 @@ class FileTransferWidget;
 class AirMessagePopup;
 class ChatAlbums;
 class ChatFileLines;
+class ChatSearchStepper;
 namespace Air {
 namespace Album {
 struct Grid;
@@ -201,6 +202,14 @@ public:
      * with less motion the light stands still for the same while.
      */
     void showEntry(ChatLogIdx idx);
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): where the search of the conversation
+     * stands, what its bar says (searchStepsChanged), while it searches by the contract: with one
+     * of the desktop's own options on it says none.
+     */
+    Air::ChatSearch::Steps searchSteps() const;
+    /** KHANDAQ (inbox #114): the message the search stands at; false for none. */
+    bool searchStandsAt(ChatLogIdx* idx) const;
     /** How long the light on an entry lasts, in and out (Android ReplyTargetJump.FLASH_MS). */
     static constexpr int lightMs = 1200;
     /**
@@ -492,6 +501,8 @@ signals:
     void firstVisibleLineChanged(const ChatLine::Ptr& prevLine, const ChatLine::Ptr& firstLine);
 
     void messageNotFoundShow(SearchDirection direction);
+    /** KHANDAQ (inbox #114): searchSteps changed. */
+    void searchStepsChanged();
     void renderFinished();
     /** KHANDAQ (0.2.57): Accept on a group file that is held for a tap (FileTransferWidget). */
     void heldFileAccepted(const ToxFile& file);
@@ -762,6 +773,30 @@ private:
     /** The order of the whole log, whatever the view was cleared of. */
     const DisplayOrder& wholeOrder();
     void disableSearchText();
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): up (older) or down a message found by
+     * the contract (ChatSearchStepper); phrase looked for at once when the search does not look
+     * for it yet (Enter before the typing rested, or after the search was closed and opened).
+     */
+    void stepSearch(const QString& phrase, bool older);
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): brings the message found at idx to the
+     * middle of the conversation, loading its history down to it, lit as one a quote leads to
+     * (showEntry); all of a long text whose start does not hold a place of the query, and a place
+     * deep in a long one in view.
+     */
+    void bringUpFound(ChatLogIdx idx);
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the places of the search in the words
+     * line draws for the entry at idx stand out (Text::setSearchPlaces): every place the query of
+     * the contract finds in a message drawn (ChatSearchStepper::shownQuery), or, with one of the
+     * desktop's own options, the match the search stands at (regexpPlace); none for any other.
+     */
+    void markSearchPlaces(ChatLogIdx idx, const ChatLine::Ptr& line);
+    /** The same for every line drawn: the query changed. */
+    void markSearchPlacesOfAll();
+    /** showEntry, then then on the line of idx once it is in the middle and lit. */
+    void showEntryThen(ChatLogIdx idx, const std::function<void(const ChatLine::Ptr&)>& then);
     /** The index of the entry a rendered line shows; false for a line of no entry (a day mark). */
     bool idxOfLine(const ChatLine::Ptr& line, ChatLogIdx& idx) const;
     /** Whether the name over an entry opens the author's menu: someone else's, in a group, with a key. */
@@ -1241,6 +1276,20 @@ private:
     /** KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): Colored names in groups, on by default. */
     bool colorizeNames = true;
     SearchPos searchPos;
+    /** KHANDAQ (inbox #114): the search by the contract (docs/CHAT-SEARCH.md). */
+    ChatSearchStepper* searchStepper = nullptr;
+    /**
+     * KHANDAQ (inbox #114): with one of the desktop's own options on, the match the search stands
+     * at, in the words of its entry (Air::entryWords), which stands out (markSearchPlaces).
+     */
+    struct RegexpPlace
+    {
+        bool found = false;
+        ChatLogIdx idx{0};
+        int start = 0;
+        int length = 0;
+    };
+    RegexpPlace regexpPlace;
     const Core& core;
     bool scrollMonitoringEnabled = true;
 

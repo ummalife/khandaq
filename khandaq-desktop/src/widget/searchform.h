@@ -22,6 +22,7 @@
 #include <QWidget>
 #include <QLineEdit>
 #include "searchtypes.h"
+#include "src/model/air/airchatsearch.h"
 
 class QPushButton;
 class QLabel;
@@ -46,6 +47,11 @@ public:
     ParameterSearch getParameterSearch();
     void setFocusEditor();
     void insertEditor(const QString &text);
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 5): the desktop's own options (the case,
+     * whole words, a regular expression) off and their panel closed, as at the start of a search.
+     */
+    void turnOptionsOff();
 
 protected:
     void showEvent(QShowEvent* event) final;
@@ -56,6 +62,8 @@ private:
     ParameterSearch getAndCheckParametrSearch();
     void setStateName(QPushButton* btn, ToolButtonState state);
     void useBeginState();
+    /** KHANDAQ (inbox #114): words beside up and down; Nothing found in red, as before. */
+    void showMessage(const QString& words, bool nothingFound);
 
     QPushButton* settingsButton;
     QPushButton* upButton;
@@ -87,6 +95,12 @@ private slots:
 
 public slots:
     void showMessageNotFound(SearchDirection direction);
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): where the search of the contract stands:
+     * "%1 of %2" beside up and down, Nothing found for none, nothing while there is no query or
+     * while it is looked for; up stands still at the oldest, down at the newest.
+     */
+    void showSteps(const Air::ChatSearch::Steps& steps);
     void reloadTheme();
 
 signals:

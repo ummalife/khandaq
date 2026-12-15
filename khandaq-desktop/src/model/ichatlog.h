@@ -26,7 +26,9 @@
 #include "src/friendlist.h"
 #include "src/grouplist.h"
 #include "src/model/air/airattachments.h"
+#include "src/model/air/airchatsearch.h"
 #include "src/model/air/airmessagemarks.h"
+#include "src/model/air/airmodel.h"
 #include "src/model/air/airreplytarget.h"
 #include "src/model/chatlogitem.h"
 #include "src/model/friend.h"
@@ -361,6 +363,77 @@ public:
             newest = std::max(newest, timeMsOf(at(i).getTimestamp()));
         }
         return newest;
+    }
+
+    /**
+     * @brief KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 2, rule 2): the words the search of a
+     * conversation finds an item by: a text by those its entry shows (Air::entryWords: a reply
+     * without its quote, a mention without its markup), a file of any kind by its name
+     * @return False for a line of the service, which is never found
+     */
+    static bool searchedWords(const ChatLogItem& item, QString* words)
+    {
+        switch (item.getContentType()) {
+        case ChatLogItem::ContentType::message:
+            *words = Air::entryWords(item.getContentAsMessage().message.content);
+            return true;
+        case ChatLogItem::ContentType::fileTransfer:
+            *words = item.getContentAsFile().file.fileName;
+            return true;
+        case ChatLogItem::ContentType::systemMessage:
+            break;
+        }
+        return false;
+    }
+
+    /**
+     * @brief KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): the messages and files from first
+     * up to end that the log shows, as the search of the conversation looks through them, in the
+     * order of the log; read here, on the thread of the log
+     */
+    QVector<Air::ChatSearch::Entry> searchEntries(ChatLogIdx first, ChatLogIdx end) const
+    {
+        QVector<Air::ChatSearch::Entry> entries;
+        for (ChatLogIdx i = first; i < end; ++i) {
+            Air::ChatSearch::Entry entry;
+            const ChatLogItem& item = at(i);
+            if (!isShown(i) || !searchedWords(item, &entry.words)) {
+                continue;
+            }
+            entry.timeMs = timeMsOf(item.getTimestamp());
+            entry.order = static_cast<qint64>(i.get());
+            entry.held = true;
+            entries.append(entry);
+        }
+        return entries;
+    }
+
+    /** KHANDAQ (inbox #114): where the search of a whole conversation reads its entries. */
+    struct SearchSource
+    {
+        /**
+         * The first entry the log holds: it gives those from it on (searchEntries); the ones
+         * before it, from getFirstIdx() on, are read by unheld.
+         */
+        ChatLogIdx held;
+        /**
+         * Reads the messages and files before held that the conversation shows, by their rows in a
+         * history (Air::ChatSearch::Entry, not held), in the order of the log, on any thread: what
+         * it reads is copied, nothing of the log is. It gives up, with what it has, when cancelled
+         * says so. Null when the log holds every entry.
+         */
+        std::function<QVector<Air::ChatSearch::Entry>(const std::function<bool()>& cancelled)>
+            unheld;
+    };
+
+    /**
+     * @brief KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): where the search of the whole
+     * conversation reads its entries: a log that holds them all gives them here; one backed by a
+     * history (ChatHistory) reads the rest there, off the thread of the log, and loads nothing
+     */
+    virtual SearchSource searchSource() const
+    {
+        return SearchSource{getFirstIdx(), {}};
     }
 
 protected:

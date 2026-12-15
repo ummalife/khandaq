@@ -23,7 +23,9 @@
 #include "src/widget/style.h"
 
 #include <QFont>
+#include <QPair>
 #include <QStringList>
+#include <QVector>
 
 class QColor;
 class QTextDocument;
@@ -56,6 +58,14 @@ public:
     void selectText(const QString& txt, const std::pair<int, int>& point);
     void selectText(const QRegularExpression& exp, const std::pair<int, int>& point);
     void deselectText();
+    /**
+     * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the places of a search in the words
+     * drawn, each its start and its length in the document; they stand out each time the document
+     * is filled, as it is again whenever the line comes back into view, until the next call (none:
+     * nothing stands out).
+     */
+    void setSearchPlaces(const QVector<QPair<int, int>>& places);
+    QVector<QPair<int, int>> searchPlaces() const;
 
     void setWidth(float width) final;
     Measure measureWithin(qreal most) final;
@@ -193,6 +203,8 @@ private:
     QString text;
     QString rawText;
     QString selectedText;
+    /** KHANDAQ (inbox #114): setSearchPlaces. */
+    QVector<QPair<int, int>> foundPlaces;
     bool keepInMemory = false;
     bool elide = false;
     bool dirty = false;

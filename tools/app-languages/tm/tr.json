@@ -2080,7 +2080,6 @@
   "The selected file is not a valid Tox profile (.tox).": "Seçilen dosya geçerli bir Tox profili (.tox) değil.",
   "The sender cancelled it": "Gönderen iptal etti",
   "The setting did not change. Try again once the group is connected": "Ayar değiştirilemedi. Grup bağlandığında yeniden deneyin",
-  "The text could not be found.": "Metin bulunamadı.",
   "The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.": "Tema, renkleriniz, sohbet arka planları ve metin ayarları Khandaq’ın ilk görünümüne döner.",
   "The topic cannot be empty.": "Konu boş olamaz.",
   "The update could not be unpacked": "Güncelleme açılamadı",

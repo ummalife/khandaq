@@ -26,6 +26,7 @@
 #include "chatlinecontent.h"
 #include "chatlinecontentproxy.h"
 #include "chatmessage.h"
+#include "chatsearchstepper.h"
 #include "content/airalbumgrid.h"
 #include "content/aircircletile.h"
 #include "content/airlabel.h"
@@ -713,6 +714,23 @@ ChatWidget::ChatWidget(IChatLog& chatLog_, const Core& core_, DocumentCache& doc
     // KHANDAQ (GRP-09, 10.12.2026): a member hidden or shown again: every line drawn is drawn
     // anew, theirs folded or back in its place, the reactions with them.
     connect(&chatLog_, &IChatLog::shownChanged, this, &ChatWidget::refreshNamedParts);
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md): the search of the conversation, through the whole
+    // of it, a message a step, as the transcript stands them; it looks again as entries come,
+    // change or go while it is open.
+    searchStepper = new ChatSearchStepper(chatLog_, kind == Kind::Group, this);
+    connect(&chatLog_, &IChatLog::itemUpdated, searchStepper, &ChatSearchStepper::entryChanged);
+    connect(&chatLog_, &IChatLog::shownChanged, searchStepper, &ChatSearchStepper::entriesChanged);
+    connect(&chatLog_, &IChatLog::cleared, searchStepper, &ChatSearchStepper::entriesChanged);
+    connect(&chatLog_, &IChatLog::targetDeleted, searchStepper, &ChatSearchStepper::entriesChanged);
+    connect(searchStepper, &ChatSearchStepper::bringUp, this, &ChatWidget::bringUpFound);
+    connect(searchStepper, &ChatSearchStepper::shownQueryChanged, this,
+            &ChatWidget::markSearchPlacesOfAll);
+    connect(searchStepper, &ChatSearchStepper::stepsChanged, this, [this] {
+        // With one of the desktop's own options on, the bar says what its own search found.
+        if (searchStepper->isOn()) {
+            emit searchStepsChanged();
+        }
+    });
     connect(verticalScrollBar(), &QScrollBar::valueChanged, this, &ChatWidget::onScrollValueChanged);
     // KHANDAQ (beta ideas 2026-11-20): a scroll of the person's own (the wheel, the keys, the bar)
     // ends the rest on "Unread messages". KHANDAQ (29.11.2026, owner): one to the end of the chat
@@ -1840,6 +1858,15 @@ void ChatWidget::startSearch(const QString& phrase, const ParameterSearch& param
     // KHANDAQ (task 29, docs/PLAY-NEXT.md section 2): a search takes the log: no chain goes on.
     cutChain();
     disableSearchText();
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md): the search of the contract, unless one of the
+    // desktop's own options is on (section 5): then the desktop finds by its own rule, below.
+    if (parameter.filter == FilterSearch::None) {
+        // A query typed is a touch of the person's, found or not.
+        noteTouch();
+        searchStepper->start(phrase, parameter.period, parameter.date);
+        return;
+    }
+    searchStepper->stop();
 
     bool bForwardSearch = false;
     switch (parameter.period) {
@@ -1879,6 +1906,10 @@ void ChatWidget::startSearch(const QString& phrase, const ParameterSearch& param
 
 void ChatWidget::onSearchUp(const QString& phrase, const ParameterSearch& parameter)
 {
+    if (parameter.filter == FilterSearch::None) {
+        stepSearch(phrase, true);
+        return;
+    }
     // KHANDAQ (30.11.2026, inbox #72): a group's up its transcript as it shows the entries.
     auto result = displayOrder->byTime() ? searchInOrder(phrase, parameter, false)
                                          : chatLog.searchBackward(searchPos, phrase, parameter);
@@ -1887,9 +1918,120 @@ void ChatWidget::onSearchUp(const QString& phrase, const ParameterSearch& parame
 
 void ChatWidget::onSearchDown(const QString& phrase, const ParameterSearch& parameter)
 {
+    if (parameter.filter == FilterSearch::None) {
+        stepSearch(phrase, false);
+        return;
+    }
     auto result = displayOrder->byTime() ? searchInOrder(phrase, parameter, true)
                                          : chatLog.searchForward(searchPos, phrase, parameter);
     handleSearchResult(result, SearchDirection::Down);
+}
+
+void ChatWidget::stepSearch(const QString& phrase, bool older)
+{
+    noteTouch();
+    if (!searchStepper->isOn() || searchStepper->typed() != phrase) {
+        disableSearchText();
+        searchStepper->start(phrase);
+        searchStepper->lookNow();
+        return;
+    }
+    if (older) {
+        searchStepper->stepOlder();
+    } else {
+        searchStepper->stepNewer();
+    }
+}
+
+Air::ChatSearch::Steps ChatWidget::searchSteps() const
+{
+    return searchStepper->steps();
+}
+
+bool ChatWidget::searchStandsAt(ChatLogIdx* idx) const
+{
+    return searchStepper->standsAt(idx);
+}
+
+void ChatWidget::bringUpFound(ChatLogIdx idx)
+{
+    if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
+        return;
+    }
+    if (!chatLineStorage->contains(idx)) {
+        // Drawn first, the history loaded down to it.
+        reachIdx(idx, [this, idx](const ChatLine::Ptr&) { bringUpFound(idx); });
+        return;
+    }
+    // KHANDAQ (parity 28.11.2026): a long text whose start holds no place of the query shows all of
+    // it: the places stand out in the words drawn.
+    const ChatLine::Ptr line = (*chatLineStorage)[idx];
+    const auto* const entry = static_cast<const ChatMessage*>(line.get());
+    const ChatLogItem& item = chatLog.at(idx);
+    if (entry->showsTextStart() && item.getContentType() == ChatLogItem::ContentType::message) {
+        const QVector<QPair<int, int>> places = Air::ChatSearch::places(
+            searchStepper->shownQuery(),
+            Air::entryWords(item.getContentAsMessage().message.content));
+        if (!places.isEmpty()
+            && places.first().first + places.first().second > entry->textStartEnd()) {
+            showWholeText(line);
+        }
+    }
+    showEntryThen(idx, [this](const ChatLine::Ptr& shown) {
+        // KHANDAQ (parity 28.11.2026): a place deep in a long text comes into view, a third of the
+        // way down, not only the start of its entry.
+        auto* const text = qobject_cast<Text*>(shown->getContent(1));
+        if (!text || text->searchPlaces().isEmpty()) {
+            return;
+        }
+        const int first = text->searchPlaces().first().first;
+        const qreal placeTop = text->sceneBoundingRect().top() + text->lineTopAt(first);
+        const qreal viewTop = verticalScrollBar()->value();
+        const qreal third = viewport()->height() / 3.0;
+        if (placeTop < viewTop || placeTop > viewTop + 2.0 * third) {
+            verticalScrollBar()->setValue(qRound(placeTop - third));
+        }
+    });
+}
+
+void ChatWidget::markSearchPlaces(ChatLogIdx idx, const ChatLine::Ptr& line)
+{
+    auto* const text = line ? qobject_cast<Text*>(line->getContent(1)) : nullptr;
+    if (!text || line->getLayout() != ChatLine::Layout::AirEntry) {
+        return;
+    }
+    QVector<QPair<int, int>> places;
+    if (idx >= chatLog.getFirstIdx() && idx < chatLog.getNextIdx()
+        && chatLog.at(idx).getContentType() == ChatLogItem::ContentType::message) {
+        const QString query = searchStepper->shownQuery();
+        if (!query.isEmpty()) {
+            places = Air::ChatSearch::places(
+                query, Air::entryWords(chatLog.at(idx).getContentAsMessage().message.content));
+        } else if (regexpPlace.found && regexpPlace.idx == idx) {
+            places.append(qMakePair(regexpPlace.start, regexpPlace.length));
+        }
+    }
+    // In the words drawn: a place in the line of a forward stands over the text, not in it, and
+    // one past the start a long text shows is not drawn; Hide the marks took marks out before it.
+    const auto* const entry = static_cast<const ChatMessage*>(line.get());
+    QVector<QPair<int, int>> drawn;
+    for (const QPair<int, int>& place : places) {
+        const int typed = place.first - entry->textStart();
+        if (typed < 0
+            || (entry->showsTextStart() && place.first + place.second > entry->textStartEnd())) {
+            continue;
+        }
+        const int start = entry->drawnPosition(typed);
+        drawn.append(qMakePair(start, entry->drawnPosition(typed + place.second) - start));
+    }
+    text->setSearchPlaces(drawn);
+}
+
+void ChatWidget::markSearchPlacesOfAll()
+{
+    for (const ChatLogIdx idx : chatLineStorage->entries()) {
+        markSearchPlaces(idx, (*chatLineStorage)[idx]);
+    }
 }
 
 const DisplayOrder& ChatWidget::wholeOrder()
@@ -2000,6 +2142,12 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
     disableSearchText();
 
     searchPos = result.pos;
+    // KHANDAQ (inbox #114): the match stands out in the words drawn, as the places of the
+    // contract do (markSearchPlaces), whenever its line is drawn again.
+    regexpPlace.found = true;
+    regexpPlace.idx = result.pos.logIdx;
+    regexpPlace.start = static_cast<int>(result.start);
+    regexpPlace.length = static_cast<int>(result.len);
 
     auto selectText = [this, result] {
         // With fast changes our callback could become invalid, ensure that the
@@ -2024,10 +2172,9 @@ void ChatWidget::handleSearchResult(SearchResult result, SearchDirection directi
         // KHANDAQ (01.12.2026, #102): and so it does a match in the line of a forward.
         auto text = qobject_cast<Text*>(msg->getContent(1));
         // KHANDAQ (X-6): in the words drawn, without the marks Hide the marks took out before it.
-        const int typed = static_cast<int>(result.start) - entry->textStart();
-        const int start = typed >= 0 ? entry->drawnPosition(typed) : typed;
-        if (text && start >= 0) {
-            text->selectText(result.exp, std::make_pair(start, static_cast<int>(result.len)));
+        markSearchPlaces(searchPos.logIdx, msg);
+        if (text && !text->searchPlaces().isEmpty()) {
+            const int start = text->searchPlaces().first().first;
             // KHANDAQ (parity 28.11.2026): a match deep in a long text comes into view, a third
             // of the way down, not only the start of its entry.
             const qreal matchTop = text->sceneBoundingRect().top() + text->lineTopAt(start);
@@ -2166,6 +2313,13 @@ void ChatWidget::resizeEvent(QResizeEvent* ev)
             restOnUnread();
     } else if (stb) {
         scrollToBottom();
+    }
+
+    // KHANDAQ (inbox #114): taller with nothing scrolled (the bar of a search closed over it), the
+    // view shows lines it did not: they are drawn, not left as empty bubbles until a scroll.
+    if (ev->size().width() == ev->oldSize().width()
+        && ev->size().height() > ev->oldSize().height()) {
+        checkVisibility();
     }
 
     updateBusyNotification();
@@ -3149,6 +3303,9 @@ void ChatWidget::renderItem(ChatLogIdx idx, const ChatLogItem& item, bool colori
         author->setOpensMenu(chatMessage->getLayout() == ChatLine::Layout::AirEntry
                              && opensAuthorMenu(item));
     }
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the places of an open search stand out
+    // in every message drawn that it finds.
+    markSearchPlaces(idx, chatMessage);
 }
 
 ChatMessage::AirLook ChatWidget::lookOf(ChatLogIdx idx, const ChatLogItem& item) const
@@ -4204,6 +4361,11 @@ bool ChatWidget::showWholeText(const ChatLine::Ptr& line)
         || !static_cast<ChatMessage*>(line.get())->showWholeText(smileyPack)) {
         return false;
     }
+    // KHANDAQ (inbox #114): the whole words show the places of a search past the start too.
+    ChatLogIdx idx{0};
+    if (idxOfLine(line, idx)) {
+        markSearchPlaces(idx, line);
+    }
     layout(static_cast<int>(found - chatLineStorage->begin()),
            static_cast<int>(chatLineStorage->size()), useableWidth());
     updateSceneRect();
@@ -4562,20 +4724,21 @@ DisplayPos ChatWidget::windowEnd() const
 
 void ChatWidget::disableSearchText()
 {
-    if (!chatLineStorage->contains(searchPos.logIdx)) {
+    // KHANDAQ (inbox #114): the match of the desktop's own rule stands out no more.
+    if (!regexpPlace.found) {
         return;
     }
-
-    auto line = (*chatLineStorage)[searchPos.logIdx];
-    auto text = qobject_cast<Text*>(line->getContent(1));
-    if (text) {
-        text->deselectText();
+    regexpPlace.found = false;
+    if (chatLineStorage->contains(regexpPlace.idx)) {
+        markSearchPlaces(regexpPlace.idx, (*chatLineStorage)[regexpPlace.idx]);
     }
 }
 
 void ChatWidget::removeSearchPhrase()
 {
     disableSearchText();
+    // KHANDAQ (inbox #114): the search closed: it looks for nothing and says nothing.
+    searchStepper->stop();
 }
 
 void ChatWidget::jumpToDate(QDate date) {
@@ -4635,16 +4798,25 @@ void ChatWidget::afterRender(ChatLogIdx idx, const std::function<void(const Chat
 
 void ChatWidget::showEntry(ChatLogIdx idx)
 {
+    showEntryThen(idx, {});
+}
+
+void ChatWidget::showEntryThen(ChatLogIdx idx,
+                               const std::function<void(const ChatLine::Ptr&)>& then)
+{
     if (idx < chatLog.getFirstIdx() || idx >= chatLog.getNextIdx()) {
         return;
     }
     noteTouch();
-    const auto show = [this, idx](const ChatLine::Ptr&) {
+    const auto show = [this, idx, then](const ChatLine::Ptr& line) {
         // KHANDAQ (01.12.2026, #102): a part of an album stands in the bubble of its anchor, and
         // (inbox #109) a caption in that of its photo.
         const std::vector<ChatLine::Ptr> lines = linesShowing(idx);
         centreOn(lines);
         lightUp(lines);
+        if (then) {
+            then(line);
+        }
     };
     if (!chatLineStorage->contains(idx)) {
         reachIdx(idx, show);

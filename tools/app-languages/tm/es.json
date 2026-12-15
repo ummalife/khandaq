@@ -2141,7 +2141,6 @@
   "The selected file is not a valid Tox profile (.tox).": "El archivo seleccionado no es un perfil de Tox válido (.tox).",
   "The sender cancelled it": "El remitente lo ha cancelado",
   "The setting did not change. Try again once the group is connected": "El ajuste no ha cambiado. Inténtalo de nuevo cuando el grupo esté conectado",
-  "The text could not be found.": "No se ha encontrado el texto.",
   "The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.": "El tema, tus colores, los fondos de los chats y los ajustes del texto vuelven a como era Khandaq al principio.",
   "The topic cannot be empty.": "El asunto no puede estar vacío.",
   "The update could not be unpacked": "No se ha podido descomprimir la actualización",

@@ -207,6 +207,15 @@ private:
     int placeOf(const QString& name) const;
     /** The entry whose line stands at the top of the view. */
     QString atTheTop() const;
+    /**
+     * KHANDAQ (inbox #114): the search looked for what it was given, once the typing rested
+     * (ChatSearchStepper), and the transcript is still.
+     */
+    void searched();
+    /** KHANDAQ (inbox #114): the entry the search stands at; empty for none. */
+    QString found() const;
+    /** KHANDAQ (inbox #114): whether the line of the entry under name stands in the middle of the view. */
+    bool inTheMiddle(const QString& name) const;
     void scrollTo(int value);
     /** A drag from the empty end of the line from to that of the line to. */
     void dragAcross(const ChatLine& from, const ChatLine& to);
@@ -519,6 +528,35 @@ QString TestChatDisplayOrder::atTheTop() const
         }
     }
     return QString();
+}
+
+void TestChatDisplayOrder::searched()
+{
+    QTRY_VERIFY_WITH_TIMEOUT(!view->searchSteps().looking, 5000);
+    settle();
+}
+
+QString TestChatDisplayOrder::found() const
+{
+    ChatLogIdx idx{0};
+    if (!view->searchStandsAt(&idx)) {
+        return QString();
+    }
+    const ChatLogItem& item = log->at(idx);
+    return item.getContentType() == ChatLogItem::ContentType::message
+               ? nameOfLine.match(item.getContentAsMessage().message.content).captured(0)
+               : QString();
+}
+
+bool TestChatDisplayOrder::inTheMiddle(const QString& name) const
+{
+    const ChatLine::Ptr line = lineSaying(name);
+    if (!line) {
+        return false;
+    }
+    const QRect at = view->viewportRectOf(*line);
+    const int middle = view->viewport()->height() / 2;
+    return at.top() <= middle + at.height() && at.bottom() >= middle - at.height();
 }
 
 void TestChatDisplayOrder::scrollTo(int value)
@@ -981,6 +1019,8 @@ void TestChatDisplayOrder::absenceI_aSearchOrAJumpKeepsTheView()
     }
     if (search) {
         view->startSearch(QStringLiteral("Entry 70."), ParameterSearch());
+        searched();
+        QCOMPARE(found(), QStringLiteral("Entry 70."));
     } else {
         view->showEntry(ChatLogIdx(70));
     }
@@ -1270,10 +1310,13 @@ void TestChatDisplayOrder::absenceP_theFirstTouchEndsTheRest()
         view->noteTouch();
     } else if (touch == QStringLiteral("a search")) {
         view->startSearch(QStringLiteral("Entry 30."), ParameterSearch());
+        searched();
     } else if (touch == QStringLiteral("a search near the end")) {
         view->startSearch(QStringLiteral("Entry 60."), ParameterSearch());
+        searched();
     } else if (touch == QStringLiteral("a search that finds nothing")) {
         view->startSearch(QStringLiteral("Nobody said this."), ParameterSearch());
+        searched();
     } else if (touch == QStringLiteral("a date")) {
         view->jumpToDate(QDate::currentDate());
     } else {
@@ -1610,7 +1653,11 @@ void TestChatDisplayOrder::theEntriesShownAndTheChoiceGoAsTheyStand()
     QVERIFY(asShown == expected);
 }
 
-/** Up from the end: the needles as they stand, the relayed one between; then down again. */
+/**
+ * Up from the end: the needles as they stand, the relayed one between, each in the middle of the
+ * view; then down again. KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a message a step, the
+ * newest first, standing still at either end, and the counter over them all.
+ */
 void TestChatDisplayOrder::theSearchGoesUpAndDownTheTranscriptAsShown()
 {
     if (!core) {
@@ -1630,26 +1677,36 @@ void TestChatDisplayOrder::theSearchGoesUpAndDownTheTranscriptAsShown()
     const QString phrase = QStringLiteral("needle");
     const ParameterSearch parameter;
     view->startSearch(phrase, parameter);
-    settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 70."));
+    searched();
+    QCOMPARE(view->searchSteps().count, 3);
+    QCOMPARE(found(), QStringLiteral("Entry 70."));
+    QVERIFY(inTheMiddle(QStringLiteral("Entry 70.")));
     view->onSearchUp(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Relayed 1."));
+    QCOMPARE(found(), QStringLiteral("Relayed 1."));
+    QVERIFY(inTheMiddle(QStringLiteral("Relayed 1.")));
     view->onSearchUp(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 30."));
-    QCOMPARE(notFound.count(), 0);
+    QCOMPARE(found(), QStringLiteral("Entry 30."));
+    QVERIFY(inTheMiddle(QStringLiteral("Entry 30.")));
+    QCOMPARE(view->searchSteps().current, 2);
+    // Up at the oldest stands still.
     view->onSearchUp(phrase, parameter);
-    QCOMPARE(notFound.count(), 1);
+    settle();
+    QCOMPARE(found(), QStringLiteral("Entry 30."));
+    QCOMPARE(view->searchSteps().current, 2);
 
     view->onSearchDown(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Relayed 1."));
+    QCOMPARE(found(), QStringLiteral("Relayed 1."));
     view->onSearchDown(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 70."));
+    QCOMPARE(found(), QStringLiteral("Entry 70."));
     view->onSearchDown(phrase, parameter);
-    QCOMPARE(notFound.count(), 2);
+    settle();
+    QCOMPARE(found(), QStringLiteral("Entry 70."));
+    QCOMPARE(view->searchSteps().current, 0);
+    QCOMPARE(notFound.count(), 0);
 }
 
 /**
@@ -1671,26 +1728,24 @@ void TestChatDisplayOrder::theSearchFindsARowThatWaitsForItsPlace()
     if (QTest::currentTestFailed()) {
         return;
     }
-    QSignalSpy notFound(view, &ChatWidget::messageNotFoundShow);
     const QString phrase = QStringLiteral("needle");
     const ParameterSearch parameter;
     view->startSearch(phrase, parameter);
-    settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 350."));
+    searched();
+    QCOMPARE(found(), QStringLiteral("Entry 350."));
     view->onSearchUp(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Relayed 1."));
+    QCOMPARE(found(), QStringLiteral("Relayed 1."));
+    QVERIFY(inTheMiddle(QStringLiteral("Relayed 1.")));
     QCOMPARE(placeOf(QStringLiteral("Relayed 1.")), placeOf(QStringLiteral("Entry 40.")) + 1);
-    QCOMPARE(notFound.count(), 0);
-    view->onSearchUp(phrase, parameter);
-    QCOMPARE(notFound.count(), 1);
+    QVERIFY(!view->searchSteps().canGoOlder());
     view->onSearchDown(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 350."));
-    QCOMPARE(notFound.count(), 1);
+    QCOMPARE(found(), QStringLiteral("Entry 350."));
+    QVERIFY(inTheMiddle(QStringLiteral("Entry 350.")));
 }
 
-/** Up past the entries the order has read, to one the log finds before them. */
+/** Up past the entries the order has read, to one the log has before them. */
 void TestChatDisplayOrder::theSearchFindsAnEntryNotReadYet()
 {
     if (!core) {
@@ -1706,18 +1761,19 @@ void TestChatDisplayOrder::theSearchFindsAnEntryNotReadYet()
     if (QTest::currentTestFailed()) {
         return;
     }
-    QSignalSpy notFound(view, &ChatWidget::messageNotFoundShow);
     const QString phrase = QStringLiteral("needle");
     const ParameterSearch parameter;
     view->startSearch(phrase, parameter);
-    settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 350."));
+    searched();
+    QCOMPARE(found(), QStringLiteral("Entry 350."));
+    QCOMPARE(view->searchSteps().count, 2);
     view->onSearchUp(phrase, parameter);
     settle();
-    QCOMPARE(atTheTop(), QStringLiteral("Entry 70."));
-    QCOMPARE(notFound.count(), 0);
+    QCOMPARE(found(), QStringLiteral("Entry 70."));
+    QVERIFY(inTheMiddle(QStringLiteral("Entry 70.")));
     view->onSearchUp(phrase, parameter);
-    QCOMPARE(notFound.count(), 1);
+    settle();
+    QCOMPARE(found(), QStringLiteral("Entry 70."));
 }
 
 /**

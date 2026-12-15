@@ -2078,7 +2078,6 @@
   "The selected file is not a valid Tox profile (.tox).": "選択したファイルは有効なToxプロファイル（.tox）ではありません。",
   "The sender cancelled it": "送信者がキャンセルしました",
   "The setting did not change. Try again once the group is connected": "設定を変更できませんでした。グループに接続されてから、もう一度お試しください",
-  "The text could not be found.": "テキストが見つかりませんでした。",
   "The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.": "テーマ、マイカラー、チャットの背景、文字の設定が、Khandaqの初期状態に戻ります。",
   "The topic cannot be empty.": "トピックを空にすることはできません。",
   "The update could not be unpacked": "アップデートを展開できませんでした",

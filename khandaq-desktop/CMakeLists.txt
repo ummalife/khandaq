@@ -234,6 +234,8 @@ set(${PROJECT_NAME}_SOURCES
   src/chatlog/chatline.h
   src/chatlog/chatlinestorage.cpp
   src/chatlog/chatlinestorage.h
+  src/chatlog/chatsearchstepper.cpp
+  src/chatlog/chatsearchstepper.h
   src/chatlog/chatselection.cpp
   src/chatlog/chatselection.h
   src/chatlog/displayorder.cpp
@@ -429,6 +431,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/air/airmedia.h
   src/model/air/airmediabox.cpp
   src/model/air/airmediabox.h
+  src/model/air/airchatsearch.cpp
+  src/model/air/airchatsearch.h
   src/model/air/airchatsearchfolding.h
   src/model/air/airmediaclean.cpp
   src/model/air/airmediaclean.h

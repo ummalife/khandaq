@@ -803,6 +803,11 @@
         <translation>Ka raadi wada-sheekaysiga</translation>
     </message>
     <message>
+        <source>%1 of %2</source>
+        <comment>the counter of the search in a conversation, beside its up and down buttons: %1 is the place of the message it stands at, counted from the newest found, %2 how many messages it finds; as chat_search_counter_format on iOS</comment>
+        <translation>%1 ka mid ah %2</translation>
+    </message>
+    <message>
         <source>Call</source>
         <comment>accessible name of the audio call button in the conversation header</comment>
         <translation>Wac</translation>
@@ -8565,10 +8570,6 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
 </context>
 <context>
     <name>SearchForm</name>
-    <message>
-        <source>The text could not be found.</source>
-        <translation>Qoraalka lama helin.</translation>
-    </message>
     <message>
         <source>Start</source>
         <translation>Bilow</translation>

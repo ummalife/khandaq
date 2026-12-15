@@ -183,6 +183,8 @@ enum class Text
     // The conversation (stage 2).
     DeliverySending,
     ChatSearch,
+    // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): where a search of a chat stands.
+    ChatSearchCounter,
     ChatCall,
     ChatVideo,
     ChatDossierHint,
@@ -1911,6 +1913,12 @@ QString callLinkText(Air::LinkState link);
 QString composeHintText(const Air::ComposeHint& hint);
 /** "120 bytes left", or once over: "6 bytes over one message: it goes in parts". */
 QString composeCounterText(int left);
+/**
+ * KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): "3 of 12", the counter of the search of a
+ * conversation: place counted from the newest message found, count of them all, in the digits of
+ * the app's language.
+ */
+QString chatSearchCounterText(int place, int count);
 /** "In transit: 3 messages". */
 QString trayHeadText(int count);
 /**

@@ -46,6 +46,7 @@
 #include "src/model/air/airpushpreview.h"
 #include "src/model/air/airwake.h"
 #include "src/model/air/airalbum.h"
+#include "src/model/air/airfileline.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airforwardtargets.h"
 #include "src/model/air/airgroup.h"
@@ -1340,6 +1341,11 @@ private:
      * with what it holds, its other rows and its caption alert nobody and count nothing.
      */
     Air::Album::AlertGate albumAlerts;
+    /**
+     * KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file and its line alert
+     * once, the first of the two to come; the other alerts nobody.
+     */
+    Air::FileLine::AlertGate lineAlerts;
     /**
      * KHANDAQ (30.11.2026): the item of an album of a group whose entry was just made
      * (updateGroupFileInChatLog), for the alert that follows it in the same turn of the loop

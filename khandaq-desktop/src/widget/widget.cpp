@@ -3339,6 +3339,12 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
         if (!album.alerts) {
             return;
         }
+        // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): the line of a forwarded file
+        // alerts nobody once its file alerted, nor does a file whose line came first.
+        if (!lineAlerts.personText(friendPk.toString(), friendPk.toString(), message.wireId,
+                                   QDateTime::currentMSecsSinceEpoch())) {
+            return;
+        }
         if (album.album) {
             words = AirStrings::albumAlertText(album.count, album.videos) + QLatin1Char('\n')
                     + words;
@@ -4542,6 +4548,12 @@ void Widget::onFileReceiveRequested(const ToxFile& file)
         albumAlerts.file(friendPk.toString(), friendPk.toString(), file.resumeFileId,
                          QDateTime::currentMSecsSinceEpoch());
     if (!album.alerts) {
+        return;
+    }
+    // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file whose line came
+    // first alerts nobody; one that comes first alerts, and its line will not.
+    if (!lineAlerts.personFile(friendPk.toString(), friendPk.toString(), file.resumeFileId,
+                               QDateTime::currentMSecsSinceEpoch())) {
         return;
     }
     alertedEntry = Air::fileEntryKey(friendPk.toString(), file.resumeFileId);
@@ -6265,6 +6277,12 @@ void Widget::updateGroupFileInChatLog(const GroupId& groupId, const ToxPk& sende
     // KHANDAQ (30.11.2026): the entry of an item of an album is made at its offer
     // (startGroupFileEntry): the alert that follows it there speaks for the album
     // (newGroupMessageAlert). A relayed one, or one going on in its entry of before, alerts nobody.
+    // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file's line is its
+    // author's next text, which then alerts nobody (lineAlerts.groupText).
+    if (file.status == ToxFile::INITIALIZING && !file.relayed && !file.continued) {
+        lineAlerts.groupFile(groupId.toString(), sender.toString(), file.resumeFileId,
+                             QDateTime::currentMSecsSinceEpoch());
+    }
     if (file.status == ToxFile::INITIALIZING && !file.relayed && !file.continued
         && Air::Album::readTag(file.resumeFileId, Air::Album::Where::File)) {
         albumFileShown = AlbumFileShown{groupId, sender, file.resumeFileId,
@@ -7406,9 +7424,12 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
             Air::Location place;
             const bool plain = !message.isAction && !Air::messageLocation(message.content, place)
                                && !Air::plainMessageBody(message.content).trimmed().isEmpty();
-            if (!albumAlerts.groupText(groupId.toString(), author.toString(), plain,
-                                       QDateTime::currentMSecsSinceEpoch())
-                     .alerts) {
+            // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1): nor does the line of a
+            // forwarded file, its author's first text within 5 s of it that opens with a header.
+            const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+            if (!albumAlerts.groupText(groupId.toString(), author.toString(), plain, nowMs).alerts
+                || !lineAlerts.groupText(groupId.toString(), author.toString(), !plain,
+                                         message.content, nowMs)) {
                 // Silent, but a mention of us in it still marks the row.
                 Group* const group = isTargeted ? groupList->findGroup(groupId) : nullptr;
                 if (group) {

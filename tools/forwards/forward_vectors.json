@@ -3446,7 +3446,10 @@
      "every_case_of_the_alerts",
      "a_notification_passes_the_gate_of_the_line_after_the_album"
     ],
-    "desktop": [],
+    "desktop": [
+     "everyCaseOfTheAlerts",
+     "theSameRowAgainAlertsAsBeforeAndAPairIsForgotten"
+    ],
     "ios": []
    }
   }

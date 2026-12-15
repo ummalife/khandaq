@@ -1042,7 +1042,8 @@ def glues():
         replies.glue("alert", "Every case of the alerts, through the client's own gate as its notifications pass it: "
                      "of a file that says a line follows and its line, the first to come alerts and the other nobody; "
                      "on Android the second brings the chat's notification up to date, silently, with what it folds.",
-                     android=["every_case_of_the_alerts", "a_notification_passes_the_gate_of_the_line_after_the_album"]),
+                     android=["every_case_of_the_alerts", "a_notification_passes_the_gate_of_the_line_after_the_album"],
+                     desktop=["everyCaseOfTheAlerts", "theSameRowAgainAlertsAsBeforeAndAPairIsForgotten"]),
     ]
 
 

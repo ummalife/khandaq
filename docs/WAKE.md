@@ -27,7 +27,7 @@ says what each did before.
 | Groups, reactions | Only with previews (190/01, 190/03) | The same |
 | A preview | When the friend's key K (190/01) is known: texts and files | The same |
 | `sender` | Our own public key | Our own public key (since 14.12.2026; a `from=` found in the address before) |
-| 429 | W7 since 15.12.2026 (`WakePlan`): 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (before: a backoff per address for 429 only, other refusals used up the slot, no answer asked again every 5 s) | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
+| 429 | W7 since 15.12.2026 (`WakePlan`): 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer holds the address 1 min, doubling to 2 h (before: a backoff per address for 429 only, other refusals used up the slot, no answer asked again every 5 s) | W7 since 14.12.2026: 429 holds the address, 401 and 403 every wake of the profile, 400, 404 and 410 make it dead until a new packet 181, no answer tries again in 60 s (not read before) |
 | Gate | Its own push switch (`PREF__use_push_service`) | None |
 | Proxy | The user's SOCKS5 proxy, else Orbot, else direct | Since 14.12.2026 the profile's own proxy, SOCKS5 or HTTP, the relay's name looked up by the proxy, its registrations too; nothing while the network is held (rule 5.6); it went direct before |
 | TLS | CA pins for `push.khandaq.org` (X1, X2, Root YE, YE1) until 2027-08-01 | Anchors X1, X2, Root YE, only them, until 2027-08-01 |
@@ -317,6 +317,6 @@ text's `sent_push`, the schedule per message of before, is not read: after an up
 still wait gets one wake for the last slot the newest reached, a second apart from the next contact's, two in flight
 at most. The words of a wait (the tray of waiting texts, the dossier, the list's mark) say a signal goes when one can
 (`HelperFriend.can_wake_address`: the push switch on, an address of the contract, alive, within 180 days).
-`WakeVectorsTest` runs every vector (51 addresses, 4 requests, 16 answers, 27 schedules), `WakePlanTest` W8 and the wakes
+`WakeVectorsTest` runs every vector (51 addresses, 4 requests, 16 answers, 31 schedules), `WakePlanTest` W8 and the wakes
 outside the plan, `WakeServiceTest` the service (the update from 0.2.111 included) and `WakeFactsTest` what a profile
 reads from its database.

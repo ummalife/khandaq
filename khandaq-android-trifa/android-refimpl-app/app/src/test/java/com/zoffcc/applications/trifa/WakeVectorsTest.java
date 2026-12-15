@@ -373,7 +373,7 @@ public class WakeVectorsTest
             }
             checked++;
         }
-        assertEquals("every schedule of the vectors", 27, checked);
+        assertEquals("every schedule of the vectors", 31, checked);
         for (final String entry : differ)
         {
             System.out.println("WAKE-ENTRY schedules\t" + entry);

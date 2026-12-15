@@ -9,6 +9,11 @@ final class PushPreviewText
 {
     /** A preview older than this (by its ts) is shown as the fallback text. */
     static final long MAX_AGE_SECONDS = 48L * 60L * 60L;
+    /**
+     * KHANDAQ (NOT-03, docs/PUSH_PREVIEWS.md, A call): a call's wake that comes more than this after its ts is a
+     * missed call. It waited in the push service; the 90 s hold the clocks of two devices apart.
+     */
+    static final long CALL_RINGS_SECONDS = 90L;
 
     /** The words, in the language of the device. */
     interface Labels
@@ -35,6 +40,12 @@ final class PushPreviewText
         default String incomingCall()
         {
             return newMessage();
+        }
+
+        /** KHANDAQ (NOT-03): "Missed call", a call's wake that came late. Without words for it, "Incoming call". */
+        default String missedCall()
+        {
+            return incomingCall();
         }
 
         /** The voice message label, its emoji first. */
@@ -154,10 +165,13 @@ final class PushPreviewText
         if (PushPreviewPayload.KIND_CALL.equals(p.kind))
         {
             // KHANDAQ (task 18 R1; docs/PUSH_PREVIEWS.md, A call): the call rows of the levels, who calls at No text
-            // and Normal, "Khandaq" at No sender name, and "Incoming call" at each. Off never gets here.
+            // and Normal, "Khandaq" at No sender name, and "Incoming call" at each. Off never gets here. One that
+            // came more than 90 s after its ts says "Missed call" (NOT-03).
             final NotifyLevel.Shown rule = NotifyLevel.shown(level, NotifyLevel.Event.CALL, false);
             final boolean named = (rule != null) && (rule.title == NotifyLevel.Title.SENDER);
-            return new Shown(named ? senderTitle : labels.appTitle(), labels.incomingCall(), false);
+            final boolean missed = nowSeconds - p.ts > CALL_RINGS_SECONDS;
+            return new Shown(named ? senderTitle : labels.appTitle(),
+                             missed ? labels.missedCall() : labels.incomingCall(), false);
         }
 
         if (NotifyLevel.of(level) == NotifyLevel.NO_TEXT)

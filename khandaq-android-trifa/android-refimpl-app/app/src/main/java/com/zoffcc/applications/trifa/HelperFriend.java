@@ -2794,7 +2794,8 @@ public class HelperFriend
         final org.khandaq.messenger.KhandaqPush.WakeRequest wake =
                 org.khandaq.messenger.KhandaqPush.buildWakeRequest(pushurl_for_friend, sender_pubkey,
                                                                    (preview != null) ? preview.sealed : null,
-                                                                   (preview != null) ? preview.pid : null);
+                                                                   (preview != null) ? preview.pid : null,
+                                                                   (preview != null) ? preview.ttl : 0);
         if (wake == null)
         {
             Log.i(TAG, "friend_call_push_url: no address of our relay, no wake");
@@ -2878,8 +2879,8 @@ public class HelperFriend
 
     /**
      * KHANDAQ (0.2.64): {@code with_preview}: the wake is for an outgoing message, the one sent at about
-     * message_timestamp_circa, and carries a preview of it (PushPreviewSender) when the friend handed us a key. A
-     * call's wake passes false: calls carry no preview (docs/PUSH_PREVIEWS.md).
+     * message_timestamp_circa, and carries a preview of it (PushPreviewSender) when the friend handed us a key; false,
+     * none. A call's wake goes by WakeService.wakeForCall, with the call preview (docs/WAKE.md W10).
      */
     static void friend_call_push_url(final String friend_pubkey, final long message_timestamp_circa,
                                      final boolean with_preview)

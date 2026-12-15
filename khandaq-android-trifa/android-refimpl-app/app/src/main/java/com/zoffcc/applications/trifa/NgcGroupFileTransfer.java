@@ -2495,8 +2495,17 @@ public final class NgcGroupFileTransfer
         return "file.bin";
     }
 
-    private static String resolveDisplayFilenameFromMessage(final GroupMessage message)
+    /**
+     * The name a file whose row is there already says it came with, for its assembly when it resumes. KHANDAQ
+     * (MSG-24): first the one a member's file came with (GroupMessage.file_name_came), which its row and its text keep
+     * when it is whole, as a file that came in one go does; its file goes on under the name it is kept under.
+     */
+    static String resolveDisplayFilenameFromMessage(final GroupMessage message)
     {
+        if (message.file_name_came != null && !message.file_name_came.isEmpty())
+        {
+            return message.file_name_came;
+        }
         if (message.file_name != null && !message.file_name.isEmpty()
                 && !HelperFiletransfer.looksLikeInternalFtName(message.file_name))
         {

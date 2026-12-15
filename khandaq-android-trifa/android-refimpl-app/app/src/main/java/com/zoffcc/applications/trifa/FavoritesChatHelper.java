@@ -1061,8 +1061,7 @@ final class FavoritesChatHelper
         {
             final GroupMessage message = (GroupMessage) row;
             source = resolveGroupMessageFileSource(message);
-            name = !TextUtils.isEmpty(message.file_name) ? message.file_name
-                                                          : lastSegment(message.filename_fullpath);
+            name = groupForwardName(message);
         }
         else
         {
@@ -1090,12 +1089,26 @@ final class FavoritesChatHelper
      * the one it came with or went out under, which the first line of its message's text keeps ("name\nN bytes"),
      * never the one this device keeps it under (a name taken already is kept with "_", letters and digits and its
      * extension after it: HelperFiletransfer.get_incoming_filetransfer_local_filename), by the rule of forwardName. A
-     * group's file keeps only the name it is kept under, so it goes on under that one.
+     * group's file: groupForwardName.
      */
     @Nullable
     static String directForwardName(final Message message)
     {
         return forwardName(HelperFiletransfer.display_name_from_message_text(message.text), directFileName(message));
+    }
+
+    /**
+     * KHANDAQ (MSG-24, DESIGN-forward-multi.md section 3): the name a file of a group is forwarded under: the one a
+     * member's file came with (GroupMessage.file_name_came, kept since schema step 10254), never the one this device
+     * keeps it under, by the rule of forwardName; one of ours, and a member's that came before that step, under the
+     * name it is kept under, as before. Its text cannot say it: a voice note's text is "Voice message".
+     */
+    @Nullable
+    static String groupForwardName(final GroupMessage message)
+    {
+        final String kept = !TextUtils.isEmpty(message.file_name) ? message.file_name
+                                                                  : lastSegment(message.filename_fullpath);
+        return forwardName(message.file_name_came, kept);
     }
 
     /**

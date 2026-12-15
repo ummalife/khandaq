@@ -9559,6 +9559,17 @@ public class HelperGroup
         return true;
     }
 
+    /**
+     * KHANDAQ (MSG-24, DESIGN-forward-multi.md section 3): the name a member's file came with, as its BEGIN said it
+     * (asm.displayFilename, raw off the wire, which only a forward's name takes, never a path); null when it said
+     * none. GroupMessage.file_name keeps the name the file is kept under here.
+     */
+    static String came_with_name(final NgcGroupFileTransfer.IncomingAssembly asm)
+    {
+        return ((asm == null) || (asm.displayFilename == null) || asm.displayFilename.isEmpty()) ? null
+                                                                                                 : asm.displayFilename;
+    }
+
     static void update_incoming_group_file_metadata(final GroupMessage existing,
                                                   final NgcGroupFileTransfer.IncomingAssembly asm)
     {
@@ -9576,6 +9587,7 @@ public class HelperGroup
         // name like ../../<something> read a file outside the group directory and sent it out.
         // The raw name is still what the user sees: it stays in the message text.
         existing.file_name = HelperFiletransfer.sanitised_stored_filename(asm, displayName);
+        existing.file_name_came = came_with_name(asm);
         existing.text = HelperFiletransfer.buildOutgoingFileMessageText(context_s, displayName, asm.totalSize);
         existing.filesize = asm.totalSize;
         if (asm.outPath != null)
@@ -9588,6 +9600,7 @@ public class HelperGroup
             // KHANDAQ (P0, 0.2.112): the name it is kept under, cleaned above, as a new row has it.
             orma.updateGroupMessage().idEq(existing.id).
                     file_name(existing.file_name).
+                    file_name_came(existing.file_name_came).
                     text(existing.text).
                     filesize(existing.filesize).
                     filename_fullpath(existing.filename_fullpath).
@@ -9662,6 +9675,7 @@ public class HelperGroup
             // name like ../../<something> read a file outside the group directory and sent it out.
             // The raw name is still what the user sees: it stays in the message text.
             m.file_name = HelperFiletransfer.sanitised_stored_filename(asm, displayName);
+            m.file_name_came = came_with_name(asm);
             m.filename_fullpath = asm.outPath;
             m.storage_frame_work = false;
             m.filesize = asm.totalSize;
@@ -9775,6 +9789,7 @@ public class HelperGroup
                 // name like ../../<something> read a file outside the group directory and sent it out.
                 // The raw name is still what the user sees: it stays in the message text.
                 existing.file_name = HelperFiletransfer.sanitised_stored_filename(asm, displayName);
+                existing.file_name_came = came_with_name(asm);
                 existing.text = HelperFiletransfer.buildOutgoingFileMessageText(context_s, displayName, asm.totalSize);
                 existing.filesize = asm.totalSize;
                 if (asm.outPath != null && !asm.outPath.isEmpty())
@@ -9799,6 +9814,7 @@ public class HelperGroup
                     // KHANDAQ (P0, 0.2.112): the name it is kept under, cleaned above, as a new row has it.
                     orma.updateGroupMessage().idEq(existing.id).
                             file_name(existing.file_name).
+                            file_name_came(existing.file_name_came).
                             text(existing.text).
                             filesize(existing.filesize).
                             filename_fullpath(existing.filename_fullpath).
@@ -9877,6 +9893,7 @@ public class HelperGroup
             // name like ../../<something> read a file outside the group directory and sent it out.
             // The raw name is still what the user sees: it stays in the message text.
             m.file_name = HelperFiletransfer.sanitised_stored_filename(asm, displayName);
+            m.file_name_came = came_with_name(asm);
             m.filename_fullpath = asm.outPath;
             m.storage_frame_work = false;
             m.filesize = asm.totalSize;
@@ -13374,6 +13391,8 @@ public class HelperGroup
             m.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NONE.value;
             m.path_name = VFS_PREFIX + VFS_FILE_DIR + "/" + m.group_identifier + "/";
             m.file_name = filename_corrected;
+            // KHANDAQ (MSG-24): the name it came with, which a forward sends it under.
+            m.file_name_came = filename;
             m.filename_fullpath = m.path_name + m.file_name;
             m.storage_frame_work = false;
             m.msg_id_hash = bytebuffer_to_hexstring(hash_bytes, true);
@@ -15161,6 +15180,8 @@ public class HelperGroup
             m.TRIFA_SYNC_TYPE = aTRIFA_SYNC_TYPE;
             m.path_name = VFS_PREFIX + VFS_FILE_DIR + "/" + m.group_identifier + "/";
             m.file_name = filename_corrected;
+            // KHANDAQ (MSG-24): the name it came with, which a forward sends it under.
+            m.file_name_came = filename;
             m.filename_fullpath = m.path_name + m.file_name;
             m.storage_frame_work = false;
             m.msg_id_hash = message_id_hash;

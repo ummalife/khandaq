@@ -353,7 +353,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10253; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10254; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2891,6 +2891,12 @@ public class MainActivity extends KqActivity
         // its author's packet 02 69 says (GroupWrittenTime). Rows from before said no such time, hence 0.
         if (new_version == 10253) {
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN written_timestamp INTEGER NOT NULL DEFAULT 0");
+        }
+        // KHANDAQ (MSG-24, DESIGN-forward-multi.md section 3): the name a member's file came with, which a forward
+        // sends it under (GroupMessage.file_name_came). A file from before kept only the name it is kept under,
+        // hence null: a forward sends it under that one, as before.
+        if (new_version == 10254) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_name_came TEXT");
         }
     }
 

@@ -38,6 +38,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -205,6 +206,104 @@ public class BackupMadeByAndroidTest
 
         final Message note = text(FavoritesChatHelper.CHAT_ID, 1, "milk, dates", T0 + 600_000L);
         db.insertIntoMessage(note);
+    }
+
+    /**
+     * KHANDAQ (MSG-24, docs/PROFILE-BACKUP.md: a file's `name` "as it came"): a member's file of a group is written by
+     * the name it came with (GroupMessage.file_name_came, schema step 10254), not the one it is kept under here, taken
+     * already; a restore keeps that name, which a forward sends it under, a voice note as a voice note. The file of the
+     * line has the keys it had before, so a reader of before (0.2.111) reads all of it; one more key is skipped by a
+     * reader (section 4: keys this version does not know are left out). A line Android wrote before, by the name kept,
+     * comes back without a fault and goes under that name, as before.
+     */
+    @Test
+    public void a_members_file_of_a_group_goes_by_the_name_it_came_with_through_a_backup() throws IOException
+    {
+        final String came = "voice_1A2B3C4D.file.m4a";
+        final String kept = "voice_1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a";
+        final Context context = RuntimeEnvironment.getApplication();
+        final GroupDB g = new GroupDB();
+        g.group_identifier = group;
+        g.name = "Study circle";
+        db.insertIntoGroupDB(g);
+        final GroupMessage voice = groupText(0, "Voice message", T0 + 700_000L);
+        voice.tox_group_peer_pubkey = member;
+        voice.tox_group_peername = "Hafsa";
+        voice.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        voice.file_name = kept;
+        voice.file_name_came = came;
+        voice.filesize = 4000;
+        voice.msg_id_hash = "31".repeat(32);
+        db.insertIntoGroupMessage(voice);
+
+        final ByteArrayOutputStream file = new ByteArrayOutputStream();
+        final byte[] zeros = new byte[16];
+        final BackupV2.Writer writer = new BackupV2.Writer(file, PRIMITIVES, PASSWORD, zeros, zeros, 1, 8);
+        BackupExport.write(new Made(new AndroidBackupSource(context), save), new BackupExport.Choices(true, false),
+                           writer, null);
+        writer.close();
+        final Lines read = new Lines();
+        try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(file.toByteArray()), PRIMITIVES,
+                                                          PASSWORD))
+        {
+            BackupContent.read(reader, read);
+        }
+        Map<String, Object> line = null;
+        for (final Map<String, Object> one : read.lines)
+        {
+            line = one.get("file") instanceof Map ? one : line;
+        }
+        assertTrue("the member's file has no line", line != null);
+        final Map<?, ?> written = (Map<?, ?>) line.get("file");
+        assertEquals(came, written.get("name"));
+        assertEquals(java.util.Set.of("name", "size", "id"), written.keySet());
+
+        // A restore into a profile of its own.
+        final GroupMessage back = restored(context, line);
+        assertEquals(came, back.file_name_came);
+        assertEquals(came, FavoritesChatHelper.groupForwardName(back));
+        assertTrue(AutoDownloadPreference.isVoiceNoteName(FavoritesChatHelper.groupForwardName(back)));
+        assertTrue(FavoritesChatHelper.groupForwardName(back).endsWith(".file.m4a"));
+
+        // A line as Android wrote it before: by the name kept.
+        final Map<String, Object> before = new LinkedHashMap<>(line);
+        final Map<String, Object> keptFile = new LinkedHashMap<>();
+        keptFile.put("name", kept);
+        keptFile.put("size", written.get("size"));
+        keptFile.put("id", written.get("id"));
+        before.put("file", keptFile);
+        final GroupMessage old = restored(context, before);
+        assertEquals(kept, FavoritesChatHelper.groupForwardName(old));
+
+        // One key more, as a newer client might write: skipped, the rest read as before.
+        final Map<String, Object> newer = new LinkedHashMap<>(line);
+        final Map<String, Object> more = new LinkedHashMap<>();
+        for (final Map.Entry<?, ?> e : written.entrySet())
+        {
+            more.put((String) e.getKey(), e.getValue());
+        }
+        more.put("cameWith", "something else.m4a");
+        newer.put("file", more);
+        final GroupMessage skipped = restored(context, newer);
+        assertEquals(came, skipped.file_name_came);
+        assertEquals(came, FavoritesChatHelper.groupForwardName(skipped));
+    }
+
+    /** The row a restore makes of {@code line} of the group, alone in a profile of its own. */
+    private GroupMessage restored(final Context context, final Map<String, Object> line) throws IOException
+    {
+        db = new InMemoryOrma();
+        TrifaToxService.orma = db;
+        final AndroidBackupImport restore = new AndroidBackupImport(context);
+        final Map<String, Object> header = new LinkedHashMap<>();
+        header.put("chat", "group");
+        header.put("key", group);
+        restore.chat(header);
+        restore.message(line);
+        final List<GroupMessage> rows = db.selectFromGroupMessage().toList();
+        assertEquals(1, rows.size());
+        assertNull(rows.get(0).filename_fullpath);
+        return rows.get(0);
     }
 
     private static Message text(final String chat, final int direction, final String words, final long t)

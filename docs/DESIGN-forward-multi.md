@@ -138,8 +138,9 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
        the desktop keeps a group's file whose name was taken as `voice_1A2B3C4D.file (1).m4a`, iOS as
        `voice_1A2B3C4D.file 2.m4a`, and either is no voice note's name (15.12.2026). Android keeps such a file under
        its name, `_`, letters and digits and its extension, and forwards a person's file under the name its message
-       keeps; a group's file goes under the name it is kept under, as Android does not store the one it came with
-       (a gap of MSG-24). A photo or a video cleaned for the forward (MED-25) goes under the name of its copy;
+       keeps and a group's under the one its row keeps (`file_name_came`, 16.12.2026; a group's file that came
+       before goes under the name it is kept under). A photo or a video cleaned for the forward (MED-25) goes under
+       the name of its copy;
      - a photo or a video with a caption (the one the chat shows under it, design/DESIGN.md "Pictures, files, voice,
        calls, places") as one message, as the Send of that chat sends a picture with a caption: the new transfer,
        then its caption right after it as a text of its own, without a header, so that the chat at the other end

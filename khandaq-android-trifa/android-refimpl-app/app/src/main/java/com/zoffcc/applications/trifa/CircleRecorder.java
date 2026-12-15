@@ -17,6 +17,7 @@ import java.io.File;
 import java.security.SecureRandom;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.LongSupplier;
 
 /**
  * KHANDAQ (task 26): one recording of a circle (docs/VIDEO-MESSAGES.md sections 1 and 2), held or locked, from the
@@ -30,7 +31,6 @@ import java.util.concurrent.Executors;
 final class CircleRecorder implements CircleOverlay.Actions
 {
     private static final String TAG = "trifa.CircleRecorder";
-    private static final long TICK_MS = 50L;
     private static final String DIR = "circles";
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
@@ -95,7 +95,14 @@ final class CircleRecorder implements CircleOverlay.Actions
     private Made previewing;
     private int width;
     private int height;
-    private final Runnable tick = this::tick;
+    /**
+     * KHANDAQ (APP-10, 15.12.2026): the ring and the time of the recording, once a frame of the screen (CircleFrames),
+     * where a timer of 50 ms stepped them 20 times a second.
+     */
+    private final CircleFrames frames = new CircleFrames(this::tick);
+    /** The time recorded, in ms: CircleFramesTest gives its own, as no encoder records there. */
+    @VisibleForTesting
+    static LongSupplier elapsedForTests = null;
 
     private CircleRecorder(final Activity activity, final Host host)
     {
@@ -211,7 +218,7 @@ final class CircleRecorder implements CircleOverlay.Actions
                 fail();
             }
         });
-        MAIN.postDelayed(tick, TICK_MS);
+        frames.start();
         return true;
     }
 
@@ -225,14 +232,17 @@ final class CircleRecorder implements CircleOverlay.Actions
         }
     }
 
+    /** Once a frame while it records: the time recorded, read once, fills the ring; a failure or the minute ends it. */
     private void tick()
     {
         final CircleEncoder e = encoder;
         if (e == null || ending)
         {
+            frames.stop();
             return;
         }
-        final long elapsed = e.elapsedMs();
+        final LongSupplier fake = elapsedForTests;
+        final long elapsed = (fake != null) ? fake.getAsLong() : e.elapsedMs();
         if (overlay != null)
         {
             overlay.setElapsed(elapsed);
@@ -246,9 +256,7 @@ final class CircleRecorder implements CircleOverlay.Actions
         {
             // At the minute: a held one goes at once, a locked one goes to its preview.
             end();
-            return;
         }
-        MAIN.postDelayed(tick, TICK_MS);
     }
 
     // ---- the gesture (AirVoiceHold, through the conversation) ----
@@ -333,7 +341,7 @@ final class CircleRecorder implements CircleOverlay.Actions
             return;
         }
         ending = true;
-        MAIN.removeCallbacks(tick);
+        frames.stop();
         final CircleEncoder e = encoder;
         encoder = null;
         closeSource();
@@ -381,7 +389,7 @@ final class CircleRecorder implements CircleOverlay.Actions
             return;
         }
         ending = true;
-        MAIN.removeCallbacks(tick);
+        frames.stop();
         encoder = null;
         // The camera is released the moment the recording ends.
         closeSource();

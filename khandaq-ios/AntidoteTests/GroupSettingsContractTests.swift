@@ -98,6 +98,9 @@ final class GroupSettingsContractTests: XCTestCase {
             facts.role = try role(member["role"], name)
             facts.selfRole = try role(member["selfRole"], name)
             XCTAssertEqual(AirGroupMemberMenu.items(facts).map { $0.rawValue }, item["expect"] as? [String], name)
+            // KHANDAQ (GRP-02, rule 5): the member's own page shows their key while they are not a contact.
+            let page = try XCTUnwrap(item["page"] as? [String: Any], name)
+            XCTAssertEqual(AirGroupMemberMenu.pageShowsKey(facts), try XCTUnwrap(page["keyBox"] as? Bool, name), name)
         }
     }
 

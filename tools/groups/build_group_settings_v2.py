@@ -10,7 +10,8 @@ whose rules for a password and for a run of refusals this reference takes from t
 "invitation" cases run the steps of one group taken by an invitation and say, after each, what the client does, with
 which password, whether the person is told, what is offered, the wait before toxcore is asked again, the password held
 and the line of rule 9.4. "view" cases say the rows of section 6 a member or the founder sees. "menu" cases say the
-items of section 7, in order, and "bot" cases whether a name is one of an automated test client (section 7, rule 6).
+items of section 7, in order, and what the member's own page shows of their key ("page", rule 5), and "bot" cases
+whether a name is one of an automated test client (section 7, rule 6).
 "members" cases are cases of docs/MEMBERS.md with test clients among the members: which keys are left out as test clients
 (MEMBERS.md, "Automated test clients"), and what the header, the hint, the heading, the note and the list say then, by
 the reference of tools/members/build_member_vectors.py.
@@ -264,6 +265,14 @@ def menu(member):
     return items
 
 
+def page(member):
+    """Section 7, rule 5: the member's own page shows their key in this group with its sentence and Copy key while
+    they are not a contact, a contact being a confirmed link (DESIGN-contact-ids.md section 2,
+    docs/DESIGN-group-member-proof.md section 6); a contact's page has Open the conversation and Copy ID of rule 2 in
+    its place. A row with no Key and link (rule 1, or no key) has no page."""
+    return {"keyBox": "details" in menu(member) and not member["contact"]}
+
+
 def leave(case):
     """Section 8: Leave the group, Delete and a join again over one group, step by step."""
     privacy = case["privacy"]
@@ -443,50 +452,52 @@ def menu_cases():
     base = {"self": False, "groupLeft": False, "listed": True, "key": True, "contact": False, "id": False,
             "muted": False, "hidden": False, "name": "Amina", "role": "member", "selfRole": "member"}
 
-    def case(title, expect, **fields):
-        return {"name": title, "member": dict(base, **fields), "expect": expect}
+    def case(title, expect, key_box, **fields):
+        return {"name": title, "member": dict(base, **fields), "expect": expect, "page": {"keyBox": key_box}}
 
-    yield case("m1 a member listed, we a member", ["write", "add", "mute", "hide", "details"])
+    yield case("m1 a member listed, we a member", ["write", "add", "mute", "hide", "details"], True)
     yield case("m2 a contact with an ID, we the founder",
-               ["write", "open", "copyId", "mute", "hide", "details", "makeModerator", "makeObserver", "remove"],
+               ["write", "open", "copyId", "mute", "hide", "details", "makeModerator", "makeObserver", "remove"], False,
                contact=True, id=True, selfRole="founder")
-    yield case("m3 a contact whose ID is not known: no Copy ID", ["write", "open", "mute", "hide", "details"], contact=True)
-    yield case("m4 a member toxcore does not list, we the founder: what a key allows", ["add", "mute", "hide", "details"],
-               listed=False, selfRole="founder")
-    yield case("m5 a contact not listed, muted and hidden", ["open", "copyId", "unmute", "show", "details"],
+    yield case("m3 a contact whose ID is not known: no Copy ID", ["write", "open", "mute", "hide", "details"], False,
+               contact=True)
+    yield case("m4 a member toxcore does not list, we the founder: what a key allows",
+               ["add", "mute", "hide", "details"], True, listed=False, selfRole="founder")
+    yield case("m5 a contact not listed, muted and hidden", ["open", "copyId", "unmute", "show", "details"], False,
                listed=False, contact=True, id=True, muted=True, hidden=True, selfRole="moderator")
-    yield case("m6 ourselves", [], self=True, selfRole="founder")
-    yield case("m7 a moderator, we a moderator", ["write", "add", "mute", "hide", "details"], role="moderator",
+    yield case("m6 ourselves", [], False, self=True, selfRole="founder")
+    yield case("m7 a moderator, we a moderator", ["write", "add", "mute", "hide", "details"], True, role="moderator",
                selfRole="moderator")
-    yield case("m8 an observer, we a moderator", ["write", "add", "mute", "hide", "details", "makeMember", "remove"],
-               role="observer", selfRole="moderator")
-    yield case("m9 a member, we a moderator", ["write", "add", "mute", "hide", "details", "makeObserver", "remove"],
+    yield case("m8 an observer, we a moderator",
+               ["write", "add", "mute", "hide", "details", "makeMember", "remove"], True, role="observer",
                selfRole="moderator")
-    yield case("m10 the founder, we a moderator", ["write", "add", "mute", "hide", "details"], role="founder",
+    yield case("m9 a member, we a moderator",
+               ["write", "add", "mute", "hide", "details", "makeObserver", "remove"], True, selfRole="moderator")
+    yield case("m10 the founder, we a moderator", ["write", "add", "mute", "hide", "details"], True, role="founder",
                selfRole="moderator")
     yield case("m11 a moderator, we the founder",
-               ["write", "add", "mute", "hide", "details", "makeMember", "makeObserver", "remove"], role="moderator",
-               selfRole="founder")
-    yield case("m12 an observer, we the founder",
-               ["write", "add", "mute", "hide", "details", "makeModerator", "makeMember", "remove"], role="observer",
-               selfRole="founder")
-    yield case("m13 a row without a key, not listed: nothing", [], listed=False, key=False, selfRole="founder")
-    yield case("m14 we an observer: no Write privately", ["add", "mute", "hide", "details"], selfRole="observer")
-    yield case("m15 a member muted, we the founder",
-               ["write", "add", "unmute", "hide", "details", "makeModerator", "makeObserver", "remove"], muted=True,
-               selfRole="founder")
-    yield case("m16 a moderator not listed, we the founder", ["add", "mute", "hide", "details"], listed=False,
+               ["write", "add", "mute", "hide", "details", "makeMember", "makeObserver", "remove"], True,
                role="moderator", selfRole="founder")
-    yield case("m17 an ID known from the exchange, not a contact: no Copy ID", ["write", "add", "mute", "hide", "details"],
-               id=True)
+    yield case("m12 an observer, we the founder",
+               ["write", "add", "mute", "hide", "details", "makeModerator", "makeMember", "remove"], True,
+               role="observer", selfRole="founder")
+    yield case("m13 a row without a key, not listed: nothing", [], False, listed=False, key=False, selfRole="founder")
+    yield case("m14 we an observer: no Write privately", ["add", "mute", "hide", "details"], True, selfRole="observer")
+    yield case("m15 a member muted, we the founder",
+               ["write", "add", "unmute", "hide", "details", "makeModerator", "makeObserver", "remove"], True,
+               muted=True, selfRole="founder")
+    yield case("m16 a moderator not listed, we the founder", ["add", "mute", "hide", "details"], True, listed=False,
+               role="moderator", selfRole="founder")
+    yield case("m17 an ID known from the exchange, not a contact: no Copy ID",
+               ["write", "add", "mute", "hide", "details"], True, id=True)
     yield case("m18 an automated test client, we a moderator",
-               ["write", "add", "mute", "hide", "details", "botInfo", "makeObserver", "remove"], name="tt2 15",
+               ["write", "add", "mute", "hide", "details", "botInfo", "makeObserver", "remove"], True, name="tt2 15",
                selfRole="moderator")
-    yield case("m19 a test client's name on a contact: no bot", ["write", "open", "mute", "hide", "details"],
+    yield case("m19 a test client's name on a contact: no bot", ["write", "open", "mute", "hide", "details"], False,
                name="TrifaMaterial 2", contact=True)
-    yield case("m20 a test client not listed", ["add", "mute", "hide", "details", "botInfo"], name="venom-ngc 3",
+    yield case("m20 a test client not listed", ["add", "mute", "hide", "details", "botInfo"], True, name="venom-ngc 3",
                listed=False, selfRole="founder")
-    yield case("m21 a member of a group we left: nothing", [], groupLeft=True, listed=False, selfRole="founder")
+    yield case("m21 a member of a group we left: nothing", [], False, groupLeft=True, listed=False, selfRole="founder")
 
 
 def bot_cases():
@@ -606,6 +617,8 @@ def wrong_cases(cases):
         got = menu(member)
         if got != case["expect"]:
             yield "%s: the reference says %s" % (case["name"], json.dumps(got))
+        if case["page"] != page(member):
+            yield "%s: the reference says the page %s" % (case["name"], json.dumps(page(member)))
     for case in cases["members"]:
         got = members_view(case)
         if got != case["expect"]:

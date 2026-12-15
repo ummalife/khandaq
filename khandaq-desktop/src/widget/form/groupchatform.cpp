@@ -2662,7 +2662,7 @@ void GroupChatForm::openMemberPage(const Air::GroupMember& member)
     window->setContent(page);
     memberPageWindow = window;
     memberPage = page;
-    page->setMember(member, true, false, Air::MemberLink::None, {});
+    page->setMember(member, true, false, Air::MemberLink::None, {}, false);
     connect(page, &AirMemberPage::itemChosen, this, [this](Air::MemberItem item) {
         if (!memberPage) {
             return;
@@ -2698,7 +2698,7 @@ void GroupChatForm::refreshMemberPage()
         peerId >= 0 ? core.getGroupPeerLink(static_cast<int>(group->getId()), peerId)
                     : Air::MemberLink::None;
     memberPage->setMember(member, Air::nodeOnline(selfNetwork), facts.muted, link,
-                          Air::memberItems(facts));
+                          Air::memberItems(facts), Air::memberPageShowsKey(facts));
     for (AirButton* const control : memberPage->findChildren<AirButton*>()) {
         memberPageWindow->addFocusable(control);
     }

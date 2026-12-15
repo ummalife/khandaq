@@ -1552,7 +1552,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m2 a contact with an ID, we the founder",
@@ -1579,7 +1582,10 @@
      "makeModerator",
      "makeObserver",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m3 a contact whose ID is not known: no Copy ID",
@@ -1602,7 +1608,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m4 a member toxcore does not list, we the founder: what a key allows",
@@ -1624,7 +1633,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m5 a contact not listed, muted and hidden",
@@ -1647,7 +1659,10 @@
      "unmute",
      "show",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m6 ourselves",
@@ -1664,7 +1679,10 @@
      "role": "member",
      "selfRole": "founder"
     },
-    "expect": []
+    "expect": [],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m7 a moderator, we a moderator",
@@ -1687,7 +1705,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m8 an observer, we a moderator",
@@ -1712,7 +1733,10 @@
      "details",
      "makeMember",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m9 a member, we a moderator",
@@ -1737,7 +1761,10 @@
      "details",
      "makeObserver",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m10 the founder, we a moderator",
@@ -1760,7 +1787,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m11 a moderator, we the founder",
@@ -1786,7 +1816,10 @@
      "makeMember",
      "makeObserver",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m12 an observer, we the founder",
@@ -1812,7 +1845,10 @@
      "makeModerator",
      "makeMember",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m13 a row without a key, not listed: nothing",
@@ -1829,7 +1865,10 @@
      "role": "member",
      "selfRole": "founder"
     },
-    "expect": []
+    "expect": [],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m14 we an observer: no Write privately",
@@ -1851,7 +1890,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m15 a member muted, we the founder",
@@ -1877,7 +1919,10 @@
      "makeModerator",
      "makeObserver",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m16 a moderator not listed, we the founder",
@@ -1899,7 +1944,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m17 an ID known from the exchange, not a contact: no Copy ID",
@@ -1922,7 +1970,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m18 an automated test client, we a moderator",
@@ -1948,7 +1999,10 @@
      "botInfo",
      "makeObserver",
      "remove"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m19 a test client's name on a contact: no bot",
@@ -1971,7 +2025,10 @@
      "mute",
      "hide",
      "details"
-    ]
+    ],
+    "page": {
+     "keyBox": false
+    }
    },
    {
     "name": "m20 a test client not listed",
@@ -1994,7 +2051,10 @@
      "hide",
      "details",
      "botInfo"
-    ]
+    ],
+    "page": {
+     "keyBox": true
+    }
    },
    {
     "name": "m21 a member of a group we left: nothing",
@@ -2011,7 +2071,10 @@
      "role": "member",
      "selfRole": "founder"
     },
-    "expect": []
+    "expect": [],
+    "page": {
+     "keyBox": false
+    }
    }
   ],
   "bot": [

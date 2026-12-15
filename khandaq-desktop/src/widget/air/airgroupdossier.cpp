@@ -1214,10 +1214,12 @@ AirPrivateThread::AirPrivateThread(QWidget* parent)
     keyBox->setContentsMargins(0, Space::s12, 0, 0);
     keyBox->setSpacing(Space::s4);
     keyTitle = makeLabel(TextRole::Label, Color::Ink3, pageWidget);
+    keyTitle->setObjectName(QStringLiteral("groupPrivateKeyTitle"));
     keyText = makeLabel(TextRole::Mono, Color::Ink, pageWidget);
     keyText->setTextInteractionFlags(Qt::TextSelectableByMouse);
     keyText->setObjectName(QStringLiteral("groupPrivateKey"));
     keyNote = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    keyNote->setObjectName(QStringLiteral("groupPrivateKeyNote"));
     keyBox->addWidget(keyTitle);
     keyBox->addWidget(keyText);
     keyBox->addWidget(keyNote);
@@ -1279,6 +1281,7 @@ void AirPrivateThread::showMember(const QString& name_, const QString& peerKey_)
         field->setText(QString());
         errorLabel->hide();
         contact = false;
+        showKeyBox();
     }
     keyText->setText(Air::keyLines(key));
     retranslate();
@@ -1292,6 +1295,15 @@ void AirPrivateThread::setContact(bool contact_)
     contact = contact_;
     contactButton->setText(AirStrings::text(contact ? Text::GroupContactOpen : Text::GroupContactAdd));
     contactButton->updateGeometry();
+    showKeyBox();
+}
+
+void AirPrivateThread::showKeyBox()
+{
+    keyTitle->setVisible(!contact);
+    keyText->setVisible(!contact);
+    keyNote->setVisible(!contact);
+    copyKeyButton->setVisible(!contact);
 }
 
 QString AirPrivateThread::peerKey() const

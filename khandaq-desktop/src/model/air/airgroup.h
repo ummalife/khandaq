@@ -485,6 +485,14 @@ struct MemberFacts
  */
 QVector<MemberItem> memberItems(const MemberFacts& member);
 
+/**
+ * Rule 5: whether the member's own page shows their key in this group with its sentence and Copy
+ * key: while they are not a contact, a contact being a confirmed link (DESIGN-contact-ids.md
+ * section 2, docs/DESIGN-group-member-proof.md section 6), whose page has Open the conversation and
+ * Copy ID of rule 2 in its place. A row with no Key and link (rule 1, or no key) has no page.
+ */
+bool memberPageShowsKey(const MemberFacts& member);
+
 /** The action of rule 3 an item takes; false for the other items. */
 bool memberItemAction(MemberItem item, MemberAction* action);
 

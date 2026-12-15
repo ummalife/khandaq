@@ -251,9 +251,10 @@ class QHBoxLayout;
  * KHANDAQ (GRP-02, docs/GROUP-SETTINGS.md section 7, rule 5): the member's own page, which Key and
  * link opens, titled Group member: their name; their role, presence and "muted" in one line, as
  * their row says them; Link while this computer reaches them, in the words of a contact's dossier;
- * Key in this group in groups of four with its sentence and Copy key; then the items of rule 2 but
- * Key and link, in their order, Remove in the danger colour. It follows the member while it is open:
- * the chat calls setMember again at each change.
+ * Key in this group in groups of four with its sentence and Copy key while they are not a
+ * contact (Air::memberPageShowsKey); then the items of rule 2 but Key and link, in their order,
+ * Remove in the danger colour. It follows the member while it is open: the chat calls setMember
+ * again at each change.
  */
 class AirMemberPage : public QWidget
 {
@@ -265,10 +266,12 @@ public:
     /**
      * Shows member now: presenceKnown false while our own node is not online (the role alone),
      * muted whether their messages come without a notification, link how this computer reaches
-     * them, items what their menu offers (Key and link is left out here).
+     * them, items what their menu offers (Key and link is left out here), showsKey whether their
+     * key in the group stands there with its sentence and Copy key (Air::memberPageShowsKey: not
+     * for a contact).
      */
     void setMember(const Air::GroupMember& member, bool presenceKnown, bool muted,
-                   Air::MemberLink link, const QVector<Air::MemberItem>& items);
+                   Air::MemberLink link, const QVector<Air::MemberItem>& items, bool showsKey);
     const Air::GroupMember& member() const;
     /** The items its buttons offer now, in their order. */
     QVector<Air::MemberItem> items() const;
@@ -288,6 +291,7 @@ private:
     bool presenceKnown = true;
     bool muted = false;
     Air::MemberLink link = Air::MemberLink::None;
+    bool keyShown = false;
     QVector<Air::MemberItem> offered;
     AirTile* tile = nullptr;
     QLabel* nameLabel = nullptr;

@@ -211,6 +211,14 @@ enum AirGroupMemberMenu {
         }
         return items
     }
+
+    /// Section 7, rule 5: whether the member's own page shows their key in this group with its sentence and Copy key:
+    /// while they are not a contact, a contact being a confirmed link (DESIGN-contact-ids.md section 2,
+    /// docs/DESIGN-group-member-proof.md section 6), whose page has Open the conversation and Copy ID of rule 2 in its
+    /// place. A row with no Key and link (rule 1, or no key) has no page.
+    static func pageShowsKey(_ member: AirGroupMemberFacts) -> Bool {
+        return items(member).contains(.details) && !member.contact
+    }
 }
 
 /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 6): the name of an automated test client in a public group

@@ -429,6 +429,7 @@ private slots:
     void leavingAsksWhetherTheHistoryStays();
     void aGroupWeLeftShowsItsKeyItsMembersAndDelete();
     void aGroupByInvitationOnlySharesNoKeyAndItsFounderOpensIt();
+    void aContactsPrivateConversationShowsNoKeyInTheGroup();
     void privateThreadTellsAnObserverWhyItCannotAnswer();
     void privateThreadSendsAtMost1371Bytes();
     void aPrivateMessageThatWaitsSaysItIsInTransit();
@@ -2831,7 +2832,7 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
     using Item = Air::MemberItem;
     const QVector<Item> items{Item::Write, Item::Add,  Item::Unmute,       Item::Hide,
                               Item::Details, Item::MakeObserver, Item::Remove};
-    page.setMember(amina, true, true, Air::MemberLink::Direct, items);
+    page.setMember(amina, true, true, Air::MemberLink::Direct, items, true);
     page.show();
     QVERIFY(QTest::qWaitForWindowExposed(&page));
     const auto label = [&page](const char* name) {
@@ -2867,16 +2868,83 @@ void TestAirGroupViews::theMembersOwnPageSaysTheirKeyTheirLinkAndTheirItems()
     QCOMPARE(chosen, QVector<Item>{Item::Write});
 
     // Through a relay, then offline: the Link says so, then goes; the items follow them.
-    page.setMember(amina, true, false, Air::MemberLink::Relay, items);
+    page.setMember(amina, true, false, Air::MemberLink::Relay, items, true);
     QCOMPARE(label("groupMemberPageLink")->text(), AirStrings::text(Text::DossierLinkRelay));
     amina.online = false;
-    page.setMember(amina, true, false, Air::MemberLink::None, {Item::Add, Item::Mute, Item::Hide, Item::Details});
+    page.setMember(amina, true, false, Air::MemberLink::None,
+                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true);
     QVERIFY(!label("groupMemberPageLink")->isVisibleTo(&page));
     QCOMPARE(label("groupMemberPageStatus")->text(), AirStrings::groupMemberStatusText(amina, true));
     QCOMPARE(itemTexts(),
              (QStringList{AirStrings::text(Text::GroupContactAdd),
                           AirStrings::text(Text::GroupMemberMute),
                           AirStrings::text(Text::GroupMemberHide)}));
+
+    // KHANDAQ (GRP-02, rule 5): a contact, a confirmed link: Open the conversation and Copy ID, and
+    // no key in the group with its sentence (DESIGN-contact-ids.md section 2).
+    page.setMember(amina, true, false, Air::MemberLink::None,
+                   {Item::Open, Item::CopyId, Item::Mute, Item::Hide, Item::Details}, false);
+    QVERIFY(!label("groupMemberPageKey")->isVisibleTo(&page));
+    QVERIFY(!page.findChild<AirButton*>(QStringLiteral("groupMemberPageCopyKey"))
+                 ->isVisibleTo(&page));
+    for (const QLabel* const shown : page.findChildren<QLabel*>()) {
+        QVERIFY2(!shown->isVisibleTo(&page)
+                     || shown->text() != AirStrings::text(Text::GroupMemberKeyNote),
+                 qPrintable(shown->objectName()));
+    }
+    QCOMPARE(itemTexts(),
+             (QStringList{AirStrings::memberItemText(Item::Open),
+                          AirStrings::memberItemText(Item::CopyId),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide)}));
+    // Not a contact again (the link went): the key comes back.
+    page.setMember(amina, true, false, Air::MemberLink::None,
+                   {Item::Add, Item::Mute, Item::Hide, Item::Details}, true);
+    QVERIFY(label("groupMemberPageKey")->isVisibleTo(&page));
+}
+
+/**
+ * KHANDAQ (GRP-02, DESIGN-contact-ids.md section 2): the private conversation with a member who is
+ * a contact, a confirmed link, offers Open the conversation and leaves their key in the group, its
+ * sentence and Copy key out; a member who is not one has them, with Add to contacts.
+ */
+void TestAirGroupViews::aContactsPrivateConversationShowsNoKeyInTheGroup()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const thread = new AirPrivateThread(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    const QString peerKey(64, QLatin1Char('B'));
+    thread->showMember(QStringLiteral("Bilal"), peerKey);
+    thread->open();
+    const auto keyParts = [thread] {
+        return QVector<QWidget*>{part<QLabel>(thread, "groupPrivateKeyTitle"),
+                                 part<QLabel>(thread, "groupPrivateKey"),
+                                 part<QLabel>(thread, "groupPrivateKeyNote"),
+                                 part<AirButton>(thread, "groupPrivateCopyKey")};
+    };
+    auto* const contact = part<AirButton>(thread, "groupPrivateContact");
+    for (QWidget* const shown : keyParts()) {
+        QVERIFY(shown->isVisibleTo(thread));
+    }
+    QCOMPARE(part<QLabel>(thread, "groupPrivateKeyNote")->text(),
+             AirStrings::text(Text::GroupMemberKeyNote));
+    QCOMPARE(contact->text(), AirStrings::text(Text::GroupContactAdd));
+
+    thread->setContact(true);
+    for (QWidget* const hidden : keyParts()) {
+        QVERIFY(!hidden->isVisibleTo(thread));
+    }
+    QVERIFY(contact->isVisibleTo(thread));
+    QCOMPARE(contact->text(), AirStrings::text(Text::GroupContactOpen));
+
+    // Another member: not a contact until the chat says so.
+    thread->showMember(QStringLiteral("Mariam"), QString(64, QLatin1Char('C')));
+    for (QWidget* const shown : keyParts()) {
+        QVERIFY(shown->isVisibleTo(thread));
+    }
+    QCOMPARE(contact->text(), AirStrings::text(Text::GroupContactAdd));
 }
 
 /**

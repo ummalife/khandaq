@@ -396,7 +396,9 @@ public:
     void showMember(const QString& name, const QString& peerKey);
     /**
      * KHANDAQ (26.11.2026): whether the member is our contact too: the panel then offers "Open the
-     * conversation" in place of "Add to contacts".
+     * conversation" in place of "Add to contacts". KHANDAQ (GRP-02): and their key in the group,
+     * its sentence and Copy key are left out (DESIGN-contact-ids.md section 2): a contact is a
+     * confirmed link (docs/DESIGN-group-member-proof.md section 6).
      */
     void setContact(bool contact);
     QString peerKey() const;
@@ -455,4 +457,6 @@ private:
     AirButton* copyKeyButton = nullptr;
     AirButton* contactButton = nullptr;
     bool contact = false;
+    /** KHANDAQ (GRP-02): the key, its sentence and Copy key while the member is not a contact. */
+    void showKeyBox();
 };

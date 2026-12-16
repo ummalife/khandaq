@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Nog geen favorieten";
 
 "air_empty_no_favorites_body" = "Markeer een chat in het menu ervan en hij staat hier.";
+"air_empty_no_online_title" = "Niemand online";
+"air_empty_no_online_body" = "Contacten verschijnen hier zolang ze online zijn.";
 
 "air_empty_show_all" = "Alle chats tonen";
 

@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "اجے کوئی پسندیدہ نہیں";
 
 "air_empty_no_favorites_body" = "کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔";
+"air_empty_no_online_title" = "کوئی آن لائن نہیں";
+"air_empty_no_online_body" = "رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔";
 
 "air_empty_show_all" = "ساریاں چیٹاں وکھاؤ";
 

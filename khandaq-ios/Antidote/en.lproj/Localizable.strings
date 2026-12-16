@@ -809,6 +809,8 @@
 "air_empty_no_transit_body" = "Messages waiting for someone to come online gather here.";
 "air_empty_no_favorites_title" = "No favorites yet";
 "air_empty_no_favorites_body" = "Mark a chat in its menu and it will be here.";
+"air_empty_no_online_title" = "Nobody online";
+"air_empty_no_online_body" = "Contacts appear here while they are online.";
 "air_empty_show_all" = "Show all chats";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */

@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Kò tíì sí àyànfẹ́";
 
 "air_empty_no_favorites_body" = "Ẹ sàmì sí ìjíròrò kan nínú mẹ́nù rẹ̀, yóò sì wà níbí.";
+"air_empty_no_online_title" = "Kò sí ẹnikẹ́ni lórí ayélujára";
+"air_empty_no_online_body" = "Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.";
 
 "air_empty_show_all" = "Fi gbogbo ìjíròrò hàn";
 

@@ -463,7 +463,39 @@ final class ChatChoiceTests: XCTestCase {
         XCTAssertFalse(list.isEditing, "the last chat taken away did not end the choice")
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md sections 1 and 7): the pills of the iPhone's list
+    /// stand All, Online, In transit, Requests, Favorites from the start edge; Online says "Online" with no count; a
+    /// tap on it shows it, and a tap on it while it shows goes back to All, through the pills' own actions.
+    func testThePillsStandInTheirOrderAndTheOneShownTappedAgainGoesBackToAll() throws {
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let (_, list, _, source) = try iPhoneWithChats()
+        let pills = pillButtons(in: list.view).sorted {
+            $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX
+        }
+        XCTAssertEqual(pills.map { $0.accessibilityIdentifier ?? "" },
+                       ["all", "online", "transit", "requests", "favorites"].map { "air.filter." + $0 })
+        let online = try XCTUnwrap(pills.first { $0.filter == .online })
+        XCTAssertEqual(online.accessibilityLabel, "Online")
+        XCTAssertNil(online.accessibilityValue, "a count on Online")
+
+        online.sendActions(for: .touchUpInside)
+        XCTAssertEqual(source.filter, .online)
+        XCTAssertEqual(AirFilter.current, .online)
+        XCTAssertTrue(online.isSelected)
+        online.sendActions(for: .touchUpInside)
+        XCTAssertEqual(source.filter, .all)
+        XCTAssertEqual(AirFilter.current, .all)
+    }
+
     // MARK: - Helpers
+
+    private func pillButtons(in view: UIView) -> [AirPillButton] {
+        return [view as? AirPillButton].compactMap { $0 } + view.subviews.flatMap { pillButtons(in: $0) }
+    }
 
     private func chat(_ id: String, group: Bool = false) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()

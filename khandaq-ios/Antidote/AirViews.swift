@@ -2004,6 +2004,8 @@ final class AirHeaderView: UIView {
 
     private let topRow = UIView()
     private let pillsScroll = UIScrollView()
+    /// Where the strip was last brought to its start: the direction and the width it had then.
+    private var pillsPlaced: (rightToLeft: Bool, width: CGFloat)?
     private let hairline = UIView()
     private var topRowCollapse: Constraint?
     private var cancelVisible: Constraint?
@@ -2147,6 +2149,10 @@ final class AirHeaderView: UIView {
                 return String(localized: "air_filter_transit")
             case .favorites:
                 return String(localized: "chat_filter_favorites")
+            case .online:
+                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 5): "Online", the word the app has
+                // in every language; no count on it (section 1).
+                return String(localized: "status_online")
         }
     }
 
@@ -2154,9 +2160,50 @@ final class AirHeaderView: UIView {
         for (key, pill) in pills {
             pill.isSelected = key == filter
         }
+        bringIntoSight(filter, animated: window != nil)
+    }
+
+    private func bringIntoSight(_ filter: AirFilter, animated: Bool) {
         if let pill = pills[filter] {
             let frame = pill.convert(pill.bounds, to: pillsScroll)
-            pillsScroll.scrollRectToVisible(frame.insetBy(dx: -KQSpace.x16, dy: 0), animated: window != nil)
+            pillsScroll.scrollRectToVisible(frame.insetBy(dx: -KQSpace.x16, dy: 0), animated: animated)
+        }
+    }
+
+    /// A direction forced on the header (a test, a view mirrored where it stands) brings the strip to its start again.
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            if semanticContentAttribute != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        placePills()
+    }
+
+    /// The strip starts where reading starts, at the right in Arabic, with the chosen pill in sight. A scroll view
+    /// opens at its left end, which in Arabic is the far end of the strip once it is wider than the screen: five pills
+    /// on a narrow phone or at the larger text sizes. Once per direction and width, so a strip the person scrolled
+    /// stays where it is.
+    private func placePills() {
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let width = pillsScroll.bounds.width
+        guard width > 0,
+              pillsPlaced.map({ $0.rightToLeft != rightToLeft || $0.width != width }) ?? true else {
+            return
+        }
+        pillsScroll.layoutIfNeeded()
+        let content = pillsScroll.contentSize.width
+        guard content > 0 else {
+            return
+        }
+        pillsPlaced = (rightToLeft, width)
+        pillsScroll.contentOffset = CGPoint(x: rightToLeft ? max(0, content - width) : 0, y: 0)
+        if let chosen = pills.first(where: { $0.value.isSelected })?.key {
+            bringIntoSight(chosen, animated: false)
         }
     }
 
@@ -2205,6 +2252,9 @@ final class AirHeaderView: UIView {
     }
 
     private func arrangeForTextSize() {
+        // The pills change width with the text: the strip starts again where reading starts.
+        pillsPlaced = nil
+        setNeedsLayout()
         let stacked = AirSelfView.stacks(traitCollection)
         // What goes is let go first, so the two placements of the buttons never hold at once.
         (stacked ? besideName : besideTile).forEach { $0.deactivate() }

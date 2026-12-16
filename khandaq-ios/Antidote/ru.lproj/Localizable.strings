@@ -810,6 +810,8 @@
 "air_empty_no_transit_body" = "Сообщения, которые ждут, пока человек появится в сети, собираются здесь.";
 "air_empty_no_favorites_title" = "Нет избранных чатов";
 "air_empty_no_favorites_body" = "Отметьте чат в его меню, и он будет здесь.";
+"air_empty_no_online_title" = "Никого нет в сети";
+"air_empty_no_online_body" = "Здесь появляются контакты, пока они в сети.";
 "air_empty_show_all" = "Показать все чаты";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */

@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Noch keine Favoriten";
 
 "air_empty_no_favorites_body" = "Markieren Sie einen Chat in seinem Menü, dann erscheint er hier.";
+"air_empty_no_online_title" = "Niemand online";
+"air_empty_no_online_body" = "Kontakte erscheinen hier, solange sie online sind.";
 
 "air_empty_show_all" = "Alle Chats anzeigen";
 

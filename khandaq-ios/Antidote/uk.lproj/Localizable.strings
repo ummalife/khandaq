@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Обраних поки немає";
 
 "air_empty_no_favorites_body" = "Позначте чат у його меню, і він з’явиться тут.";
+"air_empty_no_online_title" = "Нікого немає в мережі";
+"air_empty_no_online_body" = "Тут з’являються контакти, поки вони в мережі.";
 
 "air_empty_show_all" = "Показати всі чати";
 

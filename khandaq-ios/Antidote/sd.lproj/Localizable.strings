@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "اڃا ڪا پسنديده چيٽ ناهي";
 
 "air_empty_no_favorites_body" = "ڪنهن چيٽ کي ان جي مينيو مان نشان لڳايو، ته اها هتي هوندي.";
+"air_empty_no_online_title" = "ڪوبه آن لائين ناهي";
+"air_empty_no_online_body" = "رابطا جيستائين آن لائين هجن، هتي نظر اچن ٿا.";
 
 "air_empty_show_all" = "سڀ چيٽون ڏيکاريو";
 

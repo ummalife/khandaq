@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Hozircha sevimlilar yoʻq";
 
 "air_empty_no_favorites_body" = "Chatni uning menyusida belgilang, u shu yerda paydo boʻladi.";
+"air_empty_no_online_title" = "Hech kim onlayn emas";
+"air_empty_no_online_body" = "Kontaktlar onlayn boʻlgan vaqtda shu yerda koʻrinadi.";
 
 "air_empty_show_all" = "Barcha chatlarni koʻrsatish";
 

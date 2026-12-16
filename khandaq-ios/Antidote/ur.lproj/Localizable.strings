@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "ابھی کوئی پسندیدہ نہیں";
 
 "air_empty_no_favorites_body" = "کسی چیٹ کو اس کے مینو میں نشان زد کریں، وہ یہاں آ جائے گی۔";
+"air_empty_no_online_title" = "کوئی آن لائن نہیں";
+"air_empty_no_online_body" = "رابطے جب تک آن لائن رہتے ہیں، یہاں نظر آتے ہیں۔";
 
 "air_empty_show_all" = "تمام چیٹس دکھائیں";
 

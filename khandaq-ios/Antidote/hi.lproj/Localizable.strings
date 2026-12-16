@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "अभी कोई पसंदीदा नहीं";
 
 "air_empty_no_favorites_body" = "किसी चैट को उसके मेन्यू में मार्क करें, वह यहाँ दिखेगी।";
+"air_empty_no_online_title" = "कोई ऑनलाइन नहीं है";
+"air_empty_no_online_body" = "संपर्क जब तक ऑनलाइन रहते हैं, यहाँ दिखते हैं।";
 
 "air_empty_show_all" = "सारी चैट दिखाएँ";
 

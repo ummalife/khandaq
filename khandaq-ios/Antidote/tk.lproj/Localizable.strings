@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Entek saýlanan çat ýok";
 
 "air_empty_no_favorites_body" = "Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.";
+"air_empty_no_online_title" = "Hiç kim onlaýn däl";
+"air_empty_no_online_body" = "Kontaktlar onlaýn wagty şu ýerde görünýär.";
 
 "air_empty_show_all" = "Ähli çatlary görkez";
 

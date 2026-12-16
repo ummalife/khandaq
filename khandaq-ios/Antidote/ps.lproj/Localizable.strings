@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "تر اوسه خوښې نشته";
 
 "air_empty_no_favorites_body" = "چټ د هغه په مینو کې نښه کړئ، او دلته به وي.";
+"air_empty_no_online_title" = "هېڅوک آنلاین نه دي";
+"air_empty_no_online_body" = "اړیکې تر هغه وخته دلته ښکاري چې آنلاین وي.";
 
 "air_empty_show_all" = "ټول چټونه ښودل";
 

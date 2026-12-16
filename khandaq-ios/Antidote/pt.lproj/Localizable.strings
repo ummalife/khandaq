@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Ainda sem favoritos";
 
 "air_empty_no_favorites_body" = "Marque uma conversa no menu dela, e ela aparecerá aqui.";
+"air_empty_no_online_title" = "Ninguém online";
+"air_empty_no_online_body" = "Os contatos aparecem aqui enquanto estão online.";
 
 "air_empty_show_all" = "Mostrar todas as conversas";
 

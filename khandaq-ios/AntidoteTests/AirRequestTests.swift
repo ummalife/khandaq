@@ -210,6 +210,38 @@ class AirLargeTextLayoutTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md): with Online the five pills are wider than the
+    /// screen. The strip starts where reading starts, All whole at the start edge, at the right in Arabic as well:
+    /// a scroll view opens at its left end, which there is the far end of the strip.
+    func testThePillStripStartsWhereReadingStartsWithAllWhole() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("trait overrides of a window need iOS 17")
+        }
+        for category in [UIContentSizeCategory.large] + sizes {
+            for width: CGFloat in [320, 390] {
+                for rightToLeft in [false, true] {
+                    let context = "\(category.rawValue) at \(width)" + (rightToLeft ? ", right to left" : "")
+                    let header = AirHeaderView()
+                    if rightToLeft {
+                        header.forceRightToLeft()
+                    }
+                    let window = host(header, width: width, category: category)
+                    header.setFilter(.all)
+                    window.layoutIfNeeded()
+
+                    let all = try XCTUnwrap(header.pills[.all])
+                    let frame = all.convert(all.bounds, to: header)
+                    XCTAssertTrue(header.bounds.insetBy(dx: -0.5, dy: -0.5).contains(frame),
+                                  "All is cut by an edge (\(context))")
+                    let fromStart = rightToLeft ? width - frame.maxX : frame.minX
+                    XCTAssertEqual(fromStart, KQSpace.x16, accuracy: 0.5,
+                                   "the strip does not start at its start (\(context))")
+                    window.isHidden = true
+                }
+            }
+        }
+    }
+
     func testACardAndAToastWithUndoKeepWholeWords() throws {
         guard #available(iOS 17.0, *) else {
             throw XCTSkip("trait overrides of a window need iOS 17")

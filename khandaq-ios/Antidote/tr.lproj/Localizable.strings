@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Henüz favori yok";
 
 "air_empty_no_favorites_body" = "Bir sohbeti menüsünden işaretleyin, burada görünsün.";
+"air_empty_no_online_title" = "Kimse çevrimiçi değil";
+"air_empty_no_online_body" = "Kişiler çevrimiçi oldukları sürece burada görünür.";
 
 "air_empty_show_all" = "Tüm sohbetleri göster";
 

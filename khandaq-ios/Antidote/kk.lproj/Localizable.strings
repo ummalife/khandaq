@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Әзірге таңдаулылар жоқ";
 
 "air_empty_no_favorites_body" = "Чатты оның мәзірінде белгілеңіз, сонда ол осында болады.";
+"air_empty_no_online_title" = "Желіде ешкім жоқ";
+"air_empty_no_online_body" = "Контактілер желіде тұрған кезде осында көрінеді.";
 
 "air_empty_show_all" = "Барлық чаттарды көрсету";
 

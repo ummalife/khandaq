@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Ende pa të preferuara";
 
 "air_empty_no_favorites_body" = "Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.";
+"air_empty_no_online_title" = "Askush në linjë";
+"air_empty_no_online_body" = "Kontaktet shfaqen këtu sa kohë që janë në linjë.";
 
 "air_empty_show_all" = "Shfaq të gjitha bisedat";
 

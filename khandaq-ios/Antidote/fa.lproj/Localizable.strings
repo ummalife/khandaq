@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "هنوز برگزیده‌ای نیست";
 
 "air_empty_no_favorites_body" = "گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.";
+"air_empty_no_online_title" = "هیچ‌کس آنلاین نیست";
+"air_empty_no_online_body" = "مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.";
 
 "air_empty_show_all" = "نمایش همهٔ گفت‌وگوها";
 

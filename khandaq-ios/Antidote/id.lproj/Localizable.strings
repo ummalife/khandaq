@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Belum ada favorit";
 
 "air_empty_no_favorites_body" = "Tandai chat lewat menunya, dan chat itu akan muncul di sini.";
+"air_empty_no_online_title" = "Tidak ada yang online";
+"air_empty_no_online_body" = "Kontak muncul di sini selama mereka online.";
 
 "air_empty_show_all" = "Tampilkan semua chat";
 

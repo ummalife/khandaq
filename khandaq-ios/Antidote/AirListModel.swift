@@ -16,13 +16,29 @@ enum AirFilter: Int {
     case requests
     case transit
     case favorites
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md): the people online now, by their real presence; no
+    /// groups. Appended after the cases that were, so their raw values stay (section 1).
+    case online
 
     /// The pills, in the order they stand on screen. KHANDAQ (0.2.65, tester feedback): everything has a pill
     /// of its own, first; without it the list a swipe or a second tap led to was a folder nobody could see.
-    static let pills: [AirFilter] = [.all, .requests, .transit, .favorites]
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 1): All, Online, In transit, Requests,
+    /// Favorites.
+    static let pills: [AirFilter] = [.all, .online, .transit, .requests, .favorites]
 
     /// Order for the sideways swipe on the list: the pills from left to right.
     static let swipeOrder: [AirFilter] = pills
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 1): a filter by the name it is kept by; a
+    /// name this version does not know (a later version's, or none) is All.
+    init(name: String) {
+        self = AirFilter.pills.first { $0.accessibilityName == name } ?? .all
+    }
+
+    /// The filter a tap on `tapped` shows while `self` shows: the pill shown again goes back to All.
+    func afterTap(on tapped: AirFilter) -> AirFilter {
+        return tapped == self ? .all : tapped
+    }
 
     /// Kept for the life of the process: a theme or language rebuild keeps the filter, a cold start
     /// always opens on everything.
@@ -39,6 +55,8 @@ enum AirFilter: Int {
                 return "transit"
             case .favorites:
                 return "favorites"
+            case .online:
+                return "online"
         }
     }
 }
@@ -565,6 +583,11 @@ enum AirEmptyState: Equatable {
     case noTransit
     /// Nothing starred: only saved messages.
     case noFavorites
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 4): our own node is online and no person is.
+    case noOnline
+    /// The Online filter while our own node is not online (the state it is in): nothing of anyone's presence is known,
+    /// so the list never says that nobody is online then.
+    case presenceUnknown(AirNetworkState)
 }
 
 /// The numbers on the pills, counted over everything whatever the filter or the query.
@@ -624,7 +647,7 @@ enum AirListBuilder {
         let searching = !needle.isEmpty
 
         let visible = entries.filter { entry in
-            guard matches(entry, filter: filter) else {
+            guard matches(entry, filter: filter, ownNode: ownNode) else {
                 return false
             }
             return !searching || entry.title.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
@@ -661,11 +684,12 @@ enum AirListBuilder {
         }
 
         let state = emptyState(sections: sections, entries: entries, visible: visible, requests: requests,
-                               filter: filter, searching: searching)
+                               filter: filter, searching: searching, ownNode: ownNode)
         return AirSnapshot(sections: sections, counts: counts, emptyState: state)
     }
 
-    static func matches(_ entry: AirEntry, filter: AirFilter) -> Bool {
+    /// `ownNode`: our own node; under Online nobody matches while it is not online.
+    static func matches(_ entry: AirEntry, filter: AirFilter, ownNode: AirNetworkState = .direct) -> Bool {
         switch filter {
             case .all:
                 return true
@@ -675,6 +699,24 @@ enum AirListBuilder {
                 return entry.transitCount > 0
             case .favorites:
                 return entry.isFavorite || entry.kind == .saved
+            case .online:
+                return isOnline(entry, ownNode: ownNode)
+        }
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 2): a person (a conversation with a contact
+    /// or a contact without one) whose link is up, straight or through a relay, while our own node is online: the rows
+    /// whose tile carries the online dot (DESIGN-online-badge.md section 3). Never a group, Khandaq Community, Saved
+    /// Messages, a person still being linked, away, or who has not answered our request.
+    static func isOnline(_ entry: AirEntry, ownNode: AirNetworkState) -> Bool {
+        guard entry.kind == .direct || entry.kind == .contact else {
+            return false
+        }
+        switch entry.reach.known(ownNode: ownNode) {
+            case .direct, .relay:
+                return true
+            default:
+                return false
         }
     }
 
@@ -714,7 +756,8 @@ enum AirListBuilder {
                                    visible: [AirEntry],
                                    requests: [AirRequest],
                                    filter: AirFilter,
-                                   searching: Bool) -> AirEmptyState? {
+                                   searching: Bool,
+                                   ownNode: AirNetworkState) -> AirEmptyState? {
         if searching {
             return sections.isEmpty ? .noMatch : nil
         }
@@ -729,6 +772,13 @@ enum AirListBuilder {
                 return sections.isEmpty ? .noTransit : nil
             case .favorites:
                 return visible.contains { $0.kind != .saved } ? nil : .noFavorites
+            case .online:
+                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 4): a presence not known is not
+                // written as nobody online.
+                guard ownNode.isOnline else {
+                    return .presenceUnknown(ownNode)
+                }
+                return sections.isEmpty ? .noOnline : nil
         }
     }
 }

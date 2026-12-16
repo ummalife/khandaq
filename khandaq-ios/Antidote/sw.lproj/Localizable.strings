@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Bado hakuna vipendwa";
 
 "air_empty_no_favorites_body" = "Weka alama kwenye gumzo kupitia menyu yake nalo litaonekana hapa.";
+"air_empty_no_online_title" = "Hakuna aliye mtandaoni";
+"air_empty_no_online_body" = "Waasiliani huonekana hapa wakiwa mtandaoni.";
 
 "air_empty_show_all" = "Onyesha gumzo zote";
 

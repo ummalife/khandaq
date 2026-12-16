@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Još nema omiljenih";
 
 "air_empty_no_favorites_body" = "Označite razgovor u njegovom meniju i pojavit će se ovdje.";
+"air_empty_no_online_title" = "Niko nije na mreži";
+"air_empty_no_online_body" = "Kontakti se ovdje pojavljuju dok su na mreži.";
 
 "air_empty_show_all" = "Prikaži sve razgovore";
 

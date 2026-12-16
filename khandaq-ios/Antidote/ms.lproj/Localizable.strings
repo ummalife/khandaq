@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Belum ada kegemaran";
 
 "air_empty_no_favorites_body" = "Tandai sembang dalam menunya dan ia akan berada di sini.";
+"air_empty_no_online_title" = "Tiada sesiapa dalam talian";
+"air_empty_no_online_body" = "Kenalan dipaparkan di sini semasa mereka dalam talian.";
 
 "air_empty_show_all" = "Tunjukkan semua sembang";
 

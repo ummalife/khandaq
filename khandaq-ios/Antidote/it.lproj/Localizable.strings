@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Ancora nessun preferito";
 
 "air_empty_no_favorites_body" = "Segna una chat dal suo menu e la troverai qui.";
+"air_empty_no_online_title" = "Nessuno online";
+"air_empty_no_online_body" = "I contatti compaiono qui finché sono online.";
 
 "air_empty_show_all" = "Mostra tutte le chat";
 

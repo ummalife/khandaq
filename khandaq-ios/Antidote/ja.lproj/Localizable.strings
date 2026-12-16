@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "お気に入りはまだありません";
 
 "air_empty_no_favorites_body" = "チャットのメニューでお気に入りに追加すると、ここに表示されます。";
+"air_empty_no_online_title" = "オンラインの人はいません";
+"air_empty_no_online_body" = "連絡先はオンラインの間ここに表示されます。";
 
 "air_empty_show_all" = "すべてのチャットを表示";
 

@@ -534,7 +534,7 @@ private extension ChatListController {
 
     @objc func pillPressed(_ sender: AirPillButton) {
         // The active pill again returns to everything.
-        applyFilter(sender.filter == dataSource.filter ? .all : sender.filter)
+        applyFilter(dataSource.filter.afterTap(on: sender.filter))
     }
 
     @objc func cancelSearchPressed() {
@@ -703,7 +703,7 @@ private extension ChatListController {
                 delegate?.chatListController(self, didRequestAddContactWithAddress: nil)
             case .noMatch:
                 cancelSearch()
-            case .noRequests, .noTransit, .noFavorites:
+            case .noRequests, .noTransit, .noFavorites, .noOnline, .presenceUnknown:
                 applyFilter(.all)
         }
     }
@@ -729,6 +729,16 @@ private extension ChatListController {
             case .noFavorites:
                 return (String(localized: "air_empty_no_favorites_title"),
                         String(localized: "air_empty_no_favorites_body"),
+                        String(localized: "air_empty_show_all"))
+            case .noOnline:
+                return (String(localized: "air_empty_no_online_title"),
+                        String(localized: "air_empty_no_online_body"),
+                        String(localized: "air_empty_show_all"))
+            case .presenceUnknown(let ownNode):
+                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 4): the words the app has for the
+                // state of our own node (Connecting, No connection through this internet, No network).
+                return (AirNetworkReport(state: ownNode).title,
+                        String(localized: "air_empty_no_online_body"),
                         String(localized: "air_empty_show_all"))
         }
     }

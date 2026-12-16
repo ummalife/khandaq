@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "እስካሁን ተወዳጆች የሉም";
 
 "air_empty_no_favorites_body" = "ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።";
+"air_empty_no_online_title" = "ማንም መስመር ላይ የለም";
+"air_empty_no_online_body" = "እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።";
 
 "air_empty_show_all" = "ሁሉንም ውይይቶች አሳይ";
 

@@ -794,6 +794,8 @@
 "air_empty_no_transit_body" = "等待对方上线的消息会集中在这里。";
 "air_empty_no_favorites_title" = "收藏为空";
 "air_empty_no_favorites_body" = "在聊天的菜单中标记它，它就会出现在这里。";
+"air_empty_no_online_title" = "无人在线";
+"air_empty_no_online_body" = "联系人在线时会显示在这里。";
 "air_empty_show_all" = "显示全部聊天";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */

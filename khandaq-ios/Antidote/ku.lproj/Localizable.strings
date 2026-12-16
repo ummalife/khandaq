@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Hîn bijare tune";
 
 "air_empty_no_favorites_body" = "Sohbetekê di menûya wê de nîşan bikin û ew ê li vir be.";
+"air_empty_no_online_title" = "Kes serhêl tune";
+"air_empty_no_online_body" = "Têkilî dema ku serhêl in li vir xuya dibin.";
 
 "air_empty_show_all" = "Hemû sohbetan nîşan bidin";
 

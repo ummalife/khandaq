@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Азырынча тандалмалар жок";
 
 "air_empty_no_favorites_body" = "Маекти анын менюсунан белгилесеңиз, ал бул жерде болот.";
+"air_empty_no_online_title" = "Онлайн эч ким жок";
+"air_empty_no_online_body" = "Контакттар онлайн болуп турганда ушул жерде көрүнөт.";
 
 "air_empty_show_all" = "Бардык маектерди көрсөтүү";
 

@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Hələ seçilmiş çat yoxdur";
 
 "air_empty_no_favorites_body" = "Çatı menyusundan seçilmişlərə əlavə edin, o burada görünəcək.";
+"air_empty_no_online_title" = "Heç kim onlayn deyil";
+"air_empty_no_online_body" = "Kontaktlar onlayn olduqları müddətdə burada görünür.";
 
 "air_empty_show_all" = "Bütün çatları göstər";
 

@@ -794,6 +794,8 @@
 "air_empty_no_transit_body" = "تتجمع هنا الرسائل التي تنتظر أن يتصل صاحبها.";
 "air_empty_no_favorites_title" = "المفضلة فارغة";
 "air_empty_no_favorites_body" = "ضع علامة على محادثة من قائمتها وستظهر هنا.";
+"air_empty_no_online_title" = "لا أحد متصل";
+"air_empty_no_online_body" = "تظهر هنا جهات الاتصال ما دامت متصلة.";
 "air_empty_show_all" = "عرض كل المحادثات";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */

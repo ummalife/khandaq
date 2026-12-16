@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "تېخى سۆيۈملۈكلەر يوق";
 
 "air_empty_no_favorites_body" = "سۆھبەتنى ئۇنىڭ تىزىملىكىدە بەلگىلىسىڭىز، ئۇ بۇ يەردە بولىدۇ.";
+"air_empty_no_online_title" = "ھېچكىم توردا يوق";
+"air_empty_no_online_body" = "ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.";
 
 "air_empty_show_all" = "ھەممە سۆھبەتلەرنى كۆرسىتىش";
 

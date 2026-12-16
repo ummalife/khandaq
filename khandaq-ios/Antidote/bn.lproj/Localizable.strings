@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "এখনো কোনো প্রিয় নেই";
 
 "air_empty_no_favorites_body" = "কোনো চ্যাটের মেনু থেকে সেটিকে চিহ্নিত করুন, তা এখানে দেখা যাবে।";
+"air_empty_no_online_title" = "কেউ অনলাইনে নেই";
+"air_empty_no_online_body" = "কন্টাক্টরা যতক্ষণ অনলাইনে থাকে, ততক্ষণ এখানে দেখা যায়।";
 
 "air_empty_show_all" = "সব চ্যাট দেখান";
 

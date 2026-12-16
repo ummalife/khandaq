@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Weli ma jiraan kuwa la jecel yahay";
 
 "air_empty_no_favorites_body" = "Ku calaamadee wada-sheekaysi liiskiisa doorashooyinka, halkan ayuu ka muuqan doonaa.";
+"air_empty_no_online_title" = "Qofna khadka kuma jiro";
+"air_empty_no_online_body" = "Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.";
 
 "air_empty_show_all" = "Muuji dhammaan wada-sheekaysiyada";
 

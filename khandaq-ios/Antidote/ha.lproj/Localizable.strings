@@ -1377,6 +1377,8 @@
 "air_empty_no_favorites_title" = "Babu waɗanda aka fi so tukuna";
 
 "air_empty_no_favorites_body" = "Ku yi wa hira alama a menu ɗinta, kuma za ta kasance a nan.";
+"air_empty_no_online_title" = "Babu kowa a kan layi";
+"air_empty_no_online_body" = "Abokan hulɗa suna bayyana a nan muddin suna kan layi.";
 
 "air_empty_show_all" = "Nuna dukkan hirarraki";
 

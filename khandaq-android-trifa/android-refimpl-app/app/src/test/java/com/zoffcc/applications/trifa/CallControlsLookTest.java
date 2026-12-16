@@ -184,6 +184,37 @@ public class CallControlsLookTest
         assertTrue(stage.contains("final Drawable link = middle ? null : linkChip;"));
     }
 
+    /**
+     * The kit's video card: the big picture in the head zone 10 in from its sides, corners 18, call-tile under it;
+     * your own picture inside it; the header at its top start over call-ground, the name and the state on one line.
+     */
+    @Test
+    public void with_a_picture_the_big_one_is_a_card() throws IOException
+    {
+        final String stage = read(JAVA + "AirCallStageController.java");
+        assertTrue(stage.contains("cardInset = res.getDimensionPixelSize(R.dimen.kq_space_10);"));
+        assertTrue(stage.contains("cardRadius = res.getDimension(R.dimen.kq_radius_call_tile);"));
+        assertTrue(stage.contains("cardGround = new ColorDrawable(AirUi.color(activity, R.color.kq_call_tile));"));
+        assertTrue(stage.contains("final int ground = AirUi.color(activity, R.color.kq_call_ground);"));
+        assertTrue(stage.contains("AirCallStage.videoCard(middle, pictureInPicture, scratch.left, scratch.top, "
+                                  + "scratch.right,"));
+        assertTrue(stage.contains("AirCallStage.ownArea(w, h, card.left, card.top, w - card.right, "
+                                  + "h - card.bottom, gap)"));
+        assertTrue(stage.contains("setFrame(view, card.width(), card.height());"));
+        assertTrue(stage.contains("AirCallStage.selfSize(bigW, bigH, density, frameW, frameH);"));
+        assertTrue(stage.contains("placeTitle(!middle);"));
+        assertTrue(stage.contains("onCard ? R.style.TextAppearance_KQ_Air_BodyStrong"));
+        assertTrue(stage.contains("onCard ? R.style.TextAppearance_KQ_Body"));
+        final String layout = read(RES + "layout/activity_calling.xml");
+        final String line = layout.substring(layout.indexOf("android:id=\"@+id/air_call_title_line\""),
+                                             layout.indexOf("android:id=\"@+id/air_call_link_row\""));
+        assertTrue(line.contains("android:id=\"@+id/air_call_name\""));
+        assertTrue(line.contains("android:id=\"@+id/right_left_text_1\""));
+        final String ground = read(RES + "drawable/air_call_tile_ground.xml");
+        assertTrue(ground.contains("android:color=\"?attr/kqCallTile\""));
+        assertFalse(ground.contains("kqLockBottom"));
+    }
+
     /** Large text: the controls of a call two to a row, the rule AirCallStage's, the row AirCallControlRow. */
     @Test
     public void large_text_puts_the_controls_two_to_a_row() throws IOException

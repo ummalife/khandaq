@@ -10,6 +10,7 @@ import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.Layout;
 import android.text.TextPaint;
@@ -38,6 +39,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.widget.TextViewCompat;
 
 import org.khandaq.messenger.R;
 
@@ -62,6 +64,10 @@ import java.util.List;
  *   takes min(48 % of the width, 190 dp) with corners of 28 % of its side, and the link stands bare under the words
  *   there, its chip only over video, in call-link while it is up; the top bar over the header (the mark, the word,
  *   Flip) is kept clear by your own picture as the header is.
+ * - KHANDAQ (redesign v2, C07): with a picture on the stage the big picture is a card, the room between the top bar
+ *   and the row 10 in from the sides, its corners 18, call-tile under it; the header stands at its top start over
+ *   a gradient of call-ground, the name and the state on one line, and your own picture keeps inside the card. In
+ *   picture in picture the picture fills the window as before.
  *
  * Main thread only.
  */
@@ -74,6 +80,9 @@ final class AirCallStageController
     private static final float HEADER_SHADOW_ALPHA = 0.5f;
     private static final float HEADER_SHADOW_BLUR_DP = 4f;
     private static final float HEADER_SHADOW_DY_DP = 1f;
+    /** C07: the gradient under the header on the video card, call-ground at this much at its top and its middle. */
+    private static final float HEADER_GROUND_TOP_ALPHA = 0.92f;
+    private static final float HEADER_GROUND_MIDDLE_ALPHA = 0.81f;
     /** R9: the initials in the person's tile take up to this share of its side. */
     private static final float AVATAR_INITIALS_SHARE = 0.36f;
 
@@ -88,6 +97,30 @@ final class AirCallStageController
     private final View headZone;
     private final LinearLayout head;
     private final FrameLayout avatarSlot;
+    /** C07: the name and the state, two lines in the middle or one at the start of the video card. */
+    private final LinearLayout titleLine;
+    private final TextView nameView;
+    private final TextView stateView;
+    /** The name's own letter spacing in the middle (the layout's). */
+    private final float nameSpacing;
+    /** The header's own padding in the middle (the layout's), start, top, end, bottom. */
+    private final int[] middlePadding;
+    private final int cardInset;
+    private final int cardPaddingSides;
+    private final int cardPaddingTop;
+    private final int cardPaddingBottom;
+    private final int stateGapTop;
+    private final int stateGapStart;
+    private final int linkGapMiddle;
+    private final int linkGapCard;
+    private final float cardRadius;
+    private final ViewOutlineProvider roundCard;
+    private final Drawable cardGround;
+    private final Drawable headerGround;
+    /** C07: the video card in stage px; empty in the middle, in picture in picture and before the layout. */
+    private final Rect card = new Rect();
+    /** The header as it stands now: on the video card, or in the middle (the layout's). */
+    private boolean headerOnCard = false;
     /** C07: the link's row, a chip over video and bare in the middle. */
     private final View linkRow;
     @Nullable
@@ -179,6 +212,12 @@ final class AirCallStageController
         avatarSlot = activity.findViewById(R.id.air_call_avatar_slot);
         linkRow = activity.findViewById(R.id.air_call_link_row);
         linkChip = linkRow.getBackground();
+        titleLine = activity.findViewById(R.id.air_call_title_line);
+        nameView = activity.findViewById(R.id.air_call_name);
+        stateView = activity.findViewById(R.id.right_left_text_1);
+        nameSpacing = nameView.getLetterSpacing();
+        middlePadding = new int[]{head.getPaddingStart(), head.getPaddingTop(), head.getPaddingEnd(),
+                                  head.getPaddingBottom()};
         row = activity.findViewById(R.id.bottom);
 
         final Resources res = activity.getResources();
@@ -197,6 +236,21 @@ final class AirCallStageController
         ringSides = res.getDimensionPixelSize(R.dimen.kq_space_20);
         ringBottom = res.getDimensionPixelSize(R.dimen.kq_space_32);
         row.setRowGap(res.getDimensionPixelSize(R.dimen.kq_space_10));
+        cardInset = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        cardPaddingSides = res.getDimensionPixelSize(R.dimen.kq_space_14);
+        cardPaddingTop = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        cardPaddingBottom = res.getDimensionPixelSize(R.dimen.kq_space_40);
+        stateGapTop = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        stateGapStart = res.getDimensionPixelSize(R.dimen.kq_space_6);
+        linkGapMiddle = res.getDimensionPixelSize(R.dimen.kq_space_14);
+        linkGapCard = res.getDimensionPixelSize(R.dimen.kq_space_6);
+        cardRadius = res.getDimension(R.dimen.kq_radius_call_tile);
+        cardGround = new ColorDrawable(AirUi.color(activity, R.color.kq_call_tile));
+        final int ground = AirUi.color(activity, R.color.kq_call_ground);
+        headerGround = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
+                ColorUtils.setAlphaComponent(ground, Math.round(255 * HEADER_GROUND_TOP_ALPHA)),
+                ColorUtils.setAlphaComponent(ground, Math.round(255 * HEADER_GROUND_MIDDLE_ALPHA)),
+                ColorUtils.setAlphaComponent(ground, 0)});
         // C07: the link in the call's own colours, call-link while it is up.
         final AirLinkMarkView linkMark = activity.findViewById(R.id.air_call_link_mark);
         linkMark.setColors(R.color.kq_call_link, R.color.kq_call_ink_2);
@@ -210,6 +264,15 @@ final class AirCallStageController
             {
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
                 // R4: the corners clip the picture itself, and the tile casts no shadow over the other picture.
+                outline.setAlpha(0f);
+            }
+        };
+        roundCard = new ViewOutlineProvider()
+        {
+            @Override
+            public void getOutline(final View view, final Outline outline)
+            {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cardRadius);
                 outline.setAlpha(0f);
             }
         };
@@ -367,18 +430,25 @@ final class AirCallStageController
         }
         final boolean own = ownPictureShown();
         final boolean theirs = remote.hasStagePicture();
-        placeHeader(AirCallStage.personInMiddle(theirs, own));
+        final boolean middle = AirCallStage.personInMiddle(theirs, own);
+        placeHeader(middle);
         capRow(w);
         fitRow(w);
         if (!swappable || pictureInPicture || !own || !theirs)
         {
             tiles.unswap();
         }
-        area = AirCallStage.ownArea(w, h, safe.left, safe.top, safe.right, safe.bottom, gap);
+        measureCard(middle);
+        // C07: on the video card the pictures take the card as their stage; else the whole screen as before.
+        final boolean onCard = !card.isEmpty();
+        final int bigW = onCard ? card.width() : w;
+        final int bigH = onCard ? card.height() : h;
+        area = onCard ? AirCallStage.ownArea(w, h, card.left, card.top, w - card.right, h - card.bottom, gap)
+                      : AirCallStage.ownArea(w, h, safe.left, safe.top, safe.right, safe.bottom, gap);
         measureObstacles();
         final float areaW = area[2] - area[0];
         final float areaH = area[3] - area[1];
-        final int[] base = AirCallStage.selfSize(w, h, density, frameW, frameH);
+        final int[] base = AirCallStage.selfSize(bigW, bigH, density, frameW, frameH);
         final int[] plain = AirCallStage.fitInside(base[0], base[1], areaW, areaH);
         // R11: the long-pressed picture grows only as far as its corner stays clear of the header and the row.
         final int[] size = tiles.enlarged() ? AirCallStage.enlargedClear(tiles.corner(), area, plain,
@@ -403,7 +473,7 @@ final class AirCallStageController
             moveTo(small, o[0], o[1], animateSmall);
         }
         remote.setStageBoxed(swapped);
-        camera.setFrameScale(swapped ? AirCallStage.scaleFor(frameW, frameH, w, h) : AirCallStage.Scale.FILL);
+        camera.setFrameScale(swapped ? AirCallStage.scaleFor(frameW, frameH, bigW, bigH) : AirCallStage.Scale.FILL);
         fitLabels();
     }
 
@@ -435,6 +505,7 @@ final class AirCallStageController
             lp.gravity = gravity;
             head.setLayoutParams(lp);
         }
+        placeTitle(!middle);
         // C07: the link bare under the words in the middle, as the kit draws it; a chip over video (R8).
         final Drawable link = middle ? null : linkChip;
         if (linkRow.getBackground() != link)
@@ -465,6 +536,86 @@ final class AirCallStageController
             }
         }
         setVisible(avatarSlot, side > 0);
+    }
+
+    /**
+     * C07: the header at the top start of the video card, over a gradient of call-ground as wide as the card, the
+     * name and the state on one line in the body size (the name gives way first), the link under them; or in the
+     * middle as the layout has it, two lines in the call's type. Changes only when the place changes.
+     */
+    private void placeTitle(final boolean onCard)
+    {
+        if (onCard == headerOnCard)
+        {
+            return;
+        }
+        headerOnCard = onCard;
+        final FrameLayout.LayoutParams headLp = (FrameLayout.LayoutParams) head.getLayoutParams();
+        headLp.setMarginStart(onCard ? cardInset : 0);
+        headLp.setMarginEnd(onCard ? cardInset : 0);
+        head.setLayoutParams(headLp);
+        head.setGravity(onCard ? Gravity.START : Gravity.CENTER_HORIZONTAL);
+        head.setBackground(onCard ? headerGround : null);
+        if (onCard)
+        {
+            head.setPaddingRelative(cardPaddingSides, cardPaddingTop, cardPaddingSides, cardPaddingBottom);
+        }
+        else
+        {
+            head.setPaddingRelative(middlePadding[0], middlePadding[1], middlePadding[2], middlePadding[3]);
+        }
+
+        titleLine.setOrientation(onCard ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        titleLine.setGravity(onCard ? Gravity.START : Gravity.CENTER_HORIZONTAL);
+        final LinearLayout.LayoutParams lineLp = (LinearLayout.LayoutParams) titleLine.getLayoutParams();
+        lineLp.width = onCard ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
+        titleLine.setLayoutParams(lineLp);
+
+        // On one line the name takes the weight, so a long one shrinks and the timer keeps its room beside it.
+        final LinearLayout.LayoutParams nameLp = (LinearLayout.LayoutParams) nameView.getLayoutParams();
+        nameLp.width = onCard ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
+        nameLp.weight = onCard ? 1f : 0f;
+        nameView.setLayoutParams(nameLp);
+        nameView.setMaxLines(onCard ? 1 : 2);
+        nameView.setGravity(onCard ? Gravity.START : Gravity.CENTER);
+        TextViewCompat.setTextAppearance(nameView, onCard ? R.style.TextAppearance_KQ_Air_BodyStrong
+                                                          : R.style.TextAppearance_KQ_Call_Name);
+        nameView.setLetterSpacing(onCard ? 0f : nameSpacing);
+
+        final LinearLayout.LayoutParams stateLp = (LinearLayout.LayoutParams) stateView.getLayoutParams();
+        stateLp.width = onCard ? ViewGroup.LayoutParams.WRAP_CONTENT : ViewGroup.LayoutParams.MATCH_PARENT;
+        stateLp.topMargin = onCard ? 0 : stateGapTop;
+        stateLp.setMarginStart(onCard ? stateGapStart : 0);
+        stateView.setLayoutParams(stateLp);
+        stateView.setGravity(onCard ? Gravity.START : Gravity.CENTER);
+        TextViewCompat.setTextAppearance(stateView, onCard ? R.style.TextAppearance_KQ_Body
+                                                           : R.style.TextAppearance_KQ_Call_State);
+        stateView.setTextColor(AirUi.color(activity, onCard ? R.color.kq_call_ink : R.color.kq_call_ink_2));
+
+        final ViewGroup.MarginLayoutParams linkLp = (ViewGroup.MarginLayoutParams) linkRow.getLayoutParams();
+        linkLp.topMargin = onCard ? linkGapCard : linkGapMiddle;
+        linkRow.setLayoutParams(linkLp);
+    }
+
+    /**
+     * C07: the video card, the head zone (between the top bar and the row, inside the safe edges) 10 in from its
+     * sides; none with the person in the middle, in picture in picture, or before the zone is laid out.
+     */
+    private void measureCard(final boolean middle)
+    {
+        card.setEmpty();
+        if ((headZone.getWidth() <= 0) || (headZone.getHeight() <= 0))
+        {
+            return;
+        }
+        scratch.set(0, 0, headZone.getWidth(), headZone.getHeight());
+        stage.offsetDescendantRectToMyCoords(headZone, scratch);
+        final int[] room = AirCallStage.videoCard(middle, pictureInPicture, scratch.left, scratch.top, scratch.right,
+                                                  scratch.bottom, cardInset);
+        if (room != null)
+        {
+            card.set(room[0], room[1], room[2], room[3]);
+        }
     }
 
     /**
@@ -753,17 +904,7 @@ final class AirCallStageController
         }
         if (shown(head))
         {
-            for (int i = 0; i < head.getChildCount(); i++)
-            {
-                final View child = head.getChildAt(i);
-                if ((child.getVisibility() != View.VISIBLE) || (child.getWidth() <= 0) || (child.getHeight() <= 0))
-                {
-                    continue;
-                }
-                contentBounds(child, scratch);
-                stage.offsetDescendantRectToMyCoords(child, scratch);
-                union(headerBox, scratch);
-            }
+            addWords(head);
         }
         if (shown(row))
         {
@@ -771,6 +912,27 @@ final class AirCallStageController
                         row.getHeight() - row.getPaddingBottom());
             stage.offsetDescendantRectToMyCoords(row, scratch);
             union(rowBox, scratch);
+        }
+    }
+
+    /** What shows of a group's children to the header's box; the line of the name and the state by its words. */
+    private void addWords(final ViewGroup group)
+    {
+        for (int i = 0; i < group.getChildCount(); i++)
+        {
+            final View child = group.getChildAt(i);
+            if ((child.getVisibility() != View.VISIBLE) || (child.getWidth() <= 0) || (child.getHeight() <= 0))
+            {
+                continue;
+            }
+            if (child == titleLine)
+            {
+                addWords(titleLine);
+                continue;
+            }
+            contentBounds(child, scratch);
+            stage.offsetDescendantRectToMyCoords(child, scratch);
+            union(headerBox, scratch);
         }
     }
 
@@ -831,15 +993,29 @@ final class AirCallStageController
 
     private void makeBig(final View view)
     {
-        setFrame(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         view.animate().cancel();
-        view.setTranslationX(0f);
-        view.setTranslationY(0f);
         view.setTranslationZ(0f);
-        view.setClipToOutline(false);
         view.setForeground(null);
-        // R1: your camera on the stage stands on fixed-black where it is fitted.
-        view.setBackground((view == selfBox) ? cameraBars : null);
+        if (card.isEmpty())
+        {
+            setFrame(view, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            view.setTranslationX(0f);
+            view.setTranslationY(0f);
+            view.setClipToOutline(false);
+            // R1: your camera on the stage stands on fixed-black where it is fitted.
+            view.setBackground((view == selfBox) ? cameraBars : null);
+            return;
+        }
+        // C07: the card, its corners clipping the picture, call-tile under the other person's until a frame comes.
+        setFrame(view, card.width(), card.height());
+        view.setTranslationX(card.left);
+        view.setTranslationY(card.top);
+        if (view.getOutlineProvider() != roundCard)
+        {
+            view.setOutlineProvider(roundCard);
+        }
+        view.setClipToOutline(true);
+        view.setBackground((view == selfBox) ? cameraBars : cardGround);
     }
 
     private void makeSmall(final View view)

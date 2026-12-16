@@ -11,6 +11,7 @@ import static com.zoffcc.applications.trifa.AirCallStage.Scale.FIT;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** KHANDAQ (calls stage, 26.11): the numbers of the call stage spec, rules R1 to R9. */
@@ -424,6 +425,18 @@ public class AirCallStageTest
         assertFalse("a ringing call keeps its row of three", AirCallStage.controlsInTwoRows(true, 200f, 0.8f, 90f));
         assertFalse("no words, nothing to fit", AirCallStage.controlsInTwoRows(false, 0f, 0.8f, 90f));
         assertFalse("no room known yet", AirCallStage.controlsInTwoRows(false, 200f, 0.8f, 0f));
+    }
+
+    /** C07: the video card is the head zone 10 in from its sides; none in the middle or in picture in picture. */
+    @Test
+    public void theVideoCardIsTheHeadZoneInFromItsSides()
+    {
+        assertArrayEquals(new int[]{26, 150, 1054, 1900}, AirCallStage.videoCard(false, false, 0, 150, 1080, 1900, 26));
+        assertArrayEquals(new int[]{136, 80, 2164, 900}, AirCallStage.videoCard(false, false, 110, 80, 2190, 900, 26));
+        assertNull(AirCallStage.videoCard(true, false, 0, 150, 1080, 1900, 26));
+        assertNull("picture in picture fills the window", AirCallStage.videoCard(false, true, 0, 0, 480, 270, 26));
+        assertNull("no room", AirCallStage.videoCard(false, false, 0, 150, 40, 1900, 26));
+        assertNull("no height", AirCallStage.videoCard(false, false, 0, 150, 1080, 150, 26));
     }
 
     @Test

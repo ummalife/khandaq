@@ -488,29 +488,40 @@
                     android:importantForAccessibility="no"
                     android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/air_call_name"
+                <!-- KHANDAQ (redesign v2, C07): the name and the state, two lines in the middle of an audio call,
+                     one line at the start of the video card (AirCallStageController.placeTitle). -->
+                <LinearLayout
+                    android:id="@+id/air_call_title_line"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:letterSpacing="-0.025"
-                    android:maxLines="2"
-                    android:textAppearance="@style/TextAppearance.KQ.Call.Name"
-                    android:textColor="?attr/kqCallInk" />
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
-                <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
-                <TextView
-                    android:id="@+id/right_left_text_1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/kq_space_10"
-                    android:gravity="center"
-                    android:textAppearance="@style/TextAppearance.KQ.Call.State"
-                    android:textColor="?attr/kqCallInk2" />
+                    <TextView
+                        android:id="@+id/air_call_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:letterSpacing="-0.025"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.KQ.Call.Name"
+                        android:textColor="?attr/kqCallInk" />
+
+                    <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
+                    <TextView
+                        android:id="@+id/right_left_text_1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/kq_space_10"
+                        android:gravity="center"
+                        android:textAppearance="@style/TextAppearance.KQ.Call.State"
+                        android:textColor="?attr/kqCallInk2" />
+                </LinearLayout>
 
                 <!-- The link, its mark and its words; a chip on the dark scrim over video (R8), bare in the middle
-                     of an audio call as the kit draws it (AirCallStageController.placeHeader). -->
+                     of an audio call as the kit draws it (AirCallStageController.placeHeader), under the line of the
+                     name on the video card. -->
                 <LinearLayout
                     android:id="@+id/air_call_link_row"
                     android:layout_width="wrap_content"

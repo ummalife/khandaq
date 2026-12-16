@@ -549,6 +549,24 @@ final class AirCallStage
         return !ringing && (widestWords > 0f) && (columnRoom > 0f) && (widestWords * minShare > columnRoom);
     }
 
+    /**
+     * C07 (redesign v2, the kit's .km-video): with a picture on the stage the big picture is a card, the room between
+     * the top bar and the row (the head zone, inside the safe edges) {@code inset} in from its sides, {left, top,
+     * right, bottom}; none (null) with the person in the middle, in picture in picture (the picture fills the window)
+     * or where the zone leaves no room.
+     */
+    static int[] videoCard(final boolean personInMiddle, final boolean pictureInPicture, final int zoneLeft,
+                           final int zoneTop, final int zoneRight, final int zoneBottom, final int inset)
+    {
+        if (personInMiddle || pictureInPicture)
+        {
+            return null;
+        }
+        final int left = zoneLeft + inset;
+        final int right = zoneRight - inset;
+        return ((right > left) && (zoneBottom > zoneTop)) ? new int[]{left, zoneTop, right, zoneBottom} : null;
+    }
+
     /** R6: which picture is big. A tap swaps them, another one swaps them back; the corner stays. */
     static final class Tiles
     {

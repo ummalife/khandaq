@@ -344,22 +344,33 @@ final class ResumePlaceChatTests: XCTestCase {
             let salam: String = try value("uniqueIdentifier", in: world,
                                           where: NSPredicate(format: "messageText.text == %@", "Salam"))
             // Down a little at a time, as a slow drag: the first count less is the file's, the text after it unseen.
-            let table = try XCTUnwrap(log(of: screen))
-            var first: (label: String?, salamSeen: Bool)?
-            for _ in 0..<600 where first == nil {
-                let lowest = -table.adjustedContentInset.top
-                guard table.contentOffset.y > lowest + 0.5 else {
-                    break
-                }
-                table.setContentOffset(CGPoint(x: 0, y: max(lowest, table.contentOffset.y - 15)), animated: false)
-                table.layoutIfNeeded()
-                RunLoop.main.run(until: Date().addingTimeInterval(0.02))
-                if button.accessibilityLabel != six {
-                    first = (button.accessibilityLabel, isSeen(salam, in: screen))
-                }
-            }
+            let first = try firstChange(of: button, from: six, in: screen, seeing: salam)
             XCTAssertEqual(first?.label, five, "\(kind): \(describe(screen))")
-            XCTAssertEqual(first?.salamSeen, false, "\(kind): the line counted after its file was seen")
+            XCTAssertEqual(first?.seen, false, "\(kind): the line counted after its file was seen")
+        }
+    }
+
+    /// KHANDAQ (16.12.2026, DESIGN-media-albums.md 5.5): an album that comes below with its caption counts once on the
+    /// button, 1:1 and in a group, as the count of unread messages counts it; its items and its caption, which the row
+    /// of the album shows, are seen with that row, before the text after them is. They counted one by one, and the
+    /// rows the album hides stayed counted until the end.
+    func testTheButtonDownCountsAnAlbumWithItsCaptionOnce() throws {
+        for kind in [Kind.person, Kind.group] {
+            let world = try self.world(kind, lines: 200)
+            let screen = try show(world)
+            scroll(screen, by: 3_000)
+            let button = try XCTUnwrap(jumpButton(of: screen), "\(kind)")
+            try addAlbum(from: world, caption: "The garden", then: ["Salam", "Did you see it?", "Tomorrow?", "At nine",
+                                                                     "Fine"])
+            let six = String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(6))
+            let five = String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(5))
+            XCTAssertEqual(button.accessibilityLabel, six, "\(kind): \(describe(screen))")
+            let salam: String = try value("uniqueIdentifier", in: world,
+                                          where: NSPredicate(format: "messageText.text == %@", "Salam"))
+            // Down a little at a time, as a slow drag: the first count less is the album's, the text after it unseen.
+            let first = try firstChange(of: button, from: six, in: screen, seeing: salam)
+            XCTAssertEqual(first?.label, five, "\(kind): \(describe(screen))")
+            XCTAssertEqual(first?.seen, false, "\(kind): the rows of the album counted after its row was seen")
         }
     }
 
@@ -488,6 +499,27 @@ final class ResumePlaceChatTests: XCTestCase {
         return Self.find(UIButton.self, in: screen.view) {
             $0.accessibilityLabel == String(localized: "air_chat_jump_latest")
         }
+    }
+
+    /// KHANDAQ (16.12.2026): the log moved down 15 points at a time, as a slow drag, until `button` says something else
+    /// than `label`: what it says then, and whether the row of the message `id` is seen by then; nil when the end came
+    /// first.
+    private func firstChange(of button: UIView, from label: String, in screen: UIViewController,
+                             seeing id: String) throws -> (label: String?, seen: Bool)? {
+        let table = try XCTUnwrap(log(of: screen))
+        for _ in 0..<600 {
+            let lowest = -table.adjustedContentInset.top
+            guard table.contentOffset.y > lowest + 0.5 else {
+                break
+            }
+            table.setContentOffset(CGPoint(x: 0, y: max(lowest, table.contentOffset.y - 15)), animated: false)
+            table.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            if button.accessibilityLabel != label {
+                return (button.accessibilityLabel, isSeen(id, in: screen))
+            }
+        }
+        return nil
     }
 
     /// The person scrolls the log up by `points` (the log is flipped: up is a larger offset), as a drag that ends.
@@ -643,6 +675,48 @@ final class ResumePlaceChatTests: XCTestCase {
         world.realm.add(line)
         for (index, one) in words.enumerated() {
             world.realm.add(try text(one, at: date + 2 + TimeInterval(index), in: world.chat, from: world.person,
+                                     kind: world.kind))
+        }
+        try world.realm.commitWriteTransaction()
+        settle(for: 0.8)
+    }
+
+    /// KHANDAQ (16.12.2026): an album of three photos of the person or a member that comes now, a second apart, with
+    /// its caption `caption` (to a person under the album's caption id, in a group the next text, a second after its
+    /// last item), then `words`, a second apart; the main loop runs until the log has heard them.
+    private func addAlbum(from world: World, caption: String, then words: [String]) throws {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        world.realm.beginWriteTransaction()
+        world.chat.lastReadDateInterval = start + 20_000_000
+        arrived += 1
+        let date = start + 1_000_000 + TimeInterval(arrived) * 60
+        for (index, id) in plan.itemIds.enumerated() {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "garden_\(index).jpg"
+            file.fileType = .ready
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = world.chat.uniqueIdentifier
+            message.dateInterval = date + TimeInterval(index)
+            message.sortTimestamp = message.dateInterval
+            message.senderUniqueIdentifier = world.person?.uniqueIdentifier
+            if world.kind == .group {
+                file.groupMsgIdHashHex = id
+                message.groupSenderPeerId = 7
+            }
+            else {
+                file.fileIdHex = id
+            }
+            message.messageFile = file
+            world.realm.add(message)
+        }
+        let last = date + TimeInterval(plan.itemIds.count - 1)
+        let said = try text(caption, at: last + 1, in: world.chat, from: world.person, kind: world.kind)
+        if world.kind == .person {
+            said.messageText?.msgv3HashHex = plan.captionId
+        }
+        world.realm.add(said)
+        for (index, one) in words.enumerated() {
+            world.realm.add(try text(one, at: last + 2 + TimeInterval(index), in: world.chat, from: world.person,
                                      kind: world.kind))
         }
         try world.realm.commitWriteTransaction()

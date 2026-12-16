@@ -547,14 +547,12 @@ final class KqDerive
             p[index(side + "-link")] = accent != null ? fit(accent, fills, KqDeriveTokens.BUBBLE_LINK).color : ink;
         }
 
+        // Without an accent seed the accent is Air's own, a colour of tokens.json since the redesign v2 (16.12.2026),
+        // fitted by its rules like any other; before, it was the ink (derive.py derive_palette).
         applyRules(p);
         if (accent != null)
         {
             p[index("switch-on")] = switchTrack(p, accent);
-        }
-        else
-        {
-            p[index("accent")] = p[index("ink")];
         }
         return new Palette(p, ruleFailures(p));
     }

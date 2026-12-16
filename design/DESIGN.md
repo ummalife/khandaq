@@ -77,9 +77,29 @@ Rules on top of the generated palette below:
 - Hover, pressed and derived grounds are tokens too (`ink-hover`, `ink-pressed`, `ink-badge`,
   `live-cell`, `transit-tray`); no `color-mix` or opacity tricks in client code.
 - Shadows only under overlays (`elevation-*` in `shadow`): toast, dialog, sheet, a row while it moves.
-- On a `selected` row the status word is `ink-2` and only the dot stays `live`: `live` text is
+- On a `selected` row the status word is `ink-2` and only the dot stays green: `live` text is
   guaranteed on `bg`, `surface`, `raised` and `live-soft`, while on `selected` it holds just the 3:1
-  a graphic needs (4.17:1 in the light theme, short of the 4.5:1 for text).
+  a graphic needs. The dot itself is `live-dot`, a graphic at 3:1 on every ground of a row.
+- **Redesign v2 (16.12.2026, the kit of that day).** Air takes the kit's palette: a mint-grey `bg` with
+  white `surface` in the light theme, slate blues in the dark one, the teal own bubble. The action has a
+  colour of its own: `accent` with `on-accent` on it is the primary button, the send and microphone
+  buttons, the selected tab, a row's leading icon, an unread counter, links outside a bubble, progress
+  and the caret; `ink` stays the text and the quiet button. `accent` was a role of `derive` equal to the
+  ink until then; it is a colour now, and a theme's accent seed still replaces it. The switch track
+  `switch-on` is the action colour too: `accent` in the light theme, a darker `#42769e` in the dark one,
+  where the white knob keeps 4.5:1 (the kit's `#94cbf7` gave it less than 3:1). Icons are drawn at the
+  kit's line of 1.8 (`stroke.icon`, 1.7 before). A text field, the
+  search field and the composer stand on `field-fill`; `sunken` keeps its darker dark side, where a
+  switch is drawn (the kit's seven contrast conflicts and their resolution are in the kit's
+  `design/contrast.json`). A message that was not sent may stand on `danger-soft` with `ink` and
+  `ink-2`. The call screens stand on `call-ground` in both themes with `call-control`,
+  `call-control-on` (its icon in `call-ground`), `call-tile` and the `call-speaking` ring; answer and
+  end stay `live-fill` and `danger-fill`, which hold 4.5:1 under white. Where the kit and a rule of this
+  file disagreed, the rule won by the least step: the light `accent` is the kit's teal turned 5 degrees
+  of hue (`#00675a`, the separation `accent-meaning` from `live`), `live` keeps the green of its hue at
+  the kit's lightness (Emerald and Sand keep their accent apart from it), and the selected fills of the
+  dark bubbles are a step closer to their bubble than `derive` would make them, so their inks keep 7:1
+  and the tones 4.5:1.
 
 ## Typography
 
@@ -90,6 +110,11 @@ Rules on top of the generated palette below:
 - Chinese falls back to the system face (PingFang SC, Noto Sans CJK).
 - The face of a character is chosen by its script, not by the interface language (Appearance, the font cascade).
 - Weights 400, 500, 600. Normal case everywhere, no italics for emphasis.
+- **Android sizes (redesign v2).** Android draws the kit's own sizes in sp: a role's `android` pair
+  where it has one (a screen title 22, a name 16, body 16, a list's second line 15, a caption 13, an ID
+  13), and three roles only Android has (`font.android-role`): `button` 16 at 600, `navigation` 12 at 500
+  for the labels of the bottom tabs, `time` 12 for the time and the marks inside a bubble. iOS and the
+  desktop keep their `phone` and `desk` pairs until their stage of the redesign.
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle. The words of
   a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row, the
@@ -132,6 +157,14 @@ Rules on top of the generated palette below:
 - **Desktop.** The list column is `list-column` wide, the column of a conversation is the whole log at any
   width, and a bubble in it stops at `bubble-measure`. The dossier opens from the conversation header over the log; the
   list stays. The command line takes `/`.
+- **On the phones (redesign v2)** a card and the On its way tray take `card-phone` 16, a bottom sheet
+  `sheet-phone` 24, a button `button-android` 24 (`button-ios` 14), a field `field-android` 18
+  (`field-ios` 16), the composer `composer` 20, the corner of a bubble by its author `tail` 4, a call tile
+  `call-tile` 18, and a tile (an avatar) is a rounded square whose corner is `avatar-corner` (0.34) of
+  its side. A bubble is at most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
+  the page 16, a conversation 12, a row 10 by 14, a bubble 9 by 12, 4 between the messages of one run
+  and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
+  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 
@@ -145,6 +178,10 @@ Rules on top of the generated palette below:
   moment is `momentAccept`, the dossier is `toggleDossier`.
 - **Reduced motion:** nothing travels; states change with a fade of at most 120 ms. Nothing in the
   product animates without end: waiting is said in words next to a still dot.
+- **Redesign v2 timings:** a press 90 ms, a delivery mark 130, cancelling a recording 140, going back and
+  a theme change 160, the tray 180, going forward 210, a sheet 220 (`press`, `delivery`, `record-cancel`,
+  `back`, `theme`, `tray`, `open`, `sheet`); going forward and a sheet ease with `enter`, going back and
+  cancelling with `exit`. With reduced motion none of them moves; a fade stays within the 120 ms above.
 
 ## Components
 

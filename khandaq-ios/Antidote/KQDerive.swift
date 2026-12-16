@@ -526,11 +526,11 @@ enum KQDerive {
             }
         }
 
+        // Without an accent seed the accent is Air's own, a colour of tokens.json since the redesign v2 (16.12.2026),
+        // fitted by its rules like any other; before, it was the ink (derive.py derive_palette).
         applyRules(&p)
         if let accent = seeds.accent {
             p[KQColorRole.switchOn.rawValue] = switchTrack(p, accent: accent)
-        } else {
-            p[KQColorRole.accent.rawValue] = p[KQColorRole.ink.rawValue]
         }
         return (p, ruleFailures(p))
     }

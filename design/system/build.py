@@ -256,7 +256,44 @@ def validate(tokens):
     for role in tokens["font"]["role"]:
         if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
             raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
+    validate_android_type(tokens)
+    for group in ("spacing", "ratio"):
+        for name, value in tokens[group].items():
+            if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", name) or isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise TokenError(f"{group} {name} must be a number under a lowercase hyphenated name")
+            if group == "ratio" and not 0 < value <= 1:
+                raise TokenError(f"ratio {name} {value} must lie in (0, 1]")
     validate_appearance(tokens)
+
+
+def android_roles(tokens):
+    """{role: (spec, size, line)}: every type role Android draws, in sp. A shared role takes its android pair when it has
+    one (the redesign v2 kit gives Android its own sizes, 16.12.2026), else its phone pair; font.android-role adds the
+    roles only Android has (a button's label, a bottom tab's label, the time inside a bubble)."""
+    roles = {}
+    for role, spec in tokens["font"]["role"].items():
+        roles[role] = (spec, *spec.get("android", spec["phone"]))
+    for role, spec in tokens["font"]["android-role"].items():
+        roles[role] = (spec, *spec["android"])
+    return roles
+
+
+def validate_android_type(tokens):
+    font = tokens["font"]
+    for role, spec in font["android-role"].items():
+        if role in font["role"]:
+            raise TokenError(f"font android-role {role} is also a shared role")
+        if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
+            raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
+        if "android" not in spec or set(spec) - {"use", "family", "weight", "android"}:
+            raise TokenError(f"font android-role {role} has use, family, weight and android only")
+        if spec["family"] not in font["family"]:
+            raise TokenError(f"font android-role {role} names an unknown family {spec['family']}")
+        if spec["weight"] not in ANDROID_WEIGHTS:
+            raise TokenError(f"font android-role {role} asks for weight {spec['weight']}, which Android has no file for")
+    for role, (spec, size, line) in android_roles(tokens).items():
+        if not (isinstance(size, (int, float)) and isinstance(line, (int, float)) and 0 < size <= line):
+            raise TokenError(f"font role {role}: its Android size and line must be numbers, the line at least the size")
 
 
 def contrast_failures(tokens):
@@ -467,6 +504,8 @@ def css(tokens):
     out = [f"/* {NOTICE} */", "", ":root {", "  color-scheme: light;"]
     out += color_lines("light", "  ")
     out += [f"  --kq-space-{value}: {value}px;" for value in tokens["space"]]
+    out += [f"  --kq-spacing-{name}: {number(value)}px;" for name, value in tokens["spacing"].items()]
+    out += [f"  --kq-ratio-{name}: {number(value)};" for name, value in tokens["ratio"].items()]
     out += [f"  --kq-radius-{name}: {value}px;" for name, value in tokens["radius"].items()]
     out += [f"  --kq-stroke-{name}: {number(value)}px;" for name, value in tokens["stroke"].items()]
     out += [f"  --kq-size-{name}: {value}px;" for name, value in tokens["size"].items()]
@@ -585,7 +624,7 @@ def ios_palette_lines(tokens, legacy_roles):
     themes = model.theme_ids()
     out = [
         "/// Every colour role of a palette, in the order of its tables: the colours of tokens.json, then the roles",
-        "/// derive.py adds (accent, chat-ground).",
+        "/// derive.py adds (chat-ground).",
         "enum KQColorRole: Int, CaseIterable {",
     ]
     out += [f"    case {swift_name(name)}" for name in roles]
@@ -1450,9 +1489,15 @@ def design_tables(tokens, faces, optional):
     out += table(["Token", "Light", "Dark", "Use", "Lowest contrast as text (light / dark)"],
                  [(f"`{name}`", f"`{spec['light']}`", f"`{spec['dark']}`", spec.get("use", ""), contrast_note(name)) for name, spec in colors.items()])
     out += ["", "### Type roles", ""]
-    out += table(["Role", "Family", "Weight", "Desktop px", "Phone px", "iOS style", "Use"],
+    android = android_roles(tokens)
+    out += table(["Role", "Family", "Weight", "Desktop px", "Phone px", "Android sp", "iOS style", "Use"],
                  [(f"`{role}`", spec["family"], spec["weight"], "/".join(number(v) for v in spec["desk"]),
-                   "/".join(number(v) for v in spec["phone"]), spec["ios-style"], spec["use"]) for role, spec in tokens["font"]["role"].items()])
+                   "/".join(number(v) for v in spec["phone"]), "/".join(number(v) for v in android[role][1:]),
+                   spec["ios-style"], spec["use"]) for role, spec in tokens["font"]["role"].items()])
+    out += ["", "Only on Android (`font.android-role`):", ""]
+    out += table(["Role", "Family", "Weight", "Android sp", "Use"],
+                 [(f"`{role}`", spec["family"], spec["weight"], "/".join(number(v) for v in spec["android"]), spec["use"])
+                  for role, spec in tokens["font"]["android-role"].items()])
     out += ["", "### Font files", "",
             "Each client bundles these files from `design/system/fonts` (SIL Open Font License) and loads a face by its PostScript name, read from the file.", ""]
     out += table(["File", "PostScript name", "Family", "Weight"],
@@ -1464,7 +1509,11 @@ def design_tables(tokens, faces, optional):
     out += appearance_tables(tokens)
     out += ["", "### Spacing, radius, stroke", "",
             "Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): " + ", ".join(str(v) for v in tokens["space"]) + ".", ""]
+    out += table(["Spacing", "px"], [(f"`{name}`", number(value)) for name, value in tokens["spacing"].items()])
+    out += [""]
     out += table(["Radius", "px"], [(f"`{name}`", value) for name, value in tokens["radius"].items()])
+    out += [""]
+    out += table(["Ratio", "share"], [(f"`{name}`", number(value)) for name, value in tokens["ratio"].items()])
     out += [""]
     out += table(["Stroke", "px"], [(f"`{name}`", number(value)) for name, value in tokens["stroke"].items()])
     out += ["", "### Elevation", "", "Overlays only, drawn in `shadow`; resting elements have no shadow.", ""]
@@ -1591,7 +1640,7 @@ def android_resources(lines):
 
 
 def android_colors(tokens, scheme):
-    """Every colour, and the roles derive.py adds to them (accent, chat-ground), at their Air value."""
+    """Every colour, and the roles derive.py adds to them (chat-ground), at their Air value."""
     roles = {**tokens["color"], **tokens["derive"]["roles"]}
     return android_resources([f'    <color name="{android_name(name)}">{android_hex(spec[scheme])}</color>'
                               for name, spec in roles.items()])
@@ -2076,11 +2125,13 @@ def android_backgrounds_java(tokens):
 
 def android_dimens(tokens):
     lines = [f'    <dimen name="{android_name("space", value)}">{android_dp(value)}</dimen>' for value in tokens["space"]]
-    for group in ("radius", "stroke", "size"):
+    for group in ("spacing", "radius", "stroke", "size"):
         lines += [f'    <dimen name="{android_name(group, name)}">{android_dp(value)}</dimen>'
                   for name, value in tokens[group].items()]
-    for role, spec in tokens["font"]["role"].items():
-        size, line = spec["phone"]
+    # A ratio is a plain number (getFloat): the corner of a tile as a share of its side, a bubble's widest share.
+    lines += [f'    <item name="{android_name("ratio", name)}" format="float" type="dimen">{number(value)}</item>'
+              for name, value in tokens["ratio"].items()]
+    for role, (_, size, line) in android_roles(tokens).items():
         lines.append(f'    <dimen name="{android_name("text", role)}">{number(size)}sp</dimen>')
         lines.append(f'    <dimen name="{android_name("line", role)}">{number(line)}sp</dimen>')
     lines += [f'    <integer name="{android_name("dur", name)}">{value}</integer>'
@@ -2090,10 +2141,10 @@ def android_dimens(tokens):
 
 
 def android_type(tokens, script):
-    """TextAppearance.KQ.<Role> on the phone scale. The Arabic set swaps the text family for Plex Sans
+    """TextAppearance.KQ.<Role> on Android's scale (android_roles). The Arabic set swaps the text family for Plex Sans
     Arabic, which carries Latin letters as well, so mixed lines keep one face."""
     lines = []
-    for role, spec in tokens["font"]["role"].items():
+    for role, (spec, _, _) in android_roles(tokens).items():
         family = "arabic" if script == "arabic" and spec["family"] == "text" else spec["family"]
         font = f"@font/{android_font_stem(family, spec['weight'])}"
         style = camel(role)[:1].upper() + camel(role)[1:]

@@ -44,6 +44,13 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 /// more for the way.
 static const NSTimeInterval kOCTLiveTextWindow = 2.0;
 
+/// Whether a person's text written in the whole second tssent and stored at arrival came live (2.4.3): within the
+/// window, a clock of its author's ahead of ours too. A text that says no second stands where it came as well.
+static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
+{
+    return tssent == 0 || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow;
+}
+
 @interface OCTRealmManager ()
 
 @property (strong, nonatomic) dispatch_queue_t queue;
@@ -3730,12 +3737,29 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                                            arrivedAt:(NSTimeInterval)arrival
                                        afterALiveRow:(BOOL)afterALiveRow
 {
-    // Within the window (a clock of the author's ahead of ours too) it came live; a part of a long text after a
-    // part of its second that did stands after it, though it came past the window.
-    if (tssent == 0 || afterALiveRow || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow) {
+    // A part of a long text after a part of its second that came live stands after it, though it came past the
+    // window.
+    if (afterALiveRow || OCTTextCameLive(tssent, arrival)) {
         return arrival;
     }
     return MIN((NSTimeInterval)tssent, arrival);
+}
+
+/// KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): whether the chat holds a text of this person written in
+/// that second that came live. OCTMessageAbstract indexes none of these, so it is a pass over all the messages of the
+/// store on its queue: asked for a text that came past the window only.
+- (BOOL)holdsALiveTextInChat:(OCTChat *)chat
+                  fromSender:(NSString *)senderUniqueIdentifier
+             writtenInSecond:(UInt32)tssent
+{
+    NSPredicate *sameSecond = [NSPredicate predicateWithFormat:
+        @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND tssent == %lf AND sortTimestamp > %lf",
+        chat.uniqueIdentifier, senderUniqueIdentifier, (double)tssent, (double)tssent];
+    __block BOOL holds = NO;
+    dispatch_sync(self.queue, ^{
+        holds = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:sameSecond].count > 0;
+    });
+    return holds;
 }
 
 /**
@@ -3769,14 +3793,11 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
     // is identical across devices. dateInterval == arrival here, so MIN keeps future-skewed senders put.
     // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a late one only; a text that came live stands
     // where it came, so the caption of a person's photo that came a moment before it stands under the photo.
-    __block BOOL afterALiveRow = NO;
-    if (tssent > 0 && sentDateInterval <= 0 && sender.uniqueIdentifier.length > 0) {
-        NSPredicate *sameSecond = [NSPredicate predicateWithFormat:
-            @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND tssent == %lf AND sortTimestamp > %lf",
-            chat.uniqueIdentifier, sender.uniqueIdentifier, (double)tssent, (double)tssent];
-        dispatch_sync(self.queue, ^{
-            afterALiveRow = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:sameSecond].count > 0;
-        });
+    // Only a text that came past the window asks the store for a live part of its second.
+    BOOL afterALiveRow = NO;
+    if (tssent > 0 && sentDateInterval <= 0 && sender.uniqueIdentifier.length > 0
+        && !OCTTextCameLive(tssent, messageAbstract.dateInterval)) {
+        afterALiveRow = [self holdsALiveTextInChat:chat fromSender:sender.uniqueIdentifier writtenInSecond:tssent];
     }
     messageAbstract.sortTimestamp = [OCTRealmManager sortTimestampOfTextWrittenInSecond:tssent
                                                                               arrivedAt:messageAbstract.dateInterval

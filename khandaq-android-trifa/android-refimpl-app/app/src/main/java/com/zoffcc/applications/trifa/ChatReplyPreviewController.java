@@ -331,6 +331,15 @@ final class ChatReplyPreviewController
     }
 
     /**
+     * KHANDAQ (ANR, 16.12.2026): the bar serves this chat screen's field, with no reply or edit begun over it: a draft
+     * read after the screen drew may still bring its reply back (ChatDraftHelper.open_friend, open_group).
+     */
+    static boolean waitsEmptyFor(@Nullable final EmojiEditText messageField)
+    {
+        return (messageField != null) && (messageField == inputField) && (pendingReply == null) && !isEditActive();
+    }
+
+    /**
      * KHANDAQ (inbox #99): a chat screen opens with the reply its draft keeps, the bar over the field as the user left
      * it, so the draft's words go out as that reply again. With none, no reply is pending: one begun over another
      * chat's field never goes out with this chat's words. The field does not take the focus, as with the words.

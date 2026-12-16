@@ -153,9 +153,11 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keepSwitched) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(chat, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_message);",
+                                   "ChatDraftHelper.open_friend(friend_pubkey,this::take_late_draft);",
                                    "ml_new_message.setSelection(Math.min(draft.length(),ml_new_message.length()));}"
-                                   + "draft_reply=ChatDraftHelper.load_friend_reply(friend_pubkey);",
+                                   + "draft_reply=kept.reply;",
                                    "if (!restored_shared_text)");
+        assertTakesALateDraftOnlyIntoItsOwnEmptyField(body(chat, "private void take_late_draft("), "ml_new_message");
     }
 
     @Test
@@ -171,26 +173,48 @@ public class ReplyDraftKeepsTargetTest
         assertTrue(switched.indexOf(keep) < switched.indexOf("recreate();"));
         assertOpensWithItsOwnReply(body(group, "protected void onCreate(Bundle savedInstanceState)"),
                                    "ChatReplyPreviewController.bind(this,ml_new_group_message);",
+                                   "ChatDraftHelper.open_group(group_id,this::take_late_draft);",
                                    "ml_new_group_message.setSelection(Math.min(draft.length(),ml_new_group_message.length()));}"
-                                   + "draft_reply=ChatDraftHelper.load_group_reply(group_id);",
+                                   + "draft_reply=kept.reply;",
                                    "if (!restored_shared_text &&");
+        assertTakesALateDraftOnlyIntoItsOwnEmptyField(body(group, "private void take_late_draft("),
+                                                      "ml_new_group_message");
     }
 
     /**
      * The words come back and the reply they answer is read beside them, after the bar is bound; the bar then takes
      * that reply or none in every case, shared text too, so no reply begun over another chat stays pending.
+     * KHANDAQ (ANR, 16.12.2026): both come from ChatDraftHelper.open_friend or open_group, read off the main thread.
      */
-    private static void assertOpensWithItsOwnReply(final String created, final String bind, final String load,
-                                                   final String draftOnly)
+    private static void assertOpensWithItsOwnReply(final String created, final String bind, final String open,
+                                                   final String take, final String draftOnly)
     {
         final String opened = bare(created);
         final String restore = "ChatReplyPreviewController.restoreReply(this,draft_reply);";
-        assertTrue(opened.contains(load));
+        assertTrue(opened.contains(open));
+        assertTrue(opened.contains(take));
         assertTrue(opened.indexOf(bind) >= 0);
-        assertTrue(opened.indexOf(bind) < opened.indexOf(load));
-        assertTrue(opened.indexOf(load) < opened.indexOf(restore));
+        assertTrue(opened.indexOf(bind) < opened.indexOf(open));
+        assertTrue(opened.indexOf(open) < opened.indexOf(take));
+        assertTrue(opened.indexOf(take) < opened.indexOf(restore));
         assertEquals(opened.indexOf(restore), opened.lastIndexOf(restore));
         assertFalse(bare(body(created, draftOnly)).contains("restoreReply"));
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): a draft read after the screen drew comes into its field only while that is empty, and
+     * its reply only while the bar is this screen's with nothing begun over it: never into another chat's bar.
+     */
+    private static void assertTakesALateDraftOnlyIntoItsOwnEmptyField(final String late, final String field)
+    {
+        final String taken = bare(late);
+        final String empty = "(" + field + ".length()>0)";
+        final String own = "ChatReplyPreviewController.waitsEmptyFor(" + field + ")";
+        final String restore = "ChatReplyPreviewController.restoreReply(this,kept.reply);";
+        assertTrue(taken.contains(empty));
+        assertTrue(taken.indexOf(empty) < taken.indexOf(field + ".setText(draft);"));
+        assertTrue(taken.contains(own));
+        assertTrue(taken.indexOf(own) < taken.indexOf(restore));
     }
 
     @Test

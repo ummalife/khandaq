@@ -767,14 +767,21 @@ public class MessageListActivity extends KqActivity
             {
                 if ((friend_pubkey != null) && (friend_pubkey.length() > 2))
                 {
-                    final String draft = ChatDraftHelper.load_friend_draft(friend_pubkey);
-                    if ((draft != null) && (!draft.isEmpty()))
+                    // KHANDAQ (ANR, 16.12.2026): from memory, or read on the drafts' writer while the main thread
+                    // waits a moment at most; one read later comes in once it is (take_late_draft).
+                    final ChatDraftHelper.Draft kept = ChatDraftHelper.open_friend(friend_pubkey,
+                                                                                   this::take_late_draft);
+                    if (kept != null)
                     {
-                        ml_new_message.setText(draft);
-                        // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
-                        ml_new_message.setSelection(Math.min(draft.length(), ml_new_message.length()));
+                        final String draft = kept.text;
+                        if ((draft != null) && (!draft.isEmpty()))
+                        {
+                            ml_new_message.setText(draft);
+                            // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
+                            ml_new_message.setSelection(Math.min(draft.length(), ml_new_message.length()));
+                        }
+                        draft_reply = kept.reply;
                     }
-                    draft_reply = ChatDraftHelper.load_friend_reply(friend_pubkey);
                 }
             }
             catch (Exception ignored)
@@ -1116,6 +1123,28 @@ public class MessageListActivity extends KqActivity
         }
         HelperGeneric.logI(TAG, "onCreate:099");
         oncreate_finished = true;
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the chat's draft read after its open drew (ChatDraftHelper.open_friend). It comes in
+     * as at the open while the field is still empty; its reply only while the bar is this screen's with none begun.
+     */
+    private void take_late_draft(final ChatDraftHelper.Draft kept)
+    {
+        if (isDestroyed() || (ml_new_message == null) || (ml_new_message.length() > 0))
+        {
+            return;
+        }
+        final String draft = kept.text;
+        if ((draft != null) && (!draft.isEmpty()))
+        {
+            ml_new_message.setText(draft);
+            ml_new_message.setSelection(Math.min(draft.length(), ml_new_message.length()));
+        }
+        if ((kept.reply != null) && ChatReplyPreviewController.waitsEmptyFor(ml_new_message))
+        {
+            ChatReplyPreviewController.restoreReply(this, kept.reply);
+        }
     }
 
     /**

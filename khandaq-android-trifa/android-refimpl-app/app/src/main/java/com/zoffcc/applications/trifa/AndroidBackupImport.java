@@ -397,7 +397,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
                     person(header);
                     if (draft != null)
                     {
-                        ChatDraftHelper.save_friend_draft(chatId, draft);
+                        ChatDraftHelper.restore_friend_draft(chatId, draft);
                     }
                     break;
                 case "group":
@@ -405,14 +405,14 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
                     group(header);
                     if (draft != null)
                     {
-                        ChatDraftHelper.save_group_draft(chatId, draft);
+                        ChatDraftHelper.restore_group_draft(chatId, draft);
                     }
                     break;
                 default:
                     chatId = SAVED;
                     if (draft != null)
                     {
-                        ChatDraftHelper.save_friend_draft(SAVED, draft);
+                        ChatDraftHelper.restore_friend_draft(SAVED, draft);
                     }
                     after.put("savedPinned", Boolean.TRUE.equals(header.get("pinned")));
                     break;

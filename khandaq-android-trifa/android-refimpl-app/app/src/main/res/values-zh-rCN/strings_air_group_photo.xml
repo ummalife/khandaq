@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_group_photo">群组照片</string>
+    <string name="air_group_photo_too_small">这张图片太小。</string>
+    <string name="air_group_photo_unusable">无法使用这张图片。</string>
+</resources>

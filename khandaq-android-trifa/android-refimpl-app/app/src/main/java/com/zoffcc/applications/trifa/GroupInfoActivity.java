@@ -19,6 +19,10 @@
 
 package com.zoffcc.applications.trifa;
 
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -38,6 +42,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
@@ -46,6 +53,7 @@ import androidx.core.view.ViewCompat;
 
 import com.zoffcc.applications.sorm.GroupDB;
 
+import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Locale;
@@ -76,6 +84,11 @@ import org.khandaq.messenger.R;
  * (the topic, else the name it was created with) and its field starts with it; Save still sets the topic. Khandaq
  * Community, whose name is its own whatever its topic says, keeps its topic row as it was
  * (AirGroupSettingsModel.TopicWords).
+ *
+ * <p>KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3, 6, 7 and 35): the group's photo first, for a
+ * founder or a moderator of a connected group only (GroupPhotos.canEdit): Choose a photo, or Change photo and Remove
+ * the photo. The picture comes from the system picker and is squared by the crop of our own photo
+ * (AvatarCropActivity); GroupPhotos sets or removes it on the worker, and what did not go is said under the rows.
  */
 public class GroupInfoActivity extends AirScreenActivity
 {
@@ -104,6 +117,8 @@ public class GroupInfoActivity extends AirScreenActivity
                                              R.id.air_gs_voice_founder_row};
     private static final Object WORKER_LOCK = new Object();
     private static Handler worker = null;
+    /** The square the crop writes the group's photo to, in the cache; gone once the photo is set or refused. */
+    private static final String PHOTO_CROP = "group_photo_crop.jpg";
     /**
      * The page resumed last, until it is destroyed: a change of who can join reads its group at once. No
      * onPause here: leaving the screen changes nothing (AirGroupSettingsModelTest).
@@ -186,6 +201,11 @@ public class GroupInfoActivity extends AirScreenActivity
         boolean left;
         /** KHANDAQ (task 31): our own auto-delete timer in the group, in seconds, 0 for off. */
         long ownPeriod;
+        /** KHANDAQ (redesign v2, C06): we may set, change or remove the group's photo now (GroupPhotos.canEdit). */
+        boolean photoEditable;
+        /** The group's photo, read when photoEditable; null for none. */
+        @Nullable
+        ChatBubbleUiHelper.AvatarMeta photo;
 
         boolean founder()
         {
@@ -211,6 +231,8 @@ public class GroupInfoActivity extends AirScreenActivity
                    && privacy == other.privacy && voice == other.voice && peerLimit == other.peerLimit
                    && full() == other.full() && asksPassword == other.asksPassword && connected == other.connected
                    && unsynced == other.unsynced && left == other.left && ownPeriod == other.ownPeriod
+                   && photoEditable == other.photoEditable
+                   && AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
                    && TextUtils.equals(waitingLine, other.waitingLine);
@@ -317,6 +339,24 @@ public class GroupInfoActivity extends AirScreenActivity
     /** The switch is set back by the screen, not by a tap. */
     private boolean lockQuiet = false;
 
+    // KHANDAQ (redesign v2, C06): the group's photo.
+    /** What did not go of a change of the photo, under its rows. */
+    @Nullable
+    private TextView photoNote;
+    /** A photo is on its way to GroupPhotos: further taps on its rows wait for it. */
+    private boolean photoBusy = false;
+    private final ActivityResultLauncher<Intent> photoPick =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPhotoPicked);
+    private final ActivityResultLauncher<Intent> photoCrop =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPhotoCropped);
+    /** The photo of this group changed here (on the main thread): its rows say it. */
+    private final GroupPhotos.Listener photoChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && this.open == null)
+        {
+            refresh(false);
+        }
+    };
+
     // The page of one value.
     @Nullable
     private Field open;
@@ -359,6 +399,7 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         groupId = id;
         words = AirGroupSettingsModel.topicWords(id);
+        GroupPhotos.addListener(photoChanged);
         getOnBackPressedDispatcher().addCallback(this, fieldBack);
         final String legacy = getIntent().getStringExtra(EXTRA_FIX_SELF_NAME);
         if (savedInstanceState == null && legacy != null)
@@ -458,6 +499,7 @@ public class GroupInfoActivity extends AirScreenActivity
     protected void onDestroy()
     {
         destroyed = true;
+        GroupPhotos.removeListener(photoChanged);
         if (lastShown.get() == this)
         {
             lastShown = new WeakReference<>(null);
@@ -567,6 +609,9 @@ public class GroupInfoActivity extends AirScreenActivity
         s.privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
                                                 row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,
                                                 s.unsynced);
+        // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3): the photo's rows, with the photo it has.
+        s.photoEditable = Boolean.TRUE.equals(ask("photo rights", () -> GroupPhotos.canEdit(groupId)));
+        s.photo = s.photoEditable ? ask("photo", () -> GroupPhotos.photo(groupId)) : null;
         return s;
     }
 
@@ -668,16 +713,205 @@ public class GroupInfoActivity extends AirScreenActivity
         historyRows = null;
         historyNote = null;
         historyFailure = null;
+        photoNote = null;
 
         if (!s.live)
         {
             AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.air_gs_not_here)));
         }
+        buildPhoto(s);
         buildNames(s);
         buildJoin(s);
         buildWrite(s);
         buildHistory(s);
         buildAutoDelete(s);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rule 35): the group's photo, for a founder or a moderator of a
+     * connected group only: Choose a photo when it has none, else Change photo and Remove the photo; under them what
+     * did not go.
+     */
+    private void buildPhoto(final State s)
+    {
+        if (!s.photoEditable)
+        {
+            return;
+        }
+        final boolean has = s.photo != null && s.photo.loadable;
+        final AirSettingRow choose = new AirSettingRow(this, getString(has ? R.string.air_you_change_photo
+                                                                            : R.string.air_you_photo_choose), true)
+                .icon(has ? R.drawable.kq_ic_image : R.drawable.kq_ic_image_plus);
+        choose.setOnClickListener(v -> pickPhoto());
+        AirSettingRow remove = null;
+        if (has)
+        {
+            remove = new AirSettingRow(this, getString(R.string.air_you_photo_remove), false)
+                    .icon(R.drawable.kq_ic_image_minus).danger();
+            remove.setOnClickListener(v -> removePhoto());
+        }
+        photoNote = AirScreenKit.note(this, "");
+        photoNote.setVisibility(View.GONE);
+        AirScreenKit.addSection(column, getString(R.string.air_group_photo), null,
+                                remove == null ? AirScreenKit.plateOf(this, choose)
+                                               : AirScreenKit.plateOf(this, choose, remove),
+                                photoNote);
+    }
+
+    /** The system picker, images only, as for our own photo; its return does not lock the app. */
+    private void pickPhoto()
+    {
+        if (photoBusy)
+        {
+            return;
+        }
+        endLine(photoNote);
+        try
+        {
+            AppLockHelper.suppressNextLock();
+            photoPick.launch(ProfileContentFragment.avatar_picker_intent());
+        }
+        catch (android.content.ActivityNotFoundException e)
+        {
+            Log.i(TAG, "photo:pick:EE:" + e.getMessage());
+            sayPhoto(R.string.air_group_setting_not_saved);
+        }
+    }
+
+    private void onPhotoPicked(final ActivityResult result)
+    {
+        final Intent data = result.getData();
+        final Uri picked = result.getResultCode() == RESULT_OK && data != null ? data.getData() : null;
+        if (picked == null || destroyed)
+        {
+            return;
+        }
+        if (!ProfileContentFragment.picked_avatar_is_image(this, picked))
+        {
+            sayPhoto(R.string.air_group_photo_unusable);
+            return;
+        }
+        final File crop = new File(getCacheDir(), PHOTO_CROP);
+        //noinspection ResultOfMethodCallIgnored
+        crop.delete();
+        try
+        {
+            photoCrop.launch(ProfileContentFragment.avatar_crop_intent(this, picked, Uri.fromFile(crop)));
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "photo:crop:EE:" + e.getMessage());
+            sayPhoto(R.string.air_group_setting_not_saved);
+        }
+    }
+
+    /** The square of the crop, read from the file this screen named, set on the worker. */
+    private void onPhotoCropped(final ActivityResult result)
+    {
+        final File crop = new File(getCacheDir(), PHOTO_CROP);
+        if (result.getResultCode() != RESULT_OK || destroyed)
+        {
+            //noinspection ResultOfMethodCallIgnored
+            crop.delete();
+            if (result.getResultCode() == com.yalantis.ucrop.UCrop.RESULT_ERROR && !destroyed)
+            {
+                Log.i(TAG, "photo:crop failed");
+                sayPhoto(R.string.air_group_photo_unusable);
+            }
+            return;
+        }
+        final String id = groupId;
+        changePhoto(() -> {
+            try
+            {
+                final Bitmap square = BitmapFactory.decodeFile(crop.getAbsolutePath());
+                if (square == null)
+                {
+                    return GroupPhotos.Result.UNUSABLE;
+                }
+                try
+                {
+                    return GroupPhotos.set(id, square);
+                }
+                finally
+                {
+                    square.recycle();
+                }
+            }
+            finally
+            {
+                //noinspection ResultOfMethodCallIgnored
+                crop.delete();
+            }
+        });
+    }
+
+    private void removePhoto()
+    {
+        if (photoBusy)
+        {
+            return;
+        }
+        endLine(photoNote);
+        final String id = groupId;
+        changePhoto(() -> GroupPhotos.remove(id));
+    }
+
+    /** One change of the photo on the worker; DONE reads the group again, anything else is said under the rows. */
+    private void changePhoto(final Query<GroupPhotos.Result> change)
+    {
+        photoBusy = true;
+        final String id = groupId;
+        worker().post(() -> {
+            GroupPhotos.Result outcome;
+            try
+            {
+                outcome = change.get();
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "photo:change:EE:" + e.getClass().getSimpleName());
+                outcome = GroupPhotos.Result.FAILED;
+            }
+            final GroupPhotos.Result result = outcome == null ? GroupPhotos.Result.FAILED : outcome;
+            final int role = result == GroupPhotos.Result.NOT_ALLOWED ? selfRole(id) : -1;
+            main.post(() -> {
+                photoBusy = false;
+                if (destroyed || isFinishing())
+                {
+                    return;
+                }
+                final int words = AirGroupPhoto.failure(result, role);
+                if (words == 0)
+                {
+                    refresh(false);
+                }
+                else
+                {
+                    sayPhoto(words);
+                }
+            });
+        });
+    }
+
+    /** Our role in the group as toxcore gives it now, -1 when it does not say; on the worker. */
+    private static int selfRole(final String groupId)
+    {
+        final Long found = ask("group", () -> HelperGroup.tox_group_by_groupid__wrapper(groupId));
+        if (found == null || found < 0)
+        {
+            return -1;
+        }
+        final Integer role = ask("role", () -> MainActivity.tox_group_self_get_role(found));
+        return role == null ? -1 : role;
+    }
+
+    private void sayPhoto(@StringRes final int words)
+    {
+        if (photoNote != null)
+        {
+            AirUi.sayOnLine(photoNote, getString(words), true);
+        }
     }
 
     /**

@@ -92,6 +92,13 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             }
         }
     };
+    /** KHANDAQ (redesign v2, C06): the photo of this group changed here (on the main thread): the head shows it. */
+    private final GroupPhotos.Listener photoChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && !isFinishing())
+        {
+            refresh();
+        }
+    };
     private final Runnable poll = new Runnable()
     {
         @Override
@@ -115,6 +122,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private String membersShown = null;
 
     private TextView name;
+    /** KHANDAQ (redesign v2, C06): the group's tile at the head, its photo or its initials. */
+    private AirTileView headTile;
+    /** What the head's tile shows, so a read that changed nothing loads nothing (AirGroupPhoto.identity). */
+    @Nullable
+    private String headTileShows;
     /** KHANDAQ (inbox #13 on iOS, parity 12.12): "Originally “Book club”" under a name the group goes by now. */
     private TextView originalName;
     private TextView counts;
@@ -190,6 +202,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
          * yet: its privacy is not known, Who can join says Connecting, and the key is not shown.
          */
         boolean unsynced;
+        /** KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rule 34): the group's photo, null for its initials. */
+        @Nullable
+        ChatBubbleUiHelper.AvatarMeta photo;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
               final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
@@ -288,6 +303,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         main.removeCallbacks(poll);
         main.postDelayed(poll, POLL_MS);
         AirMemberContacts.addListener(memberPhotosChanged);
+        GroupPhotos.addListener(photoChanged);
         if (shown != null)
         {
             // KHANDAQ (0.2.56): back from the group settings, where the founder may have opened the group to
@@ -309,6 +325,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         main.removeCallbacks(poll);
         AirMemberContacts.removeListener(memberPhotosChanged);
+        GroupPhotos.removeListener(photoChanged);
         super.onPause();
     }
 
@@ -456,6 +473,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                 Log.i(TAG, "read:name:EE:" + e.getMessage());
             }
         }
+        try
+        {
+            // The database and the encrypted store: here, off the main thread (GroupPhotos.photo).
+            state.photo = GroupPhotos.photo(groupId);
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "read:photo:EE:" + e.getClass().getSimpleName());
+        }
         return state;
     }
 
@@ -473,6 +499,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         shown = s;
         name.setText(s.group.title);
+        showHeadTile(s);
         // KHANDAQ (parity with iOS): the name the group was made with, under the name it goes by now, says what it is.
         final String original = originalLine(s.originalName, s.group.title);
         originalName.setVisibility(original == null ? View.GONE : View.VISIBLE);
@@ -559,6 +586,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         // The group, and how many are here.
         final LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
+        // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 34 and 35): the group's tile first, 96, its photo or
+        // its initials; a tap on a photo opens it whole. Its back tile peeks out above it, inside the head.
+        headTile = new AirTileView(this);
+        headTileShows = null;
+        final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_avatar_large);
+        final LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(tileSide, tileSide);
+        tileParams.topMargin = (int) Math.ceil(res.getDimension(R.dimen.air_back_tile_offset));
+        tileParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        head.setClipChildren(false);
+        head.addView(headTile, tileParams);
         name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         ViewCompat.setAccessibilityHeading(name, true);
         head.addView(name, AirScreenKit.matchWidth());
@@ -1286,6 +1323,35 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         catch (Throwable e)
         {
             Log.i(TAG, "clear:file:EE:" + e.getMessage());
+        }
+    }
+
+    /** The head's tile, loaded again only when the title or the photo changed; a photo opens whole on a tap. */
+    private void showHeadTile(final State s)
+    {
+        final String shows = s.group.title + "\n" + AirGroupPhoto.identity(s.photo);
+        if (headTile == null || shows.equals(headTileShows))
+        {
+            return;
+        }
+        headTileShows = shows;
+        AirGroupPhoto.showOnTile(this, headTile, groupId, s.group.title, s.photo);
+        final ChatBubbleUiHelper.AvatarMeta photo = s.photo;
+        final boolean opens = photo != null && photo.loadable && !KhandaqCommunity.isCommunity(groupId);
+        if (opens)
+        {
+            final String title = s.group.title;
+            headTile.setOnClickListener(v -> AirGroupPhoto.open(this, title, photo));
+            headTile.setContentDescription(getString(R.string.air_group_photo));
+            headTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+        else
+        {
+            headTile.setOnClickListener(null);
+            headTile.setClickable(false);
+            headTile.setContentDescription(null);
+            // The name under it says the group: the initials are not read.
+            headTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
     }
 

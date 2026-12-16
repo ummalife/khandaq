@@ -781,15 +781,25 @@ final class AirPillButton: UIControl {
 
 // MARK: - Buttons
 
-/// The design-system button: raised with a line, ink for the one main action, or raised with red words
-/// for an action that removes something. 44 high on a phone. A disabled button sinks and greys, as
-/// .kq-btn:disabled does.
+/// The design-system button of the kit v2 (redesign, 16.12.2026): 50 high, iOS button corners, no line.
+/// - `normal`: tinted, a plate one step off the ground it stands on (paper on the page, the page's ground on paper),
+///   ink words and the glyph in the action colour;
+/// - `ink`: the one main action, the action colour with its own label colour (the name stays for the callers);
+/// - `danger`: an action that removes something, red words on the tinted plate;
+/// - `dangerFill`: the verb of a confirmation that removes something, red with the action label colour.
+/// Pressed, it fades to 72 % (the kit's press); a disabled button sinks and greys, as .kq-btn:disabled does.
 final class AirButton: UIControl {
     enum Style {
         case normal
         case ink
         case danger
+        case dangerFill
     }
+
+    /// The height of the kit's action button (.id-act, min-block-size 50; no token yet).
+    static let height: CGFloat = KQSize.targetIos + KQSpace.x6
+    /// The opacity of a pressed button (the kit's press).
+    static let pressedAlpha: CGFloat = 0.72
 
     private let style: Style
     private let iconView = UIImageView()
@@ -811,11 +821,11 @@ final class AirButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityLabel = title
 
-        layer.cornerRadius = KQRadius.control
-        layer.borderWidth = KQStroke.hairline
+        layer.cornerRadius = KQRadius.buttonIos
+        layer.cornerCurve = .continuous
 
         titleLabel.text = title
-        titleLabel.font = KQFont.font(.label)
+        titleLabel.font = KQTypeScale.font(.button)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 1
@@ -829,7 +839,7 @@ final class AirButton: UIControl {
         let stack = UIStackView(arrangedSubviews: [iconView, titleLabel])
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = KQSpace.x6
+        stack.spacing = KQSpace.x8
         stack.isUserInteractionEnabled = false
         addSubview(stack)
         stack.snp.makeConstraints {
@@ -845,7 +855,7 @@ final class AirButton: UIControl {
             $0.size.equalTo(KQSize.icon)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.greaterThanOrEqualTo(AirButton.height)
         }
         applyTitleLines()
 
@@ -917,6 +927,29 @@ final class AirButton: UIControl {
         apply()
     }
 
+    /// A tinted plate takes its colour from the ground it stands on, known once it is placed.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    /// The plate of a tinted button: the page's ground on paper (a surface or a raised plate), paper anywhere else,
+    /// from the nearest view behind it that has a colour.
+    func tintedPlate() -> UIColor {
+        var view = superview
+        while let current = view {
+            if let color = current.backgroundColor {
+                let ground = color.resolvedColor(with: traitCollection)
+                if ground.cgColor.alpha > 0 {
+                    let onPaper = [KQColor.surface, KQColor.raised].contains { $0.resolvedColor(with: traitCollection) == ground }
+                    return onPaper ? KQColor.bg : KQColor.surface
+                }
+            }
+            view = current.superview
+        }
+        return KQColor.surface
+    }
+
     /// One line, a little smaller when it is long; at the accessibility text sizes the words wrap
     /// whole onto more lines instead, so none is cut.
     private func applyTitleLines() {
@@ -928,25 +961,31 @@ final class AirButton: UIControl {
     private func apply() {
         // The traits were set by hand, so UIKit no longer adds "dimmed" for a disabled control itself.
         accessibilityTraits = isEnabled ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled
+        alpha = isEnabled && isHighlighted ? AirButton.pressedAlpha : 1
         guard isEnabled else {
             backgroundColor = KQColor.sunken
-            layer.borderColor = airCGColor(KQColor.line)
             titleLabel.textColor = KQColor.ink3
             iconView.tintColor = KQColor.ink3
+            busyDot.backgroundColor = titleLabel.textColor
             return
         }
         switch style {
-            case .normal, .danger:
-                let words = style == .danger ? KQColor.danger : KQColor.ink
-                backgroundColor = isHighlighted ? KQColor.sunken : KQColor.raised
-                layer.borderColor = airCGColor(KQColor.lineStrong)
-                titleLabel.textColor = words
-                iconView.tintColor = words
+            case .normal:
+                backgroundColor = tintedPlate()
+                titleLabel.textColor = KQColor.ink
+                iconView.tintColor = KQColor.accent
+            case .danger:
+                backgroundColor = tintedPlate()
+                titleLabel.textColor = KQColor.danger
+                iconView.tintColor = KQColor.danger
             case .ink:
-                backgroundColor = isHighlighted ? KQColor.inkPressed : KQColor.ink
-                layer.borderColor = airCGColor(KQColor.ink)
-                titleLabel.textColor = KQColor.onInk
-                iconView.tintColor = KQColor.onInk
+                backgroundColor = KQColor.accent
+                titleLabel.textColor = KQColor.onAccent
+                iconView.tintColor = KQColor.onAccent
+            case .dangerFill:
+                backgroundColor = KQColor.danger
+                titleLabel.textColor = KQColor.onAccent
+                iconView.tintColor = KQColor.onAccent
         }
         busyDot.backgroundColor = titleLabel.textColor
     }
@@ -1047,13 +1086,14 @@ final class AirIconButton: UIControl {
         largeContentImage = image
     }
 
-    /// KHANDAQ (task 15): a still ink dot at the top trailing corner of the glyph, for something that waits behind the
-    /// button (a new version of the app, behind Settings). VoiceOver hears `words` as the button's value.
+    /// KHANDAQ (task 15; redesign v2: in the action colour): a still dot at the top trailing corner of the glyph, for
+    /// something that waits behind the button (a new version of the app, behind Settings). VoiceOver hears `words` as
+    /// the button's value.
     func setMark(_ shown: Bool, words: String? = nil) {
         if shown && mark == nil {
             let dot = UIView()
             dot.isUserInteractionEnabled = false
-            dot.backgroundColor = KQColor.ink
+            dot.backgroundColor = KQColor.accent
             dot.layer.cornerRadius = KQSize.dot / 2
             dot.accessibilityIdentifier = "air.iconButton.mark"
             addSubview(dot)

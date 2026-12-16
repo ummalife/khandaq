@@ -948,7 +948,9 @@ final class AirQuietButton: UIControl {
     private let color: UIColor
     private var title: String
 
-    init(title: String, color: UIColor = KQColor.ink2) {
+    /// KHANDAQ (redesign v2): a link of the kit by default, in the action colour and without a line under it; a caller's
+    /// own colour (ink, ink-2, danger) keeps the line, which tells it from plain words.
+    init(title: String, color: UIColor = KQColor.accent) {
         self.color = color
         self.title = title
         super.init(frame: .zero)
@@ -997,12 +999,17 @@ final class AirQuietButton: UIControl {
 
     private func apply() {
         let words = isHighlighted && color == KQColor.ink2 ? KQColor.ink : color
-        titleLabel.attributedText = NSAttributedString(string: title, attributes: [
+        let link = color == KQColor.accent
+        alpha = link && isHighlighted ? AirButton.pressedAlpha : 1
+        var attributes: [NSAttributedStringKey: Any] = [
             NSAttributedStringKey.font: KQFont.font(.label),
             NSAttributedStringKey.foregroundColor: words,
-            NSAttributedStringKey.underlineStyle: NSUnderlineStyle.styleSingle.rawValue,
-            NSAttributedStringKey.underlineColor: words,
-        ])
+        ]
+        if !link {
+            attributes[NSAttributedStringKey.underlineStyle] = NSUnderlineStyle.styleSingle.rawValue
+            attributes[NSAttributedStringKey.underlineColor] = words
+        }
+        titleLabel.attributedText = NSAttributedString(string: title, attributes: attributes)
     }
 
     /// For a row placed by frames: the words and the room around them, at most `size` wide.

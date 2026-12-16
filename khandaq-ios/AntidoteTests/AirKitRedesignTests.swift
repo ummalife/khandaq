@@ -35,6 +35,66 @@ final class AirKitRedesignTests: XCTestCase {
         return window
     }
 
+    func testTheButtonsTakeTheKitsGroundsAndWords() {
+        for traits in [light, dark] {
+            let fill = AirButton(style: .ink, title: "Next")
+            XCTAssertEqual(resolved(fill.backgroundColor, traits), resolved(KQColor.accent, traits))
+            XCTAssertEqual(resolved(labels(in: fill).first?.textColor, traits), resolved(KQColor.onAccent, traits))
+
+            let remove = AirButton(style: .dangerFill, title: "Block")
+            XCTAssertEqual(resolved(remove.backgroundColor, traits), resolved(KQColor.danger, traits))
+            XCTAssertEqual(resolved(labels(in: remove).first?.textColor, traits), resolved(KQColor.onAccent, traits))
+        }
+        let button = AirButton(style: .normal, title: "Copy", icon: "copy")
+        XCTAssertEqual(button.layer.cornerRadius, KQRadius.buttonIos)
+        XCTAssertEqual(button.layer.borderWidth, 0)
+        let size = button.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
+        XCTAssertGreaterThanOrEqual(size.height, AirButton.height)
+        XCTAssertEqual(AirButton.height, 50)
+    }
+
+    /// The tinted plate is one step off its ground: the page's ground on paper, paper on the page.
+    func testATintedButtonStandsOnePlateOffItsGround() {
+        let onPage = AirButton(style: .normal, title: "Copy")
+        let pageWindow = placed(onPage, on: KQColor.bg)
+        XCTAssertEqual(resolved(onPage.backgroundColor, light), resolved(KQColor.surface, light))
+
+        let card = AirKit.card()
+        let onCard = AirButton(style: .danger, title: "Remove")
+        card.addSubview(onCard)
+        let cardWindow = placed(card, on: KQColor.bg)
+        onCard.frame = CGRect(x: 0, y: 0, width: 200, height: 50)
+        onCard.isHighlighted = false
+        XCTAssertEqual(resolved(onCard.backgroundColor, light), resolved(KQColor.bg, light))
+        XCTAssertEqual(resolved(labels(in: onCard).first?.textColor, light), resolved(KQColor.danger, light))
+        withExtendedLifetime([pageWindow, cardWindow]) {}
+    }
+
+    func testAPressedButtonFadesAndAnOffOneSinks() {
+        let button = AirButton(style: .ink, title: "Next")
+        button.isHighlighted = true
+        XCTAssertEqual(button.alpha, AirButton.pressedAlpha)
+        button.isHighlighted = false
+        XCTAssertEqual(button.alpha, 1)
+        button.isEnabled = false
+        XCTAssertEqual(resolved(button.backgroundColor, light), resolved(KQColor.sunken, light))
+        XCTAssertEqual(resolved(labels(in: button).first?.textColor, light), resolved(KQColor.ink3, light))
+    }
+
+    /// A quiet button is a link of the kit by default: the action colour without a line; a caller's own colour keeps
+    /// the line that tells it from plain words.
+    func testAQuietButtonIsALinkInTheActionColour() throws {
+        let link = AirQuietButton(title: "Cancel")
+        let words = try XCTUnwrap(labels(in: link).first?.attributedText)
+        let attributes = words.attributes(at: 0, effectiveRange: nil)
+        XCTAssertEqual(attributes[NSAttributedStringKey.foregroundColor] as? UIColor, KQColor.accent)
+        XCTAssertNil(attributes[NSAttributedStringKey.underlineStyle])
+
+        let inked = AirQuietButton(title: "Rename", color: KQColor.ink)
+        let inkedWords = try XCTUnwrap(labels(in: inked).first?.attributedText)
+        XCTAssertNotNil(inkedWords.attributes(at: 0, effectiveRange: nil)[NSAttributedStringKey.underlineStyle])
+    }
+
     func testARowWithAnIconShowsTheGlyphInTheActionColourAndSaysOnlyItsTitle() throws {
         let row = AirSettingRow(title: "Notifications", value: "On", icon: "bell")
         let glyph = try XCTUnwrap(row.iconView)

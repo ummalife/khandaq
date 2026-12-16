@@ -190,6 +190,8 @@ private slots:
     void theFirstRunThatKeptMarksIsKeptAndAnEraseStartsItAgain();
     void aGroupThatGoesTakesTheFilesTheAppHoldsForIt();
     void theWidgetTakesTheFilesOfAGroupItDeletes();
+    void aContactThatGoesTakesWhatCameOfItsFiles();
+    void theWidgetTakesTheFilesOfAContactItRemovesWithItsHistory();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -2111,6 +2113,101 @@ void TestHistory::theWidgetTakesTheFilesOfAGroupItDeletes()
         QVERIFY2(found > at, step);
         at = found;
     }
+}
+
+/**
+ * KHANDAQ (16.12.2026): Remove of a contact with its history takes from the disk by the same rule a
+ * file of theirs that came whole, and what came of one that did not: the part its transfer wrote,
+ * as it left it, also where they chose. A file whose place they chose, a part changed since and a
+ * file whose row keeps no stamp (one that came before) stay.
+ */
+void TestHistory::aContactThatGoesTakesWhatCameOfItsFiles()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString mediaRoot = dir.path() + QStringLiteral("/media/");
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Downloads"))));
+    const QString came = dir.filePath(QStringLiteral("Downloads/came.jpg"));
+    const QString chosen = dir.filePath(QStringLiteral("Downloads/chosen.jpg"));
+    const QString older = dir.filePath(QStringLiteral("Downloads/older.jpg"));
+    const QString part = Air::partFilePath(dir.filePath(QStringLiteral("Downloads/film.mkv")));
+    const QString chosenPart = Air::partFilePath(dir.filePath(QStringLiteral("Downloads/talk.mkv")));
+    const QString otherPart = Air::partFilePath(dir.filePath(QStringLiteral("Downloads/song.mp3")));
+    const QStringList all{came, chosen, older, part, chosenPart, otherPart};
+    for (const QString& path : all) {
+        QFile made(path);
+        QVERIFY(made.open(QIODevice::WriteOnly));
+        QCOMPARE(made.write("fifteen bytes.."), qint64(15));
+    }
+    const QDateTime day = QDateTime::fromMSecsSinceEpoch(1764583200000);
+    QVector<QByteArray> ids;
+    for (const QString& path : all) {
+        const QByteArray id = fileId.left(31) + char('0' + ids.size());
+        history->addNewFileMessage(maryam, id, QFileInfo(path).fileName(), path, 15, maryam,
+                                   day.addSecs(ids.size()), QStringLiteral("Maryam"),
+                                   ToxFile::RECEIVING);
+        ids.append(id);
+    }
+    letRowsIn();
+    // As ChatHistory keeps a file of a person: whole, what it was then; under way, what its part was.
+    history->setFileFinished(ids[0], true, came, History::stampRecord(Air::fileStampAt(came)));
+    history->setFileFinished(ids[1], true, chosen,
+                             History::stampRecord(Air::fileStampAt(chosen), true));
+    history->setFileFinished(ids[2], true, older, QByteArray(32, 'h'));
+    history->setFileUnderway(maryam, ids[3], part, Air::fileStampAt(part), false);
+    history->setFileUnderway(maryam, ids[4], chosenPart, Air::fileStampAt(chosenPart), true);
+    // A part other than the one its transfer left there.
+    ToxFile::Stamp left = Air::fileStampAt(otherPart);
+    left.bytes = 7;
+    history->setFileUnderway(maryam, ids[5], otherPart, left, false);
+    history->sync();
+
+    const QVector<History::ChatFile> files = history->chatFiles(maryam);
+    QCOMPARE(files.size(), all.size());
+    QVERIFY(Air::ChatFiles::removeGone(*history, maryam, files, mediaRoot).isEmpty());
+
+    history->removeChatHistory(maryam);
+    QStringList removed = Air::ChatFiles::removeGone(*history, maryam, files, mediaRoot);
+    removed.sort();
+    QStringList expected{came, part, chosenPart};
+    expected.sort();
+    QCOMPARE(removed, expected);
+    for (const QString& path : all) {
+        QCOMPARE(QFile::exists(path), !expected.contains(path));
+    }
+}
+
+/**
+ * KHANDAQ (16.12.2026): Remove of a contact, in the menu and in the dossier, reads the files of the
+ * conversation while their rows are there, and takes from the disk what goes once the contact went
+ * with its transfers.
+ */
+void TestHistory::theWidgetTakesTheFilesOfAContactItRemovesWithItsHistory()
+{
+    QFile widget(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/widget/widget.cpp"));
+    QVERIFY(widget.open(QIODevice::ReadOnly));
+    const QString source = QString::fromUtf8(widget.readAll()).simplified();
+    const auto body = [&source](const char* head) {
+        const int start = source.indexOf(QLatin1String(head));
+        const int end = source.indexOf(QStringLiteral("void Widget::"), start + 1);
+        return start < 0 || end < 0 ? QString() : source.mid(start, end - start);
+    };
+    const QString takes = body("void Widget::forgetAndDropFriend(Friend* f, bool removeHistory) {");
+    QVERIFY(!takes.isEmpty());
+    int at = -1;
+    for (const char* const step :
+         {"if (removeHistory && history) { files = history->chatFiles(gone); }",
+          "forgetFriend(*f, removeHistory);", "dropFriend(f, false);",
+          "Air::ChatFiles::removeGone(*history, gone, files,"}) {
+        const int found = takes.indexOf(QLatin1String(step));
+        QVERIFY2(found > at, step);
+        at = found;
+    }
+    QVERIFY(body("void Widget::removeFriend(Friend* f, bool fake) {")
+                .contains(QStringLiteral("forgetAndDropFriend(f, ask.removeHistory());")));
+    QVERIFY(body("void Widget::removeConfirmedFriend(const ToxPk& friendPk) {")
+                .contains(QStringLiteral("forgetAndDropFriend(f, true);")));
+    QCOMPARE(source.count(QStringLiteral("forgetFriend(*f,")), 1);
 }
 
 int main(int argc, char* argv[])

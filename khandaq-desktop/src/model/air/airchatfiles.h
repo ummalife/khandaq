@@ -35,7 +35,8 @@ namespace ChatFiles {
  * (docs/AUTO-DELETE.md section 7, rule 2). One that came: while it is still where the app left it,
  * as the app left it (Air::fileUntouchedAt), and its place was not the person's choice. One of
  * ours: when it is a copy the app made to send it (Air::MediaClean::isAppCopy), never the person's
- * own original.
+ * own original. What came of a file of a person that did not come whole (Air::isPartPath): while it
+ * is the part its transfer left (Air::isOwnPart). The same for a contact removed with its history.
  */
 bool goesWithChat(const History::ChatFile& file, const QString& mediaRoot);
 

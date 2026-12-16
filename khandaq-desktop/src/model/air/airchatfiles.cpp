@@ -36,6 +36,11 @@ bool goesWithChat(const History::ChatFile& file, const QString& mediaRoot)
     if (file.direction == ToxFile::SENDING) {
         return MediaClean::isAppCopy(file.filePath, mediaRoot);
     }
+    // What came of a file of a person that did not come whole: the part its transfer wrote is the
+    // app's, wherever it is, while it is as the transfer left it.
+    if (isPartPath(file.filePath)) {
+        return isOwnPart(file.stamp, fileStampAt(file.filePath));
+    }
     return !file.placeChosen
            && fileUntouchedAt(file.filePath, file.stamp.bytes, file.stamp.modifiedMs);
 }

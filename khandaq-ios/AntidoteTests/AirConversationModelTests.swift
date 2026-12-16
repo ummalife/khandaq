@@ -8580,6 +8580,38 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(lakeWords.contains { $0.contains("At the lake") }, "the caption is not under it: \(lakeWords)")
     }
 
+    /// KHANDAQ (17.12.2026, "shown" of tools/forwards): what Saved Messages keep of one person stands in their run, a
+    /// file with its line and a text alike (one kept as Android keeps it, the name alone, too), and what they keep of
+    /// another person in a run of their own; our notes stand apart from both, as on Android and the desktop. Every row
+    /// kept there of somebody else was in one run, Amina's and Bilal's together.
+    func testWhatSavedMessagesKeepOfOnePersonStandsInTheirRun() throws {
+        let sea = try XCTUnwrap(ForwardLine.newForwardId())
+        let dune = try XCTUnwrap(ForwardLine.newForwardId())
+        let (screen, rows) = try conversation(savedMessages: true, [
+            .text("Buy dates", ours: true, id: nil),
+            .file("sea.jpg", ours: true, id: tag(sea, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Amina\nThe sea", ours: true, id: nil),
+            .text("\u{21AA} Amina\nIs the lesson at nine?", ours: true, id: nil),
+            .file("dune.jpg", ours: true, id: tag(dune, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Bilal\nThe dune", ours: true, id: nil),
+            .text("\u{21AA} Forwarded from Bilal\nSalam", ours: true, id: nil),
+            .text("\u{21AA} You\nSee you after Asr", ours: true, id: nil),
+        ], apart: 0.3)
+        let shown = [rows[0], rows[1], rows[3], rows[4], rows[6], rows[7]]
+        for line in [rows[2], rows[5]] {
+            XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try storage(of: line, in: screen)), "a line has a row")
+        }
+        XCTAssertEqual(try shown.map { try side(of: $0, in: screen) }, [.own, .other, .other, .other, .other, .own])
+        XCTAssertEqual(try shown.map { try place(of: $0, in: screen) },
+                       [.alone,
+                        AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                        AirBubbleRunPlace(joinsAbove: true, joinsBelow: false),
+                        AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                        AirBubbleRunPlace(joinsAbove: true, joinsBelow: false),
+                        .alone],
+                       "Amina's two in one run, Bilal's two in one of his own, ours apart from both")
+    }
+
     /// Nothing kept in Saved Messages went to anybody: no entry there shows a mark, on either side, as on Android and
     /// the desktop. A copy kept at the side of whom its line names, a voice note, a picture of ours, a circle and an
     /// album have none, as a note has none (found by hand: the copies at the other side showed two checks).
@@ -8756,6 +8788,10 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
 
     private func side(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> AirBubbleSide {
         return try XCTUnwrap(try cell(of: message, in: screen).bubble, "the entry has no bubble").side
+    }
+
+    private func place(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> AirBubbleRunPlace {
+        return try XCTUnwrap(try cell(of: message, in: screen).bubble, "the entry has no bubble").runPlace
     }
 
     /// The marks the entry of `message` shows: each mark of the entry that is drawn, nothing over it hidden.

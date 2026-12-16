@@ -233,8 +233,10 @@ extension ChatPreviewController {
             let saved = chat.isSavedMessages
             let person = saved ? nil : chat.friends.lastObject() as? OCTFriend
             let sides = messages.map { ChatPrivateController.rowSide(of: $0, inSavedMessages: saved) }
-            let runs = messages.indices.map {
-                AirRunKey(author: sides[$0] == .own ? "" : "peer", date: messages[$0].date(), standsAlone: false)
+            // KHANDAQ (17.12.2026, "shown" of tools/forwards): what Saved Messages keep of two people in two runs.
+            let runs = messages.map {
+                AirRunKey(author: ChatPrivateController.runAuthor(of: $0, inSavedMessages: saved), date: $0.date(),
+                          standsAlone: false)
             }
             return messages.indices.map { index in
                 let message = messages[index]

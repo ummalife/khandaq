@@ -4779,6 +4779,41 @@ extension ChatPrivateController {
         return row.side == .own ? .own : .other
     }
 
+    /// KHANDAQ (17.12.2026, docs/DESIGN-forward-multi.md 5.1, "shown" of tools/forwards): whose run the row of
+    /// `message` is in: ours, the person's, or in Saved Messages the run of whom its line names, a file kept there with
+    /// its line as a text kept there, so that what Saved Messages keep of one person stands in one run and of two people
+    /// in two, as on Android (AirTranscript.runAuthor) and the desktop. Every row there of somebody else was in one run.
+    fileprivate func runAuthor(of message: OCTMessageAbstract) -> String {
+        if chat.isSavedMessages, message.messageFile != nil, let line = lineOver(message) {
+            let text = MessageReplyHelper.plainBody(for: line) ?? line.messageText?.text ?? ""
+            let row = ForwardHeaders.lineSide(text: text, inSavedMessages: true, outgoing: message.isOutgoing())
+            return ChatPrivateController.keptRunAuthor(of: row)
+        }
+        return ChatPrivateController.runAuthor(of: message, inSavedMessages: chat.isSavedMessages)
+    }
+
+    /// The same for any chat with one person, or Saved Messages, by the text of a row alone: the runs the conversation
+    /// and the preview of a long press in the list draw alike (PARITY MSG-19).
+    static func runAuthor(of message: OCTMessageAbstract, inSavedMessages: Bool) -> String {
+        guard inSavedMessages, let text = message.messageText?.text else {
+            return rowSide(of: message, inSavedMessages: inSavedMessages) == .own ? "" : "peer"
+        }
+        return keptRunAuthor(of: ForwardHeaders.rowSide(text: MessageReplyHelper.parse(text).bodyText,
+                                                        inSavedMessages: true,
+                                                        outgoing: message.isOutgoing()))
+    }
+
+    /// The run of a row of Saved Messages as it stands: ours (""), or of whom its line names, with the group it names.
+    fileprivate static func keptRunAuthor(of row: ForwardHeaders.RowSide) -> String {
+        guard row.side == .other else {
+            return ""
+        }
+        guard case let .said(name, group)? = row.line else {
+            return "peer"
+        }
+        return "said:" + name + "\n" + (group ?? "")
+    }
+
     /// The time, and who wrote the entry for VoiceOver. KHANDAQ (owner, 01.12.2026, bubbles): with one person no name is
     /// drawn, the side says whose a bubble is.
     fileprivate func configureTranscriptEntry(_ entry: ChatMovableDateCellModel, message: OCTMessageAbstract, row: Int) {
@@ -4833,8 +4868,7 @@ extension ChatPrivateController {
         let message = messageEntry(atDisplayIndex: row).message
         // KHANDAQ (inbox #198): the moment its bubble shows (docs/MESSAGE-TIME-AND-EDITS.md 2.4).
         let date = message.shownDate()
-        let author = rowSide(of: message) == .own ? "" : "peer"
-        return AirRunKey(author: author, date: date, standsAlone: AirLargeEmoji.stands(in: message))
+        return AirRunKey(author: runAuthor(of: message), date: date, standsAlone: AirLargeEmoji.stands(in: message))
     }
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): a message that came, went or changed takes the bubbles beside it into its run

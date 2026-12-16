@@ -1044,10 +1044,12 @@ def glues():
     return [
         replies.glue("cases", "Every case of the reads and of the writes, through the client's own reader and writer.",
                      android=["every_case_of_the_reads", "every_case_of_the_writes"],
-                     desktop=["everyCaseOfTheReads", "everyCaseOfTheWrites"]),
+                     desktop=["everyCaseOfTheReads", "everyCaseOfTheWrites"],
+                     ios=["testEveryReadOfTheForwards", "testEveryWriteOfTheForwards"]),
         replies.glue("words", "The mark, the dot, the limits and every word of the contract read as it says.",
                      android=["the_words_of_the_contract_are_the_ones_of_this_port"],
-                     desktop=["theWordsOfTheContractAreTheOnesOfThisPort", "aHeaderIsWrittenInWordsEveryClientReads"]),
+                     desktop=["theWordsOfTheContractAreTheOnesOfThisPort", "aHeaderIsWrittenInWordsEveryClientReads"],
+                     ios=["testTheWordsOfTheForwards", "testTheHeaderLinesThisClientWrites"]),
         replies.glue("names",
                      "A forward names the author by the name they gave themselves, as this device knows them by their "
                      "key, never the alias they have here, else by the label of their key; ours by our own name, and "
@@ -1055,12 +1057,15 @@ def glues():
                      android=["a_person_is_named_by_the_name_they_gave_themselves",
                               "our_own_message_goes_under_our_name_and_into_saved_messages_without_a_header"],
                      desktop=["aForwardNamesItsAuthorByTheNameTheyGaveThemselves",
-                              "ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader"]),
+                              "ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader"],
+                     ios=["testAForwardHandsTheCoreTheHeaderAndTheWords",
+                          "testOurOwnNameGoesIntoTheHeaderOfAForwardCleaned", "testSavedMessagesKeepWhoseARowIs"]),
         replies.glue("you",
                      "Our word for us over a forward (\"Forwarded from you\") is shown, over a forward of ours that an "
                      "older version wrote, and never written: no forward says it, nor names anybody by a word for us.",
                      android=["the_word_for_you_is_shown_and_never_written"],
-                     desktop=["theWordForYouIsShownAndNeverWritten"]),
+                     desktop=["theWordForYouIsShownAndNeverWritten"],
+                     ios=["testOurWordForUsIsShownOverOursAndNeverWritten"]),
         replies.glue("nobody",
                      "A member nobody confirmed, and a service line, go as of nobody; the group goes into Saved Messages "
                      "only, and a line an older version kept there with a title alone says nobody to people.",
@@ -1068,15 +1073,20 @@ def glues():
                               "the_title_of_a_group_is_kept_here_and_goes_to_nobody",
                               "a_message_of_saved_messages_goes_to_people_without_the_title_in_it"],
                      desktop=["aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody",
-                              "theTitleOfAGroupGoesIntoSavedMessagesOnly"]),
+                              "theTitleOfAGroupGoesIntoSavedMessagesOnly"],
+                     # No version of iOS kept a title alone there: before 02.12.2026 it kept the words alone.
+                     ios=["testAServiceLineOfAGroupGoesAsOfNobody", "testSavedMessagesKeepWhoseARowIs"]),
         replies.glue("shown",
                      "A forward kept in Saved Messages stands at the side of whom it names, in their run, and the line "
                      "over a forward says whom its header names.",
                      android=["a_kept_forward_stands_at_the_side_of_whom_it_names_and_in_their_run",
                               "the_line_over_a_forward_says_whom_its_header_names"],
                      desktop=["aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun",
-                              "theLineOverAForwardSaysWhomItsHeaderNames"]),
-        # iOS (ForwardVectorsTests): its own entries, apart from those of the other clients.
+                              "theLineOverAForwardSaysWhomItsHeaderNames"],
+                     ios=["testTheSideOfARowOfSavedMessages", "testWhatSavedMessagesKeepOfOnePersonStandsInTheirRun",
+                          "testEveryReadOfTheForwards"]),
+        # iOS (ForwardVectorsTests): its own entries besides, as its tests split the letters above (each names them
+        # too since 17.12.2026).
         replies.glue("lines", "The mark, the dot, the limits and the words of every language are those of the "
                      "reference, and the line a client writes in its own words is read back as it was meant.",
                      ios=["testTheWordsOfTheForwards", "testTheHeaderLinesThisClientWrites"]),

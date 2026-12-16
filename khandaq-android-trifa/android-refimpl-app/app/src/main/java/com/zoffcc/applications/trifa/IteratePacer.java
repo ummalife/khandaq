@@ -14,29 +14,39 @@ package com.zoffcc.applications.trifa;
  * and an onion relay of others, so each Khandaq phone on an onion path adds its sleep. A request passes three relays,
  * then the node it is for, and the answer the same three back to us, who read it: 8 sleeps when all of them are
  * phones in economy mode (6 relays, the node asked and our own read). toxcore gives a new path up when it has no answer
- * in ONION_PATH_FIRST_TIMEOUT, 4 s. At 250 ms that worst case is 2 s and the average 1 s; at a second it was 8 s.
+ * in ONION_PATH_FIRST_TIMEOUT, 4 s. At 200 ms that worst case is 1.6 s and the average 0.8 s; at a second it was 8 s.
  *
- * <p>It is entered only with the app in the background or the screen off, and only with no call, no file data
- * moving either way in the last {@link #HOLD_MS}, nothing of ours still being sent, and none of the events below in
- * their hold. A group that connects or mends its mesh does not keep it off: its handshakes repeat every few seconds,
- * so a quarter of a second between iterations costs it little while nobody looks; in full mode it gets its 20 ms.
+ * <p>It is entered only with the app in the background, the screen off, or the chat list alone on the screen (PWR-01,
+ * inbox #87: no chat open, no other screen of ours started; {@link #setOnlyTheList}), and only with no call, no file
+ * data moving either way in the last {@link #HOLD_MS}, nothing of ours still being sent, and none of the events below
+ * in their hold. On the list a text that comes waits one sleep at most before toxcore reads it; an open chat keeps the
+ * full mode, and coming back from it to the list holds the full mode {@link #HOLD_MS}. A group that connects or mends
+ * its mesh does not keep it off: its handshakes repeat every few seconds, so a fifth of a second between iterations
+ * costs it little while nobody looks; in full mode it gets its 20 ms.
  *
  * <p>It is left at once (the caller cuts the sleep short, {@link IterateSleeper}) on a push ({@link #PUSH_HOLD_MS}),
- * an incoming call, a network change, the screen coming on, the app coming to the front or a reconnect the user
- * asked for ({@link #HOLD_MS} each). A message, a file offer or a receipt with a friend, in or out, writes the Message
- * table, which holds full mode {@link #HOLD_MS} from the next tick; a text that comes from a friend holds it from the
- * tick that reads it ({@link Wake#MESSAGE}, PWR-01), so that its receipt goes out at once and not one economy sleep
- * later; a call is full mode for as long as it lasts. A
- * group's message holds it only by {@link #groupMessageHolds}: the messages of public groups (Khandaq Community and the
- * others) come at the economy cadence all the same, with their notification as always. It does not depend on push:
- * without push, friends see us online all the same.
+ * an incoming call, a network change, the screen coming on, the app coming to the front, a screen of ours other than
+ * the list opening (for as long as it is started), coming back to the list from one, or a reconnect the user asked for
+ * ({@link #HOLD_MS} each). A message, a file offer or a receipt with a friend, in or out, writes the Message table,
+ * which holds full mode {@link #HOLD_MS} from the next tick; a text that comes from a friend holds it from the tick
+ * that reads it ({@link Wake#MESSAGE}, PWR-01), so that its receipt goes out at once and not one economy sleep later;
+ * a call is full mode for as long as it lasts. A group's message holds it only by {@link #groupMessageHolds}: the
+ * messages of public groups (Khandaq Community and the others) come at the economy cadence all the same, with their
+ * notification as always. It does not depend on push: without push, friends see us online all the same.
  *
  * <p>The setters and {@link #wake} are safe from any thread; {@link #sleepMs} is for the tox thread.
  */
 final class IteratePacer
 {
-    /** The economy sleep, whatever the screen does: see the class comment. */
-    static final long ECO_MS = 250L;
+    /**
+     * The economy sleep, whatever the screen does: see the class comment. Below 250 ms on purpose (PWR-01, inbox
+     * #87): toxcore acknowledges a packet that came at once only when it counts more than CRYPTO_PACKET_MIN_RATE (4)
+     * packets a second, counted over the time between two iterations (net_crypto.c, send_crypto_packets). One packet
+     * in 250 ms is 4.0, which is not more than 4, and its receipt then waits for the request that goes once a second
+     * (CRYPTO_SEND_PACKET_INTERVAL); one in about 205 ms is 4.9. A sleep that runs long only brings back the receipt
+     * of 250 ms.
+     */
+    static final long ECO_MS = 200L;
     static final long HOLD_MS = 30_000L;
     static final long PUSH_HOLD_MS = 60_000L;
 
@@ -88,6 +98,7 @@ final class IteratePacer
     private volatile boolean enabled = true;
     private volatile boolean uiVisible = false;
     private volatile boolean screenOn = true;
+    private volatile boolean onlyTheList = false;
     private long holdUntilMs = 0L;
     private volatile Mode lastMode = Mode.FULL;
     private volatile long lastSleepMs = 0L;
@@ -111,6 +122,20 @@ final class IteratePacer
         {
             hold(nowMs, HOLD_MS);
         }
+    }
+
+    /**
+     * Whether the chat list is the only screen of ours that is started: no chat, no call and no other screen. Coming
+     * back to it from another screen holds full mode; any other screen ends the economy mode at once (the caller cuts
+     * the sleep short).
+     */
+    void setOnlyTheList(final boolean only, final long nowMs)
+    {
+        if (only && !onlyTheList)
+        {
+            hold(nowMs, HOLD_MS);
+        }
+        onlyTheList = only;
     }
 
     /** The screen came on or went off. Coming on holds full mode. */
@@ -193,7 +218,7 @@ final class IteratePacer
 
     private boolean economyAllowed(final Facts f, final long nowMs)
     {
-        if (!enabled || (uiVisible && screenOn))
+        if (!enabled || (uiVisible && screenOn && !onlyTheList))
         {
             return false;
         }
@@ -213,7 +238,7 @@ final class IteratePacer
     String describe()
     {
         return "economy_loop=" + (enabled ? "on" : "off") + " mode=" + lastMode + " sleep_ms=" + lastSleepMs
-               + " ui_visible=" + uiVisible + " screen_on=" + screenOn;
+               + " only_the_list=" + onlyTheList + " ui_visible=" + uiVisible + " screen_on=" + screenOn;
     }
 
     Mode lastMode()

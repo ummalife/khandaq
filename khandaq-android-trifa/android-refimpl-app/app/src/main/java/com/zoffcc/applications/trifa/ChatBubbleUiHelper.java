@@ -1296,40 +1296,16 @@ final class ChatBubbleUiHelper
                 context.getResources().getDisplayMetrics());
         icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf));
         icon.invalidate();
+        // KHANDAQ (ANR, 16.12.2026): a photo still on its way for the row this icon showed before is not this row's.
+        DrawerPhotos.forget(icon);
 
         if (!VFS_ENCRYPT || avatarLookupPubkey == null || avatarLookupPubkey.compareTo("-1") == 0)
         {
             return;
         }
 
-        if (isSelf)
-        {
-            try
-            {
-                final String fname = HelperGeneric.get_vfs_image_filename_own_avatar();
-                if (fname == null)
-                {
-                    return;
-                }
-
-                final info.guardianproject.iocipher.File avatarFile = new info.guardianproject.iocipher.File(fname);
-                if (avatarFile.length() <= 0)
-                {
-                    return;
-                }
-
-                final RequestOptions glideOptions = new RequestOptions().centerCrop();
-                GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).skipMemoryCache(
-                        false).apply(glideOptions).into(icon);
-            }
-            catch (Exception ignored)
-            {
-            }
-            return;
-        }
-
         // KHANDAQ (inbox #81): a member we traded IDs with through the group shows the contact's photo.
-        final AvatarMeta linked = AirMemberContacts.photoOf(groupId, peerPubkey);
+        final AvatarMeta linked = isSelf ? null : AirMemberContacts.photoOf(groupId, peerPubkey);
         if (linked != null)
         {
             try
@@ -1347,36 +1323,53 @@ final class ChatBubbleUiHelper
             return;
         }
 
+        // KHANDAQ (ANR, 16.12.2026, Play "Input dispatching timed out" in ConferenceCustomDrawerPeerItem.bindView): the
+        // friend row (your own photo's name in g_opts) and the size of the photo's file in the encrypted store are
+        // read off the main thread (DrawerPhotos), not here at every layout of the drawer. The photo found for this
+        // row before goes over the tile at once (Glide's memory has it); the lookup changes it only when it changed.
+        final DrawerPhotos.Photo known = DrawerPhotos.known(avatarLookupPubkey, isSelf);
+        if (known != null)
+        {
+            show_drawer_photo(icon, known);
+        }
+        DrawerPhotos.send(icon, avatarLookupPubkey, isSelf, known, photo -> {
+            if (photo != null)
+            {
+                show_drawer_photo(icon, photo);
+                return;
+            }
+            try
+            {
+                GlideApp.with(context).clear(icon);
+                icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf));
+            }
+            catch (Exception ignored)
+            {
+                // Glide refuses a screen that is going away.
+            }
+        });
+    }
+
+    /** A photo DrawerPhotos found for a row of the members' drawer, over its tile, as the row loaded it before. */
+    private static void show_drawer_photo(final ImageView icon, final DrawerPhotos.Photo photo)
+    {
         try
         {
-            final java.util.List<FriendList> friends = orma.selectFromFriendList().tox_public_key_stringEq(
-                    avatarLookupPubkey).toList();
-            if (friends.isEmpty())
-            {
-                return;
-            }
-
-            final FriendList friend = friends.get(0);
-            if (!shouldLoadVfsAvatar(friend))
-            {
-                return;
-            }
-
-            final info.guardianproject.iocipher.File avatarFile =
-                    new info.guardianproject.iocipher.File(friend.avatar_pathname + "/" + friend.avatar_filename);
-            if (avatarFile.length() <= 0)
-            {
-                return;
-            }
-
             final RequestOptions glideOptions = new RequestOptions().centerCrop();
-            GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
-                    new com.bumptech.glide.signature.StringSignatureZ(
-                            "_drawer_avatar_" + friend.avatar_pathname + "/" + friend.avatar_filename + "_" +
-                                    friend.avatar_update_timestamp)).skipMemoryCache(false).apply(glideOptions).into(icon);
+            final info.guardianproject.iocipher.File avatarFile = new info.guardianproject.iocipher.File(photo.path);
+            if (photo.signature == null)
+            {
+                GlideApp.with(icon.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                        .skipMemoryCache(false).apply(glideOptions).into(icon);
+                return;
+            }
+            GlideApp.with(icon.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
+                    new com.bumptech.glide.signature.StringSignatureZ(photo.signature)).skipMemoryCache(false).apply(
+                    glideOptions).into(icon);
         }
         catch (Exception ignored)
         {
+            // Glide refuses a screen that is going away: the tile stays.
         }
     }
 

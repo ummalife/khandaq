@@ -802,6 +802,14 @@ private final class ChatFileEntryElement: UIAccessibilityElement {
     }
 }
 
+extension ChatGenericFileCell: ChatPressedLinkFinding {
+    /// KHANDAQ (MSG-17): the address of the link of the caption under `point`, in the cell's coordinates, as a text's
+    /// (BubbleView.link(at:)); nil off a link and for a file without words.
+    func link(at point: CGPoint) -> String? {
+        return bubbleView.link(at: convert(point, to: bubbleView))
+    }
+}
+
 // ChatEditable
 extension ChatGenericFileCell {
     override func shouldShowMenu() -> Bool {

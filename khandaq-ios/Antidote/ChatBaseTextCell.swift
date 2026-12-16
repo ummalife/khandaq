@@ -219,7 +219,15 @@ extension ChatBaseTextCell {
     }
 }
 
-extension ChatBaseTextCell {
+/// KHANDAQ (MSG-17, docs/LINKS.md section 16): a row whose words can hold the link a long press is on, for Copy Link:
+/// a text (ChatBaseTextCell), and the caption of a photo, a video, a file or an album (ChatGenericFileCell). The menu
+/// asked a text alone, and of a caption with several links Copy Link took the first, whichever was pressed.
+protocol ChatPressedLinkFinding: AnyObject {
+    /// The address of the link under `point`, in the row's coordinates; nil off a link.
+    func link(at point: CGPoint) -> String?
+}
+
+extension ChatBaseTextCell: ChatPressedLinkFinding {
     /// KHANDAQ (01.12.2026): the address of the link under `point`, in the cell's coordinates (BubbleView.link(at:)).
     func link(at point: CGPoint) -> String? {
         return bubbleView.link(at: convert(point, to: bubbleView))

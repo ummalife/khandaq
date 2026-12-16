@@ -553,16 +553,16 @@
 
         <!-- The controls in the thumb zone, each a column of the same width: Microphone, Speaker, Camera, Flip
              and End on a call, 60 circles; Decline, With video and Answer while it rings, 64 circles (the Decline
-             column moves to the start then, CallingActivity.place_call_row). The words under the circles stay on
-             one line, smaller where a language needs it (calls stage, R7), and TalkBack reads each button by the
-             same words. KHANDAQ (redesign v2, C07): the kit's call controls, call-control at rest. -->
-        <LinearLayout
+             column moves to the start then; the circles follow the state in AirCallStageController). The words
+             under the circles stay on one line, smaller where a language needs it (calls stage, R7), and TalkBack
+             reads each button by the same words. KHANDAQ (redesign v2, C07): the kit's call controls, call-control
+             at rest; where large text leaves the words no room even so, the controls of a call stand two to a row,
+             each circle at the tap size with its words beside it (AirCallControlRow). -->
+        <com.zoffcc.applications.trifa.AirCallControlRow
             android:id="@+id/bottom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:baselineAligned="false"
-            android:orientation="horizontal"
             android:paddingStart="@dimen/kq_space_8"
             android:paddingTop="@dimen/kq_space_20"
             android:paddingEnd="@dimen/kq_space_8"
@@ -570,9 +570,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_mic_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -603,9 +602,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_speaker_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -640,9 +638,8 @@
                  our picture in a call that goes with sound alone and stops it in a video call. -->
             <LinearLayout
                 android:id="@+id/air_call_camera_switch_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
@@ -674,9 +671,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_camera_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -708,9 +704,8 @@
             <!-- The expert "misc" button (Settings, X_misc_button_enabled); off by default. -->
             <LinearLayout
                 android:id="@+id/air_call_misc_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
@@ -735,9 +730,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_video_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
@@ -769,9 +763,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_answer_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -802,9 +795,8 @@
 
             <LinearLayout
                 android:id="@+id/air_call_decline_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -834,6 +826,6 @@
                     android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
-        </LinearLayout>
+        </com.zoffcc.applications.trifa.AirCallControlRow>
     </LinearLayout>
 </FrameLayout>

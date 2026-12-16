@@ -409,6 +409,23 @@ public class AirCallStageTest
         assertEquals(10f, AirCallStage.labelSize(12.5f, 10f, 160f, 72f), EPS);
     }
 
+    /**
+     * C07 (redesign v2, the kit's large text): two to a row once the widest words, at R7's smallest share, still do
+     * not fit their column of the one row; never while a call rings.
+     */
+    @Test
+    public void theControlsStandTwoToARowOnlyWhereTheirWordsHaveNoRoom()
+    {
+        // 100 px of words in a column of 90: R7 takes them to 80 and they fit.
+        assertFalse(AirCallStage.controlsInTwoRows(false, 100f, 0.8f, 90f));
+        assertFalse(AirCallStage.controlsInTwoRows(false, 100f, 0.8f, 80f));
+        // 200 % text: 200 px at 80 % is 160, more than 90.
+        assertTrue(AirCallStage.controlsInTwoRows(false, 200f, 0.8f, 90f));
+        assertFalse("a ringing call keeps its row of three", AirCallStage.controlsInTwoRows(true, 200f, 0.8f, 90f));
+        assertFalse("no words, nothing to fit", AirCallStage.controlsInTwoRows(false, 0f, 0.8f, 90f));
+        assertFalse("no room known yet", AirCallStage.controlsInTwoRows(false, 200f, 0.8f, 0f));
+    }
+
     @Test
     public void thePersonStandsInTheMiddleOnlyWithNoVideoEitherWay()
     {

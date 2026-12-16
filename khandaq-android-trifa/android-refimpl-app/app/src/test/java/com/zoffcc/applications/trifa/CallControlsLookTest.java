@@ -72,9 +72,12 @@ public class CallControlsLookTest
             assertTrue(id, view(layout, id).contains("android:layout_width=\"@dimen/kq_size_call_button_incoming\""));
             assertTrue(id, view(layout, id).contains("android:layout_height=\"@dimen/kq_size_call_button_incoming\""));
         }
-        final String row = read(JAVA + "CallingActivity.java");
-        assertTrue(row.contains("place_call_row(row, ringing);"));
-        assertTrue(row.contains("ringing ? R.dimen.kq_size_call_button_incoming : R.dimen.kq_size_call_button"));
+        assertTrue(read(JAVA + "CallingActivity.java").contains("call_stage.setRinging(ringing);"));
+        final String stage = read(JAVA + "AirCallStageController.java");
+        assertTrue(stage.contains("final int side = twoRows ? tapSide : (ringing ? ringSide : callSide);"));
+        assertTrue(stage.contains("callSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button);"));
+        assertTrue(stage.contains("ringSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button_incoming);"));
+        assertTrue(stage.contains("tapSide = res.getDimensionPixelSize(R.dimen.kq_size_target_android);"));
         assertEquals("60dp", dimen("kq_size_call_button"));
         assertEquals("64dp", dimen("kq_size_call_button_incoming"));
     }
@@ -108,6 +111,19 @@ public class CallControlsLookTest
         final String glyph = read(RES + "color/air_call_switch_glyph.xml");
         assertTrue(glyph.contains("<item android:color=\"?attr/kqCallGround\" android:state_activated=\"true\" />"));
         assertTrue(glyph.contains("<item android:color=\"?attr/kqFixedWhite\" />"));
+    }
+
+    /** Large text: the controls of a call two to a row, the rule AirCallStage's, the row AirCallControlRow. */
+    @Test
+    public void large_text_puts_the_controls_two_to_a_row() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling.xml");
+        assertTrue(layout.contains("<com.zoffcc.applications.trifa.AirCallControlRow\n"
+                                   + "            android:id=\"@+id/bottom\""));
+        final String stage = read(JAVA + "AirCallStageController.java");
+        assertTrue(stage.contains("AirCallStage.controlsInTwoRows(ringing, widest, LABEL_MIN_SHARE, "
+                                  + "inner / (float) shown)"));
+        assertTrue(stage.contains("row.setColumns(twoRows ? 2 : 0);"));
     }
 
     @Test

@@ -24,7 +24,6 @@ import org.khandaq.messenger.R;
 
 import android.content.res.Configuration;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import android.Manifest;
 import android.annotation.TargetApi;
@@ -1541,7 +1540,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
                 row.addView(declineColumn, ringing ? 0 : row.getChildCount());
             }
         }
-        place_call_row(row, ringing);
+        // KHANDAQ (redesign v2, C07): the circles, paddings and columns of the row follow the state (call stage).
+        if (call_stage != null)
+        {
+            call_stage.setRinging(ringing);
+        }
         final int word = ringing ? R.string.air_call_decline : R.string.air_call_end;
         if (decline_button != null)
         {
@@ -1550,35 +1553,6 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (call_decline_label != null)
         {
             call_decline_label.setText(word);
-        }
-    }
-
-    /**
-     * KHANDAQ (redesign v2, C07): the row as the kit draws it: 60 circles on a call, 64 while it rings (Decline, With
-     * video, Answer), and the row's own paddings of each (20 over it; 8 at the sides and 14 under it on a call, 20 and
-     * 32 while it rings). Decline and End are one button, so its circle follows the state.
-     */
-    private void place_call_row(@Nullable final ViewGroup row, final boolean ringing)
-    {
-        if (decline_button != null)
-        {
-            final int side = getResources().getDimensionPixelSize(
-                    ringing ? R.dimen.kq_size_call_button_incoming : R.dimen.kq_size_call_button);
-            final ViewGroup.LayoutParams lp = decline_button.getLayoutParams();
-            if ((lp != null) && ((lp.width != side) || (lp.height != side)))
-            {
-                lp.width = side;
-                lp.height = side;
-                decline_button.setLayoutParams(lp);
-            }
-        }
-        if (row != null)
-        {
-            final int top = getResources().getDimensionPixelSize(R.dimen.kq_space_20);
-            final int sides = getResources().getDimensionPixelSize(ringing ? R.dimen.kq_space_20 : R.dimen.kq_space_8);
-            final int bottom = getResources().getDimensionPixelSize(ringing ? R.dimen.kq_space_32
-                                                                            : R.dimen.kq_space_14);
-            row.setPaddingRelative(sides, top, sides, bottom);
         }
     }
 

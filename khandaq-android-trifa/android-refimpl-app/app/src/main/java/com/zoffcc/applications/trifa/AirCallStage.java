@@ -526,6 +526,21 @@ final class AirCallStage
         return Math.max(minSize, size * room / wordsWidth);
     }
 
+    /**
+     * C07 (redesign v2, the kit's large text): the controls of a call stand in two columns, each circle at the tap size
+     * with its words beside it, when the words of one of them, at the smallest R7 lets them take, still do not fit the
+     * column they have in one row. A ringing call keeps its row of three, whose circles stay large to answer.
+     *
+     * @param widestWords the widest words of the shown controls at their own size, px
+     * @param minShare    R7's smallest share of a label's size
+     * @param columnRoom  the room of the words in one column of the row as one row, px
+     */
+    static boolean controlsInTwoRows(final boolean ringing, final float widestWords, final float minShare,
+                                     final float columnRoom)
+    {
+        return !ringing && (widestWords > 0f) && (columnRoom > 0f) && (widestWords * minShare > columnRoom);
+    }
+
     /** R6: which picture is big. A tap swaps them, another one swaps them back; the corner stays. */
     static final class Tiles
     {

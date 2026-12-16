@@ -25,6 +25,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.animation.AnimationUtils;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -53,7 +54,9 @@ import java.util.List;
  * - The box can be dragged; let go, it lands in the corner it was thrown at. A tap swaps the two pictures and a
  *   second tap swaps them back. A long press makes it bigger, as #130 did (R6).
  * - The words under the circles stay on one line, smaller where a language needs it, and the row keeps to 384 dp
- *   in the middle of a wide screen (R7).
+ *   in the middle of a wide screen (R7). KHANDAQ (redesign v2, C07): 60 circles on a call and 64 while it rings;
+ *   where large text leaves the words no room even so, the controls of a call stand two to a row, each circle at the
+ *   tap size with its words beside it (AirCallStage.controlsInTwoRows).
  * - The header carries a soft shadow over the picture, and the timer is in tabular figures (R8). With no video
  *   either way the header stands in the middle with the person's tile (R9).
  *
@@ -80,7 +83,7 @@ final class AirCallStageController
     private final View headZone;
     private final LinearLayout head;
     private final FrameLayout avatarSlot;
-    private final ViewGroup row;
+    private final AirCallControlRow row;
     private final List<TextView> labels = new ArrayList<>();
     private final List<Float> labelSizes = new ArrayList<>();
     private final float density;
@@ -135,6 +138,20 @@ final class AirCallStageController
     @Nullable
     private String avatarKey = null;
     private int avatarSide = 0;
+    /** C07: the call rings (Decline, With video, Answer) or goes on; the row's circles and paddings follow. */
+    private boolean ringing = false;
+    /** C07: the controls of a call two to a row, for large text. */
+    private boolean twoRows = false;
+    private final int callSide;
+    private final int ringSide;
+    private final int tapSide;
+    private final int labelTop;
+    private final int labelStart;
+    private final int rowTop;
+    private final int callSides;
+    private final int callBottom;
+    private final int ringSides;
+    private final int ringBottom;
     /** The view that has the small tile's touch, clicks and TalkBack actions now. */
     @Nullable
     private View wiredSmall = null;
@@ -157,6 +174,17 @@ final class AirCallStageController
         gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
         radius = res.getDimension(R.dimen.kq_radius_card);
         tileZ = res.getDimension(R.dimen.kq_space_2);
+        callSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button);
+        ringSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button_incoming);
+        tapSide = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        labelTop = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        labelStart = res.getDimensionPixelSize(R.dimen.kq_space_6);
+        rowTop = res.getDimensionPixelSize(R.dimen.kq_space_20);
+        callSides = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        callBottom = res.getDimensionPixelSize(R.dimen.kq_space_14);
+        ringSides = res.getDimensionPixelSize(R.dimen.kq_space_20);
+        ringBottom = res.getDimensionPixelSize(R.dimen.kq_space_32);
+        row.setRowGap(res.getDimensionPixelSize(R.dimen.kq_space_10));
         final boolean rtl = res.getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         tiles = new AirCallStage.Tiles(AirCallStage.defaultCorner(rtl));
 
@@ -266,6 +294,21 @@ final class AirCallStageController
         loader.start();
     }
 
+    /**
+     * C07: the call rings or goes on. The row takes the kit's circles and paddings of each at once: 64 circles while
+     * it rings, with 20 at its sides and 32 under it; 60 on a call, with 8 and 14 (20 over it in both).
+     */
+    void setRinging(final boolean ringing)
+    {
+        this.ringing = ringing;
+        if (ringing)
+        {
+            twoRows = false;
+        }
+        applyRow();
+        requestRelayout();
+    }
+
     /** Picture in picture shows the other person alone; the pictures swap back on the way in (R6). */
     void setPictureInPicture(final boolean on)
     {
@@ -311,6 +354,7 @@ final class AirCallStageController
         final boolean theirs = remote.hasStagePicture();
         placeHeader(AirCallStage.personInMiddle(theirs, own));
         capRow(w);
+        fitRow(w);
         if (!swappable || pictureInPicture || !own || !theirs)
         {
             tiles.unswap();
@@ -504,6 +548,146 @@ final class AirCallStageController
             {
                 label.setTextSize(TypedValue.COMPLEX_UNIT_PX, fitted);
             }
+        }
+    }
+
+    /**
+     * C07: one row, or two to a row where the widest words of the shown controls, at the smallest R7 lets them take,
+     * do not fit the column they have in one row. Measured at the words' own sizes in the row's width as capRow
+     * gives it, so the choice does not swing with what it changes.
+     */
+    private void fitRow(final int stageW)
+    {
+        final int cap = Math.round(AirCallStage.ROW_MAX_DP * density) + row.getPaddingLeft() + row.getPaddingRight();
+        final int inner = Math.min(stageW - safe.left - safe.right, cap) - row.getPaddingLeft()
+                          - row.getPaddingRight();
+        final TextPaint paint = new TextPaint();
+        int shown = 0;
+        float widest = 0f;
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            final View column = row.getChildAt(i);
+            if (column.getVisibility() == View.GONE)
+            {
+                continue;
+            }
+            shown++;
+            final TextView label = labelOf(column);
+            if ((label == null) || (label.length() == 0))
+            {
+                continue;
+            }
+            final int at = labels.indexOf(label);
+            paint.set(label.getPaint());
+            paint.setTextSize((at >= 0) ? labelSizes.get(at) : label.getTextSize());
+            widest = Math.max(widest, paint.measureText(label.getText(), 0, label.length()));
+        }
+        if ((shown == 0) || (inner <= 0))
+        {
+            return;
+        }
+        final boolean two = AirCallStage.controlsInTwoRows(ringing, widest, LABEL_MIN_SHARE, inner / (float) shown);
+        if (two != twoRows)
+        {
+            twoRows = two;
+            applyRow();
+        }
+    }
+
+    /** The words of a control's column; the expert button's empty pad is none. */
+    @Nullable
+    private static TextView labelOf(final View column)
+    {
+        if (!(column instanceof ViewGroup))
+        {
+            return null;
+        }
+        final ViewGroup group = (ViewGroup) column;
+        for (int i = 0; i < group.getChildCount(); i++)
+        {
+            final View child = group.getChildAt(i);
+            if ((child instanceof TextView) && (child.getId() != R.id.misc_button_pad))
+            {
+                return (TextView) child;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * C07: the row as the state and the words want it: its paddings, so many controls to a row, each column a circle
+     * over its words or, two to a row, a circle at the tap size with its words beside it. Changes only what differs.
+     */
+    private void applyRow()
+    {
+        row.setColumns(twoRows ? 2 : 0);
+        final int sides = ringing ? ringSides : callSides;
+        final int bottom = ringing ? ringBottom : callBottom;
+        if ((row.getPaddingStart() != sides) || (row.getPaddingEnd() != sides) || (row.getPaddingTop() != rowTop)
+            || (row.getPaddingBottom() != bottom))
+        {
+            row.setPaddingRelative(sides, rowTop, sides, bottom);
+        }
+        final int side = twoRows ? tapSide : (ringing ? ringSide : callSide);
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            if (!(row.getChildAt(i) instanceof LinearLayout))
+            {
+                continue;
+            }
+            final LinearLayout column = (LinearLayout) row.getChildAt(i);
+            final int orientation = twoRows ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL;
+            if (column.getOrientation() != orientation)
+            {
+                column.setOrientation(orientation);
+            }
+            column.setGravity(twoRows ? (Gravity.START | Gravity.CENTER_VERTICAL) : Gravity.CENTER_HORIZONTAL);
+            for (int j = 0; j < column.getChildCount(); j++)
+            {
+                final View child = column.getChildAt(j);
+                if (child instanceof ImageButton)
+                {
+                    sizeCircle(child, side);
+                }
+                else if ((child instanceof TextView) && (child.getId() != R.id.misc_button_pad))
+                {
+                    placeLabel((TextView) child);
+                }
+            }
+        }
+    }
+
+    private static void sizeCircle(final View button, final int side)
+    {
+        final ViewGroup.LayoutParams lp = button.getLayoutParams();
+        if ((lp.width != side) || (lp.height != side))
+        {
+            lp.width = side;
+            lp.height = side;
+            button.setLayoutParams(lp);
+        }
+    }
+
+    /** Under the circle, centred, 8 under it; or beside it, 6 after it, at the start of the rest of the column. */
+    private void placeLabel(final TextView label)
+    {
+        final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) label.getLayoutParams();
+        final int width = twoRows ? 0 : ViewGroup.LayoutParams.MATCH_PARENT;
+        final float weight = twoRows ? 1f : 0f;
+        final int start = twoRows ? labelStart : 0;
+        final int top = twoRows ? 0 : labelTop;
+        if ((lp.width != width) || (lp.weight != weight) || (lp.getMarginStart() != start) || (lp.topMargin != top))
+        {
+            lp.width = width;
+            lp.weight = weight;
+            lp.setMarginStart(start);
+            lp.topMargin = top;
+            label.setLayoutParams(lp);
+        }
+        final int gravity = twoRows ? (Gravity.START | Gravity.CENTER_VERTICAL) : Gravity.CENTER;
+        if (label.getGravity() != gravity)
+        {
+            label.setGravity(gravity);
         }
     }
 

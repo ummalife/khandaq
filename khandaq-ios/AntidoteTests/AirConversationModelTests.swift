@@ -8474,6 +8474,36 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(seaWords.contains { $0.contains("The sea") }, "\(seaWords)")
     }
 
+    /// KHANDAQ (16.12.2026, G5): an album kept in Saved Messages with its line, under tags that say so, draws it over
+    /// its grid and stands at the side of whom it names; one of ours kept there with its caption stands at ours.
+    func testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames() throws {
+        let theirs = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let ours = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let line = ForwardLine.forwardedAlbum(try XCTUnwrap(theirs.captionId))
+        let (screen, rows) = try conversation(savedMessages: true, [
+            .file("garden_0.jpg", ours: true, id: ForwardLine.forwardedAlbum(theirs.itemIds[0])),
+            .file("garden_1.jpg", ours: true, id: ForwardLine.forwardedAlbum(theirs.itemIds[1])),
+            .text("\u{21AA} Forwarded from Amina\nThe garden", ours: true, id: line),
+            .file("lake_0.jpg", ours: true, id: ours.itemIds[0]),
+            .file("lake_1.jpg", ours: true, id: ours.itemIds[1]),
+            .text("At the lake", ours: true, id: ours.captionId),
+        ], apart: 0.3)
+        let (garden, gardenLine, lake) = (rows[0], rows[2], rows[3])
+        XCTAssertTrue(try cell(of: garden, in: screen) is ChatAlbumCell, "the album is drawn as its files")
+        XCTAssertTrue(try cell(of: lake, in: screen) is ChatAlbumCell, "the album of ours is drawn as its files")
+        XCTAssertEqual(screen.lineOver(garden)?.uniqueIdentifier, gardenLine.uniqueIdentifier, "the album has no line")
+        XCTAssertNil(screen.lineOver(lake), "the album of ours has a line")
+        XCTAssertEqual(try side(of: garden, in: screen), .other, "the album stands as ours")
+        XCTAssertEqual(try side(of: lake, in: screen), .own)
+        let gardenWords = try words(of: garden, in: screen)
+        XCTAssertTrue(gardenWords.contains(forwardedFrom("Amina")), "\(gardenWords)")
+        XCTAssertTrue(gardenWords.contains { $0.contains("The garden") }, "\(gardenWords)")
+        XCTAssertFalse(gardenWords.contains { $0.contains("\u{21AA}") },
+                       "the mark of the wire is drawn: \(gardenWords)")
+        let lakeWords = try words(of: lake, in: screen)
+        XCTAssertTrue(lakeWords.contains { $0.contains("At the lake") }, "the caption is not under it: \(lakeWords)")
+    }
+
     /// Nothing kept in Saved Messages went to anybody: no entry there shows a mark, on either side, as on Android and
     /// the desktop. A copy kept at the side of whom its line names, a voice note, a picture of ours, a circle and an
     /// album have none, as a note has none (found by hand: the copies at the other side showed two checks).

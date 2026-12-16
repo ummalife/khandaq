@@ -462,6 +462,68 @@ final class ForwardVectorsTests: XCTestCase {
         try? FileManager.default.removeItem(atPath: copy)
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, the glue "again" of tools/forwards): a forward of a file
+    /// writes the header a text of its row writes, from the line it came with: ours under our name, and into Saved
+    /// Messages with no line; theirs under the name they gave themselves; a forward that came under the one it came
+    /// from, whatever its line says; a forward of ours goes on with its line; a member's file names its group into
+    /// Saved Messages only; a file kept in Saved Messages goes to people under whom its line names, without the group,
+    /// and one of ours kept there under our name, into Saved Messages again with no line.
+    func testAForwardedFileGoesWithTheLineATextOfItsRowWrites() throws {
+        let bed = try ForwardingBed(test: self)
+        let amina = try bed.friend(name: "Amina", alias: "Ami", key: String(repeating: "A1", count: 32))
+        let person = try bed.chat(with: amina)
+        let lessons = try bed.group(named: "Lessons")
+        let saved = try bed.savedMessages()
+        let source = try temporaryDirectory().appendingPathComponent("notes.pdf")
+        try Data("notes".utf8).write(to: source)
+        let theirs = try bed.file("notes.pdf", at: source.path, in: person, from: amina)
+        let ours = try bed.file("notes.pdf", at: source.path, in: person, from: amina)
+        let member = try bed.file("notes.pdf", at: source.path, in: lessons, from: amina)
+        let kept = try bed.file("notes.pdf", at: source.path, in: saved, from: amina)
+        let bilal = String(repeating: "B2", count: 32)
+        let realm: RLMRealm = bed.realmManager.realm
+        realm.beginWriteTransaction()
+        ours.senderUniqueIdentifier = nil
+        member.senderUniqueIdentifier = nil
+        member.groupSenderPeerId = 7
+        member.groupPrivatePeerPubkey = bilal
+        member.messageFile?.groupPeerName = "Bilal"
+        member.messageFile?.groupSenderPubkey = bilal
+        try realm.commitWriteTransaction()
+        func line(_ file: OCTMessageAbstract, _ came: String?, _ words: String?, toSaved: Bool) -> String {
+            guard let text = MessageForwarder.forwardedLine(of: file, lineText: came, words: words, toSaved: toSaved,
+                                                            manager: bed.manager, language: "en") else {
+                return "no line"
+            }
+            return Self.describeLine(text)
+        }
+        func said(_ name: String, in group: String? = nil, words: String = "") -> String {
+            return "header \(name.debugDescription) in \(String(describing: group)), words \(words.debugDescription)"
+        }
+        XCTAssertEqual(line(ours, nil, "The sea", toSaved: false), said("Yusuf", words: "The sea"))
+        XCTAssertEqual(line(ours, nil, "The sea", toSaved: true), "no line", "ours into Saved Messages: a line")
+        XCTAssertEqual(line(theirs, nil, nil, toSaved: false), said("Amina"), "not the name they gave themselves")
+        XCTAssertEqual(line(theirs, nil, nil, toSaved: true), said("Amina"))
+        XCTAssertEqual(line(theirs, "\u{21AA} Forwarded from Omar\nThe sea", "The sea", toSaved: false),
+                       said("Amina", words: "The sea"), "a forward that came names whom its line names")
+        XCTAssertEqual(line(ours, "\u{21AA} Forwarded from Omar", nil, toSaved: false), said("Omar"),
+                       "a forward of ours does not go on with its line")
+        XCTAssertEqual(line(ours, "\u{21AA} Forwarded from Omar", nil, toSaved: true), said("Omar"))
+        let memberToSaved = MessageForwarder.forwardedLine(of: member, lineText: nil, words: nil, toSaved: true,
+                                                           manager: bed.manager, language: "en")
+        XCTAssertEqual(memberToSaved.map { Self.describeLine($0) }, said("Bilal", in: "Lessons"),
+                       "a member's file goes into Saved Messages without its group")
+        XCTAssertEqual(line(member, nil, nil, toSaved: false), said("Bilal"),
+                       "a member's file names its group to people")
+        XCTAssertEqual(line(kept, memberToSaved, "Our trip", toSaved: false), said("Bilal", words: "Our trip"),
+                       "a file of Saved Messages names the group to people")
+        XCTAssertEqual(line(kept, memberToSaved, "Our trip", toSaved: true),
+                       said("Bilal", in: "Lessons", words: "Our trip"))
+        XCTAssertEqual(line(kept, nil, nil, toSaved: false), said("Yusuf"), "a file of ours kept there")
+        XCTAssertEqual(line(kept, nil, nil, toSaved: true), "no line",
+                       "a file of ours into Saved Messages again: a line")
+    }
+
     /// KHANDAQ (task 30, docs/VIDEO-MESSAGES.md section 6): a circle forwarded into Saved Messages is a new circle there,
     /// a new tag of its length and side, as a forward to anyone; it used to be kept as a video, with no id.
     func testACircleForwardedIntoSavedMessagesIsANewCircleThere() throws {

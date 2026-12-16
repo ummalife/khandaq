@@ -3697,7 +3697,12 @@
     "desktop": [
      "aForwardedFileIsKeptWithItsLineAndItsTag"
     ],
-    "ios": []
+    "ios": [
+     "testAForwardedFileGoesWithItsLineTiedToItByItsTag",
+     "testAnAlbumGoesWithItsLineUnderTagsThatSaySo",
+     "testAFileGoesWithTheLineItsRowWrites",
+     "testAnAlbumIsKeptInSavedMessagesAsAnAlbumWithItsLine"
+    ]
    }
   },
   {
@@ -3714,7 +3719,14 @@
      "inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s",
      "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
     ],
-    "ios": []
+    "ios": [
+     "testAForwardedPhotoOfAGroupSaysWhomItCameFromAndGoesWithItsLine",
+     "testAPersonsForwardedFilesFindTheirLinesByTheirTags",
+     "testInAGroupOnlyTheFirstTextOfItsAuthorWithin5sIsTheLine",
+     "testAForwardedAlbumDrawsItsLineOverItsGrid",
+     "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
+     "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
+    ]
    }
   },
   {
@@ -3727,7 +3739,10 @@
     "desktop": [
      "aForwardedFileGoesWithTheLineItsRowWrites"
     ],
-    "ios": []
+    "ios": [
+     "testAForwardedFileGoesWithTheLineATextOfItsRowWrites",
+     "testAFileGoesWithTheLineItsRowWrites"
+    ]
    }
   },
   {
@@ -3781,7 +3796,9 @@
    "khandaq-desktop/test/widget/notesform_test.cpp"
   ],
   "ios": [
-   "khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"
+   "khandaq-ios/AntidoteTests/ForwardVectorsTests.swift",
+   "khandaq-ios/AntidoteTests/ForwardPickerTests.swift",
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
   ]
  }
 }

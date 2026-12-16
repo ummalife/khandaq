@@ -137,6 +137,19 @@ class OCTSubmanagerObjectsMock: NSObject, OCTSubmanagerObjects {
         return message
     }
 
+    /// KHANDAQ (16.12.2026): a note kept under a msgV3 id, as objcTox keeps it: only an id of 64 hex digits.
+    func addSavedTextMessage(_ text: String!, msgv3HashHex: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
+        guard let message = addSavedTextMessage(text, to: chat) else {
+            return nil
+        }
+        if let id = msgv3HashHex, id.utf8.count == 64, id.allSatisfy({ $0.isHexDigit }) {
+            realm.beginWriteTransaction()
+            message.messageText?.msgv3HashHex = id.uppercased()
+            try? realm.commitWriteTransaction()
+        }
+        return message
+    }
+
     func addSavedFileMessage(withPath filePath: String!, fileName: String!, fileSize: OCTToxFileSize, fileUTI: String?, to chat: OCTChat!) -> OCTMessageAbstract! {
         return nil
     }

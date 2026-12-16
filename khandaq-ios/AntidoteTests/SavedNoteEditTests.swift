@@ -57,6 +57,25 @@ final class SavedNoteEditTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(tox).packets.count, 0, "an edit of a note went out to someone")
     }
 
+    /// KHANDAQ (16.12.2026): the caption of an album kept in Saved Messages is a note under the tag of its caption, its
+    /// msgV3 id; objcTox keeps an id only when it is one (64 hex digits), and the note is still edited in place only.
+    func testANoteKeptUnderAnIdKeepsItAndIsEditedInPlace() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let saved = try XCTUnwrap(realmManager.getOrCreateSavedMessagesChat())
+        let id = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true)?.captionId)
+        let caption = try XCTUnwrap(realmManager.addSavedTextMessage("The garden", msgv3HashHex: id.lowercased(),
+                                                                     to: saved))
+        XCTAssertEqual(hash(of: caption), id.uppercased())
+        let wrong = try XCTUnwrap(realmManager.addSavedTextMessage("The sea", msgv3HashHex: "not hex", to: saved))
+        XCTAssertEqual(hash(of: wrong), "")
+
+        try XCTUnwrap(chats).editMessage(caption, newText: "The garden in spring")
+
+        XCTAssertEqual(text(of: caption), "The garden in spring")
+        XCTAssertEqual(caption.value(forKey: "editPending") as? Bool, false, "a note waits to be delivered to nobody")
+        XCTAssertEqual(try XCTUnwrap(tox).packets.count, 0, "an edit of a note went out to someone")
+    }
+
     /// The check that moved still holds for a friend: the packet names the message by its hash.
     func testAMessageToAFriendIsStillEditedAndSent() throws {
         let hash = String(repeating: "0123456789ABCDEF", count: 4)

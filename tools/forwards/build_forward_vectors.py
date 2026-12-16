@@ -96,7 +96,8 @@ TEST_FILES = {
                 ANDROID_TESTS + "AirForwardSendTest.java", ANDROID_TESTS + "ForwardLineAlertsTest.java"],
     "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
                 "khandaq-desktop/test/model/airforwardtargets_test.cpp", "khandaq-desktop/test/widget/notesform_test.cpp"],
-    "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift"],
+    "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift", "khandaq-ios/AntidoteTests/ForwardPickerTests.swift",
+            "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"],
 }
 
 MARK = "↪ "
@@ -1117,7 +1118,10 @@ def glues():
                      "after it with the tag of the line; a circle with a new circle tag that says so; an album with "
                      "the tags of a new album that say so, its caption its line; a file without a line as before.",
                      android=["a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"],
-                     desktop=["aForwardedFileIsKeptWithItsLineAndItsTag"]),
+                     desktop=["aForwardedFileIsKeptWithItsLineAndItsTag"],
+                     ios=["testAForwardedFileGoesWithItsLineTiedToItByItsTag",
+                          "testAnAlbumGoesWithItsLineUnderTagsThatSaySo", "testAFileGoesWithTheLineItsRowWrites",
+                          "testAnAlbumIsKeptInSavedMessagesAsAnAlbumWithItsLine"]),
         replies.glue("chat", "In the chat the line of a file is drawn by its file, over it on the side of whom sent "
                      "it, its words the caption of a picture; the file takes no other caption; Delete takes the "
                      "line with its file, a quote of the line leads to its file, a reply names a picture by its "
@@ -1127,12 +1131,20 @@ def glues():
                               "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"],
                      desktop=["aForwardedFileSaysWhomItCameFromOnBothSides",
                               "inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s",
-                              "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
+                              "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"],
+                     ios=["testAForwardedPhotoOfAGroupSaysWhomItCameFromAndGoesWithItsLine",
+                          "testAPersonsForwardedFilesFindTheirLinesByTheirTags",
+                          "testInAGroupOnlyTheFirstTextOfItsAuthorWithin5sIsTheLine",
+                          "testAForwardedAlbumDrawsItsLineOverItsGrid",
+                          "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
+                          "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
         replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
                      "ours under our name and into Saved Messages without one; a forward that came under the one it "
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",
                      android=["a_forwarded_file_goes_with_the_line_a_text_of_its_row_writes"],
-                     desktop=["aForwardedFileGoesWithTheLineItsRowWrites"]),
+                     desktop=["aForwardedFileGoesWithTheLineItsRowWrites"],
+                     ios=["testAForwardedFileGoesWithTheLineATextOfItsRowWrites",
+                          "testAFileGoesWithTheLineItsRowWrites"]),
         replies.glue("unread", "Every case of the unread, through the client's own count: a file and its line count "
                      "once in the list of chats, an album by its own rule, and opening a chat reads both; the desktop "
                      "counts what alerts (the glue \"alert\").",

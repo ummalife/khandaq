@@ -97,6 +97,15 @@
 - (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text toChat:(OCTChat *)chat;
 
 /**
+ * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): as addSavedTextMessage:toChat:, kept under the msgV3 id
+ * `msgv3HashHex` (64 hex digits): the caption of an album kept in Saved Messages, under the tag of its caption. Any
+ * other text keeps no id.
+ */
+- (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text
+                               msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                     toChat:(OCTChat *)chat;
+
+/**
  * Store a (ready) file message locally in a chat (no Tox transfer). Used for Saved Messages.
  */
 - (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath

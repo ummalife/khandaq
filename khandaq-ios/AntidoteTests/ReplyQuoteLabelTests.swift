@@ -39,7 +39,10 @@ final class ReplyQuoteLabelTests: XCTestCase {
             ("voice_E4954286.file.m4a", nil, "public.mpeg-4-audio", "Voice message"),
             ("voice_6f1c2a90.file.m4a", nil, nil, "Voice message"),
             ("A1B2C3D4_1732990000123_17.file.m4a", nil, nil, "Voice message"),
-            ("received.m4a", "/var/mobile/files/voice_1.file.m4a", nil, "Voice message"),
+            // KHANDAQ (MED-06, #1718): the name a file came with decides, never the one it is kept under on the disk; the
+            // path decides only for a file without a name. A file that came as "received.m4a" is audio wherever it is kept.
+            ("received.m4a", "/var/mobile/files/voice_1.file.m4a", nil, "Audio"),
+            (nil, "/var/mobile/files/voice_1.file.m4a", nil, "Voice message"),
             ("IMG_0042.JPG", nil, nil, "Photo"),
             ("photo.heic", nil, "public.heic", "Photo"),
             ("1700000000.png", nil, "public.png", "Photo"),
@@ -54,8 +57,12 @@ final class ReplyQuoteLabelTests: XCTestCase {
             ("  ", nil, nil, "File"),
         ]
         for vector in vectors {
-            XCTAssertEqual(MessageReplyHelper.replyPreviewLabel(fileName: vector.name, filePath: vector.path, uti: vector.uti),
-                           vector.quote, "\(vector.name ?? "no name") \(vector.uti ?? "")")
+            let quote = MessageReplyHelper.replyPreviewLabel(fileName: vector.name, filePath: vector.path, uti: vector.uti)
+            XCTAssertEqual(quote, vector.quote, "\(vector.name ?? "no name") \(vector.uti ?? "")")
+            // The quote says a voice message exactly where the bubble of the file plays one (both chats ask this rule).
+            XCTAssertEqual(quote == "Voice message",
+                           VoiceMessageHelper.isVoiceMessage(fileName: vector.name, filePath: vector.path),
+                           "\(vector.name ?? "no name") \(vector.path ?? "")")
         }
     }
 

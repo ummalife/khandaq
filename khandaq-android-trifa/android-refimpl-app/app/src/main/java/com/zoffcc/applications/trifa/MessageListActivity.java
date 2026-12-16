@@ -1295,6 +1295,35 @@ public class MessageListActivity extends KqActivity
                     tox_friend_get_public_key__wrapper(friendnum), null, null);
         }
 
+        try
+        {
+            HelperGeneric.logI(TAG, "is_at_bottom=" + MainActivity.message_list_fragment.is_at_bottom);
+        }
+        catch (Exception e)
+        {
+        }
+
+        resolve_friend_for_chat();
+        sync_outgoing_attachment_friend_pubkey();
+        message_list_activity = this;
+        apply_chat_header();
+        refresh_chat_header();
+        if (airPanel != null)
+        {
+            airPanel.onResume();
+        }
+        wakeup_tox_thread();
+        schedule_delayed_message_refresh();
+    }
+
+    /**
+     * Gives old messages and file transfers without a sent timestamp the time they were received, once per profile.
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" at a chat's open): run at the profile's start on
+     * the service's thread (TrifaToxService); it ran in onResume, on the main thread at every open of a chat, where its
+     * four reads of g_opts waited for any long write on the database's one connection.
+     */
+    static void migrate_old_dates_once()
+    {
         // ----- convert old messages which did not contain a sent timestamp -----
         try
         {
@@ -1314,7 +1343,7 @@ public class MessageListActivity extends KqActivity
                         "update Message set sent_timestamp_ms=rcvd_timestamp_ms," + "sent_timestamp=rcvd_timestamp" +
                         " where " + " sent_timestamp_ms='0'" + " and sent_timestamp='0'" + " and direction='0'" +
                         " and msg_version='0'");
-                HelperGeneric.logI(TAG, "onCreate:migrate_old_msg_date");
+                HelperGeneric.logI(TAG, "migrate_old_msg_date");
 
                 // now remember that we did that, and don't do it again
                 set_g_opts("MIGRATE_OLD_MSG_DATE_done", "true");
@@ -1323,7 +1352,7 @@ public class MessageListActivity extends KqActivity
         catch (Exception e)
         {
             e.printStackTrace();
-            HelperGeneric.logI(TAG, "onCreate:migrate_old_msg_date:EE:" + e.getMessage());
+            HelperGeneric.logI(TAG, "migrate_old_msg_date:EE:" + e.getMessage());
         }
         // ----- convert old messages which did not contain a sent timestamp -----
 
@@ -1347,7 +1376,7 @@ public class MessageListActivity extends KqActivity
                         "update Message set sent_timestamp_ms=rcvd_timestamp_ms," + "sent_timestamp=rcvd_timestamp" +
                         " where " + " sent_timestamp_ms='0'" + " and sent_timestamp='0'" + " and direction='0'" +
                         " and TRIFA_MESSAGE_TYPE ='1'");
-                HelperGeneric.logI(TAG, "onCreate:migrate_old_ft_date");
+                HelperGeneric.logI(TAG, "migrate_old_ft_date");
 
                 // now remember that we did that, and don't do it again
                 set_g_opts("MIGRATE_OLD_FT_DATE_done", "true");
@@ -1356,29 +1385,9 @@ public class MessageListActivity extends KqActivity
         catch (Exception e)
         {
             e.printStackTrace();
-            HelperGeneric.logI(TAG, "onCreate:migrate_old_ft_date:EE:" + e.getMessage());
+            HelperGeneric.logI(TAG, "migrate_old_ft_date:EE:" + e.getMessage());
         }
         // ----- convert filetransfer messages which did not contain a sent timestamp -----
-
-        try
-        {
-            HelperGeneric.logI(TAG, "is_at_bottom=" + MainActivity.message_list_fragment.is_at_bottom);
-        }
-        catch (Exception e)
-        {
-        }
-
-        resolve_friend_for_chat();
-        sync_outgoing_attachment_friend_pubkey();
-        message_list_activity = this;
-        apply_chat_header();
-        refresh_chat_header();
-        if (airPanel != null)
-        {
-            airPanel.onResume();
-        }
-        wakeup_tox_thread();
-        schedule_delayed_message_refresh();
     }
 
     /** Restore chat context before gallery/preview callbacks (onActivityResult runs before onResume). */

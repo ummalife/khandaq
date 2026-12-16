@@ -205,9 +205,10 @@ public class MessageLogLoadTest
     @Test
     public void the_chat_notes_the_adds_before_it_reads_its_log() throws Exception
     {
+        // KHANDAQ (ANR, 16.12.2026): the load with what is unread in front of it (read_front), which the others call.
         final String load = body(AntispamOnRequestTest.code(source("MessageListFragment.java")),
                                  "void update_all_messages_async(final boolean from_resume_fragment, final boolean "
-                                 + "scroll_to_end_if_at_bottom)");
+                                 + "scroll_to_end_if_at_bottom,");
         final int noted = load.indexOf("adds_so_far()");
         assertTrue(noted >= 0);
         assertTrue(noted < load.indexOf("get_messages()"));

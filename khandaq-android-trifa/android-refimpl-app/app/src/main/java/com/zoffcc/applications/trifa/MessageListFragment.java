@@ -38,6 +38,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -47,7 +48,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_get_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.do_fade_anim_on_fab;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_showing_messageview;
@@ -65,7 +65,6 @@ public class MessageListFragment extends Fragment
     private int words_look_drawn = ChatWordsLook.generation();
     static boolean is_at_bottom = true;
     static int current_page_offset = -1;
-    static int messages_count_old = 0;
     static int count_messages_full = 0;
     static boolean faded_in = false;
     TextView scrollDateHeader = null;
@@ -85,7 +84,8 @@ public class MessageListFragment extends Fragment
                                         ? ((MessageListActivity) host).get_friend_pubkey() : null);
     }
 
-    private String query_friend_pubkey()
+    /** Not private only so that a test can open a chat of its own. */
+    String query_friend_pubkey()
     {
         if (mla != null)
         {
@@ -229,17 +229,6 @@ public class MessageListFragment extends Fragment
 
         reset_paging();
 
-        if (PREF__messageview_paging)
-        {
-            try
-            {
-                messages_count_old = get_messages_count_full();
-            }
-            catch (Exception e)
-            {
-            }
-        }
-
         try
         {
             unread_messages_notice_button = view.findViewById(R.id.unread_messages_notice_button);
@@ -274,28 +263,8 @@ public class MessageListFragment extends Fragment
             return (m == null) ? AirUnreadMark.NONE : m.id;
         }, this::rows_after);
         unread_mark.restore(savedInstanceState, query_friend_pubkey());
-
-        try
-        {
-            // reset "new" flags for messages -------
-            if (orma != null)
-            {
-                final String fpk = query_friend_pubkey();
-                if (fpk != null)
-                {
-                    capture_unread(fpk);
-                    orma.updateMessage().
-                            tox_friendpubkeyEq(fpk).
-                            is_new(false).
-                            execute();
-                }
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
+        // KHANDAQ (ANR, 16.12.2026): what is unread is read and the "new" flags cleared by the first resume's load, on
+        // the load's worker (read_front), not here on the main thread, where a long write held the database.
 
         try
         {
@@ -309,53 +278,6 @@ public class MessageListFragment extends Fragment
         {
         }
 
-        if (2 == 1 + 4)
-        {
-            // Log.i(TAG, "loaded_messages:start");
-            try
-            {
-                if (orma != null)
-                {
-                    // Log.i(TAG, "current_friendpublic_key=" + tox_friend_get_public_key__wrapper(current_friendnum));
-                    // -------------------------------------------------
-                    // HINT: here ordering of messages is applied !!
-                    // -------------------------------------------------
-                    if (show_only_files)
-                    {
-                        data_values = orma.selectFromMessage().tox_friendpubkeyEq(
-                                tox_friend_get_public_key__wrapper(current_friendnum)).
-                                TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                                orderBySent_timestampAsc().
-                                orderBySent_timestamp_msAsc().
-                                toList();
-
-                        // KHANDAQ (user request 17.08): narrow "files" down to files / audio / voice.
-                        // Done in Java on this background thread rather than in the query because the
-                        // kind of an attachment is not a column: it is derived from the file name's
-                        // MIME type, and a voice note is recognised by the ".file.m4a" marker the
-                        // recorder writes (HelperFiletransfer.isVoiceMessagePath).
-                        data_values = filter_attachments_by_kind(data_values);
-                    }
-                    else
-                    {
-                        // KHANDAQ (MSG-13): a search leaves the log whole (ChatSearchSession).
-                        data_values = orma.selectFromMessage().tox_friendpubkeyEq(
-                                tox_friend_get_public_key__wrapper(current_friendnum)).
-                                orderBySent_timestampAsc().
-                                orderBySent_timestamp_msAsc().
-                                toList();
-                    }
-                    // Log.i(TAG, "loading data:001");
-                    // Log.i(TAG, "current_friendpublic_key:data_values=" + data_values);
-                    // Log.i(TAG, "current_friendpublic_key:data_values size=" + data_values.size());
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-                // data_values is NULL here!!
-            }
-        }
         // Log.i(TAG, "loaded_messages:ready");
 
         // --------------
@@ -620,13 +542,28 @@ public class MessageListFragment extends Fragment
     /**
      * KHANDAQ (testers' ideas, 0.2.67): what is unread in this chat, read before it is cleared, for the mark over
      * the first of it. The plain log only: not the files of the chat (a search leaves the log whole, MSG-13).
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" at a chat's open): read, and the "new" flags
+     * cleared after it, on the load's worker as the chat comes to the front; onCreateView and onResume did both on
+     * the main thread, which a long write on the database's one connection held there. Null for no mark.
      */
-    private void capture_unread(final String fpk)
+    @Nullable
+    private Set<Long> read_front()
     {
-        if ((unread_mark != null) && !show_only_files)
+        final String fpk = query_friend_pubkey();
+        if ((orma == null) || (fpk == null))
         {
-            unread_mark.capture(AirUnreadMark.unreadOfFriend(fpk));
+            return null;
         }
+        final Set<Long> unread = show_only_files ? null : AirUnreadMark.unreadOfFriend(fpk);
+        try
+        {
+            orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(false).execute();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        return unread;
     }
 
     /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */
@@ -725,36 +662,15 @@ public class MessageListFragment extends Fragment
             current_friendnum = mla.get_current_friendnum();
         }
 
-        try
-        {
-            // reset "new" flags for messages -------
-            if (orma != null)
-            {
-                final String fpk = query_friend_pubkey();
-                if (fpk != null)
-                {
-                    // KHANDAQ (testers' ideas, 0.2.67): what came before the chat is in front for the first time;
-                    // what comes while it is away is AirAbsence's.
-                    capture_unread(fpk);
-                    orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(
-                            false).execute();
-                }
-                // Log.i(TAG, "loading data:002");
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
         // KHANDAQ (01.12.2026, inbox #104): the load below marks what came while the chat was away.
         if (unread_mark != null)
         {
             unread_mark.back();
         }
         // KHANDAQ (#22): load off the UI thread so opening a busy chat doesn't freeze older phones.
-        update_all_messages_async(true);
+        // KHANDAQ (testers' ideas, 0.2.67; ANR, 16.12.2026): with what came before the chat is in front for the first
+        // time, read and cleared on the load's worker (read_front); what comes while it is away is AirAbsence's.
+        update_all_messages_async(true, false, true);
         if (badge_jumps != null)
         {
             badge_jumps.schedule();
@@ -774,17 +690,6 @@ public class MessageListFragment extends Fragment
     @Override
     public void onPause()
     {
-        try
-        {
-            if (PREF__messageview_paging)
-            {
-                messages_count_old = get_messages_count_full();
-            }
-        }
-        catch (Exception e)
-        {
-        }
-
         Log.i(TAG, "onPause");
         super.onPause();
 
@@ -946,7 +851,8 @@ public class MessageListFragment extends Fragment
     // adapter on the main thread. A generation counter drops a stale load if the user re-enters or
     // switches chats before it finishes. Used only for the open-chat path; other callers stay sync.
     private static volatile int message_load_generation = 0;
-    private static final java.util.concurrent.ExecutorService message_load_executor =
+    /** Not private only so that a test can wait for the loads it began. */
+    static final java.util.concurrent.ExecutorService message_load_executor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
 
     /** The rows of the other person in a chat's list: what came under the view while it was away. */
@@ -977,6 +883,16 @@ public class MessageListFragment extends Fragment
      */
     void update_all_messages_async(final boolean from_resume_fragment, final boolean scroll_to_end_if_at_bottom)
     {
+        update_all_messages_async(from_resume_fragment, scroll_to_end_if_at_bottom, false);
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): {@code unread} as the chat comes to the front (onResume): what is unread is read and
+     * the "new" flags cleared before the log, on this worker (read_front).
+     */
+    void update_all_messages_async(final boolean from_resume_fragment, final boolean scroll_to_end_if_at_bottom,
+                                   final boolean unread)
+    {
         final int loadGen = ++message_load_generation;
         message_load_executor.execute(new Runnable()
         {
@@ -988,6 +904,7 @@ public class MessageListFragment extends Fragment
                 final MessagelistAdapter shown = adapter;
                 final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
                 final java.util.function.Predicate<Message> holds = read_holds();
+                final Set<Long> unread_ids = unread ? read_front() : null;
                 final List<com.zoffcc.applications.sorm.Message> ml;
                 try
                 {
@@ -1009,6 +926,12 @@ public class MessageListFragment extends Fragment
                     @Override
                     public void run()
                     {
+                        // KHANDAQ (ANR, 16.12.2026): what was unread goes to the mark also when a newer load takes this
+                        // one's place: its "new" flags are cleared, and the newer load places the mark.
+                        if ((unread_ids != null) && (unread_mark != null))
+                        {
+                            unread_mark.capture(unread_ids);
+                        }
                         if (loadGen != message_load_generation)
                         {
                             return; // a newer load superseded this one
@@ -1123,49 +1046,6 @@ public class MessageListFragment extends Fragment
         // tray, not in the log.
         // KHANDAQ (task 31): a message past its end is not shown, before the sweep took it too.
         return AirTranscript.withoutTrayRows(AutoDeleteFriend.shown(ml));
-    }
-
-    private int get_messages_count_full()
-    {
-        final String fpk = query_friend_pubkey();
-        if (fpk == null)
-        {
-            return 0;
-        }
-
-        int c = 0;
-        if (show_only_files)
-        {
-            if (attachment_filter_kind == ATTACH_ALL)
-            {
-                c = orma.selectFromMessage().
-                        tox_friendpubkeyEq(fpk).
-                        TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                        orderBySent_timestampAsc().
-                        orderBySent_timestamp_msAsc().
-                        count();
-            }
-            else
-            {
-                // The kind of an attachment is not a column, so it cannot be counted in SQL — count
-                // what the filter actually keeps, otherwise paging asks for pages that do not exist.
-                c = filter_attachments_by_kind(orma.selectFromMessage().
-                        tox_friendpubkeyEq(fpk).
-                        TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                        orderBySent_timestampAsc().
-                        orderBySent_timestamp_msAsc().
-                        toList()).size();
-            }
-        }
-        else
-        {
-            c = orma.selectFromMessage().
-                    tox_friendpubkeyEq(fpk).
-                    orderBySent_timestampAsc().
-                    orderBySent_timestamp_msAsc().
-                    count();
-        }
-        return c;
     }
 
     synchronized void modify_message(final Message m)

@@ -106,8 +106,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private AirSettingRow moveButton;
     private TextView moveNote;
 
-    private LinearLayout setRow;
-    private LinearLayout skipRow;
+    /** KHANDAQ (redesign v2): the link that turns the page to making the profile with no password, and back. */
+    private AirGlyphButton modeLink;
+    /** What the way chosen means, read before Create profile makes it so. */
+    private TextView modeNote;
     private LinearLayout passwordFields;
     private AirStepKit.UsernameText username;
     private AirStepKit.LineField passwordField;
@@ -501,15 +503,16 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private View buildPasswordPage()
     {
         final LinearLayout page = pageColumn();
-        page.addView(AirStepKit.header(this, getString(R.string.air_first_password_title),
-                                       getString(R.string.air_first_password_body)), AirScreenKit.matchWidth());
-        setRow = AirScreenKit.choiceRow(this, getString(R.string.air_first_password_set),
-                                        getString(R.string.air_first_password_set_detail));
-        skipRow = AirScreenKit.choiceRow(this, getString(R.string.air_first_password_skip),
-                                         getString(R.string.air_first_password_skip_detail));
-        setRow.setOnClickListener(v -> choose(true));
-        skipRow.setOnClickListener(v -> choose(false));
-        page.addView(AirScreenKit.plateOf(this, setRow, skipRow), spaced(R.dimen.kq_space_24));
+        // KHANDAQ (redesign v2): the kit's page: the lock over the title and the words that a password cannot be
+        // recovered, the two fields under their labels, the rule, Create profile, and the way without a password.
+        final int hero = getResources().getDimensionPixelSize(R.dimen.air_hero_tile);
+        page.addView(AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_lock_keyhole, R.color.kq_sunken,
+                                                                R.color.kq_accent), hero, hero),
+                     AirScreenKit.matchWidth());
+        page.addView(AirScreenKit.pageTitle(this, getString(R.string.air_first_password_title)),
+                     spaced(R.dimen.kq_space_16));
+        page.addView(AirScreenKit.pageBody(this, getString(R.string.air_first_password_body)),
+                     spaced(R.dimen.kq_space_8));
 
         passwordFields = new LinearLayout(this);
         passwordFields.setOrientation(LinearLayout.VERTICAL);
@@ -524,19 +527,37 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             field.edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
             field.edit.setSaveEnabled(false);
             field.edit.addTextChangedListener(new Watcher(this::passwordChanged));
+            field.pageLook(0);
         }
         passwordField.edit.setContentDescription(getString(R.string.air_first_password_placeholder));
         repeatField.edit.setContentDescription(getString(R.string.air_first_repeat_placeholder));
         AirStepKit.chain(passwordField.edit, repeatField.edit, this::mainTapped);
         AirStepKit.chain(repeatField.edit, null, this::mainTapped);
+        // The labels are for the eye: each field says its name to TalkBack itself.
+        final TextView passwordLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_first_password_placeholder),
+                                                               passwordField.edit);
+        passwordLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        passwordFields.addView(passwordLabel, spaced(R.dimen.kq_space_16));
         passwordFields.addView(passwordField, spaced(R.dimen.kq_space_8));
+        final TextView repeatLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_first_repeat_placeholder),
+                                                             repeatField.edit);
+        repeatLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        passwordFields.addView(repeatLabel, spaced(R.dimen.kq_space_16));
         passwordFields.addView(repeatField, spaced(R.dimen.kq_space_8));
         passwordNote = AirStepKit.fieldNote(this, getString(R.string.air_first_password_rule));
         passwordFields.addView(passwordNote, spaced(R.dimen.kq_space_6));
-        page.addView(passwordFields, spaced(R.dimen.kq_space_24));
+        page.addView(passwordFields, spaced(R.dimen.kq_space_16));
+
+        // What the way chosen means stays in sight over Create profile (DESIGN.md: read before it is chosen).
+        modeNote = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        ViewCompat.setAccessibilityLiveRegion(modeNote, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        page.addView(modeNote, spaced(R.dimen.kq_space_8));
         bars[PAGE_PASSWORD] = new AirStepKit.MainBar(page, getString(R.string.air_first_create),
                                                      getResources().getDimensionPixelSize(R.dimen.kq_space_16),
                                                      this::mainTapped);
+        modeLink = AirScreenKit.linkButton(this, getString(R.string.air_first_password_skip), 0);
+        modeLink.setOnClickListener(v -> choose(!withPassword));
+        page.addView(modeLink, spaced(R.dimen.kq_space_8));
         return page;
     }
 
@@ -560,8 +581,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
 
     private void updateChoice(final boolean animate)
     {
-        AirScreenKit.applyChoice(setRow, withPassword);
-        AirScreenKit.applyChoice(skipRow, !withPassword);
+        // The link offers the other way; the note says what the way taken means.
+        modeLink.setText(withPassword ? R.string.air_first_password_skip : R.string.air_first_password_set);
+        modeNote.setText(withPassword ? R.string.air_first_password_set_detail
+                                      : R.string.air_first_password_skip_detail);
         passwordFields.animate().cancel();
         if (!animate || AirUi.reducedMotion())
         {
@@ -1013,8 +1036,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     {
         busy = words != null;
         bars[page].setBusy(words);
-        setRow.setEnabled(!busy);
-        skipRow.setEnabled(!busy);
+        modeLink.setEnabled(!busy);
         passwordField.edit.setEnabled(!busy);
         repeatField.edit.setEnabled(!busy);
         nameField.edit.setEnabled(!busy);

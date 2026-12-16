@@ -93,6 +93,31 @@ public class AirFirstLaunchPagesTest
         assertTrue("the name field is the kit's", page.contains("nameField.pageLook(R.drawable.kq_ic_pencil);"));
     }
 
+    @Test
+    public void the_password_page_offers_the_way_without_one_and_says_what_it_means()
+    {
+        final String first = BubbleTokens.read(JAVA + "AirFirstLaunchActivity.java");
+        final int start = first.indexOf("private View buildPasswordPage()");
+        final String page = first.substring(start, first.indexOf("\n    }\n", start));
+        assertTrue(page.contains("AirScreenKit.heroTile(this, R.drawable.kq_ic_lock_keyhole, R.color.kq_sunken,"));
+        final int fields = page.indexOf("page.addView(passwordFields,");
+        final int note = page.indexOf("page.addView(modeNote,");
+        final int create = page.indexOf("bars[PAGE_PASSWORD] = new AirStepKit.MainBar(");
+        final int link = page.indexOf("page.addView(modeLink,");
+        assertTrue("the meaning stands over Create profile, the other way under it",
+                   fields > 0 && note > fields && create > note && link > create);
+        assertTrue(page.contains("modeLink.setOnClickListener(v -> choose(!withPassword));"));
+        final int update = first.indexOf("private void updateChoice(final boolean animate)");
+        final String choice = first.substring(update, first.indexOf("\n    }\n", update));
+        assertTrue(choice.contains("modeLink.setText(withPassword ? R.string.air_first_password_skip"
+                                   + " : R.string.air_first_password_set);"));
+        assertTrue(choice.contains("modeNote.setText(withPassword ? R.string.air_first_password_set_detail"));
+        assertTrue(choice.contains(": R.string.air_first_password_skip_detail);"));
+        assertTrue("busy, the way cannot change", first.contains("modeLink.setEnabled(!busy);"));
+        assertTrue("the meaning is said when it changes", page.contains(
+                "ViewCompat.setAccessibilityLiveRegion(modeNote, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);"));
+    }
+
     private static String root()
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

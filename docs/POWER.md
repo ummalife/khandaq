@@ -385,3 +385,31 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - The cost of a fifth more wakes: a text each 36 s held the full pace 30 s of every 36, and the wakes of each phase
   (16.3 and 16.1 a second) are mostly that hold. One wake a second more at rest is the estimate above, not measured.
 - A phone, a real network, a loaded CPU whose sleeps run long.
+
+### iOS: the pace of the loop (PWR-01, 16.12.2026)
+
+**What the code does** (read on 16.12.2026, before any change of this section):
+
+- `tox_iterate` runs on a timer of the tox queue (`OCTTox.m`, `start`). In front its gap is toxcore's own
+  (`tox_iteration_interval`, 50 ms at rest): about 20 runs a second on any screen, the idle chat list too.
+- In the background with no call and no file it is 200 ms (`kOCTToxIdleIterationIntervalMs`, `IdleIterationPolicy`)
+  until the core reports any event, then toxcore's own until the next wake sets the pace again.
+- The background is short. The app keeps a background task 25 s after it leaves the screen; then iOS suspends it and
+  the loop stops. A push wakes it for up to 25 s, ending 3 s after the sender's message is in. Longer Background
+  Mode, off by default, pushes our own device up to 9 times 21 s apart, about 3 minutes. A background fetch, at most
+  every 47 minutes, gives 5 s.
+- So the system keeps the background cheap, and the app open and idle on the chat list runs the loop at the full
+  pace, as Android did before inbox #87.
+
+**The receipt at the idle pace.**
+
+- toxcore acknowledges a packet at once only when it counts more than 4 packets a second (`CRYPTO_PACKET_MIN_RATE`)
+  over the time between two runs. It checks that rate before it counts the new packet, so the request goes at the run
+  after the one that read the text. On iOS an event of the core sets toxcore's pace in the run that read it, so that
+  next run comes about 50 ms later.
+- The idle gap is 200 ms, and the timer may fire up to a fifth of it late (`OCTToxTimerLeewayNs`): 240 ms at most,
+  10 ms under the 250 ms at which the receipt waits for the request that goes once a second. The test that kept the
+  gap at 250 ms or less keeps it below 250 now and names both reasons, this and the onion.
+- Not measured yet: the tox queue also runs the app's synchronous blocks (`performSyncBlockOnToxQueue`), and a run
+  that waits for one comes later than its leeway. The simulator window counts the gaps over 245 ms and what held
+  them; if there are any, the leeway gets a cap.

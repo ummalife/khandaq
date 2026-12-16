@@ -23,9 +23,23 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertEqual(OCTToxIterationIntervalMs(0, true, false), 200)
     }
 
-    /// While UDP is on, no pace of the loop may sleep longer than 250 ms: the gap and the timer's leeway, a fifth of it.
-    func testTheIdleGapWithTheLeewayOfTheTimerStaysWithin250Ms() {
-        XCTAssertLessThanOrEqual(kOCTToxIdleIterationIntervalMs + kOCTToxIdleIterationIntervalMs / 5, 250)
+    /// The idle gap and the leeway the timer gives it stay below 250 ms (PWR-01, 16.12.2026): the receipt of a text
+    /// read at the idle pace goes at once only then, and the onion paths through us stay short.
+    func testTheIdleGapWithTheLeewayOfTheTimerStaysBelow250Ms() {
+        let idleNs = UInt64(kOCTToxIdleIterationIntervalMs) * NSEC_PER_MSEC
+        let gapNs = idleNs + OCTToxTimerLeewayNs(idleNs)
+        XCTAssertLessThan(gapNs, 250 * NSEC_PER_MSEC,
+                          "The idle gap with the timer's leeway must stay below 250 ms. toxcore acknowledges a "
+                          + "packet at once only when it counts more than CRYPTO_PACKET_MIN_RATE (4 packets a second) "
+                          + "over the time between two runs of tox_iterate, and one packet in 250 ms is 4.0, so the "
+                          + "sender's receipt would wait up to a second; and each Khandaq node on an onion path adds "
+                          + "its gap to a trip toxcore gives 4 s (ONION_PATH_FIRST_TIMEOUT). It is "
+                          + "\(gapNs / NSEC_PER_MSEC) ms.")
+    }
+
+    func testTheTimerGivesTheSystemAFifthOfTheGap() {
+        XCTAssertEqual(OCTToxTimerLeewayNs(200 * NSEC_PER_MSEC), 40 * NSEC_PER_MSEC)
+        XCTAssertEqual(OCTToxTimerLeewayNs(50 * NSEC_PER_MSEC), 10 * NSEC_PER_MSEC)
     }
 
     func testAnEventOfTheCoreBringsToxcoresPaceBackAtOnce() {

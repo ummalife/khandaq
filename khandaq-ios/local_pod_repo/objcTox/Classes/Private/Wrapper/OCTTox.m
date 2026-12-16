@@ -190,6 +190,11 @@ uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BO
     return MAX(coreIntervalMs, kOCTToxIdleIterationIntervalMs);
 }
 
+uint64_t OCTToxTimerLeewayNs(uint64_t intervalNs)
+{
+    return intervalNs / 5;
+}
+
 /// KHANDAQ (RU wave 1): a gap this long between two runs of tox_iterate is a pause. The loop runs every 50 ms or sooner
 /// (tox_iteration_interval), so only the app suspended or the device asleep holds it up this long.
 static const NSTimeInterval kOCTToxIteratePause = 1.0;
@@ -2561,7 +2566,10 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     }
 
     self.previousIterate = nextIterate;
-    dispatch_source_set_timer(self.timer, dispatch_walltime(NULL, nextIterate), nextIterate, nextIterate / 5);
+    dispatch_source_set_timer(self.timer,
+                              dispatch_walltime(NULL, nextIterate),
+                              nextIterate,
+                              OCTToxTimerLeewayNs(nextIterate));
 }
 
 - (void)setupCFunctions

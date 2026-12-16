@@ -802,10 +802,21 @@
 @end
 
 /// KHANDAQ (task 10, power P5): the gap between two runs of tox_iterate while idle iteration is allowed, in ms. With
-/// the timer's leeway of a fifth it is 240 ms at most: while UDP is on, a client is a node of the DHT and of others'
-/// onion paths, every node of a path adds its gap to the trip, and toxcore gives a new path 4 s
-/// (ONION_PATH_FIRST_TIMEOUT), so no pace of the loop may sleep longer than 250 ms.
+/// the timer's leeway (OCTToxTimerLeewayNs) it is 240 ms at most, below 250 ms for two reasons:
+/// - while UDP is on, a client is a node of the DHT and of others' onion paths, every node of a path adds its gap to
+///   the trip, and toxcore gives a new path 4 s (ONION_PATH_FIRST_TIMEOUT);
+/// - toxcore acknowledges a packet that came at once only when it counts more than CRYPTO_PACKET_MIN_RATE (4) packets
+///   a second, counted over the time between two runs (net_crypto.m, send_crypto_packets). One packet in 250 ms is
+///   4.0, which is not more than 4, and the sender's receipt then waits for the request that goes once a second
+///   (CRYPTO_SEND_PACKET_INTERVAL) (PWR-01, 16.12.2026).
 FOUNDATION_EXPORT const uint32_t kOCTToxIdleIterationIntervalMs;
+
+/**
+ * KHANDAQ (PWR-01, 16.12.2026): the leeway the timer of tox_iterate gives the system for a gap of `intervalNs`, in ns:
+ * a fifth of it. A run may come that much late, so with the tox queue free the gap between two runs is the interval
+ * and the leeway at most.
+ */
+FOUNDATION_EXPORT uint64_t OCTToxTimerLeewayNs(uint64_t intervalNs);
 
 /**
  * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate, in ms. `coreIntervalMs` is toxcore's own

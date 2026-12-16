@@ -1518,6 +1518,38 @@ enum AirGroupMembers {
                                          contacts: contacts)
     }
 
+    /// KHANDAQ (GRP-11, docs/MEMBERS.md v2, "Automated test clients", rule 1): the members online now besides you, as
+    /// the header counts them, for the row of the group in the chat list and its place there: toxcore's count less the
+    /// test clients it lists online. The row said "3 online" under a header of "2 online" in a public group with tt2 4711
+    /// in it (the walk of GRP-11 on iOS, 16.12.2026). Only a peer listed with the name of an automated client is read
+    /// further, so the list costs no more for a group without one.
+    static func onlineNow(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> Int {
+        guard !chat.isInvalidated, submanagerGroups.isGroupConnected(for: chat) else {
+            return 0
+        }
+        let online = max(0, Int(submanagerGroups.onlineGroupPeerCount(for: chat)))
+        guard online > 0, let peers = submanagerGroups.peers(for: chat) else {
+            return online
+        }
+        let selfId = submanagerGroups.groupSelfPeerId(for: chat)
+        var testClients = Set<String>()
+        for index in 0..<peers.count {
+            guard let peer = peers.object(at: index) as? OCTGroupPeer, !peer.isInvalidated,
+                  AirAutomatedClient.isName(NameDisplay.memberCleanName(peer.peerName)) else {
+                continue
+            }
+            let id = UInt32(bitPattern: peer.peerId)
+            let key = (peer.peerPublicKeyHex ?? "").uppercased()
+            guard !key.isEmpty, !isSelfPeer(id, selfPeerId: selfId, groupNumber: chat.groupNumber),
+                  submanagerGroups.isGroupPeerOnline(withId: id, in: chat),
+                  submanagerGroups.contactPublicKey(forMemberPublicKeyHex: key, in: chat) == nil else {
+                continue
+            }
+            testClients.insert(key)
+        }
+        return max(0, online - testClients.count)
+    }
+
     /// You and the members toxcore lists now, one row per key; you when toxcore does not list you yet too.
     private static func listedMembers(chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> [AirGroupMember] {
         let selfId = submanagerGroups.groupSelfPeerId(for: chat)

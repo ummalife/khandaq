@@ -287,6 +287,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @synthesize groupFileComesByItself = _groupFileComesByItself;
 @synthesize largeFileNoticeNamed = _largeFileNoticeNamed;
 @synthesize largeFileNoticeFate = _largeFileNoticeFate;
+@synthesize groupMessageHoldsPace = _groupMessageHoldsPace;
 @synthesize largeFileV2Send = _largeFileV2Send;
 @synthesize largeFileNoticeText = _largeFileNoticeText;
 @synthesize largeFileNoticeWent = _largeFileNoticeWent;
@@ -4651,6 +4652,27 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                  text:relayedText.text];
 }
 
+/// KHANDAQ (PWR-01 step 4, inbox #87): a member's text holds toxcore's pace only when the app's rule says it is for us
+/// (groupMessageHoldsPace): a private group, a mention of us, a private text to us, a reply to ours.
+- (void)holdPaceForGroupText:(NSString *)text
+                 groupNumber:(OCTToxGroupNumber)groupNumber
+                  selfKeyHex:(nullable NSString *)selfKeyHex
+              privateMessage:(BOOL)privateMessage
+                         tox:(OCTTox *)tox
+{
+    BOOL (^holds)(NSString *, NSString *, NSString *, BOOL, BOOL) = self.groupMessageHoldsPace;
+    if (holds == nil) {
+        return;
+    }
+    NSError *privacyError = nil;
+    const OCTToxGroupPrivacyState privacy = [tox groupPrivacyStateForGroupNumber:groupNumber error:&privacyError];
+    NSString *selfName = [tox groupSelfNameForGroupNumber:groupNumber error:nil];
+    if (holds(text ?: @"", selfKeyHex, selfName, privacyError != nil || privacy != OCTToxGroupPrivacyStatePublic,
+              privateMessage)) {
+        [tox holdToxcorePace];
+    }
+}
+
 - (void)tox:(OCTTox *)tox groupMessage:(NSString *)message
        type:(OCTToxMessageType)type
 groupNumber:(OCTToxGroupNumber)groupNumber
@@ -4729,6 +4751,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                        groupName:nil
                                                     privacyState:OCTToxGroupPrivacyStatePublic];
     }
+
+    // KHANDAQ (PWR-01 step 4, inbox #87): toxcore's pace only for a text that is for us.
+    [self holdPaceForGroupText:message groupNumber:groupNumber selfKeyHex:selfPubkeyHex privateMessage:NO tox:tox];
 
     // KHANDAQ (inbox #105): a live text of a key that left or was removed brings it back 10 s after its mark.
     [self noteGroupLiveTextInChat:chat peerId:peerId publicKeyHex:senderPubkeyHex];
@@ -7824,6 +7849,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (#55): freeze the COUNTERPARTY (sender) stable pubkey so the private thread stays bound
     // to this person even after the peer id is reused — resolved now while the peer id is valid.
     NSString *senderPubkey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+
+    // KHANDAQ (PWR-01 step 4, inbox #87): a private text came to us alone.
+    [self holdPaceForGroupText:message groupNumber:groupNumber selfKeyHex:nil privateMessage:YES tox:tox];
 
     // KHANDAQ (inbox #105): a private text is a live one too.
     [self noteGroupLiveTextInChat:chat peerId:peerId publicKeyHex:senderPubkey];

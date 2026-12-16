@@ -297,6 +297,115 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertEqual(passes.trimmingCharacters(in: .whitespacesAndNewlines), "[self.tox holdToxcorePace];")
     }
 
+    /// Step 4 (PWR-01, inbox #87): a member's text holds toxcore's pace by Android's rule (IteratePacer
+    /// groupMessageHolds), case for case.
+    func testAGroupMessageHoldsToxcoresPaceOnlyInAPrivateGroupAddressedToUsOrReplyingToUs() {
+        XCTAssertFalse(GroupMessagePace.holds(privateGroup: false, addressedToUs: false, repliesToUs: false),
+                       "any other message of a public group")
+        XCTAssertTrue(GroupMessagePace.holds(privateGroup: true, addressedToUs: false, repliesToUs: false),
+                      "a private group")
+        XCTAssertTrue(GroupMessagePace.holds(privateGroup: false, addressedToUs: true, repliesToUs: false),
+                      "a mention or a private message to us")
+        XCTAssertTrue(GroupMessagePace.holds(privateGroup: false, addressedToUs: false, repliesToUs: true),
+                      "a reply to our message")
+        XCTAssertTrue(GroupMessagePace.holds(privateGroup: true, addressedToUs: true, repliesToUs: true))
+    }
+
+    /// What a member's text tells that rule: a mention of us by our key, or by our name while toxcore cannot say our
+    /// key; a private text to us in the group; a reply whose head has the tail of our key. A blank text holds nothing.
+    func testAMembersTextTellsTheRuleWhetherItIsForUs() {
+        let ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+        let other = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210"
+        func holds(_ text: String, _ key: String?, privateGroup: Bool = false, privateMessage: Bool = false) -> Bool {
+            return GroupMessagePace.textHolds(text, selfKey: key, selfName: "Isa", privateGroup: privateGroup,
+                                              privateMessage: privateMessage)
+        }
+        XCTAssertFalse(holds("Salam to all", ours), "a text of a public group")
+        XCTAssertTrue(holds("Salam to all", ours, privateGroup: true), "a private group")
+        XCTAssertTrue(holds("Salam", ours, privateMessage: true), "a private text to us")
+        XCTAssertTrue(holds("[KQ|m|\(ours):Isa][KQ/m]\n@Isa salam", ours), "a mention of us")
+        XCTAssertTrue(holds("[KQ|m|\(ours.lowercased()):Isa][KQ/m]\n@Isa salam", ours), "in lower case")
+        XCTAssertFalse(holds("[KQ|m|\(other):Isa][KQ/m]\n@Isa salam", ours), "another of our name, our key known")
+        XCTAssertTrue(holds("[KQ|m|\(other):Isa][KQ/m]\n@Isa salam", nil), "our name, our key not known")
+        XCTAssertFalse(holds("@Isa salam", ours), "a name typed without a mention")
+        XCTAssertTrue(holds("[KQ|7|89ABCDEF|1731370000000|Isa]\nHello\n[KQ/end]\nAnswer", ours), "a reply to ours")
+        XCTAssertFalse(holds("[KQ|7|76543210|1731370000000|Bilal]\nHello\n[KQ/end]\nAnswer", ours),
+                       "a reply to another")
+        XCTAssertFalse(holds(" \n", ours, privateGroup: true, privateMessage: true), "a blank text")
+    }
+
+    /// A reply to our message is told by the tail of our key, case for case with Android's MessageReplyHelperTest.
+    func testAReplyToOurMessageIsToldByTheTailOfOurKey() {
+        let ours = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF12"
+        let reply = "[KQ|7|ABCDEF12|1731370000000|Khandaq Demo]\nHello\n[KQ/end]\nAnswer"
+        XCTAssertTrue(MessageReplyHelper.repliesTo(reply, pubkey: ours))
+        XCTAssertTrue(MessageReplyHelper.repliesTo(reply, pubkey: ours.lowercased()))
+        XCTAssertTrue(MessageReplyHelper.repliesTo(reply, pubkey: " " + ours + " "))
+        XCTAssertFalse(MessageReplyHelper.repliesTo(reply, pubkey: String(ours.dropLast()) + "3"))
+        XCTAssertFalse(MessageReplyHelper.repliesTo("Answer", pubkey: ours))
+        XCTAssertFalse(MessageReplyHelper.repliesTo("[KQ|7||1731370000000|Somebody]\nHello\n[KQ/end]\nAnswer",
+                                                    pubkey: ours))
+        XCTAssertFalse(MessageReplyHelper.repliesTo("[KQ|7|ABCDEF12|1731370000000|Unknown]\nHello\n[KQ/end]\nAnswer",
+                                                    pubkey: ours), "a word of an older version in place of a name")
+        XCTAssertTrue(MessageReplyHelper.repliesTo("[KQ|7|ABCDEF12|1731370000000|]\nHello\n[KQ/end]\nAnswer",
+                                                   pubkey: ours))
+        XCTAssertFalse(MessageReplyHelper.repliesTo(reply, pubkey: nil))
+        XCTAssertFalse(MessageReplyHelper.repliesTo(reply, pubkey: "  "))
+        XCTAssertFalse(MessageReplyHelper.repliesTo(nil, pubkey: ours))
+    }
+
+    /// No callback of a group notes an event of the core, and every other callback but the log does. The groups'
+    /// manager asks the app's rule for each member's text after its drops, for a private text too, and holds the pace
+    /// when it says so; the app gives it the rule.
+    func testOnlyAMembersTextForUsHoldsToxcoresPace() throws {
+        let tox = try Self.source("local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m")
+        var groups = 0
+        var others = 0
+        for line in tox.components(separatedBy: "\n") where line.hasPrefix("void ") && line.hasSuffix("(") {
+            let name = String(line.dropFirst("void ".count).dropLast())
+            guard name.hasSuffix("Callback"), name != "logCallback" else {
+                continue
+            }
+            let body = try XCTUnwrap(Self.body(of: line, in: tox), name)
+            if name.hasPrefix("group") {
+                XCTAssertFalse(body.contains("OCTToxNoteCoreEvent("), name)
+                groups += 1
+            }
+            else {
+                XCTAssertTrue(body.contains("OCTToxNoteCoreEvent(tox);"), name)
+                others += 1
+            }
+        }
+        XCTAssertEqual(groups, 17)
+        XCTAssertEqual(others, 14)
+
+        let groupsImpl = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
+        let impl = try Self.source(groupsImpl)
+        let ask = try XCTUnwrap(Self.body(of: "- (void)holdPaceForGroupText:(NSString *)text\n", in: impl))
+        XCTAssertTrue(ask.contains("if (holds(text ?: @\"\", selfKeyHex, selfName, privacyError != nil "
+                                   + "|| privacy != OCTToxGroupPrivacyStatePublic,\n              privateMessage)) {\n"
+                                   + "        [tox holdToxcorePace];\n    }"))
+        let text = try XCTUnwrap(Self.body(of: "  messageId:(uint32_t)messageId\n       held:(BOOL)held\n", in: impl))
+        let asked = try XCTUnwrap(text.range(of: "[self holdPaceForGroupText:message groupNumber:groupNumber "
+                                             + "selfKeyHex:selfPubkeyHex privateMessage:NO tox:tox];"))
+        XCTAssertEqual(text.components(separatedBy: "holdPaceForGroupText:").count, 2)
+        for drop in ["isGroupNumberBeingLeft:groupNumber", "isEqualToString:senderPubkeyHex",
+                     "isBlockedIncomingPeerId:peerId", "said == OCTLargeFileNoticeFateHold"] {
+            let at = try XCTUnwrap(text.range(of: drop), drop)
+            XCTAssertLessThan(at.lowerBound, asked.lowerBound, "after the drop: \(drop)")
+        }
+        let alone = try XCTUnwrap(Self.body(of: "- (void)tox:(OCTTox *)tox groupPrivateMessage:(NSString *)message\n",
+                                            in: impl))
+        let askedAlone = try XCTUnwrap(alone.range(of: "[self holdPaceForGroupText:message groupNumber:groupNumber "
+                                                   + "selfKeyHex:nil privateMessage:YES tox:tox];"))
+        let blocked = try XCTUnwrap(alone.range(of: "isBlockedIncomingPeerId:peerId"))
+        XCTAssertLessThan(blocked.lowerBound, askedAlone.lowerBound)
+        XCTAssertEqual(impl.components(separatedBy: "[self holdPaceForGroupText:").count, 3)
+
+        let app = try Self.source("Antidote/AutomationCoordinator.swift")
+        XCTAssertTrue(app.contains("\n        submanagerGroups?.groupMessageHoldsPace = GroupMessagePace.textHolds\n"))
+    }
+
     /// A file of the app's sources (khandaq-ios/...).
     private static func source(_ path: String) throws -> String {
         let url = URL(fileURLWithPath: #filePath)

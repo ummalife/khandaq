@@ -512,6 +512,24 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - One contact and no group: a UI test joins no group. A profile's main space joins Khandaq Community by itself, and
   on iOS every callback of a group (a message, a peer who joins, leaves or renames, a custom packet) holds toxcore's
   pace 30 s. How much of the time a real list stays at 20 runs a second for that is not known. Android holds it only
-  for a message of a private group, one addressed to us or a reply to ours (`IteratePacer.groupMessageHolds`).
+  for a message of a private group, one addressed to us or a reply to ours (`IteratePacer.groupMessageHolds`); so
+  does iOS since step 4, below.
 - The background: the simulator did not suspend the app after 25 s as a phone does, so its row compares the pace only.
 - The delay of reading a text in the app, LAT points 4 to 8, and an iPad.
+
+**Step 4: a group's text holds toxcore's pace only when it is for us** (the coordinator's decision, 16.12.2026).
+
+- Before, every callback of a group held toxcore's pace 30 s, as any event of the core does: a text, a peer who joins,
+  leaves or renames, a topic, a custom packet. A profile's main space joins Khandaq Community by itself, so each of its
+  events brought the calm list back to 20 runs a second for 30 s.
+- Now no callback of a group holds it (`OCTTox.m`). A member's text holds it by Android's rule
+  (`IteratePacer.groupMessageHolds`), case for case: a text of a private group, one addressed to us (a mention of us,
+  or a private text to us in the group) or a reply to ours (the head of its quote has the tail of our key in the
+  group). A blank text holds nothing, as on Android.
+- The rule is the app's (`GroupMessagePace`). The groups' manager asks it for each text after the text's drops (a
+  group being left, our own echo, a blocked member, a notice of a large file hidden or held), with our key, our name
+  and the group's privacy from toxcore (`groupMessageHoldsPace`), and holds the pace when it says so. A group whose
+  privacy toxcore cannot say counts as private, as on Android. A mention is the one a notification reads: by our key,
+  or by our name while toxcore cannot say our key.
+- Any other text of a public group comes at the idle pace on the calm list, read up to about 0.24 s later, and
+  notifies as before: the notifications are not touched. On any other screen the pace is toxcore's anyway.

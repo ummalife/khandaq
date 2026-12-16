@@ -155,7 +155,8 @@
  * KHANDAQ (task 10, power P5): YES while the app is in the background with no call and no file transfer; the app sets
  * it whenever it goes to the background, wakes there or comes to the front. While YES, tox_iterate runs every
  * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer), but at toxcore's pace for kOCTToxEventHoldMs
- * after each event the core reports (any callback but the log), and setting it keeps that hold (PWR-01, 16.12.2026;
+ * after each event the core reports (any callback but the log and a group's; a member's text only by the app's rule,
+ * PWR-01 step 4), and setting it keeps that hold (PWR-01, 16.12.2026;
  * before, an event held toxcore's pace until the next wake, and setting it forgot the event). Set to NO, toxcore's
  * pace comes at once: the timer is set again then, not after what is left of the idle gap. NO (the default): always
  * at toxcore's pace.

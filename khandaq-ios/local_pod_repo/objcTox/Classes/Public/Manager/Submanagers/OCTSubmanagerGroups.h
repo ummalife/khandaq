@@ -350,6 +350,19 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                                                        BOOL released);
 
 /**
+ * KHANDAQ (PWR-01 step 4, inbox #87): whether a member's text holds toxcore's pace (OCTTox holdToxcorePace), asked on
+ * the main thread for each text that comes, after its drops (a group being left, our own echo, a blocked member, a
+ * notice hidden or held): the text, our key and our name in the group (nil when toxcore cannot say), whether the
+ * group is private (YES when toxcore cannot say, as on Android) and whether the text came to us alone. No other
+ * callback of a group holds the pace (OCTTox). nil: no text holds it.
+ */
+@property (nonatomic, copy, nullable) BOOL (^groupMessageHoldsPace)(NSString *_Nonnull text,
+                                                                    NSString *_Nullable selfPublicKeyHex,
+                                                                    NSString *_Nullable selfName,
+                                                                    BOOL privateGroup,
+                                                                    BOOL privateMessage);
+
+/**
  * KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file of ours over 200 MiB goes as v2 while
  * largeFileV2Send is on (the app's LargeFileRules.groupV2Send); off, nothing over 200 MiB leaves. largeFileNoticeText
  * words its notice for old members in the language of the app, on any thread; largeFileNoticeWent says, on the main

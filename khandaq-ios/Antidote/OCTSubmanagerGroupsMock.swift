@@ -571,6 +571,7 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     var groupFileComesByItself: ((OCTChat, String, OCTToxFileSize) -> Bool)?
     var largeFileNoticeNamed: ((OCTChat, String, Data) -> Void)?
     var largeFileNoticeFate: ((OCTChat, String, String, Int64, Bool, Bool) -> Int)?
+    var groupMessageHoldsPace: ((String, String?, String?, Bool, Bool) -> Bool)?
     var largeFileV2Send = false
     var largeFileNoticeText: ((String, UInt64) -> String?)?
     var largeFileNoticeWent: ((String) -> Bool)?

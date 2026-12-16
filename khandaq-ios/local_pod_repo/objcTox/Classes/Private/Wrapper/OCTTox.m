@@ -4306,7 +4306,9 @@ enum {
 
 /**
  * KHANDAQ (task 10, power P5): every callback but the log reports a core event first. Only an OCTTox keeps the pace of
- * tox_iterate; the tests hand the callbacks stand-ins of their own, which need not know of it.
+ * tox_iterate; the tests hand the callbacks stand-ins of their own, which need not know of it. KHANDAQ (PWR-01 step
+ * 4, inbox #87): no callback of a group does. A member's text holds the pace only when it is for us, by the app's
+ * rule (OCTSubmanagerGroups groupMessageHoldsPace); joins, names, topics and packets of a group hold nothing.
  */
 static inline void OCTToxNoteCoreEvent(id tox)
 {
@@ -5121,7 +5123,6 @@ void groupMessageCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *message = OCTToxUTF8StringFromBytes(cMessage, length);
     OCTToxMessageType type = [tox messageTypeFromCMessageType:(TOX_MESSAGE_TYPE)cType];
 
@@ -5141,7 +5142,6 @@ void groupConnectionStatusCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     // KHANDAQ (group connection): toxcore passes its own connection state here (1 disconnected,
     // 2 connecting, 3 connected), not the 1 / 0 / -1 of tox_group_is_connected that the delegate and
     // every poll speak. Every state read as connected, so a group still connecting, or disconnected,
@@ -5164,7 +5164,6 @@ void groupPeerJoinCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         OCTLogCInfo(@"groupPeerJoinCallback group=%u peer=%u", tox, groupNumber, peerId);
@@ -5184,7 +5183,6 @@ void groupPeerNameCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *name = OCTToxUTF8StringFromBytes(cName, length);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5206,7 +5204,6 @@ void groupInviteCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSData *data = [NSData dataWithBytes:inviteData length:inviteDataLength];
     NSString *name = OCTToxUTF8StringFromBytes(groupName, groupNameLength);
 
@@ -5231,7 +5228,6 @@ void groupPeerExitCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *name = OCTToxUTF8StringFromBytes(cName, nameLength);
     NSString *partMessage = partMessageLength > 0 ? OCTToxUTF8StringFromBytes(cPartMessage, partMessageLength) : nil;
     OCTToxGroupExitType type = [tox groupExitTypeFromCExitType:exitType];
@@ -5254,7 +5250,6 @@ void groupCustomPacketCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSData *packet = [NSData dataWithBytes:data length:length];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5275,7 +5270,6 @@ void groupCustomPrivatePacketCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSData *packet = [NSData dataWithBytes:data length:length];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5296,7 +5290,6 @@ void groupModerationCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     OCTToxGroupModEvent event = [tox groupModEventFromCEvent:modEvent];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5321,7 +5314,6 @@ void groupTopicCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *topicString = OCTToxUTF8StringFromBytes(topic, length);
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5339,7 +5331,6 @@ void groupPasswordCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *passwordString = length > 0 ? OCTToxUTF8StringFromBytes(password, length) : nil;
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5356,7 +5347,6 @@ void groupTopicLockCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     OCTToxGroupTopicLock lock = [tox groupTopicLockFromCLock:topicLock];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5373,7 +5363,6 @@ void groupPeerLimitCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([tox.delegate respondsToSelector:@selector(tox:groupPeerLimitUpdate:groupNumber:)]) {
@@ -5389,7 +5378,6 @@ void groupPrivacyStateCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     OCTToxGroupPrivacyState state = [tox groupPrivacyStateFromCPrivacyState:privacyState];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5406,7 +5394,6 @@ void groupVoiceStateCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     OCTToxGroupVoiceState state = [tox groupVoiceStateFromCVoiceState:voiceState];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5423,7 +5410,6 @@ void groupJoinFailCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     OCTToxGroupJoinFail fail = [tox groupJoinFailFromCFail:failType];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -5443,7 +5429,6 @@ void groupPrivateMessageCallback(
     void *userData)
 {
     OCTTox *tox = (__bridge OCTTox *)(userData);
-    OCTToxNoteCoreEvent(tox);
     NSString *text = OCTToxUTF8StringFromBytes(message, length);
     OCTToxMessageType messageType = [tox messageTypeFromCMessageType:(TOX_MESSAGE_TYPE)type];
 

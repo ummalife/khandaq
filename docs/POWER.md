@@ -158,3 +158,72 @@ PWR-01 is `yes` on a platform when all of this holds:
    not be named in the row and in "Not tested". macOS, Windows and Linux are one client, but each is measured, as
    their systems schedule, sleep and network differently.
 3. Delivery is not worse: LAT passed (section 2).
+
+## 6. Results
+
+### Android: the app open and idle (inbox #87, 16.12.2026)
+
+The question: does the open app spend more at rest since v0.2.111? The answer: no.
+
+**The bench.**
+
+- An emulator with Android 13 (`Khandaq_root_A`, read-only, rooted), its network closed to all but the Mac.
+- On the Mac, the walk's own Tox network, each program in a sandbox that reaches localhost only:
+  - a DHT node with a TCP relay, and four more DHT nodes;
+  - six test contacts, toxcore peers built on the Mac, all of them online with the phone.
+- A fresh test profile with no password, those six contacts and no group, LAN discovery off.
+- Debug builds of v0.2.111 (`087817252`) and of master (`5a6c15a8e`), with the same native library.
+- One emulator window for each build, 24 minutes, the host quiet: load under 6, no swap.
+
+**The scenario.** The chat list open for 10 minutes, with nothing coming and nothing moving on it. Then Home for
+10 minutes: the app in the background, its foreground service on, the screen on.
+
+**What is counted.**
+
+- The CPU time of the process and of each of its threads (`/proc`, `schedstat`).
+- The wakes of the core's loop: the voluntary context switches of the thread `tox_iterate()`, a second.
+- The frames drawn and the package's alarms.
+
+Builds are compared by the wakes, which the code decides. The cost of a wake is not decided by the code alone: for
+v0.2.111 on the same list it came out at 0.45, 1.09 and 1.08 ms in three windows. Two of those windows are not
+valid by section 2 and are not in the table: one was cut short, the other ran on a busy host.
+
+| Build | Phase | CPU of the app in 600 s | % of one core | Loop wakes a second | ms a wake | Frames | Host load, 1 min (start / middle / end) |
+|---|---|---|---|---|---|---|---|
+| v0.2.111 | the list | 12.4 s | 2.07 | 18.4 | 1.08 | 0 | 5.6 / 4.2 / 5.6 |
+| master | the list | 14.0 s | 2.33 | 18.5 | 1.22 | 0 | 5.4 / 3.6 / 3.7 |
+| v0.2.111 | the background | 9.8 s | 1.63 | 3.9 | 4.12 | 0 | 5.5 / 3.3 / 2.5 |
+| master | the background | 9.8 s | 1.64 | 3.9 | 4.19 | 0 | 3.7 / 5.0 / 2.8 |
+
+In every phase the loop's thread spent 96 to 99.5 % of the app's CPU. The package had no alarm.
+
+**What it shows.**
+
+- **No regression since v0.2.111, and no bisection.**
+  - The loop wakes as often in both builds, and the background costs the same.
+  - On the list master spent 12 % more CPU, in one run of each build. That is within the spread of the cost of a
+    wake above.
+- **The economy pace works**: 3.9 wakes a second in the background, as its 250 ms give.
+- **But the CPU follows the pace only in part**: 4.7 times fewer wakes take it down only 1.4 times.
+  - Each build's two phases were fitted to "a cost a wake plus work a second". A wake costs 0.27 to 0.42 ms.
+  - About 15 ms of work a second (1.5 % of a core) comes whatever the pace, and that is nearly all of the
+    background.
+  - So a slower background pace (1000 ms in place of 250) would save about 0.1 % of a core.
+  - The economy pace on the idle list would save about 0.4 to 0.6 %.
+  - The fit assumes that the work a second is the same in both phases. What it is (the DHT, the onion, the pings
+    of friends, the crypto, our Java code) is not known yet: next, a profile of the background (simpleperf).
+
+**What it does not show.**
+
+- It is an emulator on a Mac, not a phone. A battery, heat and the radio are not measured, and an emulator's CPU
+  is not a phone's.
+- The network is a closed one of eleven Tox programs on one host, with six contacts and no group. The real network
+  (Khandaq Community, more relays, the onion over the internet) may cost more or less.
+- The level depends on the bench.
+  - On 15.12.2026 the same two builds spent 0.54 % (v0.2.111) and 0.83 % (master) of a core in the background, in
+    one run each without a count of the wakes.
+  - Those runs used the walk's peers as they were before the Mac's restart. The peers were rebuilt from their
+    sources on 16.12.2026.
+  - Builds are compared on one bench only.
+- The screen off and Doze were not part of this pair. They were measured on 01.12.2026 (PARITY, PWR-01).
+- One run of each build, not A B B A.

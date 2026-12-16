@@ -1063,7 +1063,8 @@ class CallSettingsTests: XCTestCase {
         return controller
     }
 
-    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution; High and Standard first.
+    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution (a segment); High and Standard
+    /// first.
     func testTheCallsScreenHasTheRowsOfEveryClient() throws {
         let controller = screen()
         let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
@@ -1074,7 +1075,7 @@ class CallSettingsTests: XCTestCase {
         XCTAssertEqual(found.count, order.count, "\(ids)")
         XCTAssertEqual(found, found.sorted())
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [64])
-        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [false])
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "Standard is the camera resolution until HD is picked")
         assertTranslated(["settings_call_quality", "settings_call_quality_high", "settings_call_quality_medium",
                           "settings_call_quality_low", "settings_call_quality_note", "settings_call_audio_vpio",
                           "settings_call_audio_vpio_detail", "settings_call_agc", "settings_call_agc_detail",
@@ -1088,9 +1089,12 @@ class CallSettingsTests: XCTestCase {
         controller.qualityRows[1].row.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.integer(forKey: AirCallsController.callAudioBitRateKey), 32)
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [32])
-        controller.cameraRows[1].row.sendActions(for: .touchUpInside)
+        let hd = controller.view.allSubviews.compactMap { $0 as? UIControl }
+            .first { $0.accessibilityIdentifier == "settings.call-camera.hd" }
+        hd?.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "hd")
-        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [true])
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 1)
+        XCTAssertEqual(screen().cameraControl.selectedIndex, 1, "HD is shown chosen when the screen opens again")
         let level = controller.view.allSubviews.compactMap { $0 as? UISwitch }
             .first { $0.accessibilityIdentifier == "settings.call-level" }
         XCTAssertEqual(level?.isOn, true)

@@ -732,7 +732,13 @@ final class AirCallsController: AirScrollController {
 
     var defaults = UserDefaults.standard
     private(set) var qualityRows: [(kbps: Int, row: AirChoiceRow)] = []
-    private(set) var cameraRows: [(hd: Bool, row: AirChoiceRow)] = []
+    /// Camera resolution, Standard then HD (redesign v2, C11 `audioPrefs`): a segment under its heading where check
+    /// rows stood, the same setting with the same writes.
+    private(set) lazy var cameraControl = AirSegmentedControl(
+        label: String(localized: "settings_call_camera"),
+        titles: [String(localized: "settings_call_camera_standard"), String(localized: "settings_call_camera_hd")],
+        identifiers: ["settings.call-camera.standard", "settings.call-camera.hd"],
+        selectedIndex: cameraIsHD ? 1 : 0)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -771,14 +777,9 @@ final class AirCallsController: AirScrollController {
             self?.defaults.set(!on, forKey: AirCallsController.callAudioAGCDisabledKey)
         }
         addSection(nil, rows: [callAudio, level])
-        cameraRows = [(false, "settings_call_camera_standard", "standard"), (true, "settings_call_camera_hd", "hd")]
-            .map { hd, key, name in
-                let row = AirChoiceRow(title: String(localized: key))
-                row.accessibilityIdentifier = "settings.call-camera.\(name)"
-                row.addTarget(self, action: #selector(cameraTapped(_:)), for: .touchUpInside)
-                return (hd: hd, row: row)
-            }
-        addSection(String(localized: "settings_call_camera"), rows: cameraRows.map { $0.row },
+        cameraControl.accessibilityIdentifier = "settings.call-camera"
+        cameraControl.addTarget(self, action: #selector(cameraChanged), for: .valueChanged)
+        addSection(String(localized: "settings_call_camera"), views: [cameraControl],
                    note: String(localized: "settings_call_camera_note"))
         markChoices()
     }
@@ -805,20 +806,13 @@ final class AirCallsController: AirScrollController {
         markChoices()
     }
 
-    @objc private func cameraTapped(_ sender: AirChoiceRow) {
-        guard let picked = cameraRows.first(where: { $0.row === sender }) else {
-            return
-        }
-        defaults.set(picked.hd ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
-        markChoices()
+    @objc private func cameraChanged() {
+        defaults.set(cameraControl.selectedIndex == 1 ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
     }
 
     private func markChoices() {
         for item in qualityRows {
             item.row.isSelected = item.kbps == audioQuality
-        }
-        for item in cameraRows {
-            item.row.isSelected = item.hd == cameraIsHD
         }
     }
 }

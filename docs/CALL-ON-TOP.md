@@ -187,8 +187,15 @@ call's end, DESIGN-spaces.md 13.1); Keep the call on top on (8.4); the device ha
 
 - 3 and 5, a call with sound alone in the background: no picture. Apple's picture in picture of a call is for a video
   call (`AVPictureInPictureController_VideoCallSupport.h`); the system's call bar (CallKit: the green bar, the Dynamic
-  Island) carries a call with sound alone. Today it carries the calls that came to us: ours do not go through CallKit
-  yet (PARITY CALL-04: next, in a change of its own for the ringback of SOUNDS.md rules 5 and 6 and the audio session).
+  Island) carries a call with sound alone, ours as theirs since 16.12.2026 (`OurCallKitCall`): the app starts our
+  call in toxav as before and gives it to CallKit under the person's opaque key (NAMES.md 6.1), with the name the
+  open space's level allows and, in the second space, out of the phone's Recents (DESIGN-spaces.md 9.4); CallKit is
+  told when it rings on the other side and when it connects. Its ringback plays in the audio session CallKit
+  activates for it (SOUNDS.md rules 5 and 6). The system's End and microphone reach the call, ours and theirs. The
+  call is never lost to CallKit: one that CallKit does not take, or whose start it does not perform in 3 s, goes on
+  without it, in a session of the app, as before; where CallKit activates no session in 5 s, the call stays in it
+  and the ringback plays in a session of the app. On the simulator ours do not go through CallKit, whose CallKit
+  activates no session.
 - 6 does not occur: a phone shows one window of Khandaq.
 - 7, ours that rings: the picture with "Calling", and no End in it (8.2).
 - 12: a device without picture in picture. Every one that runs iOS 15 has it; the simulator has none.
@@ -237,8 +244,14 @@ while you use other apps." A device without picture in picture has no such row.
   the call screen where the device has picture in picture; started by itself only as the rule says; none while the
   lock is up or the setting is off, and the one that shows goes; the end of the call takes it and its content; their
   video lent and given back. A mutant on each. What it shows: `AirCallPictureTests`.
+- Our calls through CallKit, with stand-ins for the system's CXCallController and CXProvider
+  (`OurCallKitTests`): the start under the opaque key, what the call bar is told and when, the ringback waiting for
+  CallKit's session, that session ours and not an answer, their call answered in CallKit, the system's End and
+  microphone, the second space out of Recents and its name, the call going on without CallKit where it does not
+  take or start it in time, the ringback in a session of the app where CallKit activates none. A mutant on each.
 - The camera's pause: a walk on the simulator with the drawn camera (the QA link `camera_pause`) against a toxcore peer
   of the walk: the peer told there is no video, then video again.
 - Not checked here: the system's window and its start by itself (the simulator has no picture in picture:
-  `isPictureInPictureSupported` is false there), our real camera in it, iOS 15 to 17, the system's call bar. The owner
-  checks them on a phone, in TestFlight.
+  `isPictureInPictureSupported` is false there), our real camera in it, iOS 15 to 17, the system's call bar with a
+  call of ours (the simulator's CallKit activates no session for it). The owner checks them on a phone, in
+  TestFlight.

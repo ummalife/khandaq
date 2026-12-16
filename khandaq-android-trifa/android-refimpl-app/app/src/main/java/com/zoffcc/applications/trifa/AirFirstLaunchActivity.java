@@ -790,35 +790,38 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         return bytes;
     }
 
+    /**
+     * Redesign v2 (the kit's transferPreview): the profile in the file by its tile and name, what to check, its whole
+     * ID on one card, and that it opens here by a key kept on this phone; Move the profile and Choose another file
+     * follow.
+     */
     private void fillImportPage(final ToxSaveSummary summary)
     {
         importColumn.removeAllViews();
-        importColumn.addView(AirStepKit.header(this, getString(R.string.air_import_preview_title),
-                                               getString(R.string.air_import_preview_body)), AirScreenKit.matchWidth());
-        final LinearLayout plate = AirStepKit.idPlate(this, summary.toxId, null);
-        final LinearLayout namePart = new LinearLayout(this);
-        namePart.setOrientation(LinearLayout.VERTICAL);
-        final TextView caption = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-        caption.setText(R.string.air_import_name);
-        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        namePart.addView(caption, AirScreenKit.matchWidth());
-        final TextView name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
         final boolean named = !summary.name.isEmpty();
-        name.setText(named ? summary.name : getString(R.string.air_import_no_name));
+        if (named)
+        {
+            final int side = getResources().getDimensionPixelSize(R.dimen.air_signin_portrait);
+            final AirTileView portrait = new AirTileView(this);
+            portrait.bind(AirTileView.Kind.ME, summary.name, 0);
+            portrait.setLargeInitials(getResources().getDimension(R.dimen.kq_text_display));
+            portrait.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            importColumn.addView(AirScreenKit.centred(portrait, side, side), AirScreenKit.matchWidth());
+        }
+        final TextView name = AirScreenKit.pageTitle(this, named ? summary.name
+                                                                 : getString(R.string.air_import_no_name));
         if (!named)
         {
             name.setTextColor(AirUi.color(this, R.color.kq_ink_3));
         }
         name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        final LinearLayout.LayoutParams nameParams = AirScreenKit.matchWidth();
-        nameParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_2);
-        namePart.addView(name, nameParams);
-        namePart.setContentDescription(getString(R.string.air_import_name) + ": " + name.getText());
-        ViewCompat.setScreenReaderFocusable(namePart, true);
-        final LinearLayout.LayoutParams namePartParams = AirScreenKit.matchWidth();
-        namePartParams.bottomMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        plate.addView(namePart, 0, namePartParams);
-        importColumn.addView(plate, spaced(R.dimen.kq_space_24));
+        name.setContentDescription(getString(R.string.air_import_name) + ": " + name.getText());
+        importColumn.addView(name, named ? spaced(R.dimen.kq_space_8) : AirScreenKit.matchWidth());
+        importColumn.addView(AirScreenKit.pageBody(this, getString(R.string.air_import_preview_body)),
+                             spaced(R.dimen.kq_space_8));
+        final String id = summary.toxId.substring(0, ToxSaveSummary.ID_HEX_LENGTH);
+        importColumn.addView(AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, null),
+                             spaced(R.dimen.kq_space_24));
 
         final TextView keyNote = AirScreenKit.note(this, getString(R.string.air_import_device_key));
         importColumn.addView(keyNote, spaced(R.dimen.kq_space_12));
@@ -1094,16 +1097,18 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             // KHANDAQ (redesign v2): the bar names what is being done, as the kit's; the page says the step.
             actionBar.setTitle(target == PAGE_NAME ? R.string.air_first_new_profile
                                : target == PAGE_PASSWORD ? R.string.air_first_password_set
-                               : R.string.air_import_title);
+                               : R.string.air_import_preview_title);
         }
         progress.setVisibility(target == PAGE_IMPORT ? View.GONE : View.VISIBLE);
         if (target != PAGE_IMPORT)
         {
             progress.show(target + 1, animate);
         }
+        // The window says the step; on the file's page the bar asks the question, as the kit's, and the window names
+        // what is done.
         final @StringRes int title = target == PAGE_NAME ? R.string.air_first_name_title
                                      : target == PAGE_PASSWORD ? R.string.air_first_password_title
-                                     : R.string.air_import_preview_title;
+                                     : R.string.air_import_title;
         setTitle(title);
         if (target == PAGE_PASSWORD)
         {

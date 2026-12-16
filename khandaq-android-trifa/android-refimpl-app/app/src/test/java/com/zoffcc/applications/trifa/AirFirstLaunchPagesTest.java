@@ -185,6 +185,29 @@ public class AirFirstLaunchPagesTest
         assertTrue(tile.contains("if (TextUtils.isEmpty(name))\n        {\n            return;"));
     }
 
+    @Test
+    public void the_file_s_page_asks_whether_it_is_yours_and_shows_the_name_and_the_whole_id()
+    {
+        final String first = BubbleTokens.read(JAVA + "AirFirstLaunchActivity.java");
+        assertTrue("the bar asks, as the kit's", first.contains(": R.string.air_import_preview_title);"));
+        assertTrue("the window names what is done", first.contains(": R.string.air_import_title;"));
+        assertTrue(first.contains("ViewCompat.setAccessibilityPaneTitle(pages[PAGE_IMPORT],"
+                                  + " getString(R.string.air_import_preview_title));"));
+        final int start = first.indexOf("private void fillImportPage(final ToxSaveSummary summary)");
+        final String page = first.substring(start, first.indexOf("\n    }\n", start));
+        final int tile = page.indexOf("portrait.bind(AirTileView.Kind.ME, summary.name, 0);");
+        final int name = page.indexOf("importColumn.addView(name,");
+        final int body = page.indexOf("getString(R.string.air_import_preview_body)");
+        final int id = page.indexOf("AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, null)");
+        final int key = page.indexOf("getString(R.string.air_import_device_key)");
+        assertTrue("tile, name, what to check, the ID, the key kept here",
+                   tile > 0 && name > tile && body > name && id > body && key > id);
+        assertTrue("TalkBack says it is the name", page.contains(
+                "name.setContentDescription(getString(R.string.air_import_name) + \": \" + name.getText());"));
+        assertTrue(page.contains("final String id = summary.toxId.substring(0, ToxSaveSummary.ID_HEX_LENGTH);"));
+        assertFalse("the three-part plate is gone", BubbleTokens.read(JAVA + "AirStepKit.java").contains("idPlate"));
+    }
+
     private static int count(final String text, final String part)
     {
         int found = 0;

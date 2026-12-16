@@ -563,26 +563,6 @@ final class AirStepKit
         }
     }
 
-    /**
-     * An ID in its three named parts, key, antispam and check, on a surface plate: the groups of four
-     * left to right in every language, four to a line or fewer when a large font leaves no room. The
-     * group views are added to {@code groupsOut} so a page can bring them in one after another.
-     */
-    static LinearLayout idPlate(final Context context, final String toxId, @Nullable final List<View> groupsOut)
-    {
-        final Resources res = context.getResources();
-        final LinearLayout plate = AirScreenKit.plate(context);
-        final int pad = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        plate.setPaddingRelative(pad, pad, pad, pad);
-        final String id = toxId.toUpperCase(Locale.ROOT);
-        addIdPart(plate, R.string.air_you_part_key, id.substring(0, KEY_DIGITS), groupsOut);
-        addIdPart(plate, R.string.air_you_part_antispam, id.substring(KEY_DIGITS, KEY_DIGITS + ANTISPAM_DIGITS), groupsOut);
-        addIdPart(plate, R.string.air_you_part_check, id.substring(KEY_DIGITS + ANTISPAM_DIGITS, ToxSaveSummary.ID_HEX_LENGTH), groupsOut);
-        return plate;
-    }
-
-    private static final int KEY_DIGITS = 64;
-    private static final int ANTISPAM_DIGITS = 8;
     /** The groups to a line on a card that holds the whole ID, as the kit's ID card. */
     private static final int CARD_GROUPS = 8;
 
@@ -622,66 +602,26 @@ final class AirStepKit
         return card;
     }
 
-    private static void addIdPart(final LinearLayout plate, final int title, final String digits,
-                                  @Nullable final List<View> groupsOut)
-    {
-        final Context context = plate.getContext();
-        final Resources res = context.getResources();
-        final LinearLayout part = new LinearLayout(context);
-        part.setOrientation(LinearLayout.VERTICAL);
-        // TalkBack reads the name of the part and its digits as one, as in the You screen.
-        ViewCompat.setScreenReaderFocusable(part, true);
-        part.setContentDescription(context.getString(title) + ": " + AirConversationModel.keyLines(digits, 0));
-        final TextView caption = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-        caption.setText(title);
-        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        part.addView(caption, AirScreenKit.matchWidth());
-        final IdGroups line = new IdGroups(context);
-        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        for (final String group : AirConversationModel.keyGroups(digits))
-        {
-            final TextView view = AirScreenKit.text(context, R.style.TextAppearance_KQ_Mono, R.color.kq_ink);
-            view.setText(group);
-            view.setTextDirection(View.TEXT_DIRECTION_LTR);
-            line.addView(view);
-            if (groupsOut != null)
-            {
-                groupsOut.add(view);
-            }
-        }
-        final LinearLayout.LayoutParams lineParams = AirScreenKit.matchWidth();
-        lineParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        part.addView(line, lineParams);
-        final LinearLayout.LayoutParams partParams = AirScreenKit.matchWidth();
-        partParams.topMargin = plate.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(R.dimen.kq_space_12);
-        plate.addView(part, partParams);
-    }
-
     /**
-     * The groups of one part of an ID: four to a line, two or one when a large font leaves no room for
-     * four, so the groups keep their columns. Always left to right.
+     * The groups of an ID: up to a number to a line, half as many again and again when a large font leaves no room,
+     * so the groups keep their columns. Always left to right.
      */
     @SuppressLint("ViewConstructor")
     static final class IdGroups extends ViewGroup
     {
-        private static final int MOST = 4;
         private final int most;
         private final int gap;
         private final int lineGap;
-        private int perLine = MOST;
+        private int perLine;
         private int cellWidth;
         private int cellHeight;
-
-        IdGroups(final Context context)
-        {
-            this(context, MOST);
-        }
 
         /** Groups up to {@code most} to a line (a power of two, so a narrower line keeps the columns). */
         IdGroups(final Context context, final int most)
         {
             super(context);
             this.most = most;
+            perLine = most;
             gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
             lineGap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
             setLayoutDirection(LAYOUT_DIRECTION_LTR);

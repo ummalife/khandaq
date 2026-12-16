@@ -68,12 +68,16 @@ final class AirLongSendTests: XCTestCase {
         // A file a personal chat does not take.
         plan = LargeFileRules.longSendPlan(sizes: [600 * megabyte], groupCapBytes: cap, personCapBytes: 550 * megabyte)
         XCTAssertFalse(plan.fitsPersonal)
-        // While v2 sending is off a group takes 200 MiB: a file over it is refused and asks nothing.
-        XCTAssertFalse(LargeFileRules.groupV2Send)
-        XCTAssertEqual(LargeFileRules.groupSendCapBytes(), LargeFileRules.v1GroupCapBytes)
-        XCTAssertEqual(LargeFileRules.groupSendCapBytes(v2Send: true), cap)
+        // MED-16: v2 sending is on, so a group takes the one cap and a file of 600 MB asks first; with it off (the
+        // desktop until its next release) a group took 200 MiB, and a file over it was refused and asked nothing.
+        XCTAssertTrue(LargeFileRules.groupV2Send)
+        XCTAssertEqual(LargeFileRules.groupSendCapBytes(), cap)
+        XCTAssertEqual(LargeFileRules.groupSendCapBytes(v2Send: false), LargeFileRules.v1GroupCapBytes)
+        XCTAssertTrue(LargeFileRules.longSendPlan(sizes: [600 * megabyte],
+                                                  groupCapBytes: LargeFileRules.groupSendCapBytes())
+            .asks(members: 100, relayed: true))
         XCTAssertFalse(LargeFileRules.longSendPlan(sizes: [600 * megabyte],
-                                                   groupCapBytes: LargeFileRules.groupSendCapBytes())
+                                                   groupCapBytes: LargeFileRules.groupSendCapBytes(v2Send: false))
             .asks(members: 100, relayed: true))
     }
 

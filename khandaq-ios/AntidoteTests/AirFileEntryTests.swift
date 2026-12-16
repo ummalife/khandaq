@@ -317,11 +317,12 @@ class AirFileEntryTests: XCTestCase {
     }
 
     func testTheGroupLimitIsSaidBeforeAFileIsChosen() {
-        XCTAssertEqual(AirFileLimits.groupMaxMegabytes, 200)
-        XCTAssertEqual(AirFileLimits.groupHint, "A group takes files up to 200 MB")
+        // MED-16: v2 sending on, a group takes the one cap of 2 GiB, said "2 GB".
+        XCTAssertEqual(AirFileLimits.groupMaxMegabytes, 2000)
+        XCTAssertEqual(AirFileLimits.groupHint, "A group takes files up to 2 GB")
 
         use("ru")
-        XCTAssertEqual(AirFileLimits.groupHint, "В группу можно отправить файл до 200 МБ")
+        XCTAssertEqual(AirFileLimits.groupHint, "В группу можно отправить файл до 2 ГБ")
     }
 
     /// KHANDAQ (task 14): a cap is said as the other clients say it (Android OutgoingFileLimit.shownBytes, the

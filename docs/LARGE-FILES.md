@@ -400,6 +400,9 @@ frozen; nothing runs for a file off screen, and one back on screen is drawn agai
 | New, over 200 MiB, to old desktop or iOS | taken (assumption: they have no incoming cap) | v2 is dropped; the notice is shown |
 | Old to new | as today | as today |
 
+Sending v2, in place of one release for both (16 December 2026, MED-16): every client takes v2 from release 0.2.102;
+the phones send it from Android 0.2.112 and iOS 1.4.42, the desktop from its own next release.
+
 Rows written by earlier versions keep their paths and states. A part left by an earlier version is resumed if its id
 comes again; otherwise it is removed at the cleanup of section 4.
 

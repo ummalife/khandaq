@@ -25,11 +25,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (task 14, docs/LARGE-FILES.md section 3): this build takes a group file over 200 MiB as the v2 offer and
- * sends none: v2 goes and comes in one release, and the desktop and iOS do not take it yet
- * (LargeFileRules.GROUP_V2_SEND, a constant of the build).
+ * KHANDAQ (task 14, docs/LARGE-FILES.md sections 3 and 8): this build takes a group file over 200 MiB as the v2 offer
+ * and, since 0.2.112 (MED-16), sends one too: every client takes v2 since release 0.2.102
+ * (LargeFileRules.GROUP_V2_SEND, a constant of the build, on).
  *
- * <p>With the switch off no BEGIN 02 goes and a group file stays at 200 MiB, refused over it as before. With it on, the
+ * <p>With the switch on a group file goes up to 2 GiB: as v1 up to 200 MiB, which every member takes, as v2 above it,
+ * and is refused over 2 GiB. With it off (groupSendCap(false)) no BEGIN 02 goes and a group file stays at 200 MiB. The
  * packets a sender builds for a file of 300 MB and of 2 GiB are what a receiver reads, both ways: the BEGIN and a
  * chunk from the sender, a request from the receiver. The BEGIN is built as a send builds it, its hashes kept in
  * g_opts, here in memory; what calls toxcore is read from the sources (comments left out).
@@ -76,20 +77,20 @@ public class GroupFileV2SwitchTest
     }
 
     @Test
-    public void with_v2_sending_off_a_group_file_stays_at_200_mib_and_no_begin_02_goes()
+    public void with_v2_sending_on_a_group_file_goes_up_to_2_gib_as_v1_up_to_200_mib_and_as_v2_above()
     {
-        assertFalse("on with the last commit of the series, once the desktop and iOS take v2",
-                    LargeFileRules.GROUP_V2_SEND);
-        assertEquals(200L * MIB, LargeFileRules.GROUP_SEND_CAP_BYTES);
+        assertTrue("on since 0.2.112 (MED-16): every client takes v2 since 0.2.102", LargeFileRules.GROUP_V2_SEND);
+        assertEquals(2L * GIB, LargeFileRules.GROUP_SEND_CAP_BYTES);
         assertEquals(LargeFileRules.groupSendCap(LargeFileRules.GROUP_V2_SEND), LargeFileRules.GROUP_SEND_CAP_BYTES);
-        assertEquals(200L * MIB, TRIFAGlobals.FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL);
-        assertEquals(200L * MIB, OutgoingFileLimit.capBytes(true));
-        // The words of a group's refusal say its limit as before (MED-14): 200 MB.
-        assertEquals(200_000_000L, AirByteSize.GROUP_LIMIT_BYTES);
-        // The videos of the report go to a person; in a group they are refused at once, named.
-        assertTrue(OutgoingFileLimit.tooLarge(300_000_000L, true));
-        assertTrue(OutgoingFileLimit.tooLarge(500_000_000L, true));
-        assertFalse(OutgoingFileLimit.tooLarge(500_000_000L, false));
+        assertEquals(2L * GIB, TRIFAGlobals.FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL);
+        assertEquals(2L * GIB, OutgoingFileLimit.capBytes(true));
+        // The words of a group's refusal and of its hint say the one cap (MED-14): 2 GB.
+        assertEquals(2_000_000_000L, AirByteSize.GROUP_LIMIT_BYTES);
+        // The videos of the report go to a group too; over 2 GiB a file is refused at once, named.
+        assertFalse(OutgoingFileLimit.tooLarge(300_000_000L, true));
+        assertFalse(OutgoingFileLimit.tooLarge(500_000_000L, true));
+        assertFalse(OutgoingFileLimit.tooLarge(2L * GIB, true));
+        assertTrue(OutgoingFileLimit.tooLarge(2L * GIB + 1L, true));
 
         for (final long size : SIZES)
         {
@@ -103,17 +104,39 @@ public class GroupFileV2SwitchTest
                 assertEquals("size " + size, NgcGroupFileTransfer.VERSION_V1, begin[6]);
                 assertEquals(NgcGroupFileTransfer.PKT_FILE_BEGIN, begin[7]);
             }
+            else if (size <= 2L * GIB)
+            {
+                assertEquals("size " + size, NgcGroupFileTransfer.VERSION_V2, version);
+                assertNotNull("size " + size, begin);
+                assertEquals("size " + size, NgcGroupFileTransfer.VERSION_V2, begin[6]);
+                assertEquals(LargeFileRules.BEGIN_V2_LENGTH, begin.length);
+            }
             else
             {
                 assertEquals("size " + size, 0, version);
                 assertNull("size " + size, begin);
             }
+            // With the switch off, as before 0.2.112 and on the desktop until its next release: nothing over 200 MiB.
+            final byte off = NgcGroupFileTransfer.sendVersionOf(size, false);
+            assertEquals("size " + size, size <= 200L * MIB ? NgcGroupFileTransfer.VERSION_V1 : 0, off);
         }
         // Nor does a version its size does not ask for give a BEGIN.
         assertNull(NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, 200L * MIB + 1L, chunks(200L * MIB + 1L),
                                                        NgcGroupFileTransfer.VERSION_V1, NOTICE));
         assertNull(NgcGroupFileTransfer.beginPacketFor(message(), MSG_ID, 200L * MIB, chunks(200L * MIB),
                                                        NgcGroupFileTransfer.VERSION_V2, NOTICE));
+    }
+
+    @Test
+    public void the_desktop_keeps_its_switch_off_until_its_own_next_release() throws IOException
+    {
+        // docs/LARGE-FILES.md section 8 (MED-16): the phones send v2 from 0.2.112 and 1.4.42, the desktop from its own
+        // next release. Gradle runs these tests from the module, three folders under the root of the repository.
+        final File header = new File("../../../khandaq-desktop/src/model/air/airlargefiles.h");
+        assertTrue(header.getAbsolutePath(), header.isFile());
+        final String text = new String(Files.readAllBytes(header.toPath()), StandardCharsets.UTF_8);
+        assertEquals(1, count(text, "constexpr bool groupV2Send = false;"));
+        assertEquals(0, count(text, "constexpr bool groupV2Send = true;"));
     }
 
     @Test

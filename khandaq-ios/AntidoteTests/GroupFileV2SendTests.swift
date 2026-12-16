@@ -39,8 +39,23 @@ final class GroupFileV2SendTests: XCTestCase {
         XCTAssertEqual(OCTLargeFileRules.sendVersion(size: v1Cap + 1, v2SendOn: true), 2)
         XCTAssertEqual(OCTLargeFileRules.sendVersion(size: cap, v2SendOn: true), 2)
         XCTAssertEqual(OCTLargeFileRules.sendVersion(size: cap + 1, v2SendOn: true), 0)
-        XCTAssertFalse(LargeFileRules.groupV2Send)
-        XCTAssertEqual(AirFileLimits.groupCapBytes, LargeFileRules.v1GroupCapBytes)
+        // MED-16: on since 1.4.42, every client taking v2 since 0.2.102; the picker's cap is the one cap.
+        XCTAssertTrue(LargeFileRules.groupV2Send)
+        XCTAssertEqual(AirFileLimits.groupCapBytes, LargeFileRules.capBytes)
+        XCTAssertEqual(OCTLargeFileRules.sendVersion(size: v1Cap + 1, v2SendOn: LargeFileRules.groupV2Send), 2)
+        XCTAssertEqual(OCTLargeFileRules.sendVersion(size: v1Cap, v2SendOn: LargeFileRules.groupV2Send), 1)
+    }
+
+    /// MED-16: the app hands its switch to objcTox, whose transfer sends by it.
+    func testTheAppHandsItsSwitchToTheTransfer() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        func source(_ path: String) throws -> String {
+            return try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+        }
+        XCTAssertTrue(try source("Antidote/AutomationCoordinator.swift")
+            .contains("submanagerGroups?.largeFileV2Send = LargeFileRules.groupV2Send"))
+        XCTAssertTrue(try source("local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m")
+            .contains("self.fileTransfer.v2SendOn = largeFileV2Send;"))
     }
 
     func testAFileReadForItsHashStopsWhenItIsCancelled() throws {

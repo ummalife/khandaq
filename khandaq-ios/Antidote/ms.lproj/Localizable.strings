@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Tanpa teks” menamakan penulis tetapi menyembunyikan kandungan. “Tanpa nama penghantar” memaparkan kandungan tanpa nama, kumpulan atau foto, walaupun kandungan itu sendiri mungkin mendedahkan siapa penulisnya. “Mati” tidak memaparkan apa-apa untuk profil ini.";
 
-"air_settings_notify_level_off_note" = "Pada “Mati”, push daripada kenalan masih boleh memaparkan “Mesej baharu”: iOS memaparkan setiap push yang tiba.";
 
 "air_settings_chat_sounds" = "Bunyi dalam sembang";
 

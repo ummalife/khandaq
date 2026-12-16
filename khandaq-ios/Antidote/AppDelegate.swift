@@ -222,6 +222,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             coordinator.handleNotificationUserInfo(remoteNotification)
         }
 
+        // KHANDAQ (SEC-05): whether contacts get an address, by the main space's level, before anything gives one.
+        KhandaqPushManager.launched(mainLevel: UserDefaultsManager().notificationLevel)
         // Firebase + push registration block the main thread; defer until login UI is up.
         DispatchQueue.main.async { [weak self] in
             self?.configureFirebaseAndNotifications(application)
@@ -548,6 +550,8 @@ private extension AppDelegate {
         }
 
         FirebaseApp.configure()
+        // KHANDAQ (SEC-05): at Off Firebase makes no token, and one left from before is deleted.
+        KhandaqPushManager.shared.firebaseConfigured()
         Messaging.messaging().delegate = self
 
         if #available(iOS 10.0, *) {
@@ -593,10 +597,8 @@ extension AppDelegate {
     /// up the next time both sides are up.
     func ensurePushCapabilities(for session: ActiveSessionCoordinator, toxManager: OCTManager) {
         // KHANDAQ (task 18, I8; DESIGN-spaces.md 10): the second space registers no push until R2.
-        guard OCTPushPreview.ownPushRegistered else {
-            return
-        }
-        guard let ownToken = Messaging.messaging().fcmToken, !ownToken.isEmpty else {
+        // KHANDAQ (SEC-05): nor the main space at Off.
+        guard let ownToken = OCTPushPreview.ownWakeToken(Messaging.messaging().fcmToken), !ownToken.isEmpty else {
             return
         }
         // Indexed, not filter/map: Results is this app's own thin wrapper over RLMResults and is

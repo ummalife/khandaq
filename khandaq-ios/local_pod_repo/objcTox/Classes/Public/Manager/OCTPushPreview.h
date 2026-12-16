@@ -76,6 +76,20 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 @property (class) BOOL ownPushRegistered;
 
 /**
+ * KHANDAQ (SEC-05; docs/DESIGN-spaces.md 9.2, 10; docs/WAKE.md 5.8): the main space's notification level is Off. Off
+ * registers no push: its contacts get no wake URL of this device, it wakes nothing of its own, and the app deletes
+ * its push token, so the address contacts already hold wakes nothing either. NO until the app says otherwise.
+ */
+@property (class) BOOL ownPushOff;
+
+/**
+ * KHANDAQ (SEC-05): the token our wake URL may carry now: `token` while the open profile registers push
+ * (ownPushRegistered) and its level is not Off (ownPushOff), nil otherwise. Every URL of our own and every packet
+ * that goes with it (181, 190/01 to 190/03) asks this first.
+ */
++ (nullable NSString *)ownWakeToken:(nullable NSString *)token;
+
+/**
  * KHANDAQ (task 18, I9): what this class holds in memory for the profile that was open (its M, the captions of albums
  * being sent, the lines of files being forwarded) is let go: another space opens. Nothing stored is touched.
  */

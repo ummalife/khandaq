@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "„Ohne Text“ nennt den Absender und lässt die Worte weg. „Ohne Absendernamen“ zeigt die Worte ohne Namen, Gruppe oder Foto, auch wenn die Worte selbst verraten können, wer geschrieben hat. „Aus“ zeigt für dieses Profil nichts an.";
 
-"air_settings_notify_level_off_note" = "Bei „Aus“ kann ein Push von einem Kontakt trotzdem „Neue Nachricht“ zeigen: iOS zeigt jeden eingehenden Push an.";
 
 "air_settings_chat_sounds" = "Töne im Chat";
 

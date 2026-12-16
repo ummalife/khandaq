@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "«Mətnsiz» kimin yazdığını göstərir, mətni isə gizlədir. «Göndərənin adı olmadan» mətni adsız, qrupsuz və fotosuz göstərir, baxmayaraq ki, mətnin özü kimin yazdığını bildirə bilər. «Söndürülüb» bu profil üçün heç nə göstərmir.";
 
-"air_settings_notify_level_off_note" = "«Söndürülüb» seçiləndə kontaktdan gələn push yenə də «Yeni mesaj» göstərə bilər: iOS gələn hər push-u göstərir.";
 
 "air_settings_chat_sounds" = "Çatda səslər";
 

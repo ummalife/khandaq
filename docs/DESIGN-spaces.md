@@ -736,9 +736,11 @@ second space's profile.
 - iOS: the notification extension cannot hide a push it received (that needs Apple's filtering entitlement), which is
   one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
   preview tells which); a wake without a preview shows the relay's generic text. Until the route ids of R2 the main
-  space at off still gives its token address to contacts, so a push from one shows "Khandaq", "New message" (I6).
-  Apple's `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension
-  drop such a push at off; it is not requested, which is the owner's call.
+  space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
+  address and deletes its push token (SEC-05, iOS since 16 December 2026): the address contacts hold then wakes
+  nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Apple's
+  `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension drop a
+  push at off; it is not requested, which is the owner's call.
 - Group wakes (packets 190/02, 190/03) are per space as the push address is.
 
 ## 11. A forgotten PIN

@@ -296,6 +296,8 @@ class UserDefaultsManager {
             }
             PushPreviewStore.mirror(level: newValue)
             PushNameMirror.levelChanged(newValue)
+            // KHANDAQ (SEC-05): Off registers no push, and leaving it registers again.
+            KhandaqPushManager.shared.levelChanged(newValue)
         }
     }
 

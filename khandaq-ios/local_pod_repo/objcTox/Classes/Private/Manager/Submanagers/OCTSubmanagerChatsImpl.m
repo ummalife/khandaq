@@ -39,9 +39,10 @@
 #if OCTHasFirebase
 /// KHANDAQ (task 18, I9; docs/DESIGN-spaces.md 10): our own FCM token, for the profile that registers push; the second
 /// space registers none until R2, so for it there is no token to give anyone (OCTPushPreview.ownPushRegistered).
+/// KHANDAQ (SEC-05): nor for the main space at Off (OCTPushPreview.ownPushOff).
 static inline NSString *OCTOwnFCMToken(void)
 {
-    return [OCTPushPreview ownPushRegistered] ? [FIRMessaging messaging].FCMToken : nil;
+    return [OCTPushPreview ownWakeToken:[FIRMessaging messaging].FCMToken];
 }
 #endif
 

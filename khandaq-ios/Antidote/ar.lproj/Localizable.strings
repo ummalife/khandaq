@@ -1317,7 +1317,6 @@
 "air_notify_level_no_sender" = "بلا اسم المرسل";
 "air_notify_level_normal" = "عادية";
 "air_settings_notify_level_note" = "«بلا نص» يذكر من كتب دون الكلمات. «بلا اسم المرسل» يُظهر الكلمات دون الاسم أو المجموعة أو الصورة، مع أن الكلمات نفسها قد تدل على كاتبها. «متوقفة» لا تُظهر شيئًا لهذا الملف الشخصي.";
-"air_settings_notify_level_off_note" = "عند «متوقفة» قد يُظهر إشعار من جهة اتصال «رسالة جديدة» رغم ذلك، لأن iOS يعرض كل إشعار يصل.";
 "air_settings_chat_sounds" = "أصوات المحادثة";
 "air_settings_chat_sounds_note" = "صوت عند إرسال رسالة أو استلامها في محادثة مفتوحة";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */

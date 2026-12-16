@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Senza testo” indica chi ha scritto e non mostra il testo. “Senza nome del mittente” mostra il testo senza il nome, il gruppo o la foto, anche se il testo stesso può rivelare chi l’ha scritto. “Disattivato” non mostra nulla per questo profilo.";
 
-"air_settings_notify_level_off_note" = "Con «Disattivato» un push di un contatto può comunque dire «Nuovo messaggio»: iOS mostra ogni push che arriva.";
 
 "air_settings_chat_sounds" = "Suoni nella chat";
 

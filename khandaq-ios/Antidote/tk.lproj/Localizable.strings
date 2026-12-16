@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Tekstsiz” kimiň ýazandygyny görkezýär, teksti görkezmeýär. “Iberijiniň adysyz” teksti adsyz, toparsyz we suratsyz görkezýär, ýöne tekstiň özi kimiň ýazandygyny aňladyp biler. “Öçük” bu profil üçin hiç zat görkezmeýär.";
 
-"air_settings_notify_level_off_note" = "«Öçük» bolanda-da, kontaktdan gelen push «Täze habar» diýip görkezip biler: iOS gelen her push-y görkezýär.";
 
 "air_settings_chat_sounds" = "Çatdaky sesler";
 

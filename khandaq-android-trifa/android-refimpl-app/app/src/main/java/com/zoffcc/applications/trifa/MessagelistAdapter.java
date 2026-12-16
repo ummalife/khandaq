@@ -597,7 +597,10 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         add_list_clear(shown);
     }
 
-    /** KHANDAQ (inbox #67): where row stands in rows ordered as the log reads them: by the time it was sent. */
+    /**
+     * KHANDAQ (inbox #67): where row stands in rows ordered as the log reads them: by the time it was sent, a person's
+     * text that came live by the time it came (DirectTextPlace, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3).
+     */
     static int sorted_insert_index(final List<com.zoffcc.applications.sorm.Message> rows, final Message row)
     {
         int at = rows.size();
@@ -610,11 +613,7 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
     private static boolean sent_after(final Message one, final Message other)
     {
-        if (one.sent_timestamp != other.sent_timestamp)
-        {
-            return one.sent_timestamp > other.sent_timestamp;
-        }
-        return one.sent_timestamp_ms > other.sent_timestamp_ms;
+        return DirectTextPlace.LOG_ORDER.compare(one, other) > 0;
     }
 
     public void add_list_clear(List<com.zoffcc.applications.sorm.Message> new_items)

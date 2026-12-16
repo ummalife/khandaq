@@ -426,6 +426,12 @@ release. Nothing is listed as tested without a run.
 
 ## Not tested
 
+- MSG-20 on Android, where a person's caption stands (16.12.2026, MESSAGE-TIME-AND-EDITS.md 2.4.3): JVM tests only
+  (DirectTextPlaceTest, MessageLogLoadTest), not by hand yet. A part of a long text that came past its window stands
+  after a part of its second that stands where it came only while the app runs, and no later than 10 s after that
+  part (DirectTextPlace.PART_WINDOW_MS, kept in memory so that nothing is read from the log for it): after a restart
+  between the parts it stands at its second. A backup of the chat (AndroidBackupSource) writes the log by sent time,
+  so a caption that came live after its photo is not written as its caption there, as before.
 - MSG-12, the In transit tray of a conversation by the rule of inbox #163 (16.12.2026): Android not by hand, as the
   stand has no onion, which a chat with a person needs: its entries with their pictures, the heading and Cancel of a
   picture or an album were not seen. Its JVM tests build the entries and their rows and choose what Cancel takes

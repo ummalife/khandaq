@@ -1115,6 +1115,9 @@ public class MessageListFragment extends Fragment
                     orderBySent_timestampAsc().
                     orderBySent_timestamp_msAsc().
                     toList();
+            // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came live stands where
+            // it came, under the photo it is the caption of (DirectTextPlace).
+            ml = DirectTextPlace.inLogOrder(ml);
         }
         // KHANDAQ (redesign, stage 2): while the person is away, our texts that wait for them stand in the
         // tray, not in the log.

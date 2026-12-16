@@ -80,6 +80,12 @@ address carries it today (the per-contact capability of `/register`, `DESIGN-pus
   the relay has the token, everything is a token wake's: the per-contact capability check, previews, de-duplication
   by (token, pid), coalescing per token and the rate limit, so a device's wakes by route and by token address are
   one stream. The FCM message is the same; it does not say which route it came by.
+- **A token that is gone.** When FCM answers a send with 404 `UNREGISTERED` (the device deleted its token, as a
+  phone whose main space is at notification level off does, or the app is gone from it), a wake by token or by
+  route answers `410 {"error": "gone"}`: the sender marks the address dead until a new packet 181
+  ([WAKE.md](WAKE.md) W7). Any other failure of the send stays `502 {"error": "upstream send failed"}` (`503`
+  while FCM is not configured), a 404 without `UNREGISTERED` included: that is a wrong project id, not a dead
+  token. Since SEC-05 (16 December 2026); 502 before, which a sender spent its slots on.
 - **Storage.** Table `pushroute` in `/data/stats.db`: a hash of the route id, a hash of the route capability, the
   token hash `th` that every other table uses, and the token sealed under a key only the route id gives (SHAKE-256
   key stream, HMAC-SHA256 tag, standard library only). A copy of the database yields no token, no route id and no

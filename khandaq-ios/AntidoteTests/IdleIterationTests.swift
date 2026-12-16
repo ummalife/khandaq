@@ -361,8 +361,9 @@ final class IdleIterationTests: XCTestCase {
         let tox = try Self.source("local_pod_repo/objcTox/Classes/Private/Wrapper/OCTTox.m")
         var groups = 0
         var others = 0
-        for line in tox.components(separatedBy: "\n") where line.hasPrefix("void ") && line.hasSuffix("(") {
-            let name = String(line.dropFirst("void ".count).dropLast())
+        // A callback's head is on one line or ends at its "(" (its arguments below).
+        for line in tox.components(separatedBy: "\n") where line.hasPrefix("void ") && line.contains("(") {
+            let name = String(line.dropFirst("void ".count).prefix { $0 != "(" })
             guard name.hasSuffix("Callback"), name != "logCallback" else {
                 continue
             }

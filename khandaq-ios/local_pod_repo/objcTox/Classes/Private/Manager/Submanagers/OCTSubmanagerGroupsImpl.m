@@ -8546,6 +8546,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 NSError *toxError = nil;
                 sent = [tox groupSendCustomPacket:packet groupNumber:groupNumber lossless:YES error:&toxError];
                 sendError = toxError;
+                // KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file of ours holds toxcore's pace.
+                if (sent) {
+                    [tox holdToxcorePace];
+                }
             }];
             if (error) {
                 *error = sendError;
@@ -8628,6 +8632,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                         msgIdHex:msgIdHex
                                                         progress:progress];
         }];
+    // KHANDAQ (PWR-01 step 4b, inbox #87): and the data of a member's file holds toxcore's pace.
+    self.fileTransfer.fileDataCameBlock = ^(uint32_t groupNumber) {
+        [[weakSelf.dataSource managerGetTox] holdToxcorePace];
+    };
     // KHANDAQ (inbox #106, task 14): a file of a member follows the downloads rule of the app at its BEGIN, and one it
     // does not take waits in its row for a tap.
     self.fileTransfer.incomingTakesFileBlock = ^BOOL (uint32_t groupNumber, NSString *senderPublicKeyHex,
@@ -8805,6 +8813,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             NSError *toxError = nil;
             sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId lossless:YES error:&toxError];
             sendError = toxError;
+            // KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file of ours holds toxcore's pace.
+            if (sent) {
+                [tox holdToxcorePace];
+            }
         }];
         if (error) {
             *error = sendError;

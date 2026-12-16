@@ -533,3 +533,13 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   or by our name while toxcore cannot say our key.
 - Any other text of a public group comes at the idle pace on the calm list, read up to about 0.24 s later, and
   notifies as before: the notifications are not touched. On any other screen the pace is toxcore's anyway.
+
+**Step 4b: the data of a group's file holds toxcore's pace** (16.12.2026).
+
+- The packets of a group's file are custom packets of the group, and they held the pace through their callback until
+  step 4. A file that loads counts as a transfer only when the calm list looks again, every 30 s, so a file that
+  began while the list was calm would have loaded at the idle pace until then.
+- Now each packet the file transfer handles (`fileDataCameBlock`: a SINGLE or a BEGIN the rule of the downloads
+  took, a CHUNK, a REQUEST and the rest) holds toxcore's pace 30 s, as the data of a group's file that comes holds
+  the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes: Android counts
+  only a friend's file that goes, iOS also a group's, so a file sent from a chat keeps its pace on the calm list.

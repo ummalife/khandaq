@@ -406,6 +406,37 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertTrue(app.contains("\n        submanagerGroups?.groupMessageHoldsPace = GroupMessagePace.textHolds\n"))
     }
 
+    /// Step 4b: the data of a group's file holds toxcore's pace either way, as on Android, now that no callback of a
+    /// group does: a packet the transfer handles, after the rule of the downloads took its file, and a packet of ours
+    /// that went.
+    func testTheDataOfAGroupsFileHoldsToxcoresPace() throws {
+        let transferPath = "local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupFileTransfer.m"
+        let transfer = try Self.source(transferPath)
+        let handle = try XCTUnwrap(Self.body(of: "- (void)handleIncomingPacketWithGroupNumber:(uint32_t)groupNumber\n",
+                                             in: transfer))
+        let came = try XCTUnwrap(handle.range(of: "void (^came)(uint32_t) = self.fileDataCameBlock;\n"
+                                              + "    if (came) {\n        came(groupNumber);\n    }"))
+        let single = try XCTUnwrap(handle.range(of: "takesSingleData:data"))
+        let hop = try XCTUnwrap(handle.range(of: "dispatch_async(self.sendQueue, ^{"))
+        XCTAssertLessThan(single.lowerBound, came.lowerBound, "after the rule of the downloads")
+        XCTAssertLessThan(came.lowerBound, hop.lowerBound, "before the handler")
+
+        let groupsImpl = "local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerGroupsImpl.m"
+        let impl = try Self.source(groupsImpl)
+        XCTAssertTrue(impl.contains("    self.fileTransfer.fileDataCameBlock = ^(uint32_t groupNumber) {\n"
+                                    + "        [[weakSelf.dataSource managerGetTox] holdToxcorePace];\n    };\n"))
+        for send in ["sent = [tox groupSendCustomPacket:packet groupNumber:groupNumber lossless:YES error:&toxError];",
+                     "sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId "
+                     + "lossless:YES error:&toxError];"] {
+            let lines = impl.components(separatedBy: "\n")
+            let at = try XCTUnwrap(lines.firstIndex { $0.hasSuffix(send) }, send)
+            let said = "// KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file of ours holds toxcore's pace."
+            XCTAssertEqual(lines[at + 2].trimmingCharacters(in: .whitespaces), said, send)
+            XCTAssertEqual(lines[at + 3].trimmingCharacters(in: .whitespaces), "if (sent) {", send)
+            XCTAssertEqual(lines[at + 4].trimmingCharacters(in: .whitespaces), "[tox holdToxcorePace];", send)
+        }
+    }
+
     /// A file of the app's sources (khandaq-ios/...).
     private static func source(_ path: String) throws -> String {
         let url = URL(fileURLWithPath: #filePath)

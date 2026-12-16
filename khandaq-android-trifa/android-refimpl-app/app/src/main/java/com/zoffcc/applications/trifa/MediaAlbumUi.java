@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -13,7 +12,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -1082,8 +1080,8 @@ final class MediaAlbumUi
             // The progress is drawn over the cells (dispatchDraw).
             setWillNotDraw(false);
             progressPaint.setColor(AirUi.color(context, R.color.kq_fixed_white));
-            progressPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12,
-                                                                context.getResources().getDisplayMetrics()));
+            // The size of the time, as the length of a video (redesign v2, C05 album).
+            progressPaint.setTextSize(context.getResources().getDimension(R.dimen.kq_text_time));
         }
 
         /** KHANDAQ (task 14): what the progress of the whole album says now; null for nothing. */
@@ -1383,11 +1381,13 @@ final class MediaAlbumUi
             picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(picture, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             state = new TextView(context);
-            state.setTextColor(Color.WHITE);
-            state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            // KHANDAQ (redesign v2, C05 album): the state in words on the plate of the media, as the length of a
+            // video and the progress of the album stand on it.
+            state.setTextAppearance(R.style.TextAppearance_KQ_Air_CaptionStrong);
+            state.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             state.setGravity(Gravity.CENTER);
-            state.setBackgroundResource(R.drawable.bg_media_overlay_top);
-            final int pad = Math.round(6 * context.getResources().getDisplayMetrics().density);
+            state.setBackgroundResource(R.drawable.air_bg_media_plate);
+            final int pad = context.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
             state.setPadding(pad * 2, pad, pad * 2, pad);
             addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             // The cell says its state in words (bind): the signs of the mark are not read.
@@ -1398,8 +1398,9 @@ final class MediaAlbumUi
             final int control = context.getResources().getDimensionPixelSize(R.dimen.kq_size_control);
             addView(play, new LayoutParams(control, control, Gravity.CENTER));
             length = new TextView(context);
-            // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it.
-            length.setTextAppearance(R.style.TextAppearance_KQ_Caption);
+            // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it; in the size of the
+            // time (redesign v2, C05 album).
+            length.setTextAppearance(R.style.TextAppearance_KQ_Time);
             length.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             length.setFontFeatureSettings("tnum");
             length.setSingleLine(true);

@@ -257,7 +257,7 @@
                             android:paddingTop="@dimen/kq_space_2"
                             android:paddingEnd="@dimen/kq_space_6"
                             android:paddingBottom="@dimen/kq_space_2"
-                            android:textAppearance="@style/TextAppearance.KQ.Caption"
+                            android:textAppearance="@style/TextAppearance.KQ.Time"
                             android:textColor="?attr/kqFixedWhite"
                             android:textDirection="ltr"
                             android:visibility="gone" />

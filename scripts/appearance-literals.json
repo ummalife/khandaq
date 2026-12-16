@@ -1,6 +1,6 @@
 {
   "android": {
-    "colour in code": 157,
+    "colour in code": 156,
     "legacy colour resource in code": 132,
     "token read past the palette in code": 2,
     "hex colour in layout or drawable": 128,

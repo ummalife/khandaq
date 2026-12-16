@@ -7,8 +7,8 @@ import XCTest
 
 /**
  KHANDAQ (task 10, power P5): the pace of tox_iterate. In front it is toxcore's own (tox_iteration_interval). In the
- background with no call and no file transfer it is the idle one, 200 ms, until the core reports any event: from then
- on toxcore's own again, until the pace is set anew at the next wake.
+ background with no call and no file transfer it is the idle one, 200 ms, but toxcore's own for 30 s after any event
+ the core reports (PWR-01, 16.12.2026; until the next wake before).
  */
 final class IdleIterationTests: XCTestCase {
     func testInFrontTheCorePaceStands() {
@@ -47,6 +47,17 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertEqual(OCTToxIterationIntervalMs(1, true, true), 1)
     }
 
+    /// An event of the core holds toxcore's pace 30 s, as on Android (PWR-01, 16.12.2026); 0 is no event yet.
+    func testAnEventOfTheCoreHoldsToxcoresPaceThirtySeconds() {
+        XCTAssertEqual(kOCTToxEventHoldMs, 30_000)
+        let at: UInt64 = 1_000 * NSEC_PER_SEC
+        XCTAssertFalse(OCTToxEventHolds(0, at), "no event yet")
+        XCTAssertTrue(OCTToxEventHolds(at, at))
+        XCTAssertTrue(OCTToxEventHolds(at, at + 30 * NSEC_PER_SEC - 1))
+        XCTAssertFalse(OCTToxEventHolds(at, at + 30 * NSEC_PER_SEC))
+        XCTAssertTrue(OCTToxEventHolds(at, at - 1), "a clock that went back holds")
+    }
+
     func testALongerIntervalOfToxcoreStands() {
         XCTAssertEqual(OCTToxIterationIntervalMs(250, true, false), 250)
     }
@@ -80,14 +91,11 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertFalse(dataSource.tox.idleIterationAllowed, "the call stayed at the idle pace")
     }
 
-    /// A real OCTTox: idle once allowed, at toxcore's pace after an event of the core, idle again when the next wake
-    /// sets the pace anew, and at toxcore's pace again in front.
-    func testOCTToxGoesIdleUntilAnEventAndForgetsTheEventAtTheNextWake() throws {
-        let options = OCTToxOptions()
-        options.udpEnabled = false
-        options.ipv6Enabled = false
-        options.localDiscoveryEnabled = false
-        let tox = try OCTTox(options: options, savedData: nil)
+    /// A real OCTTox: idle once allowed, at toxcore's pace for 30 s after an event of the core whatever the app sets
+    /// meanwhile, idle again once the event is older, and at toxcore's pace in front (PWR-01, 16.12.2026).
+    func testOCTToxHoldsToxcoresPaceThirtySecondsAfterAnEventOfTheCore() throws {
+        let tox = try Self.offlineTox()
+        XCTAssertTrue(tox.responds(to: NSSelectorFromString("noteCoreEventAtNs:")))
 
         let core = tox.iterationIntervalMs()
         XCTAssertLessThan(core, kOCTToxIdleIterationIntervalMs)
@@ -100,10 +108,45 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertEqual(tox.iterationIntervalMs(), core, "an event of the core")
 
         tox.idleIterationAllowed = true
-        XCTAssertEqual(tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs, "the next wake")
+        XCTAssertEqual(tox.iterationIntervalMs(), core, "the next wake keeps the hold of an event just now")
+
+        let now = clock_gettime_nsec_np(CLOCK_MONOTONIC)
+        let hold = UInt64(kOCTToxEventHoldMs) * NSEC_PER_MSEC
+        (tox as AnyObject).noteCoreEventAtNs?(now - hold + 2 * NSEC_PER_SEC)
+        XCTAssertEqual(tox.iterationIntervalMs(), core, "an event 28 s old")
+        (tox as AnyObject).noteCoreEventAtNs?(now - hold - NSEC_PER_MSEC)
+        XCTAssertEqual(tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs, "an event over 30 s old")
 
         tox.idleIterationAllowed = false
         XCTAssertEqual(tox.iterationIntervalMs(), core, "in front")
+    }
+
+    /// Leaving the idle pace sets the timer again at once: the next run comes after toxcore's gap, not after what is
+    /// left of the idle one (PWR-01, 16.12.2026).
+    func testLeavingTheIdlePaceSetsTheTimerAgainAtOnce() throws {
+        let tox = try Self.offlineTox()
+        let core = UInt64(tox.iterationIntervalMs()) * NSEC_PER_MSEC
+        let idle = UInt64(kOCTToxIdleIterationIntervalMs) * NSEC_PER_MSEC
+        let timerGap = { (tox.value(forKey: "previousIterate") as? NSNumber)?.uint64Value }
+        tox.idleIterationAllowed = true
+        tox.start()
+        defer { tox.stop() }
+        XCTAssertTrue(Self.waits(seconds: 2) { timerGap() == idle }, "the idle gap")
+
+        tox.idleIterationAllowed = false
+        // A run on the tox queue: what the change queued there before it has run.
+        tox.iterateOnce()
+
+        XCTAssertEqual(timerGap(), core, "the timer still waited out the idle gap")
+    }
+
+    /// An OCTTox with no network.
+    private static func offlineTox() throws -> OCTTox {
+        let options = OCTToxOptions()
+        options.udpEnabled = false
+        options.ipv6Enabled = false
+        options.localDiscoveryEnabled = false
+        return try OCTTox(options: options, savedData: nil)
     }
 
     /// KHANDAQ (task 10, power P4): toxav_iterate runs from the first call to the end of the last, and again with the
@@ -206,6 +249,11 @@ final class IdleIterationTests: XCTestCase {
         }
         return condition()
     }
+}
+
+/// The hook of OCTTox that dates an event of the core (OCTTox.m, private), for the hold's end.
+@objc private protocol OCTToxEventHook {
+    func noteCoreEventAtNs(_ atNs: UInt64)
 }
 
 /// Stands in for OCTTox: the pace alone.

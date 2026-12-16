@@ -262,7 +262,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         }
 
         // KHANDAQ (task 10, power P5): in the background, with no call and no file transfer, tox_iterate goes at the idle
-        // pace until the core reports an event.
+        // pace, at toxcore's for 30 s after each event of the core.
         if let toxManager = activeToxManager {
             IdleIterationPolicy.apply(to: toxManager, inBackground: true)
         }
@@ -389,8 +389,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     os_log("AppDelegate:didReceiveRemoteNotification:start")
-    // KHANDAQ (task 10, power P5): a wake in the background starts at the idle pace, unless a call or a file transfer
-    // is on; the first event of the core brings toxcore's own pace back.
+    // KHANDAQ (task 10, power P5): a wake in the background takes the idle pace, unless a call or a file transfer
+    // is on; each event of the core holds toxcore's own pace 30 s.
     if !ToxOptionsRestartScheduler.isRestartInProgress, let toxManager = activeToxManager {
         IdleIterationPolicy.apply(to: toxManager,
                                   inBackground: IdleIterationPolicy.inBackground(application.applicationState))

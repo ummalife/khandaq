@@ -38,8 +38,8 @@ enum BackgroundActivity {
 }
 
 /// KHANDAQ (task 10, power P5): the pace of tox_iterate. In front it is toxcore's own (tox_iteration_interval). In the
-/// background with no call and no file transfer it is the idle one, 200 ms (OCTTox idleIterationAllowed), until the
-/// core reports any event: from then on toxcore's own again, until the end of the wake.
+/// background with no call and no file transfer it is the idle one, 200 ms (OCTTox idleIterationAllowed), but
+/// toxcore's own for 30 s after any event the core reports (kOCTToxEventHoldMs, PWR-01).
 enum IdleIterationPolicy {
     static func allowed(inBackground: Bool, callActive: Bool, fileTransferActive: Bool) -> Bool {
         return inBackground && !callActive && !fileTransferActive

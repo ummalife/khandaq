@@ -154,9 +154,11 @@
 /**
  * KHANDAQ (task 10, power P5): YES while the app is in the background with no call and no file transfer; the app sets
  * it whenever it goes to the background, wakes there or comes to the front. While YES, tox_iterate runs every
- * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer) until the core reports its first event (any
- * callback but the log), and at toxcore's pace again from then on. Setting it, to either value, forgets that event:
- * every wake starts at the idle pace. NO (the default): always at toxcore's pace.
+ * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer), but at toxcore's pace for kOCTToxEventHoldMs
+ * after each event the core reports (any callback but the log), and setting it keeps that hold (PWR-01, 16.12.2026;
+ * before, an event held toxcore's pace until the next wake, and setting it forgot the event). Set to NO, toxcore's
+ * pace comes at once: the timer is set again then, not after what is left of the idle gap. NO (the default): always
+ * at toxcore's pace.
  */
 @property (assign, atomic) BOOL idleIterationAllowed;
 
@@ -820,7 +822,17 @@ FOUNDATION_EXPORT uint64_t OCTToxTimerLeewayNs(uint64_t intervalNs);
 
 /**
  * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate, in ms. `coreIntervalMs` is toxcore's own
- * (tox_iteration_interval); it stands unless idle iteration is allowed and the core reported no event since it was
- * set, and then the gap is kOCTToxIdleIterationIntervalMs, or toxcore's own when that is longer.
+ * (tox_iteration_interval); it stands unless idle iteration is allowed and no event of the core holds it
+ * (OCTToxEventHolds), and then the gap is kOCTToxIdleIterationIntervalMs, or toxcore's own when that is longer.
  */
-FOUNDATION_EXPORT uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL coreEventSeen);
+FOUNDATION_EXPORT uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL eventHolds);
+
+/// KHANDAQ (PWR-01, 16.12.2026): how long an event of the core holds toxcore's pace, in ms: 30 s, as on Android
+/// (IteratePacer.HOLD_MS). A wake in the background lasts 25 s at most, so there it changes little.
+FOUNDATION_EXPORT const uint32_t kOCTToxEventHoldMs;
+
+/**
+ * KHANDAQ (PWR-01, 16.12.2026): whether an event of the core at `eventAtNs` still holds toxcore's pace at `nowNs`,
+ * both on CLOCK_MONOTONIC, which counts the device's sleep: for kOCTToxEventHoldMs. 0 is no event yet.
+ */
+FOUNDATION_EXPORT BOOL OCTToxEventHolds(uint64_t eventAtNs, uint64_t nowNs);

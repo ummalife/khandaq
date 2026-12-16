@@ -413,3 +413,14 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - Not measured yet: the tox queue also runs the app's synchronous blocks (`performSyncBlockOnToxQueue`), and a run
   that waits for one comes later than its leeway. The simulator window counts the gaps over 245 ms and what held
   them; if there are any, the leeway gets a cap.
+
+**Step 2: an event holds toxcore's pace 30 s** (the coordinator's decision, 16.12.2026).
+
+- Before, the first event of the core (any callback but the log) held toxcore's pace until the app set the pace again
+  at the next wake, and setting it forgot the event. Now each event holds it 30 s (`kOCTToxEventHoldMs`, as Android's
+  `HOLD_MS`) on a clock that counts the device's sleep, and the idle pace comes back once the last event is older;
+  setting the pace keeps the hold.
+- In the background this changes little: a wake lasts 25 s at most. What gains is Longer Background Mode, about 3
+  minutes of wakes, and the calm chat list of step 3, where no wake ends the hold.
+- Leaving the idle pace sets the timer again at once (`setTheTimerAgainNow`, as Android's `IterateSleeper.wake`): a
+  call that begins or a screen that opens waits toxcore's gap, not what is left of the idle one.

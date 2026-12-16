@@ -1041,6 +1041,8 @@ public class TrifaToxService extends Service
                 OwnSentLedger.backfillLater();
                 // KHANDAQ (ANR, 16.12.2026): and its chats' drafts, read on their writer before a chat opens.
                 ChatDraftHelper.read_all_later();
+                // KHANDAQ (ANR, 16.12.2026): the dates of old messages, once, here and not at each open of a chat.
+                MessageListActivity.migrate_old_dates_once();
                 // KHANDAQ (ANR, 16.12.2026): and the photos found for its rows (PeerPhotos).
                 PeerPhotos.forgetAll();
                 // KHANDAQ (inbox #81): and the contacts behind the members of its groups, with their photos.

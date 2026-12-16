@@ -369,6 +369,45 @@ for name, opener in (("MessageListActivity.java", "ChatDraftHelper.open_friend("
     if opener not in created:
         failures.append(f"{name}: onCreate() no longer takes its draft through {opener} - re-aim check 10")
 
+# ------------------------------------------- 11. a chat's open and resume read nothing on the main thread
+#
+# 16.12.2026, emulator: a chat opened while one write of 3.6 s held the database's one connection stood 3.2 s in
+# MessageListFragment.onCreateView, which read what was unread and cleared the "new" flags there (onResume did both
+# again), with a COUNT of the log whose value nobody read (onPause too); MessageListActivity.onResume read four g_opts
+# flags of a one-time date migration at every open. What is unread is read with the log on the load's worker now
+# (read_front), and the migration runs once at the profile's start (TrifaToxService).
+chat_fragment = strip_comments((TRIFA / "MessageListFragment.java").read_text(encoding="utf-8", errors="replace"))
+chat_activity = strip_comments((TRIFA / "MessageListActivity.java").read_text(encoding="utf-8", errors="replace"))
+chat_load = body(chat_fragment, r"void update_all_messages_async\(final boolean from_resume_fragment, "
+                                r"final boolean scroll_to_end_if_at_bottom,\s*final boolean unread\)")
+chat_parts = (("MessageListFragment.java", "onCreateView()", body(chat_fragment, r"public View onCreateView\(")),
+              ("MessageListFragment.java", "onResume()", body(chat_fragment, r"public void onResume\(\)")),
+              ("MessageListFragment.java", "onPause()", body(chat_fragment, r"public void onPause\(\)")),
+              ("MessageListActivity.java", "onCreate()",
+               body(chat_activity, r"protected void onCreate\(Bundle savedInstanceState\)")),
+              ("MessageListActivity.java", "onResume()", body(chat_activity, r"protected void onResume\(\)")),
+              ("MessageListActivity.java", "onPause()", body(chat_activity, r"protected void onPause\(\)")))
+if not chat_load or not all(code for _, _, code in chat_parts):
+    failures.append("MessageListFragment.java/MessageListActivity.java: the open, resume, pause or the load not "
+                    "found - re-aim check 11")
+else:
+    for name, part, code in chat_parts:
+        for pattern, what in ((r"(?<![\w.])orma\.", "the database"),
+                              (r"get_g_opts\(|set_g_opts\(|del_g_opts\(|migrate_old_dates_once\(", "g_opts"),
+                              (r"unreadOfFriend\(|(?<![\w.])read_front\(", "what is unread"),
+                              (r"(?<![\w.])get_messages\(\)|get_messages_count_full\(", "the log")):
+            if re.search(pattern, code):
+                failures.append(f"{name}: {part} reads {what} on the main thread again, where a long write holds "
+                                "the database: read it on the load's worker")
+    if "update_all_messages_async(true, false, true)" not in chat_parts[1][2]:
+        failures.append("MessageListFragment.java: onResume() no longer reads what is unread with its load - "
+                        "re-aim check 11")
+    if "message_load_executor.execute(" not in chat_load or "unread ? read_front() : null" not in chat_load:
+        failures.append("MessageListFragment.java: the load no longer reads what is unread on its worker")
+if "MessageListActivity.migrate_old_dates_once();" not in service:
+    failures.append("TrifaToxService.java: the profile's start no longer runs the date migration; it would go back to "
+                    "a chat's open, on the main thread")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -377,4 +416,5 @@ if failures:
 
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
-      f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory")
+      f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
+      f"a chat's open off the database")

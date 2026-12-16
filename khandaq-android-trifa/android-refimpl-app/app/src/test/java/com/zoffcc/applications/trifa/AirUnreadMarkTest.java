@@ -313,8 +313,9 @@ public class AirUnreadMarkTest
     {
         final String[][] chats = {
                 // KHANDAQ (MSG-13): a search leaves the log whole; the files alone leave messages out.
+                // KHANDAQ (ANR, 16.12.2026): a chat's resume reads what is unread with the log, on the load's worker.
                 {"MessageListFragment.java", "MessageListActivity.java", "!show_only_files",
-                 "update_all_messages_async(true);", "synchronized void add_message(final Message m, "},
+                 "update_all_messages_async(true, false, true);", "synchronized void add_message(final Message m, "},
                 // KHANDAQ (ANR, 16.12.2026): a group's resume reads what is unread with the log, on the load's worker.
                 {"GroupMessageListFragment.java", "GroupMessageListActivity.java",
                  "!group_show_only_files", "update_all_messages_async(true);",
@@ -364,27 +365,37 @@ public class AirUnreadMarkTest
     public void what_was_unread_is_read_before_each_reset_of_a_conversation()
     {
         final String fragment = read(JAVA + "MessageListFragment.java");
+        // KHANDAQ (ANR, 16.12.2026): read as the chat comes to the front, with the log, on the load's worker
+        // (read_front): what is unread first, then the one reset; never on the main thread.
+        final String front = method(fragment, "private Set<Long> read_front()");
+        final int read = front.indexOf("AirUnreadMark.unreadOfFriend(fpk)");
+        final int reset = front.indexOf("is_new(");
+        assertTrue(read > 0 && reset > read);
+        assertEquals("one reset", reset, front.lastIndexOf("is_new("));
+        // The plain log only: not the files of the chat. KHANDAQ (MSG-13): a search leaves the log whole.
+        assertTrue(front.contains("show_only_files ? null : AirUnreadMark.unreadOfFriend(fpk)"));
+        assertFalse(front.contains("search_messages_text"));
         for (final String method : new String[]{"public View onCreateView(", "public void onResume()"})
         {
-            final String body = method(fragment, method);
-            final int capture = body.indexOf("capture_unread(fpk);");
-            final int reset = body.indexOf("is_new(");
-            assertTrue(method, capture > 0 && reset > capture);
-            assertEquals(method + ": one reset", reset, body.lastIndexOf("is_new("));
+            assertFalse(method, method(fragment, method).contains("is_new("));
+            assertFalse(method, method(fragment, method).contains("unreadOfFriend("));
         }
+        assertTrue(method(fragment, "public void onResume()")
+                           .contains("update_all_messages_async(true, false, true);"));
         final String created = method(fragment, "public View onCreateView(");
-        assertTrue(created.indexOf("unread_mark.restore(savedInstanceState, query_friend_pubkey());")
-                   < created.indexOf("capture_unread(fpk);"));
+        assertTrue(created.contains("unread_mark.restore(savedInstanceState, query_friend_pubkey());"));
         assertTrue(created.contains("listingsView.addItemDecoration(unread_mark);"));
         // The chat opens there after the load, and the jump button below turns ink as for new messages under it.
-        final String load = method(fragment, "void update_all_messages_async(final boolean from_resume_fragment, final boolean scroll_to_end_if_at_bottom)");
-        assertTrue(load.indexOf("unread_mark.place(listingsView") > load.indexOf("adapter.add_list_clear(ml);"));
+        final String load = method(fragment, "void update_all_messages_async(final boolean from_resume_fragment, "
+                                             + "final boolean scroll_to_end_if_at_bottom,");
+        final int unread = load.indexOf("final Set<Long> unread_ids = unread ? read_front() : null;");
+        assertTrue(unread > 0 && unread < load.indexOf("ml = get_messages();"));
+        // What was unread goes to the mark also from a load a newer one takes the place of: its flags are cleared.
+        final int captured = load.indexOf("unread_mark.capture(unread_ids);");
+        assertTrue(captured > 0 && captured < load.indexOf("if (loadGen != message_load_generation)"));
+        assertTrue(load.indexOf("unread_mark.place(listingsView")
+                   > load.indexOf("adapter.add_list_clear(ml, readAfter, holds);"));
         assertTrue(load.contains("tint_jump_button(true);"));
-        // The plain log only: not the files of the chat. KHANDAQ (MSG-13): a search leaves the log whole.
-        final String capture = method(fragment, "private void capture_unread(final String fpk)");
-        assertTrue(capture.contains("!show_only_files"));
-        assertFalse(capture.contains("search_messages_text"));
-        assertTrue(capture.contains("AirUnreadMark.unreadOfFriend(fpk)"));
         assertTrue(method(fragment, "public void onSaveInstanceState(")
                            .contains("unread_mark.save(outState, query_friend_pubkey());"));
     }

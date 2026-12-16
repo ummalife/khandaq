@@ -110,6 +110,38 @@ final class ChatFileShare
         more.setOnClickListener(anchor -> moreMenu(activity, anchor, source, progress, save).show());
     }
 
+    /**
+     * KHANDAQ (redesign v2, C05 viewer): the bottom bar of a viewer, where its layout has one. Share hands the file
+     * over as Share of More does; Save stands at the end when {@code saveShown} (the viewer knows the item it shows,
+     * MediaAlbumViewer.maySave) and saves with what {@code save} gives at the tap, as Save of More; when it gives
+     * nothing, the item is gone and Save goes.
+     */
+    static void bindBottomBar(final Activity activity, final Supplier<Source> source, @Nullable final View progress,
+                              final boolean saveShown, final Supplier<Runnable> save)
+    {
+        final View share = activity.findViewById(R.id.media_viewer_share);
+        if (share != null)
+        {
+            share.setOnClickListener(v -> onMoreItem(activity, MENU_SHARE, source, progress, null));
+        }
+        final View saving = activity.findViewById(R.id.media_viewer_save);
+        if (saving == null)
+        {
+            return;
+        }
+        // Invisible, not gone: the page's place stays in the middle of the bar.
+        saving.setVisibility(saveShown ? View.VISIBLE : View.INVISIBLE);
+        saving.setOnClickListener(saveShown ? v -> {
+            final Runnable run = save.get();
+            if (run == null)
+            {
+                v.setVisibility(View.INVISIBLE);
+                return;
+            }
+            onMoreItem(activity, MENU_SAVE, source, progress, run);
+        } : null);
+    }
+
     /** The menu of the More button at {@code anchor}, not shown yet; {@code save} is asked for at this tap. */
     private static PopupMenu moreMenu(final Activity activity, final View anchor, final Supplier<Source> source,
                                       @Nullable final View progress, @Nullable final Supplier<Runnable> save)

@@ -31,10 +31,10 @@
         android:background="?attr/kqMediaShade"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/kq_space_4"
-        android:paddingTop="@dimen/kq_space_28"
-        android:paddingEnd="@dimen/kq_space_4"
-        android:paddingBottom="@dimen/kq_space_12">
+        android:paddingStart="@dimen/kq_space_10"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_4">
 
         <ImageButton
             android:id="@+id/media_overlay_back"

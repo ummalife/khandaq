@@ -228,9 +228,11 @@ public class MediaAlbumWiringTest
     {
         // QA 01.12: over a video the caption stands above the player's bar, not on its time.
         final String lifted = java("MediaAlbumViewer.java");
+        // Redesign v2: and above the viewer's bottom bar, whichever stands higher, over the root's own padding.
         assertInOrder(lifted, "root.addView(text,lp);", "finalViewbar=activity.findViewById(R.id.exo_bottom_bar);",
-                      "bar.addOnLayoutChangeListener(", "liftAbove(root,text,bar)");
-        assertTrue(lifted.contains("lift=Math.max(0,root.getHeight()-(at[1]-base[1]));"));
+                      "finalViewbottom=activity.findViewById(R.id.media_viewer_bottom_bar);",
+                      "each.addOnLayoutChangeListener(", "liftAbove(root,text,bar,bottom)");
+        assertTrue(lifted.contains("lift=Math.max(lift,root.getHeight()-root.getPaddingBottom()-(at[1]-base[1]));"));
         for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
         {
             final String code = java(name);

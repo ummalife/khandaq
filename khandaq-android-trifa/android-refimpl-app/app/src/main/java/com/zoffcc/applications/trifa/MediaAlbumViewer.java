@@ -130,6 +130,21 @@ final class MediaAlbumViewer
     }
 
     /**
+     * KHANDAQ (redesign v2, C05 viewer): whether saveOf may give what saves, told without reading the database: the
+     * viewer pages through an album, or its opener put in the id and the chat of its message (ChatMediaHelper.putMessage).
+     */
+    static boolean maySave(final Activity activity)
+    {
+        if (SHOWN.get(activity) != null)
+        {
+            return true;
+        }
+        final Intent intent = activity.getIntent();
+        return (intent != null) && (intent.getLongExtra(ChatMediaHelper.EXTRA_MESSAGE_ID, -1L) >= 0)
+               && (intent.getStringExtra(ChatMediaHelper.EXTRA_MESSAGE_CHAT) != null);
+    }
+
+    /**
      * KHANDAQ (task 14, 03.12.2026): the row of the message a viewer was opened on, by the id and the chat its opener
      * put in {@code intent} (ChatMediaHelper.putMessage): a Message of a person's chat or a GroupMessage of a group's;
      * null when either is missing or the row is gone. The chat is never guessed from the path or the id.
@@ -297,18 +312,14 @@ final class MediaAlbumViewer
         return true;
     }
 
-    /** "2 of 5" after the date under the sender. */
+    /** "2 of 5" in the middle of the bottom bar (redesign v2, C05 viewer; it followed the date before). */
     private static void showWhere(final Activity activity, final Pages page)
     {
-        final TextView date = activity.findViewById(R.id.media_overlay_date);
-        if (date == null)
+        final TextView where = activity.findViewById(R.id.media_viewer_where);
+        if (where != null)
         {
-            return;
+            where.setText(activity.getString(R.string.album_viewer_count, page.at + 1, page.rows.size()));
         }
-        final String where = activity.getString(R.string.album_viewer_count, page.at + 1, page.rows.size());
-        final CharSequence was = (date.getVisibility() == View.VISIBLE) ? date.getText() : null;
-        date.setText(((was == null) || (was.length() == 0)) ? where : was + " · " + where);
-        date.setVisibility(View.VISIBLE);
     }
 
     /** The album's caption at the bottom, over the photo, on the plate of the media. */
@@ -352,26 +363,38 @@ final class MediaAlbumViewer
         }
         root.addView(text, lp);
 
-        // QA 01.12: over a video it stands above the player's bar (its time, "0:00 / 0:04"), not on it.
+        // QA 01.12: over a video it stands above the player's bar (its time, "0:00 / 0:04"), not on it; and above
+        // the viewer's bottom bar (redesign v2, C05 viewer).
         final View bar = activity.findViewById(R.id.exo_bottom_bar);
-        if (bar != null)
+        final View bottom = activity.findViewById(R.id.media_viewer_bottom_bar);
+        for (final View each : new View[]{bar, bottom})
         {
-            bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> liftAbove(root, text, bar));
-            text.post(() -> liftAbove(root, text, bar));
+            if (each != null)
+            {
+                each.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> liftAbove(root, text, bar, bottom));
+            }
         }
+        text.post(() -> liftAbove(root, text, bar, bottom));
     }
 
-    /** Puts the caption just above the player's bar, where that bar is laid out; at the bottom where there is none. */
-    static void liftAbove(final ViewGroup root, final View caption, final View bar)
+    /**
+     * Puts the caption just above the highest of {@code bars} that is laid out (the player's, the viewer's bottom
+     * one); at the bottom where there is none.
+     */
+    static void liftAbove(final ViewGroup root, final View caption, final View... bars)
     {
         int lift = 0;
-        if (bar.getHeight() > 0)
+        final int[] base = new int[2];
+        root.getLocationInWindow(base);
+        for (final View bar : bars)
         {
-            final int[] at = new int[2];
-            final int[] base = new int[2];
-            bar.getLocationInWindow(at);
-            root.getLocationInWindow(base);
-            lift = Math.max(0, root.getHeight() - (at[1] - base[1]));
+            if ((bar != null) && (bar.getHeight() > 0))
+            {
+                final int[] at = new int[2];
+                bar.getLocationInWindow(at);
+                // The root's own padding (the system bars') is under the caption already.
+                lift = Math.max(lift, root.getHeight() - root.getPaddingBottom() - (at[1] - base[1]));
+            }
         }
         final ViewGroup.LayoutParams params = caption.getLayoutParams();
         if ((params instanceof ViewGroup.MarginLayoutParams)

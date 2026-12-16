@@ -47,10 +47,10 @@
         android:background="?attr/kqMediaShade"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="@dimen/kq_space_4"
-        android:paddingTop="@dimen/kq_space_28"
-        android:paddingEnd="@dimen/kq_space_4"
-        android:paddingBottom="@dimen/kq_space_12">
+        android:paddingStart="@dimen/kq_space_10"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_4">
 
         <ImageButton
             android:id="@+id/media_overlay_back"
@@ -96,6 +96,54 @@
             android:contentDescription="@string/media_viewer_more"
             android:padding="@dimen/kq_space_12"
             android:src="@drawable/kq_ic_ellipsis_vertical"
+            app:tint="?attr/kqFixedWhite" />
+    </LinearLayout>
+
+    <!-- KHANDAQ (redesign v2, C05 viewer): the bottom bar on the plate of the media, Share at the start, where the
+         page stands in its album in the middle ("2 of 5", MediaAlbumViewer), Save at the end where the viewer knows
+         the item it shows (ChatFileShare.bindBottomBar). -->
+    <LinearLayout
+        android:id="@+id/media_viewer_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="?attr/kqMediaShade"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_10"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_4">
+
+        <ImageButton
+            android:id="@+id/media_viewer_share"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/air_file_share"
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_share"
+            app:tint="?attr/kqFixedWhite" />
+
+        <TextView
+            android:id="@+id/media_viewer_where"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textAppearance="@style/TextAppearance.KQ.Body"
+            android:textColor="?attr/kqFixedWhite" />
+
+        <ImageButton
+            android:id="@+id/media_viewer_save"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/air_file_save"
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_download"
+            android:visibility="invisible"
             app:tint="?attr/kqFixedWhite" />
     </LinearLayout>
 

@@ -465,4 +465,114 @@ public class KqExchangeTest
             }
         }
     }
+
+    /** A file of a look of the air theme, with {@code rest} after its theme. */
+    private static byte[] edgeFile(final String rest)
+    {
+        return ("{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"light\",\"theme\":\"air\"" + rest + "}")
+                .getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void a_number_just_past_its_edge_is_damaged_and_never_clamped()
+    {
+        // As exchange.py's _number reads them: within 1e-9 of an edge a number is read, further out it is damaged
+        // however close it is. The vectors hold only numbers far out (3.0, 1.5).
+        final String pattern = ",\"background\":{\"kind\":\"pattern\",\"pattern\":\"khatam\",\"intensity\":";
+        final String[][] cases = {
+                {",\"type\":{\"message\":2.0}", null},
+                {",\"type\":{\"message\":2.0000000001}", null},
+                {",\"type\":{\"message\":2.0001}", "type.message"},
+                {",\"type\":{\"message\":0.8}", null},
+                {",\"type\":{\"message\":0.7999}", "type.message"},
+                {pattern + "1.0}", null},
+                {pattern + "1.0001}", "background.intensity"},
+                {pattern + "-0.0001}", "background.intensity"}};
+        for (final String[] item : cases)
+        {
+            final KqExchange.Read read = KqExchange.readFile(edgeFile(item[0]));
+            if (item[1] == null)
+            {
+                assertTrue(item[0], read.ok);
+            }
+            else
+            {
+                assertEquals(item[0], KqExchange.DAMAGED, read.code);
+                assertEquals(item[0], item[1], read.detail);
+            }
+        }
+    }
+
+    @Test
+    public void a_file_is_too_large_one_byte_past_its_cap_and_not_at_it() throws Exception
+    {
+        // exchange.py: len(data) > file-max-bytes. The vector of a file too large is far past the cap.
+        final byte[] look = edgeFile("");
+        final byte[] atCap = new byte[KqExchange.FILE_MAX_BYTES];
+        Arrays.fill(atCap, (byte) ' ');
+        System.arraycopy(look, 0, atCap, 0, look.length);
+        assertTrue(KqExchange.readFile(atCap).ok);
+        final byte[] pastCap = Arrays.copyOf(atCap, KqExchange.FILE_MAX_BYTES + 1);
+        pastCap[KqExchange.FILE_MAX_BYTES] = ' ';
+        assertEquals(KqExchange.TOO_LARGE, KqExchange.readFile(pastCap).code);
+        // Read from a stream, as Choose a file reads it: the cap itself comes in whole, one byte more stops it.
+        assertEquals(KqExchange.FILE_MAX_BYTES, KqExchange.readCapped(new ByteArrayInputStream(atCap)).length);
+        try
+        {
+            KqExchange.readCapped(new ByteArrayInputStream(pastCap));
+            fail("one byte past the cap was read");
+        }
+        catch (KqExchange.Refused refused)
+        {
+            assertEquals(KqExchange.TOO_LARGE, refused.code);
+        }
+    }
+
+    /** A link of kind a whose payload is {@code payload}, its check right. */
+    private static String edgeLink(final byte[] payload)
+    {
+        final String before = KqExchange.LINK_VERSION + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(
+                payload);
+        return "https://" + KhandaqLink.HOST + "/" + KqExchange.LINK_KIND + "#" + before + "."
+               + KhandaqLink.linkCheck(KqExchange.LINK_KIND, before);
+    }
+
+    @Test
+    public void a_link_is_damaged_one_byte_of_payload_past_its_cap_and_not_at_it()
+    {
+        // exchange.py: a payload of link-payload-max-bytes is read, one byte more is damaged ("payload"). The
+        // vector of a payload above its limit is far past it.
+        final byte[] look = "{\"mode\":\"dark\"}".getBytes(StandardCharsets.UTF_8);
+        final byte[] atCap = new byte[KqExchange.LINK_PAYLOAD_MAX_BYTES];
+        Arrays.fill(atCap, (byte) ' ');
+        System.arraycopy(look, 0, atCap, 0, look.length);
+        assertTrue(KqExchange.readLink(edgeLink(atCap)).ok);
+        final byte[] pastCap = Arrays.copyOf(atCap, KqExchange.LINK_PAYLOAD_MAX_BYTES + 1);
+        pastCap[KqExchange.LINK_PAYLOAD_MAX_BYTES] = ' ';
+        final KqExchange.Read past = KqExchange.readLink(edgeLink(pastCap));
+        assertEquals(KqExchange.DAMAGED, past.code);
+        assertEquals("payload", past.detail);
+    }
+
+    @Test
+    public void a_byte_order_mark_is_refused_as_the_reference_refuses_it()
+    {
+        // exchange.py refuses a text that starts with U+FEFF as damaged, "bom", in a file and in the payload of a
+        // link. The strict reader would refuse it too, as malformed: only the detail tells the check ran. No vector
+        // holds one.
+        final byte[] look = edgeFile("");
+        final byte[] marked = new byte[look.length + 3];
+        marked[0] = (byte) 0xef;
+        marked[1] = (byte) 0xbb;
+        marked[2] = (byte) 0xbf;
+        System.arraycopy(look, 0, marked, 3, look.length);
+        assertTrue(KqExchange.readFile(look).ok);
+        final KqExchange.Read file = KqExchange.readFile(marked);
+        assertEquals(KqExchange.DAMAGED, file.code);
+        assertEquals("bom", file.detail);
+        final KqExchange.Read link = KqExchange.readLink(
+                edgeLink("ï»¿{\"mode\":\"dark\"}".getBytes(StandardCharsets.ISO_8859_1)));
+        assertEquals(KqExchange.DAMAGED, link.code);
+        assertEquals("bom", link.detail);
+    }
 }

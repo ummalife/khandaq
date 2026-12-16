@@ -186,6 +186,7 @@ final class PowerSignals
         f.fastGroups = HelperGroup.needs_fast_group_iterate();
         f.sinceOutgoingFileMs = since(global_last_activity_outgoung_ft_ts, now);
         f.sinceIncomingFileMs = since(global_last_activity_incoming_ft_ts, now);
+        f.sinceGroupFileSentMs = since(NgcGroupFileTransfer.lastPacketSentAtMs(), now);
         f.sending = now < TrifaToxService.outbox_gate.sendingUntilMs();
         final long writes = OrmaDatabase.direct_message_writes.get();
         f.messagesWritten = writes != seen_direct_message_writes;

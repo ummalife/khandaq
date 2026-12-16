@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ گۇرۇپپىدىن چىقىرىۋېتىلدى";
 
+"group_system_peer_changed_photo" = "%@ گۇرۇپپا سۈرىتىنى ئۆزگەرتتى";
+
+"group_system_peer_removed_photo" = "%@ گۇرۇپپا سۈرىتىنى چىقىرىۋەتتى";
+
 "group_system_group_created" = "گۇرۇپپا قۇرۇلدى";
 
 "group_system_you_joined" = "سىز گۇرۇپپىغا قوشۇلدىڭىز";

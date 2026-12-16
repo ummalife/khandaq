@@ -91,6 +91,9 @@ class AutomationCoordinator: NSObject {
         // KHANDAQ (PWR-01 step 4, inbox #87): a member's text holds toxcore's pace only when it is for us; what it
         // notifies is decided apart, as always.
         submanagerGroups?.groupMessageHoldsPace = GroupMessagePace.textHolds
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 8): the JPEG of a group's photo goes cleaned as any picture does
+        // (docs/MEDIA-METADATA.md section 4): UIKit writes an Exif of its own.
+        submanagerGroups?.groupPhotoClean = { try? MediaMetadata.strip($0) }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): a file of a member of a group follows the rule
         // of a phone too: the choice, Wi-Fi, 200 MiB, a voice note on any network. One it does not take waits in its row

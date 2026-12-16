@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ ji komê hate derxistin";
 
+"group_system_peer_changed_photo" = "%@ wêneyê komê guherand";
+
+"group_system_peer_removed_photo" = "%@ wêneyê komê rakir";
+
 "group_system_group_created" = "Kom hate çêkirin";
 
 "group_system_you_joined" = "Hûn tevlî komê bûn";

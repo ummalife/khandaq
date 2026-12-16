@@ -572,6 +572,8 @@
 "group_system_peer_joined" = "%@ joined the group";
 "group_system_peer_left" = "%@ left the group";
 "group_system_peer_kicked" = "%@ was removed from the group";
+"group_system_peer_changed_photo" = "%@ changed the group photo";
+"group_system_peer_removed_photo" = "%@ removed the group photo";
 "group_system_group_created" = "Group created";
 "group_system_you_joined" = "You joined the group";
 "air_system_line_open_member_format" = "Open menu for %@";

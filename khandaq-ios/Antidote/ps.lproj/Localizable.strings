@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ له ګروپ څخه لرې شو";
 
+"group_system_peer_changed_photo" = "%@ د ګروپ انځور بدل کړ";
+
+"group_system_peer_removed_photo" = "%@ د ګروپ انځور لرې کړ";
+
 "group_system_group_created" = "ګروپ جوړ شو";
 
 "group_system_you_joined" = "تاسو په ګروپ کې ګډون وکړ";

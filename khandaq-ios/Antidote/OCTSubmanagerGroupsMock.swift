@@ -972,6 +972,66 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return false
     }
 
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photo of a demo group is kept on its chat as on a real one; nothing goes.
+    var groupPhotoClean: ((Data) -> Data?)?
+
+    func groupPhotoEditCheck(in chat: OCTChat) -> OCTGroupPhotoResult {
+        if !OCTGroupPhoto.isChatId(chat.groupChatIdHex) || KhandaqCommunity.isCommunity(chat) {
+            return .notAllowed
+        }
+        if !isGroupConnected(for: chat) {
+            return .notConnected
+        }
+        return OCTGroupPhoto.isManager(role: selfRole(in: chat).rawValue) ? .done : .notAllowed
+    }
+
+    func canEditGroupPhoto(in chat: OCTChat) -> Bool {
+        return groupPhotoEditCheck(in: chat) == .done
+    }
+
+    func setGroupPhoto(_ image: UIImage, in chat: OCTChat, completion: ((OCTGroupPhotoResult) -> Void)?) {
+        let allowed = groupPhotoEditCheck(in: chat)
+        guard allowed == .done else {
+            completion?(allowed)
+            return
+        }
+        var result = OCTGroupPhotoResult.unusable
+        if let jpeg = OCTGroupPhoto.jpeg(for: image, clean: groupPhotoClean, result: &result) {
+            keepGroupPhoto(jpeg, in: chat)
+        }
+        completion?(result)
+    }
+
+    func setGroupPhoto(data: Data, in chat: OCTChat, completion: ((OCTGroupPhotoResult) -> Void)?) {
+        guard let image = OCTGroupPhoto.image(with: data) else {
+            let allowed = groupPhotoEditCheck(in: chat)
+            completion?(allowed == .done ? .unusable : allowed)
+            return
+        }
+        setGroupPhoto(image, in: chat, completion: completion)
+    }
+
+    func removeGroupPhoto(in chat: OCTChat) -> OCTGroupPhotoResult {
+        let allowed = groupPhotoEditCheck(in: chat)
+        if allowed == .done {
+            keepGroupPhoto(nil, in: chat)
+        }
+        return allowed
+    }
+
+    private func keepGroupPhoto(_ jpeg: Data?, in chat: OCTChat) {
+        let now = UInt64(max(0, Date().timeIntervalSince1970))
+        let held = chat.groupPhotoSetAt != 0 ? OCTGroupPhotoState.removed(at: UInt64(bitPattern: chat.groupPhotoSetAt)) : nil
+        let setAt = OCTGroupPhoto.setAt(held: held, now: now)
+        let state = jpeg.map { OCTGroupPhotoState.photo($0, setAt: setAt) } ?? OCTGroupPhotoState.removed(at: setAt)
+        store(chat) { chat in
+            chat.groupPhotoSetAt = Int64(bitPattern: state.setAt)
+            chat.groupPhotoSize = Int32(state.size)
+            chat.groupPhotoHash = state.digest
+            chat.groupPhotoData = jpeg
+        }
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

@@ -1408,3 +1408,27 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (nullable OCTGroupPeer *)groupPeerForChat:(nonnull OCTChat *)chat peerId:(uint32_t)peerId;
 - (void)updateObject:(nonnull OCTObject *)object withBlock:(void (^_Nonnull)(id _Nonnull theObject))updateBlock;
 @end
+
+// 17.12.2026 (GRP-25, docs/GROUP-PHOTO.md): the photo of a group: its rules, the runtime over them from its own header
+// (Foundation only), and what of them the submanager and the realm manager hold: the store of rule 29 and its write
+// (GroupPhotoStoreTests). objcTox is unchanged by these declarations.
+#import <objcTox/OCTGroupPhoto.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupPhotos.h"
+
+@interface OCTSubmanagerGroupsImpl (GroupPhoto)
+@property (nonatomic, strong, nonnull) OCTGroupPhotos *groupPhotos;
+- (nullable OCTGroupPhotoState *)groupPhotoStateOfChatId:(nonnull NSString *)chatId NS_SWIFT_NAME(groupPhotoState(chatId:));
+- (nullable NSData *)groupPhotoJpegOfChatId:(nonnull NSString *)chatId NS_SWIFT_NAME(groupPhotoJpeg(chatId:));
+- (BOOL)groupPhotoPutState:(nonnull OCTGroupPhotoState *)state
+                      jpeg:(nullable NSData *)jpeg
+                    chatId:(nonnull NSString *)chatId NS_SWIFT_NAME(groupPhotoPut(state:jpeg:chatId:));
+- (int64_t)groupPhotoGroupNumberOfChatId:(nonnull NSString *)chatId NS_SWIFT_NAME(groupPhotoGroupNumber(chatId:));
+@end
+
+@interface OCTRealmManager (GroupPhoto)
+- (BOOL)setGroupPhotoSetAt:(uint64_t)setAt
+                      size:(uint32_t)size
+                      hash:(nonnull NSData *)hash
+                      jpeg:(nullable NSData *)jpeg
+                   forChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(setGroupPhoto(setAt:size:hash:jpeg:for:));
+@end

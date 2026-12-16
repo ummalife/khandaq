@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "A yọ %@ kúrò nínú ẹgbẹ́";
 
+"group_system_peer_changed_photo" = "%@ yí fọ́tò ẹgbẹ́ padà";
+
+"group_system_peer_removed_photo" = "%@ yọ fọ́tò ẹgbẹ́ kúrò";
+
 "group_system_group_created" = "A ṣẹ̀dá ẹgbẹ́";
 
 "group_system_you_joined" = "Ẹ dara pọ̀ mọ́ ẹgbẹ́";

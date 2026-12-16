@@ -419,6 +419,50 @@ final class ForwardPickerTests: XCTestCase {
                       "a file in the group does not say its line follows")
     }
 
+    /// KHANDAQ (16.12.2026, docs/PUSH_PREVIEWS.md): in a group the line of a file that fits one message wakes nobody,
+    /// however long (here past the 900 bytes of a wake), and the wake of its file says whom it names (fn); a line
+    /// longer than one message wakes as any text, and the wake of its file says nothing of a line. It woke nobody
+    /// either way.
+    func testInAGroupALineLongerThanOneMessageWakesAsAnyText() throws {
+        let bed = try PickerBed(test: self)
+        bed.groups.holds = true
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let header = "\u{21AA} Forwarded from Amina\n"
+        let fits = header + String(repeating: "The sea ", count: 120)
+        let long = header + String(repeating: "The sea ", count: 180)
+        XCTAssertGreaterThan(fits.utf8.count, 900)
+        XCTAssertTrue(MediaAlbum.captionFits(fits))
+        XCTAssertFalse(MediaAlbum.captionFits(long))
+        for (line, wakes) in [(fits, false), (long, true)] {
+            let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+            let forwardId = try XCTUnwrap(ForwardLine.newForwardId())
+            let lineTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex))
+            var went = false
+            XCTAssertTrue(MessageForwarder.forward(photo, line: line, forwardId: forwardId, lineTag: lineTag,
+                                                   to: lessons, manager: bed.manager, failed: nil, unprepared: nil,
+                                                   then: { went = true }))
+            // Whom the wake of the file names, read as the file is handed over and through the app's own copy of
+            // objcTox (SpaceObjcToxHeld): this bundle has a copy of its own, which the app never writes to.
+            let fileTag = try XCTUnwrap(bed.groups.sentFileMsgIds.last ?? nil, "the file went with no id")
+            let named = SpaceObjcToxHeld.forwardWakeName(of: fileTag)
+            let deadline = Date().addingTimeInterval(10)
+            while !went && Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            }
+            XCTAssertTrue(went, "the line never went")
+            XCTAssertEqual(bed.groups.releasesWake.last, wakes,
+                           "the line of \(line.utf8.count) bytes woke as it should not")
+            if wakes {
+                XCTAssertNil(named, "the wake of the file names a line that wakes on its own")
+            }
+            else {
+                XCTAssertEqual(named, "Amina", "the wake of the file does not name whom its line came from")
+            }
+        }
+    }
+
     /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): what comes after an album in a group goes on when the
     /// album has no line to wait for: its line longer than one message, which goes after it as plain text, or an
     /// album the group refused on the spot.

@@ -1145,8 +1145,10 @@ enum MessageForwarder {
             return false
         }
         // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a line that fits one message goes tied to its file and wakes
-        // nobody; the wake of the file says whom it names and its words (fn, fc).
-        if MediaAlbum.captionFits(text), let said = ForwardHeaders.parseLine(text), let named = said.names.first {
+        // nobody; the wake of the file says whom it names and its words (fn, fc). KHANDAQ (16.12.2026): a longer one
+        // wakes as any text, in a group too, and the wake of its file says nothing of it.
+        let wakesAsText = !MediaAlbum.captionFits(text)
+        if !wakesAsText, let said = ForwardHeaders.parseLine(text), let named = said.names.first {
             OCTPushPreview.setForwardedName(named.name, words: said.words, forIdHex: fileTag)
         }
         guard chat.isGroup else {
@@ -1192,7 +1194,7 @@ enum MessageForwarder {
         }, holdCaption: { words in
             manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(words), to: chat)
         }, releaseCaption: { identifiers in
-            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: wakesAsText)
             done()
         }, sendCaption: { words in
             sendPlainCaption(words, to: chat, manager: manager)

@@ -107,6 +107,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_ID_LENGTH;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_FILENAME_LENGTH;
+import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_AVATAR;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_DATA;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_FTV2;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
@@ -2182,6 +2183,28 @@ public class HelperFiletransfer
     }
 
     /** The control of a transfer of a file that is whole here already; true when it was one. */
+    /**
+     * KHANDAQ (16.12.2026): the rows of our avatar transfers to a friend who went offline. toxcore ends a friend's
+     * transfers without a word when the friend goes, so a row of ours whose receiver neither took nor cancelled the
+     * avatar (a picture, or the avatar of size 0 sent at every connection) stayed until the next start of the app: one
+     * more at each connection.
+     */
+    static void forget_outgoing_avatar_transfers(final String friend_pubkey)
+    {
+        try
+        {
+            orma.deleteFromFiletransfer().
+                    tox_public_key_stringEq(friend_pubkey).
+                    directionEq(TRIFA_FT_DIRECTION_OUTGOING.value).
+                    kindEq(TOX_FILE_KIND_AVATAR.value).
+                    execute();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
     static boolean forget_incoming_already_here(final long friend_number, final long file_number)
     {
         return !incoming_already_here.isEmpty() && incoming_already_here.remove(

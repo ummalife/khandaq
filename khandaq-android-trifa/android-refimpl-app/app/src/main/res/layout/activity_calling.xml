@@ -14,7 +14,7 @@
     android:id="@+id/calling_activity_top_viewgroup"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kqLockTop"
+    android:background="?attr/kqCallGround"
     tools:context="com.zoffcc.applications.trifa.CallingActivity">
 
     <!-- The other person, full bleed under the header and the controls (R1). -->
@@ -358,7 +358,7 @@
             android:layout_marginTop="2dp"
             android:layout_marginRight="2dp"
             android:layout_marginBottom="2dp"
-            android:background="?attr/kqLockTop"
+            android:background="?attr/kqCallGround"
             android:elevation="20dp"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -551,10 +551,11 @@
         </LinearLayout>
 
 
-        <!-- The controls in the thumb zone, each a column of the same width: Microphone, Speaker, Flip and
-             End on a call; Decline, With video and Answer while it rings (the Decline column moves to the
-             start then). The words under the circles stay on one line, smaller where a language needs it
-             (calls stage, R7), and TalkBack reads each button by the same words. -->
+        <!-- The controls in the thumb zone, each a column of the same width: Microphone, Speaker, Camera, Flip
+             and End on a call, 60 circles; Decline, With video and Answer while it rings, 64 circles (the Decline
+             column moves to the start then, CallingActivity.place_call_row). The words under the circles stay on
+             one line, smaller where a language needs it (calls stage, R7), and TalkBack reads each button by the
+             same words. KHANDAQ (redesign v2, C07): the kit's call controls, call-control at rest. -->
         <LinearLayout
             android:id="@+id/bottom"
             android:layout_width="match_parent"
@@ -562,10 +563,10 @@
             android:layout_gravity="center_horizontal"
             android:baselineAligned="false"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/kq_space_16"
-            android:paddingTop="@dimen/kq_space_16"
-            android:paddingEnd="@dimen/kq_space_16"
-            android:paddingBottom="@dimen/kq_space_24">
+            android:paddingStart="@dimen/kq_space_8"
+            android:paddingTop="@dimen/kq_space_20"
+            android:paddingEnd="@dimen/kq_space_8"
+            android:paddingBottom="@dimen/kq_space_14">
 
             <LinearLayout
                 android:id="@+id/air_call_mic_column"
@@ -578,8 +579,8 @@
                 <ImageButton
                     android:id="@+id/mute_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_mic"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -596,7 +597,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_mic"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -613,8 +614,8 @@
                 <ImageButton
                     android:id="@+id/audio_speaker_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_speaker"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -631,7 +632,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_speaker"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -649,8 +650,8 @@
                 <ImageButton
                     android:id="@+id/camera_switch_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_camera"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -667,7 +668,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_camera"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -682,8 +683,8 @@
                 <ImageButton
                     android:id="@+id/camera_toggle_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_flip_camera"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -700,7 +701,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_flip"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -716,8 +717,8 @@
 
                 <ImageButton
                     android:id="@+id/misc_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:clickable="true"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -743,9 +744,9 @@
 
                 <ImageButton
                     android:id="@+id/air_call_answer_video_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
-                    android:background="@drawable/air_call_bg_answer"
+                    android:layout_width="@dimen/kq_size_call_button_incoming"
+                    android:layout_height="@dimen/kq_size_call_button_incoming"
+                    android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_answer_video"
                     android:foreground="@drawable/air_ripple_on_lock"
                     android:keepScreenOn="true"
@@ -762,7 +763,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_answer_video"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -776,8 +777,8 @@
 
                 <ImageButton
                     android:id="@+id/accept_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button_incoming"
+                    android:layout_height="@dimen/kq_size_call_button_incoming"
                     android:background="@drawable/air_call_bg_answer"
                     android:contentDescription="@string/air_call_answer"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -795,7 +796,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_answer"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -810,8 +811,8 @@
                 <!-- Decline while it rings, End on a call: CallingActivity.apply_call_controls sets the word. -->
                 <ImageButton
                     android:id="@+id/decline_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_bg_call_decline"
                     android:contentDescription="@string/air_call_end"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -830,7 +831,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_end"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
         </LinearLayout>

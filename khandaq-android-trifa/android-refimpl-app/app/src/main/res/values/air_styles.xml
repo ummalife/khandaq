@@ -57,7 +57,8 @@
     </style>
 
     <!-- KHANDAQ (task 33): the glyph of a switch of the call's row (the microphone, the speaker, the camera and the
-         switch of the camera), white at rest and lock-top on the white circle while on: one place for its colours. -->
+         switch of the camera), white at rest and call-ground on the call-control-on circle while on: one place for its
+         colours. -->
     <style name="Widget.KQ.Air.CallSwitchGlyph" parent="">
         <item name="tint">@color/air_call_switch_glyph</item>
     </style>

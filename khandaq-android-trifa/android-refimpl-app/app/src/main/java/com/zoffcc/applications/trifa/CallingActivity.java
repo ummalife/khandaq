@@ -1718,7 +1718,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     /**
      * KHANDAQ (redesign, stage 3b): the state of the call under the name, as on iOS (CallBaseController.setInfo):
      * "Incoming call" while it rings, "Calling" while ours waits for an answer, then the timer in tabular
-     * figures in the heading size ("4:12", as the call entry in the transcript says it).
+     * figures ("4:12", as the call entry in the transcript says it).
      */
     void show_call_state()
     {
@@ -1746,8 +1746,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     }
 
     /**
-     * The timer in the heading size with tabular figures, so its width does not jump; a word in the body size.
-     * White either way on the lock ground, as on iOS.
+     * The timer with tabular figures, so its width does not jump. KHANDAQ (redesign v2, C07): the timer and the
+     * words keep the type and the ink the call stage gives the state (the kit's .km-audio span: the same size and
+     * call-ink-2 for both); this changed them to the heading or the body size in white.
      */
     private void show_call_state_face(final boolean timer)
     {
@@ -1756,8 +1757,6 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             return;
         }
         call_state_is_timer = timer;
-        right_left_text_1.setTextAppearance(timer ? R.style.TextAppearance_KQ_Heading : R.style.TextAppearance_KQ_Body);
-        right_left_text_1.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
         right_left_text_1.setFontFeatureSettings(timer ? "tnum" : null);
     }
 

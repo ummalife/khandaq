@@ -166,8 +166,12 @@ public class CallControlsLookTest
         assertFalse(head.contains("kqFixedWhite"));
         assertTrue(read(JAVA + "AirCallStageController.java")
                            .contains("linkMark.setColors(R.color.kq_call_link, R.color.kq_call_ink_2);"));
-        assertTrue(read(JAVA + "CallingActivity.java")
-                           .contains("call_link_text.setTextColor(call_link_mark.color());"));
+        final String activity = read(JAVA + "CallingActivity.java");
+        assertTrue(activity.contains("call_link_text.setTextColor(call_link_mark.color());"));
+        // The timer keeps the state's type and ink: only its figures turn tabular.
+        assertFalse(activity.contains("right_left_text_1.setTextAppearance("));
+        assertFalse(activity.contains("right_left_text_1.setTextColor("));
+        assertTrue(activity.contains("right_left_text_1.setFontFeatureSettings(timer ? \"tnum\" : null);"));
     }
 
     /** The person by the kit: min(48 % of the width, 190 dp), corners 28 %; the link bare in the middle. */

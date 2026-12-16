@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 album): the kit's filled play before the length of a video, as tall as the time
+     text beside it, so it grows with the text; the view that shows it tints it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="@dimen/kq_text_time"
+        android:height="@dimen/kq_text_time"
+        android:drawable="@drawable/kq_ic_play_filled" />
+</layer-list>

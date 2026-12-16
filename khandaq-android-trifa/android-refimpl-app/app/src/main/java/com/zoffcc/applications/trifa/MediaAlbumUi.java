@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -38,6 +39,7 @@ import java.util.Set;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -1365,6 +1367,8 @@ final class MediaAlbumUi
         final PlayGlyphView play;
         /** The length of a video, at the start of the top of its cell, inside it (QA 01.12). */
         final TextView length;
+        /** Its plate is the narrow one: the full one does not fit the cell (plateLength). */
+        private boolean narrowLength;
         /** What the picture shows now: the same again is not loaded again. */
         private String shown = null;
         /** KHANDAQ (task 14, part 2): the shape q of the picture shown (section 4.3); 0 while it is not known. */
@@ -1404,16 +1408,70 @@ final class MediaAlbumUi
             length.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             length.setFontFeatureSettings("tnum");
             length.setSingleLine(true);
-            // "1:02:03" reads the same in every language.
+            // "1:02:03" reads the same in every language, and the play glyph stays before it (the kit's dir=ltr).
             length.setTextDirection(View.TEXT_DIRECTION_LTR);
+            length.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             length.setBackgroundResource(R.drawable.air_bg_media_plate);
-            final int plateVertical = context.getResources().getDimensionPixelSize(R.dimen.kq_space_2);
-            length.setPadding(pad, plateVertical, pad, plateVertical);
+            // KHANDAQ (redesign v2, C05 album): the kit's filled play before the length, as a video alone has it.
+            length.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    AppCompatResources.getDrawable(context, R.drawable.air_media_length_play), null, null, null);
+            length.setCompoundDrawableTintList(
+                    ColorStateList.valueOf(AirUi.color(context, R.color.kq_fixed_white)));
             length.setVisibility(View.GONE);
             final LayoutParams lengthAt = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                                                            Gravity.TOP | Gravity.START);
-            lengthAt.setMargins(pad, pad, pad, pad);
             addView(length, lengthAt);
+            plateLength(false);
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            if (hasLength)
+            {
+                final Resources res = getResources();
+                final CharSequence label = length.getText();
+                final Drawable glyph = length.getCompoundDrawablesRelative()[0];
+                final boolean narrow = lengthIsNarrow(length.getPaint().measureText(label, 0, label.length()),
+                                                      (glyph == null) ? 0 : glyph.getBounds().width(),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_4),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_6),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_6),
+                                                      MeasureSpec.getSize(widthMeasureSpec));
+                if (narrow != narrowLength)
+                {
+                    plateLength(narrow);
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        /**
+         * Whether the full plate of a length, its time {@code words} wide after a {@code glyph} and a {@code gap}, with
+         * {@code padding} on its sides and {@code inset} from the cell's edges, is wider than a cell {@code cellWidth}.
+         */
+        static boolean lengthIsNarrow(final float words, final int glyph, final int gap, final int padding,
+                                      final int inset, final int cellWidth)
+        {
+            return words + glyph + gap + 2 * padding + 2 * inset > cellWidth;
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C05 album): the plate of the length as the kit draws it over a picture (6 in from
+         * the corner, 6 to its sides, 4 between the glyph and the time) or, {@code narrow}, as over the kit's narrow
+         * tiles (2 in, 4 to its sides, 2 between), for a cell the full plate does not fit.
+         */
+        private void plateLength(final boolean narrow)
+        {
+            narrowLength = narrow;
+            final Resources res = getResources();
+            final int side = res.getDimensionPixelSize(narrow ? R.dimen.kq_space_4 : R.dimen.kq_space_6);
+            final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_2);
+            final int inset = res.getDimensionPixelSize(narrow ? R.dimen.kq_space_2 : R.dimen.kq_space_6);
+            length.setPadding(side, vertical, side, vertical);
+            length.setCompoundDrawablePadding(
+                    res.getDimensionPixelSize(narrow ? R.dimen.kq_space_2 : R.dimen.kq_space_4));
+            ((LayoutParams) length.getLayoutParams()).setMargins(inset, inset, inset, inset);
         }
 
         /** KHANDAQ (task 14, part 2): the shape q of the picture it shows; 0 while it is not known. */

@@ -456,6 +456,18 @@ public class MediaAlbumUiTest
         assertEquals(-1L, MediaAlbumViewer.idOfCacheKey(null));
     }
 
+    @Test
+    public void the_length_of_a_video_turns_to_the_narrow_plate_where_the_full_one_overflows_its_cell()
+    {
+        // The time 25 wide after a glyph of 12 and a gap of 4, 6 to the plate's sides and 6 in from the cell's: 65.
+        assertFalse(MediaAlbumUi.CellView.lengthIsNarrow(25f, 12, 4, 6, 6, 65));
+        assertFalse(MediaAlbumUi.CellView.lengthIsNarrow(25f, 12, 4, 6, 6, 120));
+        assertTrue(MediaAlbumUi.CellView.lengthIsNarrow(25f, 12, 4, 6, 6, 64));
+        assertTrue(MediaAlbumUi.CellView.lengthIsNarrow(25.5f, 12, 4, 6, 6, 65));
+        // A longer length needs a wider cell.
+        assertTrue(MediaAlbumUi.CellView.lengthIsNarrow(44f, 12, 4, 6, 6, 80));
+    }
+
     // ---- the preview (1.1) ----
 
     @Test

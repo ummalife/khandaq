@@ -204,6 +204,11 @@ public class AirTranscriptCompactTest
             assertEquals(name, "@drawable/air_bg_media_plate", length.getAttribute("android:background"));
             assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:textColor"));
             assertEquals(name, "gone", length.getAttribute("android:visibility"));
+            // The kit's filled play before the time, 4 from it, in fixed white; the plate reads left to right.
+            assertEquals(name, "@drawable/air_media_length_play", length.getAttribute("android:drawableStart"));
+            assertEquals(name, "@dimen/kq_space_4", length.getAttribute("android:drawablePadding"));
+            assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:drawableTint"));
+            assertEquals(name, "ltr", length.getAttribute("android:layoutDirection"));
             // The caption is the last view of the content, the line the meta may follow.
             final List<Element> content = children(kids.get(0));
             assertEquals(name, "@+id/ft_caption_text", content.get(content.size() - 1).getAttribute("android:id"));
@@ -211,6 +216,11 @@ public class AirTranscriptCompactTest
             assertTrue(name, read(RES + "layout/" + name).indexOf("air_file_frame")
                              < read(RES + "layout/" + name).indexOf("@layout/chat_reactions_row"));
         }
+        // The glyph is as tall as the time beside it, and grows with the text.
+        final String glyph = read(RES + "drawable/air_media_length_play.xml");
+        assertTrue(glyph.contains("android:width=\"@dimen/kq_text_time\""));
+        assertTrue(glyph.contains("android:height=\"@dimen/kq_text_time\""));
+        assertTrue(glyph.contains("android:drawable=\"@drawable/kq_ic_play_filled\""));
         final String file = bare(code(JAVA + "AirFileEntry.java"));
         assertTrue(file.contains(bare("v.frame.setTailText(v.caption);")));
         assertTrue(file.contains(bare("frame = root.findViewById(R.id.air_file_frame);")));

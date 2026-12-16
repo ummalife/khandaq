@@ -466,6 +466,14 @@ public class MediaAlbumWiringTest
         assertInOrder(ui, "privatevoidshowPicture(finalContextcontext,finalCellcell)", "if(key.equals(shown)){return;}",
                       "shape=0;", "if(cell.video)");
         assertInOrder(ui, "privatevoidclearPicture(finalContextcontext){shape=0;");
+        // Redesign v2, C05 album: the length has the kit's filled play, as a video alone, and its plate turns narrow
+        // in a cell the full one overflows; that is set in the cell's measure, before its children are measured.
+        assertInOrder(ui, "length.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);",
+                      "AppCompatResources.getDrawable(context,R.drawable.air_media_length_play)",
+                      "length.setCompoundDrawableTintList(", "plateLength(false);",
+                      "protectedvoidonMeasure(finalintwidthMeasureSpec,finalintheightMeasureSpec){if(hasLength)",
+                      "finalbooleannarrow=lengthIsNarrow(", "if(narrow!=narrowLength){plateLength(narrow);}",
+                      "super.onMeasure(widthMeasureSpec,heightMeasureSpec);");
         assertInOrder(ui, "shape=MediaAlbumShapes.known(cell.path);", "showLength(key,durationMs);",
                       "takeShape(key,MediaAlbumShapes.known(cell.path));", "shape=MediaAlbumShapes.known(cell.path);",
                       "MediaAlbumShapes.findPhoto(context,cell.path,q->takeShape(key,q));");

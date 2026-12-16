@@ -192,6 +192,8 @@ private slots:
     void theWidgetTakesTheFilesOfAGroupItDeletes();
     void aContactThatGoesTakesWhatCameOfItsFiles();
     void theWidgetTakesTheFilesOfAContactItRemovesWithItsHistory();
+    void whatShowsAFileThatGoesLetsGoOfItFirst();
+    void theWidgetLetsEveryChatTakeItsFilesAndLetsGoOfThem();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -2208,6 +2210,78 @@ void TestHistory::theWidgetTakesTheFilesOfAContactItRemovesWithItsHistory()
     QVERIFY(body("void Widget::removeConfirmedFriend(const ToxPk& friendPk) {")
                 .contains(QStringLiteral("forgetAndDropFriend(f, true);")));
     QCOMPARE(source.count(QStringLiteral("forgetFriend(*f,")), 1);
+}
+
+/**
+ * KHANDAQ (17.12.2026, docs/AUTO-DELETE.md section 7, rule 6): what shows or plays a file that goes
+ * lets go of it right before it goes, and of no file that stays.
+ */
+void TestHistory::whatShowsAFileThatGoesLetsGoOfItFirst()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString came = dir.filePath(QStringLiteral("came.jpg"));
+    const QString kept = dir.filePath(QStringLiteral("kept.jpg"));
+    for (const QString& path : {came, kept}) {
+        QFile made(path);
+        QVERIFY(made.open(QIODevice::WriteOnly));
+        QCOMPARE(made.write("fifteen bytes.."), qint64(15));
+    }
+    const QDateTime day = QDateTime::fromMSecsSinceEpoch(1764583200000);
+    const QByteArray cameId = fileId.left(31) + 'a';
+    const QByteArray keptId = fileId.left(31) + 'b';
+    history->addNewFileMessage(family, cameId, QStringLiteral("came.jpg"), came, 15, maryam, day,
+                               QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    history->addNewFileMessage(family, keptId, QStringLiteral("kept.jpg"), kept, 15, maryam,
+                               day.addSecs(1), QStringLiteral("Maryam"), ToxFile::RECEIVING);
+    letRowsIn();
+    history->setFileFinished(cameId, true, came, History::stampRecord(Air::fileStampAt(came)));
+    history->setFileFinished(keptId, true, kept, QByteArray("hash"));
+    history->sync();
+    const QVector<History::ChatFile> files = history->chatFiles(family);
+    history->removeChatHistory(family);
+
+    QStringList letGo;
+    const QStringList removed = Air::ChatFiles::removeGone(
+        *history, family, files, dir.path() + QStringLiteral("/media/"),
+        [&letGo](const QString& path) {
+            if (QFile::exists(path)) {
+                letGo.append(path);
+            }
+        });
+    QCOMPARE(removed, QStringList{came});
+    QCOMPARE(letGo, QStringList{came});
+    QVERIFY(!QFile::exists(came));
+    QVERIFY(QFile::exists(kept));
+}
+
+/**
+ * KHANDAQ (17.12.2026): every chat log of a person and of a group knows where the app keeps its
+ * copies and what lets go of a file (ChatHistory::setFilesGo), so Clear history and Delete of a
+ * person's chat take its files; a group deleted and a contact removed let go of theirs first.
+ */
+void TestHistory::theWidgetLetsEveryChatTakeItsFilesAndLetsGoOfThem()
+{
+    QFile widget(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/widget/widget.cpp"));
+    QVERIFY(widget.open(QIODevice::ReadOnly));
+    const QString source = QString::fromUtf8(widget.readAll()).simplified();
+    const auto body = [&source](const char* head) {
+        const int start = source.indexOf(QLatin1String(head));
+        const int end = source.indexOf(QStringLiteral("void Widget::"), start + 1);
+        return start < 0 || end < 0 ? QString() : source.mid(start, end - start);
+    };
+    const QString tells = QStringLiteral(
+        "chatHistory->setFilesGo(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);");
+    QVERIFY(body("void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk) {").contains(tells));
+    QVERIFY(body("Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, "
+                 "const QString* leftName) {")
+                .contains(tells));
+    for (const char* const taken : {"Air::ChatFiles::removeGone(*history, groupId, files, "
+                                    "Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);",
+                                    "Air::ChatFiles::removeGone(*history, gone, files, "
+                                    "Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);"}) {
+        QVERIFY2(source.contains(QLatin1String(taken)), taken);
+    }
 }
 
 int main(int argc, char* argv[])

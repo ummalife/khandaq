@@ -25,6 +25,8 @@
 #include <QStringList>
 #include <QVector>
 
+#include <functional>
+
 class ChatId;
 
 namespace Air {
@@ -46,10 +48,12 @@ bool goesWithChat(const History::ChatFile& file, const QString& mediaRoot);
  * History::removeChatHistory took its rows. Nothing while the history still holds the chat (its
  * removal failed). A file the history of another chat still goes to stays for that chat
  * (History::keepsFileElsewhere: a forward of it, one copy made for several chats) and goes with
- * the last of them.
+ * the last of them. letGo, for a file right before it goes: what shows or plays it lets go of it
+ * (docs/AUTO-DELETE.md section 7, rule 6).
  * @return The paths taken from the disk.
  */
 QStringList removeGone(History& history, const ChatId& chatId,
-                       const QVector<History::ChatFile>& files, const QString& mediaRoot);
+                       const QVector<History::ChatFile>& files, const QString& mediaRoot,
+                       const std::function<void(const QString&)>& letGo = {});
 } // namespace ChatFiles
 } // namespace Air

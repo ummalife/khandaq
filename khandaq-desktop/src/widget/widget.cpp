@@ -3287,6 +3287,8 @@ void Widget::addFriend(uint32_t friendId, const ToxPk& friendPk)
     // KHANDAQ (task 31, docs/AUTO-DELETE.md): the ends of the messages of this chat, and the end of
     // a text of ours right before each send of it, on the same connection (section 6, rule 2).
     chatHistory->setAutoDelete(autoDelete);
+    // KHANDAQ (17.12.2026, CNT-12): Clear history and Delete of the chat take its files that go.
+    chatHistory->setFilesGo(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);
     if (autoDelete) {
         friendMessageDispatcher->setBeforeSend([this, friendPk](const Message& message) {
             const Air::AutoDelete::Message ours = ChatHistory::autoDeleteMessage(
@@ -4659,7 +4661,7 @@ void Widget::forgetAndDropFriend(Friend* f, bool removeHistory)
     dropFriend(f, false);
     if (history) {
         Air::ChatFiles::removeGone(*history, gone, files,
-                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);
     }
 }
 
@@ -7227,7 +7229,7 @@ void Widget::deleteGroup(const GroupId& groupId)
     // Then its files, once nothing of its chat shows or plays them.
     if (history) {
         Air::ChatFiles::removeGone(*history, groupId, files,
-                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);
     }
 }
 
@@ -7454,6 +7456,8 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
     auto chatHistory =
         std::make_shared<ChatHistory>(*newgroup, history, *core, settings, *messageDispatcher,
                                       *friendList, *groupList, airLocal);
+    // KHANDAQ (17.12.2026, GRP-06): Clear history takes the files of the group that go.
+    chatHistory->setFilesGo(Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()), letGoOfFile);
     // KHANDAQ (task 31, docs/AUTO-DELETE.md sections 5.2 and 6): the ends of the group's messages,
     // and the end of a text of ours right after it went; never in Khandaq Community.
     if (autoDelete && !Air::Community::isCommunity(groupId.getByteArray())) {

@@ -460,6 +460,64 @@ if "HelperRelay.read_own_push_token();" not in service:
     failures.append("TrifaToxService.java: the profile's start no longer reads its push token; the main screen's "
                     "resume would wait for it")
 
+# ------------------------------------------- 13. the main thread reads on the reader, not on sqldb
+#
+# 16.12.2026: sqldb is the database's one connection and the JDBC driver runs one statement of it at a time, so every
+# read of the main thread waited for any long write of another thread, one place after another. The database is in
+# WAL: OrmaDatabase keeps a second connection, read only (the reader), which toList(), count() and a SELECT of
+# run_query_for_single_result() take on the main thread through prepare_read. A read method back on
+# sqldb.prepareStatement is back behind every long write; a reader left open over a closed database reads a file
+# that may be gone.
+SORM = TRIFA.parent / "sorm"
+orma_db = strip_comments((SORM / "OrmaDatabase.java").read_text(encoding="utf-8", errors="replace"))
+for table in sorted(SORM.glob("*.java")):
+    if table.name == "OrmaDatabase.java":
+        continue
+    code = strip_comments(table.read_text(encoding="utf-8", errors="replace"))
+    if "sqldb." not in code:
+        continue
+    for part, pattern in (("toList()", r"public List<\w+> toList\(\)"), ("count()", r"public int count\(\)")):
+        read = body(code, pattern)
+        if not read:
+            failures.append(f"sorm/{table.name}: {part} not found - re-aim check 13")
+        elif "prepare_read(sql)" not in read or "sqldb.prepareStatement(" in read:
+            failures.append(f"sorm/{table.name}: {part} prepares on sqldb again, where the main thread waits for "
+                            "any long write: prepare_read(sql)")
+reader_parts = {
+    "shutdown": body(orma_db, r"public static void shutdown\(\)"),
+    "init": body(orma_db, r"public static void init\(final int db_schema_version\)"),
+    "open": body(orma_db, r"static void open_reader\(final long generation\)"),
+    "prepare": body(orma_db, r"static PreparedStatement prepare_read\(final String sql\)"),
+    "single": body(orma_db, r"public static String run_query_for_single_result\(String sql_query\)"),
+}
+if not all(reader_parts.values()):
+    failures.append("sorm/OrmaDatabase.java: shutdown, init, the reader's open, prepare_read or "
+                    "run_query_for_single_result not found - re-aim check 13")
+else:
+    shutdown = reader_parts["shutdown"]
+    if not (0 <= shutdown.find("close_reader();") < shutdown.find("sqldb.close()")):
+        failures.append("sorm/OrmaDatabase.java: shutdown() no longer closes the reader before sqldb; it would read "
+                        "a database closed, or one replaced since")
+    init = reader_parts["init"]
+    if not (0 <= init.find("update_db(") < init.find("open_reader_later();")):
+        failures.append("sorm/OrmaDatabase.java: init() opens the reader before the schema is final, or not at all")
+    opener = reader_parts["open"]
+    for needed, why in (('"wal".equalsIgnoreCase(', "only in WAL does a second connection read while a write runs"),
+                        ("PRAGMA query_only = 1;", "the reader writes nothing"),
+                        ("PRAGMA busy_timeout = ", "a busy answer is waited for briefly, not the driver's 3 s"),
+                        ("generation == reader_generation", "an open begun before a close keeps nothing")):
+        if needed not in opener:
+            failures.append(f"sorm/OrmaDatabase.java: open_reader() lost {needed!r}: {why}")
+    if "close_left_reads();" not in reader_parts["prepare"] or "close_left_reads();" not in reader_parts["single"]:
+        failures.append("sorm/OrmaDatabase.java: a read on the reader no longer closes what a failed read left open; "
+                        "its snapshot would hold the WAL")
+    if 'startsWith("select")' not in reader_parts["single"]:
+        failures.append("sorm/OrmaDatabase.java: run_query_for_single_result() takes the reader for more than a "
+                        "SELECT; the reader is read only")
+if "OrmaDatabase.close_reader();" not in strip_comments(
+        (TRIFA / "DbRekeyHelper.java").read_text(encoding="utf-8", errors="replace")):
+    failures.append("DbRekeyHelper.java: a rekey no longer closes the reader before it replaces the database file")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -469,4 +527,4 @@ if failures:
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
-      f"a chat's open off the database, the push token in memory")
+      f"a chat's open off the database, the push token in memory, the main thread's reads on the reader")

@@ -162,6 +162,8 @@ public final class DbRekeyHelper
         catch (Exception ignored)
         {
         }
+        // KHANDAQ (ANR, 16.12.2026): nor the main thread's reader, should one have outlived its database here.
+        OrmaDatabase.close_reader();
 
         final File mainDb = new File(context.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME);
         final File filesDb = new File(context.getDir("vfs", Context.MODE_PRIVATE), MainActivity.MAIN_VFS_NAME);

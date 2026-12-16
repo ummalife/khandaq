@@ -6,13 +6,17 @@
 package com.zoffcc.applications.sorm;
 
 import android.os.Build;
+import android.os.Looper;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.*;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
@@ -71,6 +75,31 @@ public class OrmaDatabase
     private static String db_file_path = null;
     private static String secrect_key = null;
     private static boolean wal_mode = false; // default mode is WAL off!
+
+    /*
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out"): sqldb is the database's one connection, and the
+     * JDBC driver runs one statement of it at a time (its DB is synchronized), so a read of the main thread waited for
+     * any long write of another thread: on an emulator at a chat's open, a group's open and its menu, and the step
+     * back to the chat list, one place after another. The database is in WAL, where a second connection reads the
+     * last committed state while a write runs. The reader is such a connection, read only, opened off the main thread
+     * after init and its migrations, and only in WAL: toList(), count() and a SELECT of run_query_for_single_result()
+     * on the main thread take it. Writes stay on sqldb; with no reader, or with it closed, a read takes sqldb as
+     * before.
+     */
+    private static final Object READER_LOCK = new Object();
+    /** The reader, or null; changed under READER_LOCK. */
+    private static volatile Connection reader = null;
+    /** Bumped by each open of the reader and each close: an open begun before closes what it opened. */
+    private static long reader_generation = 0;
+    /** The thread whose reads take the reader, the main thread, known once a reader is open. */
+    private static volatile Thread reader_thread = null;
+    /** Statements of the main thread on the reader, which a failed read may have left open (main thread only). */
+    private static final List<Statement> reader_reads = new ArrayList<>();
+    /** How long a read on the reader waits at most when SQLite answers busy, which WAL does to a reader rarely. */
+    static final int READER_BUSY_MS = 200;
+    /** Opens the reader's connection (a test gives its own). */
+    static Callable<Connection> reader_connector = () -> DriverManager.getConnection(
+            "jdbc:sqlite:" + OrmaDatabase.db_file_path, null, OrmaDatabase.secrect_key);
 
     public static String getVersion()
     {
@@ -849,6 +878,8 @@ public class OrmaDatabase
     public static void shutdown()
     {
         Log.i(TAG, "SHUTDOWN:start");
+        // KHANDAQ (ANR, 16.12.2026): the reader first, and one still being opened is dropped.
+        close_reader();
         try
         {
             sqldb.close();
@@ -961,7 +992,162 @@ public class OrmaDatabase
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
         // --------------- CREATE THE DATABASE ---------------
+        // KHANDAQ (ANR, 16.12.2026): the schema is final here; the main thread's reader opens on a thread of its own.
+        open_reader_later();
         Log.i(TAG, "INIT:finished");
+    }
+
+    /**
+     * The reader of the database init opened, opened on a thread of its own, in WAL only; the one before is closed.
+     * Returns that thread (for tests).
+     */
+    static Thread open_reader_later()
+    {
+        final long generation;
+        synchronized (READER_LOCK)
+        {
+            generation = ++reader_generation;
+            close_reader_locked();
+        }
+        final Thread opener = new Thread(() -> open_reader(generation), "kq-db-reader");
+        opener.setDaemon(true);
+        opener.start();
+        return opener;
+    }
+
+    static void open_reader(final long generation)
+    {
+        Connection opened = null;
+        try
+        {
+            final String journal = run_query_for_single_result("PRAGMA journal_mode;");
+            if (!wal_mode || !"wal".equalsIgnoreCase(journal))
+            {
+                Log.i(TAG, "READER:none, the journal is " + journal);
+                return;
+            }
+            opened = reader_connector.call();
+            try (Statement statement = opened.createStatement())
+            {
+                statement.execute("PRAGMA query_only = 1;");
+                statement.execute("PRAGMA busy_timeout = " + READER_BUSY_MS + ";");
+                // The key opens it and the schema reads, before a read of the main thread takes it.
+                try (ResultSet rs = statement.executeQuery("SELECT count(*) FROM sqlite_master"))
+                {
+                    rs.next();
+                }
+            }
+            final Thread main = Looper.getMainLooper().getThread();
+            synchronized (READER_LOCK)
+            {
+                if (generation == reader_generation)
+                {
+                    reader_thread = main;
+                    reader = opened;
+                    opened = null;
+                    Log.i(TAG, "READER:open");
+                }
+            }
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "READER:none:" + e.getClass().getSimpleName() + ":" + e.getMessage());
+        }
+        finally
+        {
+            close_quietly(opened);
+        }
+    }
+
+    /** The reader closed, and one being opened dropped: at shutdown, and before a database file is replaced. */
+    public static void close_reader()
+    {
+        synchronized (READER_LOCK)
+        {
+            reader_generation++;
+            close_reader_locked();
+        }
+    }
+
+    private static void close_reader_locked()
+    {
+        final Connection was = reader;
+        reader = null;
+        close_quietly(was);
+    }
+
+    private static void close_quietly(final Connection connection)
+    {
+        if (connection != null)
+        {
+            try
+            {
+                connection.close();
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "READER:close:" + e.getMessage());
+            }
+        }
+    }
+
+    /** Whether the reader is open (for tests). */
+    public static boolean reader_open()
+    {
+        return reader != null;
+    }
+
+    /** The reader when this is the main thread and it is open, or null. */
+    private static Connection reader_of_this_thread()
+    {
+        return (Thread.currentThread() == reader_thread) ? reader : null;
+    }
+
+    /**
+     * The statement of a read (toList(), count()): on the reader for the main thread while it is open, else on sqldb
+     * as before. The main thread's statements a failed read left open on the reader are closed first: the snapshot
+     * of one would keep the WAL from being checkpointed.
+     */
+    static PreparedStatement prepare_read(final String sql) throws SQLException
+    {
+        final Connection on = reader_of_this_thread();
+        if (on != null)
+        {
+            close_left_reads();
+            try
+            {
+                final PreparedStatement statement = on.prepareStatement(sql);
+                reader_reads.add(statement);
+                return statement;
+            }
+            catch (SQLException e)
+            {
+                if (!on.isClosed())
+                {
+                    throw e;
+                }
+                // Closed as this read began: sqldb, as with no reader.
+            }
+        }
+        return sqldb.prepareStatement(sql);
+    }
+
+    private static void close_left_reads()
+    {
+        for (final Statement statement : reader_reads)
+        {
+            try
+            {
+                if (!statement.isClosed())
+                {
+                    statement.close();
+                }
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+        reader_reads.clear();
     }
 
     /*
@@ -1027,6 +1213,36 @@ public class OrmaDatabase
     {
         String text_result = null;
 
+        // KHANDAQ (ANR, 16.12.2026): a SELECT of the main thread on the reader, with no wait for sqldb's lock. A PRAGMA
+        // or any other statement stays on sqldb: the reader is read only.
+        final Connection on = reader_of_this_thread();
+        if ((on != null) && (sql_query != null) && sql_query.trim().toLowerCase(Locale.ROOT).startsWith("select"))
+        {
+            close_left_reads();
+            try (Statement statement = on.createStatement())
+            {
+                reader_reads.add(statement);
+                try (ResultSet rs = statement.executeQuery(sql_query))
+                {
+                    if (rs.next())
+                    {
+                        final Object value = rs.getObject(1);
+                        text_result = (value == null) ? null : value.toString();
+                    }
+                }
+                return text_result;
+            }
+            catch (Exception e)
+            {
+                if (!closed(on))
+                {
+                    Log.i(TAG, "ERR:QSL:R01:" + e.getMessage());
+                    return null;
+                }
+                // Closed as this read began: sqldb, as with no reader.
+            }
+        }
+
         orma_global_sqlfreehand_lock.lock();
         try
         {
@@ -1078,6 +1294,18 @@ public class OrmaDatabase
         }
 
         return text_result;
+    }
+
+    private static boolean closed(final Connection connection)
+    {
+        try
+        {
+            return connection.isClosed();
+        }
+        catch (Exception e)
+        {
+            return true;
+        }
     }
 
     public static long run_query_for_single_result_l(String sql_query)

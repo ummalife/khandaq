@@ -76,7 +76,7 @@ public class RelayListDB
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
             final long t1 = System.currentTimeMillis();
-            PreparedStatement statement = sqldb.prepareStatement(sql);
+            PreparedStatement statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try
@@ -286,7 +286,7 @@ public class RelayListDB
 
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
-            PreparedStatement statement = sqldb.prepareStatement(sql);
+            PreparedStatement statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try

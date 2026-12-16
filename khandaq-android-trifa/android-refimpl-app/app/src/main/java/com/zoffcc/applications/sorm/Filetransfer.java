@@ -122,7 +122,7 @@ public class Filetransfer
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
             final long t1 = System.currentTimeMillis();
-            statement = sqldb.prepareStatement(sql);
+            statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try
@@ -421,7 +421,7 @@ public class Filetransfer
 
             final String sql = this.sql_start + " " + this.sql_where + " " + this.sql_orderby + " " + this.sql_limit;
             log_bindvars_where(sql, bind_where_count, bind_where_vars);
-            statement = sqldb.prepareStatement(sql);
+            statement = prepare_read(sql);
             if (!set_bindvars_where(statement, bind_where_count, bind_where_vars))
             {
                 try

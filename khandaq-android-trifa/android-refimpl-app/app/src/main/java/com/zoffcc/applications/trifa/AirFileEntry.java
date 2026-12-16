@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
@@ -86,7 +87,11 @@ final class AirFileEntry
         void decline(View anchor);
     }
 
-    /** "Save to the phone" and, once saved, Share of a finished file of theirs: the holder's own work. */
+    /**
+     * "Save to the phone" and Share of a finished file of theirs: the holder's own work. Share needs no Save first
+     * (KHANDAQ, MED-06, 16.12.2026): it hands over the file itself ({@link #shareSource}), as iOS does from its
+     * preview.
+     */
     interface CopyActions
     {
         void save(View anchor);
@@ -141,6 +146,39 @@ final class AirFileEntry
         if (itemRoot != null)
         {
             itemRoot.setTag(R.id.air_file_copy_actions, actions);
+        }
+    }
+
+    /**
+     * Whether Share stands under a finished file of theirs: whenever the row knows the file, the copy Save made
+     * ({@code exported}) or the one in the app's store ({@code stored}).
+     */
+    static boolean canShare(@Nullable final String exported, @Nullable final String stored)
+    {
+        return !TextUtils.isEmpty(exported) || !TextUtils.isEmpty(stored);
+    }
+
+    /**
+     * KHANDAQ (MED-06, 16.12.2026, seen by hand): what Share of a finished file of theirs hands over, as iOS shares a
+     * file from its preview and the viewers here from their More button: the copy Save made in the app's export
+     * folder when the row knows one ({@code exported}), otherwise the file in the app's store ({@code stored}), which
+     * ChatFileShare decrypts into a copy of its own under tmpdir/share, named as the file came ({@code name}). Share
+     * was offered only after a Save into the export folder, and Save keeps its copy in Downloads now, whose place no
+     * row keeps: no file of a person showed Share, and a group's file never did.
+     */
+    static ChatFileShare.Source shareSource(@Nullable final String exported, @Nullable final String stored,
+                                            @Nullable final String name)
+    {
+        return new ChatFileShare.Source(TextUtils.isEmpty(exported) ? stored : exported, false, name, null);
+    }
+
+    /** Share of the entry: {@code source} to the system's share sheet, from the activity the entry is in. */
+    static void share(final View anchor, final ChatFileShare.Source source)
+    {
+        final Activity activity = AirSheet.activityOf(anchor.getContext());
+        if (activity != null)
+        {
+            ChatFileShare.start(activity, source, ChatFileShare.Action.SHARE, null, null);
         }
     }
 

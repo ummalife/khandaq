@@ -500,13 +500,14 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
             @Override
             public boolean canShare()
             {
-                return exported != null;
+                return AirFileEntry.canShare(exported, message2.filename_fullpath);
             }
 
             @Override
             public void share(final View anchor)
             {
-                try_to_share_file(message2, exported, anchor.getContext());
+                AirFileEntry.share(anchor, AirFileEntry.shareSource(exported, message2.filename_fullpath,
+                                                                    FavoritesChatHelper.directForwardName(message2)));
             }
         };
     }

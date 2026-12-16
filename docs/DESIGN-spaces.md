@@ -737,8 +737,9 @@ second space's profile.
   one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
   preview tells which); a wake without a preview shows the relay's generic text. Until the route ids of R2 the main
   space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
-  address and deletes its push token (SEC-05, iOS since 16 December 2026): the address contacts hold then wakes
-  nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Apple's
+  address and deletes its push token (SEC-05, both phones since 16 December 2026): the address contacts hold then
+  wakes nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Android
+  also drops a notification message that still comes at off before the FCM SDK draws it. Apple's
   `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension drop a
   push at off; it is not requested, which is the owner's call.
 - Group wakes (packets 190/02, 190/03) are per space as the push address is.

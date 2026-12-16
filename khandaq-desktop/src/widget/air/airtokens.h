@@ -29,10 +29,16 @@ enum class Color : int
     BubbleOwnMeta,
     BubbleOwnPlate,
     BubbleOwnSelected,
+    CallControl,
+    CallControlOn,
+    CallGround,
+    CallSpeaking,
+    CallTile,
     ChatGround,
     Danger,
     DangerFill,
     DangerSoft,
+    FieldFill,
     FixedBlack,
     FixedWhite,
     Focus,
@@ -46,6 +52,7 @@ enum class Color : int
     LineStrong,
     Live,
     LiveCell,
+    LiveDot,
     LiveFill,
     LiveSoft,
     LockBottom,
@@ -56,6 +63,7 @@ enum class Color : int
     MediaSeen,
     MediaShade,
     MediaTransit,
+    OnAccent,
     OnInk,
     Private,
     PrivateSoft,
@@ -78,7 +86,7 @@ enum class Color : int
     TransitTray,
 };
 
-constexpr int colorCount = 61;
+constexpr int colorCount = 69;
 
 // The names of the colours in tokens.json, in the order of Color.
 constexpr const char* colorNames[colorCount] = {
@@ -96,10 +104,16 @@ constexpr const char* colorNames[colorCount] = {
     "bubble-own-meta",
     "bubble-own-plate",
     "bubble-own-selected",
+    "call-control",
+    "call-control-on",
+    "call-ground",
+    "call-speaking",
+    "call-tile",
     "chat-ground",
     "danger",
     "danger-fill",
     "danger-soft",
+    "field-fill",
     "fixed-black",
     "fixed-white",
     "focus",
@@ -113,6 +127,7 @@ constexpr const char* colorNames[colorCount] = {
     "line-strong",
     "live",
     "live-cell",
+    "live-dot",
     "live-fill",
     "live-soft",
     "lock-bottom",
@@ -123,6 +138,7 @@ constexpr const char* colorNames[colorCount] = {
     "media-seen",
     "media-shade",
     "media-transit",
+    "on-accent",
     "on-ink",
     "private",
     "private-soft",
@@ -146,131 +162,147 @@ constexpr const char* colorNames[colorCount] = {
 };
 
 constexpr QRgb lightColors[colorCount] = {
-    0xff0f1218, // accent
-    0xfff3f4f6, // bg
+    0xff00675a, // accent
+    0xffedf3f1, // bg
     0xffffffff, // bubble-other
-    0xff0f1218, // bubble-other-ink
-    0xff0f1218, // bubble-other-link
-    0xff59606f, // bubble-other-meta
-    0xffeceef2, // bubble-other-plate
-    0xffdde2e9, // bubble-other-selected
-    0xffd9efea, // bubble-own
-    0xff0f1218, // bubble-own-ink
-    0xff0f1218, // bubble-own-link
-    0xff4a6560, // bubble-own-meta
-    0xffe9f6f3, // bubble-own-plate
-    0xffc3e3db, // bubble-own-selected
-    0xfff3f4f6, // chat-ground
-    0xffbf3329, // danger
+    0xff142321, // bubble-other-ink
+    0xff142321, // bubble-other-link
+    0xff49605d, // bubble-other-meta
+    0xffeaf0ee, // bubble-other-plate
+    0xffdde3e1, // bubble-other-selected
+    0xffd4eee5, // bubble-own
+    0xff142321, // bubble-own-ink
+    0xff142321, // bubble-own-link
+    0xff49605d, // bubble-own-meta
+    0xffe4f6ef, // bubble-own-plate
+    0xffbdded3, // bubble-own-selected
+    0xff293846, // call-control
+    0xffeaf6fc, // call-control-on
+    0xff101820, // call-ground
+    0xff99cdf7, // call-speaking
+    0xff23313d, // call-tile
+    0xffedf3f1, // chat-ground
+    0xffa62426, // danger
     0xffbf3329, // danger-fill
-    0xfffbe4e1, // danger-soft
+    0xfffdebeb, // danger-soft
+    0xfff1f5f4, // field-fill
     0xff000000, // fixed-black
     0xffffffff, // fixed-white
     0xff2456d6, // focus
-    0xff0f1218, // ink
-    0xff4a5160, // ink-2
-    0xff5f6676, // ink-3
+    0xff142321, // ink
+    0xff49605d, // ink-2
+    0xff4b605d, // ink-3
     0xff44464b, // ink-badge
     0xff35383d, // ink-hover
     0xff525459, // ink-pressed
-    0xffe0e3e8, // line
-    0xffc3c8d1, // line-strong
-    0xff11804b, // live
+    0xffdce7e4, // line
+    0xff738481, // line-strong
+    0xff18743d, // live
     0xff89bca7, // live-cell
+    0xff0c9569, // live-dot
     0xff11804b, // live-fill
     0xffe9f7ee, // live-soft
     0xff1c222a, // lock-bottom
     0xff0f1218, // lock-top
-    0xff017d65, // mark-seen
+    0xff006c69, // mark-seen
     0x33ffffff, // media-control
     0xffff8b7e, // media-danger
     0xff10b98f, // media-seen
     0xeb0f1218, // media-shade
     0xfff0aa40, // media-transit
+    0xffffffff, // on-accent
     0xffffffff, // on-ink
     0xff5a3fb4, // private
     0xfff0ecfb, // private-soft
     0xffffffff, // raised
-    0x420a0c10, // scrim
-    0xffe8ebf0, // selected
-    0xffe3e7ec, // service-plate
+    0x880c181d, // scrim
+    0xffdff1eb, // selected
+    0xffe0e6e4, // service-plate
     0x470f1218, // shadow
-    0xffeceef2, // sunken
+    0xfff1f5f4, // sunken
     0xffffffff, // surface
-    0xff0f1218, // switch-on
+    0xff00675a, // switch-on
     0xff0b6e4f, // tone-1
     0xff3446a8, // tone-2
     0xff8b3a7f, // tone-3
     0xff7f530e, // tone-4
     0xff0e6b78, // tone-5
     0xff9b3b2b, // tone-6
-    0xff9c5a06, // transit
-    0xfffbedd6, // transit-soft
-    0xfffdf5e8, // transit-tray
+    0xff884100, // transit
+    0xfffff0d4, // transit-soft
+    0xfffff0d4, // transit-tray
 };
 
 constexpr QRgb darkColors[colorCount] = {
-    0xffe7eaef, // accent
-    0xff0c0f13, // bg
-    0xff1c222a, // bubble-other
-    0xffe7eaef, // bubble-other-ink
-    0xffe7eaef, // bubble-other-link
-    0xff959dab, // bubble-other-meta
-    0xff12161b, // bubble-other-plate
-    0xff2c3541, // bubble-other-selected
-    0xff163836, // bubble-own
-    0xffe7eaef, // bubble-own-ink
-    0xffe7eaef, // bubble-own-link
-    0xff9fbdb6, // bubble-own-meta
-    0xff0f2a28, // bubble-own-plate
-    0xff1d4843, // bubble-own-selected
-    0xff0c0f13, // chat-ground
-    0xffff8b7e, // danger
+    0xff94cbf7, // accent
+    0xff151d26, // bg
+    0xff26333f, // bubble-other
+    0xfff3f6fa, // bubble-other-ink
+    0xfff3f6fa, // bubble-other-link
+    0xffbbcbd7, // bubble-other-meta
+    0xff1a2632, // bubble-other-plate
+    0xff2f4050, // bubble-other-selected
+    0xff244963, // bubble-own
+    0xfff3f6fa, // bubble-own-ink
+    0xfff3f6fa, // bubble-own-link
+    0xffbbcbd7, // bubble-own-meta
+    0xff223a4b, // bubble-own-plate
+    0xff265779, // bubble-own-selected
+    0xff293846, // call-control
+    0xffeaf6fc, // call-control-on
+    0xff101820, // call-ground
+    0xff99cdf7, // call-speaking
+    0xff23313d, // call-tile
+    0xff151d26, // chat-ground
+    0xffffadaa, // danger
     0xffb8352b, // danger-fill
-    0xff3a1714, // danger-soft
+    0xff492b35, // danger-soft
+    0xff283541, // field-fill
     0xff000000, // fixed-black
     0xffffffff, // fixed-white
     0xff86a8ff, // focus
-    0xffe7eaef, // ink
-    0xffa3aab6, // ink-2
-    0xff8a92a0, // ink-3
+    0xfff3f6fa, // ink
+    0xffbbcbd7, // ink-2
+    0xffb5c8d6, // ink-3
     0xffb8bbc0, // ink-badge
     0xffc5c8cd, // ink-hover
     0xffabafb4, // ink-pressed
-    0xff232a33, // line
-    0xff353e4a, // line-strong
-    0xff3fcf82, // live
+    0xff344452, // line
+    0xff8096aa, // line-strong
+    0xff71e499, // live
     0xff2c7052, // live-cell
+    0xff65cfad, // live-dot
     0xff15784a, // live-fill
     0xff10301f, // live-soft
     0xff171c22, // lock-bottom
     0xff0c0f13, // lock-top
-    0xff10b98f, // mark-seen
+    0xff79ece0, // mark-seen
     0x33ffffff, // media-control
     0xffff8b7e, // media-danger
     0xff10b98f, // media-seen
     0xeb05070a, // media-shade
     0xfff0aa40, // media-transit
+    0xff12212b, // on-accent
     0xff12161b, // on-ink
     0xffb9a6ff, // private
     0xff211b38, // private-soft
-    0xff171c22, // raised
-    0x73000000, // scrim
-    0xff222a34, // selected
-    0xff171c22, // service-plate
+    0xff1c252f, // raised
+    0x9903080e, // scrim
+    0xff293f52, // selected
+    0xff222b34, // service-plate
     0x99000000, // shadow
     0xff1c222a, // sunken
-    0xff12161b, // surface
-    0xff6b7686, // switch-on
+    0xff1c252f, // surface
+    0xff42769e, // switch-on
     0xff5ccf9e, // tone-1
     0xff9aa7f5, // tone-2
     0xffdf98d3, // tone-3
     0xffe0b36a, // tone-4
     0xff6dccd8, // tone-5
     0xffef9a86, // tone-6
-    0xfff0aa40, // transit
-    0xff36270e, // transit-soft
-    0xff261f14, // transit-tray
+    0xffffca80, // transit
+    0xff46341f, // transit-soft
+    0xff46341f, // transit-tray
 };
 
 // The authored themes (task 16, stage 2b): every colour of each theme on each side, derived from tokens.json by
@@ -362,228 +394,259 @@ constexpr const char* sideIds[sideCount] = {
 constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
     { // air
         { // light
-            0xff0f1218, // accent
-            0xfff3f4f6, // bg
+            0xff00675a, // accent
+            0xffedf3f1, // bg
             0xffffffff, // bubble-other
-            0xff0f1218, // bubble-other-ink
-            0xff0f1218, // bubble-other-link
-            0xff59606f, // bubble-other-meta
-            0xffeceef2, // bubble-other-plate
-            0xffdde2e9, // bubble-other-selected
-            0xffd9efea, // bubble-own
-            0xff0f1218, // bubble-own-ink
-            0xff0f1218, // bubble-own-link
-            0xff4a6560, // bubble-own-meta
-            0xffe9f6f3, // bubble-own-plate
-            0xffc3e3db, // bubble-own-selected
-            0xfff3f4f6, // chat-ground
-            0xffbf3329, // danger
+            0xff142321, // bubble-other-ink
+            0xff142321, // bubble-other-link
+            0xff49605d, // bubble-other-meta
+            0xffeaf0ee, // bubble-other-plate
+            0xffdde3e1, // bubble-other-selected
+            0xffd4eee5, // bubble-own
+            0xff142321, // bubble-own-ink
+            0xff142321, // bubble-own-link
+            0xff49605d, // bubble-own-meta
+            0xffe4f6ef, // bubble-own-plate
+            0xffbdded3, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xffedf3f1, // chat-ground
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xfff1f5f4, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff0f1218, // ink
-            0xff4a5160, // ink-2
-            0xff5f6676, // ink-3
+            0xff142321, // ink
+            0xff49605d, // ink-2
+            0xff4b605d, // ink-3
             0xff44464b, // ink-badge
             0xff35383d, // ink-hover
             0xff525459, // ink-pressed
-            0xffe0e3e8, // line
-            0xffc3c8d1, // line-strong
-            0xff11804b, // live
+            0xffdce7e4, // line
+            0xff738481, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff1c222a, // lock-bottom
             0xff0f1218, // lock-top
-            0xff017d65, // mark-seen
+            0xff006c69, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xffe8ebf0, // selected
-            0xffe3e7ec, // service-plate
+            0x880c181d, // scrim
+            0xffdff1eb, // selected
+            0xffe0e6e4, // service-plate
             0x470f1218, // shadow
-            0xffeceef2, // sunken
+            0xfff1f5f4, // sunken
             0xffffffff, // surface
-            0xff0f1218, // switch-on
+            0xff00675a, // switch-on
             0xff0b6e4f, // tone-1
             0xff3446a8, // tone-2
             0xff8b3a7f, // tone-3
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff9c5a06, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
-            0xffe7eaef, // accent
-            0xff0c0f13, // bg
-            0xff1c222a, // bubble-other
-            0xffe7eaef, // bubble-other-ink
-            0xffe7eaef, // bubble-other-link
-            0xff959dab, // bubble-other-meta
-            0xff12161b, // bubble-other-plate
-            0xff2c3541, // bubble-other-selected
-            0xff163836, // bubble-own
-            0xffe7eaef, // bubble-own-ink
-            0xffe7eaef, // bubble-own-link
-            0xff9fbdb6, // bubble-own-meta
-            0xff0f2a28, // bubble-own-plate
-            0xff1d4843, // bubble-own-selected
-            0xff0c0f13, // chat-ground
-            0xffff8b7e, // danger
+            0xff94cbf7, // accent
+            0xff151d26, // bg
+            0xff26333f, // bubble-other
+            0xfff3f6fa, // bubble-other-ink
+            0xfff3f6fa, // bubble-other-link
+            0xffbbcbd7, // bubble-other-meta
+            0xff1a2632, // bubble-other-plate
+            0xff2f4050, // bubble-other-selected
+            0xff244963, // bubble-own
+            0xfff3f6fa, // bubble-own-ink
+            0xfff3f6fa, // bubble-own-link
+            0xffbbcbd7, // bubble-own-meta
+            0xff223a4b, // bubble-own-plate
+            0xff265779, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xff151d26, // chat-ground
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff283541, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe7eaef, // ink
-            0xffa3aab6, // ink-2
-            0xff8a92a0, // ink-3
+            0xfff3f6fa, // ink
+            0xffbbcbd7, // ink-2
+            0xffb5c8d6, // ink-3
             0xffb8bbc0, // ink-badge
             0xffc5c8cd, // ink-hover
             0xffabafb4, // ink-pressed
-            0xff232a33, // line
-            0xff353e4a, // line-strong
-            0xff3fcf82, // live
+            0xff344452, // line
+            0xff8096aa, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff171c22, // lock-bottom
             0xff0c0f13, // lock-top
-            0xff10b98f, // mark-seen
+            0xff79ece0, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff12161b, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff171c22, // raised
-            0x73000000, // scrim
-            0xff222a34, // selected
-            0xff171c22, // service-plate
+            0xff1c252f, // raised
+            0x9903080e, // scrim
+            0xff293f52, // selected
+            0xff222b34, // service-plate
             0x99000000, // shadow
             0xff1c222a, // sunken
-            0xff12161b, // surface
-            0xff6b7686, // switch-on
+            0xff1c252f, // surface
+            0xff42769e, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
             0xffdf98d3, // tone-3
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
-            0xffe7eaef, // accent
+            0xff94cbf7, // accent
             0xff000000, // bg
-            0xff11161e, // bubble-other
-            0xffe7eaef, // bubble-other-ink
-            0xffe7eaef, // bubble-other-link
-            0xff8190a6, // bubble-other-meta
-            0xff05080d, // bubble-other-plate
-            0xff202731, // bubble-other-selected
-            0xff163836, // bubble-own
-            0xffe7eaef, // bubble-own-ink
-            0xffe7eaef, // bubble-own-link
-            0xff86bab6, // bubble-own-meta
-            0xff132827, // bubble-own-plate
-            0xff1c4947, // bubble-own-selected
+            0xff0b1722, // bubble-other
+            0xfff3f6fa, // bubble-other-ink
+            0xfff3f6fa, // bubble-other-link
+            0xff7592ad, // bubble-other-meta
+            0xff03080f, // bubble-other-plate
+            0xff182837, // bubble-other-selected
+            0xff244963, // bubble-own
+            0xfff7fafe, // bubble-own-ink
+            0xfff7fafe, // bubble-own-link
+            0xffaad2f0, // bubble-own-meta
+            0xff223a4b, // bubble-own-plate
+            0xff295a7c, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff14212c, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe7eaef, // ink
-            0xffa3aab6, // ink-2
-            0xff8a92a0, // ink-3
+            0xfff3f6fa, // ink
+            0xffbbcbd7, // ink-2
+            0xffb5c8d6, // ink-3
             0xffb8bbc0, // ink-badge
             0xffc5c8cd, // ink-hover
             0xffabafb4, // ink-pressed
-            0xff121921, // line
-            0xff28313d, // line-strong
-            0xff3fcf82, // live
+            0xff0b1a26, // line
+            0xff1f3243, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff090e13, // lock-bottom
             0xff000000, // lock-top
-            0xff10b98f, // mark-seen
+            0xff79ece0, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff12161b, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
-            0xff06090f, // raised
-            0x73000000, // scrim
-            0xff141b25, // selected
-            0xff090e13, // service-plate
+            0xff040a12, // raised
+            0x9903080e, // scrim
+            0xff071c2d, // selected
+            0xff060e16, // service-plate
             0x99000000, // shadow
             0xff0c1219, // sunken
             0xff000000, // surface
-            0xff6b7686, // switch-on
+            0xff42769e, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
             0xffdf98d3, // tone-3
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
     { // sand
         { // light
-            0xff4e7255, // accent
-            0xfffaf3e8, // bg
+            0xff4f7356, // accent
+            0xfff7f1e6, // bg
             0xffffffff, // bubble-other
-            0xff131210, // bubble-other-ink
+            0xff211f1e, // bubble-other-ink
             0xff2d5035, // bubble-other-link
             0xff636363, // bubble-other-meta
-            0xffeeeeee, // bubble-other-plate
+            0xffefefef, // bubble-other-plate
             0xffe2e2e2, // bubble-other-selected
-            0xffe3ece4, // bubble-own
-            0xff131210, // bubble-own-ink
-            0xff25492e, // bubble-own-link
-            0xff506152, // bubble-own-meta
-            0xffeff5ef, // bubble-own-plate
-            0xffd0dbd1, // bubble-own-selected
-            0xfffaf3e8, // chat-ground
-            0xffbf3329, // danger
+            0xffe0e9e1, // bubble-own
+            0xff211f1e, // bubble-own-ink
+            0xff24472d, // bubble-own-link
+            0xff4f5f51, // bubble-own-meta
+            0xffecf2ec, // bubble-own-plate
+            0xffcdd8ce, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xfff7f1e6, // chat-ground
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xfffaf3e8, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff131210, // ink
-            0xff53514d, // ink-2
-            0xff686662, // ink-3
+            0xff211f1e, // ink
+            0xff5d5a56, // ink-2
+            0xff5d5b57, // ink-3
             0xff474644, // ink-badge
             0xff393836, // ink-hover
             0xff555452, // ink-pressed
-            0xffe7e2da, // line
-            0xffccc7c0, // line-strong
-            0xff11804b, // live
+            0xffe9e3db, // line
+            0xff837f78, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff24211d, // lock-bottom
@@ -594,15 +657,16 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xfff1eadf, // selected
-            0xffece6db, // service-plate
+            0x880c181d, // scrim
+            0xfff2ebe1, // selected
+            0xffeae4d9, // service-plate
             0x470f1218, // shadow
-            0xfff4ede2, // sunken
+            0xfffaf3e8, // sunken
             0xffffffff, // surface
             0xff5a7f61, // switch-on
             0xff0b6e4f, // tone-1
@@ -611,42 +675,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff9b5903, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
             0xff86b48c, // accent
-            0xff140d06, // bg
-            0xff25211b, // bubble-other
-            0xffece9e6, // bubble-other-ink
-            0xffa0cfa6, // bubble-other-link
-            0xffa99d8c, // bubble-other-meta
-            0xff181511, // bubble-other-plate
-            0xff39342c, // bubble-other-selected
-            0xff2c392e, // bubble-own
-            0xffece9e6, // bubble-own-ink
-            0xffbbebc0, // bubble-own-link
-            0xff9bbea1, // bubble-own-meta
-            0xff212a23, // bubble-own-plate
-            0xff394a3b, // bubble-own-selected
-            0xff140d06, // chat-ground
-            0xffff8b7e, // danger
+            0xff221b12, // bg
+            0xff36312b, // bubble-other
+            0xfff8f5f2, // bubble-other-ink
+            0xffaeddb4, // bubble-other-link
+            0xffb5a897, // bubble-other-meta
+            0xff272420, // bubble-other-plate
+            0xff433d35, // bubble-other-selected
+            0xff39463b, // bubble-own
+            0xfff8f5f2, // bubble-own-ink
+            0xffd7ffdb, // bubble-own-link
+            0xffafd2b5, // bubble-own-meta
+            0xff2e362f, // bubble-own-plate
+            0xff465749, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xff221b12, // chat-ground
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff3a3228, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffece9e6, // ink
-            0xffada9a4, // ink-2
-            0xff95918c, // ink-3
+            0xfff8f5f2, // ink
+            0xffccc8c2, // ink-2
+            0xffc9c4bf, // ink-3
             0xffbdbab7, // ink-badge
             0xffcac7c4, // ink-hover
             0xffb1aeab, // ink-pressed
-            0xff2f2821, // line
-            0xff423c35, // line-strong
-            0xff3fcf82, // live
+            0xff484139, // line
+            0xff99928a, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff1f1b17, // lock-bottom
@@ -657,16 +728,17 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff171513, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff1f1b16, // raised
-            0x73000000, // scrim
-            0xff30281f, // selected
-            0xff221a11, // service-plate
+            0xff28231e, // raised
+            0x9903080e, // scrim
+            0xff443b31, // selected
+            0xff31281f, // service-plate
             0x99000000, // shadow
             0xff282017, // sunken
-            0xff191510, // surface
+            0xff28231e, // surface
             0xff54805b, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
@@ -674,42 +746,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
             0xff86b48c, // accent
             0xff000000, // bg
-            0xff191510, // bubble-other
-            0xffece9e6, // bubble-other-ink
-            0xff8fbd95, // bubble-other-link
-            0xff998d7e, // bubble-other-meta
-            0xff090705, // bubble-other-plate
-            0xff2b261f, // bubble-other-selected
+            0xff1a1510, // bubble-other
+            0xfff8f5f2, // bubble-other-ink
+            0xff8dbc93, // bubble-other-link
+            0xff9b8c7e, // bubble-other-meta
+            0xff090704, // bubble-other-plate
+            0xff2c251e, // bubble-other-selected
             0xff1e2a1f, // bubble-own
-            0xffece9e6, // bubble-own-ink
+            0xfff8f5f2, // bubble-own-ink
             0xffa2d2a8, // bubble-own-link
             0xff88aa8b, // bubble-own-meta
             0xff141c15, // bubble-own-plate
             0xff2a3a2c, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff251e14, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffece9e6, // ink
-            0xffada9a4, // ink-2
-            0xff95918c, // ink-3
+            0xfff8f5f2, // ink
+            0xffccc8c2, // ink-2
+            0xffc9c4bf, // ink-3
             0xffbdbab7, // ink-badge
             0xffcac7c4, // ink-hover
             0xffb1aeab, // ink-pressed
             0xff1d1710, // line
-            0xff352f28, // line-strong
-            0xff3fcf82, // live
+            0xff352f29, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff100d09, // lock-bottom
@@ -720,13 +799,14 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff171513, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
             0xff0c0805, // raised
-            0x73000000, // scrim
+            0x9903080e, // scrim
             0xff211910, // selected
-            0xff130c04, // service-plate
+            0xff130b05, // service-plate
             0x99000000, // shadow
             0xff171008, // sunken
             0xff000000, // surface
@@ -737,44 +817,51 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
     { // emerald
         { // light
             0xff007961, // accent
-            0xffeef6f2, // bg
+            0xffecf4f0, // bg
             0xffffffff, // bubble-other
-            0xff111212, // bubble-other-ink
+            0xff1f201f, // bubble-other-ink
             0xff005241, // bubble-other-link
             0xff636363, // bubble-other-meta
-            0xffeeeeee, // bubble-other-plate
+            0xffefefef, // bubble-other-plate
             0xffe2e2e2, // bubble-other-selected
-            0xffdaefe8, // bubble-own
-            0xff111212, // bubble-own-ink
-            0xff004b3c, // bubble-own-link
-            0xff396559, // bubble-own-meta
-            0xffe9f7f2, // bubble-own-plate
-            0xffc4ded6, // bubble-own-selected
-            0xffeef6f2, // chat-ground
-            0xffbf3329, // danger
+            0xffd7ece4, // bubble-own
+            0xff1f201f, // bubble-own-ink
+            0xff004a3b, // bubble-own-link
+            0xff376354, // bubble-own-meta
+            0xffe6f4ef, // bubble-own-plate
+            0xffc1dbd2, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xffecf4f0, // chat-ground
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xffeef6f2, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff111212, // ink
-            0xff4f5250, // ink-2
-            0xff646765, // ink-3
+            0xff1f201f, // ink
+            0xff585b5a, // ink-2
+            0xff595c5a, // ink-3
             0xff454646, // ink-badge
             0xff373837, // ink-hover
             0xff535454, // ink-pressed
-            0xffdee5e1, // line
-            0xffc4c9c7, // line-strong
-            0xff11804b, // live
+            0xffe0e6e3, // line
+            0xff7c817f, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff1f2221, // lock-bottom
@@ -785,15 +872,16 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xffe5ede9, // selected
-            0xffe1e9e5, // service-plate
+            0x880c181d, // scrim
+            0xffe6eeea, // selected
+            0xffdfe7e3, // service-plate
             0x470f1218, // shadow
-            0xffe8f0ec, // sunken
+            0xffeef6f2, // sunken
             0xffffffff, // surface
             0xff007961, // switch-on
             0xff0b6e4f, // tone-1
@@ -802,42 +890,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff9c5a06, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
-            0xff00a786, // accent
-            0xff03120d, // bg
-            0xff1a2420, // bubble-other
-            0xffe6ebe9, // bubble-other-ink
-            0xff58d9b6, // bubble-other-link
-            0xff89a599, // bubble-other-meta
-            0xff101714, // bubble-other-plate
-            0xff2b3833, // bubble-other-selected
-            0xff1b3d33, // bubble-own
-            0xffe6ebe9, // bubble-own-ink
-            0xff78f7d2, // bubble-own-link
-            0xff8ec2b1, // bubble-own-meta
-            0xff172d26, // bubble-own-plate
-            0xff224f42, // bubble-own-selected
-            0xff03120d, // chat-ground
-            0xffff8b7e, // danger
+            0xff33bd9b, // accent
+            0xff0f201a, // bg
+            0xff2a3430, // bubble-other
+            0xfff2f7f5, // bubble-other-ink
+            0xff69e9c5, // bubble-other-link
+            0xff96b2a6, // bubble-other-meta
+            0xff202724, // bubble-other-plate
+            0xff35423d, // bubble-other-selected
+            0xff284a40, // bubble-own
+            0xfff2f7f5, // bubble-own-ink
+            0xffd8fff1, // bubble-own-link
+            0xffa0d6c4, // bubble-own-meta
+            0xff233932, // bubble-own-plate
+            0xff2f5c4f, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xff0f201a, // chat-ground
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff263831, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe6ebe9, // ink
-            0xffa3aca8, // ink-2
-            0xff8b9490, // ink-3
+            0xfff2f7f5, // ink
+            0xffc2cbc7, // ink-2
+            0xffbec7c3, // ink-3
             0xffb7bcba, // ink-badge
             0xffc4c9c7, // ink-hover
             0xffabb0ae, // ink-pressed
-            0xff1f2d27, // line
-            0xff34403b, // line-strong
-            0xff3fcf82, // live
+            0xff384640, // line
+            0xff899791, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff161e1a, // lock-bottom
@@ -848,16 +943,17 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff131715, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff141e1a, // raised
-            0x73000000, // scrim
-            0xff1c2e27, // selected
-            0xff0f1f19, // service-plate
+            0xff1d2723, // raised
+            0x9903080e, // scrim
+            0xff2f413a, // selected
+            0xff1d2e27, // service-plate
             0x99000000, // shadow
             0xff15261f, // sunken
-            0xff0f1814, // surface
+            0xff1d2723, // surface
             0xff00866b, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
@@ -865,42 +961,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
             0xff00a786, // accent
             0xff000000, // bg
             0xff0f1815, // bubble-other
-            0xffe6ebe9, // bubble-other-ink
+            0xfff2f7f5, // bubble-other-ink
             0xff41c7a4, // bubble-other-link
             0xff7c968d, // bubble-other-meta
             0xff040807, // bubble-other-plate
-            0xff1e2a26, // bubble-other-selected
+            0xff1d2a25, // bubble-other-selected
             0xff0a2d24, // bubble-own
-            0xffe6ebe9, // bubble-own-ink
+            0xfff2f7f5, // bubble-own-ink
             0xff5bdcb9, // bubble-own-link
             0xff7fab9d, // bubble-own-meta
             0xff081e18, // bubble-own-plate
             0xff0f3e32, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff12231d, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe6ebe9, // ink
-            0xffa3aca8, // ink-2
-            0xff8b9490, // ink-3
+            0xfff2f7f5, // ink
+            0xffc2cbc7, // ink-2
+            0xffbec7c3, // ink-3
             0xffb7bcba, // ink-badge
             0xffc4c9c7, // ink-hover
             0xffabb0ae, // ink-pressed
-            0xff0e1c16, // line
+            0xff0f1b16, // line
             0xff28332f, // line-strong
-            0xff3fcf82, // live
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff080f0c, // lock-bottom
@@ -911,12 +1014,13 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff131715, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
             0xff040b08, // raised
-            0x73000000, // scrim
-            0xff0d1f18, // selected
+            0x9903080e, // scrim
+            0xff0e1f18, // selected
             0xff03110b, // service-plate
             0x99000000, // shadow
             0xff05150f, // sunken
@@ -928,44 +1032,51 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
     { // ink
         { // light
             0xff17699a, // accent
-            0xffeff5fb, // bg
+            0xffecf2f8, // bg
             0xffffffff, // bubble-other
-            0xff111213, // bubble-other-ink
+            0xff1f2021, // bubble-other-ink
             0xff004c74, // bubble-other-link
             0xff626262, // bubble-other-meta
             0xffeeeeee, // bubble-other-plate
             0xffe1e1e1, // bubble-other-selected
             0xffcfe2f3, // bubble-own
-            0xff111213, // bubble-own-ink
+            0xff1f2021, // bubble-own-ink
             0xff003f61, // bubble-own-link
             0xff3e5970, // bubble-own-meta
             0xffdeebf7, // bubble-own-plate
             0xffb9d1e6, // bubble-own-selected
-            0xffeff5fb, // chat-ground
-            0xffb92d24, // danger
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xffecf2f8, // chat-ground
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xffeff5fb, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff111213, // ink
-            0xff4f5153, // ink-2
-            0xff646668, // ink-3
+            0xff1f2021, // ink
+            0xff595b5d, // ink-2
+            0xff595b5d, // ink-3
             0xff454647, // ink-badge
             0xff373839, // ink-hover
             0xff535455, // ink-pressed
-            0xffdfe4e8, // line
-            0xffc4c8cc, // line-strong
-            0xff11804b, // live
+            0xffe0e5e9, // line
+            0xff7c8084, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff202224, // lock-bottom
@@ -976,15 +1087,16 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xffe6ecf1, // selected
-            0xffe1e7ed, // service-plate
+            0x880c181d, // scrim
+            0xffe7edf3, // selected
+            0xffdfe5eb, // service-plate
             0x470f1218, // shadow
-            0xffe9eff4, // sunken
+            0xffeff5fb, // sunken
             0xffffffff, // surface
             0xff17699a, // switch-on
             0xff0b6e4f, // tone-1
@@ -993,42 +1105,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff935400, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
-            0xff4594dd, // accent
-            0xff050f1e, // bg
-            0xff1b222c, // bubble-other
-            0xffe6eaf0, // bubble-other-ink
-            0xff90c8ff, // bubble-other-link
-            0xff8ca1bd, // bubble-other-meta
-            0xff11161d, // bubble-other-plate
-            0xff2c3542, // bubble-other-selected
-            0xff22374d, // bubble-own
-            0xffe6eaf0, // bubble-own-ink
-            0xffc1e0ff, // bubble-own-link
-            0xff98b8da, // bubble-own-meta
-            0xff1b2937, // bubble-own-plate
-            0xff2c4764, // bubble-own-selected
-            0xff050f1e, // chat-ground
-            0xffff8b7e, // danger
+            0xff5dacf7, // accent
+            0xff111d2d, // bg
+            0xff2b323d, // bubble-other
+            0xfff2f6fc, // bubble-other-ink
+            0xffaed6ff, // bubble-other-link
+            0xff99acc9, // bubble-other-meta
+            0xff20252c, // bubble-other-plate
+            0xff363f4d, // bubble-other-selected
+            0xff2e445b, // bubble-own
+            0xfff2f6fc, // bubble-own-ink
+            0xffecf5ff, // bubble-own-link
+            0xffabcbee, // bubble-own-meta
+            0xff273545, // bubble-own-plate
+            0xff385572, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xff111d2d, // chat-ground
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff283446, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe6eaf0, // ink
-            0xffa3aab4, // ink-2
-            0xff8c929c, // ink-3
+            0xfff2f6fc, // ink
+            0xffc2c9d3, // ink-2
+            0xffbfc6d0, // ink-3
             0xffb7bbc1, // ink-badge
             0xffc4c8ce, // ink-hover
             0xffabafb4, // ink-pressed
-            0xff212a38, // line
-            0xff353e4b, // line-strong
-            0xff3fcf82, // live
+            0xff394352, // line
+            0xff8a94a3, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff161c24, // lock-bottom
@@ -1039,16 +1158,17 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff13161a, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff151c26, // raised
-            0x73000000, // scrim
-            0xff1e2a3b, // selected
-            0xff111c2c, // service-plate
+            0xff1e252f, // raised
+            0x9903080e, // scrim
+            0xff313d50, // selected
+            0xff1f2a3c, // service-plate
             0x99000000, // shadow
             0xff172233, // sunken
-            0xff10161f, // surface
+            0xff1e252f, // surface
             0xff287ac1, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
@@ -1056,42 +1176,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
             0xff4594dd, // accent
             0xff000000, // bg
             0xff101620, // bubble-other
-            0xffe6eaf0, // bubble-other-ink
+            0xfff2f6fc, // bubble-other-ink
             0xff6eb8ff, // bubble-other-link
             0xff7e90ae, // bubble-other-meta
-            0xff04070d, // bubble-other-plate
+            0xff05070e, // bubble-other-plate
             0xff1f2734, // bubble-other-selected
             0xff13283c, // bubble-own
-            0xffe6eaf0, // bubble-own-ink
+            0xfff2f6fc, // bubble-own-ink
             0xff93c9ff, // bubble-own-link
             0xff82a3c3, // bubble-own-meta
             0xff0d1b28, // bubble-own-plate
             0xff1c3752, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff142030, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffe6eaf0, // ink
-            0xffa3aab4, // ink-2
-            0xff8c929c, // ink-3
+            0xfff2f6fc, // ink
+            0xffc2c9d3, // ink-2
+            0xffbfc6d0, // ink-3
             0xffb7bbc1, // ink-badge
             0xffc4c8ce, // ink-hover
             0xffabafb4, // ink-pressed
             0xff101926, // line
-            0xff28313d, // line-strong
-            0xff3fcf82, // live
+            0xff29313d, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff080e15, // lock-bottom
@@ -1102,13 +1229,14 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff13161a, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
-            0xff040912, // raised
-            0x73000000, // scrim
-            0xff101b2b, // selected
-            0xff040d1c, // service-plate
+            0xff050912, // raised
+            0x9903080e, // scrim
+            0xff101b2c, // selected
+            0xff050d1d, // service-plate
             0x99000000, // shadow
             0xff081221, // sunken
             0xff000000, // surface
@@ -1119,44 +1247,51 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
     { // rose
         { // light
-            0xffa84970, // accent
-            0xfff8f2f5, // bg
+            0xffa94a71, // accent
+            0xfff6eff3, // bg
             0xffffffff, // bubble-other
-            0xff131212, // bubble-other-ink
+            0xff201f20, // bubble-other-ink
             0xff7f244d, // bubble-other-link
             0xff626262, // bubble-other-meta
             0xffeeeeee, // bubble-other-plate
             0xffe1e1e1, // bubble-other-selected
             0xfff1d6e5, // bubble-own
-            0xff131212, // bubble-own-ink
+            0xff201f20, // bubble-own-ink
             0xff6f123f, // bubble-own-link
             0xff6f495f, // bubble-own-meta
             0xfff6e2ed, // bubble-own-plate
             0xffe3c2d5, // bubble-own-selected
-            0xfff8f2f5, // chat-ground
-            0xffb82b23, // danger
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xfff6eff3, // chat-ground
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xfff8f2f5, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff131212, // ink
-            0xff525051, // ink-2
-            0xff686566, // ink-3
+            0xff201f20, // ink
+            0xff5c5a5b, // ink-2
+            0xff5d5a5b, // ink-3
             0xff474646, // ink-badge
             0xff393738, // ink-hover
             0xff555454, // ink-pressed
-            0xffe6e1e4, // line
-            0xffcbc6c8, // line-strong
-            0xff11804b, // live
+            0xffe7e2e5, // line
+            0xff827e80, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff232122, // lock-bottom
@@ -1167,15 +1302,16 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xffefe9ec, // selected
-            0xffebe5e8, // service-plate
+            0x880c181d, // scrim
+            0xfff0eaed, // selected
+            0xffe9e2e6, // service-plate
             0x470f1218, // shadow
-            0xfff2ecef, // sunken
+            0xfff8f2f5, // sunken
             0xffffffff, // surface
             0xffb4547a, // switch-on
             0xff0b6e4f, // tone-1
@@ -1184,42 +1320,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff905200, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
-            0xffd27a9c, // accent
-            0xff150c10, // bg
-            0xff261f22, // bubble-other
-            0xffece9ea, // bubble-other-ink
-            0xffffacca, // bubble-other-link
-            0xffad99a2, // bubble-other-meta
-            0xff191416, // bubble-other-plate
-            0xff3b3236, // bubble-other-selected
-            0xff462d36, // bubble-own
-            0xffece9ea, // bubble-own-ink
-            0xffffcdde, // bubble-own-link
-            0xffd5a5b5, // bubble-own-meta
-            0xff332228, // bubble-own-plate
-            0xff5b3a46, // bubble-own-selected
-            0xff150c10, // chat-ground
-            0xffff8b7e, // danger
+            0xffe58bad, // accent
+            0xff23191d, // bg
+            0xff362f32, // bubble-other
+            0xfff8f5f6, // bubble-other-ink
+            0xffffbfd5, // bubble-other-link
+            0xffb8a5ad, // bubble-other-meta
+            0xff282325, // bubble-other-plate
+            0xff443b3f, // bubble-other-selected
+            0xff543943, // bubble-own
+            0xfff8f5f6, // bubble-own-ink
+            0xffffeaf1, // bubble-own-link
+            0xffe7b7c7, // bubble-own-meta
+            0xff402e34, // bubble-own-plate
+            0xff694653, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
+            0xff23191d, // chat-ground
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff3b3035, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffece9ea, // ink
-            0xffaea8aa, // ink-2
-            0xff969092, // ink-3
+            0xfff8f5f6, // ink
+            0xffcdc6c9, // ink-2
+            0xffc9c3c6, // ink-3
             0xffbdbabb, // ink-badge
             0xffcac7c8, // ink-hover
             0xffb1adaf, // ink-pressed
-            0xff2f272a, // line
-            0xff433b3e, // line-strong
-            0xff3fcf82, // live
+            0xff483f43, // line
+            0xff9a9094, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff1f1a1c, // lock-bottom
@@ -1230,16 +1373,17 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff171516, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff201a1c, // raised
-            0x73000000, // scrim
-            0xff30262a, // selected
-            0xff22181d, // service-plate
+            0xff282225, // raised
+            0x9903080e, // scrim
+            0xff44393e, // selected
+            0xff31262b, // service-plate
             0x99000000, // shadow
             0xff281e23, // sunken
-            0xff1a1416, // surface
+            0xff282225, // surface
             0xffaf5b7d, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
@@ -1247,42 +1391,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
             0xffd27a9c, // accent
             0xff000000, // bg
             0xff1a1417, // bubble-other
-            0xffece9ea, // bubble-other-ink
+            0xfff8f5f6, // bubble-other-ink
             0xfff196b9, // bubble-other-link
             0xff9d8b94, // bubble-other-meta
             0xff0a0608, // bubble-other-plate
             0xff2c2428, // bubble-other-selected
             0xff361e27, // bubble-own
-            0xffece9ea, // bubble-own-ink
+            0xfff8f5f6, // bubble-own-ink
             0xffffaac9, // bubble-own-link
             0xffbf91a0, // bubble-own-meta
             0xff24141a, // bubble-own-plate
             0xff4a2a36, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff261c21, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffece9ea, // ink
-            0xffaea8aa, // ink-2
-            0xff969092, // ink-3
+            0xfff8f5f6, // ink
+            0xffcdc6c9, // ink-2
+            0xffc9c3c6, // ink-3
             0xffbdbabb, // ink-badge
             0xffcac7c8, // ink-hover
             0xffb1adaf, // ink-pressed
             0xff1d1619, // line
             0xff362e31, // line-strong
-            0xff3fcf82, // live
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff100c0e, // lock-bottom
@@ -1293,13 +1444,14 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff171516, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
-            0xff0d0809, // raised
-            0x73000000, // scrim
-            0xff21181b, // selected
-            0xff130a0f, // service-plate
+            0xff0c080a, // raised
+            0x9903080e, // scrim
+            0xff21171c, // selected
+            0xff130a0e, // service-plate
             0x99000000, // shadow
             0xff180e13, // sunken
             0xff000000, // surface
@@ -1310,44 +1462,51 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
     { // contrast
         { // light
             0xff0b5c8a, // accent
-            0xfff4f4f4, // bg
+            0xfff1f1f1, // bg
             0xffffffff, // bubble-other
-            0xff121212, // bubble-other-ink
+            0xff202020, // bubble-other-ink
             0xff00527d, // bubble-other-link
             0xff696969, // bubble-other-meta
             0xffffffff, // bubble-other-plate
             0xffededed, // bubble-other-selected
             0xffcde2f2, // bubble-own
-            0xff121212, // bubble-own-ink
+            0xff202020, // bubble-own-ink
             0xff003f61, // bubble-own-link
             0xff3a5a71, // bubble-own-meta
             0xffdcebf6, // bubble-own-plate
             0xffb7d1e5, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xffe6e8ec, // chat-ground
-            0xffb92d24, // danger
+            0xffa62426, // danger
             0xffbf3329, // danger-fill
-            0xfffbe4e1, // danger-soft
+            0xfffdebeb, // danger-soft
+            0xfff4f4f4, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff2456d6, // focus
-            0xff121212, // ink
-            0xff515151, // ink-2
-            0xff666666, // ink-3
+            0xff202020, // ink
+            0xff5a5a5a, // ink-2
+            0xff5b5b5b, // ink-3
             0xff464646, // ink-badge
             0xff383838, // ink-hover
             0xff545454, // ink-pressed
-            0xffe3e3e3, // line
-            0xffc8c8c8, // line-strong
-            0xff11804b, // live
+            0xffe4e4e4, // line
+            0xff808080, // line-strong
+            0xff18743d, // live
             0xff89bca7, // live-cell
+            0xff0c9569, // live-dot
             0xff11804b, // live-fill
             0xffe9f7ee, // live-soft
             0xff212121, // lock-bottom
@@ -1358,15 +1517,16 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
+            0xffffffff, // on-accent
             0xffffffff, // on-ink
             0xff5a3fb4, // private
             0xfff0ecfb, // private-soft
             0xffffffff, // raised
-            0x420a0c10, // scrim
-            0xffebebeb, // selected
-            0xffe6e6e6, // service-plate
+            0x880c181d, // scrim
+            0xffececec, // selected
+            0xffe4e4e4, // service-plate
             0x470f1218, // shadow
-            0xffeeeeee, // sunken
+            0xfff4f4f4, // sunken
             0xffffffff, // surface
             0xff0b5c8a, // switch-on
             0xff0b6e4f, // tone-1
@@ -1375,42 +1535,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff7f530e, // tone-4
             0xff0e6b78, // tone-5
             0xff9b3b2b, // tone-6
-            0xff925300, // transit
-            0xfffbedd6, // transit-soft
-            0xfffdf5e8, // transit-tray
+            0xff884100, // transit
+            0xfffff0d4, // transit-soft
+            0xfffff0d4, // transit-tray
         },
         { // dark
             0xff6fb7e8, // accent
-            0xff0f0f0f, // bg
+            0xff1c1c1c, // bg
             0xff20242a, // bubble-other
-            0xffeaeaea, // bubble-other-ink
-            0xff81c9fb, // bubble-other-link
-            0xff929dae, // bubble-other-meta
+            0xfff6f6f6, // bubble-other-ink
+            0xff9cd6ff, // bubble-other-link
+            0xff9da9ba, // bubble-other-meta
             0xff14171b, // bubble-other-plate
             0xff2e333b, // bubble-other-selected
             0xff123a55, // bubble-own
-            0xffeaeaea, // bubble-own-ink
+            0xfff6f6f6, // bubble-own-ink
             0xffc0e5ff, // bubble-own-link
             0xff96bcdb, // bubble-own-meta
             0xff122b3d, // bubble-own-plate
             0xff144b6e, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff3a1714, // danger-soft
+            0xff492b35, // danger-soft
+            0xff333333, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffeaeaea, // ink
-            0xffa9a9a9, // ink-2
-            0xff919191, // ink-3
+            0xfff6f6f6, // ink
+            0xffc8c8c8, // ink-2
+            0xffc5c5c5, // ink-3
             0xffbbbbbb, // ink-badge
             0xffc8c8c8, // ink-hover
             0xffaeaeae, // ink-pressed
-            0xff292929, // line
-            0xff3d3d3d, // line-strong
-            0xff3fcf82, // live
+            0xff424242, // line
+            0xff939393, // line-strong
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff10301f, // live-soft
             0xff1b1b1b, // lock-bottom
@@ -1421,16 +1588,17 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff161616, // on-ink
             0xffb9a6ff, // private
             0xff211b38, // private-soft
-            0xff1b1b1b, // raised
-            0x73000000, // scrim
-            0xff292929, // selected
-            0xff1b1b1b, // service-plate
+            0xff242424, // raised
+            0x9903080e, // scrim
+            0xff3c3c3c, // selected
+            0xff2a2a2a, // service-plate
             0x99000000, // shadow
             0xff212121, // sunken
-            0xff161616, // surface
+            0xff242424, // surface
             0xff337dab, // switch-on
             0xff5ccf9e, // tone-1
             0xff9aa7f5, // tone-2
@@ -1438,42 +1606,49 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff36270e, // transit-soft
-            0xff261f14, // transit-tray
+            0xffffca80, // transit
+            0xff46341f, // transit-soft
+            0xff46341f, // transit-tray
         },
         { // black
             0xff6fb7e8, // accent
             0xff000000, // bg
             0xff20242a, // bubble-other
-            0xffeaeaea, // bubble-other-ink
+            0xfff6f6f6, // bubble-other-ink
             0xff81c9fb, // bubble-other-link
             0xff929dae, // bubble-other-meta
             0xff14171b, // bubble-other-plate
             0xff2e333b, // bubble-other-selected
             0xff123a55, // bubble-own
-            0xffeaeaea, // bubble-own-ink
+            0xfff6f6f6, // bubble-own-ink
             0xffc0e5ff, // bubble-own-link
             0xff96bcdb, // bubble-own-meta
             0xff122b3d, // bubble-own-plate
             0xff144b6e, // bubble-own-selected
+            0xff293846, // call-control
+            0xffeaf6fc, // call-control-on
+            0xff101820, // call-ground
+            0xff99cdf7, // call-speaking
+            0xff23313d, // call-tile
             0xff000000, // chat-ground
-            0xffff8b7e, // danger
+            0xffffadaa, // danger
             0xffb8352b, // danger-fill
-            0xff280706, // danger-soft
+            0xff240913, // danger-soft
+            0xff1f1f1f, // field-fill
             0xff000000, // fixed-black
             0xffffffff, // fixed-white
             0xff86a8ff, // focus
-            0xffeaeaea, // ink
-            0xffa9a9a9, // ink-2
-            0xff919191, // ink-3
+            0xfff6f6f6, // ink
+            0xffc8c8c8, // ink-2
+            0xffc5c5c5, // ink-3
             0xffbbbbbb, // ink-badge
             0xffc8c8c8, // ink-hover
             0xffaeaeae, // ink-pressed
             0xff181818, // line
             0xff303030, // line-strong
-            0xff3fcf82, // live
+            0xff71e499, // live
             0xff2c7052, // live-cell
+            0xff65cfad, // live-dot
             0xff15784a, // live-fill
             0xff001a0c, // live-soft
             0xff0d0d0d, // lock-bottom
@@ -1484,11 +1659,12 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
+            0xff12212b, // on-accent
             0xff161616, // on-ink
             0xffb9a6ff, // private
             0xff150e2a, // private-soft
             0xff090909, // raised
-            0x73000000, // scrim
+            0x9903080e, // scrim
             0xff1b1b1b, // selected
             0xff0d0d0d, // service-plate
             0x99000000, // shadow
@@ -1501,9 +1677,9 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe0b36a, // tone-4
             0xff6dccd8, // tone-5
             0xffef9a86, // tone-6
-            0xfff0aa40, // transit
-            0xff201300, // transit-soft
-            0xff150e05, // transit-tray
+            0xffffca80, // transit
+            0xff221201, // transit-soft
+            0xff190c00, // transit-tray
         },
     },
 };
@@ -1543,8 +1719,8 @@ constexpr LegacyColor legacyColors[legacyColorCount] = {
 namespace Derive {
 constexpr double step = 0.004;
 constexpr int rounds = 3;
-constexpr int fittedCount = 18;
-constexpr Color fitted[fittedCount] = {Color::Ink, Color::Ink2, Color::Ink3, Color::OnInk, Color::SwitchOn, Color::Live, Color::Transit, Color::Danger, Color::Private, Color::Focus, Color::Tone1, Color::Tone2, Color::Tone3, Color::Tone4, Color::Tone5, Color::Tone6, Color::MarkSeen, Color::Accent};
+constexpr int fittedCount = 20;
+constexpr Color fitted[fittedCount] = {Color::Ink, Color::Ink2, Color::Ink3, Color::OnInk, Color::SwitchOn, Color::Live, Color::Transit, Color::Danger, Color::Private, Color::Focus, Color::Tone1, Color::Tone2, Color::Tone3, Color::Tone4, Color::Tone5, Color::Tone6, Color::MarkSeen, Color::Accent, Color::OnAccent, Color::LiveDot};
 
 /** A colour and a number of it: a weight of the neutral tint, a lightness of the black side. */
 struct Amount
@@ -1552,12 +1728,13 @@ struct Amount
     Color color;
     double value;
 };
-constexpr int neutralWeightCount = 21;
+constexpr int neutralWeightCount = 22;
 constexpr Amount neutralWeight[neutralWeightCount] = {
     {Color::Bg, 1},
     {Color::Surface, 0.6},
     {Color::Raised, 0.6},
     {Color::Sunken, 1},
+    {Color::FieldFill, 1},
     {Color::Selected, 1},
     {Color::Line, 0.8},
     {Color::LineStrong, 0.7},
@@ -1576,12 +1753,13 @@ constexpr Amount neutralWeight[neutralWeightCount] = {
     {Color::LockTop, 0.5},
     {Color::LockBottom, 0.5},
 };
-constexpr int blackLightnessCount = 18;
+constexpr int blackLightnessCount = 19;
 constexpr Amount blackLightness[blackLightnessCount] = {
     {Color::Bg, 0},
     {Color::Surface, 0},
     {Color::Raised, 0.14},
     {Color::Sunken, 0.18},
+    {Color::FieldFill, 0.24},
     {Color::Selected, 0.22},
     {Color::Line, 0.21},
     {Color::LineStrong, 0.31},
@@ -1608,8 +1786,8 @@ struct OwnBubble
     double high;
 };
 constexpr OwnBubble ownBubble[sideCount] = {
-    {0.935, 0.24, 0.015, 0.045}, // light
-    {0.33, 0.35, 0.015, 0.065}, // dark
+    {0.925, 0.24, 0.015, 0.045}, // light
+    {0.38, 0.35, 0.015, 0.065}, // dark
     {0.27, 0.35, 0.015, 0.065}, // black
 };
 constexpr double seenLightness[2] = {0.5, 0.74}; // light, dark
@@ -1644,21 +1822,25 @@ struct Rule
     Color grounds[ruleGroundMax];
     double min;
 };
-constexpr int ruleCount = 50;
+constexpr int ruleCount = 57;
 constexpr Rule rules[ruleCount] = {
-    {Color::Ink, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 7},
-    {Color::Ink2, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
-    {Color::Ink3, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
+    {Color::Ink, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 7},
+    {Color::Ink2, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
+    {Color::Ink3, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
     {Color::OnInk, 1, {Color::Ink}, 7},
     {Color::OnInk, 3, {Color::InkHover, Color::InkPressed, Color::InkBadge}, 4.5},
+    {Color::OnAccent, 1, {Color::Accent}, 4.5},
     {Color::Ink, 1, {Color::TransitTray}, 7},
     {Color::Ink2, 1, {Color::TransitTray}, 4.5},
     {Color::Ink3, 1, {Color::TransitTray}, 4.5},
     {Color::Transit, 1, {Color::TransitTray}, 4.5},
     {Color::Live, 4, {Color::Bg, Color::Surface, Color::Raised, Color::LiveSoft}, 4.5},
     {Color::Live, 1, {Color::Selected}, 3},
+    {Color::LiveDot, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 3},
     {Color::Transit, 4, {Color::Bg, Color::Surface, Color::Raised, Color::TransitSoft}, 4.5},
     {Color::Danger, 4, {Color::Bg, Color::Surface, Color::Raised, Color::DangerSoft}, 4.5},
+    {Color::Ink, 1, {Color::DangerSoft}, 7},
+    {Color::Ink2, 1, {Color::DangerSoft}, 4.5},
     {Color::Private, 4, {Color::Bg, Color::Surface, Color::Raised, Color::PrivateSoft}, 4.5},
     {Color::Ink, 1, {Color::PrivateSoft}, 7},
     {Color::Ink2, 1, {Color::PrivateSoft}, 4.5},
@@ -1695,7 +1877,10 @@ constexpr Rule rules[ruleCount] = {
     {Color::MediaDanger, 1, {Color::MediaShade}, 4.5},
     {Color::SwitchOn, 4, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken}, 3},
     {Color::FixedWhite, 6, {Color::LiveFill, Color::DangerFill, Color::MediaShade, Color::LockTop, Color::LockBottom, Color::SwitchOn}, 4.5},
-    {Color::Accent, 5, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::Selected}, 4.5},
+    {Color::FixedWhite, 3, {Color::CallGround, Color::CallControl, Color::CallTile}, 4.5},
+    {Color::CallGround, 1, {Color::CallControlOn}, 4.5},
+    {Color::CallSpeaking, 2, {Color::CallGround, Color::CallTile}, 3},
+    {Color::Accent, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
 };
 
 /** The warnings of a person's colours (design/DESIGN.md, "A person's own colours"). */
@@ -1792,8 +1977,8 @@ struct Swatch
 };
 constexpr SwatchSpec swatchSpecs[seedCount] = {
     {0.55, 0.13, 0.55, 0.13, 0, 8}, // accent
-    {0.925, 0.04, 0.32, 0.05, 8, 12}, // bubble-own
-    {0.87, 0.025, 0.22, 0.03, 20, 12}, // bubble-other
+    {0.925, 0.04, 0.39, 0.05, 8, 12}, // bubble-own
+    {0.87, 0.025, 0.31, 0.03, 20, 12}, // bubble-other
     {0.965, 0.018, 0.15, 0.02, 32, 12}, // ground
 };
 constexpr int swatchCount = 44;
@@ -1806,30 +1991,30 @@ constexpr Swatch swatches[swatchCount] = {
     {235, 0xff007bab, 0xff007bab}, // accent
     {320, 0xff9256a0, 0xff9256a0}, // accent
     {345, 0xffa54f83, 0xffa54f83}, // accent
-    {70, 0xfff8e2ca, 0xff432e14}, // bubble-own
-    {95, 0xffeee7c9, 0xff3b3212}, // bubble-own
-    {120, 0xffe2ebcd, 0xff2f3718}, // bubble-own
-    {145, 0xffd6eed6, 0xff223a23}, // bubble-own
-    {170, 0xffcdefe2, 0xff133b2f}, // bubble-own
-    {195, 0xffc9efee, 0xff093b3b}, // bubble-own
-    {220, 0xffcaedf9, 0xff0e3944}, // bubble-own
-    {245, 0xffd2eaff, 0xff1b354b}, // bubble-own
-    {265, 0xffdbe6ff, 0xff26324d}, // bubble-own
-    {290, 0xffe5e2ff, 0xff322e4b}, // bubble-own
-    {315, 0xfff1dff9, 0xff3c2b44}, // bubble-own
-    {340, 0xfffadcef, 0xff44283b}, // bubble-own
-    {0, 0xffe3ced3, 0xff26151a}, // bubble-other
-    {30, 0xffe4cfcb, 0xff271512}, // bubble-other
-    {60, 0xffe1d1c4, 0xff25170c}, // bubble-other
-    {90, 0xffdad4c2, 0xff201a09}, // bubble-other
-    {120, 0xffd2d7c5, 0xff191d0c}, // bubble-other
-    {150, 0xffc9d9cc, 0xff101f13}, // bubble-other
-    {180, 0xffc4dad5, 0xff081f1b}, // bubble-other
-    {210, 0xffc2d9dd, 0xff071e22}, // bubble-other
-    {240, 0xffc6d7e3, 0xff0d1c27}, // bubble-other
-    {270, 0xffced4e5, 0xff151a29}, // bubble-other
-    {300, 0xffd6d1e3, 0xff1d1727}, // bubble-other
-    {330, 0xffdecfdc, 0xff231521}, // bubble-other
+    {70, 0xfff8e2ca, 0xff564026}, // bubble-own
+    {95, 0xffeee7c9, 0xff4d4525}, // bubble-own
+    {120, 0xffe2ebcd, 0xff41492a}, // bubble-own
+    {145, 0xffd6eed6, 0xff344c34}, // bubble-own
+    {170, 0xffcdefe2, 0xff274e41}, // bubble-own
+    {195, 0xffc9efee, 0xff1f4d4d}, // bubble-own
+    {220, 0xffcaedf9, 0xff234b58}, // bubble-own
+    {245, 0xffd2eaff, 0xff2d485e}, // bubble-own
+    {265, 0xffdbe6ff, 0xff384560}, // bubble-own
+    {290, 0xffe5e2ff, 0xff44405e}, // bubble-own
+    {315, 0xfff1dff9, 0xff4f3d58}, // bubble-own
+    {340, 0xfffadcef, 0xff573a4d}, // bubble-own
+    {0, 0xffe3ced3, 0xff3d2a30}, // bubble-other
+    {30, 0xffe4cfcb, 0xff3e2b27}, // bubble-other
+    {60, 0xffe1d1c4, 0xff3c2d21}, // bubble-other
+    {90, 0xffdad4c2, 0xff36301f}, // bubble-other
+    {120, 0xffd2d7c5, 0xff2e3321}, // bubble-other
+    {150, 0xffc9d9cc, 0xff253528}, // bubble-other
+    {180, 0xffc4dad5, 0xff1f3531}, // bubble-other
+    {210, 0xffc2d9dd, 0xff1d3539}, // bubble-other
+    {240, 0xffc6d7e3, 0xff22323e}, // bubble-other
+    {270, 0xffced4e5, 0xff2a3040}, // bubble-other
+    {300, 0xffd6d1e3, 0xff322d3d}, // bubble-other
+    {330, 0xffdecfdc, 0xff392b38}, // bubble-other
     {0, 0xffffeff3, 0xff12080b}, // ground
     {30, 0xffffefed, 0xff130807}, // ground
     {60, 0xfffdf1e8, 0xff110904}, // ground
@@ -2125,9 +2310,11 @@ constexpr int s6 = 6;
 constexpr int s8 = 8;
 constexpr int s10 = 10;
 constexpr int s12 = 12;
+constexpr int s14 = 14;
 constexpr int s16 = 16;
 constexpr int s20 = 20;
 constexpr int s24 = 24;
+constexpr int s28 = 28;
 constexpr int s32 = 32;
 constexpr int s40 = 40;
 constexpr int s48 = 48;
@@ -2137,12 +2324,21 @@ constexpr int s64 = 64;
 namespace Radius {
 constexpr int bubble = 16;
 constexpr int bubbleInner = 6;
+constexpr int buttonAndroid = 24;
+constexpr int buttonIos = 14;
+constexpr int callTile = 18;
 constexpr int card = 10;
+constexpr int cardPhone = 16;
+constexpr int composer = 20;
 constexpr int control = 7;
 constexpr int field = 8;
+constexpr int fieldAndroid = 18;
+constexpr int fieldIos = 16;
 constexpr int round = 999;
 constexpr int sheet = 14;
+constexpr int sheetPhone = 24;
 constexpr int small = 4;
+constexpr int tail = 4;
 constexpr int tick = 2;
 } // namespace Radius
 
@@ -2150,8 +2346,12 @@ namespace Size {
 constexpr int avatarLarge = 96;
 constexpr int badge = 20;
 constexpr int bar = 6;
+constexpr int barAndroid = 64;
+constexpr int barIos = 56;
 constexpr int bubbleMeasure = 520;
 constexpr int bubbleMin = 120;
+constexpr int callButton = 60;
+constexpr int callButtonIncoming = 64;
 constexpr int chip = 32;
 constexpr int composeMax = 132;
 constexpr int control = 36;
@@ -2173,17 +2373,20 @@ constexpr int linkMark = 30;
 constexpr int listColumn = 352;
 constexpr int mark = 18;
 constexpr int pinCell = 52;
+constexpr int presenceDot = 12;
 constexpr int qrCompact = 160;
 constexpr int qrMax = 400;
 constexpr int qrModuleMin = 2;
 constexpr int rowDesk = 56;
 constexpr int rowDeskCompact = 44;
-constexpr int rowPhone = 68;
+constexpr int rowPhone = 77;
 constexpr int rowPhoneCompact = 56;
 constexpr int skeletonLine = 12;
 constexpr int switchHeight = 24;
 constexpr int switchKnob = 18;
 constexpr int switchWidth = 40;
+constexpr int tabsAndroid = 68;
+constexpr int tabsIos = 52;
 constexpr int targetAndroid = 48;
 constexpr int targetIos = 44;
 constexpr int textMeasure = 760;
@@ -2191,7 +2394,8 @@ constexpr int themeCard = 104;
 constexpr int themeCardHeight = 80;
 constexpr int tileCompact = 28;
 constexpr int tileDesk = 32;
-constexpr int tilePhone = 40;
+constexpr int tileHeader = 40;
+constexpr int tilePhone = 48;
 constexpr int timeColumn = 44;
 constexpr int timeColumnPhone = 38;
 } // namespace Size
@@ -2199,18 +2403,28 @@ constexpr int timeColumnPhone = 38;
 namespace Stroke {
 constexpr double focus = 2;
 constexpr double hairline = 1;
-constexpr double icon = 1.7;
+constexpr double icon = 1.8;
 constexpr double mark = 1.4;
 constexpr double strong = 1.5;
 } // namespace Stroke
 
 namespace Motion {
+constexpr int back = 160;
+constexpr int delivery = 130;
 constexpr int layout = 280;
+constexpr int open = 210;
+constexpr int press = 90;
+constexpr int recordCancel = 140;
 constexpr int reveal = 440;
+constexpr int sheet = 220;
 constexpr int stagger = 90;
 constexpr int state = 200;
 constexpr int tap = 120;
+constexpr int theme = 160;
+constexpr int tray = 180;
 constexpr int reducedMaxDuration = 120;
+constexpr double easeEnter[4] = {0.2, 0, 0, 1};
+constexpr double easeExit[4] = {0.4, 0, 1, 1};
 constexpr double easeOut[4] = {0.2, 0.8, 0.2, 1};
 constexpr double easeStandard[4] = {0.4, 0, 0.2, 1};
 } // namespace Motion

@@ -10,7 +10,7 @@
     <path
         android:pathData="M5 12h14M12 5l7 7l-7 7"
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.7"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

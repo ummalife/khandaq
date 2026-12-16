@@ -3626,35 +3626,39 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 
 | Token | Light | Dark | Use | Lowest contrast as text (light / dark) |
 | --- | --- | --- | --- | --- |
-| `bg` | `#f3f4f6` | `#0c0f13` | app background | ground for text |
-| `surface` | `#ffffff` | `#12161b` | main surface: list, conversation | ground for text |
-| `raised` | `#ffffff` | `#171c22` | buttons, sheets, popovers | ground for text |
-| `sunken` | `#eceef2` | `#1c222a` | fields, tiles, command line | ground for text |
-| `selected` | `#e8ebf0` | `#222a34` | selected row, ground of a message that mentions you | ground for text |
-| `ink` | `#0f1218` | `#e7eaef` | primary text, primary button | 15.10:1 on `service-plate` / 12.02:1 on `selected` |
-| `ink-2` | `#4a5160` | `#a3aab6` | secondary text | 6.41:1 on `service-plate` / 6.20:1 on `selected` |
-| `ink-3` | `#5f6676` | `#8a92a0` | service text: time, captions | 4.82:1 on `selected` / 4.62:1 on `selected` |
+| `bg` | `#edf3f1` | `#151d26` | app background | ground for text |
+| `surface` | `#ffffff` | `#1c252f` | main surface: list, conversation | ground for text |
+| `raised` | `#ffffff` | `#1c252f` | buttons, sheets, popovers | ground for text |
+| `sunken` | `#f1f5f4` | `#1c222a` | tiles, the command line, plates inside a surface; under a switch (its dark side stays a step below field-fill, design/contrast.json) | ground for text |
+| `field-fill` | `#f1f5f4` | `#283541` | ground of a text field, the search field and the composer (kit subtle) | ground for text |
+| `selected` | `#dff1eb` | `#293f52` | selected row, ground of a message that mentions you, the active tab's indicator | ground for text |
+| `ink` | `#142321` | `#f3f6fa` | primary text, a quiet (ink) button | 12.85:1 on `service-plate` / 10.05:1 on `selected` |
+| `ink-2` | `#49605d` | `#bbcbd7` | secondary text | 5.33:1 on `service-plate` / 6.56:1 on `selected` |
+| `ink-3` | `#4b605d` | `#b5c8d6` | service text: time, captions | 5.72:1 on `selected` / 6.33:1 on `selected` |
 | `on-ink` | `#ffffff` | `#12161b` | text on an ink button | 7.58:1 on `ink-pressed` / 8.24:1 on `ink-pressed` |
-| `switch-on` | `#0f1218` | `#6b7686` | switch track when on, under a white knob | 16.14:1 on `sunken` / 3.48:1 on `sunken` |
-| `line` | `#e0e3e8` | `#232a33` | separators | not used for text |
-| `line-strong` | `#c3c8d1` | `#353e4a` | button and field borders | not used for text |
-| `live` | `#11804b` | `#3fcf82` | reachable now, leaves at once | 4.17:1 on `selected` / 7.14:1 on `live-soft` |
+| `accent` | `#00675a` | `#94cbf7` | the action: a primary button's fill, links outside a bubble, the selected tab and item, progress, the caret, a row's leading icon, an unread counter; a theme's accent seed replaces it | ground for text |
+| `on-accent` | `#ffffff` | `#12212b` | text and icons on an accent fill: a primary button's label, an unread counter's digits | 6.80:1 on `accent` / 9.50:1 on `accent` |
+| `switch-on` | `#00675a` | `#42769e` | switch track when on, under a white knob: the action colour (the kit v2), its dark side darker than accent so the white knob keeps 4.5:1 | 6.05:1 on `bg` / 3.19:1 on `surface` |
+| `line` | `#dce7e4` | `#344452` | separators | not used for text |
+| `line-strong` | `#738481` | `#8096aa` | the border of a field and of a quiet button (3:1 as a graphic), never a separator | not used for text |
+| `live` | `#18743d` | `#71e499` | reachable now, leaves at once | 4.97:1 on `selected` / 6.88:1 on `selected` |
 | `live-soft` | `#e9f7ee` | `#10301f` | ground under live | ground for text |
-| `transit` | `#9c5a06` | `#f0aa40` | on its way | 3.95:1 on `bubble-own-selected` / 5.11:1 on `bubble-own-selected` |
-| `transit-soft` | `#fbedd6` | `#36270e` | ground under transit | ground for text |
-| `danger` | `#bf3329` | `#ff8b7e` | broken, blocked, not sent | 4.12:1 on `bubble-own-selected` / 4.49:1 on `bubble-own-selected` |
-| `danger-soft` | `#fbe4e1` | `#3a1714` | ground under danger | ground for text |
-| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 5.75:1 on `bubble-other-selected` / 5.89:1 on `bubble-other-selected` |
+| `live-dot` | `#0c9569` | `#65cfad` | the presence dot on a tile or before a status word, a graphic at 3:1 on every ground of a row (design/contrast.json) | 3.25:1 on `selected` / 5.75:1 on `selected` |
+| `transit` | `#884100` | `#ffca80` | on its way | 5.19:1 on `bubble-own-selected` / 5.15:1 on `bubble-own-selected` |
+| `transit-soft` | `#fff0d4` | `#46341f` | ground under transit | ground for text |
+| `danger` | `#a62426` | `#ffadaa` | broken, blocked, not sent | 5.02:1 on `bubble-own-selected` / 4.34:1 on `bubble-own-selected` |
+| `danger-soft` | `#fdebeb` | `#492b35` | ground under danger | ground for text |
+| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 5.76:1 on `bubble-other-selected` / 5.06:1 on `bubble-other-selected` |
 | `private-soft` | `#f0ecfb` | `#211b38` | ground under a private message in a group | ground for text |
-| `focus` | `#2456d6` | `#86a8ff` | keyboard focus ring only | 5.65:1 on `bg` / 7.39:1 on `raised` |
-| `scrim` | `#0a0c1042` | `#00000073` | dimmed background under sheets | not used for text |
-| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 4.80:1 on `bubble-other-selected` / 6.42:1 on `bubble-other-selected` |
-| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.23:1 on `bubble-other-selected` / 5.45:1 on `bubble-other-selected` |
-| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 5.36:1 on `bubble-other-selected` / 5.65:1 on `bubble-other-selected` |
-| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.13:1 on `bubble-other-selected` / 6.40:1 on `bubble-other-selected` |
-| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.75:1 on `bubble-other-selected` / 6.66:1 on `bubble-other-selected` |
-| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.28:1 on `bubble-other-selected` / 5.69:1 on `bubble-other-selected` |
-| `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.60:1 on `switch-on` |
+| `focus` | `#2456d6` | `#86a8ff` | keyboard focus ring only | 5.53:1 on `bg` / 6.69:1 on `surface` |
+| `scrim` | `#0c181d88` | `#03080e99` | dimmed background under sheets | not used for text |
+| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 4.81:1 on `bubble-other-selected` / 5.52:1 on `bubble-other-selected` |
+| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.24:1 on `bubble-other-selected` / 4.68:1 on `bubble-other-selected` |
+| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 5.37:1 on `bubble-other-selected` / 4.86:1 on `bubble-other-selected` |
+| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.13:1 on `bubble-other-selected` / 5.50:1 on `bubble-other-selected` |
+| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.76:1 on `bubble-other-selected` / 5.73:1 on `bubble-other-selected` |
+| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.29:1 on `bubble-other-selected` / 4.89:1 on `bubble-other-selected` |
+| `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.86:1 on `switch-on` |
 | `fixed-black` | `#000000` | `#000000` | video background | not used for text |
 | `live-fill` | `#11804b` | `#15784a` | filled green button with a white icon (answer a call) | ground for text |
 | `danger-fill` | `#bf3329` | `#b8352b` | filled red button with a white icon (decline a call) | ground for text |
@@ -3662,25 +3666,30 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `media-shade` | `#0f1218eb` | `#05070aeb` | in-app banner, dark shade over media | ground for text |
 | `lock-top` | `#0f1218` | `#0c0f13` | flat ground of the call screens and the PIN lock, dark in both themes | ground for text |
 | `lock-bottom` | `#1c222a` | `#171c22` | ground of your own camera tile on a call, a step lighter than lock-top | ground for text |
+| `call-ground` | `#101820` | `#101820` | ground of an active call, the same in both themes (kit call.surface) | 16.26:1 on `call-control-on` / 16.26:1 on `call-control-on` |
+| `call-control` | `#293846` | `#293846` | a round call control at rest (microphone, camera, speaker) on call-ground | ground for text |
+| `call-control-on` | `#eaf6fc` | `#eaf6fc` | a round call control that is on; its icon is call-ground | ground for text |
+| `call-tile` | `#23313d` | `#23313d` | ground of a participant tile and of your own camera tile on a call (kit calls lock-bottom) | ground for text |
+| `call-speaking` | `#99cdf7` | `#99cdf7` | the 2 dp ring of the person speaking on a call tile | 7.88:1 on `call-tile` / 7.88:1 on `call-tile` |
 | `ink-hover` | `#35383d` | `#c5c8cd` | primary button under the pointer | ground for text |
 | `ink-pressed` | `#525459` | `#abafb4` | primary button while pressed | ground for text |
 | `ink-badge` | `#44464b` | `#b8bbc0` | counter ground inside a pressed ink pill | ground for text |
 | `live-cell` | `#89bca7` | `#2c7052` | hour the contact was online, in the day strip | not used for text |
-| `transit-tray` | `#fdf5e8` | `#261f14` | ground of the On its way tray | ground for text |
-| `bubble-own` | `#d9efea` | `#163836` | own bubble, tinted from the brand teal | ground for text |
-| `bubble-own-ink` | `#0f1218` | `#e7eaef` | text in an own bubble | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
-| `bubble-own-meta` | `#4a6560` | `#9fbdb6` | time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble | 4.62:1 on `bubble-own-selected` / 5.06:1 on `bubble-own-selected` |
-| `bubble-own-link` | `#0f1218` | `#e7eaef` | link in an own bubble, underlined | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
-| `bubble-own-plate` | `#e9f6f3` | `#0f2a28` | plate inside an own bubble: reply quote, file glyph, Play, call glyph | ground for text |
-| `bubble-own-selected` | `#c3e3db` | `#1d4843` | own bubble while its menu is open, chosen in a selection, or glowing | ground for text |
-| `bubble-other` | `#ffffff` | `#1c222a` | bubble of another person | ground for text |
-| `bubble-other-ink` | `#0f1218` | `#e7eaef` | text in another person's bubble | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
-| `bubble-other-meta` | `#59606f` | `#959dab` | time, edited, sizes and other secondary text in another person's bubble, and in a private one | 4.85:1 on `bubble-other-selected` / 4.54:1 on `bubble-other-selected` |
-| `bubble-other-link` | `#0f1218` | `#e7eaef` | link in another person's bubble, underlined | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
-| `bubble-other-plate` | `#eceef2` | `#12161b` | plate inside another person's bubble: reply quote, file glyph, Play, call glyph | ground for text |
-| `bubble-other-selected` | `#dde2e9` | `#2c3541` | another person's bubble while its menu is open, chosen in a selection, or glowing | ground for text |
-| `service-plate` | `#e3e7ec` | `#171c22` | plate under a day, the unread mark, a service line, the time of a large emoji | ground for text |
-| `mark-seen` | `#017d65` | `#10b98f` | two checks of a message that was seen | 3.72:1 on `bubble-own-selected` / 4.06:1 on `bubble-own-selected` |
+| `transit-tray` | `#fff0d4` | `#46341f` | ground of the On its way tray | ground for text |
+| `bubble-own` | `#d4eee5` | `#244963` | own bubble, tinted from the brand teal | ground for text |
+| `bubble-own-ink` | `#142321` | `#f3f6fa` | text in an own bubble | 11.26:1 on `bubble-own-selected` / 7.12:1 on `bubble-own-selected` |
+| `bubble-own-meta` | `#49605d` | `#bbcbd7` | time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble | 4.67:1 on `bubble-own-selected` / 4.64:1 on `bubble-own-selected` |
+| `bubble-own-link` | `#142321` | `#f3f6fa` | link in an own bubble, underlined | 11.26:1 on `bubble-own-selected` / 7.12:1 on `bubble-own-selected` |
+| `bubble-own-plate` | `#e4f6ef` | `#223a4b` | plate inside an own bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-own-selected` | `#bdded3` | `#265779` | own bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `bubble-other` | `#ffffff` | `#26333f` | bubble of another person | ground for text |
+| `bubble-other-ink` | `#142321` | `#f3f6fa` | text in another person's bubble | 12.50:1 on `bubble-other-selected` / 9.83:1 on `bubble-other-selected` |
+| `bubble-other-meta` | `#49605d` | `#bbcbd7` | time, edited, sizes and other secondary text in another person's bubble, and in a private one | 5.19:1 on `bubble-other-selected` / 6.41:1 on `bubble-other-selected` |
+| `bubble-other-link` | `#142321` | `#f3f6fa` | link in another person's bubble, underlined | 12.50:1 on `bubble-other-selected` / 9.83:1 on `bubble-other-selected` |
+| `bubble-other-plate` | `#eaf0ee` | `#1a2632` | plate inside another person's bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-other-selected` | `#dde3e1` | `#2f4050` | another person's bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `service-plate` | `#e0e6e4` | `#222b34` | plate under a day, the unread mark, a service line, the time of a large emoji | ground for text |
+| `mark-seen` | `#006c69` | `#79ece0` | two checks of a message that was seen | 4.35:1 on `bubble-own-selected` / 5.47:1 on `bubble-own-selected` |
 | `media-seen` | `#10b98f` | `#10b98f` | two checks of a seen message over a picture, on media-shade | 6.12:1 on `media-shade` / 6.93:1 on `media-shade` |
 | `media-transit` | `#f0aa40` | `#f0aa40` | clock of a waiting message over a picture, on media-shade | 7.71:1 on `media-shade` / 8.72:1 on `media-shade` |
 | `media-danger` | `#ff8b7e` | `#ff8b7e` | mark of a message not sent over a picture, on media-shade | 6.77:1 on `media-shade` / 7.66:1 on `media-shade` |
@@ -3688,15 +3697,23 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 
 ### Type roles
 
-| Role | Family | Weight | Desktop px | Phone px | iOS style | Use |
-| --- | --- | --- | --- | --- | --- | --- |
-| `display` | text | 600 | 22/28 | 24/30 | title2 | screen titles |
-| `heading` | text | 600 | 15/20 | 17/22 | headline | names, section heads |
-| `body` | text | 400 | 14.5/21 | 16/22 | body | message text, paragraphs |
-| `label` | text | 500 | 13.5/18 | 14/18 | subheadline | buttons, field labels, list secondary lines |
-| `caption` | text | 400 | 12/16 | 12.5/16 | caption1 | service text: time, sizes, counters, hints |
-| `mono` | mono | 500 | 12/16 | 12.5/16 | caption1 | Tox IDs and public keys only, never times or counters |
-| `mono-entry` | mono | 400 | 14/20 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
+| Role | Family | Weight | Desktop px | Phone px | Android sp | iOS style | Use |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `display` | text | 600 | 22/28 | 24/30 | 22/26.4 | title2 | screen titles |
+| `heading` | text | 600 | 15/20 | 17/22 | 16/20.16 | headline | names, section heads |
+| `body` | text | 400 | 14.5/21 | 16/22 | 16/21.6 | body | message text, paragraphs |
+| `label` | text | 500 | 13.5/18 | 14/18 | 15/20.4 | subheadline | buttons, field labels, list secondary lines |
+| `caption` | text | 400 | 12/16 | 12.5/16 | 13/17.94 | caption1 | service text: time, sizes, counters, hints |
+| `mono` | mono | 500 | 12/16 | 12.5/16 | 13/19.5 | caption1 | Tox IDs and public keys only, never times or counters |
+| `mono-entry` | mono | 400 | 14/20 | 16/22 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
+
+Only on Android (`font.android-role`):
+
+| Role | Family | Weight | Android sp | Use |
+| --- | --- | --- | --- | --- |
+| `button` | text | 600 | 16/20.8 | the label of a button |
+| `navigation` | text | 500 | 12/15.6 | the label of a bottom tab |
+| `time` | text | 400 | 12/15.6 | the time and the marks inside a bubble |
 
 ### Font files
 
@@ -3726,24 +3743,24 @@ Derived by `tools/appearance/derive.py` from the seeds in `tokens.json`; every p
 
 | Theme | Side | Ground | Own bubble | Own ink | Other bubble | Accent | Switch | Seen |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Air (Воздух) | light | `#f3f4f6` | `#d9efea` | `#0f1218` | `#ffffff` | `#0f1218` | `#0f1218` | `#017d65` |
-|  | dark | `#0c0f13` | `#163836` | `#e7eaef` | `#1c222a` | `#e7eaef` | `#6b7686` | `#10b98f` |
-|  | black | `#000000` | `#163836` | `#e7eaef` | `#11161e` | `#e7eaef` | `#6b7686` | `#10b98f` |
-| Sand (Песок) | light | `#faf3e8` | `#e3ece4` | `#131210` | `#ffffff` | `#4e7255` | `#5a7f61` | `#40704a` |
-|  | dark | `#140d06` | `#2c392e` | `#ece9e6` | `#25211b` | `#86b48c` | `#54805b` | `#88b98f` |
-|  | black | `#000000` | `#1e2a1f` | `#ece9e6` | `#191510` | `#86b48c` | `#54805b` | `#88b98f` |
-| Emerald (Изумруд) | light | `#eef6f2` | `#daefe8` | `#111212` | `#ffffff` | `#007961` | `#007961` | `#00755d` |
-|  | dark | `#03120d` | `#1b3d33` | `#e6ebe9` | `#1a2420` | `#00a786` | `#00866b` | `#3ec4a2` |
-|  | black | `#000000` | `#0a2d24` | `#e6ebe9` | `#0f1815` | `#00a786` | `#00866b` | `#3ec4a2` |
-| Ink (Чернила) | light | `#eff5fb` | `#cfe2f3` | `#111213` | `#ffffff` | `#17699a` | `#17699a` | `#18699a` |
-|  | dark | `#050f1e` | `#22374d` | `#e6eaf0` | `#1b222c` | `#4594dd` | `#287ac1` | `#65b0f9` |
-|  | black | `#000000` | `#13283c` | `#e6eaf0` | `#101620` | `#4594dd` | `#287ac1` | `#65b0f9` |
-| Rose (Роза) | light | `#f8f2f5` | `#f1d6e5` | `#131212` | `#ffffff` | `#a84970` | `#b4547a` | `#9a3e64` |
-|  | dark | `#150c10` | `#462d36` | `#ece9ea` | `#261f22` | `#d27a9c` | `#af5b7d` | `#e58bad` |
-|  | black | `#000000` | `#361e27` | `#ece9ea` | `#1a1417` | `#d27a9c` | `#af5b7d` | `#e58bad` |
-| High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#121212` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
-|  | dark | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
-|  | black | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+| Air (Воздух) | light | `#edf3f1` | `#d4eee5` | `#142321` | `#ffffff` | `#00675a` | `#00675a` | `#006c69` |
+|  | dark | `#151d26` | `#244963` | `#f3f6fa` | `#26333f` | `#94cbf7` | `#42769e` | `#79ece0` |
+|  | black | `#000000` | `#244963` | `#f7fafe` | `#0b1722` | `#94cbf7` | `#42769e` | `#79ece0` |
+| Sand (Песок) | light | `#f7f1e6` | `#e0e9e1` | `#211f1e` | `#ffffff` | `#4f7356` | `#5a7f61` | `#40704a` |
+|  | dark | `#221b12` | `#39463b` | `#f8f5f2` | `#36312b` | `#86b48c` | `#54805b` | `#88b98f` |
+|  | black | `#000000` | `#1e2a1f` | `#f8f5f2` | `#1a1510` | `#86b48c` | `#54805b` | `#88b98f` |
+| Emerald (Изумруд) | light | `#ecf4f0` | `#d7ece4` | `#1f201f` | `#ffffff` | `#007961` | `#007961` | `#00755d` |
+|  | dark | `#0f201a` | `#284a40` | `#f2f7f5` | `#2a3430` | `#33bd9b` | `#00866b` | `#3ec4a2` |
+|  | black | `#000000` | `#0a2d24` | `#f2f7f5` | `#0f1815` | `#00a786` | `#00866b` | `#3ec4a2` |
+| Ink (Чернила) | light | `#ecf2f8` | `#cfe2f3` | `#1f2021` | `#ffffff` | `#17699a` | `#17699a` | `#18699a` |
+|  | dark | `#111d2d` | `#2e445b` | `#f2f6fc` | `#2b323d` | `#5dacf7` | `#287ac1` | `#65b0f9` |
+|  | black | `#000000` | `#13283c` | `#f2f6fc` | `#101620` | `#4594dd` | `#287ac1` | `#65b0f9` |
+| Rose (Роза) | light | `#f6eff3` | `#f1d6e5` | `#201f20` | `#ffffff` | `#a94a71` | `#b4547a` | `#9a3e64` |
+|  | dark | `#23191d` | `#543943` | `#f8f5f6` | `#362f32` | `#e58bad` | `#af5b7d` | `#e58bad` |
+|  | black | `#000000` | `#361e27` | `#f8f5f6` | `#1a1417` | `#d27a9c` | `#af5b7d` | `#e58bad` |
+| High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#202020` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
+|  | dark | `#000000` | `#123a55` | `#f6f6f6` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+|  | black | `#000000` | `#123a55` | `#f6f6f6` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
 
 Swatches of Your colours (`derive.swatches`): each derives with no warning over every theme above on its side; a swatch is the pair of its light and dark colours at one hue, the accent the same on both.
 
@@ -3751,9 +3768,9 @@ Swatches of Your colours (`derive.swatches`): each derives with no warning over 
 | --- | --- | --- | --- |
 | `accent` | both | 0.55, 0.13 | `#ae4c67` `#817200` `#588021` `#008474` `#00818c` `#007bab` `#9256a0` `#a54f83` |
 | `bubble-own` | light | 0.925, 0.04 | `#f8e2ca` `#eee7c9` `#e2ebcd` `#d6eed6` `#cdefe2` `#c9efee` `#caedf9` `#d2eaff` `#dbe6ff` `#e5e2ff` `#f1dff9` `#fadcef` |
-| `bubble-own` | dark | 0.32, 0.05 | `#432e14` `#3b3212` `#2f3718` `#223a23` `#133b2f` `#093b3b` `#0e3944` `#1b354b` `#26324d` `#322e4b` `#3c2b44` `#44283b` |
+| `bubble-own` | dark | 0.39, 0.05 | `#564026` `#4d4525` `#41492a` `#344c34` `#274e41` `#1f4d4d` `#234b58` `#2d485e` `#384560` `#44405e` `#4f3d58` `#573a4d` |
 | `bubble-other` | light | 0.87, 0.025 | `#e3ced3` `#e4cfcb` `#e1d1c4` `#dad4c2` `#d2d7c5` `#c9d9cc` `#c4dad5` `#c2d9dd` `#c6d7e3` `#ced4e5` `#d6d1e3` `#decfdc` |
-| `bubble-other` | dark | 0.22, 0.03 | `#26151a` `#271512` `#25170c` `#201a09` `#191d0c` `#101f13` `#081f1b` `#071e22` `#0d1c27` `#151a29` `#1d1727` `#231521` |
+| `bubble-other` | dark | 0.31, 0.03 | `#3d2a30` `#3e2b27` `#3c2d21` `#36301f` `#2e3321` `#253528` `#1f3531` `#1d3539` `#22323e` `#2a3040` `#322d3d` `#392b38` |
 | `ground` | light | 0.965, 0.018 | `#ffeff3` `#ffefed` `#fdf1e8` `#f8f3e6` `#f2f5e8` `#ebf7ed` `#e7f8f4` `#e6f7fa` `#e9f5ff` `#eff3ff` `#f5f1fe` `#fbeff9` |
 | `ground` | dark | 0.15, 0.02 | `#12080b` `#130807` `#110904` `#0e0b03` `#0a0c04` `#060e07` `#030e0b` `#020d10` `#040c13` `#080b14` `#0c0912` `#10080f` |
 
@@ -3817,7 +3834,20 @@ The first face of the chain that has a character draws it. Arabic-first interfac
 
 ### Spacing, radius, stroke
 
-Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64.
+Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 64.
+
+| Spacing | px |
+| --- | --- |
+| `page` | 16 |
+| `chat` | 12 |
+| `row-block` | 10 |
+| `row-inline` | 14 |
+| `row-gap` | 12 |
+| `bubble-block` | 9 |
+| `bubble-inline` | 12 |
+| `related` | 4 |
+| `between` | 10 |
+| `section` | 16 |
 
 | Radius | px |
 | --- | --- |
@@ -3830,13 +3860,27 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 16, 20, 24
 | `bubble` | 16 |
 | `bubble-inner` | 6 |
 | `round` | 999 |
+| `tail` | 4 |
+| `card-phone` | 16 |
+| `sheet-phone` | 24 |
+| `button-android` | 24 |
+| `button-ios` | 14 |
+| `field-android` | 18 |
+| `field-ios` | 16 |
+| `composer` | 20 |
+| `call-tile` | 18 |
+
+| Ratio | share |
+| --- | --- |
+| `avatar-corner` | 0.34 |
+| `bubble-width` | 0.94 |
 
 | Stroke | px |
 | --- | --- |
 | `hairline` | 1 |
 | `strong` | 1.5 |
 | `focus` | 2 |
-| `icon` | 1.7 |
+| `icon` | 1.8 |
 | `mark` | 1.4 |
 
 ### Elevation
@@ -3856,7 +3900,7 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | --- | --- |
 | `target-ios` | 44 |
 | `target-android` | 48 |
-| `row-phone` | 68 |
+| `row-phone` | 77 |
 | `row-phone-compact` | 56 |
 | `row-desk` | 56 |
 | `row-desk-compact` | 44 |
@@ -3865,7 +3909,8 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `bubble-measure` | 520 |
 | `bubble-min` | 120 |
 | `icon` | 20 |
-| `tile-phone` | 40 |
+| `tile-phone` | 48 |
+| `tile-header` | 40 |
 | `tile-desk` | 32 |
 | `tile-compact` | 28 |
 | `control` | 36 |
@@ -3901,6 +3946,13 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `qr-max` | 400 |
 | `theme-card` | 104 |
 | `theme-card-height` | 80 |
+| `presence-dot` | 12 |
+| `bar-android` | 64 |
+| `bar-ios` | 56 |
+| `tabs-android` | 68 |
+| `tabs-ios` | 52 |
+| `call-button` | 60 |
+| `call-button-incoming` | 64 |
 
 | Breakpoint | max-width px |
 | --- | --- |
@@ -3916,11 +3968,21 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `layout` | 280 |
 | `reveal` | 440 |
 | `stagger` | 90 |
+| `press` | 90 |
+| `delivery` | 130 |
+| `record-cancel` | 140 |
+| `back` | 160 |
+| `theme` | 160 |
+| `tray` | 180 |
+| `open` | 210 |
+| `sheet` | 220 |
 
 | Easing | cubic-bezier |
 | --- | --- |
 | `out` | 0.2, 0.8, 0.2, 1 |
 | `standard` | 0.4, 0, 0.2, 1 |
+| `enter` | 0.2, 0, 0, 1 |
+| `exit` | 0.4, 0, 1, 1 |
 
 With reduced motion every duration is capped at 120 ms and the stagger is 0.
 

@@ -5,16 +5,20 @@
     <attr name="kqSurface" format="color" />
     <attr name="kqRaised" format="color" />
     <attr name="kqSunken" format="color" />
+    <attr name="kqFieldFill" format="color" />
     <attr name="kqSelected" format="color" />
     <attr name="kqInk" format="color" />
     <attr name="kqInk2" format="color" />
     <attr name="kqInk3" format="color" />
     <attr name="kqOnInk" format="color" />
+    <attr name="kqAccent" format="color" />
+    <attr name="kqOnAccent" format="color" />
     <attr name="kqSwitchOn" format="color" />
     <attr name="kqLine" format="color" />
     <attr name="kqLineStrong" format="color" />
     <attr name="kqLive" format="color" />
     <attr name="kqLiveSoft" format="color" />
+    <attr name="kqLiveDot" format="color" />
     <attr name="kqTransit" format="color" />
     <attr name="kqTransitSoft" format="color" />
     <attr name="kqDanger" format="color" />
@@ -37,6 +41,11 @@
     <attr name="kqMediaShade" format="color" />
     <attr name="kqLockTop" format="color" />
     <attr name="kqLockBottom" format="color" />
+    <attr name="kqCallGround" format="color" />
+    <attr name="kqCallControl" format="color" />
+    <attr name="kqCallControlOn" format="color" />
+    <attr name="kqCallTile" format="color" />
+    <attr name="kqCallSpeaking" format="color" />
     <attr name="kqInkHover" format="color" />
     <attr name="kqInkPressed" format="color" />
     <attr name="kqInkBadge" format="color" />
@@ -60,7 +69,6 @@
     <attr name="kqMediaTransit" format="color" />
     <attr name="kqMediaDanger" format="color" />
     <attr name="kqShadow" format="color" />
-    <attr name="kqAccent" format="color" />
     <attr name="kqChatGround" format="color" />
     <attr name="kqPaletteNight" format="boolean" />
 </resources>

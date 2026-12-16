@@ -43,4 +43,22 @@
         <item name="fontFamily">@font/ibm_plex_mono_regular</item>
         <item name="lineHeight">@dimen/kq_line_mono_entry</item>
     </style>
+    <style name="TextAppearance.KQ.Button" parent="">
+        <item name="android:textSize">@dimen/kq_text_button</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_button</item>
+    </style>
+    <style name="TextAppearance.KQ.Navigation" parent="">
+        <item name="android:textSize">@dimen/kq_text_navigation</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="lineHeight">@dimen/kq_line_navigation</item>
+    </style>
+    <style name="TextAppearance.KQ.Time" parent="">
+        <item name="android:textSize">@dimen/kq_text_time</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="lineHeight">@dimen/kq_line_time</item>
+    </style>
 </resources>

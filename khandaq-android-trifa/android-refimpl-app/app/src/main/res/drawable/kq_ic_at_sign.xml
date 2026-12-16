@@ -9,7 +9,7 @@
     <path
         android:pathData="M16 12A4 4 0 0 1 12 16A4 4 0 0 1 8 12A4 4 0 0 1 12 8A4 4 0 0 1 16 12ZM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0 -4 8"
         android:strokeColor="#FF000000"
-        android:strokeWidth="1.7"
+        android:strokeWidth="1.8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

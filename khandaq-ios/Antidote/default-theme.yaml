@@ -4,16 +4,16 @@ version: 1
 # Direction B (Air), light theme.
 
 colors:
-  bg: "F3F4F6"
-  danger: "BF3329"
+  bg: "EDF3F1"
+  danger: "A62426"
   danger-fill: "BF3329"
   fixed-black: "000000"
   fixed-white: "FFFFFF"
-  ink: "0F1218"
-  ink-2: "4A5160"
-  ink-3: "5F6676"
-  line: "E0E3E8"
-  live: "11804B"
+  ink: "142321"
+  ink-2: "49605D"
+  ink-3: "4B605D"
+  line: "DCE7E4"
+  live: "18743D"
   live-fill: "11804B"
   lock-bottom: "1C222A"
   lock-top: "0F1218"
@@ -21,9 +21,9 @@ colors:
   media-shade: "0F1218EB"
   on-ink: "FFFFFF"
   raised: "FFFFFF"
-  scrim: "0A0C1042"
-  selected: "E8EBF0"
-  sunken: "ECEEF2"
+  scrim: "0C181D88"
+  selected: "DFF1EB"
+  sunken: "F1F5F4"
   surface: "FFFFFF"
 
 values:

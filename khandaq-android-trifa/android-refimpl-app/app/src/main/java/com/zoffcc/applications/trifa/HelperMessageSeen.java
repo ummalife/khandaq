@@ -36,8 +36,9 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTIO
  *     [5..36]=anchor id (32 bytes)  [37..40]=seen time, the reader's clock, unix seconds u32 BE (information only)
  *
  * It says "I have seen every message and file you sent me, up to and including the anchored one". The reader
- * names the newest incoming item that has an anchor while the conversation is resumed on an unlocked, lit
- * screen: at most one packet a second per friend, a later anchor replacing one that waits, and an anchor that
+ * names the newest incoming item that has an anchor, the last in the log (newestCandidate), while the
+ * conversation is resumed on an unlocked, lit screen: at most one packet a second per friend, a later anchor
+ * replacing one that waits, and an anchor that
  * cannot go (friend offline, send refused) kept in g_opts until the friend is connected again. The sender finds
  * its OWN outgoing item with that anchor and moves the conversation's watermark to that item's sent time; it
  * never moves back, lives in g_opts, and every item at or below it that left this device shows as seen.
@@ -78,7 +79,10 @@ final class HelperMessageSeen
     static final int MAX_RETRIES = 3;
     /** A new incoming row waits this long before the open chat looks for its newest anchor: bursts are one. */
     private static final long LOOK_DELAY_MS = 250L;
-    /** Rows read, newest first, to find one with an anchor: call notes and texts of old clients have none. */
+    /**
+     * Rows read, the last that came first, to find the newest in the log with an anchor: call notes and texts of old
+     * clients have none.
+     */
     private static final int NEWEST_SCAN = 50;
 
     private HelperMessageSeen()
@@ -449,16 +453,17 @@ final class HelperMessageSeen
     {
         final int type;
         final String idHex;
-        final long sentMs;
+        /** Its place in the log (DirectTextPlace.placeMs): its sent time, when it came for a text that came live. */
+        final long placeMs;
         final long sentExtraMs;
         final long rowId;
 
-        private Candidate(final int type, final String idHex, final long sentMs, final long sentExtraMs,
+        private Candidate(final int type, final String idHex, final long placeMs, final long sentExtraMs,
                           final long rowId)
         {
             this.type = type;
             this.idHex = idHex;
-            this.sentMs = sentMs;
+            this.placeMs = placeMs;
             this.sentExtraMs = sentExtraMs;
             this.rowId = rowId;
         }
@@ -490,15 +495,19 @@ final class HelperMessageSeen
             {
                 return null;
             }
-            return new Candidate(type, id.toUpperCase(Locale.ROOT), m.sent_timestamp, m.sent_timestamp_ms, m.id);
+            return new Candidate(type, id.toUpperCase(Locale.ROOT), DirectTextPlace.placeMs(m), m.sent_timestamp_ms,
+                                 m.id);
         }
 
-        /** Later in the conversation's order (MessageListFragment: sent time, its extra ms, then the row). */
+        /**
+         * Later in the conversation's order (MessageListFragment, DirectTextPlace.LOG_ORDER: its place, its extra ms,
+         * then the row).
+         */
         boolean isAfter(final Candidate other)
         {
-            if (sentMs != other.sentMs)
+            if (placeMs != other.placeMs)
             {
-                return sentMs > other.sentMs;
+                return placeMs > other.placeMs;
             }
             if (sentExtraMs != other.sentExtraMs)
             {
@@ -508,22 +517,28 @@ final class HelperMessageSeen
         }
     }
 
-    /** The first item of {@code newestFirst} that has an anchor; null when none has. */
-    static Candidate newestCandidate(final List<Message> newestFirst)
+    /**
+     * The item of {@code rows} with an anchor that stands last in the log (Candidate.isAfter); null when none has.
+     * KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): the order of the log, so the caption of a photo of
+     * theirs that came live and stands under it is named, and their client counts it seen with the photo. By its sent
+     * time it stood over the photo, the photo was named, and the caption waited for the next message to be seen.
+     */
+    static Candidate newestCandidate(final List<Message> rows)
     {
-        if (newestFirst == null)
+        if (rows == null)
         {
             return null;
         }
-        for (final Message m : newestFirst)
+        Candidate newest = null;
+        for (final Message m : rows)
         {
             final Candidate candidate = Candidate.of(m);
-            if (candidate != null)
+            if ((candidate != null) && ((newest == null) || candidate.isAfter(newest)))
             {
-                return candidate;
+                newest = candidate;
             }
         }
-        return null;
+        return newest;
     }
 
     /**
@@ -1108,11 +1123,13 @@ final class HelperMessageSeen
         {
             return;
         }
+        // The last that came, as iOS and the desktop read them; of those, the one that stands last in the log.
+        // What came after that one stands before it, late texts only (DirectTextPlace.placeMs), so it is among
+        // them unless more than NEWEST_SCAN of those came after it.
         final Candidate newest = newestCandidate(TrifaToxService.orma.selectFromMessage()
                                                          .tox_friendpubkeyEq(friend.tox_public_key_string)
                                                          .directionEq(0)
-                                                         .orderBySent_timestampDesc()
-                                                         .orderBySent_timestamp_msDesc()
+                                                         .orderByRcvd_timestampDesc()
                                                          .orderByIdDesc()
                                                          .limit(NEWEST_SCAN)
                                                          .toList());

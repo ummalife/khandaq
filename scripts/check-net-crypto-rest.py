@@ -1,24 +1,29 @@
 #!/usr/bin/env python3
-"""Every copy of toxcore must acknowledge a lossless packet that comes at a slow pace in the pass that takes it.
+"""Every copy of toxcore must acknowledge a lossless packet at a slow pace at once, and keep a friend at rest quiet.
 
-KHANDAQ (PWR-01, what a friend costs at rest). net_crypto acknowledges with its request packet, which went at the pace
-of the packets it got: below CRYPTO_PACKET_MIN_RATE (4 a second) only every CRYPTO_SEND_PACKET_INTERVAL (1 s). At a
-pass every 54 ms about a quarter of texts waited up to 1 s for their acknowledgement, and their sender for the
-receipt. A request now goes in the pass that takes a lossless packet moving the start of the receive buffer while the
-pace is slow. Nothing changes on the wire.
+KHANDAQ (PWR-01, what a friend costs at rest). Two changes to net_crypto, each in a commit of its own:
+- the prompt ack. net_crypto acknowledges with its request packet, which went at the pace of the packets it got:
+  below CRYPTO_PACKET_MIN_RATE (4 a second) only every CRYPTO_SEND_PACKET_INTERVAL (1 s). At a pass every 54 ms about
+  a quarter of texts waited up to 1 s for their acknowledgement, and their sender for the receipt. A request now goes
+  in the pass that takes a lossless packet moving the start of the receive buffer while the pace is slow;
+- the quiet connection. At rest net_crypto sent each friend an empty request packet every second, most of what a
+  phone at rest sends. That request waits now while it has nothing to say (nothing missing either way, the
+  acknowledgement sent twice, no call, no sign of loss within 60 s), and the peer gets a packet of ours at least
+  every 3 s, well within the 8 s after which a peer, an old one too, takes our direct UDP for gone.
+Nothing changes on the wire.
 
-Every client runs net_crypto, so every client has to carry the change:
+Every client runs net_crypto, so every client has to carry both changes:
 - desktop: buildscripts/toxcore/toxcore/net_crypto.c and both amalgamations;
 - iOS: local_pod_repo/toxcore (net_crypto.m);
-- Android: patches/apply_khandaq_net_crypto_ack.py, run by circle_scripts/deps.sh on the cloned toxcore for each of
-  the 4 ABIs;
+- Android: patches/apply_khandaq_net_crypto_ack.py and then patches/apply_khandaq_net_crypto_quiet.py, run by
+  circle_scripts/deps.sh on the cloned toxcore for each of the 4 ABIs;
 - macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
-  scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
+  scripts/build-macos-deps.sh: that version must name both changes, or a Mac built on a kept prefix ships without them.
 
-This check holds the text of the change, as the Android script carries it, in every copy, and the lines that make it
-work; proves that the Android script turns the desktop file without the change into exactly the desktop file; and
-keeps the toxcore test that runs it on two local toxes (auto_tests/khandaq_net_crypto_rest_test.c) in the desktop
-build, and the name of the change in the version the macOS build stamps its toxcore with.
+This check holds the text of the changes, as the Android scripts carry it, in every copy, and the lines that make them
+work; proves that the Android scripts turn the desktop file without the changes into exactly the desktop file; and
+keeps the toxcore test that runs them on two local toxes (auto_tests/khandaq_net_crypto_rest_test.c) in the desktop
+build, and the names of the changes in the version the macOS build stamps its toxcore with.
 
     scripts/check-net-crypto-rest.py
     scripts/check-net-crypto-rest.py --self-test    # every check must catch the mutant made for it (CI)
@@ -76,6 +81,18 @@ CHANGES = (
         ("the start a request acknowledged", "REQUEST_ACKED"),
         ("a lossless packet that moved the start is acknowledged in the pass that takes it", "PROMPT_ACK"),
     )),
+    Change("the quiet connection", "apply_khandaq_net_crypto_quiet.py", "KHANDAQ (PWR-01, quiet connection)",
+           "nc-quiet", (
+               ("what the quiet connection goes by", "STRUCT"),
+               ("when a data packet last went to the peer", "SENT"),
+               ("how many times the peer was sent the acknowledgement", "ACK_SENDS"),
+               ("when the peer was last heard from", "RECV"),
+               ("the peer asked for a packet of ours again", "RESEND_ASKED"),
+               ("a lossy packet came", "LOSSY_RECV"),
+               ("when the request of every second can wait", "CAN_WAIT"),
+               ("the request of every second waits while the connection is quiet", "PERIODIC"),
+               ("a lossy packet went", "LOSSY_SENT"),
+           )),
 )
 
 # The lines the change works by, each once in every copy: were the Android script ever cut from a desktop file
@@ -86,6 +103,16 @@ ESSENTIALS = (
      "        if (conn->status == CRYPTO_CONN_ESTABLISHED && conn->packet_recv_rate <= CRYPTO_PACKET_MIN_RATE\n"),
     ("a packet that moved the start is acknowledged in the pass that takes it",
      "                && conn->recv_array.buffer_start != conn->khandaq_acked_start) {\n"),
+    ("the request of every second waits only while the connection is quiet",
+     "                && !khandaq_request_can_wait(conn, temp_time)) {\n"),
+    ("the peer gets a packet of ours at least every 3 s", "#define KHANDAQ_QUIET_SEND_INTERVAL 3000\n"),
+    ("an acknowledgement goes twice before it is left to stand", "#define KHANDAQ_ACK_SENDS 2\n"),
+    ("a sign of loss brings the request of every second back for 60 s", "#define KHANDAQ_QUIET_AFTER_LOSS 60000\n"),
+    ("a sign of loss is looked for at every pass", "            khandaq_note_loss(conn, temp_time);\n"),
+    ("a call keeps the request of every second",
+     "           && conn->khandaq_last_lossy + CRYPTO_SEND_PACKET_INTERVAL < temp_time\n"),
+    ("the request waits only while the peer had a packet of ours within the quiet interval",
+     "           && conn->khandaq_last_sent + KHANDAQ_QUIET_SEND_INTERVAL > temp_time;\n"),
 )
 
 Read = Callable[[str], "str | None"]
@@ -167,6 +194,13 @@ def check_wiring(read: Read) -> list[str]:
         if sites != ANDROID_ABIS:
             problems.append(f"Android: {ANDROID_DEPS} runs the script of {change.name} at {sites} site(s), expected "
                             f"one per ABI ({ANDROID_ABIS})")
+    # The quiet connection edits what the prompt ack made, so it runs after it, in the same ABI.
+    acks = [i for i in range(len(deps)) if deps.startswith(CHANGES[0].run, i)]
+    quiets = [i for i in range(len(deps)) if deps.startswith(CHANGES[1].run, i)]
+    if len(acks) == len(quiets) and any(not (ack < quiet and (k + 1 == len(acks) or quiet < acks[k + 1]))
+                                        for k, (ack, quiet) in enumerate(zip(acks, quiets))):
+        problems.append(f"Android: {ANDROID_DEPS} runs the script of the quiet connection before the prompt ack of "
+                        "its ABI")
     return problems
 
 
@@ -214,8 +248,8 @@ def check_android_scripts(read: Read, edits: Edits) -> list[str]:
                 return [f"Android: {change.script} failed on the desktop net_crypto.c without the change: "
                         f"{result.stderr.strip()}"]
         if (tree / "net_crypto.c").read_text(encoding="utf-8") != desktop:
-            return ["Android: the scripts do not produce the desktop net_crypto.c, so Android would acknowledge "
-                    "otherwise"]
+            return ["Android: the scripts do not produce the desktop net_crypto.c, so Android would acknowledge or "
+                    "keep quiet otherwise"]
     return []
 
 
@@ -252,7 +286,14 @@ def self_test() -> int:
         changed = original.replace(old, new, 1)
         return lambda path: changed if path == rel else read(path)
 
-    ack = CHANGES[0]
+    def moved_run(rel: str) -> Read:
+        """deps.sh with its first quiet connection run moved before the prompt ack run of its ABI."""
+        original = read(rel) or ""
+        without = original.replace(quiet.run, "true", 1)
+        changed = without.replace(ack.run, quiet.run + " ; " + ack.run, 1)
+        return lambda path: changed if path == rel else read(path)
+
+    ack, quiet = CHANGES
     mutants = (
         ("iOS acknowledges with the request of every second only",
          mutant(IOS_FILE, "                && conn->recv_array.buffer_start != conn->khandaq_acked_start) {\n",
@@ -281,6 +322,32 @@ def self_test() -> int:
          mutant(TEST_LIST, TEST[1], ""), "toxcore test:"),
         ("macOS keeps a toxcore built before the prompt ack",
          mutant(MACOS_DEPS, f"+{ack.stamp}", ""), "macOS:"),
+        ("iOS sends the request of every second at rest",
+         mutant(IOS_FILE, "                && !khandaq_request_can_wait(conn, temp_time)) {\n",
+                "                && true) {\n"),
+         "iOS:"),
+        ("the amalgamation leaves a peer 8 s without a packet of ours",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation.c", "#define KHANDAQ_QUIET_SEND_INTERVAL 3000\n",
+                "#define KHANDAQ_QUIET_SEND_INTERVAL 8000\n"),
+         "desktop amalgamation:"),
+        ("the amalgamation without toxav leaves an acknowledgement to stand after one send",
+         mutant(f"{AMALGAMATION_DIR}/toxcore_amalgamation_no_toxav.c", "#define KHANDAQ_ACK_SENDS 2\n",
+                "#define KHANDAQ_ACK_SENDS 1\n"),
+         "desktop amalgamation (no toxav):"),
+        ("the desktop keeps quiet through a call",
+         mutant(DESKTOP_FILE, "           && conn->khandaq_last_lossy + CRYPTO_SEND_PACKET_INTERVAL < temp_time\n",
+                ""),
+         "desktop:"),
+        ("the desktop looks for no sign of loss",
+         mutant(DESKTOP_FILE, "            khandaq_note_loss(conn, temp_time);\n", ""), "desktop:"),
+        ("the Android script of the quiet connection leaves the request of every second as it was",
+         mutant(quiet.script, "    (ORIG_PERIODIC, REPL_PERIODIC),\n", ""), "Android:"),
+        ("Android runs the quiet connection script for 3 ABIs",
+         mutant(ANDROID_DEPS, quiet.run, "true", ANDROID_ABIS), "Android:"),
+        ("Android runs the quiet connection script before the prompt ack",
+         moved_run(ANDROID_DEPS), "Android:"),
+        ("macOS keeps a toxcore built before the quiet connection",
+         mutant(MACOS_DEPS, f"+{quiet.stamp}", ""), "macOS:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -300,13 +367,14 @@ def self_test() -> int:
 def main() -> int:
     problems = problems_of(read_from(ROOT))
     if problems:
-        print("A copy of toxcore does not acknowledge a lossless packet at a slow pace in the pass that takes it:")
+        print("A copy of toxcore does not acknowledge a lossless packet at a slow pace in the pass that takes it, or "
+              "does not keep a friend at rest quiet:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
     print(f"net_crypto at rest: {len(COPIES)} toxcore copies acknowledge a lossless packet at a slow pace in the pass "
-          f"that takes it, as does the Android build ({ANDROID_ABIS} ABIs); macOS rebuilds its toxcore for it; the "
-          "toxcore test is in")
+          f"that takes it and keep a friend at rest quiet, as does the Android build ({ANDROID_ABIS} ABIs); macOS "
+          "rebuilds its toxcore for them; the toxcore test is in")
     return 0
 
 

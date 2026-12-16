@@ -615,11 +615,12 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-oob-handshake.py
           python3 scripts/check-gc-oob-handshake.py --self-test
-      # KHANDAQ (PWR-01, prompt ack): at a slow pace net_crypto acknowledged a text only with its request of every
-      # second, so a text waited up to 1 s for its receipt. Every copy of toxcore (and the Android build) must
-      # acknowledge a lossless packet at a slow pace in the pass that takes it; each check must catch the mutant made
-      # for it.
-      - name: Every toxcore copy must acknowledge a text at a slow pace at once
+      # KHANDAQ (PWR-01, what a friend costs at rest): at a slow pace net_crypto acknowledged a text only with its
+      # request of every second, so a text waited up to 1 s for its receipt; and it sent each friend at rest that
+      # request every second. Every copy of toxcore (and the Android build) must acknowledge a lossless packet at a
+      # slow pace in the pass that takes it, and send a quiet friend a request every 3 s; each check must catch the
+      # mutant made for it.
+      - name: Every toxcore copy must acknowledge a text at once and keep a friend at rest quiet
         run: |
           set -euo pipefail
           python3 scripts/check-net-crypto-rest.py

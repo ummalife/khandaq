@@ -108,6 +108,10 @@ jobs:
           ack_sites=$(grep -c apply_khandaq_net_crypto_ack.py /root/work/circle_scripts/deps.sh)
           echo "wired at $ack_sites site(s)"
           [ "$ack_sites" -eq 4 ]
+          echo "=== confirm the net_crypto quiet connection patch is wired into deps.sh (4 ABIs) ==="
+          quiet_sites=$(grep -c apply_khandaq_net_crypto_quiet.py /root/work/circle_scripts/deps.sh)
+          echo "wired at $quiet_sites site(s)"
+          [ "$quiet_sites" -eq 4 ]
 
       - name: build native deps + patched toxcore + libjni-c-toxcore.so (deps.sh)
         id: build
@@ -235,6 +239,12 @@ jobs:
               echo "net_crypto prompt ack present in $tree/toxcore/net_crypto.c"
             else
               echo "ERROR: net_crypto prompt ack MISSING in $tree/toxcore/net_crypto.c -- a receipt waits up to 1 s"
+              rc=1
+            fi
+            if grep -q 'KHANDAQ (PWR-01, quiet connection)' "$tree/toxcore/net_crypto.c"; then
+              echo "net_crypto quiet connection present in $tree/toxcore/net_crypto.c"
+            else
+              echo "ERROR: net_crypto quiet connection MISSING in $tree/toxcore/net_crypto.c -- a request each second"
               rc=1
             fi
           done

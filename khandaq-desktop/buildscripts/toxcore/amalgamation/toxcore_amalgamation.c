@@ -46692,6 +46692,15 @@ typedef struct Crypto_Connection {
      * the peer knows we have. A lossless packet that moves the start is acknowledged in the pass that takes it. */
     uint32_t khandaq_acked_start;
 
+    /* KHANDAQ (PWR-01, quiet connection): how many request packets carried khandaq_acked_start; when a data packet
+     * last went to the peer and last came from it, when a lossy one last went either way, and when we last saw a
+     * sign of loss, all in ms. */
+    uint8_t khandaq_ack_sends;
+    uint64_t khandaq_last_sent;
+    uint64_t khandaq_last_recv;
+    uint64_t khandaq_last_lossy;
+    uint64_t khandaq_loss_seen;
+
     uint32_t packet_counter;
     double packet_recv_rate;
     uint64_t packet_counter_set;
@@ -47695,7 +47704,14 @@ static int send_data_packet(Net_Crypto *c, int crypt_connection_id, const uint8_
 
     increment_nonce(conn->sent_nonce);
 
-    return send_packet_to(c, crypt_connection_id, packet, SIZEOF_VLA(packet));
+    const int ret = send_packet_to(c, crypt_connection_id, packet, SIZEOF_VLA(packet));
+
+    if (ret == 0) {
+        // KHANDAQ (PWR-01, quiet connection): the peer has a packet of ours.
+        conn->khandaq_last_sent = current_time_monotonic(c->mono_time);
+    }
+
+    return ret;
 }
 
 /** @brief Creates and sends a data packet with buffer_start and num to the peer using the fastest route.
@@ -47897,7 +47913,15 @@ static int send_request_packet(Net_Crypto *c, int crypt_connection_id)
                                             data, len);
 
     if (ret == 0) {
-        conn->khandaq_acked_start = acked_start;
+        if (conn->khandaq_acked_start != acked_start) {
+            conn->khandaq_acked_start = acked_start;
+            conn->khandaq_ack_sends = 0;
+        }
+
+        // KHANDAQ (PWR-01, quiet connection): how many times the peer was sent this acknowledgement.
+        if (conn->khandaq_ack_sends < UINT8_MAX) {
+            ++conn->khandaq_ack_sends;
+        }
     }
 
     return ret;
@@ -48146,6 +48170,10 @@ static int handle_data_packet_core(Net_Crypto *c, int crypt_connection_id, const
     buffer_start = net_ntohl(buffer_start);
     num = net_ntohl(num);
 
+    // KHANDAQ (PWR-01, quiet connection): the peer was heard from.
+    const uint64_t recv_time = current_time_monotonic(c->mono_time);
+    conn->khandaq_last_recv = recv_time;
+
     uint64_t rtt_calc_time = 0;
 
     if (buffer_start != conn->send_array.buffer_start) {
@@ -48204,6 +48232,11 @@ static int handle_data_packet_core(Net_Crypto *c, int crypt_connection_id, const
             return -1;
         }
 
+        // KHANDAQ (PWR-01, quiet connection): the peer missed a packet of ours.
+        if (requested > 0) {
+            conn->khandaq_loss_seen = recv_time;
+        }
+
         set_buffer_end(&conn->recv_array, num);
     } else if (real_data[0] >= PACKET_ID_RANGE_LOSSLESS_START && real_data[0] <= PACKET_ID_RANGE_LOSSLESS_END) {
         Packet_Data dt = {0};
@@ -48239,6 +48272,8 @@ static int handle_data_packet_core(Net_Crypto *c, int crypt_connection_id, const
     } else if (real_data[0] >= PACKET_ID_RANGE_LOSSY_START && real_data[0] <= PACKET_ID_RANGE_LOSSY_END) {
 
         set_buffer_end(&conn->recv_array, num);
+        // KHANDAQ (PWR-01, quiet connection): a call, say.
+        conn->khandaq_last_lossy = recv_time;
 
         if (conn->connection_lossy_data_callback != nullptr) {
             conn->connection_lossy_data_callback(conn->connection_lossy_data_callback_object,
@@ -49323,6 +49358,54 @@ static int udp_handle_packet(void *object, const IP_Port *source, const uint8_t 
  */
 #define SEND_QUEUE_RATIO 2.0
 
+/** KHANDAQ (PWR-01, quiet connection): the longest a quiet connection goes without sending its peer a packet, in ms.
+ * A peer, an old one too, takes our direct UDP for gone after UDP_DIRECT_TIMEOUT (8 s) without a packet of ours, and
+ * 3 s leaves room for one of them lost. */
+#define KHANDAQ_QUIET_SEND_INTERVAL 3000
+
+/** KHANDAQ (PWR-01, quiet connection): how many request packets carry an acknowledgement before it is left to stand,
+ * so that one of them lost keeps the peer waiting no longer than before. */
+#define KHANDAQ_ACK_SENDS 2
+
+/** KHANDAQ (PWR-01, quiet connection): a peer at rest sends at least every KHANDAQ_QUIET_SEND_INTERVAL (an old one
+ * every CRYPTO_SEND_PACKET_INTERVAL), so nothing from it for longer than this, in ms, means a packet was lost. */
+#define KHANDAQ_QUIET_GAP (KHANDAQ_QUIET_SEND_INTERVAL + CRYPTO_SEND_PACKET_INTERVAL)
+
+/** KHANDAQ (PWR-01, quiet connection): how long after a sign of loss a connection keeps its request every
+ * CRYPTO_SEND_PACKET_INTERVAL, in ms. On a lossy path two of our packets lost in a row would leave the peer more than
+ * UDP_DIRECT_TIMEOUT without one at the quiet pace. */
+#define KHANDAQ_QUIET_AFTER_LOSS 60000
+
+/** KHANDAQ (PWR-01, quiet connection): a gap in what we got, or nothing from the peer for KHANDAQ_QUIET_GAP. A
+ * request the peer asks of us again is the third sign, seen where its request comes in. */
+non_null()
+static void khandaq_note_loss(Crypto_Connection *conn, uint64_t temp_time)
+{
+    if (conn->recv_array.buffer_start != conn->recv_array.buffer_end
+            || conn->khandaq_last_recv + KHANDAQ_QUIET_GAP < temp_time) {
+        conn->khandaq_loss_seen = temp_time;
+    }
+}
+
+/** KHANDAQ (PWR-01, quiet connection): whether the request of every CRYPTO_SEND_PACKET_INTERVAL can wait. At rest it
+ * asks for nothing and repeats an acknowledgement the peer has, so it waits while the peer had a packet of ours
+ * within KHANDAQ_QUIET_SEND_INTERVAL: nothing missing on our side, nothing of ours not acknowledged, the
+ * acknowledgement sent KHANDAQ_ACK_SENDS times, no lossy packet (a call) either way within
+ * CRYPTO_SEND_PACKET_INTERVAL and no sign of loss within KHANDAQ_QUIET_AFTER_LOSS. Any of them sends the request
+ * every CRYPTO_SEND_PACKET_INTERVAL again. Nothing changes on the wire: what goes is what went. */
+non_null()
+static bool khandaq_request_can_wait(const Crypto_Connection *conn, uint64_t temp_time)
+{
+    return conn->status == CRYPTO_CONN_ESTABLISHED
+           && conn->recv_array.buffer_start == conn->recv_array.buffer_end
+           && num_packets_array(&conn->send_array) == 0
+           && conn->khandaq_acked_start == conn->recv_array.buffer_start
+           && conn->khandaq_ack_sends >= KHANDAQ_ACK_SENDS
+           && conn->khandaq_last_lossy + CRYPTO_SEND_PACKET_INTERVAL < temp_time
+           && conn->khandaq_loss_seen + KHANDAQ_QUIET_AFTER_LOSS < temp_time
+           && conn->khandaq_last_sent + KHANDAQ_QUIET_SEND_INTERVAL > temp_time;
+}
+
 non_null()
 static void send_crypto_packets(Net_Crypto *c)
 {
@@ -49341,8 +49424,13 @@ static void send_crypto_packets(Net_Crypto *c)
             send_temp_packet(c, i);
         }
 
+        if (conn->status == CRYPTO_CONN_ESTABLISHED) {
+            khandaq_note_loss(conn, temp_time);
+        }
+
         if ((conn->status == CRYPTO_CONN_NOT_CONFIRMED || conn->status == CRYPTO_CONN_ESTABLISHED)
-                && (CRYPTO_SEND_PACKET_INTERVAL + conn->last_request_packet_sent) < temp_time) {
+                && (CRYPTO_SEND_PACKET_INTERVAL + conn->last_request_packet_sent) < temp_time
+                && !khandaq_request_can_wait(conn, temp_time)) {
             if (send_request_packet(c, i) == 0) {
                 conn->last_request_packet_sent = temp_time;
             }
@@ -49717,6 +49805,11 @@ int send_lossy_cryptpacket(Net_Crypto *c, int crypt_connection_id, const uint8_t
         const uint32_t buffer_start = conn->recv_array.buffer_start;
         const uint32_t buffer_end = conn->send_array.buffer_end;
         ret = send_data_packet_helper(c, crypt_connection_id, buffer_start, buffer_end, data, length);
+
+        if (ret == 0) {
+            // KHANDAQ (PWR-01, quiet connection): a call, say.
+            conn->khandaq_last_lossy = current_time_monotonic(c->mono_time);
+        }
     }
 
     return ret;

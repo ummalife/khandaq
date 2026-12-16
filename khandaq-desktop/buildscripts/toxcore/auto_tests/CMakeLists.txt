@@ -77,7 +77,8 @@ auto_test(group_tcp_relays)
 #auto_test(group_topic) # Does timeout.
 auto_test(invalid_tcp_proxy)
 auto_test(invalid_udp_proxy)
-# KHANDAQ (PWR-01): a text at a slow pace is acknowledged in the pass that takes it.
+# KHANDAQ (PWR-01): a text at a slow pace is acknowledged in the pass that takes it; a friend at rest is sent a
+# request every 3 s, every second again in a call and for 60 s after a sign of loss, and stays on UDP.
 auto_test(khandaq_net_crypto_rest)
 # KHANDAQ (wave 2, C2): toxcore counts the stalls of each TCP relay; the drop call frees the onion slot of a relay that
 # stalled twice within 600 s and carries no friend.

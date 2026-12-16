@@ -1149,32 +1149,20 @@ public class TrifaToxService extends Service
                 }
                 // ----- convert old conference messages which did not contain a sent timestamp -----
 
-                // ----- convert old NULL's into false -----
+                // ----- convert old NULL's into 0 or false -----
+                // KHANDAQ (ANR, 16.12.2026): once for each version of the schema and a slice of rows at a time; each
+                // fill went over its whole table at every start under the database's lock (StartupBackfill).
                 try
                 {
-                    orma.run_multi_sql(
-                            "update ConferenceMessage set was_synced=false" + " where " + " was_synced is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:migrate_was_synced");
+                    final int fills = StartupBackfill.runOnce(StartupBackfill.ORMA,
+                                                              MainActivity.ORMA_CURRENT_DB_SCHEMA_VERSION);
+                    HelperGeneric.logI(TAG, "onCreate:null_backfill:" + fills);
                 }
                 catch (Exception e)
                 {
-                    HelperGeneric.logI(TAG, "onCreate:migrate_was_synced:EE01");
+                    HelperGeneric.logI(TAG, "onCreate:null_backfill:EE01");
                 }
-                // ----- convert old NULL's into false -----
-
-                // ----- convert old NULL's into false -----
-                try
-                {
-                    orma.run_multi_sql(
-                            "update GroupDB set group_we_left=false" + " where " + " group_we_left is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:migrate_group_we_left");
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                    HelperGeneric.logI(TAG, "onCreate:migrate_group_we_left:EE01");
-                }
-                // ----- convert old NULL's into false -----
+                // ----- convert old NULL's into 0 or false -----
 
                 // KHANDAQ (PRF-02, 14.12.2026): the texts of theirs a restore of 0.2.109 or 0.2.110 kept as read show
                 // their words again, once per profile.
@@ -1189,88 +1177,6 @@ public class TrifaToxService extends Service
                 {
                     HelperGeneric.logI(TAG, "onCreate:restored_texts_read_repaired:EE01");
                 }
-
-
-                // ----- convert old NULL's into 0 -----
-                try
-                {
-                    orma.run_multi_sql("update Message set sent_push='0' where sent_push is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:sent_push");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:sent_push:EE01");
-                }
-                // ----- convert old NULL's into 0 -----
-
-                // ----- convert old NULL's into 0 -----
-                try
-                {
-                    orma.run_multi_sql(
-                            "update FriendList set msgv3_capability='0' where msgv3_capability is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:msgv3_capability");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:msgv3_capability:EE01");
-                }
-                // ----- convert old NULL's into 0 -----
-
-                // ----- convert old NULL's into 0 -----
-                try
-                {
-                    orma.run_multi_sql(
-                            "update Message set filetransfer_kind='0' where filetransfer_kind is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:filetransfer_kind");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:filetransfer_kind:EE01");
-                }
-                // ----- convert old NULL's into 0 -----
-
-                // ----- convert old NULL's into 0 -----
-                try
-                {
-                    orma.run_multi_sql(
-                            "update GroupMessage set TRIFA_SYNC_TYPE='0' where TRIFA_SYNC_TYPE is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:TRIFA_SYNC_TYPE");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:TRIFA_SYNC_TYPE:EE01");
-                }
-                // ----- convert old NULL's into 0 -----
-
-                // ----- convert old NULL's into 0 -----
-                try
-                {
-                    orma.run_multi_sql("update GroupMessage set tox_group_peer_pubkey_syncer_01_sent_timestamp='0' where tox_group_peer_pubkey_syncer_01_sent_timestamp is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_01_sent_timestamp");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_01_sent_timestamp:EE01");
-                }
-                try
-                {
-                    orma.run_multi_sql("update GroupMessage set tox_group_peer_pubkey_syncer_02_sent_timestamp='0' where tox_group_peer_pubkey_syncer_02_sent_timestamp is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_02_sent_timestamp");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_02_sent_timestamp:EE01");
-                }
-                try
-                {
-                    orma.run_multi_sql("update GroupMessage set tox_group_peer_pubkey_syncer_03_sent_timestamp='0' where tox_group_peer_pubkey_syncer_03_sent_timestamp is NULL");
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_03_sent_timestamp");
-                }
-                catch (Exception e)
-                {
-                    HelperGeneric.logI(TAG, "onCreate:tox_group_peer_pubkey_syncer_03_sent_timestamp:EE01");
-                }
-                // ----- convert old NULL's into 0 -----
 
 
                 // TODO --------

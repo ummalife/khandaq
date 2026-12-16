@@ -1200,10 +1200,15 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     // KHANDAQ (audit F-5): a single-packet file carries an attacker-choosable msgId just like a chunked
     // one, so hand the delivering peer's key up with it — the row it lands on is matched on that key.
+    // KHANDAQ (MED-06, 16.12.2026; design/DESIGN.md "Files, voice and calls on the phone"): told by the name it came
+    // with, as a file of chunks is (displayFilename), never by the one it is kept under: that name says whether it is
+    // a voice note. A voice note whose name a message of the group gave already in other letters was kept and told as
+    // "Voice_1A2B3C4D.FILE 2.M4A", a file in its bubble, the row of the list and its notification.
+    NSString *toldName = fileName.length > 0 ? fileName : [localName lastPathComponent];
     [self reportIncomingFileWithGroupNumber:groupNumber
                                      peerId:peerId
                            peerPublicKeyHex:peerPublicKeyHex
-                                   fileName:[localName lastPathComponent]
+                                   fileName:toldName
                                    filePath:localName
                                    fileSize:fileSize
                                    msgIdHex:msgIdHex

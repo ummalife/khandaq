@@ -704,6 +704,59 @@ final class GroupFileFromDesktopTests: XCTestCase {
         return (0..<messages.count).map { unsafeBitCast(messages.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
     }
 
+    // MARK: - The name a file of a member came with (MED-06, 16.12.2026)
+
+    /// A file of a member kept under another name than it came with is told with the name it came with, of one packet
+    /// as of chunks, and that name says whether it is a voice note (design/DESIGN.md "Files, voice and calls on the
+    /// phone"): to its bubble, the row of the list and its notification. A group keeps a file under no name a message
+    /// of it gives, in any case of its letters, and never hidden (OCTFileTools createNewGroupFilePathInDirectory). Seen
+    /// by hand: a voice note of one packet the desktop sent after another of that name in lower case was told as
+    /// "Voice_1A2B3C4D.FILE 2.M4A", a file in its row, its banner and its notification. And a file named
+    /// "voice_9F8E7D6C.file.m4a " (a space after it), kept with its edges trimmed, was a voice note by that path.
+    func testAFileKeptUnderAnotherNameIsToldWithTheNameItCameWith() throws {
+        let (bed, tox, groups) = try submanagerOfMembers()
+        (groups as AnyObject as! OCTSubmanagerGroups).groupFileComesByItself = { _, _, _ in true }
+        let android = "_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc"
+        let chunks = Self.chunkPayload + 7
+        let files: [(name: String, kept: String, size: Int, voice: Bool)] = [
+            ("voice_1A2B3C4D.file.m4a", "voice_1A2B3C4D.file.m4a", 900, true),
+            ("Voice_1A2B3C4D.FILE.M4A", "Voice_1A2B3C4D.FILE 2.M4A", 901, true),
+            (".file.m4a", "_file.m4a", 902, false),
+            ("voice_1A2B3C4D.file.m4a\(android).m4a", "voice_1A2B3C4D.file.m4a\(android).m4a", chunks, true),
+            ("Voice_1A2B3C4D.FILE.M4A\(android).M4A", "Voice_1A2B3C4D.FILE.M4A\(android) 2.M4A", chunks + 1, true),
+            (".file.m4a\(android).m4a", "_file.m4a\(android).m4a", chunks + 2, false),
+            ("voice_9F8E7D6C.file.m4a ", "voice_9F8E7D6C.file.m4a", 903, false),
+        ]
+        for (index, file) in files.enumerated() {
+            let data = Self.content(count: file.size, multiplier: 3 + 2 * index, offset: index, modulus: 251)
+            for packet in Self.packets(name: file.name, data: data) {
+                groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                           data: Self.withFileId(UInt8(0x61 + index), packet))
+            }
+            // One at a time: each finds the one before it kept.
+            let came = Self.within(seconds: 10) {
+                ((try? self.fileRows(in: bed)) ?? []).filter { $0.messageFile?.fileType == .ready }.count == index + 1
+            }
+            XCTAssertTrue(came, "\(file.name) did not come")
+        }
+
+        let rows = try fileRows(in: bed)
+        XCTAssertEqual(rows.count, files.count)
+        for file in files {
+            let row = try XCTUnwrap(rows.first { candidate in
+                candidate.messageFile?.filePath().map { ($0 as NSString).lastPathComponent } == file.kept
+            }, "nothing kept as \(file.kept)")
+            let told = row.messageFile?.fileName
+            XCTAssertEqual(told, file.name, "told as it is kept")
+            // Its bubble, the row of the list and its notification.
+            XCTAssertEqual(VoiceMessageHelper.isVoiceMessage(fileName: told, filePath: row.messageFile?.filePath()),
+                           file.voice, file.name)
+            XCTAssertEqual(ChatListContent.fileLine(fileName: told, outgoing: false)
+                               == String(localized: "voice_message_label"), file.voice, file.name)
+            XCTAssertEqual(OCTPushPreview.kind(forFileName: told) == "voice", file.voice, file.name)
+        }
+    }
+
     // MARK: - The row of a file of a member, found in the profile (MED-17 and MED-18, 15.12.2026)
 
     /// A file of a member that the downloads rule leaves to a tap gets a row that waits for the tap

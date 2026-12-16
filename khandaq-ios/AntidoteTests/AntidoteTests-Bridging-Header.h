@@ -1320,6 +1320,9 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 @interface OCTFileTools : NSObject
 + (nonnull NSString *)displaySafeFileName:(nullable NSString *)fileName;
 + (nonnull NSString *)createNewFilePathInDirectory:(nonnull NSString *)directory fileName:(nonnull NSString *)fileName;
++ (nonnull NSString *)createNewGroupFilePathInDirectory:(nonnull NSString *)directory
+                                               fileName:(nonnull NSString *)fileName
+                                             namesInUse:(nullable NSSet<NSString *> *)namesInUse;
 @end
 
 #import "ExceptionHandling.h"
